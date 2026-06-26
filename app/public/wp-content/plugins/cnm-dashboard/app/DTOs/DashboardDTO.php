@@ -1,0 +1,67 @@
+<?php
+namespace CNM\Dashboard\DTOs;
+
+/**
+ * View Model mapping compiled and formatted values directly for presentation templates.
+ */
+class DashboardDTO {
+    public string $userName;
+    public string $userRoleLabel;
+    public string $greeting;
+    public string $nextMissionTitle;
+    public bool $hasActiveSession;
+    public int $readinessScore;
+    public string $readinessStatus;
+    public int $streakCount;
+    public bool $streakFrozen;
+    public int $freezeCardsLeft;
+    public int $totalMissions;
+    public int $completedMissions;
+    public array $missionsList;
+    public array $weaknesses;
+    public int $unreadNotifications;
+    public array $notificationsList;
+
+    public function __construct(array $data) {
+        $this->userName = $data['userName'] ?? '';
+        $this->userRoleLabel = $data['userRoleLabel'] ?? '';
+        $this->greeting = $data['greeting'] ?? '';
+        $this->nextMissionTitle = $data['nextMissionTitle'] ?? 'No upcoming missions';
+        $this->hasActiveSession = $data['hasActiveSession'] ?? false;
+        $this->readinessScore = $data['readinessScore'] ?? 0;
+        $this->readinessStatus = $data['readinessStatus'] ?? 'normal';
+        $this->streakCount = $data['streakCount'] ?? 0;
+        $this->streakFrozen = $data['streakFrozen'] ?? false;
+        $this->freezeCardsLeft = $data['freezeCardsLeft'] ?? 0;
+        $this->totalMissions = $data['totalMissions'] ?? 0;
+        $this->completedMissions = $data['completedMissions'] ?? 0;
+        $this->missionsList = $data['missionsList'] ?? [];
+        $this->weaknesses = $data['weaknesses'] ?? [];
+        $this->unreadNotifications = $data['unreadNotifications'] ?? 0;
+        $this->notificationsList = $data['notificationsList'] ?? [];
+    }
+
+    /**
+     * Helper to retrieve all data in array format for template extractions.
+     */
+    public function toArray(): array {
+        return [
+            'userName' => $this->userName,
+            'userRoleLabel' => $this->userRoleLabel,
+            'greeting' => $this->greeting,
+            'nextMissionTitle' => $this->nextMissionTitle,
+            'hasActiveSession' => $this->hasActiveSession,
+            'readinessScore' => $this->readinessScore,
+            'readinessStatus' => $this->readinessStatus,
+            'streakCount' => $this->streakCount,
+            'streakFrozen' => $this->streakFrozen,
+            'freezeCardsLeft' => $this->freezeCardsLeft,
+            'totalMissions' => $this->totalMissions,
+            'completedMissions' => $this->completedMissions,
+            'missionsList' => $this->missionsList,
+            'weaknesses' => $this->weaknesses,
+            'unreadNotifications' => $this->unreadNotifications,
+            'notificationsList' => $this->notificationsList,
+        ];
+    }
+}

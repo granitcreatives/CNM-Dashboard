@@ -1,0 +1,38 @@
+<?php
+namespace CNM\Dashboard\Services;
+
+use CNM\Dashboard\App\ServiceProvider;
+use CNM\Dashboard\App\Application;
+use CNM\Dashboard\Routing\Router;
+
+/**
+ * Route Service Provider
+ * 
+ * Boots and registers routes for the application.
+ */
+class RouteServiceProvider extends ServiceProvider {
+    /**
+     * Register bindings in the container.
+     *
+     * @return void
+     */
+    public function register(): void {
+        // Router singleton is already bound in Application bootstrap.
+    }
+
+    /**
+     * Boot the route definitions.
+     *
+     * @return void
+     */
+    public function boot(): void {
+        $router = $this->container->make(Router::class);
+        $app = $this->container->make(Application::class);
+        
+        $webRoutesFile = $app->basePath('routes' . DIRECTORY_SEPARATOR . 'web.php');
+        if (file_exists($webRoutesFile)) {
+            // Expose $router variable for clean web.php mapping declarations
+            include $webRoutesFile;
+        }
+    }
+}

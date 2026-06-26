@@ -1,0 +1,699 @@
+/* CNM Student OS - Premium Design System & Layout Shell */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    /* Color Palette */
+    --bg-color: #050505;
+    --sidebar-bg: #090909;
+    --card-bg: #101010;
+    --border-color: #1A1A1A;
+    --border-button-secondary: #242424;
+    --hover-bg: #171717;
+    
+    --primary-gold: #D6AF36;
+    --gold-hover: #E8C24A;
+    
+    --text-primary: #FFFFFF;
+    --text-secondary: #A1A1AA;
+    --text-muted: #6B7280;
+    
+    /* Feedback Colors */
+    --color-danger: #FF4D4F;
+    --color-success: #22C55E;
+    --color-warning: #F59E0B;
+    
+    /* Sizing & Offsets */
+    --sidebar-width: 280px;
+    --navbar-height: 80px;
+    --content-padding: 40px;
+    
+    /* Border Radii */
+    --card-radius: 20px;
+    --button-radius: 14px;
+    --input-radius: 14px;
+    --progress-radius: 999px;
+    
+    /* Motion */
+    --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ==========================================
+   RESET & BASE STYLES
+   ========================================== */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body.cnm-dashboard-theme {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 500;
+    overflow-x: hidden;
+    height: 100vh;
+}
+
+/* ==========================================
+   TYPOGRAPHY SYSTEM
+   ========================================== */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.cnm-title-dashboard {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text-primary);
+}
+
+.cnm-title-page {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--text-primary);
+}
+
+.cnm-title-section {
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+.cnm-label-small {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+.cnm-text-body {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+/* ==========================================
+   GLOBAL LAYOUT SHELL
+   ========================================== */
+.cnm-app-wrapper {
+    display: flex;
+    min-height: 100vh;
+    width: 100vw;
+    position: relative;
+    background-color: var(--bg-color);
+}
+
+/* Sidebar Layout */
+.cnm-sidebar {
+    width: var(--sidebar-width);
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    padding: 32px 16px;
+    transition: width var(--transition-fast), left var(--transition-fast);
+}
+
+/* Workspace Frame */
+.cnm-workspace {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: var(--bg-color);
+    transition: margin-left var(--transition-fast);
+}
+
+/* Main Content Area */
+.cnm-main-content {
+    padding: var(--content-padding);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+/* ==========================================
+   SIDEBAR COMPONENTS
+   ========================================== */
+/* Brand Logo area */
+.cnm-sidebar-brand {
+    padding: 0 12px 32px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cnm-brand-logo {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text-primary);
+    text-transform: uppercase;
+}
+
+.cnm-brand-sub {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    color: var(--primary-gold);
+    text-transform: uppercase;
+}
+
+/* Navigation Links */
+.cnm-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.cnm-nav-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: var(--button-radius);
+    transition: transform var(--transition-fast), background-color var(--transition-fast);
+    gap: 12px;
+}
+
+.cnm-nav-link svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--text-muted);
+    fill: none;
+    stroke-width: 2px;
+    transition: stroke var(--transition-fast);
+}
+
+.cnm-nav-link:hover {
+    background-color: var(--hover-bg);
+    transform: translateY(-2px);
+}
+
+.cnm-nav-link:hover svg {
+    stroke: var(--text-secondary);
+}
+
+/* Active Nav State */
+.cnm-nav-link.active {
+    background-color: var(--hover-bg);
+}
+
+.cnm-nav-link.active svg {
+    stroke: var(--primary-gold);
+}
+
+/* Logout link special separation */
+.cnm-nav-link.cnm-logout-link {
+    margin-top: auto;
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+    border-radius: 0;
+}
+
+/* Sidebar Bottom Card */
+.cnm-sidebar-bottom-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--card-radius);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: auto;
+}
+
+.cnm-rank-engine-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.cnm-rank-engine-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.cnm-rank-engine-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.cnm-progress-bar {
+    width: 100%;
+    height: 6px;
+    background-color: var(--border-color);
+    border-radius: var(--progress-radius);
+    overflow: hidden;
+}
+
+.cnm-progress-fill {
+    height: 100%;
+    background-color: var(--primary-gold);
+    border-radius: var(--progress-radius);
+}
+
+/* ==========================================
+   TOP NAVBAR COMPONENTS
+   ========================================== */
+.cnm-navbar {
+    height: var(--navbar-height);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 var(--content-padding);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--bg-color);
+    position: sticky;
+    top: 0;
+    z-index: 90;
+}
+
+.cnm-navbar-left {
+    display: flex;
+    align-items: center;
+}
+
+.cnm-navbar-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-left: auto;
+}
+
+/* Search Box */
+.cnm-search-wrapper {
+    position: relative;
+    width: 240px;
+}
+
+.cnm-search-input {
+    width: 100%;
+    height: 44px;
+    background-color: var(--sidebar-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--input-radius);
+    padding: 0 16px 0 42px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.cnm-search-input:focus {
+    border-color: var(--primary-gold);
+}
+
+.cnm-search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.cnm-search-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Action Icons */
+.cnm-icon-button {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--button-radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.cnm-icon-button svg {
+    transition: stroke var(--transition-fast);
+}
+
+.cnm-icon-button:hover {
+    background-color: var(--hover-bg);
+    color: var(--text-primary);
+    transform: translateY(-2px);
+}
+
+.cnm-icon-button:hover svg {
+    stroke: var(--primary-gold);
+}
+
+.cnm-notification-dot {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 6px;
+    height: 6px;
+    background-color: var(--primary-gold);
+    border-radius: 50%;
+}
+
+/* Profile Pill */
+.cnm-profile-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: var(--sidebar-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--progress-radius);
+    padding: 6px 16px 6px 6px;
+}
+
+.cnm-profile-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--primary-gold);
+    color: var(--bg-color);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+}
+
+.cnm-profile-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.cnm-profile-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.cnm-profile-exam {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+/* Hamburger mobile menu button */
+.cnm-mobile-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--button-radius);
+}
+
+.cnm-mobile-toggle:hover {
+    background-color: var(--hover-bg);
+}
+
+/* ==========================================
+   CARD SYSTEM
+   ========================================== */
+.cnm-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--card-radius);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    transition: transform var(--transition-fast);
+}
+
+.cnm-card:hover {
+    transform: translateY(-2px);
+}
+
+/* Header section inside cards */
+.cnm-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Standard cards layout template grid */
+.cnm-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 32px; /* Generous breathing space */
+}
+
+/* ==========================================
+   BUTTONS SYSTEM
+   ========================================== */
+.cnm-btn {
+    height: 48px;
+    padding: 0 24px;
+    border-radius: var(--button-radius);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    outline: none;
+    gap: 8px;
+    transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.cnm-btn:active {
+    transform: scale(0.98);
+}
+
+/* Primary Button */
+.cnm-btn-primary {
+    background-color: var(--primary-gold);
+    color: var(--bg-color);
+    border: none;
+}
+
+.cnm-btn-primary:hover {
+    background-color: var(--gold-hover);
+    transform: translateY(-2px);
+}
+
+/* Secondary Button */
+.cnm-btn-secondary {
+    background-color: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--border-button-secondary);
+}
+
+.cnm-btn-secondary:hover {
+    background-color: var(--hover-bg);
+    transform: translateY(-2px);
+}
+
+/* ==========================================
+   INPUTS & FORMS
+   ========================================== */
+.cnm-input {
+    width: 100%;
+    height: 48px;
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--input-radius);
+    padding: 0 16px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.cnm-input:focus {
+    border-color: var(--primary-gold);
+}
+
+/* ==========================================
+   CHARTS WRAPPER PLACEHOLDER
+   ========================================== */
+.cnm-chart-placeholder {
+    width: 100%;
+    height: 200px;
+    border: 1px dashed var(--border-color);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background-color: rgba(255, 255, 255, 0.01);
+}
+
+/* ==========================================
+   RESPONSIVE BREAKPOINTS (COLLAPSED MODES)
+   ========================================== */
+/* Tablet Breakpoint (640px to 1023px) */
+@media (max-width: 1023px) {
+    :root {
+        --sidebar-width: 80px;
+        --content-padding: 24px;
+    }
+
+    .cnm-sidebar {
+        padding: 32px 0;
+        align-items: center;
+    }
+
+    /* Hide text elements in collapsed sidebar */
+    .cnm-sidebar-brand,
+    .cnm-nav-link span,
+    .cnm-sidebar-bottom-card {
+        display: none;
+    }
+
+    /* Keep branding minimal block */
+    .cnm-sidebar-brand-collapsed {
+        display: flex;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--primary-gold);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 32px;
+    }
+
+    .cnm-sidebar-nav {
+        align-items: center;
+        width: 100%;
+    }
+
+    .cnm-nav-link {
+        width: 48px;
+        height: 48px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .cnm-nav-link.cnm-logout-link {
+        margin-top: auto;
+        border-top: none;
+        padding-top: 0;
+    }
+}
+
+/* Mobile Breakpoint (< 640px) */
+@media (max-width: 639px) {
+    :root {
+        --sidebar-width: 0px;
+        --content-padding: 20px;
+    }
+
+    .cnm-mobile-toggle {
+        display: flex;
+    }
+
+    /* Pull sidebar off-screen */
+    .cnm-sidebar {
+        width: 280px !important;
+        left: -280px;
+        align-items: stretch;
+        padding: 32px 16px;
+    }
+
+    /* Restore sidebar elements when open on mobile */
+    .cnm-sidebar.sidebar-open {
+        left: 0;
+    }
+
+    .cnm-sidebar-brand {
+        display: flex;
+    }
+
+    .cnm-sidebar-brand-collapsed {
+        display: none;
+    }
+
+    .cnm-nav-link span {
+        display: inline;
+    }
+
+    .cnm-sidebar-bottom-card {
+        display: flex;
+    }
+
+    .cnm-nav-link {
+        width: 100%;
+        height: auto;
+        padding: 12px 16px;
+        justify-content: flex-start;
+    }
+
+    /* Responsive adjusts on navbar controls */
+    .cnm-search-wrapper {
+        display: none; /* Hide search bar on narrow mobile */
+    }
+
+    .cnm-profile-info {
+        display: none; /* Hide name/exam meta on profile pill */
+    }
+
+    .cnm-profile-pill {
+        padding: 4px;
+    }
+    
+    .cnm-cards-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Skeleton Shimmering placeholders */
+@keyframes cnm-shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+.cnm-skeleton {
+    background: linear-gradient(90deg, #101010 25%, #1c1c1c 50%, #101010 75%);
+    background-size: 200% 100%;
+    animation: cnm-shimmer 1.5s infinite linear;
+}
