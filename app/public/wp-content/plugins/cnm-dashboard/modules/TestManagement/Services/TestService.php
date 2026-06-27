@@ -1,0 +1,214 @@
+<?php
+namespace CNM\Dashboard\Modules\TestManagement\Services;
+
+use CNM\Dashboard\Contracts\EventDispatcherInterface;
+use CNM\Dashboard\Modules\TestManagement\Database\TestRepository;
+use CNM\Dashboard\Modules\TestManagement\DTOs\TestDTO;
+use CNM\Dashboard\Modules\TestManagement\DTOs\TestAttemptDTO;
+use CNM\Dashboard\Modules\TestManagement\DTOs\TestSummaryDTO;
+use CNM\Dashboard\Modules\TestManagement\Events\TestCreated;
+use CNM\Dashboard\Modules\TestManagement\Events\TestAttemptSubmitted;
+use CNM\Dashboard\Modules\TestManagement\Events\TestDeleted;
+use Exception;
+
+/**
+ * Service orchestrating core test business calculations and validations.
+ */
+class TestService {
+    protected TestRepository $repository;
+    protected EventDispatcherInterface $dispatcher;
+
+    /**
+     * Constructor.
+     *
+     * @param TestRepository           $repository
+     * @param EventDispatcherInterface $dispatcher
+     */
+    public function __construct(TestRepository $repository, EventDispatcherInterface $dispatcher) {
+        $this->repository = $repository;
+        $this->dispatcher = $dispatcher;
+    }
+
+    /**
+     * Create a new Test definition.
+     *
+     * @param int   $adminId
+     * @param array $data
+     * @return TestDTO
+     * @throws Exception
+     */
+    public function createTest(int $adminId, array $data): TestDTO {
+        $testData = [
+            'test_name' => sanitize_text_field($data['test_name']),
+            'test_type' => sanitize_text_field($data['test_type']),
+            'exam_type' => sanitize_text_field($data['exam_type']),
+            'subject_id' => (int) $data['subject_id'],
+            'topic_id' => (int) $data['topic_id'],
+            'sub_topic_id' => (int) $data['sub_topic_id'],
+            'total_questions' => (int) $data['total_questions'],
+            'total_score' => (int) $data['total_score'],
+        ];
+
+        $insertedId = $this->repository->insert($testData);
+        if (!$insertedId) {
+            throw new Exception("Failed to insert test definition.");
+        }
+
+        $testData['test_id'] = $insertedId;
+        $dto = new TestDTO($testData);
+
+        // Dispatch structural creation event
+        $this->dispatcher->dispatch(new TestCreated($adminId, $dto->toArray()));
+
+        return $dto;
+    }
+
+    /**
+     * Submit and calculate a new test attempt.
+     *
+     * @param int   $studentId
+     * @param array $data
+     * @return TestAttemptDTO
+     * @throws Exception
+     */
+    public function submitAttempt(int $studentId, array $data): TestAttemptDTO {
+        $testId = (int) $data['test_id'];
+        $test = $this->repository->find($testId);
+        if (!$test) {
+            throw new Exception("Target test definition not found.");
+        }
+
+        $correct = (int) $data['correct_count'];
+        $incorrect = (int) $data['incorrect_count'];
+        $unattempted = (int) $data['unattempted_count'];
+        $timeTaken = (int) $data['time_taken_seconds'];
+        $attemptDate = sanitize_text_field($data['attempt_date'] ?? date('Y-m-d'));
+
+        // Validation rule: sum of questions matches total
+        if (($correct + $incorrect + $unattempted) !== (int) $test->total_questions) {
+            throw new Exception("Validation Error: Sum of correct, incorrect, and unattempted questions ({$correct}+{$incorrect}+{$unattempted}) does not match total questions (" . $test->total_questions . ").");
+        }
+
+        $scoreObtained = (float) $data['score_obtained'];
+        if ($scoreObtained < 0 || $scoreObtained > (float) $test->total_score) {
+            throw new Exception("Validation Error: Score obtained must be between 0 and " . $test->total_score);
+        }
+
+        $percentage = ($scoreObtained / (float) $test->total_score) * 100;
+        
+        $incorrectSubTopics = is_array($data['incorrect_sub_topics'] ?? null) 
+            ? $data['incorrect_sub_topics'] 
+            : [];
+        
+        // Weakness Detection Support: If incorrect answers, flag main sub-topic as weak
+        if ($incorrect > 0 && !in_array($test->sub_topic_id, $incorrectSubTopics)) {
+            $incorrectSubTopics[] = (int) $test->sub_topic_id;
+        }
+
+        // Validate and filter Test Source input option
+        $allowedSources = ['Coaching Test', 'School Test', 'Mock Test', 'PYQ Test', 'Self Practice Test', 'Custom'];
+        $testSource = sanitize_text_field($data['test_source'] ?? 'Custom');
+        if (!in_array($testSource, $allowedSources, true)) {
+            $testSource = 'Custom';
+        }
+
+        $attemptData = [
+            'student_id' => $studentId,
+            'test_id' => $testId,
+            'correct_count' => $correct,
+            'incorrect_count' => $incorrect,
+            'unattempted_count' => $unattempted,
+            'score_obtained' => $scoreObtained,
+            'score_percentage' => round($percentage, 2),
+            'time_taken_seconds' => $timeTaken,
+            'attempt_date' => $attemptDate,
+            'test_source' => $testSource,
+            'incorrect_sub_topics' => json_encode($incorrectSubTopics),
+            'submitted_at' => current_time('mysql'),
+        ];
+
+        $insertedId = $this->repository->saveScoreAttempt($attemptData);
+        if (!$insertedId) {
+            throw new Exception("Failed to save score attempt.");
+        }
+
+        // Question Analysis Extension Hook Integration
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\TestManagement\Contracts\QuestionAnalysisInterface::class)) {
+            try {
+                $analysisService = $container->make(\CNM\Dashboard\Modules\TestManagement\Contracts\QuestionAnalysisInterface::class);
+                $analysisService->analyzeAttempt($insertedId, $incorrectSubTopics);
+            } catch (\Exception $e) {
+                error_log("CNM Question Analysis Extension Hook Error: " . $e->getMessage());
+            }
+        }
+
+        // Get complete joined row for detailed DTO mapping
+        $completeRow = $this->repository->getAttemptDetail($insertedId);
+        $dto = new TestAttemptDTO((array) $completeRow);
+
+        // Dispatch domain event to update diagnostic engines
+        $this->dispatcher->dispatch(new TestAttemptSubmitted($studentId, $dto->toArray()));
+
+        return $dto;
+    }
+
+    /**
+     * Get student test history.
+     *
+     * @param int   $studentId
+     * @param array $filters
+     * @return array Array of TestAttemptDTOs
+     */
+    public function getStudentHistory(int $studentId, array $filters = []): array {
+        $results = $this->repository->getHistory($studentId, $filters);
+        $dtos = [];
+        foreach ($results as $row) {
+            $dtos[] = new TestAttemptDTO((array) $row);
+        }
+        return $dtos;
+    }
+
+    /**
+     * Get student performance summary.
+     *
+     * @param int $studentId
+     * @return TestSummaryDTO
+     */
+    public function getStudentSummary(int $studentId): TestSummaryDTO {
+        $summary = $this->repository->getStatsSummary($studentId);
+        return new TestSummaryDTO($summary);
+    }
+
+    /**
+     * Get a specific attempt's details.
+     *
+     * @param int $scoreId
+     * @return TestAttemptDTO|null
+     */
+    public function getAttemptDetail(int $scoreId): ?TestAttemptDTO {
+        $row = $this->repository->getAttemptDetail($scoreId);
+        return $row ? new TestAttemptDTO((array) $row) : null;
+    }
+
+    /**
+     * Delete a test record.
+     *
+     * @param int $adminId
+     * @param int $testId
+     * @return bool
+     * @throws Exception
+     */
+    public function deleteTest(int $adminId, int $testId): bool {
+        $test = $this->repository->find($testId);
+        if (!$test) {
+            throw new Exception("Test definition not found.");
+        }
+
+        $result = $this->repository->delete($testId);
+        if ($result) {
+            $this->dispatcher->dispatch(new TestDeleted($adminId, ['test_id' => $testId]));
+        }
+        return $result;
+    }
+}

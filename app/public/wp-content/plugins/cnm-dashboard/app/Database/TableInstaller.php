@@ -1,0 +1,58 @@
+<?php
+namespace CNM\Dashboard\Database;
+
+use CNM\Dashboard\App\Container;
+
+/**
+ * Database Table Installer orchestrating plugin activation setup.
+ */
+class TableInstaller {
+    /**
+     * Install / upgrade database schemas.
+     *
+     * @return void
+     */
+    public static function install(): void {
+        try {
+            // 1. Load WordPress upgrade utilities
+            if (!function_exists('dbDelta')) {
+                require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+            }
+
+            // 2. Resolve components from Container or instantiate them directly
+            $container = Container::getInstance();
+            
+            // If Application hasn't registered dependencies yet (e.g. during activation), register them
+            if (!$container->has(VersionManager::class)) {
+                $container->singleton(VersionManager::class, function() {
+                    return new VersionManager();
+                });
+            }
+            if (!$container->has(Migrator::class)) {
+                $container->singleton(Migrator::class, function($c) {
+                    return new Migrator($c->make(VersionManager::class));
+                });
+            }
+
+            $versionManager = $container->make(VersionManager::class);
+            $migrator = $container->make(Migrator::class);
+
+            // Register core migrations and updates
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\CreateCoreTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddTestAttemptDetailsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddTestSourceColumnMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWeaknessRadarFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMissionFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddReadinessFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPredictedRankFieldsMigration());
+
+            // Run migrations to target version
+            $targetVersion = '1.6.0';
+            if ($versionManager->needsUpgrade($targetVersion)) {
+                $migrator->run($targetVersion);
+            }
+        } catch (\Exception $e) {
+            error_log('CNM Database Installer Error: ' . $e->getMessage());
+        }
+    }
+}

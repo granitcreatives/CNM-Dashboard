@@ -1,0 +1,274 @@
+<?php
+namespace CNM\Dashboard\Modules\PredictedRankEngine\Services;
+
+use CNM\Dashboard\Modules\PredictedRankEngine\Database\PredictedRankRepository;
+use Exception;
+
+/**
+ * Calculator class implementing the Rank Performance Index (RPI) and confidence rules.
+ */
+class PredictedRankCalculator {
+    protected PredictedRankRepository $repository;
+    protected array $config;
+
+    /**
+     * Constructor.
+     *
+     * @param PredictedRankRepository $repository
+     */
+    public function __construct(PredictedRankRepository $repository) {
+        $this->repository = $repository;
+        
+        // Load configuration
+        $this->config = cnm_config('rank-thresholds') ?: [
+            'weights' => [
+                'readiness' => 0.60,
+                'test_strength' => 0.25,
+                'trajectory' => 0.15,
+            ],
+            'thresholds' => [
+                ['min' => 95, 'max' => 100, 'rank' => 'Elite Band (Top 1%)', 'tier' => 'Diamond'],
+                ['min' => 90, 'max' => 94, 'rank' => 'Advanced Band (Top 3%)', 'tier' => 'Platinum'],
+                ['min' => 80, 'max' => 89, 'rank' => 'Strong Band (Top 5%)', 'tier' => 'Gold'],
+                ['min' => 70, 'max' => 79, 'rank' => 'Competitive Band (Top 10%)', 'tier' => 'Gold'],
+                ['min' => 60, 'max' => 69, 'rank' => 'Progressing Band (Top 20%)', 'tier' => 'Silver'],
+                ['min' => 50, 'max' => 59, 'rank' => 'Developing Band (Top 35%)', 'tier' => 'Silver'],
+                ['min' => 40, 'max' => 49, 'rank' => 'Building Band (Top 50%)', 'tier' => 'Bronze'],
+                ['min' => 0, 'max' => 39, 'rank' => 'Foundation Band (Top 50%+)', 'tier' => 'Bronze'],
+            ]
+        ];
+    }
+
+    /**
+     * Set explicit config (useful for testing config-driven thresholds).
+     *
+     * @param array $config
+     * @return void
+     */
+    public function setConfig(array $config): void {
+        $this->config = $config;
+    }
+
+    /**
+     * Compute Predicted Rank variables for a student.
+     *
+     * @param int $studentId
+     * @return array
+     * @throws Exception
+     */
+    public function calculate(int $studentId): array {
+        // 1. Fetch current readiness read model
+        $readiness = $this->repository->getReadinessState($studentId);
+        if (!$readiness) {
+            throw new Exception("Readiness state not found for student ID {$studentId}. Recalculation requires active readiness data.");
+        }
+
+        $readinessScore = (int) $readiness->readiness_score;
+
+        // 2. Compute Recent Test Strength (Fallback Rules)
+        $attemptsCount = $this->repository->getTestAttemptsCount($studentId);
+        if ($attemptsCount >= 3) {
+            $attempts = $this->repository->getTestAttempts($studentId, 5);
+            $sum = 0.0;
+            foreach ($attempts as $a) {
+                $sum += (float) $a->score_percentage;
+            }
+            $testStrength = (int) round($sum / count($attempts));
+        } elseif ($attemptsCount > 0) {
+            $attempts = $this->repository->getTestAttempts($studentId, $attemptsCount);
+            $sum = 0.0;
+            foreach ($attempts as $a) {
+                $sum += (float) $a->score_percentage;
+            }
+            $testStrength = (int) round($sum / count($attempts));
+        } else {
+            // Fallback for 0 attempts: TestStrength = round(ReadinessScore * 0.8)
+            $testStrength = (int) round($readinessScore * 0.8);
+        }
+
+        // 3. Compute Trajectory / Momentum
+        $readinessHistory = $this->repository->getRecentReadinessHistory($studentId, 7);
+        $diff = 0;
+        
+        if (count($readinessHistory) < 2) {
+            $trajectoryScore = 50; // Stable default
+        } else {
+            $histSum = 0;
+            foreach ($readinessHistory as $h) {
+                $histSum += (int) $h->readiness_score;
+            }
+            $avgHistory = $histSum / count($readinessHistory);
+            $diff = $readinessScore - $avgHistory;
+
+            if ($diff >= 5) {
+                $trajectoryScore = 100;
+            } elseif ($diff >= 1) {
+                $trajectoryScore = 80;
+            } elseif ($diff == 0) {
+                $trajectoryScore = 50;
+            } elseif ($diff >= -4) {
+                $trajectoryScore = 30;
+            } else {
+                $trajectoryScore = 10;
+            }
+        }
+
+        // 4. Compute composite RPI score using loaded weights
+        $weights = $this->config['weights'];
+        $wReadiness = (float) ($weights['readiness'] ?? 0.60);
+        $wTest = (float) ($weights['test_strength'] ?? 0.25);
+        $wTrajectory = (float) ($weights['trajectory'] ?? 0.15);
+
+        $rpi = (int) round(
+            ($readinessScore * $wReadiness) +
+            ($testStrength * $wTest) +
+            ($trajectoryScore * $wTrajectory)
+        );
+        $rpi = max(0, min(100, $rpi));
+
+        // 5. Map RPI to Predicted Rank and Tier using configuration thresholds
+        $predictedRank = 'Foundation Band (Top 50%+)';
+        $preparationTier = 'Bronze';
+        
+        foreach ($this->config['thresholds'] as $t) {
+            if ($rpi >= (int) $t['min'] && $rpi <= (int) $t['max']) {
+                $predictedRank = $t['rank'];
+                $preparationTier = $t['tier'];
+                break;
+            }
+        }
+
+        // 6. Compute Prediction Confidence Score (0-100 points)
+        $confPoints = 0;
+
+        // Factor 1: Test Attempts Volume (Max 30)
+        if ($attemptsCount >= 5) {
+            $confPoints += 30;
+        } elseif ($attemptsCount >= 3) {
+            $confPoints += 20;
+        } elseif ($attemptsCount >= 1) {
+            $confPoints += 10;
+        }
+
+        // Factor 2: Readiness History Volume (Max 25)
+        $histCount = count($readinessHistory);
+        if ($histCount >= 7) {
+            $confPoints += 25;
+        } elseif ($histCount >= 3) {
+            $confPoints += 15;
+        } elseif ($histCount > 0) {
+            $confPoints += 5;
+        }
+
+        // Factor 3: Readiness Score Stability (Max 25)
+        if ($histCount < 2) {
+            $confPoints += 25; // Default stable
+        } else {
+            $scores = array_map(function($h) { return (int) $h->readiness_score; }, $readinessHistory);
+            $scores[] = $readinessScore; // include current
+            $minScore = min($scores);
+            $maxScore = max($scores);
+            $range = $maxScore - $minScore;
+
+            if ($range < 10) {
+                $confPoints += 25;
+            } elseif ($range <= 20) {
+                $confPoints += 15;
+            } else {
+                $confPoints += 5;
+            }
+        }
+
+        // Factor 4: Recency Reliability (Max 20)
+        $latestActivity = $this->repository->getLatestActivityTimestamp($studentId);
+        if ($latestActivity) {
+            $diffSeconds = time() - strtotime($latestActivity);
+            $diffDays = $diffSeconds / 86400;
+            if ($diffDays <= 3) {
+                $confPoints += 20;
+            } elseif ($diffDays <= 7) {
+                $confPoints += 10;
+            }
+        }
+
+        // Map confidence points to level
+        if ($confPoints >= 75) {
+            $predictionConfidence = 'High';
+        } elseif ($confPoints >= 40) {
+            $predictionConfidence = 'Medium';
+        } else {
+            $predictionConfidence = 'Low';
+        }
+
+        // 7. Expose Explanations Layer
+        // Determine strongest driver
+        $driverScores = [
+            'readiness' => $readinessScore,
+            'test_strength' => $testStrength,
+            'trajectory' => $trajectoryScore
+        ];
+        arsort($driverScores);
+        $bestKey = key($driverScores);
+        
+        $driverNames = [
+            'readiness' => 'High academic readiness',
+            'test_strength' => 'Recent test performance',
+            'trajectory' => 'Positive study momentum'
+        ];
+        $strongestDriver = $driverNames[$bestKey] ?? 'High academic readiness';
+
+        // Determine biggest risk
+        asort($driverScores);
+        $worstKey = key($driverScores);
+        
+        $riskNames = [
+            'readiness' => 'Declining cognitive readiness',
+            'test_strength' => 'Low quiz performance',
+            'trajectory' => 'Inconsistent study momentum'
+        ];
+        $biggestRankRisk = $riskNames[$worstKey] ?? 'Inconsistent study momentum';
+
+        // Narrative mapping values
+        $narrativeRisks = [
+            'readiness' => 'declining cognitive readiness',
+            'test_strength' => 'low quiz performance',
+            'trajectory' => 'inconsistent study momentum'
+        ];
+        $narrativeRiskText = $narrativeRisks[$worstKey] ?? 'inconsistent study momentum';
+
+        $predictionExplanation = sprintf(
+            "Based on your composite Rank Performance Index of %d, you are currently predicted in the %s (%s preparation tier). %s is your strongest driver, but %s is the main factor holding back your rank progression.",
+            $rpi,
+            $predictedRank,
+            $preparationTier,
+            $strongestDriver,
+            $narrativeRiskText
+        );
+
+        // Calculate Trajectory string for the cnm_rank_states table
+        // Trajectory: compare current RPI to average RPI in last 7 days history (via readiness history diff proxy)
+        if ($diff >= 5) {
+            $trajectory = 'Improving';
+        } elseif ($diff <= -5) {
+            $trajectory = 'Declining';
+        } else {
+            $trajectory = 'Stable';
+        }
+
+        return [
+            'student_id' => $studentId,
+            'predicted_rank' => $predictedRank,
+            'preparation_tier' => $preparationTier,
+            'potential_rank' => $predictedRank, // defaults potential to predicted in V1
+            'potential_tier' => $preparationTier,
+            'progress_percentage' => $rpi,
+            'trajectory' => $trajectory,
+            'strongest_driver' => $strongestDriver,
+            'biggest_rank_risk' => $biggestRankRisk,
+            'prediction_explanation' => $predictionExplanation,
+            'rank_score' => $rpi,
+            'prediction_confidence' => $predictionConfidence,
+            'last_calculated_at' => current_time('mysql'),
+        ];
+    }
+}

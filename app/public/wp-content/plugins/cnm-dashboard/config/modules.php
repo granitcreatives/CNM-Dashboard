@@ -5,6 +5,11 @@
 
 return [
     'active' => [
+        'mission-engine' => true,
+        'readiness-engine' => true,
+        'predicted-rank' => true,
+        'weakness-radar' => true,
+        'test-management' => true,
         'dashboard' => true,
         'student' => true,
         'parent' => true,

@@ -1,0 +1,299 @@
+<?php
+namespace CNM\Dashboard\Modules\TestManagement\Controllers;
+
+use CNM\Dashboard\App\View;
+use CNM\Dashboard\Modules\TestManagement\Services\TestService;
+use CNM\Dashboard\Services\Auth\AuthorizationService;
+use WP_REST_Request;
+use WP_REST_Response;
+use Exception;
+
+/**
+ * REST and Web controller handling Test Management request routing.
+ */
+class TestController {
+    protected TestService $service;
+    protected View $view;
+    protected AuthorizationService $authz;
+
+    /**
+     * Constructor.
+     *
+     * @param TestService          $service
+     * @param View                 $view
+     * @param AuthorizationService $authz
+     */
+    public function __construct(TestService $service, View $view, AuthorizationService $authz) {
+        $this->service = $service;
+        $this->view = $view;
+        $this->authz = $authz;
+    }
+
+    /**
+     * GET REST API: Get Student test history.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getHistory(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        if (!$this->checkAccess($userId, $studentId, 'read')) {
+            return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        $filters = array_filter([
+            'subject_id' => $request->get_param('subject_id'),
+            'topic_id' => $request->get_param('topic_id'),
+        ]);
+
+        $history = $this->service->getStudentHistory($studentId, $filters);
+        
+        $historyData = array_map(function($dto) {
+            return $dto->toArray();
+        }, $history);
+
+        return new WP_REST_Response(['history' => $historyData], 200);
+    }
+
+    /**
+     * GET REST API: Get student performance summary stats.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getSummary(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        if (!$this->checkAccess($userId, $studentId, 'read')) {
+            return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        $summary = $this->service->getStudentSummary($studentId);
+        return new WP_REST_Response($summary->toArray(), 200);
+    }
+
+    /**
+     * POST REST API: Submit a test attempt score.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function submitAttempt(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        // Verify write capabilities
+        if (!$this->checkAccess($userId, $studentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Unauthorized action.'], 403);
+        }
+
+        $params = $request->get_json_params();
+        if (empty($params)) {
+            $params = $request->get_body_params();
+        }
+
+        // Required parameters validation check
+        $required = ['test_id', 'correct_count', 'incorrect_count', 'unattempted_count', 'score_obtained'];
+        foreach ($required as $field) {
+            if (!isset($params[$field])) {
+                return new WP_REST_Response(['error' => "Missing required field: [{$field}]."], 400);
+            }
+        }
+
+        try {
+            $dto = $this->service->submitAttempt($studentId, $params);
+            return new WP_REST_Response($dto->toArray(), 201);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        }
+    }
+
+    /**
+     * POST REST API: Create a new test template record (Admin Only).
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function createTest(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$this->authz->hasRole('administrator')) {
+            return new WP_REST_Response(['error' => 'Administrator capability required.'], 403);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $required = ['test_name', 'test_type', 'exam_type', 'subject_id', 'topic_id', 'sub_topic_id', 'total_questions', 'total_score'];
+        foreach ($required as $field) {
+            if (!isset($params[$field])) {
+                return new WP_REST_Response(['error' => "Missing required field: [{$field}]."], 400);
+            }
+        }
+
+        try {
+            $dto = $this->service->createTest($userId, $params);
+            return new WP_REST_Response($dto->toArray(), 201);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        }
+    }
+
+    /**
+     * Web Page Route: View list of historical attempts.
+     *
+     * @param array $params
+     * @return void
+     */
+    public function renderHistoryPage(array $params = []): void {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            auth_redirect();
+        }
+
+        $studentId = isset($_GET['student_id']) ? (int) $_GET['student_id'] : $userId;
+
+        if (!$this->checkAccess($userId, $studentId, 'read')) {
+            wp_die('Unauthorized access.', 'Forbidden', ['response' => 403]);
+        }
+
+        $history = $this->service->getStudentHistory($studentId);
+        $summary = $this->service->getStudentSummary($studentId);
+
+        try {
+            $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
+            $html = $this->view->render('test-management/history', [
+                'title' => 'Test History - CNM Student OS',
+                'history' => $history,
+                'summary' => $summary,
+                'student_id' => $studentId,
+                'app_css_url' => $assetsUrl . '/css/app.css',
+                'app_js_url' => $assetsUrl . '/js/app.js',
+                'version' => '1.0.0',
+            ], 'layouts/dashboard');
+            echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        } catch (Exception $e) {
+            wp_die($e->getMessage());
+        }
+    }
+
+    /**
+     * Web Page Route: View form to submit quiz details.
+     *
+     * @param array $params
+     * @return void
+     */
+    public function renderAddTestPage(array $params = []): void {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            auth_redirect();
+        }
+
+        if (!$this->checkAccess($userId, $userId, 'write')) {
+            wp_die('Only students can record attempt scores.', 'Forbidden', ['response' => 403]);
+        }
+
+        // Get list of test definitions available to mock select options
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_test_records';
+        $testDefinitions = $wpdb->get_results("SELECT test_id, test_name, total_questions, total_score FROM {$table} ORDER BY test_id DESC") ?: [];
+
+        try {
+            $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
+            $html = $this->view->render('test-management/add-test', [
+                'title' => 'Log Test Attempt - CNM Student OS',
+                'test_definitions' => $testDefinitions,
+                'student_id' => $userId,
+                'app_css_url' => $assetsUrl . '/css/app.css',
+                'app_js_url' => $assetsUrl . '/js/app.js',
+                'version' => '1.0.0',
+            ], 'layouts/dashboard');
+            echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        } catch (Exception $e) {
+            wp_die($e->getMessage());
+        }
+    }
+
+    /**
+     * Web Page Route: View score details for specific attempt.
+     *
+     * @param array $params
+     * @return void
+     */
+    public function renderDetailsPage(array $params = []): void {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            auth_redirect();
+        }
+
+        $scoreId = isset($params['id']) ? (int) $params['id'] : 0;
+        $attempt = $this->service->getAttemptDetail($scoreId);
+
+        if (!$attempt) {
+            wp_die('Test attempt record not found.', 'Not Found', ['response' => 404]);
+        }
+
+        if (!$this->checkAccess($userId, $attempt->studentId, 'read')) {
+            wp_die('Unauthorized access.', 'Forbidden', ['response' => 403]);
+        }
+
+        try {
+            $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
+            $html = $this->view->render('test-management/details', [
+                'title' => 'Test Scorecard - CNM Student OS',
+                'attempt' => $attempt,
+                'app_css_url' => $assetsUrl . '/css/app.css',
+                'app_js_url' => $assetsUrl . '/js/app.js',
+                'version' => '1.0.0',
+            ], 'layouts/dashboard');
+            echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        } catch (Exception $e) {
+            wp_die($e->getMessage());
+        }
+    }
+
+    /**
+     * Check if user is authorized to perform action on student's behalf.
+     *
+     * @param int    $userId
+     * @param int    $studentId
+     * @param string $action 'read' or 'write'
+     * @return bool
+     */
+    protected function checkAccess(int $userId, int $studentId, string $action): bool {
+        // Administrators have full access
+        if ($this->authz->hasRole('administrator')) {
+            return true;
+        }
+
+        // Students can always read/write their own records
+        if ($userId === $studentId && $this->authz->hasRole('student')) {
+            return true;
+        }
+
+        // Parents have read-only access if mapped
+        if ($action === 'read' && $this->authz->hasRole('parent')) {
+            return $this->isParentOf($userId, $studentId);
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks if parent user is authorized for target student.
+     *
+     * @param int $parentId
+     * @param int $studentId
+     * @return bool
+     */
+    protected function isParentOf(int $parentId, int $studentId): bool {
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+        $mapping = $wpdb->get_row($wpdb->prepare(
+            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
+            $parentId,
+            $studentId
+        ));
+        return !empty($mapping);
+    }
+}

@@ -38,3 +38,6 @@ add_action( 'plugins_loaded', function() {
     }
 });
 
+// 4. Register Database Setup Hooks
+register_activation_hook( __FILE__, [ \CNM\Dashboard\Database\TableInstaller::class, 'install' ] );
+

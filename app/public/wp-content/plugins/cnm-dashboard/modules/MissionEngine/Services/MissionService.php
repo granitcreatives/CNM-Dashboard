@@ -1,0 +1,183 @@
+<?php
+namespace CNM\Dashboard\Modules\MissionEngine\Services;
+
+use CNM\Dashboard\Contracts\EventDispatcherInterface;
+use CNM\Dashboard\Modules\MissionEngine\Database\MissionRepository;
+use CNM\Dashboard\Modules\MissionEngine\DTOs\MissionDTO;
+use CNM\Dashboard\Modules\MissionEngine\Events\MissionGenerated;
+use CNM\Dashboard\Modules\MissionEngine\Events\MissionStarted;
+use CNM\Dashboard\Modules\MissionEngine\Events\MissionCompleted;
+use Exception;
+
+/**
+ * Service orchestrating mission daily generations, manual completions, and autoloader triggers.
+ */
+class MissionService {
+    protected MissionRepository $repository;
+    protected MissionGenerator $generator;
+    protected EventDispatcherInterface $dispatcher;
+
+    /**
+     * Constructor.
+     *
+     * @param MissionRepository        $repository
+     * @param MissionGenerator         $generator
+     * @param EventDispatcherInterface $dispatcher
+     */
+    public function __construct(
+        MissionRepository $repository,
+        MissionGenerator $generator,
+        EventDispatcherInterface $dispatcher
+    ) {
+        $this->repository = $repository;
+        $this->generator = $generator;
+        $this->dispatcher = $dispatcher;
+    }
+
+    /**
+     * Get or generate daily missions checklist.
+     *
+     * @param int    $studentId
+     * @param string $date
+     * @param bool   $forceRegenerate
+     * @return array Array of MissionDTOs
+     */
+    public function getDailyMissions(int $studentId, string $date = null, bool $forceRegenerate = false): array {
+        if (!$date) {
+            $date = date('Y-m-d');
+        }
+
+        $existing = $this->repository->getMissionsForDay($studentId, $date);
+
+        if (empty($existing) || $forceRegenerate) {
+            if (!empty($existing)) {
+                global $wpdb;
+                $table = $this->repository->getTableName();
+                $wpdb->delete($table, ['student_id' => $studentId, 'assigned_date' => $date]);
+            }
+
+            $generated = $this->generator->generate($studentId, $date);
+            foreach ($generated as $slot => $data) {
+                $this->repository->insert($data);
+            }
+
+            $existing = $this->repository->getMissionsForDay($studentId, $date);
+            $dtos = array_map(fn($row) => new MissionDTO((array) $row), $existing);
+            
+            $payload = array_map(fn($d) => $d->toArray(), $dtos);
+            $this->dispatcher->dispatch(new MissionGenerated($studentId, $payload));
+        } else {
+            $dtos = array_map(fn($row) => new MissionDTO((array) $row), $existing);
+        }
+
+        $this->evaluateAutoCompletions($studentId, $dtos, $date);
+
+        return $dtos;
+    }
+
+    /**
+     * Evaluate auto-completion rules (e.g. check for focus sessions or reflections logged today).
+     *
+     * @param int    $studentId
+     * @param array  $dtos Array of MissionDTO references.
+     * @param string $date
+     * @return void
+     */
+    protected function evaluateAutoCompletions(int $studentId, array &$dtos, string $date): void {
+        global $wpdb;
+        
+        foreach ($dtos as $dto) {
+            if ($dto->missionSlot === 1 && !$dto->isCompleted) {
+                $table_sessions = $wpdb->prefix . 'cnm_focus_sessions';
+                $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
+
+                $sessionCount = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_sessions} 
+                     WHERE student_id = %d AND DATE(completed_at) = %s",
+                    $studentId,
+                    $date
+                ));
+
+                $dumpCount = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_dumps} 
+                     WHERE student_id = %d AND DATE(logged_at) = %s",
+                    $studentId,
+                    $date
+                ));
+
+                if ($sessionCount > 0 || $dumpCount > 0) {
+                    $this->completeMission($studentId, 1, $date);
+                    
+                    $updated = $this->repository->findBySlot($studentId, 1, $date);
+                    if ($updated) {
+                        $dto->missionStatus = $updated['mission_status'];
+                        $dto->isCompleted = (bool) $updated['is_completed'];
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Start a mission slot.
+     *
+     * @param int    $studentId
+     * @param int    $slot
+     * @param string $date
+     * @return MissionDTO
+     * @throws Exception
+     */
+    public function startMission(int $studentId, int $slot, string $date = null): MissionDTO {
+        if (!$date) {
+            $date = date('Y-m-d');
+        }
+
+        $existing = $this->repository->findBySlot($studentId, $slot, $date);
+        if (!$existing) {
+            throw new Exception("Mission slot record not found.");
+        }
+
+        if ($existing['mission_status'] === 'Pending') {
+            $this->repository->updateSlotStatus($studentId, $slot, $date, [
+                'mission_status' => 'Started'
+            ]);
+            $existing = $this->repository->findBySlot($studentId, $slot, $date);
+        }
+
+        $dto = new MissionDTO((array) $existing);
+        $this->dispatcher->dispatch(new MissionStarted($studentId, $dto->toArray()));
+        return $dto;
+    }
+
+    /**
+     * Complete a mission slot.
+     *
+     * @param int    $studentId
+     * @param int    $slot
+     * @param string $date
+     * @return MissionDTO
+     * @throws Exception
+     */
+    public function completeMission(int $studentId, int $slot, string $date = null): MissionDTO {
+        if (!$date) {
+            $date = date('Y-m-d');
+        }
+
+        $existing = $this->repository->findBySlot($studentId, $slot, $date);
+        if (!$existing) {
+            throw new Exception("Mission slot record not found.");
+        }
+
+        if (!$existing['is_completed']) {
+            $this->repository->updateSlotStatus($studentId, $slot, $date, [
+                'mission_status' => 'Completed',
+                'is_completed' => 1
+            ]);
+            $existing = $this->repository->findBySlot($studentId, $slot, $date);
+        }
+
+        $dto = new MissionDTO((array) $existing);
+        $this->dispatcher->dispatch(new MissionCompleted($studentId, $dto->toArray()));
+        return $dto;
+    }
+}

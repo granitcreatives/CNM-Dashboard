@@ -1,0 +1,71 @@
+<?php
+namespace CNM\Dashboard\Modules\TestManagement;
+
+use CNM\Dashboard\App\Modules\AbstractModule;
+use CNM\Dashboard\Modules\TestManagement\Database\TestRepository;
+use CNM\Dashboard\Modules\TestManagement\Services\TestService;
+use CNM\Dashboard\Modules\TestManagement\Controllers\TestController;
+use CNM\Dashboard\Routing\Router;
+
+/**
+ * Module bootstrap descriptor for academic test management.
+ */
+class TestManagementModule extends AbstractModule {
+    /**
+     * Get module unique machine name.
+     *
+     * @return string
+     */
+    public function getName(): string {
+        return 'test-management';
+    }
+
+    /**
+     * Register module singletons.
+     *
+     * @return void
+     */
+    public function register(): void {
+        // Bind Repository
+        $this->container->singleton(TestRepository::class, function() {
+            return new TestRepository();
+        });
+
+        // Bind Service
+        $this->container->singleton(TestService::class, function($container) {
+            return new TestService(
+                $container->make(TestRepository::class),
+                $container->make(\CNM\Dashboard\Contracts\EventDispatcherInterface::class)
+            );
+        });
+
+        // Bind Controller
+        $this->container->singleton(TestController::class, function($container) {
+            return new TestController(
+                $container->make(TestService::class),
+                $container->make(\CNM\Dashboard\App\View::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class)
+            );
+        });
+    }
+
+    /**
+     * Boot routes and hooks.
+     *
+     * @return void
+     */
+    public function boot(): void {
+        $router = $this->container->make(Router::class);
+
+        // 1. Register Web page view endpoints
+        $router->web('/tests/add', TestController::class . '@renderAddTestPage');
+        $router->web('/tests/history', TestController::class . '@renderHistoryPage');
+        $router->web('/tests/{id}', TestController::class . '@renderDetailsPage');
+
+        // 2. Register REST API endpoints
+        $router->post('/tests', TestController::class . '@submitAttempt');
+        $router->get('/tests/history', TestController::class . '@getHistory');
+        $router->get('/tests/summary', TestController::class . '@getSummary');
+        $router->post('/tests/create', TestController::class . '@createTest');
+    }
+}

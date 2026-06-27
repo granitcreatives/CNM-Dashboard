@@ -1,0 +1,76 @@
+<?php
+namespace CNM\Dashboard\Modules\ReadinessEngine\DTOs;
+
+/**
+ * Data Transfer Object for transferring readiness evaluation values.
+ */
+class ReadinessDTO {
+    public int $studentId;
+    public int $readinessScore;
+    public string $readinessState;
+    public array $drivingFactors;
+    public int $testScoreComponent;
+    public int $missionComponent;
+    public int $weaknessComponent;
+    public int $focusComponent;
+    public int $consistencyComponent;
+    public string $stressLevel;
+    public string $biggestStrength;
+    public string $biggestRisk;
+    public string $readinessExplanation;
+    public string $lastCalculatedAt;
+
+    /**
+     * Constructor.
+     *
+     * @param array $data Raw data from database or calculation output.
+     */
+    public function __construct(array $data) {
+        $this->studentId = (int) ($data['student_id'] ?? 0);
+        $this->readinessScore = (int) ($data['readiness_score'] ?? 0);
+        $this->readinessState = (string) ($data['readiness_state'] ?? 'Building');
+        
+        $factors = $data['driving_factors'] ?? [];
+        if (is_string($factors)) {
+            $decoded = json_decode($factors, true);
+            $this->drivingFactors = is_array($decoded) ? $decoded : explode(',', $factors);
+        } else {
+            $this->drivingFactors = (array) $factors;
+        }
+
+        $this->testScoreComponent = (int) ($data['test_score_component'] ?? 0);
+        $this->missionComponent = (int) ($data['mission_component'] ?? 0);
+        $this->weaknessComponent = (int) ($data['weakness_component'] ?? 0);
+        $this->focusComponent = (int) ($data['focus_component'] ?? 0);
+        $this->consistencyComponent = (int) ($data['consistency_component'] ?? 0);
+        $this->stressLevel = (string) ($data['stress_level'] ?? 'Unknown');
+        $this->biggestStrength = (string) ($data['biggest_strength'] ?? '');
+        $this->biggestRisk = (string) ($data['biggest_risk'] ?? '');
+        $this->readinessExplanation = (string) ($data['readiness_explanation'] ?? '');
+        $this->lastCalculatedAt = (string) ($data['last_calculated_at'] ?? '');
+    }
+
+    /**
+     * Convert the DTO to a native array representation.
+     *
+     * @return array
+     */
+    public function toArray(): array {
+        return [
+            'student_id' => $this->studentId,
+            'readiness_score' => $this->readinessScore,
+            'readiness_state' => $this->readinessState,
+            'driving_factors' => $this->drivingFactors,
+            'test_score_component' => $this->testScoreComponent,
+            'mission_component' => $this->missionComponent,
+            'weakness_component' => $this->weaknessComponent,
+            'focus_component' => $this->focusComponent,
+            'consistency_component' => $this->consistencyComponent,
+            'stress_level' => $this->stressLevel,
+            'biggest_strength' => $this->biggestStrength,
+            'biggest_risk' => $this->biggestRisk,
+            'readiness_explanation' => $this->readinessExplanation,
+            'last_calculated_at' => $this->lastCalculatedAt,
+        ];
+    }
+}
