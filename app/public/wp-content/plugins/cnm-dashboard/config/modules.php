@@ -8,6 +8,7 @@ return [
         'mission-engine' => true,
         'readiness-engine' => true,
         'predicted-rank' => true,
+        'potential-rank' => true,
         'weakness-radar' => true,
         'test-management' => true,
         'dashboard' => true,
