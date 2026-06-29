@@ -25,9 +25,16 @@ class AddMissionFieldsMigration implements MigrationInterface {
         global $wpdb;
         $table_missions = $wpdb->prefix . 'cnm_daily_missions';
         
-        $wpdb->query("ALTER TABLE {$table_missions} 
-            ADD COLUMN IF NOT EXISTS description text DEFAULT NULL,
-            ADD COLUMN IF NOT EXISTS mission_status varchar(50) DEFAULT 'Pending' NOT NULL;");
+        $columns = [
+            'description' => 'text DEFAULT NULL',
+            'mission_status' => "varchar(50) DEFAULT 'Pending' NOT NULL"
+        ];
+        foreach ($columns as $col => $def) {
+            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_missions} LIKE '{$col}'");
+            if (!$row) {
+                $wpdb->query("ALTER TABLE {$table_missions} ADD COLUMN {$col} {$def};");
+            }
+        }
     }
 
     /**

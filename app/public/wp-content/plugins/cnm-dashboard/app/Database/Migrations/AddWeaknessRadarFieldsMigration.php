@@ -25,11 +25,18 @@ class AddWeaknessRadarFieldsMigration implements MigrationInterface {
         global $wpdb;
         $table_nodes = $wpdb->prefix . 'cnm_weakness_nodes';
         
-        $wpdb->query("ALTER TABLE {$table_nodes} 
-            ADD COLUMN IF NOT EXISTS accuracy decimal(5,2) DEFAULT 0.00 NOT NULL,
-            ADD COLUMN IF NOT EXISTS severity varchar(50) DEFAULT 'Medium' NOT NULL,
-            ADD COLUMN IF NOT EXISTS confidence_score decimal(5,2) DEFAULT 0.00 NOT NULL,
-            ADD COLUMN IF NOT EXISTS last_seen_date date DEFAULT NULL;");
+        $columns = [
+            'accuracy' => 'decimal(5,2) DEFAULT 0.00 NOT NULL',
+            'severity' => "varchar(50) DEFAULT 'Medium' NOT NULL",
+            'confidence_score' => 'decimal(5,2) DEFAULT 0.00 NOT NULL',
+            'last_seen_date' => 'date DEFAULT NULL'
+        ];
+        foreach ($columns as $col => $def) {
+            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_nodes} LIKE '{$col}'");
+            if (!$row) {
+                $wpdb->query("ALTER TABLE {$table_nodes} ADD COLUMN {$col} {$def};");
+            }
+        }
     }
 
     /**

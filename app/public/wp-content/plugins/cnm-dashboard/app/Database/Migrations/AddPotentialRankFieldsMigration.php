@@ -26,11 +26,17 @@ class AddPotentialRankFieldsMigration implements MigrationInterface {
         $table_ranks = $wpdb->prefix . 'cnm_rank_states';
         $table_potential_history = $wpdb->prefix . 'cnm_potential_rank_history';
 
-        // 1. Alter cnm_rank_states table to include potential fields
-        $wpdb->query("ALTER TABLE {$table_ranks} 
-            ADD COLUMN IF NOT EXISTS potential_rank_score int DEFAULT 0 NOT NULL,
-            ADD COLUMN IF NOT EXISTS biggest_unlock_factor varchar(255) DEFAULT '' NOT NULL,
-            ADD COLUMN IF NOT EXISTS potential_explanation text DEFAULT NULL;");
+        $columns = [
+            'potential_rank_score' => 'int DEFAULT 0 NOT NULL',
+            'biggest_unlock_factor' => "varchar(255) DEFAULT '' NOT NULL",
+            'potential_explanation' => 'text DEFAULT NULL'
+        ];
+        foreach ($columns as $col => $def) {
+            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_ranks} LIKE '{$col}'");
+            if (!$row) {
+                $wpdb->query("ALTER TABLE {$table_ranks} ADD COLUMN {$col} {$def};");
+            }
+        }
 
         // 2. Create cnm_potential_rank_history table
         $charset_collate = $wpdb->get_charset_collate();

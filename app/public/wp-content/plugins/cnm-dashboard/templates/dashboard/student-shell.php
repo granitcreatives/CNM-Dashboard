@@ -3,7 +3,6 @@
  * CNM Student OS - Student Dashboard Shell View Layout
  * Mapped to DashboardDTO View Model.
  */
-extract($dto->toArray());
 ?>
 <div class="cnm-app-wrapper">
     <!-- Sidebar -->
@@ -65,10 +64,10 @@ extract($dto->toArray());
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Readiness</span>
-                <span><?php echo esc_html($readinessScore); ?>%</span>
+                <span><?php echo esc_html($dto->readinessScore); ?>%</span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($readinessScore); ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->readinessScore); ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -98,7 +97,7 @@ extract($dto->toArray());
                 <!-- Notification -->
                 <button class="cnm-icon-button" aria-label="Notifications">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                    <?php if ($unreadNotifications > 0): ?>
+                    <?php if ($dto->unreadNotifications > 0): ?>
                         <span class="cnm-notification-dot"></span>
                     <?php endif; ?>
                 </button>
@@ -111,10 +110,10 @@ extract($dto->toArray());
                 <!-- Profile Pill -->
                 <div class="cnm-profile-pill">
                     <div class="cnm-profile-avatar">
-                        <?php echo esc_html(strtoupper(substr($userName, 0, 1))); ?>
+                        <?php echo esc_html(strtoupper(substr($dto->userName, 0, 1))); ?>
                     </div>
                     <div class="cnm-profile-info">
-                        <span class="cnm-profile-name"><?php echo esc_html($userName); ?></span>
+                        <span class="cnm-profile-name"><?php echo esc_html($dto->userName); ?></span>
                         <span class="cnm-profile-exam">Target Exam: SAT / MCAT</span>
                     </div>
                 </div>
@@ -130,26 +129,26 @@ extract($dto->toArray());
                 <div class="cnm-cards-grid">
                     <!-- 1. Hero Card -->
                     <?php echo cnm_view('components/hero-card', [
-                        'greeting' => $greeting,
-                        'nextMissionTitle' => $nextMissionTitle,
-                        'hasActiveSession' => $hasActiveSession
+                        'greeting' => $dto->greeting,
+                        'nextMissionTitle' => $dto->nextMissionTitle,
+                        'hasActiveSession' => $dto->hasActiveSession
                     ]); ?>
 
                     <!-- 2. Cognitive Readiness Ring Card -->
                     <?php echo cnm_view('components/progress-ring-card', [
                         'title' => 'Cognitive Readiness',
-                        'value' => $readinessScore,
-                        'badge' => ucfirst($readinessStatus),
+                        'value' => $dto->readinessScore,
+                        'badge' => ucfirst($dto->readinessStatus),
                         'footer_text' => 'Calculated from sleep & brain dump logs.'
                     ]); ?>
 
                     <!-- 3. Study Streak Card -->
                     <?php 
-                        $freezeBadge = "{$freezeCardsLeft} Freezes Left";
+                        $freezeBadge = "{$dto->freezeCardsLeft} Freezes Left";
                         $actions = cnm_view('components/cta-button', ['label' => 'Freeze Streak', 'variant' => 'secondary']);
                         echo cnm_view('components/statistic-card', [
                             'title' => 'Study Streak',
-                            'value' => $streakCount,
+                            'value' => $dto->streakCount,
                             'unit' => 'Days',
                             'badge' => $freezeBadge,
                             'footer_text' => 'Streak freezes safeguard midnight resets.',
@@ -169,17 +168,17 @@ extract($dto->toArray());
                     <div class="cnm-card cnm-missions-card">
                         <?php echo cnm_view('components/card-header', [
                             'title' => 'Daily Missions Checklist',
-                            'badge' => "{$completedMissions} / {$totalMissions} Completed",
+                            'badge' => "{$dto->completedMissions} / {$dto->totalMissions} Completed",
                             'badge_color' => 'var(--primary-gold)'
                         ]); ?>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin: 12px 0;">
-                            <?php if (empty($missionsList)): ?>
+                            <?php if (empty($dto->missionsList)): ?>
                                 <?php echo cnm_view('components/empty-state', [
                                     'title' => 'No Scheduled Missions',
                                     'description' => 'Create a task or consult your study planner to get started.'
                                 ]); ?>
                             <?php else: ?>
-                                <?php foreach ($missionsList as $mission): ?>
+                                <?php foreach ($dto->missionsList as $mission): ?>
                                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: var(--input-radius);">
                                         <div style="display: flex; align-items: center; gap: 12px;">
                                             <input type="checkbox" <?php echo $mission['status'] === 'completed' ? 'checked' : ''; ?> disabled style="accent-color: var(--primary-gold); cursor: not-allowed;">
@@ -196,13 +195,13 @@ extract($dto->toArray());
                     <div class="cnm-card cnm-weakness-card">
                         <?php echo cnm_view('components/card-header', ['title' => 'Weakness Radar Map']); ?>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin: 12px 0;">
-                            <?php if (empty($weaknesses)): ?>
+                            <?php if (empty($dto->weaknesses)): ?>
                                 <?php echo cnm_view('components/empty-state', [
                                     'title' => 'All Subject Nodes Optimal',
                                     'description' => 'No weaknesses discovered. Keep testing to gather diagnostic profiles.'
                                 ]); ?>
                             <?php else: ?>
-                                <?php foreach ($weaknesses as $weakness): ?>
+                                <?php foreach ($dto->weaknesses as $weakness): ?>
                                     <?php 
                                         $color = 'var(--text-muted)';
                                         if ($weakness['severity_level'] === 'critical') $color = 'var(--color-danger)';

@@ -26,7 +26,10 @@ class AddTestSourceColumnMigration implements MigrationInterface {
         $table_scores = $wpdb->prefix . 'cnm_test_scores';
         
         // Execute ALTER query to append test_source column safely
-        $wpdb->query("ALTER TABLE {$table_scores} ADD COLUMN IF NOT EXISTS test_source varchar(50) DEFAULT 'Custom';");
+        $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_scores} LIKE 'test_source'");
+        if (!$row) {
+            $wpdb->query("ALTER TABLE {$table_scores} ADD COLUMN test_source varchar(50) DEFAULT 'Custom';");
+        }
     }
 
     /**

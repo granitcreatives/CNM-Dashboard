@@ -108,6 +108,13 @@ class ModuleManager {
      * @return string
      */
     protected function getModuleClassName(string $key): string {
+        if ($key === 'predicted-rank') {
+            return 'CNM\\Dashboard\\Modules\\PredictedRankEngine\\PredictedRankModule';
+        }
+        if ($key === 'potential-rank') {
+            return 'CNM\\Dashboard\\Modules\\PotentialRankEngine\\PotentialRankModule';
+        }
+
         $parts = explode('-', $key);
         $pascalParts = array_map('ucfirst', $parts);
         $pascalKey = implode('', $pascalParts);

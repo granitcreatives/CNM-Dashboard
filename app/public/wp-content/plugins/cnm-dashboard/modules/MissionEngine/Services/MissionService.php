@@ -174,6 +174,14 @@ class MissionService {
                 'is_completed' => 1
             ]);
             $existing = $this->repository->findBySlot($studentId, $slot, $date);
+
+            // Log to cnm_mission_completions
+            global $wpdb;
+            $wpdb->insert($wpdb->prefix . 'cnm_mission_completions', [
+                'mission_id' => (int) ($existing['mission_slot'] ?? $slot),
+                'student_id' => $studentId,
+                'completed_at' => date('Y-m-d H:i:s')
+            ]);
         }
 
         $dto = new MissionDTO((array) $existing);

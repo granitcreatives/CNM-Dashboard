@@ -697,3 +697,153 @@ h1, h2, h3, h4, h5, h6 {
     background-size: 200% 100%;
     animation: cnm-shimmer 1.5s infinite linear;
 }
+
+/* ==========================================
+   VERSION 2 - PREMIUM STYLING UTILITIES
+   ========================================== */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg-color: #030303;
+    --sidebar-bg: rgba(6, 6, 6, 0.7);
+    --card-bg: rgba(14, 14, 14, 0.45);
+    --border-color: rgba(255, 255, 255, 0.045);
+    --border-hover: rgba(255, 255, 255, 0.08);
+    --primary-gold: #D4AF37;
+    --primary-purple: #8B5CF6;
+    --primary-blue: #3B82F6;
+    --primary-emerald: #10B981;
+    --text-primary: #F9FAFB;
+    --text-secondary: #9CA3AF;
+    --text-muted: #4B5563;
+    --glass-blur: blur(16px);
+}
+
+body.cnm-dashboard-theme {
+    font-family: 'Outfit', 'Inter', -apple-system, sans-serif;
+    background: radial-gradient(circle at top left, rgba(139, 92, 246, 0.08) 0%, rgba(0, 0, 0, 0) 40%),
+                radial-gradient(circle at bottom right, rgba(212, 175, 55, 0.04) 0%, rgba(0, 0, 0, 0) 50%),
+                #030303;
+}
+
+.cnm-glass-card {
+    background: var(--card-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.cnm-glass-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: 0 12px 40px 0 rgba(139, 92, 246, 0.05);
+    transform: translateY(-3px);
+}
+
+/* Gradient Texts & Accents */
+.cnm-text-gradient {
+    background: linear-gradient(135deg, #F9FAFB 30%, #9CA3AF 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.cnm-gold-purple-gradient {
+    background: linear-gradient(135deg, var(--primary-gold) 0%, var(--primary-purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.cnm-purple-blue-gradient {
+    background: linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-blue) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.cnm-gold-glow {
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.15);
+}
+
+.cnm-purple-glow {
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
+}
+
+.cnm-emerald-glow {
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+}
+
+/* SVG Sparklines & Graphs */
+.cnm-svg-line {
+    stroke-dasharray: 4;
+    animation: dash 30s linear infinite;
+}
+
+@keyframes dash {
+    to {
+        stroke-dashoffset: -1000;
+    }
+}
+
+/* Circular Progress */
+.cnm-progress-ring-svg {
+    transform: rotate(-90deg);
+}
+
+.cnm-progress-ring-circle {
+    transition: stroke-dashoffset 0.35s;
+    transform-origin: 50% 50%;
+}
+
+/* Layout modifications */
+.cnm-title-dashboard {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    background: linear-gradient(to right, #ffffff, #9ca3af);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.cnm-title-page {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+}
+
+.cnm-stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    font-family: 'Outfit', sans-serif;
+    letter-spacing: -1px;
+}
+
+.cnm-trend-indicator {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 99px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cnm-trend-up {
+    background-color: rgba(16, 185, 129, 0.1);
+    color: var(--primary-emerald);
+}
+
+.cnm-trend-down {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.cnm-badge-purple {
+    background-color: rgba(139, 92, 246, 0.1);
+    color: var(--primary-purple);
+    border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.cnm-badge-gold {
+    background-color: rgba(212, 175, 55, 0.1);
+    color: var(--primary-gold);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+}
+

@@ -1,0 +1,110 @@
+<?php
+namespace CNM\Dashboard\Modules\Dashboard\DTOs;
+
+/**
+ * Data Transfer Object containing view-ready Student Dashboard performance snapshot.
+ */
+class DashboardDTO {
+    public int $studentId;
+    public string $userName;
+    public string $userRoleLabel;
+    
+    // Hero Section
+    public int $readinessScore;
+    public string $readinessTier;
+    public string $stressLevel;
+    
+    // Predicted Rank
+    public string $currentBand;
+    public string $predictedRankConfidence;
+    public string $predictedRankTrajectory;
+    
+    // Potential Rank
+    public string $potentialBand;
+    public string $potentialUpgrade;
+    public string $biggestUnlockFactor;
+    
+    // Daily Missions
+    public array $dailyMissions;
+    
+    // Weakness Radar
+    public array $activeWeaknesses;
+
+    // V3 Real Analytics
+    public array $stressHistory;
+    public array $weeklyMissionsHistory;
+    public array $weeklyStudyEngagement;
+    public int $weeklyActiveMinutes;
+    public int $consistencyRate;
+    public array $recentBrainDumps;
+    public int $streakCount;
+    public int $freezeCardsLeft;
+
+    /**
+     * Constructor.
+     *
+     * @param array $data Raw aggregated dataset.
+     */
+    public function __construct(array $data) {
+        $this->studentId = (int) ($data['student_id'] ?? 0);
+        $this->userName = (string) ($data['userName'] ?? 'Student');
+        $this->userRoleLabel = (string) ($data['userRoleLabel'] ?? 'Student Member');
+        
+        $this->readinessScore = (int) ($data['readiness_score'] ?? 0);
+        $this->readinessTier = (string) ($data['readiness_tier'] ?? 'Building');
+        $this->stressLevel = (string) ($data['stress_level'] ?? 'Unknown');
+        
+        $this->currentBand = (string) ($data['current_band'] ?? 'Foundation Band (Top 50%+)');
+        $this->predictedRankConfidence = (string) ($data['predicted_rank_confidence'] ?? 'Low');
+        $this->predictedRankTrajectory = (string) ($data['predicted_rank_trajectory'] ?? 'Stable');
+        
+        $this->potentialBand = (string) ($data['potential_band'] ?? 'Foundation Band (Top 50%+)');
+        $this->potentialUpgrade = (string) ($data['potential_upgrade'] ?? 'No Upgrade');
+        $this->biggestUnlockFactor = (string) ($data['biggest_unlock_factor'] ?? 'N/A');
+        
+        $this->dailyMissions = (array) ($data['daily_missions'] ?? []);
+        $this->activeWeaknesses = (array) ($data['active_weaknesses'] ?? []);
+
+        // V3 Real Analytics Mappings
+        $this->stressHistory = (array) ($data['stress_history'] ?? []);
+        $this->weeklyMissionsHistory = (array) ($data['weekly_missions_history'] ?? []);
+        $this->weeklyStudyEngagement = (array) ($data['weekly_study_engagement'] ?? []);
+        $this->weeklyActiveMinutes = (int) ($data['weekly_active_minutes'] ?? 0);
+        $this->consistencyRate = (int) ($data['consistency_rate'] ?? 0);
+        $this->recentBrainDumps = (array) ($data['recent_brain_dumps'] ?? []);
+        $this->streakCount = (int) ($data['streak_count'] ?? 0);
+        $this->freezeCardsLeft = (int) ($data['freeze_cards_left'] ?? 0);
+    }
+
+    /**
+     * Convert DTO values to a simple array.
+     *
+     * @return array
+     */
+    public function toArray(): array {
+        return [
+            'student_id' => $this->studentId,
+            'userName' => $this->userName,
+            'userRoleLabel' => $this->userRoleLabel,
+            'readiness_score' => $this->readinessScore,
+            'readiness_tier' => $this->readinessTier,
+            'stress_level' => $this->stressLevel,
+            'current_band' => $this->currentBand,
+            'predicted_rank_confidence' => $this->predictedRankConfidence,
+            'predicted_rank_trajectory' => $this->predictedRankTrajectory,
+            'potential_band' => $this->potentialBand,
+            'potential_upgrade' => $this->potentialUpgrade,
+            'biggest_unlock_factor' => $this->biggestUnlockFactor,
+            'daily_missions' => $this->dailyMissions,
+            'active_weaknesses' => $this->activeWeaknesses,
+            'stress_history' => $this->stressHistory,
+            'weekly_missions_history' => $this->weeklyMissionsHistory,
+            'weekly_study_engagement' => $this->weeklyStudyEngagement,
+            'weekly_active_minutes' => $this->weeklyActiveMinutes,
+            'consistency_rate' => $this->consistencyRate,
+            'recent_brain_dumps' => $this->recentBrainDumps,
+            'streak_count' => $this->streakCount,
+            'freeze_cards_left' => $this->freezeCardsLeft,
+        ];
+    }
+}

@@ -8,7 +8,7 @@ use CNM\Dashboard\Routing\Middleware\StudentRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\ParentRoleMiddleware;
 
 // Enforce login and student role checks for student dashboard portal
-$router->web('/dashboard', 'CNM\\Dashboard\\App\\Controllers\\DashboardController@studentIndex', [
+$router->web('/dashboard', 'CNM\\Dashboard\\Modules\\Dashboard\\Controllers\\DashboardController@index', [
     LoginMiddleware::class,
     StudentRoleMiddleware::class
 ]);

@@ -26,15 +26,24 @@ class AddPredictedRankFieldsMigration implements MigrationInterface {
         $table_ranks = $wpdb->prefix . 'cnm_rank_states';
         $table_history = $wpdb->prefix . 'cnm_rank_history';
         
-        $wpdb->query("ALTER TABLE {$table_ranks} 
-            ADD COLUMN IF NOT EXISTS strongest_driver varchar(255) DEFAULT '' NOT NULL,
-            ADD COLUMN IF NOT EXISTS biggest_rank_risk varchar(255) DEFAULT '' NOT NULL,
-            ADD COLUMN IF NOT EXISTS prediction_explanation text DEFAULT NULL,
-            ADD COLUMN IF NOT EXISTS rank_score int DEFAULT 0 NOT NULL,
-            ADD COLUMN IF NOT EXISTS prediction_confidence varchar(50) DEFAULT 'Low' NOT NULL;");
+        $columnsRanks = [
+            'strongest_driver' => "varchar(255) DEFAULT '' NOT NULL",
+            'biggest_rank_risk' => "varchar(255) DEFAULT '' NOT NULL",
+            'prediction_explanation' => 'text DEFAULT NULL',
+            'rank_score' => 'int DEFAULT 0 NOT NULL',
+            'prediction_confidence' => "varchar(50) DEFAULT 'Low' NOT NULL"
+        ];
+        foreach ($columnsRanks as $col => $def) {
+            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_ranks} LIKE '{$col}'");
+            if (!$row) {
+                $wpdb->query("ALTER TABLE {$table_ranks} ADD COLUMN {$col} {$def};");
+            }
+        }
 
-        $wpdb->query("ALTER TABLE {$table_history} 
-            ADD COLUMN IF NOT EXISTS prediction_confidence varchar(50) DEFAULT 'Low' NOT NULL;");
+        $rowHist = $wpdb->get_row("SHOW COLUMNS FROM {$table_history} LIKE 'prediction_confidence'");
+        if (!$rowHist) {
+            $wpdb->query("ALTER TABLE {$table_history} ADD COLUMN prediction_confidence varchar(50) DEFAULT 'Low' NOT NULL;");
+        }
     }
 
     /**

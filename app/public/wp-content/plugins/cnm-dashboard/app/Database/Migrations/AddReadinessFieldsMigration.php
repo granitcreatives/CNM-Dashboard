@@ -25,13 +25,20 @@ class AddReadinessFieldsMigration implements MigrationInterface {
         global $wpdb;
         $table_readiness = $wpdb->prefix . 'cnm_readiness_states';
         
-        $wpdb->query("ALTER TABLE {$table_readiness} 
-            ADD COLUMN IF NOT EXISTS test_score_component int DEFAULT 0 NOT NULL,
-            ADD COLUMN IF NOT EXISTS mission_component int DEFAULT 0 NOT NULL,
-            ADD COLUMN IF NOT EXISTS weakness_component int DEFAULT 0 NOT NULL,
-            ADD COLUMN IF NOT EXISTS focus_component int DEFAULT 0 NOT NULL,
-            ADD COLUMN IF NOT EXISTS consistency_component int DEFAULT 0 NOT NULL,
-            ADD COLUMN IF NOT EXISTS stress_level varchar(50) DEFAULT 'Unknown' NOT NULL;");
+        $columns = [
+            'test_score_component' => 'int DEFAULT 0 NOT NULL',
+            'mission_component' => 'int DEFAULT 0 NOT NULL',
+            'weakness_component' => 'int DEFAULT 0 NOT NULL',
+            'focus_component' => 'int DEFAULT 0 NOT NULL',
+            'consistency_component' => 'int DEFAULT 0 NOT NULL',
+            'stress_level' => "varchar(50) DEFAULT 'Unknown' NOT NULL"
+        ];
+        foreach ($columns as $col => $def) {
+            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_readiness} LIKE '{$col}'");
+            if (!$row) {
+                $wpdb->query("ALTER TABLE {$table_readiness} ADD COLUMN {$col} {$def};");
+            }
+        }
     }
 
     /**

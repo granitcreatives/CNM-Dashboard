@@ -3,7 +3,6 @@
  * CNM Student OS - Parent Dashboard Shell View Layout
  * Mapped to DashboardDTO View Model.
  */
-extract($dto->toArray());
 ?>
 <div class="cnm-app-wrapper">
     <!-- Sidebar -->
@@ -65,10 +64,10 @@ extract($dto->toArray());
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Student Readiness</span>
-                <span><?php echo esc_html($readinessScore); ?>%</span>
+                <span><?php echo esc_html($dto->readinessScore); ?>%</span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($readinessScore); ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->readinessScore); ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -98,7 +97,7 @@ extract($dto->toArray());
                 <!-- Notification -->
                 <button class="cnm-icon-button" aria-label="Notifications">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                    <?php if ($unreadNotifications > 0): ?>
+                    <?php if ($dto->unreadNotifications > 0): ?>
                         <span class="cnm-notification-dot"></span>
                     <?php endif; ?>
                 </button>
@@ -111,10 +110,10 @@ extract($dto->toArray());
                 <!-- Profile Pill -->
                 <div class="cnm-profile-pill">
                     <div class="cnm-profile-avatar">
-                        <?php echo esc_html(strtoupper(substr($userName, 0, 1))); ?>
+                        <?php echo esc_html(strtoupper(substr($dto->userName, 0, 1))); ?>
                     </div>
                     <div class="cnm-profile-info">
-                        <span class="cnm-profile-name"><?php echo esc_html($userName); ?></span>
+                        <span class="cnm-profile-name"><?php echo esc_html($dto->userName); ?></span>
                         <span class="cnm-profile-exam">Target: MCAT / SAT Monitoring</span>
                     </div>
                 </div>
@@ -128,11 +127,11 @@ extract($dto->toArray());
             <!-- Dashboard Page View -->
             <div class="cnm-content-page" id="page-dashboard">
                 <div class="cnm-cards-grid">
-                    <!-- 1. Student Readiness Ring Card -->
+                    <!-- 1. Student Readiness Tracker Ring Card -->
                     <?php echo cnm_view('components/progress-ring-card', [
                         'title' => 'Student Readiness Tracker',
-                        'value' => $readinessScore,
-                        'badge' => ucfirst($readinessStatus),
+                        'value' => $dto->readinessScore,
+                        'badge' => ucfirst($dto->readinessStatus),
                         'footer_text' => 'Readiness scoring determines exam success rates.'
                     ]); ?>
 
