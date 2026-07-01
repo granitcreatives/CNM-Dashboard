@@ -95,16 +95,45 @@ class DashboardController {
         $user = $this->auth->user();
         $parentId = $user ? $user->ID : 0;
 
-        // 1. Resolve studentId from monitoring code
+        // 1. Resolve studentId via secure share_token lookup (ISSUE-27 fix)
         $studentId = 0;
-        $monitoringCode = isset($_GET['monitoring_code']) ? sanitize_text_field($_GET['monitoring_code']) : '';
-        if ($monitoringCode && preg_match('/^CNM-(\d+)-SHARE$/', $monitoringCode, $matches)) {
-            $studentId = (int) $matches[1];
+
+        // A. Preferred: opaque share_token — not guessable
+        $shareToken = isset($_GET['share_token']) ? sanitize_text_field($_GET['share_token']) : '';
+        if ($shareToken) {
+            global $wpdb;
+            $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+            $row = $wpdb->get_row($wpdb->prepare(
+                "SELECT student_id FROM {$table} WHERE share_token = %s LIMIT 1",
+                $shareToken
+            ));
+            if ($row) {
+                $studentId = (int) $row->student_id;
+            }
         }
 
-        // 2. If no valid monitoring code, try to find first mapped student
-        global $wpdb;
+        // B. Legacy fallback: monitoring_code (deprecated — sequential ID, will be removed in Phase 4 cleanup)
+        if (!$studentId) {
+            $monitoringCode = isset($_GET['monitoring_code']) ? sanitize_text_field($_GET['monitoring_code']) : '';
+            if ($monitoringCode && preg_match('/^CNM-(\d+)-SHARE$/', $monitoringCode, $matches)) {
+                $studentId = (int) $matches[1];
+                // Security: verify this parent actually has a mapping to this student
+                global $wpdb;
+                $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+                $mapping = $wpdb->get_row($wpdb->prepare(
+                    "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
+                    $parentId,
+                    $studentId
+                ));
+                if (!$mapping && !$this->authz->hasRole('administrator')) {
+                    $studentId = 0; // Deny if no relationship found
+                }
+            }
+        }
+
+        // C. Last resort: first mapped student for this parent
         if (!$studentId && $parentId) {
+            global $wpdb;
             $table = $wpdb->prefix . 'cnm_parent_student_mappings';
             $studentId = (int) $wpdb->get_var($wpdb->prepare(
                 "SELECT student_id FROM {$table} WHERE parent_id = %d LIMIT 1",
@@ -112,8 +141,9 @@ class DashboardController {
             ));
         }
 
-        // 3. Verify relationship
+        // 2. Verify relationship for the resolved student
         if ($studentId) {
+            global $wpdb;
             $table = $wpdb->prefix . 'cnm_parent_student_mappings';
             $mapping = $wpdb->get_row($wpdb->prepare(
                 "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",

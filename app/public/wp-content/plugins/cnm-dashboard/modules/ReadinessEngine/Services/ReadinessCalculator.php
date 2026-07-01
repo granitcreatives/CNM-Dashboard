@@ -27,60 +27,74 @@ class ReadinessCalculator {
     public function calculate(int $studentId): array {
         // 1. Fetch raw data from repository
         $recentTests = $this->repository->getRecentTestScores($studentId, 7);
-        $lastTestsFallback = [];
-        if (empty($recentTests)) {
-            $lastTestsFallback = $this->repository->getLastTestAttempts($studentId, 5);
-        }
-
         $focusSessions = $this->repository->getRecentFocusSessions($studentId, 7);
         $recentMissions = $this->repository->getRecentMissions($studentId, 7);
         $activeWeaknesses = $this->repository->getActiveWeaknesses($studentId);
         $stressLevel = $this->repository->getLatestStressLevel($studentId);
 
         // 2. Compute individual components
-        $testScore = $this->calculateTestScoreComponent($recentTests, $lastTestsFallback);
+        $testScore = $this->calculateTestScoreComponent($recentTests);
         $missionScore = $this->calculateMissionComponent($recentMissions);
         $weaknessScore = $this->calculateWeaknessComponent($activeWeaknesses);
         $focusScore = $this->calculateFocusComponent($focusSessions);
         $consistencyScore = $this->calculateConsistencyComponent($recentTests, $focusSessions, $recentMissions);
 
-        // 3. Compute overall score
-        // Formula: 25% Test + 20% Mission + 20% Weakness + 15% Focus + 20% Consistency
-        $overallScore = (int) round(
-            ($testScore * 0.25) +
-            ($missionScore * 0.20) +
-            ($weaknessScore * 0.20) +
-            ($focusScore * 0.15) +
-            ($consistencyScore * 0.20)
-        );
+        // 3. Compute weighted average ignoring nulls
+        $components = [
+            'test' => ['score' => $testScore, 'weight' => 0.25],
+            'mission' => ['score' => $missionScore, 'weight' => 0.20],
+            'weakness' => ['score' => $weaknessScore, 'weight' => 0.20],
+            'focus' => ['score' => $focusScore, 'weight' => 0.15],
+            'consistency' => ['score' => $consistencyScore, 'weight' => 0.20],
+        ];
 
-        // Bound final score between 0 and 100
+        $totalScore = 0;
+        $totalWeight = 0;
+        $activeCount = 0;
+
+        foreach ($components as $c) {
+            if ($c['score'] !== null) {
+                $totalScore += ($c['score'] * $c['weight']);
+                $totalWeight += $c['weight'];
+                $activeCount++;
+            }
+        }
+
+        $overallScore = ($totalWeight > 0) ? (int) round(($totalScore / $totalWeight)) : 0;
         $overallScore = max(0, min(100, $overallScore));
 
-        // 4. Determine state
-        $state = $this->determineReadinessState($overallScore);
+        // 4. Determine state (Account for new users with no data)
+        $state = ($activeCount === 0) ? 'Getting Started' : $this->determineReadinessState($overallScore);
 
         // 5. Compile driving factors
-        $factors = $this->determineDrivingFactors($testScore, $missionScore, $weaknessScore, $focusScore, $consistencyScore);
+        $factors = $this->determineDrivingFactors($testScore ?? 0, $missionScore ?? 0, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0);
 
         // 6. Generate explanation metrics
-        $explanationMetrics = $this->generateExplanationMetrics($testScore, $missionScore, $weaknessScore, $focusScore, $consistencyScore, $activeWeaknesses);
+        $explanationMetrics = $this->generateExplanationMetrics($testScore ?? 0, $missionScore ?? 100, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0, $activeWeaknesses);
+
+        // Determine biggest_risk for no-data state
+        $biggestRisk = ($activeCount === 0)
+            ? 'No activity data recorded yet'
+            : $explanationMetrics['biggest_risk'];
+        $readinessExplanation = ($activeCount === 0)
+            ? 'Complete your first test, focus session, or daily mission to generate your RISE Score.'
+            : $explanationMetrics['readiness_explanation'];
 
         return [
-            'student_id' => $studentId,
-            'readiness_score' => $overallScore,
-            'readiness_state' => $state,
-            'driving_factors' => json_encode($factors),
-            'test_score_component' => $testScore,
-            'mission_component' => $missionScore,
-            'weakness_component' => $weaknessScore,
-            'focus_component' => $focusScore,
-            'consistency_component' => $consistencyScore,
-            'stress_level' => $stressLevel,
-            'biggest_strength' => $explanationMetrics['biggest_strength'],
-            'biggest_risk' => $explanationMetrics['biggest_risk'],
-            'readiness_explanation' => $explanationMetrics['readiness_explanation'],
-            'last_calculated_at' => current_time('mysql'),
+            'student_id'            => $studentId,
+            'readiness_score'       => $overallScore,
+            'readiness_state'       => $state,
+            'driving_factors'       => json_encode($factors),
+            'test_score_component'  => $testScore        ?? 0,
+            'mission_component'     => $missionScore     ?? 0,
+            'weakness_component'    => $weaknessScore,
+            'focus_component'       => $focusScore       ?? 0,
+            'consistency_component' => $consistencyScore ?? 0,
+            'stress_level'          => $stressLevel,
+            'biggest_strength'      => $explanationMetrics['biggest_strength'] ?? '',
+            'biggest_risk'          => $biggestRisk,
+            'readiness_explanation' => $readinessExplanation,
+            'last_calculated_at'    => current_time('mysql'),
         ];
     }
 
@@ -88,31 +102,29 @@ class ReadinessCalculator {
      * Calculate test score component.
      *
      * @param array $recentTests
-     * @param array $fallbackTests
-     * @return int
+     * @return int|null
      */
-    public function calculateTestScoreComponent(array $recentTests, array $fallbackTests): int {
-        $tests = !empty($recentTests) ? $recentTests : $fallbackTests;
-        if (empty($tests)) {
-            return 50; // Neutral fallback
+    public function calculateTestScoreComponent(array $recentTests): ?int {
+        if (empty($recentTests)) {
+            return null;
         }
 
         $sum = 0.0;
-        foreach ($tests as $t) {
+        foreach ($recentTests as $t) {
             $sum += (float) $t->score_percentage;
         }
-        return (int) round($sum / count($tests));
+        return (int) round($sum / count($recentTests));
     }
 
     /**
      * Calculate mission completion component.
      *
      * @param array $missions
-     * @return int
+     * @return int|null
      */
-    public function calculateMissionComponent(array $missions): int {
+    public function calculateMissionComponent(array $missions): ?int {
         if (empty($missions)) {
-            return 100; // Neutral perfect if no missions assigned
+            return null;
         }
 
         $completed = 0;
@@ -149,11 +161,11 @@ class ReadinessCalculator {
      * Calculate focus component.
      *
      * @param array $sessions
-     * @return int
+     * @return int|null
      */
-    public function calculateFocusComponent(array $sessions): int {
+    public function calculateFocusComponent(array $sessions): ?int {
         if (empty($sessions)) {
-            return 50; // Neutral fallback
+            return null;
         }
 
         $sum = 0.0;

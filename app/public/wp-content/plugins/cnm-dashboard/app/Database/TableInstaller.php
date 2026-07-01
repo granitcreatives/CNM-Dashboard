@@ -48,9 +48,10 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPotentialRankFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddV3RealAnalyticsTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddV4AuthOnboardingMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddV5ShareTokenMigration());
 
             // Run migrations to target version
-            $targetVersion = '3.0.0';
+            $targetVersion = '4.0.0';
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
             }

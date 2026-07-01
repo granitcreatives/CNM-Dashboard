@@ -128,14 +128,24 @@ class PotentialRankCalculator {
             }
             $testStrengthActual = (int) round($sum / count($attempts));
         } else {
-            // Fallback for 0 attempts: actual = round(readinessScore * 0.8)
-            $testStrengthActual = (int) round($readinessScore * 0.8);
+            // No tests recorded: use 0 (eliminates the circular readinessScore * 0.8 proxy).
+            $testStrengthActual = 0;
         }
 
         $tsSim = min(100, $testStrengthActual + (int) round($weaknessGain));
 
         // 8. Simulated Sustainable Momentum (M_sim)
-        $mSim = 90;
+        // Derived from actual streak count and weekly consistency ratio.
+        // A student with a 7-day streak at 100% consistency earns a full M_sim of 85.
+        // Formula: base 30 + streak bonus (up to 30) + consistency bonus (up to 25).
+        $streakRow = $wpdb->get_row($wpdb->prepare(
+            "SELECT current_streak FROM {$wpdb->prefix}cnm_streaks WHERE student_id = %d LIMIT 1",
+            $studentId
+        ));
+        $currentStreak    = $streakRow ? (int) $streakRow->current_streak : 0;
+        $streakBonus      = min(30, (int) round($currentStreak * (30.0 / 7.0)));
+        $consistencyBonus = (int) round($consistencyRatio * 25.0);
+        $mSim = min(85, 30 + $streakBonus + $consistencyBonus);
 
         // 9. Calculate Potential Performance Index (PPI)
         $weights = $this->config['weights'];

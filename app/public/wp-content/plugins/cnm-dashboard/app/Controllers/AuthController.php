@@ -149,10 +149,11 @@ class AuthController {
                                 if (get_userdata($studentId)) {
                                     global $wpdb;
                                     $wpdb->insert($wpdb->prefix . 'cnm_parent_student_mappings', [
-                                        'parent_id' => $userId,
-                                        'student_id' => $studentId,
+                                        'parent_id'         => $userId,
+                                        'student_id'        => $studentId,
                                         'relationship_type' => 'Parent',
-                                        'created_at' => current_time('mysql')
+                                        'share_token'       => bin2hex(random_bytes(24)),
+                                        'created_at'        => current_time('mysql'),
                                     ]);
                                 }
                             }

@@ -154,20 +154,13 @@ class DashboardRepository extends BaseRepository {
     }
 
     /**
-     * Retrieve readiness scores snapshots over the last 7 days.
+     * Retrieve readiness score snapshots over the last 7 days.
      *
      * @param int $studentId
      * @return array
      */
     public function getReadinessSnapshots(int $studentId): array {
         $table = $this->db->prefix . 'cnm_readiness_snapshots';
-        $query = $this->db->prepare(
-            "SELECT snapshot_date, readiness_score 
-             FROM {$table} 
-             WHERE student_date >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-             ORDER BY snapshot_date ASC",
-            $studentId
-        );
         $query = $this->db->prepare(
             "SELECT snapshot_date, readiness_score 
              FROM {$table} 

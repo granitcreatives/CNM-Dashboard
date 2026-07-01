@@ -119,7 +119,12 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                     <div class="cnm-profile-info">
                         <span class="cnm-profile-name"><?php echo esc_html($dto->userName); ?></span>
-                        <span class="cnm-profile-exam">Target Exam: SAT / MCAT</span>
+                        <?php
+                        $targetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true);
+                        if ($targetExam):
+                        ?>
+                        <span class="cnm-profile-exam">Target Exam: <?php echo esc_html($targetExam); ?></span>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -139,6 +144,32 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <h2 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 0;">Welcome back, <?php echo esc_html($dto->userName); ?></h2>
                             <span class="cnm-label-small cnm-badge-purple" style="padding: 6px 12px; border-radius: var(--button-radius);"><?php echo esc_html($dto->userRoleLabel); ?></span>
                         </div>
+                        <?php if ($dto->readinessTier === 'Getting Started'): ?>
+                        <!-- Getting Started onboarding state — no artificial score is shown -->
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 32px 0; text-align: center;">
+                            <div style="width: 80px; height: 80px; border-radius: 50%; border: 2px dashed var(--primary-gold); display: flex; align-items: center; justify-content: center; background: rgba(212,175,55,0.05);">
+                                <span style="font-size: 36px;">🚀</span>
+                            </div>
+                            <div>
+                                <h3 style="font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Your RISE Score is not generated yet</h3>
+                                <p class="cnm-text-body" style="max-width: 500px; margin: 0 auto; line-height: 1.7; color: var(--text-secondary);"><?php echo esc_html($dto->readinessExplanation ?? 'Complete your first test, focus session, or daily mission to generate your RISE Score.'); ?></p>
+                            </div>
+                            <div style="display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 8px;">
+                                <div style="padding: 16px 24px; background: rgba(212,175,55,0.08); border: 1px solid var(--primary-gold); border-radius: 10px; min-width: 140px;">
+                                    <span class="cnm-label-small" style="color: var(--primary-gold);">Step 1</span>
+                                    <p style="font-size: 14px; font-weight: 600; color: var(--text-primary); margin-top: 4px;">Take a diagnostic test</p>
+                                </div>
+                                <div style="padding: 16px 24px; background: rgba(111,66,193,0.08); border: 1px solid rgba(111,66,193,0.4); border-radius: 10px; min-width: 140px;">
+                                    <span class="cnm-label-small" style="color: var(--primary-purple);">Step 2</span>
+                                    <p style="font-size: 14px; font-weight: 600; color: var(--text-primary); margin-top: 4px;">Start a focus session</p>
+                                </div>
+                                <div style="padding: 16px 24px; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.3); border-radius: 10px; min-width: 140px;">
+                                    <span class="cnm-label-small" style="color: var(--primary-emerald);">Step 3</span>
+                                    <p style="font-size: 14px; font-weight: 600; color: var(--text-primary); margin-top: 4px;">Complete daily missions</p>
+                                </div>
+                            </div>
+                        </div>
+                        <?php else: ?>
                         <p class="cnm-text-body" style="margin-bottom: 12px;">Here is your unified cognitive readiness and predicted rank overview.</p>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; width: 100%;">
                             <div style="padding: 20px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--card-radius); display: flex; flex-direction: column; gap: 8px;">
@@ -154,13 +185,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <span class="cnm-stat-number" style="font-size: 24px; color: <?php echo ($dto->stressLevel === 'High') ? 'var(--color-danger)' : 'var(--text-secondary)'; ?>; margin-bottom: 0;"><?php echo esc_html($dto->stressLevel); ?></span>
                             </div>
                         </div>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Section B. Predicted Rank Card -->
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Predicted Rank</h3>
-                            <span class="cnm-trend-indicator cnm-trend-up">▲ 2%</span>
+                        <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Predicted Rank</h3>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 16px;">
                             <div>
@@ -347,7 +378,9 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <p class="cnm-text-body" style="line-height: 1.6; max-width: 500px;">Your overall readiness rating is computed based on historical focus session ratios, consistency trends, and mock diagnostics accuracies.</p>
                             <div style="margin-top: 20px; display: flex; gap: 16px;">
                                 <span class="cnm-trend-indicator cnm-trend-up">▲ Trajectory: Upward</span>
+                                <?php if ($dto->readinessTier !== 'Getting Started' && $dto->streakCount >= 7): ?>
                                 <span class="cnm-trend-indicator cnm-badge-gold">Rank Multiplier Active</span>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div style="position: relative; width: 160px; height: 160px; display: flex; align-items: center; justify-content: center;">
@@ -449,8 +482,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <!-- Recall Trend Graph -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
                         <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Weekly Cognitive Stress Trend</h3>
-                            <span class="cnm-label-small cnm-badge-purple">Seeded Analysis</span>
+                        <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Weekly Cognitive Stress Trend</h3>
                         </div>
                         <div style="position: relative; margin-top: 16px; width: 100%;">
                             <?php
@@ -624,7 +656,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <!-- checklist -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
                         <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Seeded Daily Tasks</h3>
+                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Today's Mission Checklist</h3>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px; width: 100%;">
                             <?php if (empty($dto->dailyMissions)): ?>
@@ -689,8 +721,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <h3 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 8px;">Academic Gap Sweep</h3>
                             <p class="cnm-text-body" style="font-size: 15px; line-height: 1.6;">The Weakness Radar sweeps performance ratios across syllabus nodes. Critical categories highlight gravity values that require immediate focus sessions.</p>
                             <div style="margin-top: 16px; display: flex; gap: 12px;">
-                                <span class="cnm-trend-indicator cnm-trend-down" style="color: var(--color-danger); background-color: rgba(255,77,79,0.1);">2 Critical Gaps</span>
-                                <span class="cnm-trend-indicator cnm-badge-purple">Remediation Active</span>
+                            <?php
+                            $criticalGapCount = count(array_filter($dto->activeWeaknesses, fn($w) => in_array($w['severity'] ?? '', ['Critical', 'High'])));
+                            ?>
+                            <span class="cnm-trend-indicator cnm-trend-down" style="color: var(--color-danger); background-color: rgba(255,77,79,0.1);"><?php echo $criticalGapCount; ?> Critical Gap<?php echo $criticalGapCount !== 1 ? 's' : ''; ?></span>
+                            <span class="cnm-trend-indicator cnm-badge-purple">Remediation Active</span>
                             </div>
                         </div>
                         <div style="width: 160px; height: 160px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.01); border-radius: 50%; border: 1px solid var(--border-color); position: relative;">
@@ -747,22 +782,29 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
 
-                    <!-- Improvement Recommendations -->
+                    </div>
+
+                    <!-- Improvement Recommendations (dynamically generated from active weaknesses) -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
                         <div class="cnm-card-header">
                             <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Improvement Recommendations</h3>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px; width: 100%;">
-                            <div style="padding: 16px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.005); display: flex; flex-direction: column; gap: 6px;">
-                                <span class="cnm-label-small" style="color: var(--primary-gold);">Remediation Step 1</span>
-                                <p class="cnm-text-body" style="font-size: 14px; color: var(--text-primary); line-height: 1.5; font-weight: 600;">Resolve Math Logarithms diagnostic node gaps</p>
-                                <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary); margin-top: 2px;">Solving practice quizzes on quadratic relations and exponents helps unlock potential rank upgrade options.</p>
-                            </div>
+                            <?php if (empty($dto->activeWeaknesses)): ?>
+                                <div style="padding: 16px; border: 1px dashed var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.005);">
+                                    <p class="cnm-text-body" style="font-size: 14px; color: var(--primary-emerald); font-weight: 600;">No active gaps to remediate. Keep your streak going.</p>
+                                </div>
+                            <?php else: ?>
+                                <?php foreach ($dto->activeWeaknesses as $index => $w): ?>
+                                    <div style="padding: 16px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.005); display: flex; flex-direction: column; gap: 6px;">
+                                        <span class="cnm-label-small" style="color: var(--primary-gold);">Remediation Step <?php echo $index + 1; ?></span>
+                                        <p class="cnm-text-body" style="font-size: 14px; color: var(--text-primary); line-height: 1.5; font-weight: 600;">Resolve <?php echo esc_html($w['subject_name'] ?? ''); ?> &rsaquo; <?php echo esc_html($w['sub_topic_name'] ?? ''); ?> diagnostic node gaps</p>
+                                        <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary); margin-top: 2px;">Severity: <?php echo esc_html($w['severity'] ?? 'Medium'); ?> &mdash; Node Gravity: <?php echo esc_html($w['gravity'] ?? 0); ?>/10. Completing focused practice sessions on this sub-topic will help unlock your potential rank upgrade.</p>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                         </div>
                     </div>
-
-                </div>
-            </div>
 
             <!-- REWIRE Page -->
             <div class="cnm-content-page" id="page-rewire" style="display:none;">
@@ -779,7 +821,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <p class="cnm-text-body" style="font-size: 15px; line-height: 1.6;">Discipline score monitors consistency metrics, attendance, and focus log streaks. Keep study schedules to avoid streak freezes.</p>
                             <div style="margin-top: 16px; display: flex; gap: 12px;">
                                 <span class="cnm-trend-indicator cnm-trend-up"><?php echo $disciplineScore; ?>% Discipline Score</span>
+                                <?php if ($dto->streakCount > 0 && $dto->freezeCardsLeft > 0): ?>
                                 <span class="cnm-trend-indicator cnm-badge-gold">Streak Safe</span>
+                                <?php elseif ($dto->streakCount > 0): ?>
+                                <span class="cnm-trend-indicator" style="color: var(--color-danger); background-color: rgba(255,77,79,0.08);">Streak At Risk</span>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div style="position: relative; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center;">
@@ -867,11 +913,15 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div>
                                 <span class="cnm-label-small">Student Profile</span>
                                 <p class="cnm-text-body" style="font-size:18px; font-weight: 700; color: var(--text-primary); margin-top: 4px;"><?php echo esc_html($dto->userName); ?></p>
-                                <p class="cnm-label-small" style="text-transform:none; letter-spacing:0; color:var(--text-secondary); margin-top: 2px;">Class 12 Prep Member</p>
+                                <?php
+                                $enrollmentTier = get_user_meta($dto->studentId, 'cnm_enrollment_tier', true) ?: 'Student Member';
+                                ?>
+                                <p class="cnm-label-small" style="text-transform:none; letter-spacing:0; color:var(--text-secondary); margin-top: 2px;"><?php echo esc_html($enrollmentTier); ?></p>
                             </div>
                             <div style="text-align: right;">
                                 <span class="cnm-label-small">Target Exam Domain</span>
-                                <p class="cnm-text-body" style="font-size:18px; font-weight: 700; color: var(--primary-gold); margin-top: 4px;">JEE Advanced 2026</p>
+                                <?php $riseTargetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: '—'; ?>
+                                <p class="cnm-text-body" style="font-size:18px; font-weight: 700; color: var(--primary-gold); margin-top: 4px;"><?php echo esc_html($riseTargetExam); ?></p>
                                 <p class="cnm-label-small" style="text-transform:none; letter-spacing:0; color:var(--text-secondary); margin-top: 2px;">Diagnostics Syllabus Scale</p>
                             </div>
                         </div>
@@ -904,7 +954,18 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                         <p class="cnm-text-body" style="margin-top: 4px;">Share active learning progress with parents or institutional sponsors. Generated tokens allow read-only access to progress trends.</p>
                         <div style="display: flex; gap: 12px; margin-top: 12px;">
-                            <input class="cnm-input" type="text" readonly value="http://cnm-student-dashboard.local/parent?monitoring_code=CNM-<?php echo esc_attr($dto->studentId); ?>-SHARE" style="background: rgba(0,0,0,0.2); font-family:monospace; font-size: 12px; flex: 1;">
+                            <?php
+                            // Prefer share_token URL (secure, Phase 4). Fall back to legacy monitoring_code.
+                            global $wpdb;
+                            $shareTokenRow = $wpdb->get_row($wpdb->prepare(
+                                "SELECT share_token FROM {$wpdb->prefix}cnm_parent_student_mappings WHERE student_id = %d LIMIT 1",
+                                $dto->studentId
+                            ));
+                            $shareUrl = $shareTokenRow && $shareTokenRow->share_token
+                                ? home_url('/parent') . '?share_token=' . rawurlencode($shareTokenRow->share_token)
+                                : home_url('/parent') . '?monitoring_code=CNM-' . $dto->studentId . '-SHARE';
+                            ?>
+                            <input class="cnm-input" type="text" readonly value="<?php echo esc_attr($shareUrl); ?>" style="background: rgba(0,0,0,0.2); font-family:monospace; font-size: 12px; flex: 1;">
                             <?php echo cnm_view('components/cta-button', ['label' => 'Copy Share Token', 'variant' => 'secondary']); ?>
                         </div>
                     </div>
@@ -922,7 +983,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <h3 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 4px;">Parent Sponsor Workspace</h3>
                             <span class="cnm-label-small cnm-badge-gold">Sponsor View</span>
                         </div>
-                        <p class="cnm-text-body">Currently monitoring: <strong><?php echo esc_html($dto->userName); ?></strong> (Syllabus domain: JEE Advanced 2026)</p>
+                        <p class="cnm-text-body">Currently monitoring: <strong><?php echo esc_html($dto->userName); ?></strong>
+                        <?php
+                        $parentTargetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true);
+                        if ($parentTargetExam): ?> (Syllabus domain: <?php echo esc_html($parentTargetExam); ?>)<?php endif; ?></p>
                         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px;">
                             <div style="padding: 16px; background: rgba(255,255,255,0.01); border-radius: 8px; border: 1px solid var(--border-color);">
                                 <span class="cnm-label-small">Readiness Score</span>
@@ -997,7 +1061,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             </div>
                             <div>
                                 <span class="cnm-label-small">Target Exam Syllabus</span>
-                                <input class="cnm-input" type="text" readonly value="JEE Advanced 2026" style="margin-top: 6px; background: rgba(0,0,0,0.1); cursor:not-allowed;">
+                                <input class="cnm-input" type="text" readonly value="<?php echo esc_attr(get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: '—'); ?>" style="margin-top: 6px; background: rgba(0,0,0,0.1); cursor:not-allowed;">
                             </div>
                         </div>
                     </div>

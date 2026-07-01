@@ -132,7 +132,12 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                     <div class="cnm-profile-info">
                         <span class="cnm-profile-name"><?php echo esc_html($dto->userName); ?></span>
-                        <span class="cnm-profile-exam">Target Exam: SAT / MCAT</span>
+                        <?php
+                        $shellTargetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true);
+                        if ($shellTargetExam):
+                        ?>
+                        <span class="cnm-profile-exam">Target Exam: <?php echo esc_html($shellTargetExam); ?></span>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

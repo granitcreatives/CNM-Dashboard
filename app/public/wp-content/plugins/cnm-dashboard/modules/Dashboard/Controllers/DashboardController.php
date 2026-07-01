@@ -211,9 +211,10 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
         }
 
-        $duration = (int) $request->get_param('duration_minutes');
-        $startedAt = sanitize_text_field($request->get_param('started_at'));
+        $duration    = (int) $request->get_param('duration_minutes');
+        $startedAt   = sanitize_text_field($request->get_param('started_at'));
         $completedAt = sanitize_text_field($request->get_param('completed_at') ?: date('Y-m-d H:i:s'));
+        $subTopicId  = (int) $request->get_param('sub_topic_id');  // 0 if omitted
 
         if ($duration <= 0) {
             return new \WP_REST_Response(['error' => 'Duration must be greater than zero.'], 400);
@@ -223,27 +224,31 @@ class DashboardController {
             global $wpdb;
             $table = $wpdb->prefix . 'cnm_focus_session_tracking';
             $inserted = $wpdb->insert($table, [
-                'student_id' => $studentId,
+                'student_id'       => $studentId,
                 'duration_minutes' => $duration,
-                'started_at' => $startedAt ?: date('Y-m-d H:i:s', time() - ($duration * 60)),
-                'completed_at' => $completedAt
+                'started_at'       => $startedAt ?: date('Y-m-d H:i:s', time() - ($duration * 60)),
+                'completed_at'     => $completedAt,
             ]);
 
             if (!$inserted) {
                 return new \WP_REST_Response(['error' => 'Failed to log focus session.'], 500);
             }
 
-            // Also insert into existing focus_sessions to trigger auto-completions of missions
-            $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
-            $wpdb->insert($table_focus, [
-                'student_id' => $studentId,
-                'sub_topic_id' => 1, // Default generic subtopic
-                'duration_seconds' => $duration * 60,
-                'pause_count' => 0,
-                'distraction_count' => 0,
-                'focus_ratio' => 1.00,
-                'completed_at' => $completedAt
-            ]);
+            // Only insert into cnm_focus_sessions (which requires sub_topic_id) when a valid
+            // sub_topic_id is provided by the caller.  Omitting it previously defaulted to 1,
+            // corrupting weakness analysis and readiness calculations for all students (ISSUE-24).
+            if ($subTopicId > 0) {
+                $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
+                $wpdb->insert($table_focus, [
+                    'student_id'        => $studentId,
+                    'sub_topic_id'      => $subTopicId,
+                    'duration_seconds'  => $duration * 60,
+                    'pause_count'       => 0,
+                    'distraction_count' => 0,
+                    'focus_ratio'       => 1.00,
+                    'completed_at'      => $completedAt,
+                ]);
+            }
 
             // Invalidate transient cache
             $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);

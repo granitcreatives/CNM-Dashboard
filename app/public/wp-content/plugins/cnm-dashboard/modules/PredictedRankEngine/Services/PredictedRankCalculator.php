@@ -82,16 +82,23 @@ class PredictedRankCalculator {
             }
             $testStrength = (int) round($sum / count($attempts));
         } else {
-            // Fallback for 0 attempts: TestStrength = round(ReadinessScore * 0.8)
-            $testStrength = (int) round($readinessScore * 0.8);
+            // No tests recorded: use 0 (not a proxy from readiness score) and flag Low confidence.
+            // The circular readinessScore * 0.8 fallback previously used here was removed
+            // because it created a dependency loop and inflated RPI for untested students.
+            $testStrength = 0;
+            $predictionConfidence = 'Low';
         }
 
         // 3. Compute Trajectory / Momentum
         $readinessHistory = $this->repository->getRecentReadinessHistory($studentId, 7);
         $diff = 0;
-        
+        $trajectoryExcluded = false;
+
         if (count($readinessHistory) < 2) {
-            $trajectoryScore = 50; // Stable default
+            // Insufficient history: exclude trajectory from formula; force Low confidence
+            $trajectoryScore = 0;
+            $trajectoryExcluded = true;
+            $predictionConfidence = 'Low';
         } else {
             $histSum = 0;
             foreach ($readinessHistory as $h) {
@@ -115,13 +122,19 @@ class PredictedRankCalculator {
 
         // 4. Compute composite RPI score using loaded weights
         $weights = $this->config['weights'];
-        $wReadiness = (float) ($weights['readiness'] ?? 0.60);
-        $wTest = (float) ($weights['test_strength'] ?? 0.25);
-        $wTrajectory = (float) ($weights['trajectory'] ?? 0.15);
+        $wReadiness   = (float) ($weights['readiness']     ?? 0.60);
+        $wTest        = (float) ($weights['test_strength'] ?? 0.25);
+        $wTrajectory  = (float) ($weights['trajectory']    ?? 0.15);
+
+        // When trajectory is excluded (insufficient history), redistribute its weight to readiness
+        if (!empty($trajectoryExcluded)) {
+            $wReadiness  += $wTrajectory;
+            $wTrajectory  = 0.0;
+        }
 
         $rpi = (int) round(
-            ($readinessScore * $wReadiness) +
-            ($testStrength * $wTest) +
+            ($readinessScore  * $wReadiness) +
+            ($testStrength    * $wTest) +
             ($trajectoryScore * $wTrajectory)
         );
         $rpi = max(0, min(100, $rpi));
