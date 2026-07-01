@@ -240,6 +240,19 @@ class Router {
      * @return bool
      */
     public function checkPermissions(WP_REST_Request $request): bool {
-        return is_user_logged_in();
+        if (!is_user_logged_in()) {
+            return false;
+        }
+
+        // Add WordPress REST nonce validation (X-WP-Nonce) to /dashboard/braindump and /dashboard/focus
+        $route = $request->get_route();
+        if (strpos($route, '/dashboard/braindump') !== false || strpos($route, '/dashboard/focus') !== false) {
+            $nonce = $request->get_header('X-WP-Nonce');
+            if (!$nonce || !wp_verify_nonce($nonce, 'wp_rest')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -5,6 +5,24 @@
  */
 ?>
 <div class="cnm-app-wrapper">
+<?php
+$switchedStudentId = isset($_COOKIE['cnm_admin_switched_student_id']) ? (int) $_COOKIE['cnm_admin_switched_student_id'] : 0;
+if (current_user_can('manage_options') && $switchedStudentId):
+?>
+<div style="background: rgba(255, 193, 7, 0.15); border-bottom: 1px solid var(--primary-gold); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; width: 100%; position: absolute; top:0; left:0; right:0; z-index: 9999; backdrop-filter: blur(10px);">
+    <p style="margin:0; color: var(--primary-gold); font-size:12px; font-weight:700; font-family: monospace;">👁 ADMIN VIEWING: <?php echo esc_html($dto->userName); ?>'S STUDENT PROFILE</p>
+    <form method="POST" action="<?php echo esc_url(home_url('/admin/switch')); ?>" style="margin:0;">
+        <input type="hidden" name="student_id" value="0">
+        <button type="submit" class="cnm-btn" style="height:26px; padding: 0 12px; font-size:10px; background: var(--primary-gold); color: #000; border: none; font-weight:700; border-radius: 4px; cursor: pointer;">Exit Switched View</button>
+    </form>
+</div>
+<style>
+/* Add top spacing when admin switcher is visible to prevent layout overlapping */
+.cnm-sidebar, .cnm-main-content {
+    margin-top: 47px !important;
+}
+</style>
+<?php endif; ?>
     <!-- Sidebar -->
     <aside class="cnm-sidebar" id="cnmSidebar">
         <!-- Logo Area -->

@@ -39,6 +39,7 @@ class DashboardDTO {
     public array $recentBrainDumps;
     public int $streakCount;
     public int $freezeCardsLeft;
+    public array $readinessHistory;
 
     /**
      * Constructor.
@@ -74,6 +75,7 @@ class DashboardDTO {
         $this->recentBrainDumps = (array) ($data['recent_brain_dumps'] ?? []);
         $this->streakCount = (int) ($data['streak_count'] ?? 0);
         $this->freezeCardsLeft = (int) ($data['freeze_cards_left'] ?? 0);
+        $this->readinessHistory = (array) ($data['readiness_history'] ?? []);
     }
 
     /**
@@ -105,6 +107,7 @@ class DashboardDTO {
             'recent_brain_dumps' => $this->recentBrainDumps,
             'streak_count' => $this->streakCount,
             'freeze_cards_left' => $this->freezeCardsLeft,
+            'readiness_history' => $this->readinessHistory,
         ];
     }
 }

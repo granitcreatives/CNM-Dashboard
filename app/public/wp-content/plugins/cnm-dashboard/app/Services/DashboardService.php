@@ -38,6 +38,6 @@ class DashboardService {
         $settings = $this->repository->getOrchSettings($userId);
 
         // Assemble into DTO View Model
-        return $this->assembler->assemble($aggregated, $userName, $userRoleLabel);
+        return $this->assembler->assemble($aggregated, $userName, $userRoleLabel, $userId);
     }
 }

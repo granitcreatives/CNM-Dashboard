@@ -136,11 +136,26 @@
                     ]); ?>
 
                     <!-- 2. Missions Progression Chart Card -->
-                    <?php echo cnm_view('components/chart-card', [
+                    <?php
+                    $missionLabels = [];
+                    $missionData = [];
+                    for ($i = 6; $i >= 0; $i--) {
+                        $dateStr = date('Y-m-d', strtotime("-{$i} days"));
+                        $missionLabels[] = date('D', strtotime("-{$i} days"));
+                        $missionData[] = $dto->weeklyMissionsHistory[$dateStr] ?? 0;
+                    }
+                    echo cnm_view('components/chart-card', [
                         'title' => 'Missions Progression',
                         'chart_id' => 'parent_missions_progression',
                         'chart_type' => 'bar',
-                        'footer_text' => 'Weekly overview of completed vs total student missions.'
+                        'labels' => $missionLabels,
+                        'datasets' => [
+                            [
+                                'label' => 'Completed Missions',
+                                'data' => $missionData
+                            ]
+                        ],
+                        'footer_text' => 'Weekly overview of completed student daily missions.'
                     ]); ?>
                 </div>
             </div>

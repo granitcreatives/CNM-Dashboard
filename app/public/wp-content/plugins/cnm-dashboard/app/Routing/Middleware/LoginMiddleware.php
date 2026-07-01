@@ -16,13 +16,17 @@ class LoginMiddleware {
      */
     protected AuthenticationManager $auth;
 
+    protected \CNM\Dashboard\Services\Auth\AuthorizationService $authz;
+
     /**
      * Constructor.
      *
      * @param AuthenticationManager $auth
+     * @param \CNM\Dashboard\Services\Auth\AuthorizationService $authz
      */
-    public function __construct(AuthenticationManager $auth) {
+    public function __construct(AuthenticationManager $auth, \CNM\Dashboard\Services\Auth\AuthorizationService $authz) {
         $this->auth = $auth;
+        $this->authz = $authz;
     }
 
     /**
@@ -33,10 +37,26 @@ class LoginMiddleware {
      */
     public function handle(array $params = []): bool {
         if (!$this->auth->check()) {
-            $redirectTarget = home_url($_SERVER['REQUEST_URI']);
-            wp_redirect(wp_login_url($redirectTarget));
+            wp_redirect(home_url('/login'));
             exit;
         }
+
+        // If logged-in student has not completed onboarding, force redirection to onboarding wizard
+        // Administrators are excluded to allow dashboard debugging/switching
+        if ($this->authz->hasRole('student') && !current_user_can('manage_options')) {
+            $completed = get_user_meta($this->auth->id(), 'cnm_onboarding_completed', true);
+            if (!$completed) {
+                $current_path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+                $homeUrlPath = parse_url(home_url(), PHP_URL_PATH) ?: '';
+                $relativeSubpath = '/' . ltrim(substr($current_path, strlen($homeUrlPath)), '/');
+
+                if (rtrim($relativeSubpath, '/') !== '/onboarding') {
+                    wp_redirect(home_url('/onboarding'));
+                    exit;
+                }
+            }
+        }
+
         return true;
     }
 }

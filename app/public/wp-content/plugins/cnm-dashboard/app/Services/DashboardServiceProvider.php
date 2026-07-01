@@ -7,11 +7,11 @@ use CNM\Dashboard\Contracts\MissionServiceInterface;
 use CNM\Dashboard\Contracts\BrainDumpServiceInterface;
 use CNM\Dashboard\Contracts\WeaknessRadarServiceInterface;
 use CNM\Dashboard\Contracts\NotificationServiceInterface;
-use CNM\Dashboard\Services\Temp\TempReadinessService;
-use CNM\Dashboard\Services\Temp\TempMissionService;
-use CNM\Dashboard\Services\Temp\TempBrainDumpService;
-use CNM\Dashboard\Services\Temp\TempWeaknessRadarService;
-use CNM\Dashboard\Services\Temp\TempNotificationService;
+use CNM\Dashboard\Services\ReadinessService;
+use CNM\Dashboard\Services\MissionService;
+use CNM\Dashboard\Services\BrainDumpService;
+use CNM\Dashboard\Services\WeaknessRadarService;
+use CNM\Dashboard\Services\NotificationService;
 use CNM\Dashboard\Database\DashboardRepository;
 use CNM\Dashboard\Services\Charts\ChartRenderer;
 
@@ -25,12 +25,12 @@ class DashboardServiceProvider extends ServiceProvider {
      * @return void
      */
     public function register(): void {
-        // Map interfaces to temporary services
-        $this->container->singleton(ReadinessServiceInterface::class, TempReadinessService::class);
-        $this->container->singleton(MissionServiceInterface::class, TempMissionService::class);
-        $this->container->singleton(BrainDumpServiceInterface::class, TempBrainDumpService::class);
-        $this->container->singleton(WeaknessRadarServiceInterface::class, TempWeaknessRadarService::class);
-        $this->container->singleton(NotificationServiceInterface::class, TempNotificationService::class);
+        // Map interfaces to real services
+        $this->container->singleton(ReadinessServiceInterface::class, ReadinessService::class);
+        $this->container->singleton(MissionServiceInterface::class, MissionService::class);
+        $this->container->singleton(BrainDumpServiceInterface::class, BrainDumpService::class);
+        $this->container->singleton(WeaknessRadarServiceInterface::class, WeaknessRadarService::class);
+        $this->container->singleton(NotificationServiceInterface::class, NotificationService::class);
 
         // Map core components
         $this->container->singleton(DashboardRepository::class, function() {

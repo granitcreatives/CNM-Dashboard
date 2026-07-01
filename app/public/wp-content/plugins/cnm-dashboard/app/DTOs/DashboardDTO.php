@@ -21,6 +21,10 @@ class DashboardDTO {
     public array $weaknesses;
     public int $unreadNotifications;
     public array $notificationsList;
+    public array $readinessHistory;
+    public array $weeklyStudyEngagement;
+    public int $weeklyActiveMinutes;
+    public array $weeklyMissionsHistory;
 
     public function __construct(array $data) {
         $this->userName = $data['userName'] ?? '';
@@ -39,6 +43,10 @@ class DashboardDTO {
         $this->weaknesses = $data['weaknesses'] ?? [];
         $this->unreadNotifications = $data['unreadNotifications'] ?? 0;
         $this->notificationsList = $data['notificationsList'] ?? [];
+        $this->readinessHistory = $data['readinessHistory'] ?? [];
+        $this->weeklyStudyEngagement = $data['weeklyStudyEngagement'] ?? [];
+        $this->weeklyActiveMinutes = $data['weeklyActiveMinutes'] ?? 0;
+        $this->weeklyMissionsHistory = $data['weeklyMissionsHistory'] ?? [];
     }
 
     /**
@@ -62,6 +70,10 @@ class DashboardDTO {
             'weaknesses' => $this->weaknesses,
             'unreadNotifications' => $this->unreadNotifications,
             'notificationsList' => $this->notificationsList,
+            'readinessHistory' => $this->readinessHistory,
+            'weeklyStudyEngagement' => $this->weeklyStudyEngagement,
+            'weeklyActiveMinutes' => $this->weeklyActiveMinutes,
+            'weeklyMissionsHistory' => $this->weeklyMissionsHistory,
         ];
     }
 }

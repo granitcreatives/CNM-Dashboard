@@ -154,6 +154,13 @@ class DashboardAggregatorService {
                 $streakCount = (int) ($streakRow->current_streak ?? 0);
                 $freezeCardsLeft = (int) ($streakRow->freeze_tokens ?? 0);
             }
+
+            // G. Readiness snapshot history
+            $readinessHistory = [];
+            $readinessHistoryRows = $this->repository->getReadinessSnapshots($studentId);
+            foreach ($readinessHistoryRows as $row) {
+                $readinessHistory[$row['snapshot_date']] = (int) $row['readiness_score'];
+            }
         } catch (Exception $e) {
             error_log("CNM Dashboard Aggregator - Weekly analytics fetch fail: " . $e->getMessage());
         }
@@ -180,6 +187,7 @@ class DashboardAggregatorService {
             'recent_brain_dumps' => $recentBrainDumps,
             'streak_count' => $streakCount,
             'freeze_cards_left' => $freezeCardsLeft,
+            'readiness_history' => $readinessHistory,
         ]);
 
         // 4. Cache DTO with 60s TTL

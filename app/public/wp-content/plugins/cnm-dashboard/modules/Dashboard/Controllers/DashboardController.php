@@ -62,9 +62,27 @@ class DashboardController {
 
         // 2. Resolve target student ID
         $userId = (int) $user->ID;
-        $studentId = isset($_GET['student_id']) ? (int) $_GET['student_id'] : $userId;
+        $studentId = $userId;
 
-        // 3. Parent/Student relationship checks for cross-profile access
+        if ($this->authz->hasRole('administrator')) {
+            if (isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+                $studentId = (int) $_COOKIE['cnm_admin_switched_student_id'];
+            } elseif (isset($_GET['student_id'])) {
+                $studentId = (int) $_GET['student_id'];
+            }
+        } elseif ($this->authz->hasRole('parent')) {
+            if (isset($_GET['student_id'])) {
+                $studentId = (int) $_GET['student_id'];
+            } else {
+                global $wpdb;
+                $studentId = (int) $wpdb->get_var($wpdb->prepare(
+                    "SELECT student_id FROM {$wpdb->prefix}cnm_parent_student_mappings WHERE parent_id = %d LIMIT 1",
+                    $userId
+                ));
+            }
+        }
+
+        // 3. Cross-profile access permissions enforcement
         if ($userId !== $studentId && !$this->checkAccess($userId, $studentId)) {
             wp_die('Unauthorized access to student profile.', 'Forbidden', ['response' => 403]);
         }
