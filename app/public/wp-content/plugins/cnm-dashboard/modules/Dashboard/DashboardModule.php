@@ -45,12 +45,21 @@ class DashboardModule extends AbstractModule {
             return new \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository();
         });
 
+        $this->container->singleton(\CNM\Dashboard\Database\RewireRepository::class, function() {
+            return new \CNM\Dashboard\Database\RewireRepository();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Database\RiseRepository::class, function() {
+            return new \CNM\Dashboard\Database\RiseRepository();
+        });
+
         // Bind Aggregator Service
         $this->container->singleton(DashboardAggregatorService::class, function($container) {
             return new DashboardAggregatorService(
                 $container->make(DashboardRepository::class),
                 $container->make(CacheInterface::class),
-                $container->make(\CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository::class)
+                $container->make(\CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository::class),
+                $container->make(\CNM\Dashboard\Modules\TestManagement\Database\TestRepository::class)
             );
         });
 
@@ -61,7 +70,9 @@ class DashboardModule extends AbstractModule {
                 $container->make(\CNM\Dashboard\Services\Auth\AuthenticationManager::class),
                 $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
                 $container->make(DashboardAggregatorService::class),
-                $container->make(\CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository::class)
+                $container->make(\CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository::class),
+                $container->make(\CNM\Dashboard\Database\RewireRepository::class),
+                $container->make(\CNM\Dashboard\Database\RiseRepository::class)
             );
         });
     }
@@ -84,6 +95,7 @@ class DashboardModule extends AbstractModule {
         };
 
         $events = [
+            'TestAttemptSubmitted',
             'ReadinessRecalculated',
             'RankPredicted',
             'PotentialRankPredicted',
@@ -102,5 +114,8 @@ class DashboardModule extends AbstractModule {
         $router = $this->container->make(\CNM\Dashboard\Routing\Router::class);
         $router->post('/dashboard/braindump', DashboardController::class . '@submitBrainDump');
         $router->post('/dashboard/focus', DashboardController::class . '@logFocusSession');
+        $router->post('/dashboard/rewire', DashboardController::class . '@submitRewire');
+        $router->post('/dashboard/rise', DashboardController::class . '@submitRise');
+        $router->post('/dashboard/settings', DashboardController::class . '@submitSettings');
     }
 }

@@ -4,6 +4,11 @@
  */
 ?>
 <div class="cnm-container py-8 max-w-5xl mx-auto">
+    <div class="mb-4">
+        <a href="<?php echo esc_url(site_url('/dashboard')); ?>" style="color: var(--primary-gold); font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
+            ← Back to Dashboard
+        </a>
+    </div>
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
@@ -14,9 +19,14 @@
         $authz = \CNM\Dashboard\App\Container::getInstance()->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class);
         if ($authz->hasRole('student')) : 
         ?>
-            <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-btn-primary bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-lg transition">
-                + Log Attempt
-            </a>
+            <div style="display: flex; gap: 12px;">
+                <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-btn-primary bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-lg transition">
+                    + Log Attempt
+                </a>
+                <a href="<?php echo esc_url(site_url('/tests/add?mode=offline')); ?>" class="cnm-btn-primary bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-lg transition" style="background-color: var(--primary-purple); border-color: var(--primary-purple);">
+                    + Log Offline Test
+                </a>
+            </div>
         <?php endif; ?>
     </div>
 

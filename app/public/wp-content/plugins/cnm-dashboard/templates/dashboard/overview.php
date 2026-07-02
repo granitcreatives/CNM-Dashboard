@@ -58,9 +58,21 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
                 <span class="cnm-nav-label">REWIRE</span>
             </a>
+            <a href="#" class="cnm-nav-link" data-target="rise">
+                <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                <span class="cnm-nav-label">RISE Tracker</span>
+            </a>
             <a href="#" class="cnm-nav-link" data-target="rise-card">
                 <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 <span class="cnm-nav-label">RISE Card</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/tests/history')); ?>" class="cnm-nav-link" data-target="test-history" onclick="event.stopImmediatePropagation();">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span class="cnm-nav-label">Test History</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/tests/add?mode=offline')); ?>" class="cnm-nav-link" data-target="add-test" onclick="event.stopImmediatePropagation();">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                <span class="cnm-nav-label">Log Offline Test</span>
             </a>
             <a href="#" class="cnm-nav-link" data-target="parent-dashboard">
                 <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
@@ -140,9 +152,14 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     
                     <!-- Section A. Hero Section -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                            <h2 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 0;">Welcome back, <?php echo esc_html($dto->userName); ?></h2>
-                            <span class="cnm-label-small cnm-badge-purple" style="padding: 6px 12px; border-radius: var(--button-radius);"><?php echo esc_html($dto->userRoleLabel); ?></span>
+                        <div class="cnm-card-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                            <div>
+                                <h2 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 0;">Welcome back, <?php echo esc_html($dto->userName); ?></h2>
+                                <span class="cnm-label-small cnm-badge-purple" style="padding: 6px 12px; border-radius: var(--button-radius);"><?php echo esc_html($dto->userRoleLabel); ?></span>
+                            </div>
+                            <button id="btn-open-study-modal" class="cnm-btn" style="background: var(--primary-gold); color: #000; font-weight: 700; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; font-family: inherit; font-size: 13px;">
+                                + Log Study Session
+                            </button>
                         </div>
                         <?php if ($dto->readinessTier === 'Getting Started'): ?>
                         <!-- Getting Started onboarding state — no artificial score is shown -->
@@ -405,10 +422,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Math Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up">75%</span>
+                            <span class="cnm-trend-indicator cnm-trend-up"><?php echo (int)($dto->subjectReadiness['mathematics'] ?? ($dto->subjectReadiness['math'] ?? 75)); ?>%</span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
-                            <div class="cnm-progress-fill" style="width: 75%; background-color: var(--primary-gold);"></div>
+                            <div class="cnm-progress-fill" style="width: <?php echo (int)($dto->subjectReadiness['mathematics'] ?? ($dto->subjectReadiness['math'] ?? 75)); ?>%; background-color: var(--primary-gold);"></div>
                         </div>
                         <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);">Weakness node on Logarithms limits current potential band upgrade.</p>
                     </div>
@@ -416,10 +433,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Physics Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up" style="color: var(--primary-emerald); background-color: rgba(16, 185, 129, 0.1);">90%</span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="color: var(--primary-emerald); background-color: rgba(16, 185, 129, 0.1);"><?php echo (int)($dto->subjectReadiness['physics'] ?? 90); ?>%</span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
-                            <div class="cnm-progress-fill" style="width: 90%; background-color: var(--primary-emerald);"></div>
+                            <div class="cnm-progress-fill" style="width: <?php echo (int)($dto->subjectReadiness['physics'] ?? 90); ?>%; background-color: var(--primary-emerald);"></div>
                         </div>
                         <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);">Optimal performance in Kinematics and Newton's Laws focus logs.</p>
                     </div>
@@ -427,10 +444,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Chemistry Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up" style="color: var(--primary-purple); background-color: rgba(139, 92, 246, 0.1);">80%</span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="color: var(--primary-purple); background-color: rgba(139, 92, 246, 0.1);"><?php echo (int)($dto->subjectReadiness['chemistry'] ?? 80); ?>%</span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
-                            <div class="cnm-progress-fill" style="width: 80%; background-color: var(--primary-purple);"></div>
+                            <div class="cnm-progress-fill" style="width: <?php echo (int)($dto->subjectReadiness['chemistry'] ?? 80); ?>%; background-color: var(--primary-purple);"></div>
                         </div>
                         <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);">Active thermodynamics gap is key to unlocking organic score multiplier.</p>
                     </div>
@@ -444,30 +461,37 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div>
                                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                                     <span class="cnm-text-body" style="font-weight: 600; color: var(--text-primary);">Test Accuracy Component (40%)</span>
-                                    <span class="cnm-text-body" style="font-weight: 700;">85%</span>
+                                    <span class="cnm-text-body" style="font-weight: 700;"><?php echo esc_html($dto->testScoreComponent); ?>%</span>
                                 </div>
-                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: 85%; background: var(--primary-purple);"></div></div>
+                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->testScoreComponent); ?>%; background: var(--primary-purple);"></div></div>
                             </div>
                             <div>
                                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                                     <span class="cnm-text-body" style="font-weight: 600; color: var(--text-primary);">Daily Missions Completion (15%)</span>
-                                    <span class="cnm-text-body" style="font-weight: 700;">80%</span>
+                                    <span class="cnm-text-body" style="font-weight: 700;"><?php echo esc_html($dto->missionComponent); ?>%</span>
                                 </div>
-                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: 80%; background: var(--primary-purple);"></div></div>
+                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->missionComponent); ?>%; background: var(--primary-purple);"></div></div>
                             </div>
                             <div>
                                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                                    <span class="cnm-text-body" style="font-weight: 600; color: var(--text-primary);">Study Consistency Factor (20%)</span>
-                                    <span class="cnm-text-body" style="font-weight: 700;">88%</span>
+                                    <span class="cnm-text-body" style="font-weight: 600; color: var(--text-primary);">Study Consistency Factor (15%)</span>
+                                    <span class="cnm-text-body" style="font-weight: 700;"><?php echo esc_html($dto->consistencyComponent); ?>%</span>
                                 </div>
-                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: 88%; background: var(--primary-purple);"></div></div>
+                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->consistencyComponent); ?>%; background: var(--primary-purple);"></div></div>
                             </div>
                             <div>
                                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                                    <span class="cnm-text-body" style="font-weight: 600; color: var(--text-primary);">Study Focus Ratios (25%)</span>
-                                    <span class="cnm-text-body" style="font-weight: 700;">90%</span>
+                                    <span class="cnm-text-body" style="font-weight: 600; color: var(--text-primary);">Study Focus Ratios (15%)</span>
+                                    <span class="cnm-text-body" style="font-weight: 700;"><?php echo esc_html($dto->focusComponent); ?>%</span>
                                 </div>
-                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: 90%; background: var(--primary-purple);"></div></div>
+                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->focusComponent); ?>%; background: var(--primary-purple);"></div></div>
+                            </div>
+                            <div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                                    <span class="cnm-text-body" style="font-weight: 600; color: var(--text-primary);">Weakness Radar Contribution (15%)</span>
+                                    <span class="cnm-text-body" style="font-weight: 700;"><?php echo esc_html($dto->weaknessComponent); ?>%</span>
+                                </div>
+                                <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->weaknessComponent); ?>%; background: var(--primary-purple);"></div></div>
                             </div>
                         </div>
                     </div>
@@ -782,8 +806,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
 
-                    </div>
-
                     <!-- Improvement Recommendations (dynamically generated from active weaknesses) -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
                         <div class="cnm-card-header">
@@ -805,97 +827,970 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <?php endif; ?>
                         </div>
                     </div>
+                </div>
+            </div>
 
             <!-- REWIRE Page -->
             <div class="cnm-content-page" id="page-rewire" style="display:none;">
-                <div class="cnm-cards-grid">
-                    
-                    <!-- Discipline Score Ring -->
+                <?php
+                global $wpdb;
+                $table_rewire = $wpdb->prefix . 'cnm_rewire_logs';
+                $today_start = date('Y-m-d 00:00:00');
+                $today_end = date('Y-m-d 23:59:59');
+                $has_completed_today = false;
+                $today_entry = null;
+
+                try {
+                    $today_entry = $wpdb->get_row($wpdb->prepare(
+                        "SELECT * FROM {$table_rewire} WHERE student_id = %d AND logged_at BETWEEN %s AND %s ORDER BY logged_at DESC LIMIT 1",
+                        $dto->studentId,
+                        $today_start,
+                        $today_end
+                    ));
+                    if ($today_entry) {
+                        $has_completed_today = true;
+                    }
+                } catch (\Exception $e) {
+                    error_log("Failed to query rewire completion: " . $e->getMessage());
+                }
+                ?>
+
+                <?php if ($has_completed_today && $today_entry): ?>
                     <?php
-                    $disciplineScore = (int) round(($dto->consistencyRate + $dto->readinessScore) / 2);
-                    $disciplineDashOffset = 377 - (($disciplineScore / 100) * 377);
+                    $decrypted_challenge_text = \CNM\Dashboard\Database\Encryption::decrypt($today_entry->challenge_text_encrypted);
+                    $decrypted_fixed_thought = \CNM\Dashboard\Database\Encryption::decrypt($today_entry->fixed_thought_encrypted);
+                    $decrypted_growth_reframe = \CNM\Dashboard\Database\Encryption::decrypt($today_entry->growth_reframe_encrypted);
+                    $decrypted_action_plan = \CNM\Dashboard\Database\Encryption::decrypt($today_entry->action_plan_encrypted);
                     ?>
-                    <div class="cnm-card cnm-glass-card" style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; grid-column: span 2; width: 100%; gap: 32px;">
-                        <div style="flex: 1;">
-                            <h3 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 8px;">REWIRE Discipline Audit</h3>
-                            <p class="cnm-text-body" style="font-size: 15px; line-height: 1.6;">Discipline score monitors consistency metrics, attendance, and focus log streaks. Keep study schedules to avoid streak freezes.</p>
-                            <div style="margin-top: 16px; display: flex; gap: 12px;">
-                                <span class="cnm-trend-indicator cnm-trend-up"><?php echo $disciplineScore; ?>% Discipline Score</span>
-                                <?php if ($dto->streakCount > 0 && $dto->freezeCardsLeft > 0): ?>
-                                <span class="cnm-trend-indicator cnm-badge-gold">Streak Safe</span>
-                                <?php elseif ($dto->streakCount > 0): ?>
-                                <span class="cnm-trend-indicator" style="color: var(--color-danger); background-color: rgba(255,77,79,0.08);">Streak At Risk</span>
-                                <?php endif; ?>
+                    <div style="max-width: 680px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;">
+                        <div class="cnm-card cnm-glass-card" style="padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 20px; width: 100%;">
+                            <!-- Golden circular trophy icon -->
+                            <div style="width: 80px; height: 80px; border-radius: 50%; background: rgba(212, 175, 55, 0.1); border: 2px solid var(--primary-gold); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);">
+                                <svg viewBox="0 0 24 24" style="width: 40px; height: 40px; fill: var(--primary-gold);">
+                                    <path d="M18 2H6v3H2v4c0 3.3 2.7 6 6 6h1c1 1.7 2.4 3 4.1 3.7C12.8 19.3 12 20.5 12 22h1c0-.6.4-1 1-1h2c.6 0 1 .4 1 1h1c0-1.5-.8-2.7-1.1-3.3C18.6 18 20 16.7 21 15h1c3.3 0 6-2.7 6-6V5h-4V2zM6 9V7h12v2c0 2.2-1.8 4-4 4h-4c-2.2 0-4-1.8-4-4zm-2-4h2v4H4c-1.1 0-2-.9-2-2V7c0-1.1.9-2 2-2zm16 4V7h2c1.1 0 2 .9 2 2v2c0 1.1-.9 2-2 2h-2c0-.7 0-3-.4-4z"/>
+                                </svg>
+                            </div>
+
+                            <div>
+                                <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 22px; font-weight: 800;">Curriculum Workout Complete!</h3>
+                                <p class="cnm-text-body" style="font-size: 15px; margin-top: 8px; color: var(--text-primary);">You have completed your REWIRE workout for today!</p>
+                                <div style="margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; background: rgba(212, 175, 55, 0.08); border: 1px solid rgba(212, 175, 55, 0.2); padding: 6px 16px; border-radius: 20px;">
+                                    <span style="color: var(--primary-gold); font-size: 14px; font-weight: 700;">🔥 Streak: <?php echo esc_html($dto->streakCount); ?> Days</span>
+                                </div>
+                            </div>
+
+                            <button id="btn-review-reframe" class="cnm-btn cnm-btn-secondary" style="font-size: 13px; height: 40px;">
+                                Review Today's Reframe
+                            </button>
+
+                            <!-- Read-only Review Container -->
+                            <div id="today-reframe-review" style="display: none; width: 100%; border-top: 1px solid var(--border-color); padding-top: 24px; margin-top: 12px; text-align: left; flex-direction: column; gap: 20px;">
+                                <!-- Category & Challenge -->
+                                <div style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
+                                    <div>
+                                        <span class="cnm-label-small" style="color: var(--primary-gold);">Challenge Category</span>
+                                        <p class="cnm-text-body" style="font-size: 14px; font-weight: 600; margin-top: 4px;"><?php echo esc_html($today_entry->challenge_category); ?></p>
+                                    </div>
+                                    <div>
+                                        <span class="cnm-label-small">Challenge Description</span>
+                                        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 12px; border-radius: var(--input-radius); margin-top: 4px;">
+                                            <p class="cnm-text-body" style="font-size: 13px; margin: 0; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html($decrypted_challenge_text); ?></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Reframing -->
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%;">
+                                    <div>
+                                        <span class="cnm-label-small" style="color: var(--color-danger);">Fixed Mindset Thought</span>
+                                        <div style="background: rgba(255, 77, 79, 0.02); border: 1px solid rgba(255, 77, 79, 0.1); padding: 12px; border-radius: var(--input-radius); margin-top: 4px;">
+                                            <p class="cnm-text-body" style="font-size: 13px; margin: 0; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html($decrypted_fixed_thought); ?></p>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span class="cnm-label-small" style="color: var(--primary-emerald);">Growth Mindset Reframe</span>
+                                        <div style="background: rgba(16, 185, 129, 0.02); border: 1px solid rgba(16, 185, 129, 0.1); padding: 12px; border-radius: var(--input-radius); margin-top: 4px;">
+                                            <p class="cnm-text-body" style="font-size: 13px; margin: 0; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html($decrypted_growth_reframe); ?></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Action Plan -->
+                                <div>
+                                    <span class="cnm-label-small" style="color: var(--primary-gold);">Direct Action Step</span>
+                                    <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 12px; border-radius: var(--input-radius); margin-top: 4px;">
+                                        <p class="cnm-text-body" style="font-size: 13px; margin: 0; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html($decrypted_action_plan); ?></p>
+                                    </div>
+                                </div>
+
+                                <!-- State Diff -->
+                                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; border: 1px solid var(--border-color); padding: 16px; border-radius: var(--input-radius); background: rgba(0,0,0,0.15); width: 100%;">
+                                    <div style="text-align: center;">
+                                        <span class="cnm-label-small" style="font-size: 9px; display: block; margin-bottom: 4px;">Mood</span>
+                                        <p class="cnm-text-body" style="font-size: 13px; font-weight: 700; margin: 0; color: var(--text-primary);">
+                                            <?php echo (int)$today_entry->mood_before; ?> &rarr; <?php echo (int)$today_entry->mood_after; ?>
+                                        </p>
+                                    </div>
+                                    <div style="text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color);">
+                                        <span class="cnm-label-small" style="font-size: 9px; display: block; margin-bottom: 4px;">Stress</span>
+                                        <p class="cnm-text-body" style="font-size: 13px; font-weight: 700; margin: 0; color: var(--text-primary);">
+                                            <?php echo (int)$today_entry->stress_before; ?> &rarr; <?php echo (int)$today_entry->stress_after; ?>
+                                        </p>
+                                    </div>
+                                    <div style="text-align: center;">
+                                        <span class="cnm-label-small" style="font-size: 9px; display: block; margin-bottom: 4px;">Energy</span>
+                                        <p class="cnm-text-body" style="font-size: 13px; font-weight: 700; margin: 0; color: var(--text-primary);">
+                                            <?php echo (int)$today_entry->energy_before; ?> &rarr; <?php echo (int)$today_entry->energy_after; ?>
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div style="position: relative; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center;">
-                            <svg class="cnm-progress-ring-svg" width="140" height="140">
-                                <circle class="cnm-progress-ring-circle" stroke="rgba(212, 175, 55, 0.08)" stroke-width="10" fill="transparent" r="60" cx="70" cy="70" />
-                                <circle class="cnm-progress-ring-circle cnm-gold-glow" stroke="var(--primary-gold)" stroke-width="10" fill="transparent" r="60" cx="70" cy="70" stroke-dasharray="377" stroke-dashoffset="<?php echo $disciplineDashOffset; ?>" stroke-linecap="round" />
-                            </svg>
-                            <span class="cnm-stat-number cnm-text-gradient" style="position: absolute; font-size: 24px;"><?php echo $disciplineScore; ?>%</span>
-                        </div>
                     </div>
-
-                    <!-- Habit Metric Cards -->
-                    <div class="cnm-card cnm-glass-card">
-                        <span class="cnm-label-small">Weekly Active Minutes</span>
-                        <div class="cnm-stat-number cnm-gold-purple-gradient"><?php echo esc_html($dto->weeklyActiveMinutes); ?>m</div>
-                        <p class="cnm-text-body" style="font-size: 13px;">Accumulated study logs duration recorded on academic sub-topics.</p>
-                    </div>
-
-                    <div class="cnm-card cnm-glass-card">
-                        <span class="cnm-label-small">Consistency Rate</span>
-                        <div class="cnm-stat-number" style="color: var(--primary-emerald);"><?php echo esc_html($dto->consistencyRate); ?>%</div>
-                        <p class="cnm-text-body" style="font-size: 13px;">Punctual completions rate for daily missions checklists.</p>
-                    </div>
-
-                    <!-- Discipline Trend Section -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Weekly Study Engagement Trends</h3>
-                        </div>
-                        <div style="position: relative; margin-top: 16px; width: 100%;">
-                            <?php
-                            $studyPoints = [];
-                            $x = 40;
-                            $xStep = 70;
-                            $maxMinutes = 1;
-                            for ($i = 6; $i >= 0; $i--) {
-                                $dateStr = date('Y-m-d', strtotime("-{$i} days"));
-                                $dayLabel = date('D', strtotime("-{$i} days"));
-                                $minutes = $dto->weeklyStudyEngagement[$dateStr] ?? 0;
-                                if ($minutes > $maxMinutes) {
-                                    $maxMinutes = $minutes;
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const btnReview = document.getElementById('btn-review-reframe');
+                        const containerReview = document.getElementById('today-reframe-review');
+                        if (btnReview && containerReview) {
+                            btnReview.addEventListener('click', function() {
+                                if (containerReview.style.display === 'none') {
+                                    containerReview.style.display = 'flex';
+                                    btnReview.textContent = "Hide Review";
+                                } else {
+                                    containerReview.style.display = 'none';
+                                    btnReview.textContent = "Review Today's Reframe";
                                 }
-                                $studyPoints[] = ['x' => $x, 'minutes' => $minutes, 'label' => $dayLabel];
-                                $x += $xStep;
+                            });
+                        }
+                    });
+                    </script>
+                <?php else: ?>
+                    <style>
+                    /* Style range sliders to match gold design */
+                    .rewire-slider::-webkit-slider-thumb {
+                        -webkit-appearance: none;
+                        appearance: none;
+                        width: 16px;
+                        height: 16px;
+                        border-radius: 50%;
+                        background: var(--primary-gold);
+                        cursor: pointer;
+                        box-shadow: 0 0 10px var(--primary-gold);
+                        transition: transform 0.1s ease;
+                    }
+                    .rewire-slider::-webkit-slider-thumb:hover {
+                        transform: scale(1.2);
+                    }
+                    .rewire-slider::-moz-range-thumb {
+                        width: 16px;
+                        height: 16px;
+                        border-radius: 50%;
+                        background: var(--primary-gold);
+                        cursor: pointer;
+                        box-shadow: 0 0 10px var(--primary-gold);
+                        border: none;
+                        transition: transform 0.1s ease;
+                    }
+                    .rewire-slider::-moz-range-thumb:hover {
+                        transform: scale(1.2);
+                    }
+                    </style>
+
+                    <div style="max-width: 680px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;">
+                        <div class="cnm-card cnm-glass-card" style="padding: 24px; display: flex; flex-direction: column; gap: 24px; width: 100%;">
+                            <!-- Progress Stepper Header -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; position: relative; margin-bottom: 8px;">
+                                <!-- Background Track Line -->
+                                <div style="position: absolute; top: 18px; left: 10%; right: 10%; height: 2px; background: rgba(255, 255, 255, 0.05); z-index: 1;"></div>
+                                <!-- Active Progress Line -->
+                                <div id="rewire-stepper-progress" style="position: absolute; top: 18px; left: 10%; width: 0%; height: 2px; background: var(--primary-gold); z-index: 2; transition: width 0.3s ease;"></div>
+                                
+                                <!-- Step Indicators -->
+                                <div class="rewire-step-indicator active" data-step="1" style="display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 3; position: relative; flex: 1;">
+                                    <div class="step-circle" style="width: 36px; height: 36px; border-radius: 50%; background: #0c0d12; border: 2px solid var(--primary-gold); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--primary-gold); transition: all 0.3s ease;">1</div>
+                                    <span class="cnm-label-small" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-primary);">Pre-Mood</span>
+                                </div>
+                                <div class="rewire-step-indicator" data-step="2" style="display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 3; position: relative; flex: 1;">
+                                    <div class="step-circle" style="width: 36px; height: 36px; border-radius: 50%; background: #0c0d12; border: 2px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--text-secondary); transition: all 0.3s ease;">2</div>
+                                    <span class="cnm-label-small" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);">Challenge</span>
+                                </div>
+                                <div class="rewire-step-indicator" data-step="3" style="display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 3; position: relative; flex: 1;">
+                                    <div class="step-circle" style="width: 36px; height: 36px; border-radius: 50%; background: #0c0d12; border: 2px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--text-secondary); transition: all 0.3s ease;">3</div>
+                                    <span class="cnm-label-small" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);">Reframe</span>
+                                </div>
+                                <div class="rewire-step-indicator" data-step="4" style="display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 3; position: relative; flex: 1;">
+                                    <div class="step-circle" style="width: 36px; height: 36px; border-radius: 50%; background: #0c0d12; border: 2px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--text-secondary); transition: all 0.3s ease;">4</div>
+                                    <span class="cnm-label-small" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);">Post-Reflection</span>
+                                </div>
+                            </div>
+
+                            <!-- Form Container -->
+                            <form id="rewire-workout-form" style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
+                                <!-- STEP 1: Pre-Mood Evaluation -->
+                                <div class="rewire-wizard-step" id="rewire-step-1" style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
+                                    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 8px; width: 100%;">
+                                        <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px; font-weight: 700;">Pre-Workout Mental State Check-in</h3>
+                                        <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Let's evaluate your state before starting the cognitive exercises. Be honest with yourself.</p>
+                                    </div>
+                                    
+                                    <!-- Mood Slider -->
+                                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                                            <label for="mood_before" class="cnm-label-small" style="color: var(--text-primary);">Mood Scale (1 - 10)</label>
+                                            <span id="mood_before_val" style="font-weight: 700; color: var(--primary-gold); font-size: 14px;">5</span>
+                                        </div>
+                                        <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                                            <input type="range" id="mood_before" name="mood_before" min="1" max="10" value="5" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; width: 100%;">
+                                            <span>1 (Anxious/Down)</span>
+                                            <span>10 (Excellent/Joyful)</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stress Slider -->
+                                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                                            <label for="stress_before" class="cnm-label-small" style="color: var(--text-primary);">Stress Scale (1 - 10)</label>
+                                            <span id="stress_before_val" style="font-weight: 700; color: var(--primary-gold); font-size: 14px;">5</span>
+                                        </div>
+                                        <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                                            <input type="range" id="stress_before" name="stress_before" min="1" max="10" value="5" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; width: 100%;">
+                                            <span>1 (Completely Calm)</span>
+                                            <span>10 (Overwhelmed)</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Energy Slider -->
+                                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                                            <label for="energy_before" class="cnm-label-small" style="color: var(--text-primary);">Energy Scale (1 - 10)</label>
+                                            <span id="energy_before_val" style="font-weight: 700; color: var(--primary-gold); font-size: 14px;">5</span>
+                                        </div>
+                                        <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                                            <input type="range" id="energy_before" name="energy_before" min="1" max="10" value="5" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; width: 100%;">
+                                            <span>1 (Exhausted/Drained)</span>
+                                            <span>10 (Fully Energized)</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- STEP 2: The Challenge Log -->
+                                <div class="rewire-wizard-step" id="rewire-step-2" style="display: none; flex-direction: column; gap: 20px; width: 100%;">
+                                    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 8px; width: 100%;">
+                                        <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px; font-weight: 700;">Identify Current Challenge</h3>
+                                        <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Log an academic or focus challenge you faced today. Even small logs build resilience.</p>
+                                    </div>
+
+                                    <!-- Challenge Category -->
+                                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                        <label for="challenge_category" class="cnm-label-small" style="color: var(--text-primary);">Challenge Category</label>
+                                        <select id="challenge_category" name="challenge_category" class="cnm-input" style="background: rgba(0,0,0,0.2);" required>
+                                            <option value="">-- Select Category --</option>
+                                            <option value="Academics">Academics & Subject Gaps</option>
+                                            <option value="Time Management">Time Management & Procrastination</option>
+                                            <option value="Motivation">Motivation & Burnout</option>
+                                            <option value="Exam Prep">Exam Preparation & Mock Tests</option>
+                                            <option value="Focus Sessions">Distractions during Focus Sessions</option>
+                                            <option value="Other">Other Obstacle</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Challenge Description -->
+                                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                        <label for="challenge_text" class="cnm-label-small" style="color: var(--text-primary);">What happened? (Challenge Description)</label>
+                                        <textarea id="challenge_text" name="challenge_text" class="cnm-input" style="height: 100px; padding: 12px; resize: none; background: rgba(0,0,0,0.2);" placeholder="Describe the situation in detail. For example: 'I failed my chemistry quiz on thermodynamics because I got stuck on calculation details...'" required></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- STEP 3: Cognitive Reframe -->
+                                <div class="rewire-wizard-step" id="rewire-step-3" style="display: none; flex-direction: column; gap: 20px; width: 100%;">
+                                    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 8px; width: 100%;">
+                                        <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px; font-weight: 700;">Growth Mindset Reframe</h3>
+                                        <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Let's reframe that obstacle. Re-write the automatic fixed thought into a growth mindset thought.</p>
+                                    </div>
+
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%;">
+                                        <!-- Fixed Mindset Thought -->
+                                        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                            <label for="fixed_thought" class="cnm-label-small" style="color: var(--text-primary);">The Fixed Mindset Thought</label>
+                                            <textarea id="fixed_thought" name="fixed_thought" class="cnm-input" style="height: 120px; padding: 12px; resize: none; background: rgba(255, 77, 79, 0.03); border-color: rgba(255, 77, 79, 0.2);" placeholder="e.g. I am bad at this subject and I will never understand it." required></textarea>
+                                            <span class="cnm-label-small" style="font-size: 10px; color: var(--color-danger); text-transform: none; letter-spacing: 0;">Auto-suggested based on Step 2. Feel free to refine.</span>
+                                        </div>
+
+                                        <!-- Growth Mindset Reframe -->
+                                        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                            <label for="growth_reframe" class="cnm-label-small" style="color: var(--text-primary);">The Growth Mindset Reframe</label>
+                                            <textarea id="growth_reframe" name="growth_reframe" class="cnm-input" style="height: 120px; padding: 12px; resize: none; background: rgba(16, 185, 129, 0.03); border-color: rgba(16, 185, 129, 0.2);" placeholder="e.g. Thermodynamics is challenging, but with targeted remediation steps on thermodynamics formulas and practice questions, I can build mastery." required></textarea>
+                                            <span class="cnm-label-small" style="font-size: 10px; color: var(--primary-emerald); text-transform: none; letter-spacing: 0;">Reframe focusing on effort, strategies, and growth.</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- STEP 4: Post-Mood Reflection & Action Plan -->
+                                <div class="rewire-wizard-step" id="rewire-step-4" style="display: none; flex-direction: column; gap: 20px; width: 100%;">
+                                    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 8px; width: 100%;">
+                                        <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px; font-weight: 700;">Reflect & Action Plan</h3>
+                                        <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Evaluate your feelings after reframing, and write down a direct action step.</p>
+                                    </div>
+
+                                    <!-- Post-Mood Check-ins (Sliders) -->
+                                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%;">
+                                        <!-- Mood After -->
+                                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                <label for="mood_after" class="cnm-label-small" style="color: var(--text-primary); font-size: 10px;">Post-Mood (1-10)</label>
+                                                <span id="mood_after_val" style="font-weight: 700; color: var(--primary-gold); font-size: 12px;">5</span>
+                                            </div>
+                                            <input type="range" id="mood_after" name="mood_after" min="1" max="10" value="5" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+
+                                        <!-- Stress After -->
+                                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                <label for="stress_after" class="cnm-label-small" style="color: var(--text-primary); font-size: 10px;">Post-Stress (1-10)</label>
+                                                <span id="stress_after_val" style="font-weight: 700; color: var(--primary-gold); font-size: 12px;">5</span>
+                                            </div>
+                                            <input type="range" id="stress_after" name="stress_after" min="1" max="10" value="5" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+
+                                        <!-- Energy After -->
+                                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                <label for="energy_after" class="cnm-label-small" style="color: var(--text-primary); font-size: 10px;">Post-Energy (1-10)</label>
+                                                <span id="energy_after_val" style="font-weight: 700; color: var(--primary-gold); font-size: 12px;">5</span>
+                                            </div>
+                                            <input type="range" id="energy_after" name="energy_after" min="1" max="10" value="5" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+                                    </div>
+
+                                    <!-- Action Plan -->
+                                    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; width: 100%;">
+                                        <label for="action_plan" class="cnm-label-small" style="color: var(--text-primary);">What is one small action you can take to move forward?</label>
+                                        <textarea id="action_plan" name="action_plan" class="cnm-input" style="height: 80px; padding: 12px; resize: none; background: rgba(0,0,0,0.2);" placeholder="e.g. Schedule a 25-minute focus session specifically to review thermodynamics formulas this afternoon." required></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Wizard Navigation Buttons -->
+                                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 8px; width: 100%;">
+                                    <button type="button" id="rewire-prev-btn" class="cnm-btn cnm-btn-secondary" style="visibility: hidden; font-size: 13px; height: 40px; padding: 0 16px;">
+                                        &larr; Back
+                                    </button>
+                                    <button type="button" id="rewire-next-btn" class="cnm-btn cnm-btn-primary" style="font-size: 13px; height: 40px; padding: 0 20px;">
+                                        Next Step &rarr;
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function() {
+                        let currentStep = 1;
+                        const totalSteps = 4;
+                        
+                        const prevBtn = document.getElementById('rewire-prev-btn');
+                        const nextBtn = document.getElementById('rewire-next-btn');
+                        const progressLine = document.getElementById('rewire-stepper-progress');
+                        const stepIndicators = document.querySelectorAll('.rewire-step-indicator');
+                        const stepContainers = document.querySelectorAll('.rewire-wizard-step');
+                        
+                        // Sliders update feedback
+                        const sliders = [
+                            { input: 'mood_before', display: 'mood_before_val' },
+                            { input: 'stress_before', display: 'stress_before_val' },
+                            { input: 'energy_before', display: 'energy_before_val' },
+                            { input: 'mood_after', display: 'mood_after_val' },
+                            { input: 'stress_after', display: 'stress_after_val' },
+                            { input: 'energy_after', display: 'energy_after_val' }
+                        ];
+                        
+                        sliders.forEach(s => {
+                            const sliderEl = document.getElementById(s.input);
+                            const displayEl = document.getElementById(s.display);
+                            if (sliderEl && displayEl) {
+                                sliderEl.addEventListener('input', function() {
+                                    displayEl.textContent = sliderEl.value;
+                                });
                             }
-                            foreach ($studyPoints as &$pt) {
-                                $pt['y'] = 110 - (($pt['minutes'] / $maxMinutes) * 80);
+                        });
+
+                        function updateStepperUI() {
+                            // Update line width percentage: (currentStep - 1) / (totalSteps - 1) * 80%
+                            const percentage = ((currentStep - 1) / (totalSteps - 1)) * 80;
+                            progressLine.style.width = percentage + '%';
+                            
+                            // Indicators classes
+                            stepIndicators.forEach(ind => {
+                                const stepNum = parseInt(ind.getAttribute('data-step'));
+                                const circle = ind.querySelector('.step-circle');
+                                const label = ind.querySelector('.cnm-label-small');
+                                
+                                if (stepNum < currentStep) {
+                                    circle.style.borderColor = 'var(--primary-emerald)';
+                                    circle.style.color = '#fff';
+                                    circle.style.background = 'var(--primary-emerald)';
+                                    circle.innerHTML = '✓';
+                                    label.style.color = 'var(--text-secondary)';
+                                } else if (stepNum === currentStep) {
+                                    circle.style.borderColor = 'var(--primary-gold)';
+                                    circle.style.color = 'var(--primary-gold)';
+                                    circle.style.background = '#0c0d12';
+                                    circle.innerHTML = stepNum;
+                                    label.style.color = 'var(--text-primary)';
+                                } else {
+                                    circle.style.borderColor = 'rgba(255,255,255,0.1)';
+                                    circle.style.color = 'var(--text-secondary)';
+                                    circle.style.background = '#0c0d12';
+                                    circle.innerHTML = stepNum;
+                                    label.style.color = 'var(--text-secondary)';
+                                }
+                            });
+
+                            // Display container steps
+                            stepContainers.forEach(container => {
+                                const stepId = container.getAttribute('id');
+                                if (stepId === 'rewire-step-' + currentStep) {
+                                    container.style.display = 'flex';
+                                } else {
+                                    container.style.display = 'none';
+                                }
+                            });
+
+                            // Buttons Visibility
+                            if (currentStep === 1) {
+                                prevBtn.style.visibility = 'hidden';
+                            } else {
+                                prevBtn.style.visibility = 'visible';
                             }
-                            $studyPathD = '';
-                            foreach ($studyPoints as $index => $pt) {
-                                $studyPathD .= ($index === 0) ? "M {$pt['x']} {$pt['y']}" : " L {$pt['x']} {$pt['y']}";
+
+                            if (currentStep === totalSteps) {
+                                nextBtn.innerHTML = 'Complete Workout';
+                            } else {
+                                nextBtn.innerHTML = 'Next Step &rarr;';
                             }
-                            ?>
-                            <svg viewBox="0 0 500 120" style="width:100%; height:120px; overflow: visible;">
-                                <g stroke="rgba(255,255,255,0.03)" stroke-width="1">
-                                    <line x1="0" y1="30" x2="500" y2="30" />
-                                    <line x1="0" y1="70" x2="500" y2="70" />
-                                    <line x1="0" y1="110" x2="500" y2="110" />
-                                </g>
-                                <path d="<?php echo esc_attr($studyPathD); ?>" fill="none" stroke="var(--primary-gold)" stroke-width="3" class="cnm-svg-line" />
-                                <?php foreach ($studyPoints as $pt) { ?>
-                                    <circle cx="<?php echo $pt['x']; ?>" cy="<?php echo $pt['y']; ?>" r="5" fill="var(--primary-gold)" class="cnm-gold-glow" title="<?php echo $pt['minutes']; ?> mins" />
-                                    <text x="<?php echo $pt['x']; ?>" y="118" fill="var(--text-secondary)" font-size="9" text-anchor="middle"><?php echo esc_html($pt['label']); ?></text>
-                                <?php } ?>
-                            </svg>
+                        }
+
+                        // Next button click
+                        nextBtn.addEventListener('click', function() {
+                            // Validation checks per step
+                            if (currentStep === 1) {
+                                // Sliders are prefilled, always valid
+                                currentStep++;
+                                updateStepperUI();
+                            } else if (currentStep === 2) {
+                                const category = document.getElementById('challenge_category').value;
+                                const challengeText = document.getElementById('challenge_text').value.trim();
+                                
+                                if (!category) {
+                                    alert('Please select a Challenge Category.');
+                                    return;
+                                }
+                                if (challengeText.length < 5) {
+                                    alert('Please describe your challenge in more detail (at least 5 characters).');
+                                    return;
+                                }
+
+                                // Auto-fill Step 3 Fixed Thought if it's currently blank
+                                const fixedThoughtInput = document.getElementById('fixed_thought');
+                                if (!fixedThoughtInput.value.trim()) {
+                                    let suggested = '';
+                                    if (category === 'Academics') {
+                                        suggested = "I'm just not naturally good at this topic, so I will always fail and struggle with it.";
+                                    } else if (category === 'Time Management') {
+                                        suggested = "I have no self-discipline, and I'll never be able to manage my time properly.";
+                                    } else if (category === 'Motivation') {
+                                        suggested = "I am completely burnt out and nothing I do will make me feel motivated again.";
+                                    } else if (category === 'Exam Prep') {
+                                        suggested = "I am terrible at taking tests; my mock test scores define my potential and I can't improve them.";
+                                    } else if (category === 'Focus Sessions') {
+                                        suggested = "I can't stay focused for focus sessions; my brain is just wired to be constantly distracted.";
+                                    } else {
+                                        suggested = "This challenge is too difficult for me, and I cannot find a way to solve it.";
+                                    }
+                                    fixedThoughtInput.value = suggested;
+                                }
+
+                                currentStep++;
+                                updateStepperUI();
+                            } else if (currentStep === 3) {
+                                const fixedThought = document.getElementById('fixed_thought').value.trim();
+                                const growthReframe = document.getElementById('growth_reframe').value.trim();
+                                
+                                if (fixedThought.length < 5) {
+                                    alert('Please describe the Fixed Mindset Thought (at least 5 characters).');
+                                    return;
+                                }
+                                if (growthReframe.length < 5) {
+                                    alert('Please write a Growth Mindset Reframe (at least 5 characters).');
+                                    return;
+                                }
+
+                                currentStep++;
+                                updateStepperUI();
+                            } else if (currentStep === 4) {
+                                const actionPlan = document.getElementById('action_plan').value.trim();
+                                if (actionPlan.length < 5) {
+                                    alert('Please fill out your action plan step (at least 5 characters).');
+                                    return;
+                                }
+
+                                // Submit Form to REST endpoint
+                                const payload = {
+                                    challenge_category: document.getElementById('challenge_category').value,
+                                    challenge_text: document.getElementById('challenge_text').value.trim(),
+                                    fixed_thought: document.getElementById('fixed_thought').value.trim(),
+                                    growth_reframe: document.getElementById('growth_reframe').value.trim(),
+                                    action_plan: actionPlan,
+                                    mood_before: parseInt(document.getElementById('mood_before').value),
+                                    stress_before: parseInt(document.getElementById('stress_before').value),
+                                    energy_before: parseInt(document.getElementById('energy_before').value),
+                                    mood_after: parseInt(document.getElementById('mood_after').value),
+                                    stress_after: parseInt(document.getElementById('stress_after').value),
+                                    energy_after: parseInt(document.getElementById('energy_after').value),
+                                    student_id: <?php echo $dto->studentId; ?>
+                                };
+
+                                nextBtn.disabled = true;
+                                nextBtn.innerHTML = 'Saving...';
+
+                                fetch('/wp-json/cnm-dashboard/v1/dashboard/rewire', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
+                                    },
+                                    body: JSON.stringify(payload)
+                                })
+                                .then(res => res.json().then(data => {
+                                    if (!res.ok) throw new Error(data.error || 'Failed to submit rewire log.');
+                                    return data;
+                                }))
+                                .then(data => {
+                                    alert('REWIRE curriculum workout completed and logged successfully!');
+                                    window.location.reload();
+                                })
+                                .catch(err => {
+                                    alert('Error saving REWIRE workout: ' + err.message);
+                                    nextBtn.disabled = false;
+                                    nextBtn.innerHTML = 'Complete Workout';
+                                });
+                            }
+                        });
+
+                        // Prev button click
+                        prevBtn.addEventListener('click', function() {
+                            if (currentStep > 1) {
+                                currentStep--;
+                                updateStepperUI();
+                            }
+                        });
+                    });
+                    </script>
+                <?php endif; ?>
+            </div>
+
+            <!-- RISE Page -->
+            <div class="cnm-content-page" id="page-rise" style="display:none;">
+                <?php
+                global $wpdb;
+                $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+                $today_date = date('Y-m-d');
+                $has_completed_rise_today = false;
+                $today_rise_entry = null;
+
+                try {
+                    $today_rise_entry = $wpdb->get_row($wpdb->prepare(
+                        "SELECT * FROM {$table_rise} WHERE student_id = %d AND logged_date = %s LIMIT 1",
+                        $dto->studentId,
+                        $today_date
+                    ));
+                    if ($today_rise_entry) {
+                        $has_completed_rise_today = true;
+                    }
+                } catch (\Exception $e) {
+                    error_log("Failed to query RISE completion: " . $e->getMessage());
+                }
+                ?>
+
+                <div class="cnm-cards-grid" style="grid-template-columns: repeat(3, 1fr); gap: 24px; width: 100%;">
+                    
+                    <!-- Section A. Progress Summary Card (span 2) -->
+                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; justify-content: center; width: 100%;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <div>
+                                <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px;">RISE Habit Compliance</h3>
+                                <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Track your daily routines and check off habits to build momentum.</p>
+                            </div>
+                            <div style="font-size: 32px; filter: drop-shadow(0 0 10px rgba(212,175,55,0.4));">🔥</div>
+                        </div>
+
+                        <!-- Progress Summary -->
+                        <div style="margin-top: 8px; width: 100%;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span class="cnm-label-small" style="color: var(--text-primary);">Routines Completed</span>
+                                <span id="rise-routines-ratio" class="cnm-label-small" style="color: var(--primary-gold); font-weight: 700;">
+                                    <?php
+                                    $completedCount = 0;
+                                    if ($has_completed_rise_today && $today_rise_entry) {
+                                        if ($today_rise_entry->morning_routine_completed) $completedCount++;
+                                        if ($today_rise_entry->study_routine_completed) $completedCount++;
+                                        if ($today_rise_entry->evening_routine_completed) $completedCount++;
+                                    }
+                                    echo $completedCount;
+                                    ?> / 3 Routines Done
+                                </span>
+                            </div>
+                            <div class="cnm-progress-bar" style="height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; width: 100%;">
+                                <div id="rise-progress-fill" class="cnm-progress-fill" style="width: <?php echo ($completedCount / 3) * 100; ?>%; background: var(--primary-gold); height: 100%; transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 16px; margin-top: 8px;">
+                            <span class="cnm-trend-indicator cnm-trend-up"><?php echo esc_html($dto->consistencyRate); ?>% Weekly Compliance</span>
+                            <?php if ($dto->streakCount > 0): ?>
+                                <span class="cnm-trend-indicator cnm-badge-gold">Streak Active</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- Section C. Streak Metrics Card (span 1) -->
+                    <div class="cnm-card cnm-glass-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; width: 100%;">
+                        <span class="cnm-label-small">Active Streak</span>
+                        <div class="cnm-stat-number cnm-gold-purple-gradient" style="font-size: 40px; font-weight: 800; line-height: 1; margin: 4px 0;">
+                            <?php echo esc_html($dto->streakCount); ?> Days
+                        </div>
+                        <p class="cnm-text-body" style="font-size: 11px; margin: 0; color: var(--text-secondary); line-height: 1.4;">
+                            <?php echo $dto->freezeCardsLeft; ?> Streak Freezes left. Logs protect streaks from resets.
+                        </p>
+                    </div>
+
+                    <!-- Daily Tracker Forms -->
+                    <div style="grid-column: span 3; width: 100%;">
+                        
+                        <?php if ($has_completed_rise_today && $today_rise_entry): ?>
+                            <!-- Completion State -->
+                            <div class="cnm-card cnm-glass-card" style="padding: 40px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px; width: 100%;">
+                                <div style="width: 70px; height: 70px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); border: 2px solid var(--primary-emerald); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);">
+                                    <svg viewBox="0 0 24 24" style="width: 36px; height: 36px; fill: var(--primary-emerald);">
+                                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 20px; font-weight: 800;">RISE Tracker Logged</h3>
+                                    <p class="cnm-text-body" style="font-size: 14px; margin-top: 8px; color: var(--text-secondary);">Your daily preparation metrics for <?php echo esc_html($today_date); ?> have been saved.</p>
+                                </div>
+
+                                <div style="display: flex; gap: 16px; margin-top: 8px;">
+                                    <button id="btn-toggle-rise-review" class="cnm-btn cnm-btn-secondary" style="font-size: 13px; height: 40px;">Review Checklist Log</button>
+                                    <button id="btn-edit-rise" class="cnm-btn cnm-btn-primary" style="font-size: 13px; height: 40px;">Update Tracker</button>
+                                </div>
+
+                                <!-- Review Log Details -->
+                                <div id="rise-log-review" style="display: none; width: 100%; border-top: 1px solid var(--border-color); padding-top: 24px; margin-top: 12px; text-align: left; flex-direction: column; gap: 20px;">
+                                    <!-- Routines Checks -->
+                                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%;">
+                                        <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: var(--input-radius); text-align: center;">
+                                            <span class="cnm-label-small">Morning Routine</span>
+                                            <p class="cnm-text-body" style="font-size: 14px; font-weight: 700; margin-top: 6px; color: <?php echo $today_rise_entry->morning_routine_completed ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                                                <?php echo $today_rise_entry->morning_routine_completed ? '✓ Completed' : '✗ Missed'; ?>
+                                            </p>
+                                        </div>
+                                        <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: var(--input-radius); text-align: center;">
+                                            <span class="cnm-label-small">Study Habits</span>
+                                            <p class="cnm-text-body" style="font-size: 14px; font-weight: 700; margin-top: 6px; color: <?php echo $today_rise_entry->study_routine_completed ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                                                <?php echo $today_rise_entry->study_routine_completed ? '✓ Completed' : '✗ Missed'; ?>
+                                            </p>
+                                        </div>
+                                        <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: var(--input-radius); text-align: center;">
+                                            <span class="cnm-label-small">Evening Reflection</span>
+                                            <p class="cnm-text-body" style="font-size: 14px; font-weight: 700; margin-top: 6px; color: <?php echo $today_rise_entry->evening_routine_completed ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                                                <?php echo $today_rise_entry->evening_routine_completed ? '✓ Completed' : '✗ Missed'; ?>
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Sliders Summary -->
+                                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; border: 1px solid var(--border-color); padding: 20px; border-radius: var(--input-radius); background: rgba(0,0,0,0.15);">
+                                        <div style="text-align: center;">
+                                            <span class="cnm-label-small" style="font-size: 9px; display: block; margin-bottom: 4px;">Confidence</span>
+                                            <p class="cnm-text-body" style="font-size: 16px; font-weight: 800; color: var(--primary-gold); margin: 0;"><?php echo (int) $today_rise_entry->confidence_score; ?>/10</p>
+                                        </div>
+                                        <div style="text-align: center; border-left: 1px solid var(--border-color);">
+                                            <span class="cnm-label-small" style="font-size: 9px; display: block; margin-bottom: 4px;">Readiness</span>
+                                            <p class="cnm-text-body" style="font-size: 16px; font-weight: 800; color: var(--primary-gold); margin: 0;"><?php echo (int) $today_rise_entry->self_reported_readiness; ?>/10</p>
+                                        </div>
+                                        <div style="text-align: center; border-left: 1px solid var(--border-color);">
+                                            <span class="cnm-label-small" style="font-size: 9px; display: block; margin-bottom: 4px;">Study Rating</span>
+                                            <p class="cnm-text-body" style="font-size: 16px; font-weight: 800; color: var(--primary-gold); margin: 0;"><?php echo (int) $today_rise_entry->study_performance_rating; ?>/10</p>
+                                        </div>
+                                        <div style="text-align: center; border-left: 1px solid var(--border-color);">
+                                            <span class="cnm-label-small" style="font-size: 9px; display: block; margin-bottom: 4px;">Manual Focus</span>
+                                            <p class="cnm-text-body" style="font-size: 16px; font-weight: 800; color: var(--primary-gold); margin: 0;"><?php echo number_format((float) $today_rise_entry->focus_hours_manual, 1); ?>h</p>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <span class="cnm-label-small">Preparation State</span>
+                                        <p class="cnm-text-body" style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 4px;"><?php echo esc_html($today_rise_entry->exam_state); ?></p>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
+                        <!-- Form Wrapper -->
+                        <div id="rise-form-card" class="cnm-card cnm-glass-card" style="padding: 28px; display: <?php echo $has_completed_rise_today ? 'none' : 'flex'; ?>; flex-direction: column; gap: 24px; width: 100%;">
+                            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 16px; width: 100%;">
+                                <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px; font-weight: 700;">RISE Daily Preparation Check-in</h3>
+                                <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Log checklist updates and state ratings for today's routines.</p>
+                            </div>
+
+                            <form id="rise-tracker-form" style="display: flex; flex-direction: column; gap: 24px; width: 100%;">
+                                <!-- Checklist Sections (Grid) -->
+                                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: 100%;">
+                                    <!-- Morning Routine Card -->
+                                    <div style="padding: 16px; border: 1px solid var(--border-color); border-radius: var(--input-radius); background: rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                            <span class="cnm-label-small" style="color: var(--primary-gold);">Morning Routine</span>
+                                            <input type="checkbox" id="morning_routine_completed" name="morning_routine_completed" style="accent-color: var(--primary-gold); cursor: pointer;" <?php echo ($has_completed_rise_today && $today_rise_entry && $today_rise_entry->morning_routine_completed) ? 'checked' : ''; ?>>
+                                        </div>
+                                        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; width: 100%;">
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Review daily study plan & tasks</span>
+                                            </label>
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Organize study desk & clear clutter</span>
+                                            </label>
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Complete morning mindfulness/breathing</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <!-- Study Routine Card -->
+                                    <div style="padding: 16px; border: 1px solid var(--border-color); border-radius: var(--input-radius); background: rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                            <span class="cnm-label-small" style="color: var(--primary-gold);">Study Habits</span>
+                                            <input type="checkbox" id="study_routine_completed" name="study_routine_completed" style="accent-color: var(--primary-gold); cursor: pointer;" <?php echo ($has_completed_rise_today && $today_rise_entry && $today_rise_entry->study_routine_completed) ? 'checked' : ''; ?>>
+                                        </div>
+                                        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; width: 100%;">
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Complete at least 1 focus/Pomodoro block</span>
+                                            </label>
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Block phone notifications & distractors</span>
+                                            </label>
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Log academic practice quiz questions</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <!-- Evening Routine Card -->
+                                    <div style="padding: 16px; border: 1px solid var(--border-color); border-radius: var(--input-radius); background: rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                            <span class="cnm-label-small" style="color: var(--primary-gold);">Evening Reflection</span>
+                                            <input type="checkbox" id="evening_routine_completed" name="evening_routine_completed" style="accent-color: var(--primary-gold); cursor: pointer;" <?php echo ($has_completed_rise_today && $today_rise_entry && $today_rise_entry->evening_routine_completed) ? 'checked' : ''; ?>>
+                                        </div>
+                                        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; width: 100%;">
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Complete daily REWIRE framing check-in</span>
+                                            </label>
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Plan tomorrow's study syllabus schedule</span>
+                                            </label>
+                                            <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
+                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <span>Clear study area and power down setup</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- State Ratings Form Controls -->
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%;">
+                                    
+                                    <!-- Left Column: Sliders -->
+                                    <div style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
+                                        <!-- Confidence Score -->
+                                        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                                <label for="confidence_score" class="cnm-label-small" style="color: var(--text-primary);">Confidence Rating (1 - 10)</label>
+                                                <span id="confidence_score_val" style="font-weight: 700; color: var(--primary-gold); font-size: 14px;">
+                                                    <?php echo $has_completed_rise_today ? (int)$today_rise_entry->confidence_score : 5; ?>
+                                                </span>
+                                            </div>
+                                            <input type="range" id="confidence_score" name="confidence_score" min="1" max="10" value="<?php echo $has_completed_rise_today ? (int)$today_rise_entry->confidence_score : 5; ?>" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+
+                                        <!-- Self Reported Readiness -->
+                                        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                                <label for="self_reported_readiness" class="cnm-label-small" style="color: var(--text-primary);">Readiness Rating (1 - 10)</label>
+                                                <span id="self_reported_readiness_val" style="font-weight: 700; color: var(--primary-gold); font-size: 14px;">
+                                                    <?php echo $has_completed_rise_today ? (int)$today_rise_entry->self_reported_readiness : 5; ?>
+                                                </span>
+                                            </div>
+                                            <input type="range" id="self_reported_readiness" name="self_reported_readiness" min="1" max="10" value="<?php echo $has_completed_rise_today ? (int)$today_rise_entry->self_reported_readiness : 5; ?>" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+
+                                        <!-- Study Performance Rating -->
+                                        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                                <label for="study_performance_rating" class="cnm-label-small" style="color: var(--text-primary);">Study Performance Rating (1 - 10)</label>
+                                                <span id="study_performance_rating_val" style="font-weight: 700; color: var(--primary-gold); font-size: 14px;">
+                                                    <?php echo $has_completed_rise_today ? (int)$today_rise_entry->study_performance_rating : 5; ?>
+                                                </span>
+                                            </div>
+                                            <input type="range" id="study_performance_rating" name="study_performance_rating" min="1" max="10" value="<?php echo $has_completed_rise_today ? (int)$today_rise_entry->study_performance_rating : 5; ?>" class="rewire-slider" style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; outline: none; cursor: pointer; -webkit-appearance: none;">
+                                        </div>
+                                    </div>
+
+                                    <!-- Right Column: Focus Hours & Exam State -->
+                                    <div style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
+                                        <!-- Focus Hours -->
+                                        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                            <label for="focus_hours_manual" class="cnm-label-small" style="color: var(--text-primary);">Manual Focus Session (Hours)</label>
+                                            <input type="number" id="focus_hours_manual" name="focus_hours_manual" min="0" max="24" step="0.1" value="<?php echo $has_completed_rise_today ? number_format((float)$today_rise_entry->focus_hours_manual, 1) : '1.0'; ?>" class="cnm-input" style="background: rgba(0,0,0,0.2);" required>
+                                        </div>
+
+                                        <!-- Exam State -->
+                                        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                                            <label for="exam_state" class="cnm-label-small" style="color: var(--text-primary);">Current Exam State / Status</label>
+                                            <select id="exam_state" name="exam_state" class="cnm-input" style="background: rgba(0,0,0,0.2);" required>
+                                                <?php
+                                                $activeState = $has_completed_rise_today ? $today_rise_entry->exam_state : 'On Track';
+                                                $states = ['Optimal', 'On Track', 'Needs Review', 'Struggling'];
+                                                foreach ($states as $state) {
+                                                    $selected = ($activeState === $state) ? 'selected' : '';
+                                                    echo "<option value='{$state}' {$selected}>{$state}</option>";
+                                                }
+                                                ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" id="rise-submit-btn" class="cnm-btn cnm-btn-primary" style="margin-top: 8px; width: 100%; font-size: 14px; font-weight: 700; height: 48px;">
+                                    Save Daily Prep Tracker
+                                </button>
+                            </form>
                         </div>
                     </div>
 
                 </div>
             </div>
+
+            <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                // Range display bindings
+                const formSliders = [
+                    { input: 'confidence_score', display: 'confidence_score_val' },
+                    { input: 'self_reported_readiness', display: 'self_reported_readiness_val' },
+                    { input: 'study_performance_rating', display: 'study_performance_rating_val' }
+                ];
+
+                formSliders.forEach(s => {
+                    const inp = document.getElementById(s.input);
+                    const disp = document.getElementById(s.display);
+                    if (inp && disp) {
+                        inp.addEventListener('input', () => {
+                            disp.textContent = inp.value;
+                        });
+                    }
+                });
+
+                // Toggles for reviews & edits
+                const btnReview = document.getElementById('btn-toggle-rise-review');
+                const reviewBox = document.getElementById('rise-log-review');
+                const btnEdit = document.getElementById('btn-edit-rise');
+                const formCard = document.getElementById('rise-form-card');
+
+                if (btnReview && reviewBox) {
+                    btnReview.addEventListener('click', () => {
+                        if (reviewBox.style.display === 'none') {
+                            reviewBox.style.display = 'flex';
+                            btnReview.textContent = 'Hide Review';
+                        } else {
+                            reviewBox.style.display = 'none';
+                            btnReview.textContent = 'Review Checklist Log';
+                        }
+                    });
+                }
+
+                if (btnEdit && formCard) {
+                    btnEdit.addEventListener('click', () => {
+                        formCard.style.display = 'flex';
+                        btnEdit.style.display = 'none';
+                    });
+                }
+
+                // Form Submit Handler
+                const form = document.getElementById('rise-tracker-form');
+                const submitBtn = document.getElementById('rise-submit-btn');
+
+                if (form) {
+                    form.addEventListener('submit', (e) => {
+                        e.preventDefault();
+
+                        const payload = {
+                            confidence_score: parseInt(document.getElementById('confidence_score').value),
+                            self_reported_readiness: parseInt(document.getElementById('self_reported_readiness').value),
+                            exam_state: document.getElementById('exam_state').value,
+                            study_performance_rating: parseInt(document.getElementById('study_performance_rating').value),
+                            focus_hours_manual: parseFloat(document.getElementById('focus_hours_manual').value),
+                            morning_routine_completed: document.getElementById('morning_routine_completed').checked ? 1 : 0,
+                            study_routine_completed: document.getElementById('study_routine_completed').checked ? 1 : 0,
+                            evening_routine_completed: document.getElementById('evening_routine_completed').checked ? 1 : 0,
+                            student_id: <?php echo $dto->studentId; ?>,
+                            logged_date: '<?php echo $today_date; ?>'
+                        };
+
+                        if (isNaN(payload.focus_hours_manual) || payload.focus_hours_manual < 0) {
+                            alert('Please enter a valid amount of focus hours (0 or greater).');
+                            return;
+                        }
+
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'Synchronizing...';
+
+                        fetch('/wp-json/cnm-dashboard/v1/dashboard/rise', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
+                            },
+                            body: JSON.stringify(payload)
+                        })
+                        .then(res => res.json().then(data => {
+                            if (!res.ok) throw new Error(data.error || 'Failed to submit RISE log.');
+                            return data;
+                        }))
+                        .then(data => {
+                            alert('RISE daily preparation tracker saved successfully!');
+                            window.location.reload();
+                        })
+                        .catch(err => {
+                            alert('Sync failure: ' + err.message);
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = 'Save Daily Prep Tracker';
+                        });
+                    });
+                }
+            });
+            </script>
 
             <!-- RISE Card Page -->
             <div class="cnm-content-page" id="page-rise-card" style="display:none;">
@@ -955,7 +1850,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <p class="cnm-text-body" style="margin-top: 4px;">Share active learning progress with parents or institutional sponsors. Generated tokens allow read-only access to progress trends.</p>
                         <div style="display: flex; gap: 12px; margin-top: 12px;">
                             <?php
-                            // Prefer share_token URL (secure, Phase 4). Fall back to legacy monitoring_code.
+                            // Prefer share_token URL (secure, Phase 4). Fall back to secure monitoring_code.
                             global $wpdb;
                             $shareTokenRow = $wpdb->get_row($wpdb->prepare(
                                 "SELECT share_token FROM {$wpdb->prefix}cnm_parent_student_mappings WHERE student_id = %d LIMIT 1",
@@ -963,7 +1858,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             ));
                             $shareUrl = $shareTokenRow && $shareTokenRow->share_token
                                 ? home_url('/parent') . '?share_token=' . rawurlencode($shareTokenRow->share_token)
-                                : home_url('/parent') . '?monitoring_code=CNM-' . $dto->studentId . '-SHARE';
+                                : home_url('/parent') . '?monitoring_code=' . cnm_get_or_generate_student_code($dto->studentId);
                             ?>
                             <input class="cnm-input" type="text" readonly value="<?php echo esc_attr($shareUrl); ?>" style="background: rgba(0,0,0,0.2); font-family:monospace; font-size: 12px; flex: 1;">
                             <?php echo cnm_view('components/cta-button', ['label' => 'Copy Share Token', 'variant' => 'secondary']); ?>
@@ -1047,53 +1942,311 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <!-- Settings Page -->
             <div class="cnm-content-page" id="page-settings" style="display:none;">
-                <div class="cnm-cards-grid">
-                    
-                    <!-- Profile section -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Student Profile Settings</h3>
-                        </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%;">
-                            <div>
-                                <span class="cnm-label-small">Full Name</span>
-                                <input class="cnm-input" type="text" value="<?php echo esc_attr($dto->userName); ?>" style="margin-top: 6px;">
-                            </div>
-                            <div>
-                                <span class="cnm-label-small">Target Exam Syllabus</span>
-                                <input class="cnm-input" type="text" readonly value="<?php echo esc_attr(get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: '—'); ?>" style="margin-top: 6px; background: rgba(0,0,0,0.1); cursor:not-allowed;">
-                            </div>
-                        </div>
-                    </div>
+                <?php
+                $meta_email_digests = get_user_meta($dto->studentId, 'cnm_settings_email_digests', true);
+                $meta_sponsor_alerts = get_user_meta($dto->studentId, 'cnm_settings_sponsor_alerts', true);
+                $meta_radar_alerts = get_user_meta($dto->studentId, 'cnm_settings_radar_alerts', true);
+                $meta_mission_pings = get_user_meta($dto->studentId, 'cnm_settings_mission_pings', true);
 
-                    <!-- Preferences Section -->
-                    <div class="cnm-card cnm-glass-card">
-                        <h4 class="cnm-title-section cnm-text-gradient">Daily digest updates</h4>
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
-                            <span class="cnm-text-body" style="font-size: 14px;">Email progress digests</span>
-                            <input type="checkbox" checked style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
+                $checked_email_digests = ($meta_email_digests !== '') ? (int)$meta_email_digests : 1;
+                $checked_sponsor_alerts = ($meta_sponsor_alerts !== '') ? (int)$meta_sponsor_alerts : 1;
+                $checked_radar_alerts = ($meta_radar_alerts !== '') ? (int)$meta_radar_alerts : 1;
+                $checked_mission_pings = ($meta_mission_pings !== '') ? (int)$meta_mission_pings : 0;
+                ?>
+                <form id="cnm-settings-form" style="width: 100%;">
+                    <div class="cnm-cards-grid">
+                        
+                        <!-- Profile section -->
+                        <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
+                            <div class="cnm-card-header">
+                                <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Student Profile Settings</h3>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%;">
+                                <div>
+                                    <span class="cnm-label-small">Full Name</span>
+                                    <input id="settings_display_name" class="cnm-input" type="text" value="<?php echo esc_attr($dto->userName); ?>" style="margin-top: 6px;" required>
+                                </div>
+                                <div>
+                                    <span class="cnm-label-small">Target Exam Syllabus</span>
+                                    <input class="cnm-input" type="text" readonly value="<?php echo esc_attr(get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: '—'); ?>" style="margin-top: 6px; background: rgba(0,0,0,0.1); cursor:not-allowed;">
+                                </div>
+                            </div>
                         </div>
-                        <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 4px;">
-                            <span class="cnm-text-body" style="font-size: 14px;">Sponsor updates alerts</span>
-                            <input type="checkbox" checked style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
-                        </div>
-                    </div>
 
-                    <!-- Notification settings -->
-                    <div class="cnm-card cnm-glass-card">
-                        <h4 class="cnm-title-section cnm-text-gradient">Notification Toggles</h4>
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
-                            <span class="cnm-text-body" style="font-size: 14px;">Weakness radar sweeps alerts</span>
-                            <input type="checkbox" checked style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
+                        <!-- Preferences Section -->
+                        <div class="cnm-card cnm-glass-card">
+                            <h4 class="cnm-title-section cnm-text-gradient">Daily digest updates</h4>
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
+                                <span class="cnm-text-body" style="font-size: 14px;">Email progress digests</span>
+                                <input id="settings_email_digests" type="checkbox" <?php checked($checked_email_digests, 1); ?> style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 4px;">
+                                <span class="cnm-text-body" style="font-size: 14px;">Sponsor updates alerts</span>
+                                <input id="settings_sponsor_alerts" type="checkbox" <?php checked($checked_sponsor_alerts, 1); ?> style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
+                            </div>
                         </div>
-                        <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 4px;">
-                            <span class="cnm-text-body" style="font-size: 14px;">Missions reminder pings</span>
-                            <input type="checkbox" style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
+
+                        <!-- Notification settings -->
+                        <div class="cnm-card cnm-glass-card">
+                            <h4 class="cnm-title-section cnm-text-gradient">Notification Toggles</h4>
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
+                                <span class="cnm-text-body" style="font-size: 14px;">Weakness radar sweeps alerts</span>
+                                <input id="settings_radar_alerts" type="checkbox" <?php checked($checked_radar_alerts, 1); ?> style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 4px;">
+                                <span class="cnm-text-body" style="font-size: 14px;">Missions reminder pings</span>
+                                <input id="settings_mission_pings" type="checkbox" <?php checked($checked_mission_pings, 1); ?> style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
+                            </div>
                         </div>
+
+                        <!-- Save Action Button -->
+                        <div style="grid-column: span 2; display: flex; justify-content: flex-end; width: 100%; margin-top: 12px;">
+                            <button type="submit" class="cnm-btn cnm-btn-primary" style="padding: 10px 24px; font-size: 14px; font-weight: 600;">Save Changes</button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
                     </div>
 
                 </div>
             </div>
+
+            <!-- Log Study Session Modal Overlay -->
+            <div id="studySessionModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(10px); padding: 20px;">
+                <div class="cnm-card" style="width: 100%; max-width: 500px; padding: 24px; background: #0c0d12; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                        <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 20px; font-weight: 700;">Log Study Session</h3>
+                        <button id="btn-close-study-modal" style="background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1; padding: 0 4px; font-family: inherit;">&times;</button>
+                    </div>
+                    <p class="cnm-text-body" style="font-size: 13px; margin: 0; color: var(--text-secondary);">Record study hours completed outside the platform to update focus analytics and readiness.</p>
+                    
+                    <form id="study-session-form" style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
+                        <!-- Date -->
+                        <div>
+                            <label for="study_session_date" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Session Date</label>
+                            <input type="date" id="study_session_date" value="<?php echo date('Y-m-d'); ?>" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" required>
+                        </div>
+
+                        <!-- Subject -->
+                        <div>
+                            <label for="study_session_subject" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Subject</label>
+                            <select id="study_session_subject" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" required>
+                                <option value="">-- Select Subject --</option>
+                                <?php foreach ($subjects as $subj) : ?>
+                                    <option value="<?php echo esc_attr($subj->subject_id); ?>"><?php echo esc_html($subj->subject_name); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <!-- Topic -->
+                        <div>
+                            <label for="study_session_topic" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Topic (Optional)</label>
+                            <select id="study_session_topic" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;">
+                                <option value="">-- Select Topic --</option>
+                            </select>
+                        </div>
+
+                        <!-- Sub-topic -->
+                        <div>
+                            <label for="study_session_subtopic" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Sub-topic (Optional)</label>
+                            <select id="study_session_subtopic" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;">
+                                <option value="">-- Select Sub-topic --</option>
+                            </select>
+                        </div>
+
+                        <!-- Duration -->
+                        <div>
+                            <label for="study_session_duration" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Duration (minutes)</label>
+                            <input type="number" id="study_session_duration" min="1" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" placeholder="Duration" required>
+                        </div>
+
+                        <!-- Notes -->
+                        <div>
+                            <label for="study_session_notes" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Optional Notes</label>
+                            <textarea id="study_session_notes" class="cnm-input" style="width: 100%; height: 70px; resize: none; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" placeholder="e.g. Completed 3 practice sets on kinematics..."></textarea>
+                        </div>
+
+                        <button type="submit" class="cnm-btn" style="background: var(--primary-gold); color: #000; font-weight: 700; width: 100%; margin-top: 8px; border: none; border-radius: 4px; padding: 12px; cursor: pointer; font-family: inherit; font-size: 14px;">Save Study Log</button>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const modal = document.getElementById('studySessionModal');
+                const btnOpen = document.getElementById('btn-open-study-modal');
+                const btnClose = document.getElementById('btn-close-study-modal');
+                const form = document.getElementById('study-session-form');
+
+                const selectSubject = document.getElementById('study_session_subject');
+                const selectTopic = document.getElementById('study_session_topic');
+                const selectSubTopic = document.getElementById('study_session_subtopic');
+
+                const allTopics = <?php echo json_encode($topics); ?>;
+                const allSubTopics = <?php echo json_encode($sub_topics); ?>;
+
+                if (btnOpen) {
+                    btnOpen.addEventListener('click', function() {
+                        modal.style.display = 'flex';
+                    });
+                }
+
+                if (btnClose) {
+                    btnClose.addEventListener('click', function() {
+                        modal.style.display = 'none';
+                    });
+                }
+
+                // Close on click outside card
+                modal.addEventListener('click', function(e) {
+                    if (e.target === modal) {
+                        modal.style.display = 'none';
+                    }
+                });
+
+                // Subject -> Topic filter logic
+                selectSubject.addEventListener('change', function() {
+                    const subjectId = parseInt(selectSubject.value) || 0;
+                    
+                    // Reset topic & subtopic dropdowns
+                    selectTopic.innerHTML = '<option value="">-- Select Topic --</option>';
+                    selectSubTopic.innerHTML = '<option value="">-- Select Sub-topic --</option>';
+
+                    if (subjectId > 0) {
+                        const filteredTopics = allTopics.filter(t => parseInt(t.subject_id) === subjectId);
+                        filteredTopics.forEach(t => {
+                            const opt = document.createElement('option');
+                            opt.value = t.topic_id;
+                            opt.textContent = t.topic_name;
+                            selectTopic.appendChild(opt);
+                        });
+                    }
+                });
+
+                // Topic -> Subtopic filter logic
+                selectTopic.addEventListener('change', function() {
+                    const topicId = parseInt(selectTopic.value) || 0;
+                    
+                    // Reset subtopic dropdown
+                    selectSubTopic.innerHTML = '<option value="">-- Select Sub-topic --</option>';
+
+                    if (topicId > 0) {
+                        const filteredSubTopics = allSubTopics.filter(s => parseInt(s.topic_id) === topicId);
+                        filteredSubTopics.forEach(s => {
+                            const opt = document.createElement('option');
+                            opt.value = s.sub_topic_id;
+                            opt.textContent = s.sub_topic_name;
+                            selectSubTopic.appendChild(opt);
+                        });
+                    }
+                });
+
+                // Submit Form logic
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+
+                    const duration = parseInt(document.getElementById('study_session_duration').value) || 0;
+                    const dateVal = document.getElementById('study_session_date').value;
+                    const notes = document.getElementById('study_session_notes').value.trim();
+
+                    if (duration <= 0) {
+                        alert('Duration must be greater than zero.');
+                        return;
+                    }
+
+                    const subjectId = parseInt(selectSubject.value) || 0;
+                    const topicId = parseInt(selectTopic.value) || 0;
+                    const subTopicId = parseInt(selectSubTopic.value) || 0;
+
+                    // Form completed datetime (append current time to study date)
+                    const now = new Date();
+                    const timeStr = now.toTimeString().split(' ')[0]; // HH:MM:SS
+                    const completedAt = dateVal + ' ' + timeStr;
+
+                    const payload = {
+                        duration_minutes: duration,
+                        started_at: '', // Let backend calculate started_at
+                        completed_at: completedAt,
+                        subject_id: subjectId,
+                        topic_id: topicId,
+                        sub_topic_id: subTopicId,
+                        notes: notes,
+                        is_manual: 1,
+                        student_id: <?php echo $dto->studentId; ?>
+                    };
+
+                    fetch('/wp-json/cnm-dashboard/v1/dashboard/focus', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(res => res.json().then(data => {
+                        if (!res.ok) throw new Error(data.error || 'Server error occurred.');
+                        return data;
+                    }))
+                    .then(data => {
+                        alert('Study session logged successfully!');
+                        modal.style.display = 'none';
+                        window.location.reload();
+                    })
+                    .catch(err => {
+                        alert('Failed to log study session: ' + err.message);
+                    });
+                });
+
+                // Settings Form Submission
+                const settingsForm = document.getElementById('cnm-settings-form');
+                if (settingsForm) {
+                    settingsForm.addEventListener('submit', function(e) {
+                        e.preventDefault();
+
+                        const displayName = document.getElementById('settings_display_name').value.trim();
+                        const emailDigests = document.getElementById('settings_email_digests').checked ? 1 : 0;
+                        const sponsorAlerts = document.getElementById('settings_sponsor_alerts').checked ? 1 : 0;
+                        const radarAlerts = document.getElementById('settings_radar_alerts').checked ? 1 : 0;
+                        const missionPings = document.getElementById('settings_mission_pings').checked ? 1 : 0;
+
+                        if (!displayName) {
+                            alert('Display name cannot be empty.');
+                            return;
+                        }
+
+                        const payload = {
+                            display_name: displayName,
+                            cnm_settings_email_digests: emailDigests,
+                            cnm_settings_sponsor_alerts: sponsorAlerts,
+                            cnm_settings_radar_alerts: radarAlerts,
+                            cnm_settings_mission_pings: missionPings,
+                            student_id: <?php echo $dto->studentId; ?>
+                        };
+
+                        fetch('/wp-json/cnm-dashboard/v1/dashboard/settings', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
+                            },
+                            body: JSON.stringify(payload)
+                        })
+                        .then(res => res.json().then(data => {
+                            if (!res.ok) throw new Error(data.error || 'Server error occurred.');
+                            return data;
+                        }))
+                        .then(data => {
+                            alert('Settings updated successfully!');
+                            window.location.reload();
+                        })
+                        .catch(err => {
+                            alert('Failed to save settings: ' + err.message);
+                        });
+                    });
+                }
+            });
+            </script>
         </main>
     </div>
 </div>

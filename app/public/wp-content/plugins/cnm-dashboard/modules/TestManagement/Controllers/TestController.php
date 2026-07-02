@@ -105,6 +105,47 @@ class TestController {
 
         try {
             $dto = $this->service->submitAttempt($studentId, $params);
+            
+            // Invalidate transient cache immediately
+            $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+            $cache->delete("dashboard:{$studentId}");
+
+            return new WP_REST_Response($dto->toArray(), 201);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        }
+    }
+
+    /**
+     * POST REST API: Submit a manual test attempt.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function submitManualAttempt(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        if (!$this->checkAccess($userId, $studentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Unauthorized action.'], 403);
+        }
+
+        $params = $request->get_params();
+
+        $required = ['test_name', 'physics_marks', 'chemistry_marks', 'math_bio_marks', 'max_marks', 'subject_stream'];
+        foreach ($required as $field) {
+            if (!isset($params[$field])) {
+                return new WP_REST_Response(['error' => "Missing required field: [{$field}]."], 400);
+            }
+        }
+
+        try {
+            $dto = $this->service->submitManualAttempt($studentId, $params);
+
+            // Invalidate transient cache immediately
+            $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+            $cache->delete("dashboard:{$studentId}");
+
             return new WP_REST_Response($dto->toArray(), 201);
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
@@ -197,12 +238,14 @@ class TestController {
         global $wpdb;
         $table = $wpdb->prefix . 'cnm_test_records';
         $testDefinitions = $wpdb->get_results("SELECT test_id, test_name, total_questions, total_score FROM {$table} ORDER BY test_id DESC") ?: [];
+        $subTopics = $wpdb->get_results("SELECT sub_topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
 
         try {
             $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
             $html = $this->view->render('test-management/add-test', [
                 'title' => 'Log Test Attempt - CNM Student OS',
                 'test_definitions' => $testDefinitions,
+                'sub_topics' => $subTopics,
                 'student_id' => $userId,
                 'app_css_url' => $assetsUrl . '/css/app.css',
                 'app_js_url' => $assetsUrl . '/js/app.js',

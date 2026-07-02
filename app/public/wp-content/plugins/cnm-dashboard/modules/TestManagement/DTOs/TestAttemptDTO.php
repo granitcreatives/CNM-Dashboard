@@ -23,6 +23,13 @@ class TestAttemptDTO {
     public string $attemptDate;
     public array $incorrectSubTopics;
     public string $testSource;
+    public bool $isManual;
+    public string $testNameCustom;
+    public string $subjectStream;
+    public float $physicsMarks;
+    public float $chemistryMarks;
+    public float $mathBioMarks;
+    public float $maxMarks;
     public string $submittedAt;
 
     /**
@@ -34,7 +41,7 @@ class TestAttemptDTO {
         $this->scoreId = (int) ($data['score_id'] ?? 0);
         $this->studentId = (int) ($data['student_id'] ?? 0);
         $this->testId = (int) ($data['test_id'] ?? 0);
-        $this->testName = (string) ($data['test_name'] ?? '');
+        $this->testName = !empty($data['test_name_custom']) ? (string) $data['test_name_custom'] : (string) ($data['test_name'] ?? '');
         $this->testType = (string) ($data['test_type'] ?? '');
         $this->examType = (string) ($data['exam_type'] ?? '');
         $this->subjectId = (int) ($data['subject_id'] ?? 0);
@@ -48,6 +55,13 @@ class TestAttemptDTO {
         $this->timeTakenSeconds = (int) ($data['time_taken_seconds'] ?? 0);
         $this->attemptDate = (string) ($data['attempt_date'] ?? '');
         $this->testSource = (string) ($data['test_source'] ?? 'Custom');
+        $this->isManual = (bool) ($data['is_manual'] ?? false);
+        $this->testNameCustom = (string) ($data['test_name_custom'] ?? '');
+        $this->subjectStream = (string) ($data['subject_stream'] ?? '');
+        $this->physicsMarks = (float) ($data['physics_marks'] ?? 0.0);
+        $this->chemistryMarks = (float) ($data['chemistry_marks'] ?? 0.0);
+        $this->mathBioMarks = (float) ($data['math_bio_marks'] ?? 0.0);
+        $this->maxMarks = (float) ($data['max_marks'] ?? 0.0);
         
         $incorrect = $data['incorrect_sub_topics'] ?? '';
         if (is_array($incorrect)) {
@@ -84,6 +98,13 @@ class TestAttemptDTO {
             'time_taken_seconds' => $this->timeTakenSeconds,
             'attempt_date' => $this->attemptDate,
             'test_source' => $this->testSource,
+            'is_manual' => $this->isManual,
+            'test_name_custom' => $this->testNameCustom,
+            'subject_stream' => $this->subjectStream,
+            'physics_marks' => $this->physicsMarks,
+            'chemistry_marks' => $this->chemistryMarks,
+            'math_bio_marks' => $this->mathBioMarks,
+            'max_marks' => $this->maxMarks,
             'incorrect_sub_topics' => $this->incorrectSubTopics,
             'submitted_at' => $this->submittedAt,
         ];

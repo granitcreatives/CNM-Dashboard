@@ -37,16 +37,38 @@ class ReadinessRepository extends BaseRepository {
     public function saveReadinessState(array $data): bool {
         $table = $this->getTableName();
         $studentId = (int) $data['student_id'];
+        
+        $validColumns = [
+            'student_id',
+            'readiness_score',
+            'readiness_state',
+            'driving_factors',
+            'test_score_component',
+            'mission_component',
+            'weakness_component',
+            'focus_component',
+            'consistency_component',
+            'stress_level',
+            'last_calculated_at'
+        ];
+        
+        $dbData = [];
+        foreach ($validColumns as $col) {
+            if (array_key_exists($col, $data)) {
+                $dbData[$col] = $data[$col];
+            }
+        }
+
         $exists = $this->getReadinessState($studentId);
 
         if ($exists) {
             return (bool) $this->db->update(
                 $table,
-                $data,
+                $dbData,
                 ['student_id' => $studentId]
             );
         } else {
-            return (bool) $this->db->insert($table, $data);
+            return (bool) $this->db->insert($table, $dbData);
         }
     }
 
@@ -178,6 +200,30 @@ class ReadinessRepository extends BaseRepository {
             $studentId
         );
         $result = $this->db->get_row($query);
-        return $result ? (string) $result->stress_level : 'Unknown';
+        if ($result && !empty($result->stress_level)) {
+            return (string) $result->stress_level;
+        }
+
+        // Fallback: check cnm_rewire_logs
+        $table_rewire = $this->db->prefix . 'cnm_rewire_logs';
+        $rewireQuery = $this->db->prepare(
+            "SELECT stress_after FROM {$table_rewire} 
+             WHERE student_id = %d 
+             ORDER BY logged_at DESC LIMIT 1",
+            $studentId
+        );
+        $stressVal = $this->db->get_var($rewireQuery);
+        if ($stressVal !== null) {
+            $val = (int) $stressVal;
+            if ($val <= 3) {
+                return 'Low';
+            } elseif ($val <= 7) {
+                return 'Medium';
+            } else {
+                return 'Elevated';
+            }
+        }
+
+        return 'Low';
     }
 }

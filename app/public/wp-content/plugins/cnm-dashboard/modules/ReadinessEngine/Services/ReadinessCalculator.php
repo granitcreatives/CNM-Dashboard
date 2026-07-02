@@ -32,6 +32,38 @@ class ReadinessCalculator {
         $activeWeaknesses = $this->repository->getActiveWeaknesses($studentId);
         $stressLevel = $this->repository->getLatestStressLevel($studentId);
 
+        // Safeguard onboarding baseline readiness when a student has no activity data
+        global $wpdb;
+        $table_tests = $wpdb->prefix . 'cnm_test_scores';
+        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
+        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
+
+        $hasTests = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_tests} WHERE student_id = %d", $studentId)) > 0;
+        $hasFocus = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId)) > 0;
+        $hasMissions = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_missions} WHERE student_id = %d", $studentId)) > 0;
+
+        if (!$hasTests && !$hasFocus && !$hasMissions) {
+            $existingState = $this->repository->getReadinessState($studentId);
+            if ($existingState) {
+                return [
+                    'student_id'            => $studentId,
+                    'readiness_score'       => (int) $existingState->readiness_score,
+                    'readiness_state'       => $existingState->readiness_state ?: 'Getting Started',
+                    'driving_factors'       => $existingState->driving_factors ?: json_encode(['consistency' => 0]),
+                    'test_score_component'  => 0,
+                    'mission_component'     => 0,
+                    'weakness_component'    => 100,
+                    'focus_component'       => 0,
+                    'consistency_component' => 0,
+                    'stress_level'          => $existingState->stress_level ?: 'Low',
+                    'biggest_strength'      => '',
+                    'biggest_risk'          => 'No activity data recorded yet',
+                    'readiness_explanation' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
+                    'last_calculated_at'    => current_time('mysql'),
+                ];
+            }
+        }
+
         // 2. Compute individual components
         $testScore = $this->calculateTestScoreComponent($recentTests);
         $missionScore = $this->calculateMissionComponent($recentMissions);
@@ -41,11 +73,11 @@ class ReadinessCalculator {
 
         // 3. Compute weighted average ignoring nulls
         $components = [
-            'test' => ['score' => $testScore, 'weight' => 0.25],
-            'mission' => ['score' => $missionScore, 'weight' => 0.20],
-            'weakness' => ['score' => $weaknessScore, 'weight' => 0.20],
+            'test' => ['score' => $testScore, 'weight' => 0.40],
+            'mission' => ['score' => $missionScore, 'weight' => 0.15],
+            'weakness' => ['score' => $weaknessScore, 'weight' => 0.15],
             'focus' => ['score' => $focusScore, 'weight' => 0.15],
-            'consistency' => ['score' => $consistencyScore, 'weight' => 0.20],
+            'consistency' => ['score' => $consistencyScore, 'weight' => 0.15],
         ];
 
         $totalScore = 0;

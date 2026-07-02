@@ -112,21 +112,33 @@ class DashboardController {
             }
         }
 
-        // B. Legacy fallback: monitoring_code (deprecated — sequential ID, will be removed in Phase 4 cleanup)
+        // B. Fallback: monitoring_code (supports legacy CNM-{id}-SHARE and new secure random CNM-X8K4M2Q9)
         if (!$studentId) {
             $monitoringCode = isset($_GET['monitoring_code']) ? sanitize_text_field($_GET['monitoring_code']) : '';
-            if ($monitoringCode && preg_match('/^CNM-(\d+)-SHARE$/', $monitoringCode, $matches)) {
-                $studentId = (int) $matches[1];
-                // Security: verify this parent actually has a mapping to this student
-                global $wpdb;
-                $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-                $mapping = $wpdb->get_row($wpdb->prepare(
-                    "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-                    $parentId,
-                    $studentId
-                ));
-                if (!$mapping && !$this->authz->hasRole('administrator')) {
-                    $studentId = 0; // Deny if no relationship found
+            if ($monitoringCode) {
+                if (preg_match('/^CNM-(\d+)-SHARE$/', $monitoringCode, $matches)) {
+                    $studentId = (int)$matches[1];
+                } else {
+                    // Try resolving new secure random code from usermeta
+                    global $wpdb;
+                    $studentId = (int) $wpdb->get_var($wpdb->prepare(
+                        "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'cnm_student_share_code' AND meta_value = %s LIMIT 1",
+                        $monitoringCode
+                    ));
+                }
+
+                if ($studentId > 0) {
+                    // Security: verify this parent actually has a mapping to this student
+                    global $wpdb;
+                    $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+                    $mapping = $wpdb->get_row($wpdb->prepare(
+                        "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
+                        $parentId,
+                        $studentId
+                    ));
+                    if (!$mapping && !$this->authz->hasRole('administrator')) {
+                        $studentId = 0; // Deny if no relationship found
+                    }
                 }
             }
         }

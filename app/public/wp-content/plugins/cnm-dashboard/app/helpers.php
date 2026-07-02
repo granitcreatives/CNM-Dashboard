@@ -83,3 +83,36 @@ if (!function_exists('cnm_view')) {
         return cnm_app(\CNM\Dashboard\App\View::class)->renderViewOnly($view, $data);
     }
 }
+
+if (!function_exists('cnm_get_or_generate_student_code')) {
+    /**
+     * Get or generate a secure random, unique, non-sequential share code for a student.
+     * Format: CNM-X8K4M2Q9
+     *
+     * @param int $studentId
+     * @return string
+     */
+    function cnm_get_or_generate_student_code(int $studentId): string {
+        $code = get_user_meta($studentId, 'cnm_student_share_code', true);
+        if (empty($code)) {
+            $chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // Exclude 0, 1, O, I for readability
+            $code = 'CNM-';
+            for ($i = 0; $i < 8; $i++) {
+                $code .= $chars[wp_rand(0, strlen($chars) - 1)];
+            }
+            
+            // Ensure uniqueness
+            global $wpdb;
+            $exists = $wpdb->get_var($wpdb->prepare(
+                "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'cnm_student_share_code' AND meta_value = %s LIMIT 1",
+                $code
+            ));
+            if ($exists) {
+                return cnm_get_or_generate_student_code($studentId);
+            }
+            
+            update_user_meta($studentId, 'cnm_student_share_code', $code);
+        }
+        return $code;
+    }
+}

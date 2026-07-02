@@ -29,6 +29,7 @@ class DashboardDTO {
     
     // Weakness Radar
     public array $activeWeaknesses;
+    public array $weaknesses;
 
     // V3 Real Analytics
     public array $stressHistory;
@@ -40,6 +41,12 @@ class DashboardDTO {
     public int $streakCount;
     public int $freezeCardsLeft;
     public array $readinessHistory;
+    public array $subjectReadiness;
+    public int $testScoreComponent;
+    public int $missionComponent;
+    public int $consistencyComponent;
+    public int $focusComponent;
+    public int $weaknessComponent;
 
     /**
      * Constructor.
@@ -65,6 +72,15 @@ class DashboardDTO {
         
         $this->dailyMissions = (array) ($data['daily_missions'] ?? []);
         $this->activeWeaknesses = (array) ($data['active_weaknesses'] ?? []);
+        $this->weaknesses = [];
+        foreach ($this->activeWeaknesses as $w) {
+            $this->weaknesses[] = [
+                'topic_name'     => $w['sub_topic_name'] ?? ($w['topic_name'] ?? ''),
+                'score'          => (int) ($w['accuracy'] ?? 0),
+                'severity_level' => strtolower($w['severity'] ?? 'medium'),
+                'gravity'        => (int) ($w['gravity'] ?? 0),
+            ];
+        }
 
         // V3 Real Analytics Mappings
         $this->stressHistory = (array) ($data['stress_history'] ?? []);
@@ -76,6 +92,12 @@ class DashboardDTO {
         $this->streakCount = (int) ($data['streak_count'] ?? 0);
         $this->freezeCardsLeft = (int) ($data['freeze_cards_left'] ?? 0);
         $this->readinessHistory = (array) ($data['readiness_history'] ?? []);
+        $this->subjectReadiness = (array) ($data['subject_readiness'] ?? []);
+        $this->testScoreComponent = (int) ($data['test_score_component'] ?? 0);
+        $this->missionComponent = (int) ($data['mission_component'] ?? 0);
+        $this->consistencyComponent = (int) ($data['consistency_component'] ?? 0);
+        $this->focusComponent = (int) ($data['focus_component'] ?? 0);
+        $this->weaknessComponent = (int) ($data['weakness_component'] ?? 0);
     }
 
     /**
@@ -99,6 +121,7 @@ class DashboardDTO {
             'biggest_unlock_factor' => $this->biggestUnlockFactor,
             'daily_missions' => $this->dailyMissions,
             'active_weaknesses' => $this->activeWeaknesses,
+            'weaknesses' => $this->weaknesses,
             'stress_history' => $this->stressHistory,
             'weekly_missions_history' => $this->weeklyMissionsHistory,
             'weekly_study_engagement' => $this->weeklyStudyEngagement,
@@ -108,6 +131,12 @@ class DashboardDTO {
             'streak_count' => $this->streakCount,
             'freeze_cards_left' => $this->freezeCardsLeft,
             'readiness_history' => $this->readinessHistory,
+            'subject_readiness' => $this->subjectReadiness,
+            'test_score_component' => $this->testScoreComponent,
+            'mission_component' => $this->missionComponent,
+            'consistency_component' => $this->consistencyComponent,
+            'focus_component' => $this->focusComponent,
+            'weakness_component' => $this->weaknessComponent,
         ];
     }
 }

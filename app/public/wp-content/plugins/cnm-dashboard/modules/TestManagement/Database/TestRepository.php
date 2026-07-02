@@ -74,10 +74,12 @@ class TestRepository extends BaseRepository {
         $table_subjects = $this->db->prefix . 'cnm_academic_subjects';
 
         $query = $this->db->prepare(
-            "SELECT s.*, r.test_name, r.test_type, r.exam_type, r.total_questions, r.total_score,
+            "SELECT s.*, COALESCE(r.test_name, s.test_name_custom) as test_name, 
+                    COALESCE(r.test_type, s.test_type) as test_type, 
+                    r.exam_type, r.total_questions, r.total_score,
                     sub.sub_topic_name, t.topic_name, subj.subject_name
              FROM {$table_scores} s
-             JOIN {$table_records} r ON s.test_id = r.test_id
+             LEFT JOIN {$table_records} r ON s.test_id = r.test_id
              LEFT JOIN {$table_sub} sub ON r.sub_topic_id = sub.sub_topic_id
              LEFT JOIN {$table_topics} t ON r.topic_id = t.topic_id
              LEFT JOIN {$table_subjects} subj ON r.subject_id = subj.subject_id
@@ -106,7 +108,9 @@ class TestRepository extends BaseRepository {
         $params = [$studentId];
 
         if (!empty($filters['subject_id'])) {
-            $where[] = "r.subject_id = %d";
+            $where[] = "(r.subject_id = %d OR (s.is_manual = 1 AND %d = %d))";
+            $params[] = (int) $filters['subject_id'];
+            $params[] = (int) $filters['subject_id'];
             $params[] = (int) $filters['subject_id'];
         }
         if (!empty($filters['topic_id'])) {
@@ -116,10 +120,12 @@ class TestRepository extends BaseRepository {
 
         $whereClause = implode(' AND ', $where);
         
-        $query = "SELECT s.*, r.test_name, r.test_type, r.exam_type, r.total_questions, r.total_score,
+        $query = "SELECT s.*, COALESCE(r.test_name, s.test_name_custom) as test_name, 
+                         COALESCE(r.test_type, s.test_type) as test_type, 
+                         r.exam_type, r.total_questions, r.total_score,
                          sub.sub_topic_name, t.topic_name, subj.subject_name
                   FROM {$table_scores} s
-                  JOIN {$table_records} r ON s.test_id = r.test_id
+                  LEFT JOIN {$table_records} r ON s.test_id = r.test_id
                   LEFT JOIN {$table_sub} sub ON r.sub_topic_id = sub.sub_topic_id
                   LEFT JOIN {$table_topics} t ON r.topic_id = t.topic_id
                   LEFT JOIN {$table_subjects} subj ON r.subject_id = subj.subject_id
@@ -139,6 +145,7 @@ class TestRepository extends BaseRepository {
     public function getStatsSummary(int $studentId): array {
         $table_scores = $this->db->prefix . 'cnm_test_scores';
         $table_records = $this->db->prefix . 'cnm_test_records';
+        $table_subjects = $this->db->prefix . 'cnm_academic_subjects';
 
         $query = $this->db->prepare(
             "SELECT COUNT(s.score_id) as total_tests,
@@ -151,22 +158,92 @@ class TestRepository extends BaseRepository {
             $studentId
         );
 
-        $mainStats = $this->db->get_row($query, ARRAY_A) ?: [];
+        $mainStats = $this->db->get_row($query, ARRAY_A) ?: [
+            'total_tests' => 0,
+            'avg_percentage' => 0.0,
+            'total_correct' => 0,
+            'total_incorrect' => 0,
+            'total_time' => 0
+        ];
         
+        $mainStats['total_tests'] = (int) ($mainStats['total_tests'] ?? 0);
+        $mainStats['avg_percentage'] = (float) ($mainStats['avg_percentage'] ?? 0.0);
+        $mainStats['total_correct'] = (int) ($mainStats['total_correct'] ?? 0);
+        $mainStats['total_incorrect'] = (int) ($mainStats['total_incorrect'] ?? 0);
+        $mainStats['total_time'] = (int) ($mainStats['total_time'] ?? 0);
+
         // Subject breakdown
-        $table_subjects = $this->db->prefix . 'cnm_academic_subjects';
-        $subQuery = $this->db->prepare(
-            "SELECT subj.subject_name, COUNT(s.score_id) as test_count, AVG(s.score_percentage) as avg_percentage
+        $subjectsList = $this->db->get_results("SELECT * FROM {$table_subjects}", ARRAY_A) ?: [];
+        $breakdown = [];
+        foreach ($subjectsList as $sub) {
+            $breakdown[strtolower(trim($sub['subject_name']))] = [
+                'subject_name' => $sub['subject_name'],
+                'test_count' => 0,
+                'total_percentage' => 0.0
+            ];
+        }
+
+        // Fetch system breakdown
+        $systemQuery = $this->db->prepare(
+            "SELECT subj.subject_name, COUNT(s.score_id) as test_count, SUM(s.score_percentage) as total_percentage
              FROM {$table_scores} s
              JOIN {$table_records} r ON s.test_id = r.test_id
              JOIN {$table_subjects} subj ON r.subject_id = subj.subject_id
-             WHERE s.student_id = %d
+             WHERE s.student_id = %d AND s.is_manual = 0
              GROUP BY r.subject_id",
             $studentId
         );
-        
-        $mainStats['subject_breakdown'] = $this->db->get_results($subQuery, ARRAY_A) ?: [];
-        
+        $systemBreakdown = $this->db->get_results($systemQuery, ARRAY_A) ?: [];
+        foreach ($systemBreakdown as $row) {
+            $key = strtolower(trim($row['subject_name']));
+            if (isset($breakdown[$key])) {
+                $breakdown[$key]['test_count'] += (int) $row['test_count'];
+                $breakdown[$key]['total_percentage'] += (float) $row['total_percentage'];
+            }
+        }
+
+        // Process manual breakdown (where each manual test contains physics, chemistry, math/bio marks)
+        $manualQuery = $this->db->prepare(
+            "SELECT physics_marks, chemistry_marks, math_bio_marks, max_marks
+             FROM {$table_scores}
+             WHERE student_id = %d AND is_manual = 1",
+            $studentId
+        );
+        $manualScores = $this->db->get_results($manualQuery, ARRAY_A) ?: [];
+        foreach ($manualScores as $score) {
+            $max = (float) $score['max_marks'];
+            if ($max <= 0) {
+                continue;
+            }
+            $subjectMax = $max / 3.0;
+
+            if (isset($breakdown['physics'])) {
+                $breakdown['physics']['test_count']++;
+                $breakdown['physics']['total_percentage'] += ((float)$score['physics_marks'] / $subjectMax) * 100.0;
+            }
+            if (isset($breakdown['chemistry'])) {
+                $breakdown['chemistry']['test_count']++;
+                $breakdown['chemistry']['total_percentage'] += ((float)$score['chemistry_marks'] / $subjectMax) * 100.0;
+            }
+            foreach ($breakdown as $nameKey => $data) {
+                if ($nameKey !== 'physics' && $nameKey !== 'chemistry' && (str_contains($nameKey, 'math') || str_contains($nameKey, 'biol') || str_contains($nameKey, 'bio'))) {
+                    $breakdown[$nameKey]['test_count']++;
+                    $breakdown[$nameKey]['total_percentage'] += ((float)$score['math_bio_marks'] / $subjectMax) * 100.0;
+                }
+            }
+        }
+
+        $finalBreakdown = [];
+        foreach ($breakdown as $data) {
+            $count = $data['test_count'];
+            $finalBreakdown[] = [
+                'subject_name' => $data['subject_name'],
+                'test_count' => $count,
+                'avg_percentage' => $count > 0 ? ($data['total_percentage'] / $count) : 0.0
+            ];
+        }
+
+        $mainStats['subject_breakdown'] = $finalBreakdown;
         return $mainStats;
     }
 }

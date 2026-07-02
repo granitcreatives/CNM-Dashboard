@@ -64,6 +64,7 @@ class TestManagementModule extends AbstractModule {
 
         // 2. Register REST API endpoints
         $router->post('/tests', TestController::class . '@submitAttempt');
+        $router->post('/tests/manual', TestController::class . '@submitManualAttempt');
         $router->get('/tests/history', TestController::class . '@getHistory');
         $router->get('/tests/summary', TestController::class . '@getSummary');
         $router->post('/tests/create', TestController::class . '@createTest');

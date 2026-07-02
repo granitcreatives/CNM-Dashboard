@@ -2,6 +2,7 @@
 namespace CNM\Dashboard\Modules\Dashboard\Database;
 
 use CNM\Dashboard\Database\BaseRepository;
+use CNM\Dashboard\Database\Encryption;
 
 /**
  * Repository class handling brain dump persistence and query aggregates.
@@ -16,6 +17,33 @@ class BrainDumpRepository extends BaseRepository {
      */
     protected function getPrimaryKey(): string {
         return 'dump_id';
+    }
+
+    /**
+     * Overridden insert to handle automatic encryption.
+     *
+     * @param array $data
+     * @return int|bool
+     */
+    public function insert(array $data): int|bool {
+        if (isset($data['reflection_text'])) {
+            $data['reflection_text'] = Encryption::encrypt($data['reflection_text']);
+        }
+        return parent::insert($data);
+    }
+
+    /**
+     * Overridden find to handle decryption.
+     *
+     * @param int $id
+     * @return object|null
+     */
+    public function find(int $id): ?object {
+        $row = parent::find($id);
+        if ($row && isset($row->reflection_text)) {
+            $row->reflection_text = Encryption::decrypt($row->reflection_text);
+        }
+        return $row;
     }
 
     /**
@@ -51,6 +79,12 @@ class BrainDumpRepository extends BaseRepository {
             $studentId,
             $limit
         );
-        return $this->db->get_results($query, ARRAY_A) ?: [];
+        $results = $this->db->get_results($query, ARRAY_A) ?: [];
+        foreach ($results as &$row) {
+            if (isset($row['reflection_text'])) {
+                $row['reflection_text'] = Encryption::decrypt($row['reflection_text']);
+            }
+        }
+        return $results;
     }
 }

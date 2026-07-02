@@ -144,18 +144,27 @@ class AuthController {
                         // Handle student link monitoring code
                         $student_code = isset($_POST['student_code']) ? sanitize_text_field($_POST['student_code']) : '';
                         if (!empty($student_code)) {
+                            $studentId = 0;
                             if (preg_match('/^CNM-(\d+)-SHARE$/', $student_code, $matches)) {
                                 $studentId = (int)$matches[1];
-                                if (get_userdata($studentId)) {
-                                    global $wpdb;
-                                    $wpdb->insert($wpdb->prefix . 'cnm_parent_student_mappings', [
-                                        'parent_id'         => $userId,
-                                        'student_id'        => $studentId,
-                                        'relationship_type' => 'Parent',
-                                        'share_token'       => bin2hex(random_bytes(24)),
-                                        'created_at'        => current_time('mysql'),
-                                    ]);
-                                }
+                            } else {
+                                // Try resolving new secure random code from usermeta
+                                global $wpdb;
+                                $studentId = (int) $wpdb->get_var($wpdb->prepare(
+                                    "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'cnm_student_share_code' AND meta_value = %s LIMIT 1",
+                                    $student_code
+                                ));
+                            }
+
+                            if ($studentId > 0 && get_userdata($studentId)) {
+                                global $wpdb;
+                                $wpdb->insert($wpdb->prefix . 'cnm_parent_student_mappings', [
+                                    'parent_id'         => $userId,
+                                    'student_id'        => $studentId,
+                                    'relationship_type' => 'Parent',
+                                    'share_token'       => bin2hex(random_bytes(24)),
+                                    'created_at'        => current_time('mysql'),
+                                ]);
                             }
                         }
 

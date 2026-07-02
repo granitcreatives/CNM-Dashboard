@@ -70,7 +70,7 @@
             <div id="parent-only-fields" style="display: <?php echo $active_tab === 'parent' ? 'block' : 'none'; ?>;">
                 <div>
                     <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Student Monitoring Code (Optional)</label>
-                    <input type="text" name="student_code" class="cnm-input" placeholder="e.g. CNM-1-SHARE" style="width: 100%;">
+                    <input type="text" name="student_code" class="cnm-input" placeholder="e.g. CNM-X8K4M2Q9" style="width: 100%;">
                     <p class="cnm-text-body" style="font-size: 11px; color: var(--text-secondary); margin-top: 6px;">Enter the sharing token copied from the student's dashboard Sponsor Gateway.</p>
                 </div>
             </div>

@@ -94,7 +94,7 @@ class PotentialRankRepository extends BaseRepository {
         $query = $this->db->prepare(
             "SELECT gravity, confidence_score 
              FROM {$table} 
-             WHERE student_id = %d AND status = 'Active'",
+             WHERE student_id = %d AND node_status = 'Active'",
             $studentId
         );
         return (array) $this->db->get_results($query);
@@ -112,12 +112,12 @@ class PotentialRankRepository extends BaseRepository {
         $table = $this->db->prefix . 'cnm_daily_missions';
         
         $qAssigned = $this->db->prepare(
-            "SELECT COUNT(slot_id) FROM {$table} WHERE student_id = %d AND assigned_date >= DATE_SUB(NOW(), INTERVAL %d DAY)",
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND assigned_date >= DATE_SUB(NOW(), INTERVAL %d DAY)",
             $studentId,
             $days
         );
         $qCompleted = $this->db->prepare(
-            "SELECT COUNT(slot_id) FROM {$table} WHERE student_id = %d AND assigned_date >= DATE_SUB(NOW(), INTERVAL %d DAY) AND (is_completed = 1 OR mission_status = 'Completed')",
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND assigned_date >= DATE_SUB(NOW(), INTERVAL %d DAY) AND (is_completed = 1 OR mission_status = 'Completed')",
             $studentId,
             $days
         );

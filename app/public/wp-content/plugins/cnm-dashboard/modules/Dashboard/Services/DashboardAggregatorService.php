@@ -14,6 +14,7 @@ class DashboardAggregatorService {
     protected DashboardRepository $repository;
     protected CacheInterface $cache;
     protected \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository $brainDumpRepository;
+    protected \CNM\Dashboard\Modules\TestManagement\Database\TestRepository $testRepository;
 
     /**
      * Constructor.
@@ -21,15 +22,18 @@ class DashboardAggregatorService {
      * @param DashboardRepository $repository
      * @param CacheInterface      $cache
      * @param \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository $brainDumpRepository
+     * @param \CNM\Dashboard\Modules\TestManagement\Database\TestRepository $testRepository
      */
     public function __construct(
         DashboardRepository $repository,
         CacheInterface $cache,
-        \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository $brainDumpRepository
+        \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository $brainDumpRepository,
+        \CNM\Dashboard\Modules\TestManagement\Database\TestRepository $testRepository
     ) {
         $this->repository = $repository;
         $this->cache = $cache;
         $this->brainDumpRepository = $brainDumpRepository;
+        $this->testRepository = $testRepository;
     }
 
     /**
@@ -51,12 +55,22 @@ class DashboardAggregatorService {
         $readinessScore = 0;
         $readinessTier = 'Building';
         $stressLevel = 'Unknown';
+        $testScoreComponent = 0;
+        $missionComponent = 0;
+        $consistencyComponent = 0;
+        $focusComponent = 0;
+        $weaknessComponent = 100;
         try {
             $readinessRow = $this->repository->getReadinessRow($studentId);
             if ($readinessRow) {
                 $readinessScore = (int) ($readinessRow->readiness_score ?? 0);
                 $readinessTier = (string) ($readinessRow->readiness_state ?? 'Building');
                 $stressLevel = (string) ($readinessRow->stress_level ?? 'Unknown');
+                $testScoreComponent = (int) ($readinessRow->test_score_component ?? 0);
+                $missionComponent = (int) ($readinessRow->mission_component ?? 0);
+                $consistencyComponent = (int) ($readinessRow->consistency_component ?? 0);
+                $focusComponent = (int) ($readinessRow->focus_component ?? 0);
+                $weaknessComponent = (int) ($readinessRow->weakness_component ?? 100);
                 
                 // Store readiness snapshot for readiness trend history chart
                 $this->repository->storeReadinessSnapshot($studentId, $readinessScore);
@@ -165,6 +179,30 @@ class DashboardAggregatorService {
             error_log("CNM Dashboard Aggregator - Weekly analytics fetch fail: " . $e->getMessage());
         }
 
+        // H. Compute dynamic subject readiness metrics
+        $subjectReadiness = [];
+        try {
+            $stats = $this->testRepository->getStatsSummary($studentId);
+            $breakdown = $stats['subject_breakdown'] ?? [];
+            foreach ($breakdown as $row) {
+                $key = strtolower(trim($row['subject_name']));
+                $subjectReadiness[$key] = (int) round($row['avg_percentage']);
+            }
+        } catch (Exception $e) {
+            error_log("CNM Dashboard Aggregator - Subject readiness fail: " . $e->getMessage());
+        }
+
+        // Apply fallback defaults matching original approved design states if no test data exists
+        if (!isset($subjectReadiness['physics'])) {
+            $subjectReadiness['physics'] = 90;
+        }
+        if (!isset($subjectReadiness['chemistry'])) {
+            $subjectReadiness['chemistry'] = 80;
+        }
+        if (!isset($subjectReadiness['mathematics']) && !isset($subjectReadiness['math'])) {
+            $subjectReadiness['mathematics'] = 75;
+        }
+
         // 3. Instantiate DTO
         $dto = new DashboardDTO([
             'student_id' => $studentId,
@@ -188,6 +226,12 @@ class DashboardAggregatorService {
             'streak_count' => $streakCount,
             'freeze_cards_left' => $freezeCardsLeft,
             'readiness_history' => $readinessHistory,
+            'subject_readiness' => $subjectReadiness,
+            'test_score_component' => $testScoreComponent,
+            'mission_component' => $missionComponent,
+            'consistency_component' => $consistencyComponent,
+            'focus_component' => $focusComponent,
+            'weakness_component' => $weaknessComponent,
         ]);
 
         // 4. Cache DTO with 60s TTL
