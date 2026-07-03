@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pages = document.querySelectorAll('.cnm-content-page');
     const pageTitleHeader = document.getElementById('pageTitle');
 
+    const isSPAPage = pages.length > 0;
+
     function navigateTo(targetId) {
         // Toggle view containers
         pages.forEach(page => {
@@ -45,6 +47,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return; // Allow standard href redirection for logout links
             }
             
+            if (!isSPAPage) {
+                return; // Allow normal link redirection on non-SPA views
+            }
+            
             e.preventDefault();
             navigateTo(targetId);
             
@@ -75,6 +81,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 3. Initial Load URL Router
-    const initialTarget = window.location.hash.substring(1) || 'dashboard';
-    navigateTo(initialTarget);
+    if (isSPAPage) {
+        const initialTarget = window.location.hash.substring(1) || 'dashboard';
+        navigateTo(initialTarget);
+    }
 });

@@ -225,6 +225,25 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <p class="cnm-text-body" style="font-weight: 600; color: var(--text-primary); margin-top: 2px;"><?php echo esc_html($dto->predictedRankTrajectory); ?></p>
                                 </div>
                             </div>
+                            <?php if (!$dto->telemetryExists): ?>
+                            <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 4px;">
+                                <p class="cnm-label-small" style="font-weight: 700; color: var(--primary-gold); margin-bottom: 8px;">Complete to Unlock:</p>
+                                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; color: <?php echo $dto->testsCount >= 3 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                                        <span><?php echo $dto->testsCount >= 3 ? '✓' : '○'; ?> 3 Test Attempts</span>
+                                        <span><?php echo esc_html($dto->testsCount); ?>/3</span>
+                                    </div>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; color: <?php echo $dto->focusCount >= 3 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                                        <span><?php echo $dto->focusCount >= 3 ? '✓' : '○'; ?> 3 Focus Sessions</span>
+                                        <span><?php echo esc_html($dto->focusCount); ?>/3</span>
+                                    </div>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; color: <?php echo $dto->missionsCount >= 3 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                                        <span><?php echo $dto->missionsCount >= 3 ? '✓' : '○'; ?> 3 Daily Missions</span>
+                                        <span><?php echo esc_html($dto->missionsCount); ?>/3</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php endif; ?>
                         </div>
                     </div>
 
@@ -288,7 +307,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 </div>
                                 <div style="text-align: right;">
                                     <span class="cnm-label-small">Mental Health</span>
-                                    <p class="cnm-text-body" style="font-weight: 600; color: var(--primary-emerald); margin-top: 2px;"><?php echo ($latestDumpStress === 'High') ? 'Stressed' : 'Healthy'; ?></p>
+                                    <p class="cnm-text-body" style="font-weight: 600; color: <?php echo $latestDump ? (($latestDumpStress === 'High') ? 'var(--color-danger)' : 'var(--primary-emerald)') : 'var(--text-muted)'; ?>; margin-top: 2px;"><?php echo $latestDump ? (($latestDumpStress === 'High') ? 'Stressed' : 'Healthy') : 'N/A'; ?></p>
                                 </div>
                             </div>
                         </div>
@@ -419,37 +438,53 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
 
                     <!-- Section 2. Subject Readiness Cards -->
+                    <?php
+                        $mathScore = $dto->subjectReadiness['mathematics'] ?? ($dto->subjectReadiness['math'] ?? null);
+                        $mathLabel = $mathScore !== null ? $mathScore . '%' : 'Awaiting First Test';
+                        $mathPercent = $mathScore !== null ? (int)$mathScore : 0;
+                        $mathDesc = $mathScore !== null ? 'Weakness node on Logarithms limits current potential band upgrade.' : 'Take your first diagnostic to generate readiness insights.';
+
+                        $physicsScore = $dto->subjectReadiness['physics'] ?? null;
+                        $physicsLabel = $physicsScore !== null ? $physicsScore . '%' : 'Awaiting First Test';
+                        $physicsPercent = $physicsScore !== null ? (int)$physicsScore : 0;
+                        $physicsDesc = $physicsScore !== null ? 'Optimal performance in Kinematics and Newton\'s Laws focus logs.' : 'Take your first diagnostic to generate readiness insights.';
+
+                        $chemistryScore = $dto->subjectReadiness['chemistry'] ?? null;
+                        $chemistryLabel = $chemistryScore !== null ? $chemistryScore . '%' : 'Awaiting First Test';
+                        $chemistryPercent = $chemistryScore !== null ? (int)$chemistryScore : 0;
+                        $chemistryDesc = $chemistryScore !== null ? 'Active thermodynamics gap is key to unlocking organic score multiplier.' : 'Take your first diagnostic to generate readiness insights.';
+                    ?>
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Math Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up"><?php echo (int)($dto->subjectReadiness['mathematics'] ?? ($dto->subjectReadiness['math'] ?? 75)); ?>%</span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo $mathScore === null ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : ''; ?>"><?php echo esc_html($mathLabel); ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
-                            <div class="cnm-progress-fill" style="width: <?php echo (int)($dto->subjectReadiness['mathematics'] ?? ($dto->subjectReadiness['math'] ?? 75)); ?>%; background-color: var(--primary-gold);"></div>
+                            <div class="cnm-progress-fill" style="width: <?php echo $mathPercent; ?>%; background-color: var(--primary-gold);"></div>
                         </div>
-                        <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);">Weakness node on Logarithms limits current potential band upgrade.</p>
+                        <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);"><?php echo esc_html($mathDesc); ?></p>
                     </div>
 
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Physics Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up" style="color: var(--primary-emerald); background-color: rgba(16, 185, 129, 0.1);"><?php echo (int)($dto->subjectReadiness['physics'] ?? 90); ?>%</span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo $physicsScore === null ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : 'color: var(--primary-emerald); background-color: rgba(16, 185, 129, 0.1);'; ?>"><?php echo esc_html($physicsLabel); ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
-                            <div class="cnm-progress-fill" style="width: <?php echo (int)($dto->subjectReadiness['physics'] ?? 90); ?>%; background-color: var(--primary-emerald);"></div>
+                            <div class="cnm-progress-fill" style="width: <?php echo $physicsPercent; ?>%; background-color: var(--primary-emerald);"></div>
                         </div>
-                        <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);">Optimal performance in Kinematics and Newton's Laws focus logs.</p>
+                        <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);"><?php echo esc_html($physicsDesc); ?></p>
                     </div>
 
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Chemistry Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up" style="color: var(--primary-purple); background-color: rgba(139, 92, 246, 0.1);"><?php echo (int)($dto->subjectReadiness['chemistry'] ?? 80); ?>%</span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo $chemistryScore === null ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : 'color: var(--primary-purple); background-color: rgba(139, 92, 246, 0.1);'; ?>"><?php echo esc_html($chemistryLabel); ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
-                            <div class="cnm-progress-fill" style="width: <?php echo (int)($dto->subjectReadiness['chemistry'] ?? 80); ?>%; background-color: var(--primary-purple);"></div>
+                            <div class="cnm-progress-fill" style="width: <?php echo $chemistryPercent; ?>%; background-color: var(--primary-purple);"></div>
                         </div>
-                        <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);">Active thermodynamics gap is key to unlocking organic score multiplier.</p>
+                        <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0; color: var(--text-secondary);"><?php echo esc_html($chemistryDesc); ?></p>
                     </div>
 
                     <!-- Section 3. Subject Comparison & Breakdown -->
@@ -457,6 +492,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div class="cnm-card-header">
                             <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Weighted Readiness Contribution Breakdown</h3>
                         </div>
+                        <?php if (!$dto->telemetryExists): ?>
+                            <div style="padding: 24px; text-align: center;">
+                                <p class="cnm-text-body" style="color: var(--text-muted); font-size: 13px; margin: 0;">Readiness component breakdown will generate dynamically as you log focus sessions, missions, and tests.</p>
+                            </div>
+                        <?php else: ?>
                         <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 12px; width: 100%;">
                             <div>
                                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
@@ -494,6 +534,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <div class="cnm-progress-bar" style="height: 6px;"><div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->weaknessComponent); ?>%; background: var(--primary-purple);"></div></div>
                             </div>
                         </div>
+                        <?php endif; ?>
                     </div>
 
                 </div>
@@ -527,6 +568,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 $pathD .= ($index === 0) ? "M {$pt['x']} {$pt['y']}" : " L {$pt['x']} {$pt['y']}";
                             }
                             ?>
+                            <?php if (empty($dto->stressHistory)): ?>
+                                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 150px; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255,255,255,0.005); text-align: center; padding: 16px;">
+                                    <p class="cnm-text-body" style="color: var(--text-muted); font-size: 13px; margin: 0;">No cognitive stress logs recorded this week.</p>
+                                </div>
+                            <?php else: ?>
                             <svg viewBox="0 0 500 150" class="cnm-svg-chart" style="width:100%; height:150px; overflow: visible;">
                                 <g stroke="rgba(255,255,255,0.03)" stroke-width="1">
                                     <line x1="0" y1="30" x2="500" y2="30" />
@@ -539,6 +585,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <text x="<?php echo $pt['x']; ?>" y="142" fill="var(--text-secondary)" font-size="9" text-anchor="middle"><?php echo esc_html($pt['label']); ?></text>
                                 <?php } ?>
                             </svg>
+                            <?php endif; ?>
                         </div>
                     </div>
 

@@ -4,6 +4,7 @@ namespace CNM\Dashboard\Modules\TestManagement\Controllers;
 use CNM\Dashboard\App\View;
 use CNM\Dashboard\Modules\TestManagement\Services\TestService;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
+use CNM\Dashboard\Modules\Dashboard\Services\DashboardAggregatorService;
 use WP_REST_Request;
 use WP_REST_Response;
 use Exception;
@@ -201,6 +202,13 @@ class TestController {
         $history = $this->service->getStudentHistory($studentId);
         $summary = $this->service->getStudentSummary($studentId);
 
+        // Fetch Dashboard DTO for App Shell integration
+        $aggregator = cnm_app(DashboardAggregatorService::class);
+        $dto = $aggregator->getDashboardData($studentId);
+        $studentUser = get_userdata($studentId);
+        $dto->userName = $studentUser ? $studentUser->display_name : 'Student';
+        $dto->userRoleLabel = 'Student Member';
+
         try {
             $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
             $html = $this->view->render('test-management/history', [
@@ -208,6 +216,7 @@ class TestController {
                 'history' => $history,
                 'summary' => $summary,
                 'student_id' => $studentId,
+                'dto' => $dto,
                 'app_css_url' => $assetsUrl . '/css/app.css',
                 'app_js_url' => $assetsUrl . '/js/app.js',
                 'version' => '1.0.0',
@@ -240,6 +249,13 @@ class TestController {
         $testDefinitions = $wpdb->get_results("SELECT test_id, test_name, total_questions, total_score FROM {$table} ORDER BY test_id DESC") ?: [];
         $subTopics = $wpdb->get_results("SELECT sub_topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
 
+        // Fetch Dashboard DTO for App Shell integration
+        $aggregator = cnm_app(DashboardAggregatorService::class);
+        $dto = $aggregator->getDashboardData($userId);
+        $studentUser = get_userdata($userId);
+        $dto->userName = $studentUser ? $studentUser->display_name : 'Student';
+        $dto->userRoleLabel = 'Student Member';
+
         try {
             $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
             $html = $this->view->render('test-management/add-test', [
@@ -247,6 +263,7 @@ class TestController {
                 'test_definitions' => $testDefinitions,
                 'sub_topics' => $subTopics,
                 'student_id' => $userId,
+                'dto' => $dto,
                 'app_css_url' => $assetsUrl . '/css/app.css',
                 'app_js_url' => $assetsUrl . '/js/app.js',
                 'version' => '1.0.0',

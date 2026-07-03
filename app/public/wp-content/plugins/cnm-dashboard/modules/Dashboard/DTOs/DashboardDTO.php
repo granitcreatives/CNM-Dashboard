@@ -48,6 +48,12 @@ class DashboardDTO {
     public int $focusComponent;
     public int $weaknessComponent;
 
+    // Telemetry and Activity Indicators
+    public bool $telemetryExists;
+    public int $testsCount;
+    public int $focusCount;
+    public int $missionsCount;
+
     /**
      * Constructor.
      *
@@ -57,6 +63,11 @@ class DashboardDTO {
         $this->studentId = (int) ($data['student_id'] ?? 0);
         $this->userName = (string) ($data['userName'] ?? 'Student');
         $this->userRoleLabel = (string) ($data['userRoleLabel'] ?? 'Student Member');
+        
+        $this->telemetryExists = (bool) ($data['telemetry_exists'] ?? false);
+        $this->testsCount = (int) ($data['tests_count'] ?? 0);
+        $this->focusCount = (int) ($data['focus_count'] ?? 0);
+        $this->missionsCount = (int) ($data['missions_count'] ?? 0);
         
         $this->readinessScore = (int) ($data['readiness_score'] ?? 0);
         $this->readinessTier = (string) ($data['readiness_tier'] ?? 'Building');
@@ -137,6 +148,10 @@ class DashboardDTO {
             'consistency_component' => $this->consistencyComponent,
             'focus_component' => $this->focusComponent,
             'weakness_component' => $this->weaknessComponent,
+            'telemetry_exists' => $this->telemetryExists,
+            'tests_count' => $this->testsCount,
+            'focus_count' => $this->focusCount,
+            'missions_count' => $this->missionsCount,
         ];
     }
 }

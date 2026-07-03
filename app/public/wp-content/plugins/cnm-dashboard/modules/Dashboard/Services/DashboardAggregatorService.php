@@ -52,6 +52,23 @@ class DashboardAggregatorService {
         }
 
         // 2. Fetch raw data from read-only Repository
+        global $wpdb;
+        $table_tests = $wpdb->prefix . 'cnm_test_scores';
+        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
+        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
+        $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
+        $table_rewire = $wpdb->prefix . 'cnm_rewire_logs';
+        $table_weakness = $wpdb->prefix . 'cnm_weakness_nodes';
+
+        $testsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_tests} WHERE student_id = %d", $studentId));
+        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId));
+        $missionsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_missions} WHERE student_id = %d AND (is_completed = 1 OR mission_status = 'Completed')", $studentId));
+        $dumpsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_dumps} WHERE student_id = %d", $studentId));
+        $rewiresCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_rewire} WHERE student_id = %d", $studentId));
+        $weaknessesCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_weakness} WHERE student_id = %d", $studentId));
+
+        $telemetryExists = ($testsCount > 0 || $focusCount > 0 || $missionsCount > 0 || $dumpsCount > 0 || $rewiresCount > 0 || $weaknessesCount > 0);
+
         $readinessScore = 0;
         $readinessTier = 'Building';
         $stressLevel = 'Unknown';
@@ -79,27 +96,29 @@ class DashboardAggregatorService {
             error_log("CNM Dashboard Aggregator - Readiness query fail: " . $e->getMessage());
         }
 
-        $currentBand = 'Foundation Band (Top 50%+)';
-        $potentialBand = 'Foundation Band (Top 50%+)';
-        $predictedRankConfidence = 'Low';
-        $predictedRankTrajectory = 'Stable';
-        $biggestUnlockFactor = 'N/A';
-        $potentialUpgrade = 'No Upgrade';
+        $currentBand = 'Prediction Locked';
+        $potentialBand = 'Insufficient Data';
+        $predictedRankConfidence = 'Prediction Locked';
+        $predictedRankTrajectory = 'Prediction Locked';
+        $biggestUnlockFactor = 'Continue building your academic profile.';
+        $potentialUpgrade = 'Insufficient Data';
         
-        try {
-            $rankRow = $this->repository->getRankRow($studentId);
-            if ($rankRow) {
-                $currentBand = (string) ($rankRow->predicted_rank ?? 'Foundation Band (Top 50%+)');
-                $potentialBand = (string) ($rankRow->potential_rank ?? 'Foundation Band (Top 50%+)');
-                $predictedRankConfidence = (string) ($rankRow->prediction_confidence ?? 'Low');
-                $predictedRankTrajectory = (string) ($rankRow->trajectory ?? 'Stable');
-                $biggestUnlockFactor = (string) ($rankRow->biggest_unlock_factor ?? 'N/A');
+        if ($telemetryExists) {
+            try {
+                $rankRow = $this->repository->getRankRow($studentId);
+                if ($rankRow) {
+                    $currentBand = (string) ($rankRow->predicted_rank ?? 'Prediction Locked');
+                    $potentialBand = (string) ($rankRow->potential_rank ?? 'Insufficient Data');
+                    $predictedRankConfidence = (string) ($rankRow->prediction_confidence ?? 'Prediction Locked');
+                    $predictedRankTrajectory = (string) ($rankRow->trajectory ?? 'Prediction Locked');
+                    $biggestUnlockFactor = (string) ($rankRow->biggest_unlock_factor ?? 'Continue building your academic profile.');
 
-                // Determine upgrade gap band offset
-                $potentialUpgrade = $this->calculatePotentialUpgrade($currentBand, $potentialBand);
+                    // Determine upgrade gap band offset
+                    $potentialUpgrade = $this->calculatePotentialUpgrade($currentBand, $potentialBand);
+                }
+            } catch (Exception $e) {
+                error_log("CNM Dashboard Aggregator - Rank query fail: " . $e->getMessage());
             }
-        } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Rank query fail: " . $e->getMessage());
         }
 
         $dailyMissions = [];
@@ -121,91 +140,84 @@ class DashboardAggregatorService {
         $weeklyMissionsHistory = [];
         $weeklyStudyEngagement = [];
         $weeklyActiveMinutes = 0;
-        $consistencyRate = 100;
+        $consistencyRate = 0;
         $recentBrainDumps = [];
 
         try {
             // A. Stress level history
             $stressHistoryRows = $this->brainDumpRepository->getWeeklyStressHistory($studentId);
             foreach ($stressHistoryRows as $row) {
-                $stressHistory[$row['log_date']] = $row['stress_level'];
+                $stressHistory[$row['comp_date']] = $row['stress_level'];
             }
 
-            // B. Weekly missions history
-            $weeklyMissionsHistoryRows = $this->repository->getWeeklyMissionsHistory($studentId);
-            foreach ($weeklyMissionsHistoryRows as $row) {
-                $weeklyMissionsHistory[$row['comp_date']] = (int) $row['count'];
+            // B. Weekly completed missions metrics
+            $weeklyMissionsRows = $this->repository->getWeeklyMissionsHistory($studentId);
+            foreach ($weeklyMissionsRows as $row) {
+                $weeklyMissionsHistory[$row['comp_date']] = (int) $row['completed_count'];
             }
 
-            // C. Weekly study engagement
+            // C. Weekly high-focus study duration
             $weeklyStudyEngagementRows = $this->repository->getWeeklyStudyEngagement($studentId);
             foreach ($weeklyStudyEngagementRows as $row) {
                 $weeklyStudyEngagement[$row['comp_date']] = (int) $row['minutes'];
                 $weeklyActiveMinutes += (int) $row['minutes'];
             }
 
-            // D. Consistency rate
-            global $wpdb;
-            $table_m = $wpdb->prefix . 'cnm_daily_missions';
-            $completedCount = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$table_m} WHERE student_id = %d AND is_completed = 1 AND assigned_date >= DATE_SUB(NOW(), INTERVAL 7 DAY)",
-                $studentId
-            ));
-            $totalCount = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$table_m} WHERE student_id = %d AND assigned_date >= DATE_SUB(NOW(), INTERVAL 7 DAY)",
-                $studentId
-            ));
-            $consistencyRate = ($totalCount > 0) ? (int) round(($completedCount / $totalCount) * 100) : 100;
+            // D. Consistency progression rate
+            $missionHistoryStats = $this->repository->getMissionsHistoryCounts($studentId, 7);
+            $completedCount = (int) $missionHistoryStats['completed'];
+            $totalCount = (int) $missionHistoryStats['assigned'];
+            $consistencyRate = ($totalCount > 0) ? (int) round(($completedCount / $totalCount) * 100) : 0;
 
-            // E. Recent brain dumps
+            // E. Reflection brain dumps logs
             $recentBrainDumps = $this->brainDumpRepository->getRecentDumps($studentId, 5);
 
-            // F. Streaks and Freezes
-            $streakCount = 0;
-            $freezeCardsLeft = 0;
+        } catch (Exception $e) {
+            error_log("CNM Dashboard Aggregator - Real analytics fail: " . $e->getMessage());
+        }
+
+        // Fetch user streak values
+        $streakCount = 0;
+        $freezeCardsLeft = 0;
+        try {
             $streakRow = $this->repository->getStreakRow($studentId);
             if ($streakRow) {
                 $streakCount = (int) ($streakRow->current_streak ?? 0);
                 $freezeCardsLeft = (int) ($streakRow->freeze_tokens ?? 0);
             }
+        } catch (Exception $e) {
+            error_log("CNM Dashboard Aggregator - Streaks query fail: " . $e->getMessage());
+        }
 
-            // G. Readiness snapshot history
-            $readinessHistory = [];
+        // Fetch historical readiness snapshots list
+        $readinessHistory = [];
+        try {
             $readinessHistoryRows = $this->repository->getReadinessSnapshots($studentId);
             foreach ($readinessHistoryRows as $row) {
                 $readinessHistory[$row['snapshot_date']] = (int) $row['readiness_score'];
             }
         } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Weekly analytics fetch fail: " . $e->getMessage());
+            error_log("CNM Dashboard Aggregator - Readiness snapshots fail: " . $e->getMessage());
         }
 
-        // H. Compute dynamic subject readiness metrics
+        // Fetch subject readiness averages
         $subjectReadiness = [];
         try {
-            $stats = $this->testRepository->getStatsSummary($studentId);
-            $breakdown = $stats['subject_breakdown'] ?? [];
-            foreach ($breakdown as $row) {
-                $key = strtolower(trim($row['subject_name']));
-                $subjectReadiness[$key] = (int) round($row['avg_percentage']);
+            $subjectStats = $this->testRepository->getStatsSummary($studentId);
+            foreach ($subjectStats as $subjectName => $metrics) {
+                $subjectReadiness[strtolower($subjectName)] = (int) $metrics['average_score'];
             }
         } catch (Exception $e) {
             error_log("CNM Dashboard Aggregator - Subject readiness fail: " . $e->getMessage());
         }
 
-        // Apply fallback defaults matching original approved design states if no test data exists
-        if (!isset($subjectReadiness['physics'])) {
-            $subjectReadiness['physics'] = 90;
-        }
-        if (!isset($subjectReadiness['chemistry'])) {
-            $subjectReadiness['chemistry'] = 80;
-        }
-        if (!isset($subjectReadiness['mathematics']) && !isset($subjectReadiness['math'])) {
-            $subjectReadiness['mathematics'] = 75;
-        }
-
         // 3. Instantiate DTO
         $dto = new DashboardDTO([
             'student_id' => $studentId,
+            'telemetry_exists' => $telemetryExists,
+            'tests_count' => $testsCount,
+            'focus_count' => $focusCount,
+            'missions_count' => $missionsCount,
             'readiness_score' => $readinessScore,
             'readiness_tier' => $readinessTier,
             'stress_level' => $stressLevel,

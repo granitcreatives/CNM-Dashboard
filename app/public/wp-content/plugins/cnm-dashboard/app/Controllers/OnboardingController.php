@@ -77,10 +77,10 @@ class OnboardingController {
                 // Also initialize a baseline streak record
                 $wpdb->replace($wpdb->prefix . 'cnm_streaks', [
                     'student_id' => $userId,
-                    'current_streak' => 1,
+                    'current_streak' => 0,
                     'freeze_tokens' => 2,
                     'is_frozen' => 0,
-                    'last_active_date' => $today
+                    'last_active_date' => null
                 ]);
 
                 // Mark onboarding as completed

@@ -26,6 +26,12 @@ class DashboardDTO {
     public int $weeklyActiveMinutes;
     public array $weeklyMissionsHistory;
 
+    // Telemetry and Activity Indicators
+    public bool $telemetryExists;
+    public int $testsCount;
+    public int $focusCount;
+    public int $missionsCount;
+
     public function __construct(array $data) {
         $this->userName = $data['userName'] ?? '';
         $this->userRoleLabel = $data['userRoleLabel'] ?? '';
@@ -47,6 +53,10 @@ class DashboardDTO {
         $this->weeklyStudyEngagement = $data['weeklyStudyEngagement'] ?? [];
         $this->weeklyActiveMinutes = $data['weeklyActiveMinutes'] ?? 0;
         $this->weeklyMissionsHistory = $data['weeklyMissionsHistory'] ?? [];
+        $this->telemetryExists = $data['telemetryExists'] ?? false;
+        $this->testsCount = $data['testsCount'] ?? 0;
+        $this->focusCount = $data['focusCount'] ?? 0;
+        $this->missionsCount = $data['missionsCount'] ?? 0;
     }
 
     /**
@@ -74,6 +84,10 @@ class DashboardDTO {
             'weeklyStudyEngagement' => $this->weeklyStudyEngagement,
             'weeklyActiveMinutes' => $this->weeklyActiveMinutes,
             'weeklyMissionsHistory' => $this->weeklyMissionsHistory,
+            'telemetryExists' => $this->telemetryExists,
+            'testsCount' => $this->testsCount,
+            'focusCount' => $this->focusCount,
+            'missionsCount' => $this->missionsCount,
         ];
     }
 }
