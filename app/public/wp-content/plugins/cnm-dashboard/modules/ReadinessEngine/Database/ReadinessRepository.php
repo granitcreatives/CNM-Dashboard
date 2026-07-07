@@ -190,6 +190,22 @@ class ReadinessRepository extends BaseRepository {
      * @return string
      */
     public function getLatestStressLevel(int $studentId): string {
+        // Primary Source: check direct brain dump logs
+        $table_logs = $this->db->prefix . 'cnm_brain_dump_logs';
+        $query_logs = $this->db->prepare(
+            "SELECT stress_level 
+             FROM {$table_logs} 
+             WHERE student_id = %d 
+             ORDER BY logged_at DESC 
+             LIMIT 1",
+            $studentId
+        );
+        $result_logs = $this->db->get_row($query_logs);
+        if ($result_logs && !empty($result_logs->stress_level)) {
+            return (string) $result_logs->stress_level;
+        }
+
+        // Secondary Source: check brain dump aggregates
         $table = $this->db->prefix . 'cnm_brain_dump_aggregates';
         $query = $this->db->prepare(
             "SELECT stress_level 

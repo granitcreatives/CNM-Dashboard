@@ -59,7 +59,8 @@ class DashboardModule extends AbstractModule {
                 $container->make(DashboardRepository::class),
                 $container->make(CacheInterface::class),
                 $container->make(\CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository::class),
-                $container->make(\CNM\Dashboard\Modules\TestManagement\Database\TestRepository::class)
+                $container->make(\CNM\Dashboard\Modules\TestManagement\Database\TestRepository::class),
+                $container->make(\CNM\Dashboard\Modules\MissionEngine\Services\MissionService::class)
             );
         });
 

@@ -234,10 +234,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <?php echo cnm_view('components/card-header', ['title' => 'Weakness Radar Map']); ?>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin: 12px 0;">
                             <?php if (empty($dto->weaknesses)): ?>
-                                <?php echo cnm_view('components/empty-state', [
-                                    'title' => 'All Subject Nodes Optimal',
-                                    'description' => 'No weaknesses discovered. Keep testing to gather diagnostic profiles.'
-                                ]); ?>
+                                <?php if (!$dto->telemetryExists): ?>
+                                    <?php echo cnm_view('components/empty-state', [
+                                        'title' => 'Weakness Radar Not Generated Yet',
+                                        'description' => 'Take your first diagnostic test to generate your academic weakness map.'
+                                    ]); ?>
+                                <?php else: ?>
+                                    <?php echo cnm_view('components/empty-state', [
+                                        'title' => 'All Subject Nodes Optimal',
+                                        'description' => 'No weaknesses discovered. Keep testing to gather diagnostic profiles.'
+                                    ]); ?>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <?php foreach ($dto->weaknesses as $weakness): ?>
                                     <?php 

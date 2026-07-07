@@ -55,7 +55,7 @@ class BrainDumpRepository extends BaseRepository {
     public function getWeeklyStressHistory(int $studentId): array {
         $table = $this->getTableName();
         $query = $this->db->prepare(
-            "SELECT DATE(logged_at) as log_date, stress_level 
+            "SELECT DATE(logged_at) as comp_date, stress_level 
              FROM {$table} 
              WHERE student_id = %d 
              AND logged_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)

@@ -94,10 +94,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Readiness</span>
-                <span><?php echo esc_html($dto->readinessScore); ?>%</span>
+                <span><?php echo $dto->telemetryExists ? esc_html($dto->readinessScore) . '%' : 'Locked'; ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->readinessScore); ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->telemetryExists ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -317,7 +317,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
                         <div class="cnm-card-header">
                             <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Daily Missions Checklist</h3>
-                            <span class="cnm-label-small cnm-badge-gold" style="padding: 4px 10px; border-radius: var(--button-radius);">Today's 3 Missions</span>
+                            <?php
+                                $missionCount = count($dto->dailyMissions);
+                                if ($missionCount === 0) {
+                                    $badgeText = "No Missions Generated";
+                                } elseif ($missionCount === 1) {
+                                    $badgeText = "Today's 1 Mission";
+                                } else {
+                                    $badgeText = sprintf("Today's %d Missions", $missionCount);
+                                }
+                            ?>
+                            <span class="cnm-label-small cnm-badge-gold" style="padding: 4px 10px; border-radius: var(--button-radius);"><?php echo esc_html($badgeText); ?></span>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
                             <?php if (empty($dto->dailyMissions)): ?>
@@ -362,10 +372,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
                             <?php if (empty($dto->activeWeaknesses)): ?>
-                                <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.005);">
-                                    <p class="cnm-text-body" style="color: var(--primary-emerald); font-weight: 600; margin-bottom: 4px;">All Subject Nodes Optimal</p>
-                                    <p class="cnm-label-small" style="margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text-muted);">No diagnostic weaknesses detected. Keep taking practice tests to maintain proficiency.</p>
-                                </div>
+                                <?php if (!$dto->telemetryExists): ?>
+                                    <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.005);">
+                                        <p class="cnm-text-body" style="color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">Weakness Radar Not Generated Yet</p>
+                                        <p class="cnm-label-small" style="margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text-muted);">Take your first diagnostic test to generate your academic weakness map.</p>
+                                    </div>
+                                <?php else: ?>
+                                    <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.005);">
+                                        <p class="cnm-text-body" style="color: var(--primary-emerald); font-weight: 600; margin-bottom: 4px;">All Subject Nodes Optimal</p>
+                                        <p class="cnm-label-small" style="margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text-muted);">No diagnostic weaknesses detected. Keep taking practice tests to maintain proficiency.</p>
+                                    </div>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <?php foreach ($dto->activeWeaknesses as $weakness): ?>
                                     <?php
@@ -422,7 +439,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="position: relative; width: 160px; height: 160px; display: flex; align-items: center; justify-content: center;">
                             <svg class="cnm-progress-ring-svg" width="160" height="160">
                                 <circle class="cnm-progress-ring-circle" stroke="rgba(139, 92, 246, 0.08)" stroke-width="12" fill="transparent" r="70" cx="80" cy="80" />
-                                <circle class="cnm-progress-ring-circle cnm-purple-glow" stroke="url(#purpleGrad)" stroke-width="12" fill="transparent" r="70" cx="80" cy="80" stroke-dasharray="440" stroke-dashoffset="<?php echo 440 - (440 * $dto->readinessScore / 100); ?>" stroke-linecap="round" />
+                                <circle class="cnm-progress-ring-circle cnm-purple-glow" stroke="url(#purpleGrad)" stroke-width="12" fill="transparent" r="70" cx="80" cy="80" stroke-dasharray="440" stroke-dashoffset="<?php echo 440 - (440 * ($dto->telemetryExists ? $dto->readinessScore : 0) / 100); ?>" stroke-linecap="round" />
                                 <defs>
                                     <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                                         <stop offset="0%" stop-color="var(--primary-purple)" />
@@ -431,7 +448,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 </defs>
                             </svg>
                             <div style="position: absolute; text-align: center;">
-                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom: 0; line-height: 1;"><?php echo esc_html($dto->readinessScore); ?>%</p>
+                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom: 0; line-height: 1; font-size: <?php echo $dto->telemetryExists ? '32px' : '24px'; ?>;"><?php echo $dto->telemetryExists ? esc_html($dto->readinessScore) . '%' : 'Locked'; ?></p>
                                 <span class="cnm-label-small" style="font-size: 9px; letter-spacing: 1px; color: var(--text-muted);">Readiness</span>
                             </div>
                         </div>
@@ -440,19 +457,22 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <!-- Section 2. Subject Readiness Cards -->
                     <?php
                         $mathScore = $dto->subjectReadiness['mathematics'] ?? ($dto->subjectReadiness['math'] ?? null);
-                        $mathLabel = $mathScore !== null ? $mathScore . '%' : 'Awaiting First Test';
-                        $mathPercent = $mathScore !== null ? (int)$mathScore : 0;
-                        $mathDesc = $mathScore !== null ? 'Weakness node on Logarithms limits current potential band upgrade.' : 'Take your first diagnostic to generate readiness insights.';
+                        $mathTestCount = ($dto->subjectTestCounts['mathematics'] ?? 0) + ($dto->subjectTestCounts['math'] ?? 0);
+                        $mathLabel = ($mathTestCount > 0 && $mathScore !== null) ? $mathScore . '%' : '0%';
+                        $mathPercent = ($mathTestCount > 0 && $mathScore !== null) ? (int)$mathScore : 0;
+                        $mathDesc = ($mathTestCount > 0) ? 'Weakness node on Logarithms limits current potential band upgrade.' : 'No test attempts logged yet.';
 
                         $physicsScore = $dto->subjectReadiness['physics'] ?? null;
-                        $physicsLabel = $physicsScore !== null ? $physicsScore . '%' : 'Awaiting First Test';
-                        $physicsPercent = $physicsScore !== null ? (int)$physicsScore : 0;
-                        $physicsDesc = $physicsScore !== null ? 'Optimal performance in Kinematics and Newton\'s Laws focus logs.' : 'Take your first diagnostic to generate readiness insights.';
+                        $physicsTestCount = $dto->subjectTestCounts['physics'] ?? 0;
+                        $physicsLabel = ($physicsTestCount > 0 && $physicsScore !== null) ? $physicsScore . '%' : '0%';
+                        $physicsPercent = ($physicsTestCount > 0 && $physicsScore !== null) ? (int)$physicsScore : 0;
+                        $physicsDesc = ($physicsTestCount > 0) ? 'Optimal performance in Kinematics and Newton\'s Laws focus logs.' : 'No test attempts logged yet.';
 
                         $chemistryScore = $dto->subjectReadiness['chemistry'] ?? null;
-                        $chemistryLabel = $chemistryScore !== null ? $chemistryScore . '%' : 'Awaiting First Test';
-                        $chemistryPercent = $chemistryScore !== null ? (int)$chemistryScore : 0;
-                        $chemistryDesc = $chemistryScore !== null ? 'Active thermodynamics gap is key to unlocking organic score multiplier.' : 'Take your first diagnostic to generate readiness insights.';
+                        $chemistryTestCount = $dto->subjectTestCounts['chemistry'] ?? 0;
+                        $chemistryLabel = ($chemistryTestCount > 0 && $chemistryScore !== null) ? $chemistryScore . '%' : '0%';
+                        $chemistryPercent = ($chemistryTestCount > 0 && $chemistryScore !== null) ? (int)$chemistryScore : 0;
+                        $chemistryDesc = ($chemistryTestCount > 0) ? 'Active thermodynamics gap is key to unlocking organic score multiplier.' : 'No test attempts logged yet.';
                     ?>
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
@@ -599,7 +619,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card">
                         <span class="cnm-label-small">Average Stress Level</span>
                         <div class="cnm-stat-number" style="color: var(--primary-gold);"><?php echo esc_html($dto->stressLevel); ?></div>
-                        <p class="cnm-text-body" style="font-size: 13px;">Consistently stable, displaying healthy emotional resilience trends.</p>
+                        <?php if (strtoupper(trim($dto->stressLevel)) === 'N/A'): ?>
+                            <p class="cnm-text-body" style="font-size: 13px;">No stress history available yet.</p>
+                        <?php else: ?>
+                            <p class="cnm-text-body" style="font-size: 13px;">Consistently stable, displaying healthy emotional resilience trends.</p>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Console submission -->
@@ -815,9 +839,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px; width: 100%;">
                             <?php if (empty($dto->activeWeaknesses)): ?>
-                                <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255,255,255,0.01);">
-                                    <p class="cnm-text-body" style="color: var(--primary-emerald); font-weight: 600; margin-bottom: 4px;">Radar Sweep Clean</p>
-                                </div>
+                                <?php if (!$dto->telemetryExists): ?>
+                                    <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255,255,255,0.01);">
+                                        <p class="cnm-text-body" style="color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">Weakness Radar Not Generated Yet</p>
+                                        <p class="cnm-label-small" style="margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text-muted);">Take your first diagnostic test to generate your academic weakness map.</p>
+                                    </div>
+                                <?php else: ?>
+                                    <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255,255,255,0.01);">
+                                        <p class="cnm-text-body" style="color: var(--primary-emerald); font-weight: 600; margin-bottom: 4px;">Radar Sweep Clean</p>
+                                    </div>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <?php foreach ($dto->activeWeaknesses as $weakness): ?>
                                     <?php
@@ -860,9 +891,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px; width: 100%;">
                             <?php if (empty($dto->activeWeaknesses)): ?>
-                                <div style="padding: 16px; border: 1px dashed var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.005);">
-                                    <p class="cnm-text-body" style="font-size: 14px; color: var(--primary-emerald); font-weight: 600;">No active gaps to remediate. Keep your streak going.</p>
-                                </div>
+                                <?php if (!$dto->telemetryExists): ?>
+                                    <div style="padding: 16px; border: 1px dashed var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.005);">
+                                        <p class="cnm-text-body" style="font-size: 14px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">Weakness Radar Not Generated Yet</p>
+                                        <p class="cnm-label-small" style="margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text-muted);">Take your first diagnostic test to generate your academic weakness map.</p>
+                                    </div>
+                                <?php else: ?>
+                                    <div style="padding: 16px; border: 1px dashed var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.005);">
+                                        <p class="cnm-text-body" style="font-size: 14px; color: var(--primary-emerald); font-weight: 600;">No active gaps to remediate. Keep your streak going.</p>
+                                    </div>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <?php foreach ($dto->activeWeaknesses as $index => $w): ?>
                                     <div style="padding: 16px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.005); display: flex; flex-direction: column; gap: 6px;">
@@ -1607,15 +1645,15 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         </div>
                                         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; width: 100%;">
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Review daily study plan & tasks</span>
                                             </label>
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Organize study desk & clear clutter</span>
                                             </label>
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Complete morning mindfulness/breathing</span>
                                             </label>
                                         </div>
@@ -1629,15 +1667,15 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         </div>
                                         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; width: 100%;">
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Complete at least 1 focus/Pomodoro block</span>
                                             </label>
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Block phone notifications & distractors</span>
                                             </label>
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Log academic practice quiz questions</span>
                                             </label>
                                         </div>
@@ -1651,15 +1689,15 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         </div>
                                         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; width: 100%;">
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Complete daily REWIRE framing check-in</span>
                                             </label>
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Plan tomorrow's study syllabus schedule</span>
                                             </label>
                                             <label style="display: flex; align-items: flex-start; gap: 6px; cursor: pointer; width: 100%;">
-                                                <input type="checkbox" class="rise-sub-check" checked style="accent-color: var(--primary-emerald); margin-top: 2px;">
+                                                <input type="checkbox" class="rise-sub-check" style="accent-color: var(--primary-emerald); margin-top: 2px;">
                                                 <span>Clear study area and power down setup</span>
                                             </label>
                                         </div>
@@ -1972,7 +2010,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <h4 class="cnm-title-section cnm-text-gradient">Active Diagnostics Gaps</h4>
                         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; width: 100%;">
                             <?php if (empty($dto->activeWeaknesses)): ?>
-                                <p class="cnm-text-body" style="font-size:13px; color: var(--primary-emerald);">All subject nodes optimal.</p>
+                                <?php if (!$dto->telemetryExists): ?>
+                                    <p class="cnm-text-body" style="font-size:13px; color: var(--text-muted);">No diagnostics completed yet.</p>
+                                <?php else: ?>
+                                    <p class="cnm-text-body" style="font-size:13px; color: var(--primary-emerald);">All subject nodes optimal.</p>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <?php foreach ($dto->activeWeaknesses as $w): ?>
                                     <div style="display:flex; justify-content: space-between; font-size: 13px;">

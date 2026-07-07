@@ -16,6 +16,8 @@ class DashboardAggregatorService {
     protected \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository $brainDumpRepository;
     protected \CNM\Dashboard\Modules\TestManagement\Database\TestRepository $testRepository;
 
+    protected \CNM\Dashboard\Modules\MissionEngine\Services\MissionService $missionService;
+
     /**
      * Constructor.
      *
@@ -23,17 +25,20 @@ class DashboardAggregatorService {
      * @param CacheInterface      $cache
      * @param \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository $brainDumpRepository
      * @param \CNM\Dashboard\Modules\TestManagement\Database\TestRepository $testRepository
+     * @param \CNM\Dashboard\Modules\MissionEngine\Services\MissionService $missionService
      */
     public function __construct(
         DashboardRepository $repository,
         CacheInterface $cache,
         \CNM\Dashboard\Modules\Dashboard\Database\BrainDumpRepository $brainDumpRepository,
-        \CNM\Dashboard\Modules\TestManagement\Database\TestRepository $testRepository
+        \CNM\Dashboard\Modules\TestManagement\Database\TestRepository $testRepository,
+        \CNM\Dashboard\Modules\MissionEngine\Services\MissionService $missionService
     ) {
         $this->repository = $repository;
         $this->cache = $cache;
         $this->brainDumpRepository = $brainDumpRepository;
         $this->testRepository = $testRepository;
+        $this->missionService = $missionService;
     }
 
     /**
@@ -96,6 +101,18 @@ class DashboardAggregatorService {
             error_log("CNM Dashboard Aggregator - Readiness query fail: " . $e->getMessage());
         }
 
+        // If no real telemetry exists, force true onboarding/getting-started state
+        if (!$telemetryExists) {
+            $readinessScore = 0;
+            $readinessTier = 'Getting Started';
+            $stressLevel = 'N/A';
+            $testScoreComponent = 0;
+            $missionComponent = 0;
+            $consistencyComponent = 0;
+            $focusComponent = 0;
+            $weaknessComponent = 0;
+        }
+
         $currentBand = 'Prediction Locked';
         $potentialBand = 'Insufficient Data';
         $predictedRankConfidence = 'Prediction Locked';
@@ -123,7 +140,8 @@ class DashboardAggregatorService {
 
         $dailyMissions = [];
         try {
-            $dailyMissions = $this->repository->getMissions($studentId, date('Y-m-d'));
+            $missionDTOs = $this->missionService->getDailyMissions($studentId, date('Y-m-d'));
+            $dailyMissions = array_map(fn($m) => $m->toArray(), $missionDTOs);
         } catch (Exception $e) {
             error_log("CNM Dashboard Aggregator - Missions query fail: " . $e->getMessage());
         }
@@ -202,10 +220,17 @@ class DashboardAggregatorService {
 
         // Fetch subject readiness averages
         $subjectReadiness = [];
+        $subjectTestCounts = [];
         try {
             $subjectStats = $this->testRepository->getStatsSummary($studentId);
-            foreach ($subjectStats as $subjectName => $metrics) {
-                $subjectReadiness[strtolower($subjectName)] = (int) $metrics['average_score'];
+            $breakdown = $subjectStats['subject_breakdown'] ?? [];
+            foreach ($breakdown as $item) {
+                $subjectName = $item['subject_name'] ?? '';
+                if ($subjectName) {
+                    $key = strtolower(trim($subjectName));
+                    $subjectReadiness[$key] = (int) ($item['avg_percentage'] ?? 0);
+                    $subjectTestCounts[$key] = (int) ($item['test_count'] ?? 0);
+                }
             }
         } catch (Exception $e) {
             error_log("CNM Dashboard Aggregator - Subject readiness fail: " . $e->getMessage());
@@ -239,6 +264,7 @@ class DashboardAggregatorService {
             'freeze_cards_left' => $freezeCardsLeft,
             'readiness_history' => $readinessHistory,
             'subject_readiness' => $subjectReadiness,
+            'subject_test_counts' => $subjectTestCounts,
             'test_score_component' => $testScoreComponent,
             'mission_component' => $missionComponent,
             'consistency_component' => $consistencyComponent,

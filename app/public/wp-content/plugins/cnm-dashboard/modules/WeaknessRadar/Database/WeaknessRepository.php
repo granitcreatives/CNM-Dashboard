@@ -145,16 +145,48 @@ class WeaknessRepository extends BaseRepository {
         $table_records = $this->db->prefix . 'cnm_test_records';
 
         $query = $this->db->prepare(
-            "SELECT s.score_percentage, s.correct_count, s.incorrect_count, s.attempt_date, r.test_name
+            "SELECT s.score_percentage, s.correct_count, s.incorrect_count, s.attempt_date, s.is_manual, s.test_name_custom, s.incorrect_sub_topics, r.sub_topic_id as online_sub_topic_id, r.test_name as online_test_name
              FROM {$table_scores} s
-             JOIN {$table_records} r ON s.test_id = r.test_id
-             WHERE s.student_id = %d AND r.sub_topic_id = %d
-             ORDER BY s.attempt_date DESC, s.submitted_at DESC LIMIT %d",
-            $studentId,
-            $subTopicId,
-            $limit
+             LEFT JOIN {$table_records} r ON s.test_id = r.test_id
+             WHERE s.student_id = %d
+             ORDER BY s.attempt_date DESC, s.submitted_at DESC",
+            $studentId
         );
 
-        return $this->db->get_results($query) ?: [];
+        $results = $this->db->get_results($query) ?: [];
+        $attempts = [];
+
+        foreach ($results as $row) {
+            $match = false;
+            $testName = '';
+
+            if ((int) ($row->is_manual ?? 0) === 1) {
+                $testName = $row->test_name_custom ?: 'Manual Test';
+                $incorrectList = json_decode($row->incorrect_sub_topics ?? '[]', true) ?: [];
+                if (in_array((int) $subTopicId, array_map('intval', $incorrectList), true)) {
+                    $match = true;
+                }
+            } else {
+                $testName = $row->online_test_name ?: 'Online Test';
+                if ((int) ($row->online_sub_topic_id ?? 0) === $subTopicId) {
+                    $match = true;
+                }
+            }
+
+            if ($match) {
+                $attempts[] = (object) [
+                    'score_percentage' => $row->score_percentage,
+                    'correct_count' => $row->correct_count,
+                    'incorrect_count' => $row->incorrect_count,
+                    'attempt_date' => $row->attempt_date,
+                    'test_name' => $testName
+                ];
+                if (count($attempts) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $attempts;
     }
 }

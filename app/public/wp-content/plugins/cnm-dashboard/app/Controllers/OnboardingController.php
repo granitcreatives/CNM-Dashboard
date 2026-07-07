@@ -80,7 +80,7 @@ class OnboardingController {
                     'current_streak' => 0,
                     'freeze_tokens' => 2,
                     'is_frozen' => 0,
-                    'last_active_date' => null
+                    'last_active_date' => '1970-01-01'
                 ]);
 
                 // Mark onboarding as completed

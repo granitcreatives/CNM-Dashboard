@@ -42,6 +42,7 @@ class DashboardDTO {
     public int $freezeCardsLeft;
     public array $readinessHistory;
     public array $subjectReadiness;
+    public array $subjectTestCounts;
     public int $testScoreComponent;
     public int $missionComponent;
     public int $consistencyComponent;
@@ -104,6 +105,7 @@ class DashboardDTO {
         $this->freezeCardsLeft = (int) ($data['freeze_cards_left'] ?? 0);
         $this->readinessHistory = (array) ($data['readiness_history'] ?? []);
         $this->subjectReadiness = (array) ($data['subject_readiness'] ?? []);
+        $this->subjectTestCounts = (array) ($data['subject_test_counts'] ?? []);
         $this->testScoreComponent = (int) ($data['test_score_component'] ?? 0);
         $this->missionComponent = (int) ($data['mission_component'] ?? 0);
         $this->consistencyComponent = (int) ($data['consistency_component'] ?? 0);
@@ -143,6 +145,7 @@ class DashboardDTO {
             'freeze_cards_left' => $this->freezeCardsLeft,
             'readiness_history' => $this->readinessHistory,
             'subject_readiness' => $this->subjectReadiness,
+            'subject_test_counts' => $this->subjectTestCounts,
             'test_score_component' => $this->testScoreComponent,
             'mission_component' => $this->missionComponent,
             'consistency_component' => $this->consistencyComponent,

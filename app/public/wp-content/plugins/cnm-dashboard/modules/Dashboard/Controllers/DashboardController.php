@@ -215,6 +215,17 @@ class DashboardController {
             $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
             $cache->delete("dashboard:{$studentId}");
 
+            // Trigger readiness recalculation
+            $container = \CNM\Dashboard\App\Container::getInstance();
+            if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+                try {
+                    $readinessService = $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class);
+                    $readinessService->recalculateReadiness($studentId);
+                } catch (\Exception $e) {
+                    error_log("CNM Dashboard Controller - Brain Dump recalculate fail: " . $e->getMessage());
+                }
+            }
+
             return new \WP_REST_Response([
                 'success' => true,
                 'dump_id' => $inserted,
@@ -349,6 +360,17 @@ class DashboardController {
             // Invalidate cache
             $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
             $cache->delete("dashboard:{$studentId}");
+
+            // Trigger readiness recalculation
+            $container = \CNM\Dashboard\App\Container::getInstance();
+            if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+                try {
+                    $readinessService = $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class);
+                    $readinessService->recalculateReadiness($studentId);
+                } catch (\Exception $e) {
+                    error_log("CNM Dashboard Controller - REWIRE recalculate fail: " . $e->getMessage());
+                }
+            }
 
             return new \WP_REST_Response([
                 'success' => true,

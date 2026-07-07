@@ -55,7 +55,7 @@ class ReadinessCalculator {
                     'weakness_component'    => 100,
                     'focus_component'       => 0,
                     'consistency_component' => 0,
-                    'stress_level'          => $existingState->stress_level ?: 'Low',
+                    'stress_level'          => $stressLevel,
                     'biggest_strength'      => '',
                     'biggest_risk'          => 'No activity data recorded yet',
                     'readiness_explanation' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
@@ -94,6 +94,26 @@ class ReadinessCalculator {
 
         $overallScore = ($totalWeight > 0) ? (int) round(($totalScore / $totalWeight)) : 0;
         $overallScore = max(0, min(100, $overallScore));
+
+        // Gradual onboarding baseline decay over 7 days since registration
+        $user = get_userdata($studentId);
+        $registeredTime = $user ? strtotime($user->user_registered) : time();
+        $ageInSeconds = time() - $registeredTime;
+        $transitionPeriod = 7 * 86400; // 7 days in seconds
+        $alpha = min(1.0, max(0.0, $ageInSeconds / $transitionPeriod));
+
+        if ($alpha < 1.0) {
+            $baselineScore = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT readiness_score FROM {$wpdb->prefix}cnm_readiness_snapshots 
+                 WHERE student_id = %d 
+                 ORDER BY snapshot_date ASC LIMIT 1",
+                $studentId
+            ));
+            if (!$baselineScore) {
+                $baselineScore = 70; // Fallback default
+            }
+            $overallScore = (int) round((1.0 - $alpha) * $baselineScore + $alpha * $overallScore);
+        }
 
         // 4. Determine state (Account for new users with no data)
         $state = ($activeCount === 0) ? 'Getting Started' : $this->determineReadinessState($overallScore);

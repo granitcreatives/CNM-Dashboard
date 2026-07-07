@@ -84,14 +84,24 @@ class TestService {
         $timeTaken = (int) $data['time_taken_seconds'];
         $attemptDate = sanitize_text_field($data['attempt_date'] ?? date('Y-m-d'));
 
+        if ($correct === 0 && $incorrect === 0 && $unattempted === 0) {
+            throw new Exception("Validation Error: Accidental submission detected. All question counts cannot be zero.");
+        }
+
         // Validation rule: sum of questions matches total
         if (($correct + $incorrect + $unattempted) !== (int) $test->total_questions) {
             throw new Exception("Validation Error: Sum of correct, incorrect, and unattempted questions ({$correct}+{$incorrect}+{$unattempted}) does not match total questions (" . $test->total_questions . ").");
         }
 
         $scoreObtained = (float) $data['score_obtained'];
+        if ((float) $test->total_score <= 0) {
+            throw new Exception("Validation Error: Maximum marks must be greater than zero.");
+        }
         if ($scoreObtained < 0 || $scoreObtained > (float) $test->total_score) {
             throw new Exception("Validation Error: Score obtained must be between 0 and " . $test->total_score);
+        }
+        if ($scoreObtained == 0.0) {
+            throw new Exception("Validation Error: Accidental submission detected. Obtained score cannot be zero.");
         }
 
         $percentage = ($scoreObtained / (float) $test->total_score) * 100;
@@ -180,6 +190,14 @@ class TestService {
         $scoreObtained = $physics + $chemistry + $mathBio;
         if ($scoreObtained < 0 || $scoreObtained > $max) {
             throw new Exception("Validation Error: Obtained marks ({$scoreObtained}) must be between 0 and {$max}.");
+        }
+
+        if ($physics === 0.0 && $chemistry === 0.0 && $mathBio === 0.0) {
+            throw new Exception("Validation Error: Accidental submission detected. All subject marks obtained cannot be zero.");
+        }
+
+        if ($physics < 0 || $chemistry < 0 || $mathBio < 0) {
+            throw new Exception("Validation Error: Marks obtained cannot be negative.");
         }
 
         $percentage = ($scoreObtained / $max) * 100;

@@ -102,7 +102,7 @@ class DashboardRepository extends BaseRepository {
     public function getWeeklyMissionsHistory(int $studentId): array {
         $table = $this->db->prefix . 'cnm_mission_completions';
         $query = $this->db->prepare(
-            "SELECT DATE(completed_at) as comp_date, COUNT(*) as count 
+            "SELECT DATE(completed_at) as comp_date, COUNT(*) as completed_count 
              FROM {$table} 
              WHERE student_id = %d 
              AND completed_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
@@ -185,5 +185,32 @@ class DashboardRepository extends BaseRepository {
             $studentId
         );
         return $this->db->get_row($query) ?: null;
+    }
+
+    /**
+     * Returns array with 'assigned' and 'completed' daily missions counts.
+     *
+     * @param int $studentId
+     * @param int $days
+     * @return array
+     */
+    public function getMissionsHistoryCounts(int $studentId, int $days = 7): array {
+        $table = $this->db->prefix . 'cnm_daily_missions';
+        
+        $qAssigned = $this->db->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND assigned_date >= DATE_SUB(NOW(), INTERVAL %d DAY)",
+            $studentId,
+            $days
+        );
+        $qCompleted = $this->db->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND assigned_date >= DATE_SUB(NOW(), INTERVAL %d DAY) AND (is_completed = 1 OR mission_status = 'Completed')",
+            $studentId,
+            $days
+        );
+
+        return [
+            'assigned' => (int) $this->db->get_var($qAssigned),
+            'completed' => (int) $this->db->get_var($qCompleted),
+        ];
     }
 }

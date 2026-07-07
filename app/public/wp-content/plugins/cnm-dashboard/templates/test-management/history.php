@@ -93,10 +93,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Readiness</span>
-                <span><?php echo esc_html($dto->readinessScore); ?>%</span>
+                <span><?php echo $dto->telemetryExists ? esc_html($dto->readinessScore) . '%' : 'Locked'; ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->readinessScore); ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->telemetryExists ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>

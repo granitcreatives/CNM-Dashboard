@@ -93,10 +93,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Readiness</span>
-                <span><?php echo esc_html($dto->readinessScore); ?>%</span>
+                <span><?php echo $dto->telemetryExists ? esc_html($dto->readinessScore) . '%' : 'Locked'; ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->readinessScore); ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->telemetryExists ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -442,6 +442,16 @@ document.addEventListener('DOMContentLoaded', function() {
     formSystem.addEventListener('submit', function(e) {
         e.preventDefault();
 
+        const correctVal = correctInput.value.trim();
+        const incorrectVal = incorrectInput.value.trim();
+        const unattemptedVal = unattemptedInput.value.trim();
+        const scoreVal = scoreInput.value.trim();
+
+        if (correctVal === '' || incorrectVal === '' || unattemptedVal === '' || scoreVal === '') {
+            showAlert('All question counts and obtained score fields are required and cannot be blank.', 'red');
+            return;
+        }
+
         const testId = select.value;
         const correct = parseInt(correctInput.value) || 0;
         const incorrect = parseInt(incorrectInput.value) || 0;
@@ -456,6 +466,21 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
+        if (correct === 0 && incorrect === 0 && unattempted === 0) {
+            showAlert('Accidental submission: All question counts (correct, incorrect, unattempted) cannot be zero.', 'red');
+            return;
+        }
+
+        if (score < 0) {
+            showAlert('Obtained marks cannot be negative.', 'red');
+            return;
+        }
+
+        if (score === 0) {
+            showAlert('Obtained score cannot be zero.', 'red');
+            return;
+        }
+
         const option = select.selectedOptions[0];
         const targetQ = parseInt(option.getAttribute('data-questions')) || 0;
         if ((correct + incorrect + unattempted) !== targetQ) {
@@ -464,6 +489,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const maxScore = parseFloat(option.getAttribute('data-score')) || 100;
+        if (maxScore <= 0) {
+            showAlert('Maximum marks must be greater than zero.', 'red');
+            return;
+        }
+
         if (score > maxScore) {
             showAlert(`Score obtained cannot exceed maximum assessment score (${maxScore}).`, 'red');
             return;
@@ -515,13 +545,34 @@ document.addEventListener('DOMContentLoaded', function() {
         const dateVal = document.getElementById('offline_test_date').value;
         const stream = selectStream.value;
         const testType = document.getElementById('offline_test_type').value;
-        const pMarks = parseFloat(document.getElementById('offline_physics_marks').value) || 0;
-        const cMarks = parseFloat(document.getElementById('offline_chemistry_marks').value) || 0;
-        const mbMarks = parseFloat(document.getElementById('offline_math_bio_marks').value) || 0;
-        const maxMarks = parseFloat(document.getElementById('offline_max_marks').value) || 0;
+
+        const pVal = document.getElementById('offline_physics_marks').value.trim();
+        const cVal = document.getElementById('offline_chemistry_marks').value.trim();
+        const mbVal = document.getElementById('offline_math_bio_marks').value.trim();
+        const maxVal = document.getElementById('offline_max_marks').value.trim();
+
+        if (name === '' || pVal === '' || cVal === '' || mbVal === '' || maxVal === '') {
+            showAlert('All manual test details and obtained/maximum score fields are required and cannot be blank.', 'red');
+            return;
+        }
+
+        const pMarks = parseFloat(pVal) || 0;
+        const cMarks = parseFloat(cVal) || 0;
+        const mbMarks = parseFloat(mbVal) || 0;
+        const maxMarks = parseFloat(maxVal) || 0;
 
         if (maxMarks <= 0) {
             showAlert('Maximum marks must be greater than zero.', 'red');
+            return;
+        }
+
+        if (pMarks < 0 || cMarks < 0 || mbMarks < 0) {
+            showAlert('Marks obtained cannot be negative.', 'red');
+            return;
+        }
+
+        if (pMarks === 0 && cMarks === 0 && mbMarks === 0) {
+            showAlert('Accidental submission: All subject marks obtained cannot be zero.', 'red');
             return;
         }
 
@@ -543,7 +594,7 @@ document.addEventListener('DOMContentLoaded', function() {
             physics_marks: pMarks,
             chemistry_marks: cMarks,
             math_bio_marks: mbMarks,
-            maximum_marks: maxMarks,
+            max_marks: maxMarks,
             incorrect_sub_topics: subTopicIds,
             student_id: <?php echo (int) $student_id; ?>
         };
