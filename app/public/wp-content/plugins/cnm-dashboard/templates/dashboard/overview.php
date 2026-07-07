@@ -94,10 +94,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Readiness</span>
-                <span><?php echo $dto->telemetryExists ? esc_html($dto->readinessScore) . '%' : 'Locked'; ?></span>
+                <span><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo $dto->telemetryExists ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->isReadinessCalculated ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -191,7 +191,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; width: 100%;">
                             <div style="padding: 20px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--card-radius); display: flex; flex-direction: column; gap: 8px;">
                                 <span class="cnm-label-small">Readiness Score</span>
-                                <span class="cnm-stat-number cnm-gold-purple-gradient" style="margin-bottom: 0;"><?php echo esc_html($dto->readinessScore); ?>%</span>
+                                <span class="cnm-stat-number cnm-gold-purple-gradient" style="margin-bottom: 0; font-size: <?php echo $dto->isReadinessCalculated ? '32px' : '22px'; ?>;"><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></span>
                             </div>
                             <div style="padding: 20px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--card-radius); display: flex; flex-direction: column; gap: 8px;">
                                 <span class="cnm-label-small">Readiness Tier</span>
@@ -439,7 +439,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="position: relative; width: 160px; height: 160px; display: flex; align-items: center; justify-content: center;">
                             <svg class="cnm-progress-ring-svg" width="160" height="160">
                                 <circle class="cnm-progress-ring-circle" stroke="rgba(139, 92, 246, 0.08)" stroke-width="12" fill="transparent" r="70" cx="80" cy="80" />
-                                <circle class="cnm-progress-ring-circle cnm-purple-glow" stroke="url(#purpleGrad)" stroke-width="12" fill="transparent" r="70" cx="80" cy="80" stroke-dasharray="440" stroke-dashoffset="<?php echo 440 - (440 * ($dto->telemetryExists ? $dto->readinessScore : 0) / 100); ?>" stroke-linecap="round" />
+                                <circle class="cnm-progress-ring-circle cnm-purple-glow" stroke="url(#purpleGrad)" stroke-width="12" fill="transparent" r="70" cx="80" cy="80" stroke-dasharray="440" stroke-dashoffset="<?php echo 440 - (440 * ($dto->isReadinessCalculated ? $dto->readinessScore : 0) / 100); ?>" stroke-linecap="round" />
                                 <defs>
                                     <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                                         <stop offset="0%" stop-color="var(--primary-purple)" />
@@ -447,8 +447,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     </linearGradient>
                                 </defs>
                             </svg>
-                            <div style="position: absolute; text-align: center;">
-                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom: 0; line-height: 1; font-size: <?php echo $dto->telemetryExists ? '32px' : '24px'; ?>;"><?php echo $dto->telemetryExists ? esc_html($dto->readinessScore) . '%' : 'Locked'; ?></p>
+                            <div style="position: absolute; text-align: center; max-width: 110px;">
+                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom: 0; line-height: 1.2; font-size: <?php echo $dto->isReadinessCalculated ? '32px' : '12px'; ?>;"><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></p>
                                 <span class="cnm-label-small" style="font-size: 9px; letter-spacing: 1px; color: var(--text-muted);">Readiness</span>
                             </div>
                         </div>
@@ -1909,7 +1909,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); padding: 20px; border-radius: 12px; margin-bottom: 24px;">
                             <div style="text-align: center;">
                                 <span class="cnm-label-small">Cognitive Readiness</span>
-                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom:0; font-size:28px;"><?php echo esc_html($dto->readinessScore); ?>%</p>
+                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom:0; font-size:<?php echo $dto->isReadinessCalculated ? '28px' : '13px'; ?>; line-height: 1.2;"><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></p>
                             </div>
                             <div style="text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color);">
                                 <span class="cnm-label-small">Current Band</span>
@@ -1970,7 +1970,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px;">
                             <div style="padding: 16px; background: rgba(255,255,255,0.01); border-radius: 8px; border: 1px solid var(--border-color);">
                                 <span class="cnm-label-small">Readiness Score</span>
-                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-top: 4px; margin-bottom: 0;"><?php echo esc_html($dto->readinessScore); ?>%</p>
+                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-top: 4px; margin-bottom: 0; font-size: <?php echo $dto->isReadinessCalculated ? '28px' : '13px'; ?>; line-height: 1.2;"><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></p>
                             </div>
                             <div style="padding: 16px; background: rgba(255,255,255,0.01); border-radius: 8px; border: 1px solid var(--border-color);">
                                 <span class="cnm-label-small">Daily Checklist</span>

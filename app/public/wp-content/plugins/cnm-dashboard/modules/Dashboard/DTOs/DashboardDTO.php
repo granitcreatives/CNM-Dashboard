@@ -13,6 +13,9 @@ class DashboardDTO {
     public int $readinessScore;
     public string $readinessTier;
     public string $stressLevel;
+    public bool $isReadinessCalculated;
+    public ?string $readinessDisplayText;
+    public ?string $readinessExplanation;
     
     // Predicted Rank
     public string $currentBand;
@@ -73,6 +76,9 @@ class DashboardDTO {
         $this->readinessScore = (int) ($data['readiness_score'] ?? 0);
         $this->readinessTier = (string) ($data['readiness_tier'] ?? 'Building');
         $this->stressLevel = (string) ($data['stress_level'] ?? 'Unknown');
+        $this->isReadinessCalculated = (bool) ($data['is_readiness_calculated'] ?? true);
+        $this->readinessDisplayText = $data['readiness_display_text'] ?? null;
+        $this->readinessExplanation = $data['readiness_explanation'] ?? null;
         
         $this->currentBand = (string) ($data['current_band'] ?? 'Foundation Band (Top 50%+)');
         $this->predictedRankConfidence = (string) ($data['predicted_rank_confidence'] ?? 'Low');
@@ -155,6 +161,9 @@ class DashboardDTO {
             'tests_count' => $this->testsCount,
             'focus_count' => $this->focusCount,
             'missions_count' => $this->missionsCount,
+            'is_readiness_calculated' => $this->isReadinessCalculated,
+            'readiness_display_text' => $this->readinessDisplayText,
+            'readiness_explanation' => $this->readinessExplanation,
         ];
     }
 }

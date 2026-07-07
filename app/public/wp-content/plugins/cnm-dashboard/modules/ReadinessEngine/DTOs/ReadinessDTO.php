@@ -19,6 +19,9 @@ class ReadinessDTO {
     public string $biggestRisk;
     public string $readinessExplanation;
     public string $lastCalculatedAt;
+    public bool $isCalculated;
+    public ?string $displayText;
+    public ?string $explanation;
 
     /**
      * Constructor.
@@ -48,6 +51,9 @@ class ReadinessDTO {
         $this->biggestRisk = (string) ($data['biggest_risk'] ?? '');
         $this->readinessExplanation = (string) ($data['readiness_explanation'] ?? '');
         $this->lastCalculatedAt = (string) ($data['last_calculated_at'] ?? '');
+        $this->isCalculated = (bool) ($data['is_calculated'] ?? true);
+        $this->displayText = $data['display_text'] ?? null;
+        $this->explanation = $data['explanation'] ?? null;
     }
 
     /**
@@ -71,6 +77,9 @@ class ReadinessDTO {
             'biggest_risk' => $this->biggestRisk,
             'readiness_explanation' => $this->readinessExplanation,
             'last_calculated_at' => $this->lastCalculatedAt,
+            'is_calculated' => $this->isCalculated,
+            'display_text' => $this->displayText,
+            'explanation' => $this->explanation,
         ];
     }
 }

@@ -41,3 +41,37 @@ add_action( 'plugins_loaded', function() {
 // 4. Register Database Setup Hooks
 register_activation_hook( __FILE__, [ \CNM\Dashboard\Database\TableInstaller::class, 'install' ] );
 
+// 5. Cleanup student telemetry upon user deletion
+add_action( 'deleted_user', function( $userId ) {
+    global $wpdb;
+    $tables = [
+        'cnm_brain_dump_aggregates',
+        'cnm_brain_dump_logs',
+        'cnm_daily_missions',
+        'cnm_daily_missions_history',
+        'cnm_focus_session_tracking',
+        'cnm_focus_sessions',
+        'cnm_goals',
+        'cnm_mission_completions',
+        'cnm_notifications',
+        'cnm_potential_rank_history',
+        'cnm_rank_history',
+        'cnm_rank_states',
+        'cnm_readiness_history',
+        'cnm_readiness_snapshots',
+        'cnm_readiness_states',
+        'cnm_rewire_logs',
+        'cnm_rise_logs',
+        'cnm_streaks',
+        'cnm_telemetry_logs',
+        'cnm_weakness_history',
+        'cnm_weakness_nodes'
+    ];
+    foreach ( $tables as $table ) {
+        $wpdb->delete( $wpdb->prefix . $table, [ 'student_id' => $userId ] );
+    }
+    // Also delete mappings
+    $wpdb->delete( $wpdb->prefix . 'cnm_parent_student_mappings', [ 'student_id' => $userId ] );
+    $wpdb->delete( $wpdb->prefix . 'cnm_parent_student_mappings', [ 'parent_id' => $userId ] );
+});
+

@@ -10,7 +10,7 @@
             <circle cx="60" cy="60" r="52" fill="none" stroke="var(--border-color)" stroke-width="8"></circle>
             <!-- Gold Progress Track -->
             <?php 
-                $percentage = min(100, max(0, (int) $value));
+                $percentage = is_numeric($value) ? min(100, max(0, (int) $value)) : 0;
                 $radius = 52;
                 $circumference = 2 * M_PI * $radius;
                 $offset = $circumference - ($percentage / 100) * $circumference;
@@ -20,8 +20,8 @@
                     stroke-dashoffset="<?php echo esc_attr($offset); ?>" 
                     stroke-linecap="round"></circle>
         </svg>
-        <div style="position: absolute; font-size: 22px; font-weight: 700; color: var(--text-primary); font-family: inherit;">
-            <?php echo esc_html($value); ?>%
+        <div style="position: absolute; font-size: <?php echo empty($displayText) ? '22px' : '11px'; ?>; font-weight: 700; color: var(--text-primary); font-family: inherit; text-align: center; max-width: 90px; line-height: 1.2;">
+            <?php echo esc_html($displayText ?? ($value . '%')); ?>
         </div>
     </div>
     

@@ -87,28 +87,53 @@ class MissionService {
         global $wpdb;
         
         foreach ($dtos as $dto) {
-            if ($dto->missionSlot === 1 && !$dto->isCompleted) {
-                $table_sessions = $wpdb->prefix . 'cnm_focus_sessions';
-                $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
+            if ($dto->isCompleted) {
+                continue;
+            }
 
-                $sessionCount = $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$table_sessions} 
-                     WHERE student_id = %d AND DATE(completed_at) = %s",
+            if ($dto->missionTitle === 'Complete morning REWIRE check-in') {
+                $table_rewire = $wpdb->prefix . 'cnm_rewire_logs';
+                $count = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_rewire} 
+                     WHERE student_id = %d AND DATE(logged_at) = %s",
                     $studentId,
                     $date
                 ));
-
-                $dumpCount = $wpdb->get_var($wpdb->prepare(
+                if ($count > 0) {
+                    $this->completeMission($studentId, $dto->missionSlot, $date);
+                    $updated = $this->repository->findBySlot($studentId, $dto->missionSlot, $date);
+                    if ($updated) {
+                        $dto->missionStatus = $updated['mission_status'];
+                        $dto->isCompleted = (bool) $updated['is_completed'];
+                    }
+                }
+            } elseif ($dto->missionTitle === 'Complete a 25-minute focus session') {
+                $table_sessions = $wpdb->prefix . 'cnm_focus_session_tracking';
+                $count = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_sessions} 
+                     WHERE student_id = %d AND DATE(completed_at) = %s AND duration_minutes >= 25",
+                    $studentId,
+                    $date
+                ));
+                if ($count > 0) {
+                    $this->completeMission($studentId, $dto->missionSlot, $date);
+                    $updated = $this->repository->findBySlot($studentId, $dto->missionSlot, $date);
+                    if ($updated) {
+                        $dto->missionStatus = $updated['mission_status'];
+                        $dto->isCompleted = (bool) $updated['is_completed'];
+                    }
+                }
+            } elseif ($dto->missionTitle === 'Log evening study reflections') {
+                $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
+                $count = $wpdb->get_var($wpdb->prepare(
                     "SELECT COUNT(*) FROM {$table_dumps} 
                      WHERE student_id = %d AND DATE(logged_at) = %s",
                     $studentId,
                     $date
                 ));
-
-                if ($sessionCount > 0 || $dumpCount > 0) {
-                    $this->completeMission($studentId, 1, $date);
-                    
-                    $updated = $this->repository->findBySlot($studentId, 1, $date);
+                if ($count > 0) {
+                    $this->completeMission($studentId, $dto->missionSlot, $date);
+                    $updated = $this->repository->findBySlot($studentId, $dto->missionSlot, $date);
                     if ($updated) {
                         $dto->missionStatus = $updated['mission_status'];
                         $dto->isCompleted = (bool) $updated['is_completed'];

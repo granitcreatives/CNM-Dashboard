@@ -57,6 +57,24 @@ class PredictedRankCalculator {
      * @throws Exception
      */
     public function calculate(int $studentId): array {
+        if ($studentId <= 0) {
+            return [
+                'student_id' => 0,
+                'predicted_rank' => 'Prediction Locked',
+                'preparation_tier' => 'Bronze',
+                'potential_rank' => 'Insufficient Data',
+                'potential_tier' => 'Bronze',
+                'progress_percentage' => 0,
+                'trajectory' => 'Prediction Locked',
+                'strongest_driver' => 'N/A',
+                'biggest_rank_risk' => 'No activity data recorded yet',
+                'prediction_explanation' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
+                'rank_score' => 0,
+                'prediction_confidence' => 'Prediction Locked',
+                'last_calculated_at' => current_time('mysql'),
+            ];
+        }
+
         // 1. Fetch current readiness read model
         $readiness = $this->repository->getReadinessState($studentId);
         if (!$readiness) {

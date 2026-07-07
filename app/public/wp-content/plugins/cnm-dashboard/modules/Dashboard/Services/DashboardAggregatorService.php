@@ -48,6 +48,43 @@ class DashboardAggregatorService {
      * @return DashboardDTO
      */
     public function getDashboardData(int $studentId): DashboardDTO {
+        if ($studentId <= 0) {
+            return new DashboardDTO([
+                'student_id' => 0,
+                'telemetry_exists' => false,
+                'tests_count' => 0,
+                'focus_count' => 0,
+                'missions_count' => 0,
+                'readiness_score' => 0,
+                'readiness_tier' => 'Getting Started',
+                'stress_level' => 'N/A',
+                'current_band' => 'Prediction Locked',
+                'potential_band' => 'Insufficient Data',
+                'potential_upgrade' => 'Insufficient Data',
+                'predicted_rank_confidence' => 'Prediction Locked',
+                'predicted_rank_trajectory' => 'Prediction Locked',
+                'biggest_unlock_factor' => 'Continue building your academic profile.',
+                'daily_missions' => [],
+                'active_weaknesses' => [],
+                'stress_history' => [],
+                'weekly_missions_history' => [],
+                'weekly_study_engagement' => [],
+                'weekly_active_minutes' => 0,
+                'consistency_rate' => 0,
+                'recent_brain_dumps' => [],
+                'streak_count' => 0,
+                'freeze_cards_left' => 0,
+                'readiness_history' => [],
+                'subject_readiness' => [],
+                'subject_test_counts' => [],
+                'test_score_component' => 0,
+                'mission_component' => 0,
+                'consistency_component' => 0,
+                'focus_component' => 0,
+                'weakness_component' => 0,
+            ]);
+        }
+
         $cacheKey = "dashboard:{$studentId}";
         
         // 1. Check Transient Cache
@@ -73,6 +110,10 @@ class DashboardAggregatorService {
         $weaknessesCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_weakness} WHERE student_id = %d", $studentId));
 
         $telemetryExists = ($testsCount > 0 || $focusCount > 0 || $missionsCount > 0 || $dumpsCount > 0 || $rewiresCount > 0 || $weaknessesCount > 0);
+
+        $isReadinessCalculated = true;
+        $readinessDisplayText = null;
+        $readinessExplanation = null;
 
         $readinessScore = 0;
         $readinessTier = 'Building';
@@ -101,7 +142,15 @@ class DashboardAggregatorService {
             error_log("CNM Dashboard Aggregator - Readiness query fail: " . $e->getMessage());
         }
 
+        if (!$telemetryExists) {
+            $isReadinessCalculated = false;
+            $readinessDisplayText = 'Not Calculated Yet';
+            $readinessExplanation = 'Complete your first study activity to activate your RISE Score.';
+            $readinessTier = 'Getting Started';
+        }
+
         // If no real telemetry exists, force true onboarding/getting-started state
+        /*
         if (!$telemetryExists) {
             $readinessScore = 0;
             $readinessTier = 'Getting Started';
@@ -112,6 +161,7 @@ class DashboardAggregatorService {
             $focusComponent = 0;
             $weaknessComponent = 0;
         }
+        */
 
         $currentBand = 'Prediction Locked';
         $potentialBand = 'Insufficient Data';
@@ -120,7 +170,7 @@ class DashboardAggregatorService {
         $biggestUnlockFactor = 'Continue building your academic profile.';
         $potentialUpgrade = 'Insufficient Data';
         
-        if ($telemetryExists) {
+        if ($testsCount > 0) {
             try {
                 $rankRow = $this->repository->getRankRow($studentId);
                 if ($rankRow) {
@@ -270,6 +320,9 @@ class DashboardAggregatorService {
             'consistency_component' => $consistencyComponent,
             'focus_component' => $focusComponent,
             'weakness_component' => $weaknessComponent,
+            'is_readiness_calculated' => $isReadinessCalculated,
+            'readiness_display_text' => $readinessDisplayText,
+            'readiness_explanation' => $readinessExplanation,
         ]);
 
         // 4. Cache DTO with 60s TTL

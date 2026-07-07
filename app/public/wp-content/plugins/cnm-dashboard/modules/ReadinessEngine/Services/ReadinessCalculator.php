@@ -25,6 +25,25 @@ class ReadinessCalculator {
      * @return array
      */
     public function calculate(int $studentId): array {
+        if ($studentId <= 0) {
+            return [
+                'student_id'            => 0,
+                'readiness_score'       => 0,
+                'readiness_state'       => 'Getting Started',
+                'driving_factors'       => json_encode(['consistency' => 0]),
+                'test_score_component'  => 0,
+                'mission_component'     => 0,
+                'weakness_component'    => 100,
+                'focus_component'       => 0,
+                'consistency_component' => 0,
+                'stress_level'          => 'N/A',
+                'biggest_strength'      => '',
+                'biggest_risk'          => 'No activity data recorded yet',
+                'readiness_explanation' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
+                'last_calculated_at'    => current_time('mysql'),
+            ];
+        }
+
         // 1. Fetch raw data from repository
         $recentTests = $this->repository->getRecentTestScores($studentId, 7);
         $focusSessions = $this->repository->getRecentFocusSessions($studentId, 7);

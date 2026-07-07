@@ -57,6 +57,21 @@ class PotentialRankCalculator {
      * @throws Exception
      */
     public function calculate(int $studentId): array {
+        if ($studentId <= 0) {
+            return [
+                'student_id' => 0,
+                'current_predicted_band' => 'Prediction Locked',
+                'potential_band' => 'Insufficient Data',
+                'potential_rank' => 'Insufficient Data',
+                'potential_tier' => 'Bronze',
+                'potential_rank_score' => 0,
+                'improvement_gap' => 0,
+                'biggest_unlock_factor' => 'N/A',
+                'potential_explanation' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
+                'last_calculated_at' => current_time('mysql'),
+            ];
+        }
+
         // 1. Fetch current rank state to get current predicted band
         $rankState = $this->repository->getRankState($studentId);
         $currentPredictedBand = $rankState ? $rankState->predicted_rank : 'Foundation Band (Top 50%+)';
@@ -173,6 +188,38 @@ class PotentialRankCalculator {
                 $potentialTier = $t['tier'];
                 break;
             }
+        }
+
+        // Apply fallback if fewer than 5 quiz scores or 10 focus sessions logged
+        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
+        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId));
+
+        if ($attemptsCount < 5 || $focusCount < 10) {
+            $bandsOrder = [
+                'Foundation Band (Top 50%+)' => 0,
+                'Building Band (Top 50%)' => 1,
+                'Developing Band (Top 35%)' => 2,
+                'Progressing Band (Top 20%)' => 3,
+                'Competitive Band (Top 10%)' => 4,
+                'Strong Band (Top 5%)' => 5,
+                'Advanced Band (Top 3%)' => 6,
+                'Elite Band (Top 1%)' => 7,
+            ];
+            $bandsList = array_keys($bandsOrder);
+            $currentIndex = $bandsOrder[$currentPredictedBand] ?? 0;
+            $targetIndex = min(7, $currentIndex + 2);
+            $potentialRank = $bandsList[$targetIndex];
+            
+            $potentialTier = 'Bronze';
+            $ppi = 0;
+            foreach ($this->config['thresholds'] as $t) {
+                if ($t['rank'] === $potentialRank) {
+                    $potentialTier = $t['tier'];
+                    $ppi = (int) $t['min'];
+                    break;
+                }
+            }
+            $ppi = max($currentRpi, $ppi);
         }
 
         $improvementGap = $ppi - $currentRpi;

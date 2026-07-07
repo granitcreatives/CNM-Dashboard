@@ -64,10 +64,10 @@
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Student Readiness</span>
-                <span><?php echo esc_html($dto->readinessScore); ?>%</span>
+                <span><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo esc_attr($dto->readinessScore); ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->isReadinessCalculated ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -130,9 +130,10 @@
                     <!-- 1. Student Readiness Tracker Ring Card -->
                     <?php echo cnm_view('components/progress-ring-card', [
                         'title' => 'Student Readiness Tracker',
-                        'value' => $dto->readinessScore,
+                        'value' => $dto->isReadinessCalculated ? $dto->readinessScore : 0,
+                        'displayText' => $dto->isReadinessCalculated ? null : $dto->readinessDisplayText,
                         'badge' => ucfirst($dto->readinessStatus),
-                        'footer_text' => 'Readiness scoring determines exam success rates.'
+                        'footer_text' => $dto->isReadinessCalculated ? 'Readiness scoring determines exam success rates.' : $dto->readinessExplanation
                     ]); ?>
 
                     <!-- 2. Missions Progression Chart Card -->

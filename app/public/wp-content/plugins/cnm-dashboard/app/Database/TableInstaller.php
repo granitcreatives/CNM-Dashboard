@@ -51,9 +51,10 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddV5ShareTokenMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase6AManualDataEntryMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase6BStudySessionNotesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\ShiftSeedDataMigration());
 
             // Run migrations to target version
-            $targetVersion = '5.1.0';
+            $targetVersion = '5.2.0';
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
             }

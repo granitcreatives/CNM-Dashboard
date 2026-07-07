@@ -38,6 +38,19 @@ class PotentialRankService {
      * @return PotentialRankDTO|null
      */
     public function getPotentialRank(int $studentId): ?PotentialRankDTO {
+        if ($studentId <= 0) {
+            return new PotentialRankDTO([
+                'student_id' => 0,
+                'current_predicted_band' => 'Prediction Locked',
+                'potential_band' => 'Insufficient Data',
+                'improvement_gap' => 0,
+                'biggest_unlock_factor' => 'N/A',
+                'explanation_narrative' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
+                'potential_score' => 0,
+                'potential_tier' => 'Bronze',
+                'last_calculated_at' => current_time('mysql'),
+            ]);
+        }
         $row = $this->repository->getRankState($studentId);
         if (!$row || !isset($row->potential_rank_score)) {
             return null;
@@ -66,6 +79,19 @@ class PotentialRankService {
      * @return PotentialRankDTO
      */
     public function recalculatePotentialRank(int $studentId): PotentialRankDTO {
+        if ($studentId <= 0) {
+            return new PotentialRankDTO([
+                'student_id' => 0,
+                'current_predicted_band' => 'Prediction Locked',
+                'potential_band' => 'Insufficient Data',
+                'improvement_gap' => 0,
+                'biggest_unlock_factor' => 'N/A',
+                'explanation_narrative' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
+                'potential_score' => 0,
+                'potential_tier' => 'Bronze',
+                'last_calculated_at' => current_time('mysql'),
+            ]);
+        }
         // 1. Calculate values
         $data = $this->calculator->calculate($studentId);
 

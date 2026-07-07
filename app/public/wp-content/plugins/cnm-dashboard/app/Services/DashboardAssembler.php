@@ -105,6 +105,9 @@ class DashboardAssembler {
             'weeklyStudyEngagement' => $weeklyStudyEngagement,
             'weeklyActiveMinutes' => $weeklyActiveMinutes,
             'weeklyMissionsHistory' => $weeklyMissionsHistory,
+            'isReadinessCalculated' => $data->readiness->isCalculated,
+            'readinessDisplayText' => $data->readiness->displayText,
+            'readinessExplanation' => $data->readiness->explanation,
         ]);
     }
 }

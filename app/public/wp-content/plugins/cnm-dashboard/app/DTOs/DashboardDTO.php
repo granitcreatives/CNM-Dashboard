@@ -31,6 +31,9 @@ class DashboardDTO {
     public int $testsCount;
     public int $focusCount;
     public int $missionsCount;
+    public bool $isReadinessCalculated;
+    public ?string $readinessDisplayText;
+    public ?string $readinessExplanation;
 
     public function __construct(array $data) {
         $this->userName = $data['userName'] ?? '';
@@ -57,6 +60,9 @@ class DashboardDTO {
         $this->testsCount = $data['testsCount'] ?? 0;
         $this->focusCount = $data['focusCount'] ?? 0;
         $this->missionsCount = $data['missionsCount'] ?? 0;
+        $this->isReadinessCalculated = (bool) ($data['isReadinessCalculated'] ?? true);
+        $this->readinessDisplayText = $data['readinessDisplayText'] ?? null;
+        $this->readinessExplanation = $data['readinessExplanation'] ?? null;
     }
 
     /**
@@ -88,6 +94,9 @@ class DashboardDTO {
             'testsCount' => $this->testsCount,
             'focusCount' => $this->focusCount,
             'missionsCount' => $this->missionsCount,
+            'isReadinessCalculated' => $this->isReadinessCalculated,
+            'readinessDisplayText' => $this->readinessDisplayText,
+            'readinessExplanation' => $this->readinessExplanation,
         ];
     }
 }

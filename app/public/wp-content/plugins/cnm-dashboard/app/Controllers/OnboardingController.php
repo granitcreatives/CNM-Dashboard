@@ -53,7 +53,7 @@ class OnboardingController {
                 } elseif ($class === '11') {
                     $score -= 5;
                 }
-                $score = max(10, min(99, $score));
+                $score = max(10, min(70, $score));
 
                 global $wpdb;
                 $today = date('Y-m-d');
@@ -70,7 +70,7 @@ class OnboardingController {
                 $wpdb->replace($wpdb->prefix . 'cnm_readiness_states', [
                     'student_id' => $userId,
                     'readiness_score' => $score,
-                    'readiness_state' => $score >= 80 ? 'Mastery' : ($score >= 60 ? 'Optimal' : 'Building'),
+                    'readiness_state' => $score >= 85 ? 'Exam Ready' : ($score >= 70 ? 'Ready' : ($score >= 50 ? 'Building' : 'Critical')),
                     'last_calculated_at' => $now
                 ]);
 
