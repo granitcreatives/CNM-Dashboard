@@ -35,6 +35,15 @@ class DashboardDTO {
     public ?string $readinessDisplayText;
     public ?string $readinessExplanation;
 
+    // Confidence and Unlock states
+    public int $confidenceScore;
+    public string $confidenceStatus;
+    public bool $readinessUnlocked;
+    public bool $predictedRankUnlocked;
+    public bool $potentialRankUnlocked;
+    public int $activeStudyDays;
+    public CalibrationStatusDTO $calibrationStatus;
+
     public function __construct(array $data) {
         $this->userName = $data['userName'] ?? '';
         $this->userRoleLabel = $data['userRoleLabel'] ?? '';
@@ -63,6 +72,25 @@ class DashboardDTO {
         $this->isReadinessCalculated = (bool) ($data['isReadinessCalculated'] ?? true);
         $this->readinessDisplayText = $data['readinessDisplayText'] ?? null;
         $this->readinessExplanation = $data['readinessExplanation'] ?? null;
+
+        // Confidence and Unlocks
+        $this->confidenceScore = (int) ($data['confidenceScore'] ?? 0);
+        $this->confidenceStatus = (string) ($data['confidenceStatus'] ?? 'Collecting Data');
+        $this->readinessUnlocked = (bool) ($data['readinessUnlocked'] ?? false);
+        $this->predictedRankUnlocked = (bool) ($data['predictedRankUnlocked'] ?? false);
+        $this->potentialRankUnlocked = (bool) ($data['potentialRankUnlocked'] ?? false);
+        $this->activeStudyDays = (int) ($data['activeStudyDays'] ?? 0);
+
+        $this->calibrationStatus = $data['calibrationStatus'] ?? new CalibrationStatusDTO([
+            'confidenceScore' => $this->confidenceScore,
+            'confidenceStatus' => $this->confidenceStatus,
+            'readinessUnlocked' => $this->readinessUnlocked,
+            'predictedRankUnlocked' => $this->predictedRankUnlocked,
+            'potentialRankUnlocked' => $this->potentialRankUnlocked,
+            'activeStudyDays' => $this->activeStudyDays,
+            'testsCompleted' => $this->testsCount,
+            'focusSessionsCompleted' => $this->focusCount,
+        ]);
     }
 
     /**
@@ -97,6 +125,13 @@ class DashboardDTO {
             'isReadinessCalculated' => $this->isReadinessCalculated,
             'readinessDisplayText' => $this->readinessDisplayText,
             'readinessExplanation' => $this->readinessExplanation,
+            'confidenceScore' => $this->confidenceScore,
+            'confidenceStatus' => $this->confidenceStatus,
+            'readinessUnlocked' => $this->readinessUnlocked,
+            'predictedRankUnlocked' => $this->predictedRankUnlocked,
+            'potentialRankUnlocked' => $this->potentialRankUnlocked,
+            'activeStudyDays' => $this->activeStudyDays,
+            'calibrationStatus' => $this->calibrationStatus,
         ];
     }
 }

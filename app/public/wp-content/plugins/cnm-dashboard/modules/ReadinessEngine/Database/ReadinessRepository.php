@@ -48,6 +48,10 @@ class ReadinessRepository extends BaseRepository {
             'weakness_component',
             'focus_component',
             'consistency_component',
+            'rise_habits_component',
+            'confidence_score',
+            'confidence_status',
+            'is_unlocked',
             'stress_level',
             'last_calculated_at'
         ];

@@ -17,6 +17,7 @@ class PredictedRankDTO {
     public string $predictionExplanation;
     public int $rankScore;
     public string $predictionConfidence;
+    public bool $predictedRankUnlocked;
     public string $lastCalculatedAt;
 
     /**
@@ -37,6 +38,7 @@ class PredictedRankDTO {
         $this->predictionExplanation = (string) ($data['prediction_explanation'] ?? '');
         $this->rankScore = (int) ($data['rank_score'] ?? 0);
         $this->predictionConfidence = (string) ($data['prediction_confidence'] ?? 'Low');
+        $this->predictedRankUnlocked = (bool) (!empty($data['predicted_rank_unlocked']));
         $this->lastCalculatedAt = (string) ($data['last_calculated_at'] ?? '');
     }
 
@@ -59,6 +61,7 @@ class PredictedRankDTO {
             'prediction_explanation' => $this->predictionExplanation,
             'rank_score' => $this->rankScore,
             'prediction_confidence' => $this->predictionConfidence,
+            'predicted_rank_unlocked' => $this->predictedRankUnlocked ? 1 : 0,
             'last_calculated_at' => $this->lastCalculatedAt,
         ];
     }

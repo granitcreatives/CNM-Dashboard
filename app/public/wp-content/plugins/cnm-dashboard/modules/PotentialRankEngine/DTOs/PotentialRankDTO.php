@@ -13,6 +13,7 @@ class PotentialRankDTO {
     public string $explanationNarrative;
     public int $potentialScore;
     public string $potentialTier;
+    public bool $potentialRankUnlocked;
     public string $lastCalculatedAt;
 
     /**
@@ -29,8 +30,9 @@ class PotentialRankDTO {
         $this->explanationNarrative = (string) ($data['explanation_narrative'] ?? '');
         $this->potentialScore = (int) ($data['potential_score'] ?? 0);
         $this->potentialTier = (string) ($data['potential_tier'] ?? 'Bronze');
+        $this->potentialRankUnlocked = (bool) (!empty($data['potential_rank_unlocked']));
         $this->lastCalculatedAt = (string) ($data['last_calculated_at'] ?? '');
-    }
+     }
 
     /**
      * Convert DTO to standard array.
@@ -47,6 +49,7 @@ class PotentialRankDTO {
             'explanation_narrative' => $this->explanationNarrative,
             'potential_score' => $this->potentialScore,
             'potential_tier' => $this->potentialTier,
+            'potential_rank_unlocked' => $this->potentialRankUnlocked ? 1 : 0,
             'last_calculated_at' => $this->lastCalculatedAt,
         ];
     }

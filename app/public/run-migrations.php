@@ -32,6 +32,8 @@ $migrations = [
     new \CNM\Dashboard\Database\Migrations\AddV5ShareTokenMigration(),
     new \CNM\Dashboard\Database\Migrations\AddPhase6AManualDataEntryMigration(),
     new \CNM\Dashboard\Database\Migrations\AddPhase6BStudySessionNotesMigration(),
+    new \CNM\Dashboard\Database\Migrations\ShiftSeedDataMigration(),
+    new \CNM\Dashboard\Database\Migrations\AddDataConfidenceAndUnlockFieldsMigration(),
 ];
 
 foreach ($migrations as $migration) {
@@ -46,7 +48,7 @@ foreach ($migrations as $migration) {
 }
 
 // Update DB version option
-update_option('_cnm_db_version', '5.1.0');
+update_option('_cnm_db_version', '5.3.0');
 
 // Verify created tables
 $tables = $wpdb->get_col("SHOW TABLES LIKE '%cnm%'");

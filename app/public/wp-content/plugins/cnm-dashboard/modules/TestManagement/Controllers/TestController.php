@@ -133,7 +133,19 @@ class TestController {
 
         $params = $request->get_params();
 
-        $required = ['test_name', 'physics_marks', 'chemistry_marks', 'math_bio_marks', 'max_marks', 'subject_stream'];
+        $testScope = $params['test_scope'] ?? 'full_syllabus';
+        $required = ['test_name', 'max_marks', 'test_scope'];
+
+        if ($testScope === 'full_syllabus') {
+            $required = array_merge($required, ['physics_marks', 'chemistry_marks', 'math_bio_marks', 'subject_stream']);
+        } elseif ($testScope === 'subject_test') {
+            $required = array_merge($required, ['subject_id', 'score_obtained']);
+        } elseif ($testScope === 'chapter_test') {
+            $required = array_merge($required, ['subject_id', 'topic_id', 'sub_topic_id', 'score_obtained']);
+        } else {
+            return new WP_REST_Response(['error' => 'Invalid test scope.'], 400);
+        }
+
         foreach ($required as $field) {
             if (!isset($params[$field])) {
                 return new WP_REST_Response(['error' => "Missing required field: [{$field}]."], 400);
@@ -243,11 +255,10 @@ class TestController {
             wp_die('Only students can record attempt scores.', 'Forbidden', ['response' => 403]);
         }
 
-        // Get list of test definitions available to mock select options
         global $wpdb;
-        $table = $wpdb->prefix . 'cnm_test_records';
-        $testDefinitions = $wpdb->get_results("SELECT test_id, test_name, total_questions, total_score FROM {$table} ORDER BY test_id DESC") ?: [];
-        $subTopics = $wpdb->get_results("SELECT sub_topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
+        $subjects = $wpdb->get_results("SELECT subject_id, subject_name FROM {$wpdb->prefix}cnm_academic_subjects ORDER BY subject_name ASC") ?: [];
+        $topics = $wpdb->get_results("SELECT topic_id, subject_id, topic_name FROM {$wpdb->prefix}cnm_academic_topics ORDER BY topic_name ASC") ?: [];
+        $subTopics = $wpdb->get_results("SELECT sub_topic_id, topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
 
         // Fetch Dashboard DTO for App Shell integration
         $aggregator = cnm_app(DashboardAggregatorService::class);
@@ -259,8 +270,9 @@ class TestController {
         try {
             $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
             $html = $this->view->render('test-management/add-test', [
-                'title' => 'Log Test Attempt - CNM Student OS',
-                'test_definitions' => $testDefinitions,
+                'title' => 'Log Test Result - CNM Student OS',
+                'subjects' => $subjects,
+                'topics' => $topics,
                 'sub_topics' => $subTopics,
                 'student_id' => $userId,
                 'dto' => $dto,
@@ -297,11 +309,20 @@ class TestController {
             wp_die('Unauthorized access.', 'Forbidden', ['response' => 403]);
         }
 
+        // Fetch Dashboard DTO for App Shell integration
+        $aggregator = cnm_app(DashboardAggregatorService::class);
+        $dto = $aggregator->getDashboardData($attempt->studentId);
+        $studentUser = get_userdata($attempt->studentId);
+        $dto->userName = $studentUser ? $studentUser->display_name : 'Student';
+        $dto->userRoleLabel = 'Student Member';
+
         try {
             $assetsUrl = plugins_url('assets', dirname(__FILE__, 4) . '/cnm-dashboard.php');
             $html = $this->view->render('test-management/details', [
                 'title' => 'Test Scorecard - CNM Student OS',
                 'attempt' => $attempt,
+                'dto' => $dto,
+                'student_id' => $attempt->studentId,
                 'app_css_url' => $assetsUrl . '/css/app.css',
                 'app_js_url' => $assetsUrl . '/js/app.js',
                 'version' => '1.0.0',

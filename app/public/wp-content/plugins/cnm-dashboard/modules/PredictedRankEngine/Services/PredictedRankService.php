@@ -52,6 +52,7 @@ class PredictedRankService {
                 'prediction_explanation' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
                 'rank_score' => 0,
                 'prediction_confidence' => 'Prediction Locked',
+                'predicted_rank_unlocked' => 0,
                 'last_calculated_at' => current_time('mysql'),
             ]);
         }

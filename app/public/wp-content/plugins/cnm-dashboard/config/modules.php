@@ -15,7 +15,7 @@ return [
         'student' => true,
         'parent' => true,
         'rewire' => true,
-        'refocus' => false,
+        'refocus' => true,
         'rise' => false,
         'analytics' => false,
         'reports' => false,

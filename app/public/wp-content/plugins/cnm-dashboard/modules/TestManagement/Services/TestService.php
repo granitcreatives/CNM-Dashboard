@@ -178,26 +178,69 @@ class TestService {
         }
 
         $attemptDate = sanitize_text_field($data['attempt_date'] ?? date('Y-m-d'));
-        $physics = (float) ($data['physics_marks'] ?? 0.0);
-        $chemistry = (float) ($data['chemistry_marks'] ?? 0.0);
-        $mathBio = (float) ($data['math_bio_marks'] ?? 0.0);
+        $testScope = sanitize_text_field($data['test_scope'] ?? 'full_syllabus');
+        $testSource = sanitize_text_field($data['test_source'] ?? 'Other');
+
+        $allowedScopes = ['full_syllabus', 'subject_test', 'chapter_test'];
+        if (!in_array($testScope, $allowedScopes, true)) {
+            throw new Exception("Validation Error: Invalid test scope.");
+        }
+
+        $allowedSources = ['Allen', 'Aakash', 'PW', 'School', 'Self Practice', 'Other'];
+        if (!in_array($testSource, $allowedSources, true)) {
+            $testSource = 'Other';
+        }
+
+        $physics = null;
+        $chemistry = null;
+        $mathBio = null;
         $max = (float) ($data['max_marks'] ?? 300.0);
+        $scoreObtained = 0.0;
+        $subjectId = 0;
+        $topicId = 0;
+        $subTopicId = 0;
 
         if ($max <= 0) {
             throw new Exception("Validation Error: Maximum marks must be greater than zero.");
         }
 
-        $scoreObtained = $physics + $chemistry + $mathBio;
-        if ($scoreObtained < 0 || $scoreObtained > $max) {
-            throw new Exception("Validation Error: Obtained marks ({$scoreObtained}) must be between 0 and {$max}.");
+        if ($testScope === 'full_syllabus') {
+            $physics = (float) ($data['physics_marks'] ?? 0.0);
+            $chemistry = (float) ($data['chemistry_marks'] ?? 0.0);
+            $mathBio = (float) ($data['math_bio_marks'] ?? 0.0);
+            $scoreObtained = $physics + $chemistry + $mathBio;
+
+            if ($physics === 0.0 && $chemistry === 0.0 && $mathBio === 0.0) {
+                throw new Exception("Validation Error: Accidental submission detected. All subject marks obtained cannot be zero.");
+            }
+            if ($physics < 0 || $chemistry < 0 || $mathBio < 0) {
+                throw new Exception("Validation Error: Marks obtained cannot be negative.");
+            }
+        } else {
+            $scoreObtained = (float) ($data['score_obtained'] ?? 0.0);
+            if ($scoreObtained < 0) {
+                throw new Exception("Validation Error: Score obtained cannot be negative.");
+            }
+            if ($scoreObtained === 0.0) {
+                throw new Exception("Validation Error: Accidental submission detected. Obtained score cannot be zero.");
+            }
+
+            $subjectId = (int) ($data['subject_id'] ?? 0);
+            if ($subjectId <= 0) {
+                throw new Exception("Validation Error: Subject selection is required.");
+            }
+
+            if ($testScope === 'chapter_test') {
+                $topicId = (int) ($data['topic_id'] ?? 0);
+                $subTopicId = (int) ($data['sub_topic_id'] ?? 0);
+                if ($topicId <= 0 || $subTopicId <= 0) {
+                    throw new Exception("Validation Error: Topic and Subtopic selections are required.");
+                }
+            }
         }
 
-        if ($physics === 0.0 && $chemistry === 0.0 && $mathBio === 0.0) {
-            throw new Exception("Validation Error: Accidental submission detected. All subject marks obtained cannot be zero.");
-        }
-
-        if ($physics < 0 || $chemistry < 0 || $mathBio < 0) {
-            throw new Exception("Validation Error: Marks obtained cannot be negative.");
+        if ($scoreObtained > $max) {
+            throw new Exception("Validation Error: Obtained score ({$scoreObtained}) must be less than or equal to maximum score ({$max}).");
         }
 
         $percentage = ($scoreObtained / $max) * 100;
@@ -205,6 +248,10 @@ class TestService {
         $incorrectSubTopics = isset($data['incorrect_sub_topics']) && is_array($data['incorrect_sub_topics']) 
             ? array_map('intval', $data['incorrect_sub_topics']) 
             : [];
+
+        if ($testScope === 'chapter_test' && $subTopicId > 0) {
+            $incorrectSubTopics = ($scoreObtained < $max) ? [(int) $subTopicId] : [];
+        }
 
         $testType = sanitize_text_field($data['test_type'] ?? 'Mock Test');
         $subjectStream = sanitize_text_field($data['subject_stream'] ?? 'JEE');
@@ -219,7 +266,7 @@ class TestService {
             'score_percentage' => round($percentage, 2),
             'time_taken_seconds' => 0,
             'attempt_date' => $attemptDate,
-            'test_source' => 'Custom',
+            'test_source' => $testSource,
             'is_manual' => 1,
             'test_name_custom' => $testName,
             'test_type' => $testType,
@@ -230,6 +277,10 @@ class TestService {
             'max_marks' => $max,
             'incorrect_sub_topics' => json_encode($incorrectSubTopics),
             'submitted_at' => current_time('mysql'),
+            'subject_id' => $subjectId,
+            'topic_id' => $topicId,
+            'sub_topic_id' => $subTopicId,
+            'test_scope' => $testScope
         ];
 
         $insertedId = $this->repository->saveScoreAttempt($attemptData);

@@ -31,13 +31,19 @@ class TestAttemptDTO {
     public float $mathBioMarks;
     public float $maxMarks;
     public string $submittedAt;
+    public int $totalScore;
+    public string $subTopicName;
+    public string $topicName;
+    public string $subjectName;
+    public string $testScope;
+    public string $maxScoreDisplay;
 
     /**
      * Constructor.
      *
      * @param array $data Raw attempt dataset fields.
      */
-    public function __construct(array $data) {
+     public function __construct(array $data) {
         $this->scoreId = (int) ($data['score_id'] ?? 0);
         $this->studentId = (int) ($data['student_id'] ?? 0);
         $this->testId = (int) ($data['test_id'] ?? 0);
@@ -54,7 +60,7 @@ class TestAttemptDTO {
         $this->scorePercentage = (float) ($data['score_percentage'] ?? 0.0);
         $this->timeTakenSeconds = (int) ($data['time_taken_seconds'] ?? 0);
         $this->attemptDate = (string) ($data['attempt_date'] ?? '');
-        $this->testSource = (string) ($data['test_source'] ?? 'Custom');
+        $this->testSource = (string) ($data['test_source'] ?? 'Other');
         $this->isManual = (bool) ($data['is_manual'] ?? false);
         $this->testNameCustom = (string) ($data['test_name_custom'] ?? '');
         $this->subjectStream = (string) ($data['subject_stream'] ?? '');
@@ -62,6 +68,14 @@ class TestAttemptDTO {
         $this->chemistryMarks = (float) ($data['chemistry_marks'] ?? 0.0);
         $this->mathBioMarks = (float) ($data['math_bio_marks'] ?? 0.0);
         $this->maxMarks = (float) ($data['max_marks'] ?? 0.0);
+        $this->totalScore = (int) ($data['total_score'] ?? 0);
+        $this->subTopicName = (string) ($data['sub_topic_name'] ?? '');
+        $this->topicName = (string) ($data['topic_name'] ?? '');
+        $this->subjectName = (string) ($data['subject_name'] ?? '');
+        $this->testScope = (string) ($data['test_scope'] ?? '');
+
+        $maxVal = $this->isManual ? $this->maxMarks : (float) $this->totalScore;
+        $this->maxScoreDisplay = $maxVal > 0 ? (string)(intval($maxVal) == $maxVal ? intval($maxVal) : $maxVal) : 'N/A';
         
         $incorrect = $data['incorrect_sub_topics'] ?? '';
         if (is_array($incorrect)) {
@@ -107,6 +121,12 @@ class TestAttemptDTO {
             'max_marks' => $this->maxMarks,
             'incorrect_sub_topics' => $this->incorrectSubTopics,
             'submitted_at' => $this->submittedAt,
+            'total_score' => $this->totalScore,
+            'sub_topic_name' => $this->subTopicName,
+            'topic_name' => $this->topicName,
+            'subject_name' => $this->subjectName,
+            'test_scope' => $this->testScope,
+            'max_score_display' => $this->maxScoreDisplay,
         ];
     }
 }

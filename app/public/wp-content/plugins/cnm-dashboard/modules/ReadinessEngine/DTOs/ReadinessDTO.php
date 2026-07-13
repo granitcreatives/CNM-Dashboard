@@ -14,6 +14,10 @@ class ReadinessDTO {
     public int $weaknessComponent;
     public int $focusComponent;
     public int $consistencyComponent;
+    public int $riseHabitsComponent;
+    public int $confidenceScore;
+    public string $confidenceStatus;
+    public bool $isUnlocked;
     public string $stressLevel;
     public string $biggestStrength;
     public string $biggestRisk;
@@ -46,6 +50,10 @@ class ReadinessDTO {
         $this->weaknessComponent = (int) ($data['weakness_component'] ?? 0);
         $this->focusComponent = (int) ($data['focus_component'] ?? 0);
         $this->consistencyComponent = (int) ($data['consistency_component'] ?? 0);
+        $this->riseHabitsComponent = (int) ($data['rise_habits_component'] ?? 0);
+        $this->confidenceScore = (int) ($data['confidence_score'] ?? 0);
+        $this->confidenceStatus = (string) ($data['confidence_status'] ?? 'Collecting Data');
+        $this->isUnlocked = (bool) (!empty($data['is_unlocked']));
         $this->stressLevel = (string) ($data['stress_level'] ?? 'Unknown');
         $this->biggestStrength = (string) ($data['biggest_strength'] ?? '');
         $this->biggestRisk = (string) ($data['biggest_risk'] ?? '');
@@ -72,6 +80,10 @@ class ReadinessDTO {
             'weakness_component' => $this->weaknessComponent,
             'focus_component' => $this->focusComponent,
             'consistency_component' => $this->consistencyComponent,
+            'rise_habits_component' => $this->riseHabitsComponent,
+            'confidence_score' => $this->confidenceScore,
+            'confidence_status' => $this->confidenceStatus,
+            'is_unlocked' => $this->isUnlocked ? 1 : 0,
             'stress_level' => $this->stressLevel,
             'biggest_strength' => $this->biggestStrength,
             'biggest_risk' => $this->biggestRisk,

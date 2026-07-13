@@ -74,6 +74,41 @@ class PredictedRankCalculator {
                 'last_calculated_at' => current_time('mysql'),
             ];
         }
+        global $wpdb;
+        $table_tests = $wpdb->prefix . 'cnm_test_scores';
+        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
+        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
+        $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+
+        $attemptsCount = $this->repository->getTestAttemptsCount($studentId);
+        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId));
+        
+        // Use central StudyActivityService for active study days calculation
+        $studyActivityService = cnm_app(\CNM\Dashboard\Services\StudyActivityService::class);
+        $meaningfulDays = $studyActivityService->getMeaningfulStudyDays($studentId);
+        $activeStudyDays = count($meaningfulDays);
+
+        $predictedRankUnlocked = ($attemptsCount >= 7 && $focusCount >= 10 && $activeStudyDays >= 14) ? 1 : 0;
+
+        if (!$predictedRankUnlocked) {
+            return [
+                'student_id' => $studentId,
+                'predicted_rank' => 'Insufficient Data For Prediction',
+                'preparation_tier' => 'Locked',
+                'potential_rank' => 'More evidence required',
+                'potential_tier' => 'Locked',
+                'progress_percentage' => 0,
+                'trajectory' => 'Prediction Locked',
+                'strongest_driver' => 'N/A',
+                'biggest_rank_risk' => 'Insufficient evidence',
+                'prediction_explanation' => 'Predicted Rank is currently locked. Complete the minimum required activity to unlock prediction.',
+                'rank_score' => 0,
+                'prediction_confidence' => 'Prediction Locked',
+                'predicted_rank_unlocked' => 0,
+                'potential_rank_unlocked' => 0,
+                'last_calculated_at' => current_time('mysql'),
+            ];
+        }
 
         // 1. Fetch current readiness read model
         $readiness = $this->repository->getReadinessState($studentId);
@@ -84,7 +119,6 @@ class PredictedRankCalculator {
         $readinessScore = (int) $readiness->readiness_score;
 
         // 2. Compute Recent Test Strength (Fallback Rules)
-        $attemptsCount = $this->repository->getTestAttemptsCount($studentId);
         if ($attemptsCount >= 3) {
             $attempts = $this->repository->getTestAttempts($studentId, 5);
             $sum = 0.0;
@@ -299,6 +333,7 @@ class PredictedRankCalculator {
             'prediction_explanation' => $predictionExplanation,
             'rank_score' => $rpi,
             'prediction_confidence' => $predictionConfidence,
+            'predicted_rank_unlocked' => 1,
             'last_calculated_at' => current_time('mysql'),
         ];
     }

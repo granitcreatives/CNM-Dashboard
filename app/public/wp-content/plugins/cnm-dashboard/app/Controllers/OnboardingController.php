@@ -44,33 +44,36 @@ class OnboardingController {
                 update_user_meta($userId, 'cnm_class', $class);
                 update_user_meta($userId, 'cnm_target_rank', $rank);
 
-                // Initialize readiness score dynamically
-                // Formula: baseline of 70, higher target rank subtracts from score, class modifications
-                $rankFactor = max(1, log10($rank));
-                $score = (int) round(85 - ($rankFactor * 5));
-                if ($class === 'Dropper') {
-                    $score += 5;
-                } elseif ($class === '11') {
-                    $score -= 5;
-                }
-                $score = max(10, min(70, $score));
-
                 global $wpdb;
                 $today = date('Y-m-d');
                 $now = current_time('mysql');
 
-                // Write to cnm_readiness_snapshots
+                // Write to cnm_readiness_snapshots (Initial readiness is 0 / Collecting Data)
                 $wpdb->replace($wpdb->prefix . 'cnm_readiness_snapshots', [
                     'student_id' => $userId,
-                    'readiness_score' => $score,
+                    'readiness_score' => 0,
                     'snapshot_date' => $today
                 ]);
 
-                // Write to cnm_readiness_states (initial current state)
+                // Write to cnm_readiness_states (initial current state: Collecting Data, Locked)
                 $wpdb->replace($wpdb->prefix . 'cnm_readiness_states', [
                     'student_id' => $userId,
-                    'readiness_score' => $score,
-                    'readiness_state' => $score >= 85 ? 'Exam Ready' : ($score >= 70 ? 'Ready' : ($score >= 50 ? 'Building' : 'Critical')),
+                    'readiness_score' => 0,
+                    'readiness_state' => 'Collecting Data',
+                    'driving_factors' => json_encode([]),
+                    'test_score_component' => 0,
+                    'mission_component' => 0,
+                    'weakness_component' => 100,
+                    'focus_component' => 0,
+                    'consistency_component' => 0,
+                    'rise_habits_component' => 0,
+                    'confidence_score' => 0,
+                    'confidence_status' => 'Collecting Data',
+                    'is_unlocked' => 0,
+                    'stress_level' => 'N/A',
+                    'biggest_strength' => '',
+                    'biggest_risk' => 'Insufficient evidence',
+                    'readiness_explanation' => 'Your Readiness Score is locked. Complete the minimum required activity to unlock analysis.',
                     'last_calculated_at' => $now
                 ]);
 

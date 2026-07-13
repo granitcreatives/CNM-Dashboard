@@ -123,6 +123,18 @@ class DashboardAggregatorService {
         $consistencyComponent = 0;
         $focusComponent = 0;
         $weaknessComponent = 100;
+
+        $confidenceScore = 0;
+        $confidenceStatus = 'Collecting Data';
+        $readinessUnlocked = false;
+        $predictedRankUnlocked = false;
+        $potentialRankUnlocked = false;
+
+        // Use central StudyActivityService for active study days calculation
+        $studyActivityService = cnm_app(\CNM\Dashboard\Services\StudyActivityService::class);
+        $meaningfulDays = $studyActivityService->getMeaningfulStudyDays($studentId);
+        $activeStudyDays = count($meaningfulDays);
+
         try {
             $readinessRow = $this->repository->getReadinessRow($studentId);
             if ($readinessRow) {
@@ -134,6 +146,11 @@ class DashboardAggregatorService {
                 $consistencyComponent = (int) ($readinessRow->consistency_component ?? 0);
                 $focusComponent = (int) ($readinessRow->focus_component ?? 0);
                 $weaknessComponent = (int) ($readinessRow->weakness_component ?? 100);
+
+                // Fetch new confidence & unlock columns
+                $confidenceScore = (int) ($readinessRow->confidence_score ?? 0);
+                $confidenceStatus = (string) ($readinessRow->confidence_status ?? 'Collecting Data');
+                $readinessUnlocked = (bool) (!empty($readinessRow->is_unlocked));
                 
                 // Store readiness snapshot for readiness trend history chart
                 $this->repository->storeReadinessSnapshot($studentId, $readinessScore);
@@ -149,20 +166,6 @@ class DashboardAggregatorService {
             $readinessTier = 'Getting Started';
         }
 
-        // If no real telemetry exists, force true onboarding/getting-started state
-        /*
-        if (!$telemetryExists) {
-            $readinessScore = 0;
-            $readinessTier = 'Getting Started';
-            $stressLevel = 'N/A';
-            $testScoreComponent = 0;
-            $missionComponent = 0;
-            $consistencyComponent = 0;
-            $focusComponent = 0;
-            $weaknessComponent = 0;
-        }
-        */
-
         $currentBand = 'Prediction Locked';
         $potentialBand = 'Insufficient Data';
         $predictedRankConfidence = 'Prediction Locked';
@@ -170,7 +173,7 @@ class DashboardAggregatorService {
         $biggestUnlockFactor = 'Continue building your academic profile.';
         $potentialUpgrade = 'Insufficient Data';
         
-        if ($testsCount > 0) {
+        if ($studentId > 0) {
             try {
                 $rankRow = $this->repository->getRankRow($studentId);
                 if ($rankRow) {
@@ -179,6 +182,8 @@ class DashboardAggregatorService {
                     $predictedRankConfidence = (string) ($rankRow->prediction_confidence ?? 'Prediction Locked');
                     $predictedRankTrajectory = (string) ($rankRow->trajectory ?? 'Prediction Locked');
                     $biggestUnlockFactor = (string) ($rankRow->biggest_unlock_factor ?? 'Continue building your academic profile.');
+                    $predictedRankUnlocked = (bool) (!empty($rankRow->predicted_rank_unlocked));
+                    $potentialRankUnlocked = (bool) (!empty($rankRow->potential_rank_unlocked));
 
                     // Determine upgrade gap band offset
                     $potentialUpgrade = $this->calculatePotentialUpgrade($currentBand, $potentialBand);
@@ -323,6 +328,22 @@ class DashboardAggregatorService {
             'is_readiness_calculated' => $isReadinessCalculated,
             'readiness_display_text' => $readinessDisplayText,
             'readiness_explanation' => $readinessExplanation,
+            'confidence_score' => $confidenceScore,
+            'confidence_status' => $confidenceStatus,
+            'readiness_unlocked' => $readinessUnlocked,
+            'predicted_rank_unlocked' => $predictedRankUnlocked,
+            'potential_rank_unlocked' => $potentialRankUnlocked,
+            'active_study_days' => $activeStudyDays,
+            'calibration_status' => new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
+                'confidenceScore' => $confidenceScore,
+                'confidenceStatus' => $confidenceStatus,
+                'readinessUnlocked' => $readinessUnlocked,
+                'predictedRankUnlocked' => $predictedRankUnlocked,
+                'potentialRankUnlocked' => $potentialRankUnlocked,
+                'activeStudyDays' => $activeStudyDays,
+                'testsCompleted' => $testsCount,
+                'focusSessionsCompleted' => $focusCount,
+            ]),
         ]);
 
         // 4. Cache DTO with 60s TTL

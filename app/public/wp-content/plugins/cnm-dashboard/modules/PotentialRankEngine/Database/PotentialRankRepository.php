@@ -51,6 +51,7 @@ class PotentialRankRepository extends BaseRepository {
                 'potential_rank_score' => $data['potential_rank_score'],
                 'biggest_unlock_factor' => $data['biggest_unlock_factor'],
                 'potential_explanation' => $data['potential_explanation'],
+                'potential_rank_unlocked' => isset($data['potential_rank_unlocked']) ? (int) $data['potential_rank_unlocked'] : 0,
                 'last_calculated_at' => current_time('mysql'),
             ];
             return (bool) $this->db->insert($table, $insertData);
@@ -62,6 +63,7 @@ class PotentialRankRepository extends BaseRepository {
             'potential_rank_score' => $data['potential_rank_score'],
             'biggest_unlock_factor' => $data['biggest_unlock_factor'],
             'potential_explanation' => $data['potential_explanation'],
+            'potential_rank_unlocked' => isset($data['potential_rank_unlocked']) ? (int) $data['potential_rank_unlocked'] : 0,
             'last_calculated_at' => current_time('mysql'),
         ];
 

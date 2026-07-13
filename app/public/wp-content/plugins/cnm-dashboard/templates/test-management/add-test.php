@@ -1,27 +1,9 @@
 <?php
 /**
- * Template: Log Test Attempt
+ * Template: Log Test Result
  */
 ?>
 <div class="cnm-app-wrapper">
-<?php
-$switchedStudentId = isset($_COOKIE['cnm_admin_switched_student_id']) ? (int) $_COOKIE['cnm_admin_switched_student_id'] : 0;
-if (current_user_can('manage_options') && $switchedStudentId):
-?>
-<div style="background: rgba(255, 193, 7, 0.15); border-bottom: 1px solid var(--primary-gold); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; width: 100%; position: absolute; top:0; left:0; right:0; z-index: 9999; backdrop-filter: blur(10px);">
-    <p style="margin:0; color: var(--primary-gold); font-size:12px; font-weight:700; font-family: monospace;">👁 ADMIN VIEWING: <?php echo esc_html($dto->userName); ?>'S STUDENT PROFILE</p>
-    <form method="POST" action="<?php echo esc_url(home_url('/admin/switch')); ?>" style="margin:0;">
-        <input type="hidden" name="student_id" value="0">
-        <button type="submit" class="cnm-btn" style="height:26px; padding: 0 12px; font-size:10px; background: var(--primary-gold); color: #000; border: none; font-weight:700; border-radius: 4px; cursor: pointer;">Exit Switched View</button>
-    </form>
-</div>
-<style>
-/* Add top spacing when admin switcher is visible to prevent layout overlapping */
-.cnm-sidebar, .cnm-main-content {
-    margin-top: 47px !important;
-}
-</style>
-<?php endif; ?>
     <!-- Sidebar -->
     <aside class="cnm-sidebar" id="cnmSidebar">
         <!-- Logo Area -->
@@ -57,10 +39,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
                 <span class="cnm-nav-label">REWIRE</span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#rise')); ?>" class="cnm-nav-link" data-target="rise">
-                <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
-                <span class="cnm-nav-label">RISE Tracker</span>
-            </a>
             <a href="<?php echo esc_url(site_url('/dashboard#rise-card')); ?>" class="cnm-nav-link" data-target="rise-card">
                 <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 <span class="cnm-nav-label">RISE Card</span>
@@ -69,9 +47,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                 <span class="cnm-nav-label">Test History</span>
             </a>
-            <a href="<?php echo esc_url(site_url('/tests/add?mode=offline')); ?>" class="cnm-nav-link active" data-target="add-test">
+            <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-nav-link active" data-target="add-test">
                 <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-                <span class="cnm-nav-label">Log Offline Test</span>
+                <span class="cnm-nav-label">Log Test Result</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/refocus')); ?>" class="cnm-nav-link" data-target="refocus">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span class="cnm-nav-label">REFOCUS</span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard#parent-dashboard')); ?>" class="cnm-nav-link" data-target="parent-dashboard">
                 <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
@@ -93,10 +75,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Readiness</span>
-                <span><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></span>
+                <span><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Collecting Data'; ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo $dto->isReadinessCalculated ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->readinessUnlocked ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -115,14 +97,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </button>
             </div>
             <div class="cnm-navbar-right">
-                <!-- Search Box -->
-                <div class="cnm-search-wrapper">
-                    <span class="cnm-search-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    </span>
-                    <input type="text" class="cnm-search-input" placeholder="Search keys...">
-                </div>
-
                 <!-- Profile Pill -->
                 <div class="cnm-profile-pill">
                     <div class="cnm-profile-avatar">
@@ -143,20 +117,14 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
         <!-- Dynamic Content Body -->
         <main class="cnm-main-content">
-            <h1 class="cnm-title-dashboard" id="pageTitle">Log Test Attempt</h1>
+            <h1 class="cnm-title-dashboard" id="pageTitle" style="margin-bottom: 24px;">Log Test Result</h1>
 
-            <div class="cnm-container py-8 max-w-2xl mx-auto">
-                <div class="mb-4">
+            <div class="cnm-container py-8 max-w-2xl mx-auto" style="padding: 16px;">
+                <div class="mb-6" style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
                     <a href="<?php echo esc_url(site_url('/dashboard')); ?>" style="color: var(--primary-gold); font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
                         ← Back to Dashboard
                     </a>
-                </div>
-                <!-- Header -->
-                <div class="flex items-center justify-between mb-8" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                    <div>
-                        <p class="cnm-text-body" style="font-size: 14px; color: var(--text-secondary); margin-top: 4px;">Record score details and question metrics for analysis.</p>
-                    </div>
-                    <a href="<?php echo esc_url(site_url('/tests/history')); ?>" class="cnm-btn" style="background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border-color); text-decoration: none; font-size: 12px; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--button-radius);">
+                    <a href="<?php echo esc_url(site_url('/tests/history')); ?>" class="cnm-btn" style="background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border-color); text-decoration: none; font-size: 12px; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--button-radius); font-weight: 700; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
                         ← View History
                     </a>
                 </div>
@@ -164,171 +132,145 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <!-- Status Alert Card -->
                 <div id="add-test-alert" class="hidden mb-6 p-4 rounded-lg border text-sm" style="display: none; padding: 14px; border-radius: var(--card-radius); margin-bottom: 20px; font-size: 13px;"></div>
 
-                <!-- Switch Navigation Tabs -->
-                <div style="display: flex; border-bottom: 1px solid var(--border-color); margin-bottom: 24px; gap: 16px;">
-                    <button id="btn-tab-system" class="active-tab" style="background: none; border: none; font-weight: 700; font-size: 14px; padding-bottom: 12px; color: var(--primary-gold); cursor: pointer; border-bottom: 2px solid var(--primary-gold); font-family: inherit;">
-                        System Test Attempt
-                    </button>
-                    <button id="btn-tab-offline" style="background: none; border: none; font-weight: 600; font-size: 14px; padding-bottom: 12px; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit;">
-                        Custom Offline Test
-                    </button>
-                </div>
-
-                <!-- 1. System Quiz Form Card -->
-                <div id="container-system" class="cnm-card cnm-glass-card" style="margin-bottom: 32px; width: 100%;">
-                    <form id="add-test-attempt-form" class="space-y-6" style="display: flex; flex-direction: column; gap: 20px;">
-                        <!-- Test Template selection -->
-                        <div>
-                            <label for="add_test_definition" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Select Assessment</label>
-                            <select id="add_test_definition" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);" required>
-                                <option value="">-- Choose Quiz --</option>
-                                <?php foreach ($test_definitions as $def) : ?>
-                                    <option value="<?php echo esc_attr($def->test_id); ?>" 
-                                            data-questions="<?php echo esc_attr($def->total_questions); ?>" 
-                                            data-score="<?php echo esc_attr($def->total_score); ?>">
-                                        <?php echo esc_html($def->test_name); ?> (Q: <?php echo esc_html($def->total_questions); ?>, Max Score: <?php echo esc_html($def->total_score); ?>)
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <!-- Quantitative Counters Row -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px;">
-                            <div>
-                                <label for="add_test_correct_count" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--primary-emerald);">Correct Questions</label>
-                                <input type="number" id="add_test_correct_count" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="0" required>
-                            </div>
-                            <div>
-                                <label for="add_test_incorrect_count" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--color-danger);">Incorrect Questions</label>
-                                <input type="number" id="add_test_incorrect_count" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="0" required>
-                            </div>
-                            <div>
-                                <label for="add_test_unattempted_count" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-muted);">Unattempted</label>
-                                <input type="number" id="add_test_unattempted_count" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="0" required>
+                <!-- Unified Log Test Result Card -->
+                <div class="cnm-card cnm-glass-card" style="margin-bottom: 32px; width: 100%; padding: 32px;">
+                    <form id="add-offline-test-form" class="space-y-6" style="display: flex; flex-direction: column; gap: 28px;">
+                        
+                        <!-- SECTION 1: Test Information -->
+                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
+                            <h3 style="font-size: 14px; font-weight: 800; color: var(--primary-gold); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; background: var(--primary-gold); border-radius: 50%;"></span>
+                                1. Test Information
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px;">
+                                <div>
+                                    <label for="offline_test_name" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Test Name</label>
+                                    <input type="text" id="offline_test_name" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. Minor Test 04" required>
+                                </div>
+                                <div>
+                                    <label for="offline_test_date" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Attempt Date</label>
+                                    <input type="date" id="offline_test_date" value="<?php echo esc_attr(date('Y-m-d')); ?>" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" required>
+                                </div>
+                                <div>
+                                    <label for="test_source" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Test Source</label>
+                                    <select id="test_source" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                        <option value="Allen">Allen</option>
+                                        <option value="Aakash">Aakash</option>
+                                        <option value="PW">PW (PhysicsWallah)</option>
+                                        <option value="School">School</option>
+                                        <option value="Self Practice">Self Practice</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Score & Time Details -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px;">
-                            <div style="grid-column: span 2;">
-                                <label for="add_test_score_obtained" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Score Obtained</label>
-                                <input type="number" step="0.01" id="add_test_score_obtained" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="0.00" required>
+                        <!-- SECTION 2: Test Scope & Details -->
+                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
+                            <h3 style="font-size: 14px; font-weight: 800; color: var(--primary-gold); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; background: var(--primary-gold); border-radius: 50%;"></span>
+                                2. Test Scope & Selection
+                            </h3>
+                            <div style="display: flex; flex-direction: column; gap: 20px;">
+                                <div>
+                                    <label for="test_scope" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Test Scope</label>
+                                    <select id="test_scope" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" required>
+                                        <option value="full_syllabus">Full Syllabus Test</option>
+                                        <option value="subject_test">Subject Test</option>
+                                        <option value="chapter_test">Chapter Test</option>
+                                    </select>
+                                </div>
+
+                                <!-- Subject Stream (Only for Full Syllabus) -->
+                                <div id="wrapper-subject-stream">
+                                    <label for="offline_subject_stream" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Subject Stream</label>
+                                    <select id="offline_subject_stream" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                        <option value="JEE">JEE (Physics, Chemistry, Maths)</option>
+                                        <option value="NEET">NEET (Physics, Chemistry, Biology)</option>
+                                    </select>
+                                </div>
+
+                                <!-- Academic Dropdowns (Conditional) -->
+                                <div id="wrapper-subject-select" style="display:none;">
+                                    <label for="subject_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Subject</label>
+                                    <select id="subject_id" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                        <option value="">-- Select Subject --</option>
+                                        <?php foreach ($subjects as $subj) : ?>
+                                            <option value="<?php echo esc_attr($subj->subject_id); ?>"><?php echo esc_html($subj->subject_name); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div id="wrapper-topic-select" style="display:none;">
+                                    <label for="topic_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Topic</label>
+                                    <select id="topic_id" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                        <option value="">-- Select Topic --</option>
+                                    </select>
+                                </div>
+
+                                <div id="wrapper-subtopic-select" style="display:none;">
+                                    <label for="sub_topic_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Sub-topic / Chapter</label>
+                                    <select id="sub_topic_id" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                        <option value="">-- Select Sub-topic --</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div>
-                                <label for="add_test_time_taken" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Time Taken (min)</label>
-                                <input type="number" id="add_test_time_taken" min="1" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="Duration" required>
+                        </div>
+
+                        <!-- SECTION 3: Marks Entry -->
+                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
+                            <h3 style="font-size: 14px; font-weight: 800; color: var(--primary-gold); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; background: var(--primary-gold); border-radius: 50%;"></span>
+                                3. Marks Entry
+                            </h3>
+                            <div style="display: flex; flex-direction: column; gap: 20px;">
+                                <!-- Subject-Specific Marks (Only for Full Syllabus) -->
+                                <div id="wrapper-marks-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 16px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                    <div>
+                                        <label for="offline_physics_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Physics Marks</label>
+                                        <input type="number" step="0.01" id="offline_physics_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                    </div>
+                                    <div>
+                                        <label for="offline_chemistry_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Chemistry Marks</label>
+                                        <input type="number" step="0.01" id="offline_chemistry_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                    </div>
+                                    <div id="field-math-bio-wrapper">
+                                        <label for="offline_math_bio_marks" id="lbl-math-bio" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Mathematics Marks</label>
+                                        <input type="number" step="0.01" id="offline_math_bio_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                    </div>
+                                </div>
+
+                                <!-- Generic Score Obtained (For Subject/Chapter Test) -->
+                                <div id="wrapper-score-obtained" style="display:none;">
+                                    <label for="offline_score_obtained" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Score Obtained</label>
+                                    <input type="number" step="0.01" id="offline_score_obtained" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. 84">
+                                </div>
+
+                                <!-- Maximum Marks -->
+                                <div>
+                                    <label for="offline_max_marks" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Maximum Score</label>
+                                    <input type="number" step="0.01" id="offline_max_marks" min="1" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. 300" required>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Test Source Selection -->
-                        <div>
-                            <label for="add_test_source" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Test Source</label>
-                            <select id="add_test_source" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);">
-                                <option value="Self Practice Test">Self Practice Test</option>
-                                <option value="Coaching Test">Coaching Test</option>
-                                <option value="School Test">School Test</option>
-                                <option value="Mock Test">Mock Test</option>
-                                <option value="PYQ Test">PYQ Test</option>
-                                <option value="Custom">Custom / Other</option>
-                            </select>
-                        </div>
-
-                        <!-- Attempt Date -->
-                        <div>
-                            <label for="add_test_attempt_date" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Attempt Date</label>
-                            <input type="date" id="add_test_attempt_date" value="<?php echo esc_attr(date('Y-m-d')); ?>" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);" required>
-                        </div>
-
-                        <!-- Validation Info Widget -->
-                        <div class="p-3 bg-slate-950 rounded-lg border border-slate-800 flex justify-between text-xs text-gray-500" style="display: flex; justify-content: space-between; padding: 12px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.3); border-radius: 8px; font-size: 11px;">
-                            <span>Selected Questions Target: <strong id="val-q-target" style="color: #fff;">0</strong></span>
-                            <span>Active Sum: <strong id="val-q-sum" style="color: #fff;">0</strong></span>
+                        <!-- SECTION 4: Knowledge Gaps -->
+                        <div id="wrapper-weakness-selection" class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
+                            <h3 style="font-size: 14px; font-weight: 800; color: #fb7185; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 8px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; background: #fb7185; border-radius: 50%;"></span>
+                                4. Where Did You Lose Marks?
+                            </h3>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">
+                                Select the chapters or concepts where you made mistakes in this test. These concepts will be added to your Weakness Radar for revision tracking.
+                            </p>
+                            <div id="weakness-checkbox-container" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: var(--input-radius); padding: 20px; max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+                                <!-- Populated dynamically by JS -->
+                            </div>
                         </div>
 
                         <!-- Submit Action -->
-                        <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; padding: 14px; font-size: 14px;">
-                            Save Attempt Records
-                        </button>
-                    </form>
-                </div>
-
-                <!-- 2. Custom Offline Test Form Card -->
-                <div id="container-offline" class="cnm-card cnm-glass-card" style="display: none; margin-bottom: 32px; width: 100%;">
-                    <form id="add-offline-test-form" class="space-y-6" style="display: flex; flex-direction: column; gap: 20px;">
-                        <!-- Test Name -->
-                        <div>
-                            <label for="offline_test_name" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Test Name</label>
-                            <input type="text" id="offline_test_name" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);" placeholder="e.g. Weekly Phase Test - Mechanics" required>
-                        </div>
-
-                        <!-- Attempt Date & Stream -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
-                            <div>
-                                <label for="offline_test_date" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Test Date</label>
-                                <input type="date" id="offline_test_date" value="<?php echo esc_attr(date('Y-m-d')); ?>" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);" required>
-                            </div>
-                            <div>
-                                <label for="offline_subject_stream" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Subject Stream</label>
-                                <select id="offline_subject_stream" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);">
-                                    <option value="JEE">JEE (Math Stream)</option>
-                                    <option value="NEET">NEET (Biology Stream)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Test Type -->
-                        <div>
-                            <label for="offline_test_type" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Test Type</label>
-                            <select id="offline_test_type" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);">
-                                <option value="Chapter Test">Chapter Test</option>
-                                <option value="Part Test">Part Test</option>
-                                <option value="Full Syllabus Test">Full Syllabus Test</option>
-                            </select>
-                        </div>
-
-                        <!-- Subject-Specific Marks Fields -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; background: rgba(0,0,0,0.25); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color);">
-                            <div>
-                                <label for="offline_physics_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Physics Marks</label>
-                                <input type="number" step="0.01" id="offline_physics_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="0.00" required>
-                            </div>
-                            <div>
-                                <label for="offline_chemistry_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Chemistry Marks</label>
-                                <input type="number" step="0.01" id="offline_chemistry_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="0.00" required>
-                            </div>
-                            <div id="field-math-bio-wrapper">
-                                <label for="offline_math_bio_marks" id="lbl-math-bio" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Mathematics Marks</label>
-                                <input type="number" step="0.01" id="offline_math_bio_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius);" placeholder="0.00" required>
-                            </div>
-                        </div>
-
-                        <!-- Maximum Marks -->
-                        <div>
-                            <label for="offline_max_marks" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Maximum Marks</label>
-                            <input type="number" step="0.01" id="offline_max_marks" min="1" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius);" placeholder="e.g. 300" required>
-                        </div>
-
-                        <!-- Incorrect Sub-topics Checklist -->
-                        <div>
-                            <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Flag Incorrect Sub-topics (Gaps)</label>
-                            <div style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: var(--input-radius); padding: 16px; max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
-                                <?php if (empty($sub_topics)) : ?>
-                                    <p style="font-size: 12px; color: var(--text-muted); margin: 0;">No sub-topics found in database.</p>
-                                <?php else : ?>
-                                    <?php foreach ($sub_topics as $subTopic) : ?>
-                                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer;" class="hover:text-white">
-                                            <input type="checkbox" name="offline_sub_topics[]" value="<?php echo esc_attr($subTopic->sub_topic_id); ?>" style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
-                                            <span><?php echo esc_html($subTopic->sub_topic_name); ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </div>
-                            <p style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">Select any sub-topics where you committed errors to update your Weakness Radar diagnostic map.</p>
-                        </div>
-
-                        <!-- Submit Action -->
-                        <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; padding: 14px; font-size: 14px; color: #000;">
-                            Save Offline Test Entry
+                        <button type="submit" id="btn-submit-test" class="cnm-btn cnm-btn-primary" style="width: 100%; padding: 14px; font-size: 14px; color: #000; font-weight: 800; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; cursor: pointer; border: none; background: var(--primary-gold);">
+                            Save Test Result
                         </button>
                     </form>
                 </div>
@@ -339,268 +281,354 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const btnTabSystem = document.getElementById('btn-tab-system');
-    const btnTabOffline = document.getElementById('btn-tab-offline');
-    const containerSystem = document.getElementById('container-system');
-    const containerOffline = document.getElementById('container-offline');
+    const allTopics = <?php echo json_encode($topics); ?>;
+    const allSubTopics = <?php echo json_encode($sub_topics); ?>;
 
-    const selectStream = document.getElementById('offline_subject_stream');
+    const scopeSelect = document.getElementById('test_scope');
+    const streamSelect = document.getElementById('offline_subject_stream');
     const lblMathBio = document.getElementById('lbl-math-bio');
 
-    // 1. Dual form toggling logic
-    function activateTab(tab) {
-        if (tab === 'offline') {
-            btnTabSystem.style.color = 'var(--text-muted)';
-            btnTabSystem.style.borderBottom = '2px solid transparent';
-            btnTabSystem.style.fontWeight = '600';
+    const streamWrapper = document.getElementById('wrapper-subject-stream');
+    const subjectWrapper = document.getElementById('wrapper-subject-select');
+    const topicWrapper = document.getElementById('wrapper-topic-select');
+    const subTopicWrapper = document.getElementById('wrapper-subtopic-select');
+    const marksGrid = document.getElementById('wrapper-marks-grid');
+    const scoreObtainedWrapper = document.getElementById('wrapper-score-obtained');
+    const weaknessWrapper = document.getElementById('wrapper-weakness-selection');
+    const checkboxContainer = document.getElementById('weakness-checkbox-container');
 
-            btnTabOffline.style.color = 'var(--primary-gold)';
-            btnTabOffline.style.borderBottom = '2px solid var(--primary-gold)';
-            btnTabOffline.style.fontWeight = '700';
+    const subjectSelect = document.getElementById('subject_id');
+    const topicSelect = document.getElementById('topic_id');
+    const subTopicSelect = document.getElementById('sub_topic_id');
 
-            containerSystem.style.display = 'none';
-            containerOffline.style.display = 'block';
-        } else {
-            btnTabSystem.style.color = 'var(--primary-gold)';
-            btnTabSystem.style.borderBottom = '2px solid var(--primary-gold)';
-            btnTabSystem.style.fontWeight = '700';
+    const physicsInput = document.getElementById('offline_physics_marks');
+    const chemistryInput = document.getElementById('offline_chemistry_marks');
+    const mathBioInput = document.getElementById('offline_math_bio_marks');
+    const scoreObtainedInput = document.getElementById('offline_score_obtained');
+    const maxMarksInput = document.getElementById('offline_max_marks');
 
-            btnTabOffline.style.color = 'var(--text-muted)';
-            btnTabOffline.style.borderBottom = '2px solid transparent';
-            btnTabOffline.style.fontWeight = '600';
+    const alertDiv = document.getElementById('add-test-alert');
+    const formOffline = document.getElementById('add-offline-test-form');
+    const btnSubmit = document.getElementById('btn-submit-test');
 
-            containerSystem.style.display = 'block';
-            containerOffline.style.display = 'none';
+    let isSubmitting = false;
+
+    // Populates checkboxes dynamically based on selected scope and subject
+    function renderWeaknessCheckboxes() {
+        const scope = scopeSelect.value;
+        const selectedSubjectId = parseInt(subjectSelect.value) || 0;
+
+        if (scope === 'chapter_test') {
+            weaknessWrapper.style.display = 'none';
+            return;
         }
+
+        weaknessWrapper.style.display = 'block';
+        checkboxContainer.innerHTML = '';
+
+        let filtered = [];
+        if (scope === 'full_syllabus') {
+            filtered = allSubTopics;
+        } else if (scope === 'subject_test') {
+            if (selectedSubjectId > 0) {
+                const topicIds = allTopics.filter(t => parseInt(t.subject_id) === selectedSubjectId).map(t => parseInt(t.topic_id));
+                filtered = allSubTopics.filter(st => topicIds.includes(parseInt(st.topic_id)));
+            }
+        }
+
+        if (filtered.length === 0) {
+            checkboxContainer.innerHTML = '<p style="font-size: 12px; color: var(--text-muted); margin: 0; grid-column: 1 / -1; text-align: center;">Please select a subject above to filter syllabus concepts.</p>';
+            return;
+        }
+
+        filtered.forEach(sub => {
+            const label = document.createElement('label');
+            label.style.display = 'flex';
+            label.style.alignItems = 'center';
+            label.style.gap = '10px';
+            label.style.fontSize = '12px';
+            label.style.color = 'var(--text-secondary)';
+            label.style.cursor = 'pointer';
+            label.style.padding = '10px 14px';
+            label.style.background = 'rgba(255,255,255,0.02)';
+            label.style.border = '1px solid rgba(255,255,255,0.06)';
+            label.style.borderRadius = '8px';
+            label.style.transition = 'all 0.15s ease';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'offline_sub_topics[]';
+            checkbox.value = sub.sub_topic_id;
+            checkbox.style.accentColor = 'var(--primary-gold)';
+            checkbox.style.width = '16px';
+            checkbox.style.height = '16px';
+            checkbox.style.cursor = 'pointer';
+
+            const span = document.createElement('span');
+            span.textContent = sub.sub_topic_name;
+
+            label.appendChild(checkbox);
+            label.appendChild(span);
+            checkboxContainer.appendChild(label);
+
+            label.addEventListener('mouseenter', () => {
+                if (!checkbox.checked) {
+                    label.style.background = 'rgba(255,255,255,0.05)';
+                    label.style.borderColor = 'rgba(255,255,255,0.12)';
+                    label.style.color = '#fff';
+                }
+            });
+            label.addEventListener('mouseleave', () => {
+                if (!checkbox.checked) {
+                    label.style.background = 'rgba(255,255,255,0.02)';
+                    label.style.borderColor = 'rgba(255,255,255,0.06)';
+                    label.style.color = 'var(--text-secondary)';
+                }
+            });
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) {
+                    label.style.background = 'rgba(245, 158, 11, 0.08)';
+                    label.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+                    label.style.color = 'var(--primary-gold)';
+                } else {
+                    label.style.background = 'rgba(255,255,255,0.02)';
+                    label.style.borderColor = 'rgba(255,255,255,0.06)';
+                    label.style.color = 'var(--text-secondary)';
+                }
+            });
+        });
     }
 
-    btnTabSystem.addEventListener('click', () => activateTab('system'));
-    btnTabOffline.addEventListener('click', () => activateTab('offline'));
+    // 1. Field Visibility Control
+    function updateFormFields() {
+        const scope = scopeSelect.value;
 
-    // Check query parameter mode
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('mode') === 'offline') {
-        activateTab('offline');
+        // Hide all conditional wrappers
+        streamWrapper.style.display = 'none';
+        subjectWrapper.style.display = 'none';
+        topicWrapper.style.display = 'none';
+        subTopicWrapper.style.display = 'none';
+        marksGrid.style.display = 'none';
+        scoreObtainedWrapper.style.display = 'none';
+
+        // Clear required states
+        physicsInput.required = false;
+        chemistryInput.required = false;
+        mathBioInput.required = false;
+        scoreObtainedInput.required = false;
+        subjectSelect.required = false;
+        topicSelect.required = false;
+        subTopicSelect.required = false;
+
+        if (scope === 'full_syllabus') {
+            streamWrapper.style.display = 'block';
+            marksGrid.style.display = 'grid';
+
+            physicsInput.required = true;
+            chemistryInput.required = true;
+            mathBioInput.required = true;
+        } else if (scope === 'subject_test') {
+            subjectWrapper.style.display = 'block';
+            scoreObtainedWrapper.style.display = 'block';
+
+            subjectSelect.required = true;
+            scoreObtainedInput.required = true;
+        } else if (scope === 'chapter_test') {
+            subjectWrapper.style.display = 'block';
+            topicWrapper.style.display = 'block';
+            subTopicWrapper.style.display = 'block';
+            scoreObtainedWrapper.style.display = 'block';
+
+            subjectSelect.required = true;
+            topicSelect.required = true;
+            subTopicSelect.required = true;
+            scoreObtainedInput.required = true;
+        }
+        
+        renderWeaknessCheckboxes();
     }
 
-    // Dynamic stream label update
-    selectStream.addEventListener('change', function() {
-        if (selectStream.value === 'NEET') {
+    scopeSelect.addEventListener('change', updateFormFields);
+    subjectSelect.addEventListener('change', renderWeaknessCheckboxes);
+    updateFormFields(); // Run initial state
+
+    // 2. Stream Label toggle
+    streamSelect.addEventListener('change', function() {
+        if (streamSelect.value === 'NEET') {
             lblMathBio.textContent = 'Biology Marks';
         } else {
             lblMathBio.textContent = 'Mathematics Marks';
         }
     });
 
+    // 3. Cascading Dropdowns logic
+    subjectSelect.addEventListener('change', function() {
+        const subjectId = parseInt(subjectSelect.value);
+        
+        // Reset topic
+        topicSelect.innerHTML = '<option value="">-- Select Topic --</option>';
+        subTopicSelect.innerHTML = '<option value="">-- Select Sub-topic --</option>';
 
-    // 2. Predefined quiz submit logic
-    const formSystem = document.getElementById('add-test-attempt-form');
-    const select = document.getElementById('add_test_definition');
-    const correctInput = document.getElementById('add_test_correct_count');
-    const incorrectInput = document.getElementById('add_test_incorrect_count');
-    const unattemptedInput = document.getElementById('add_test_unattempted_count');
-    const scoreInput = document.getElementById('add_test_score_obtained');
-    const timeInput = document.getElementById('add_test_time_taken');
-    const dateInput = document.getElementById('add_test_attempt_date');
-    const sourceInput = document.getElementById('add_test_source');
-    const alertDiv = document.getElementById('add-test-alert');
-    const targetEl = document.getElementById('val-q-target');
-    const sumEl = document.getElementById('val-q-sum');
+        if (!subjectId) return;
 
-    select.addEventListener('change', function() {
-        const option = select.selectedOptions[0];
-        if (option && option.value) {
-            targetEl.textContent = option.getAttribute('data-questions');
-        } else {
-            targetEl.textContent = '0';
-        }
-        validateSums();
+        // Filter and append topics
+        const topics = allTopics.filter(t => parseInt(t.subject_id) === subjectId);
+        topics.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.topic_id;
+            opt.textContent = t.topic_name;
+            topicSelect.appendChild(opt);
+        });
     });
 
-    function validateSums() {
-        const c = parseInt(correctInput.value) || 0;
-        const i = parseInt(incorrectInput.value) || 0;
-        const u = parseInt(unattemptedInput.value) || 0;
-        const sum = c + i + u;
-        sumEl.textContent = sum;
+    topicSelect.addEventListener('change', function() {
+        const topicId = parseInt(topicSelect.value);
+        
+        // Reset subtopics
+        subTopicSelect.innerHTML = '<option value="">-- Select Sub-topic --</option>';
 
-        const option = select.selectedOptions[0];
-        if (option && option.value) {
-            const target = parseInt(option.getAttribute('data-questions')) || 0;
-            if (sum !== target) {
-                sumEl.className = 'text-red-500 font-bold';
-            } else {
-                sumEl.className = 'text-green-500 font-bold';
-            }
-        }
-    }
+        if (!topicId) return;
 
-    [correctInput, incorrectInput, unattemptedInput].forEach(el => {
-        el.addEventListener('input', validateSums);
+        // Filter and append subtopics
+        const subTopics = allSubTopics.filter(s => parseInt(s.topic_id) === topicId);
+        subTopics.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.sub_topic_id;
+            opt.textContent = s.sub_topic_name;
+            subTopicSelect.appendChild(opt);
+        });
     });
 
-    formSystem.addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        const correctVal = correctInput.value.trim();
-        const incorrectVal = incorrectInput.value.trim();
-        const unattemptedVal = unattemptedInput.value.trim();
-        const scoreVal = scoreInput.value.trim();
-
-        if (correctVal === '' || incorrectVal === '' || unattemptedVal === '' || scoreVal === '') {
-            showAlert('All question counts and obtained score fields are required and cannot be blank.', 'red');
-            return;
-        }
-
-        const testId = select.value;
-        const correct = parseInt(correctInput.value) || 0;
-        const incorrect = parseInt(incorrectInput.value) || 0;
-        const unattempted = parseInt(unattemptedInput.value) || 0;
-        const score = parseFloat(scoreInput.value) || 0;
-        const duration = parseInt(timeInput.value) || 0;
-        const attemptDate = dateInput.value;
-        const source = sourceInput.value;
-
-        if (!testId) {
-            showAlert('Please select a system assessment template.', 'red');
-            return;
-        }
-
-        if (correct === 0 && incorrect === 0 && unattempted === 0) {
-            showAlert('Accidental submission: All question counts (correct, incorrect, unattempted) cannot be zero.', 'red');
-            return;
-        }
-
-        if (score < 0) {
-            showAlert('Obtained marks cannot be negative.', 'red');
-            return;
-        }
-
-        if (score === 0) {
-            showAlert('Obtained score cannot be zero.', 'red');
-            return;
-        }
-
-        const option = select.selectedOptions[0];
-        const targetQ = parseInt(option.getAttribute('data-questions')) || 0;
-        if ((correct + incorrect + unattempted) !== targetQ) {
-            showAlert(`Questions breakdown sum must equal exactly the assessment questions target (${targetQ}).`, 'red');
-            return;
-        }
-
-        const maxScore = parseFloat(option.getAttribute('data-score')) || 100;
-        if (maxScore <= 0) {
-            showAlert('Maximum marks must be greater than zero.', 'red');
-            return;
-        }
-
-        if (score > maxScore) {
-            showAlert(`Score obtained cannot exceed maximum assessment score (${maxScore}).`, 'red');
-            return;
-        }
-
-        const payload = {
-            test_id: parseInt(testId),
-            correct_count: correct,
-            incorrect_count: incorrect,
-            unattempted_count: unattempted,
-            score_obtained: score,
-            time_taken_seconds: duration * 60,
-            attempt_date: attemptDate,
-            test_source: source,
-            student_id: <?php echo (int) $student_id; ?>
-        };
-
-        const nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
-        showAlert('Submitting attempt score card details...', 'indigo');
-
-        fetch('/wp-json/cnm-dashboard/v1/tests', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-WP-Nonce': nonce
-            },
-            body: JSON.stringify(payload)
-        })
-        .then(response => response.json().then(data => {
-            if (!response.ok) throw new Error(data.error || 'Server error occurred.');
-            return data;
-        }))
-        .then(data => {
-            showAlert('Assessment attempt registered successfully! Redirecting...', 'green');
-            setTimeout(() => {
-                window.location.href = '/tests/history';
-            }, 1500);
-        })
-        .catch(err => showAlert(err.message, 'red'));
-    });
-
-
-    // 3. Custom offline test submit logic
-    const formOffline = document.getElementById('add-offline-test-form');
+    // 4. Form Submit handler
     formOffline.addEventListener('submit', function(e) {
         e.preventDefault();
 
+        if (isSubmitting) return; // Prevent duplicate requests
+
+        const scope = scopeSelect.value;
         const name = document.getElementById('offline_test_name').value.trim();
         const dateVal = document.getElementById('offline_test_date').value;
-        const stream = selectStream.value;
-        const testType = document.getElementById('offline_test_type').value;
-
-        const pVal = document.getElementById('offline_physics_marks').value.trim();
-        const cVal = document.getElementById('offline_chemistry_marks').value.trim();
-        const mbVal = document.getElementById('offline_math_bio_marks').value.trim();
-        const maxVal = document.getElementById('offline_max_marks').value.trim();
-
-        if (name === '' || pVal === '' || cVal === '' || mbVal === '' || maxVal === '') {
-            showAlert('All manual test details and obtained/maximum score fields are required and cannot be blank.', 'red');
-            return;
-        }
-
-        const pMarks = parseFloat(pVal) || 0;
-        const cMarks = parseFloat(cVal) || 0;
-        const mbMarks = parseFloat(mbVal) || 0;
+        const source = document.getElementById('test_source').value;
+        const maxVal = maxMarksInput.value.trim();
         const maxMarks = parseFloat(maxVal) || 0;
 
+        if (name === '' || maxVal === '') {
+            showAlert('Test Name and Maximum Score are required.', 'red');
+            return;
+        }
         if (maxMarks <= 0) {
             showAlert('Maximum marks must be greater than zero.', 'red');
             return;
         }
 
-        if (pMarks < 0 || cMarks < 0 || mbMarks < 0) {
-            showAlert('Marks obtained cannot be negative.', 'red');
-            return;
+        let pMarks = 0;
+        let cMarks = 0;
+        let mbMarks = 0;
+        let scoreObtained = 0;
+        let subjectId = 0;
+        let topicId = 0;
+        let subTopicId = 0;
+        let stream = '';
+
+        if (scope === 'full_syllabus') {
+            const pVal = physicsInput.value.trim();
+            const cVal = chemistryInput.value.trim();
+            const mbVal = mathBioInput.value.trim();
+            stream = streamSelect.value;
+
+            if (pVal === '' || cVal === '' || mbVal === '') {
+                showAlert('Please provide Physics, Chemistry, and Math/Bio marks.', 'red');
+                return;
+            }
+
+            pMarks = parseFloat(pVal) || 0;
+            cMarks = parseFloat(cVal) || 0;
+            mbMarks = parseFloat(mbVal) || 0;
+            scoreObtained = pMarks + cMarks + mbMarks;
+
+            if (pMarks < 0 || cMarks < 0 || mbMarks < 0) {
+                showAlert('Obtained marks cannot be negative.', 'red');
+                return;
+            }
+            if (pMarks === 0 && cMarks === 0 && mbMarks === 0) {
+                showAlert('Accidental submission: All subject marks cannot be zero.', 'red');
+                return;
+            }
+        } else {
+            const scoreVal = scoreObtainedInput.value.trim();
+            if (scoreVal === '') {
+                showAlert('Score obtained is required.', 'red');
+                return;
+            }
+            scoreObtained = parseFloat(scoreVal) || 0;
+
+            if (scoreObtained < 0) {
+                showAlert('Score obtained cannot be negative.', 'red');
+                return;
+            }
+            if (scoreObtained === 0) {
+                showAlert('Obtained score cannot be zero.', 'red');
+                return;
+            }
+
+            subjectId = parseInt(subjectSelect.value) || 0;
+            if (subjectId <= 0) {
+                showAlert('Please select a Subject.', 'red');
+                return;
+            }
+
+            if (scope === 'chapter_test') {
+                topicId = parseInt(topicSelect.value) || 0;
+                subTopicId = parseInt(subTopicSelect.value) || 0;
+                if (topicId <= 0 || subTopicId <= 0) {
+                    showAlert('Please select Topic and Subtopic.', 'red');
+                    return;
+                }
+            }
         }
 
-        if (pMarks === 0 && cMarks === 0 && mbMarks === 0) {
-            showAlert('Accidental submission: All subject marks obtained cannot be zero.', 'red');
-            return;
-        }
-
-        const sumMarks = pMarks + cMarks + mbMarks;
-        if (sumMarks > maxMarks) {
-            showAlert(`Sum of subject scores (${sumMarks}) cannot exceed maximum test marks (${maxMarks}).`, 'red');
+        if (scoreObtained > maxMarks) {
+            showAlert(`Score obtained (${scoreObtained}) cannot exceed Maximum Score (${maxMarks}).`, 'red');
             return;
         }
 
         // Gather checked sub-topics checklist values
-        const checkedBoxes = document.querySelectorAll('input[name="offline_sub_topics[]"]:checked');
-        const subTopicIds = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+        let subTopicIds = [];
+        if (scope === 'chapter_test') {
+            if (scoreObtained < maxMarks && subTopicId > 0) {
+                subTopicIds = [subTopicId];
+            }
+        } else {
+            const checkedBoxes = document.querySelectorAll('input[name="offline_sub_topics[]"]:checked');
+            subTopicIds = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+        }
+
+        // Set UI loading state
+        isSubmitting = true;
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Saving Result...';
+        btnSubmit.style.opacity = '0.6';
 
         const payload = {
             test_name: name,
             attempt_date: dateVal,
-            subject_stream: stream,
-            test_type: testType,
-            physics_marks: pMarks,
-            chemistry_marks: cMarks,
-            math_bio_marks: mbMarks,
+            test_scope: scope,
+            test_source: source,
             max_marks: maxMarks,
+            physics_marks: scope === 'full_syllabus' ? pMarks : null,
+            chemistry_marks: scope === 'full_syllabus' ? cMarks : null,
+            math_bio_marks: scope === 'full_syllabus' ? mbMarks : null,
+            score_obtained: scoreObtained,
+            subject_stream: scope === 'full_syllabus' ? stream : 'JEE',
+            subject_id: subjectId,
+            topic_id: topicId,
+            sub_topic_id: subTopicId,
             incorrect_sub_topics: subTopicIds,
             student_id: <?php echo (int) $student_id; ?>
         };
 
         const nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
-        showAlert('Saving offline test score details...', 'indigo');
+        showAlert('Saving test result...', 'indigo');
 
         fetch('/wp-json/cnm-dashboard/v1/tests/manual', {
             method: 'POST',
@@ -611,22 +639,27 @@ document.addEventListener('DOMContentLoaded', function() {
             body: JSON.stringify(payload)
         })
         .then(response => response.json().then(data => {
-            if (!response.ok) throw new Error(data.error || 'Server error saving offline test.');
+            if (!response.ok) throw new Error(data.error || 'Server error saving test result.');
             return data;
         }))
         .then(data => {
-            showAlert('Offline attempt successfully saved! Redirecting back to Test Center...', 'green');
+            showAlert('Test result successfully logged! Redirecting back to Test History...', 'green');
             setTimeout(() => {
                 window.location.href = '/tests/history';
             }, 1500);
         })
-        .catch(err => showAlert(err.message, 'red'));
+        .catch(err => {
+            showAlert(err.message, 'red');
+            // Re-enable submit button in case of failure
+            isSubmitting = false;
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = 'Save Test Result';
+            btnSubmit.style.opacity = '1';
+        });
     });
 
     function showAlert(msg, color) {
         alertDiv.classList.remove('hidden', 'bg-red-950', 'border-red-800', 'text-red-400', 'bg-green-950', 'border-green-800', 'text-green-400', 'bg-indigo-950', 'border-indigo-800', 'text-indigo-400');
-        
-        // Remove style hide
         alertDiv.style.display = 'block';
 
         if (color === 'red') {

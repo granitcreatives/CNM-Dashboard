@@ -176,9 +176,13 @@ class DashboardController {
         // 5. Retrieve DTO View Model for Parent Layout using resolved student ID and name
         $dto = $this->dashboard->getStudentDashboardDTO($studentId, $studentName, 'Parent Sponsor');
 
+        $testService = cnm_app(\CNM\Dashboard\Modules\TestManagement\Services\TestService::class);
+        $testHistory = $testService->getStudentHistory($studentId);
+
         echo $this->view->render('dashboard/parent-shell', [
             'title' => 'CNM Parent OS',
             'dto' => $dto,
+            'test_history' => $testHistory,
             'app_css_url' => $assets->getStyleUrl('css/app.css'),
             'app_js_url' => $assets->getScriptUrl('js/app.js'),
             'version' => cnm_config('app.version', '1.0.0'),

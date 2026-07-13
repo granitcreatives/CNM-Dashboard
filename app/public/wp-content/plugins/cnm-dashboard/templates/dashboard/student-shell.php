@@ -82,10 +82,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Readiness</span>
-                <span><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></span>
+                <span><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Collecting Data'; ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo $dto->isReadinessCalculated ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->readinessUnlocked ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -160,10 +160,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <!-- 2. Cognitive Readiness Ring Card -->
                     <?php echo cnm_view('components/progress-ring-card', [
                         'title' => 'Cognitive Readiness',
-                        'value' => $dto->isReadinessCalculated ? $dto->readinessScore : 0,
-                        'displayText' => $dto->isReadinessCalculated ? null : $dto->readinessDisplayText,
-                        'badge' => ucfirst($dto->readinessStatus),
-                        'footer_text' => $dto->isReadinessCalculated ? 'Calculated from sleep & brain dump logs.' : $dto->readinessExplanation
+                        'value' => $dto->readinessUnlocked ? $dto->readinessScore : 0,
+                        'displayText' => $dto->readinessUnlocked ? null : 'Collecting Data',
+                        'badge' => $dto->readinessUnlocked ? ucfirst($dto->readinessStatus) : 'Collecting Data',
+                        'footer_text' => $dto->readinessUnlocked ? 'Calculated from sleep & brain dump logs.' : 'Complete 5 tests, 5 focus sessions, and 7 active study days to unlock.'
                     ]); ?>
 
                     <!-- 3. Study Streak Card -->

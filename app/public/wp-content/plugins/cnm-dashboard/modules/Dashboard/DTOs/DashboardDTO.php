@@ -58,6 +58,15 @@ class DashboardDTO {
     public int $focusCount;
     public int $missionsCount;
 
+    // Confidence and Unlock flags
+    public int $confidenceScore;
+    public string $confidenceStatus;
+    public bool $readinessUnlocked;
+    public bool $predictedRankUnlocked;
+    public bool $potentialRankUnlocked;
+    public int $activeStudyDays;
+    public \CNM\Dashboard\DTOs\CalibrationStatusDTO $calibrationStatus;
+
     /**
      * Constructor.
      *
@@ -117,6 +126,25 @@ class DashboardDTO {
         $this->consistencyComponent = (int) ($data['consistency_component'] ?? 0);
         $this->focusComponent = (int) ($data['focus_component'] ?? 0);
         $this->weaknessComponent = (int) ($data['weakness_component'] ?? 0);
+
+        // Confidence and Unlocks
+        $this->confidenceScore = (int) ($data['confidence_score'] ?? 0);
+        $this->confidenceStatus = (string) ($data['confidence_status'] ?? 'Collecting Data');
+        $this->readinessUnlocked = (bool) ($data['readiness_unlocked'] ?? false);
+        $this->predictedRankUnlocked = (bool) ($data['predicted_rank_unlocked'] ?? false);
+        $this->potentialRankUnlocked = (bool) ($data['potential_rank_unlocked'] ?? false);
+        $this->activeStudyDays = (int) ($data['active_study_days'] ?? 0);
+
+        $this->calibrationStatus = $data['calibration_status'] ?? new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
+            'confidenceScore' => $this->confidenceScore,
+            'confidenceStatus' => $this->confidenceStatus,
+            'readinessUnlocked' => $this->readinessUnlocked,
+            'predictedRankUnlocked' => $this->predictedRankUnlocked,
+            'potentialRankUnlocked' => $this->potentialRankUnlocked,
+            'activeStudyDays' => $this->activeStudyDays,
+            'testsCompleted' => $this->testsCount,
+            'focusSessionsCompleted' => $this->focusCount,
+        ]);
     }
 
     /**
@@ -164,6 +192,13 @@ class DashboardDTO {
             'is_readiness_calculated' => $this->isReadinessCalculated,
             'readiness_display_text' => $this->readinessDisplayText,
             'readiness_explanation' => $this->readinessExplanation,
+            'confidence_score' => $this->confidenceScore,
+            'confidence_status' => $this->confidenceStatus,
+            'readiness_unlocked' => $this->readinessUnlocked,
+            'predicted_rank_unlocked' => $this->predictedRankUnlocked,
+            'potential_rank_unlocked' => $this->potentialRankUnlocked,
+            'active_study_days' => $this->activeStudyDays,
+            'calibration_status' => $this->calibrationStatus,
         ];
     }
 }

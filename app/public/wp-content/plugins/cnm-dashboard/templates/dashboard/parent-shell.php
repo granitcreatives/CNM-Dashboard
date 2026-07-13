@@ -64,10 +64,10 @@
             <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
             <div class="cnm-rank-engine-stats">
                 <span>Student Readiness</span>
-                <span><?php echo $dto->isReadinessCalculated ? esc_html($dto->readinessScore) . '%' : esc_html($dto->readinessDisplayText); ?></span>
+                <span><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Collecting Data'; ?></span>
             </div>
             <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo $dto->isReadinessCalculated ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
+                <div class="cnm-progress-fill" style="width: <?php echo $dto->readinessUnlocked ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
             </div>
         </div>
     </aside>
@@ -130,10 +130,10 @@
                     <!-- 1. Student Readiness Tracker Ring Card -->
                     <?php echo cnm_view('components/progress-ring-card', [
                         'title' => 'Student Readiness Tracker',
-                        'value' => $dto->isReadinessCalculated ? $dto->readinessScore : 0,
-                        'displayText' => $dto->isReadinessCalculated ? null : $dto->readinessDisplayText,
-                        'badge' => ucfirst($dto->readinessStatus),
-                        'footer_text' => $dto->isReadinessCalculated ? 'Readiness scoring determines exam success rates.' : $dto->readinessExplanation
+                        'value' => $dto->readinessUnlocked ? $dto->readinessScore : 0,
+                        'displayText' => $dto->readinessUnlocked ? null : 'Collecting Data',
+                        'badge' => $dto->readinessUnlocked ? ucfirst($dto->readinessStatus) : 'Collecting Data',
+                        'footer_text' => $dto->readinessUnlocked ? 'Readiness scoring determines exam success rates.' : 'Student Profile Calibration In Progress. More activity is required before reliable readiness insights can be generated.'
                     ]); ?>
 
                     <!-- 2. Missions Progression Chart Card -->
@@ -164,9 +164,73 @@
             <!-- RISE Score Page View -->
             <div class="cnm-content-page" id="page-rise-score" style="display:none;">
                 <div class="cnm-cards-grid">
-                    <div class="cnm-card">
-                        <span class="cnm-title-section">RISE SCORE AUDIT LOGS</span>
-                        <p class="cnm-text-body">Tracking historical student scores, completion rates, and cognitive progress indicators.</p>
+                    <div class="cnm-card" style="grid-column: span 3; width:100%; padding:0; overflow:hidden;">
+                        <div style="padding: 20px; border-bottom: 1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <span class="cnm-title-section">RISE SCORE AUDIT LOGS</span>
+                                <p class="cnm-text-body" style="margin-top: 4px; font-size:12px; color:var(--text-muted);">Tracking historical student test scores and data source reliability ratings.</p>
+                            </div>
+                        </div>
+
+                        <?php if (empty($test_history)) : ?>
+                            <div style="padding: 48px; text-align: center; color: var(--text-muted);">
+                                <span style="font-size: 32px; display: block; margin-bottom: 8px;">📊</span>
+                                No test results logged for this student yet.
+                            </div>
+                        <?php else : ?>
+                            <div style="overflow-x: auto; width: 100%;">
+                                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                                    <thead style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color);">
+                                        <tr>
+                                            <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Date</th>
+                                            <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Test Name</th>
+                                            <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Syllabus Scope</th>
+                                            <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Score</th>
+                                            <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; text-align: right;">Data Source</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($test_history as $row) : ?>
+                                            <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.005);">
+                                                <td style="padding: 16px 20px; color: #fff; font-weight:600;">
+                                                    <?php echo esc_html($row->attemptDate); ?>
+                                                </td>
+                                                <td style="padding: 16px 20px;">
+                                                    <span style="color: #fff; font-weight: 700; display: block; font-size:14px;"><?php echo esc_html($row->testName); ?></span>
+                                                    <span style="font-size:11px; color:var(--text-muted); display:block; margin-top:2px;">Source: <?php echo esc_html($row->testSource); ?></span>
+                                                </td>
+                                                <td style="padding: 16px 20px;">
+                                                    <?php if (!empty($row->subTopicName)) : ?>
+                                                        <span style="font-size:12px; color:var(--text-secondary);">Sub-topic: <strong><?php echo esc_html($row->subTopicName); ?></strong></span>
+                                                    <?php elseif ($row->isManual && $row->testScope === 'full_syllabus') : ?>
+                                                        <span style="font-size:12px; color:var(--text-secondary);">Scope: <strong>Full Syllabus (<?php echo esc_html($row->subjectStream); ?>)</strong></span>
+                                                    <?php elseif ($row->isManual && $row->testScope === 'subject_test') : ?>
+                                                        <span style="font-size:12px; color:var(--text-secondary);">Subject: <strong><?php echo esc_html($row->subjectName); ?></strong></span>
+                                                    <?php else : ?>
+                                                        <span style="font-size:12px; color:var(--text-muted);">General Assessment</span>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td style="padding: 16px 20px;">
+                                                    <span style="color: #fff; font-weight: 700; display: block; font-size:14px;"><?php echo esc_html($row->scoreObtained); ?> / <?php echo esc_html($row->maxScoreDisplay); ?></span>
+                                                    <span style="font-size: 12px; font-weight: 600; color: var(--primary-gold); display: block; margin-top: 2px;"><?php echo esc_html(round($row->scorePercentage, 1)); ?>%</span>
+                                                </td>
+                                                <td style="padding: 16px 20px; text-align: right;">
+                                                    <?php if ($row->isManual) : ?>
+                                                        <span style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); color: #fbbf24; font-size: 11px; padding: 4px 10px; border-radius: 12px; font-weight: 700; display: inline-block;">
+                                                            Manual Performance Log
+                                                        </span>
+                                                    <?php else : ?>
+                                                        <span style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.2); color: #a78bfa; font-size: 11px; padding: 4px 10px; border-radius: 12px; font-weight: 700; display: inline-block;">
+                                                            External Performance Log
+                                                        </span>
+                                                    <?php endif; ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

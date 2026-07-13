@@ -15,6 +15,15 @@
         </span>
     </div>
 
+    <!-- Completion Celebration Banner -->
+    <?php if ((int)$progress === 100) : ?>
+        <div class="p-6 bg-gradient-to-r from-emerald-950/40 to-indigo-950/20 border border-emerald-500/30 rounded-xl text-center mb-8 shadow-lg flex flex-col items-center justify-center gap-2">
+            <span style="font-size: 36px; display: block; filter: drop-shadow(0 0 8px rgba(16,185,129,0.3));">🏆</span>
+            <h3 class="text-lg font-extrabold text-white">All Daily Objectives Fulfilled!</h3>
+            <p class="text-sm text-gray-300 max-w-md leading-relaxed">Fantastic work! You have checked off all daily missions. Your streak is secure and your telemetry has rolled over into the RISE Readiness calculation.</p>
+        </div>
+    <?php endif; ?>
+
     <!-- Progress Bar -->
     <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg mb-8">
         <div class="flex justify-between items-center mb-2.5">

@@ -48,6 +48,7 @@ class PotentialRankService {
                 'explanation_narrative' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
                 'potential_score' => 0,
                 'potential_tier' => 'Bronze',
+                'potential_rank_unlocked' => 0,
                 'last_calculated_at' => current_time('mysql'),
             ]);
         }
@@ -66,6 +67,7 @@ class PotentialRankService {
             'biggest_unlock_factor' => $row->biggest_unlock_factor ?? '',
             'explanation_narrative' => $row->potential_explanation ?? '',
             'improvement_gap' => max(0, (int) ($row->potential_rank_score ?? 0) - (int) ($row->rank_score ?? 0)),
+            'potential_rank_unlocked' => (bool) (!empty($row->potential_rank_unlocked)),
             'last_calculated_at' => $row->last_calculated_at ?? '',
         ];
 
@@ -118,6 +120,7 @@ class PotentialRankService {
             'biggest_unlock_factor' => $data['biggest_unlock_factor'],
             'explanation_narrative' => $data['potential_explanation'],
             'improvement_gap' => $data['improvement_gap'],
+            'potential_rank_unlocked' => $data['potential_rank_unlocked'] ?? 0,
             'last_calculated_at' => $data['last_calculated_at'],
         ];
         $dto = new PotentialRankDTO($dtoData);

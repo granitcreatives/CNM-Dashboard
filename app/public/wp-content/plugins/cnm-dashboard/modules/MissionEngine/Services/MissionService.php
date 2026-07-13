@@ -75,14 +75,6 @@ class MissionService {
         return $dtos;
     }
 
-    /**
-     * Evaluate auto-completion rules (e.g. check for focus sessions or reflections logged today).
-     *
-     * @param int    $studentId
-     * @param array  $dtos Array of MissionDTO references.
-     * @param string $date
-     * @return void
-     */
     protected function evaluateAutoCompletions(int $studentId, array &$dtos, string $date): void {
         global $wpdb;
         
@@ -90,56 +82,113 @@ class MissionService {
             if ($dto->isCompleted) {
                 continue;
             }
-
+ 
             if ($dto->missionTitle === 'Complete morning REWIRE check-in') {
                 $table_rewire = $wpdb->prefix . 'cnm_rewire_logs';
-                $count = $wpdb->get_var($wpdb->prepare(
+                $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+                $countRewire = $wpdb->get_var($wpdb->prepare(
                     "SELECT COUNT(*) FROM {$table_rewire} 
                      WHERE student_id = %d AND DATE(logged_at) = %s",
                     $studentId,
                     $date
                 ));
-                if ($count > 0) {
+                $countRise = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_rise} 
+                     WHERE student_id = %d AND logged_date = %s AND morning_routine_completed = 1",
+                    $studentId,
+                    $date
+                ));
+                if ($countRewire > 0 || $countRise > 0) {
                     $this->completeMission($studentId, $dto->missionSlot, $date);
                     $updated = $this->repository->findBySlot($studentId, $dto->missionSlot, $date);
                     if ($updated) {
                         $dto->missionStatus = $updated['mission_status'];
                         $dto->isCompleted = (bool) $updated['is_completed'];
                     }
+                    if ($countRise == 0) {
+                        $this->syncRoutineToRiseLogs($studentId, $date, 'morning_routine_completed');
+                    }
                 }
             } elseif ($dto->missionTitle === 'Complete a 25-minute focus session') {
-                $table_sessions = $wpdb->prefix . 'cnm_focus_session_tracking';
-                $count = $wpdb->get_var($wpdb->prepare(
+                $table_sessions = $wpdb->prefix . 'cnm_focus_sessions';
+                $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+                $countSession = $wpdb->get_var($wpdb->prepare(
                     "SELECT COUNT(*) FROM {$table_sessions} 
-                     WHERE student_id = %d AND DATE(completed_at) = %s AND duration_minutes >= 25",
+                     WHERE student_id = %d AND DATE(completed_at) = %s AND duration_seconds >= 1500",
                     $studentId,
                     $date
                 ));
-                if ($count > 0) {
+                $countRise = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_rise} 
+                     WHERE student_id = %d AND logged_date = %s AND study_routine_completed = 1",
+                    $studentId,
+                    $date
+                ));
+                if ($countSession > 0 || $countRise > 0) {
                     $this->completeMission($studentId, $dto->missionSlot, $date);
                     $updated = $this->repository->findBySlot($studentId, $dto->missionSlot, $date);
                     if ($updated) {
                         $dto->missionStatus = $updated['mission_status'];
                         $dto->isCompleted = (bool) $updated['is_completed'];
+                    }
+                    if ($countRise == 0) {
+                        $this->syncRoutineToRiseLogs($studentId, $date, 'study_routine_completed');
                     }
                 }
             } elseif ($dto->missionTitle === 'Log evening study reflections') {
                 $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
-                $count = $wpdb->get_var($wpdb->prepare(
+                $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+                $countDump = $wpdb->get_var($wpdb->prepare(
                     "SELECT COUNT(*) FROM {$table_dumps} 
                      WHERE student_id = %d AND DATE(logged_at) = %s",
                     $studentId,
                     $date
                 ));
-                if ($count > 0) {
+                $countRise = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_rise} 
+                     WHERE student_id = %d AND logged_date = %s AND evening_routine_completed = 1",
+                    $studentId,
+                    $date
+                ));
+                if ($countDump > 0 || $countRise > 0) {
                     $this->completeMission($studentId, $dto->missionSlot, $date);
                     $updated = $this->repository->findBySlot($studentId, $dto->missionSlot, $date);
                     if ($updated) {
                         $dto->missionStatus = $updated['mission_status'];
                         $dto->isCompleted = (bool) $updated['is_completed'];
                     }
+                    if ($countRise == 0) {
+                        $this->syncRoutineToRiseLogs($studentId, $date, 'evening_routine_completed');
+                    }
                 }
             }
+        }
+    }
+
+    /**
+     * Synchronize Routine completion state to cnm_rise_logs.
+     */
+    protected function syncRoutineToRiseLogs(int $studentId, string $date, string $column): void {
+        global $wpdb;
+        $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+        $existing = $wpdb->get_row($wpdb->prepare(
+            "SELECT log_id FROM {$table_rise} WHERE student_id = %d AND logged_date = %s LIMIT 1",
+            $studentId,
+            $date
+        ));
+        if ($existing) {
+            $wpdb->update($table_rise, [$column => 1], ['log_id' => $existing->log_id]);
+        } else {
+            $wpdb->insert($table_rise, [
+                'student_id' => $studentId,
+                'logged_date' => $date,
+                $column => 1,
+                'confidence_score' => 5,
+                'self_reported_readiness' => 5,
+                'study_performance_rating' => 5,
+                'focus_hours_manual' => 0.0,
+                'exam_state' => 'On Track'
+            ]);
         }
     }
 

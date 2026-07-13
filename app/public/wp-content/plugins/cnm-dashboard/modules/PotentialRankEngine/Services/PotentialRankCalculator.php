@@ -72,6 +72,41 @@ class PotentialRankCalculator {
             ];
         }
 
+        global $wpdb;
+        $table_tests = $wpdb->prefix . 'cnm_test_scores';
+        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
+        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
+        $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+
+        $attemptsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_tests} WHERE student_id = %d", $studentId));
+        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId));
+        
+        // Use central StudyActivityService for active study days calculation
+        $studyActivityService = cnm_app(\CNM\Dashboard\Services\StudyActivityService::class);
+        $meaningfulDays = $studyActivityService->getMeaningfulStudyDays($studentId);
+        $activeStudyDays = count($meaningfulDays);
+
+        $potentialRankUnlocked = ($attemptsCount >= 10 && $focusCount >= 20 && $activeStudyDays >= 21) ? 1 : 0;
+
+        if (!$potentialRankUnlocked) {
+            $rankState = $this->repository->getRankState($studentId);
+            $currentPredictedBand = $rankState ? $rankState->predicted_rank : 'Foundation Band (Top 50%+)';
+            
+            return [
+                'student_id' => $studentId,
+                'current_predicted_band' => $currentPredictedBand,
+                'potential_band' => 'More evidence required',
+                'potential_rank' => 'More evidence required',
+                'potential_tier' => 'Locked',
+                'potential_rank_score' => 0,
+                'improvement_gap' => 0,
+                'biggest_unlock_factor' => 'N/A',
+                'potential_explanation' => 'Potential Rank is currently locked. Complete the minimum required activity to unlock potential metrics.',
+                'potential_rank_unlocked' => 0,
+                'last_calculated_at' => current_time('mysql'),
+            ];
+        }
+
         // 1. Fetch current rank state to get current predicted band
         $rankState = $this->repository->getRankState($studentId);
         $currentPredictedBand = $rankState ? $rankState->predicted_rank : 'Foundation Band (Top 50%+)';
@@ -265,6 +300,7 @@ class PotentialRankCalculator {
             'improvement_gap' => $improvementGap,
             'biggest_unlock_factor' => $biggestUnlockFactor,
             'potential_explanation' => $potentialExplanation,
+            'potential_rank_unlocked' => 1,
             'last_calculated_at' => current_time('mysql'),
         ];
     }

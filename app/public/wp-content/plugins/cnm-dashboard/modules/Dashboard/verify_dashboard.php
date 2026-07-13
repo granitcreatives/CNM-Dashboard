@@ -111,6 +111,25 @@ class MockWpdb {
         return null;
     }
 
+    public function get_var($query) {
+        global $mock_daily_missions;
+        
+        if (strpos($query, 'cnm_daily_missions') !== false) {
+            return count($mock_daily_missions);
+        }
+        if (strpos($query, 'cnm_test_scores') !== false) {
+            return 10;
+        }
+        if (strpos($query, 'cnm_focus_sessions') !== false) {
+            return 20;
+        }
+        return 0;
+    }
+
+    public function get_col($query) {
+        return [];
+    }
+
     public function get_results($query, $output = 'OBJECT') {
         global $mock_daily_missions, $mock_weakness_nodes;
 
@@ -138,7 +157,23 @@ class MockWpdb {
             return $results;
         }
 
+        if (strpos($query, 'cnm_test_scores') !== false) {
+            return [];
+        }
+
+        if (strpos($query, 'cnm_focus_sessions') !== false) {
+            return [];
+        }
+
+        if (strpos($query, 'cnm_rise_logs') !== false) {
+            return [];
+        }
+
         return [];
+    }
+
+    public function query($query) {
+        return true;
     }
 }
 
@@ -153,9 +188,18 @@ require_once dirname(__FILE__, 3) . '/app/Autoloader.php';
 \CNM\Dashboard\App\Autoloader::addNamespace('CNM\\Dashboard\\Services\\', dirname(__FILE__, 3) . '/app/Services');
 \CNM\Dashboard\App\Autoloader::addNamespace('CNM\\Dashboard\\Modules\\', dirname(__FILE__, 3) . '/modules');
 \CNM\Dashboard\App\Autoloader::addNamespace('CNM\\Dashboard\\DTOs\\', dirname(__FILE__, 3) . '/app/DTOs');
+\CNM\Dashboard\App\Autoloader::addNamespace('CNM\\Dashboard\\Routing\\', dirname(__FILE__, 3) . '/app/Routing');
 
 // 4. Setup dependency injection container
 $container = \CNM\Dashboard\App\Container::getInstance();
+
+$container->singleton(\CNM\Dashboard\Routing\Router::class, function() {
+    return new class {
+        public function get($route, $action) {}
+        public function post($route, $action) {}
+        public function web($route, $action) {}
+    };
+});
 
 // Wire cache
 $container->singleton(\CNM\Dashboard\Contracts\CacheInterface::class, function() {
@@ -201,6 +245,9 @@ $mock_readiness_states[10] = [
     'readiness_score' => 88,
     'readiness_state' => 'Optimal',
     'stress_level' => 'Low',
+    'is_unlocked' => 1,
+    'confidence_score' => 85,
+    'confidence_status' => 'High Confidence',
 ];
 
 $mock_rank_states[10] = [
@@ -210,6 +257,8 @@ $mock_rank_states[10] = [
     'prediction_confidence' => 'High',
     'trajectory' => 'Upward',
     'biggest_unlock_factor' => 'Sleep Quality Improvement',
+    'predicted_rank_unlocked' => 1,
+    'potential_rank_unlocked' => 1,
 ];
 
 $mock_daily_missions = [

@@ -15,6 +15,8 @@ use CNM\Dashboard\Services\NotificationService;
 use CNM\Dashboard\Database\DashboardRepository;
 use CNM\Dashboard\Services\Charts\ChartRenderer;
 
+use CNM\Dashboard\Services\StudyActivityService;
+
 /**
  * Service provider binding contracts and registering dashboard singletons.
  */
@@ -31,6 +33,9 @@ class DashboardServiceProvider extends ServiceProvider {
         $this->container->singleton(BrainDumpServiceInterface::class, BrainDumpService::class);
         $this->container->singleton(WeaknessRadarServiceInterface::class, WeaknessRadarService::class);
         $this->container->singleton(NotificationServiceInterface::class, NotificationService::class);
+        $this->container->singleton(StudyActivityService::class, function() {
+            return new StudyActivityService();
+        });
 
         // Map core components
         $this->container->singleton(DashboardRepository::class, function() {

@@ -54,15 +54,67 @@ class MissionService implements MissionServiceInterface {
             $userId
         ));
 
+        $freezeCards = $row ? (int)$row->freeze_tokens : 0;
+        $isFrozen = $row ? (bool)$row->is_frozen : false;
+        
+        // Calculate the streak dynamically from meaningful study days
+        $studyService = cnm_app(StudyActivityService::class);
+        $dates = $studyService->getMeaningfulStudyDays($userId);
+        
+        // Sort dates descending
+        usort($dates, function($a, $b) {
+            return strcmp($b, $a);
+        });
+        
+        $currentStreak = 0;
+        $lastActiveDate = 'Never';
+        
+        if (!empty($dates)) {
+            $lastActiveDate = $dates[0];
+            $today = date('Y-m-d');
+            $yesterday = date('Y-m-d', strtotime('-1 day'));
+            
+            // Check if streak is active (completed today or yesterday, or is frozen)
+            if ($dates[0] === $today || $dates[0] === $yesterday || $isFrozen) {
+                $currentStreak = 1;
+                for ($i = 0; $i < count($dates) - 1; $i++) {
+                    $d1 = new \DateTime($dates[$i]);
+                    $d2 = new \DateTime($dates[$i+1]);
+                    $diff = $d1->diff($d2)->days;
+                    if ($diff === 1) {
+                        $currentStreak++;
+                    } elseif ($diff === 0) {
+                        continue;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        
+        // Persist computed streak back to database row
         if ($row) {
-            return new StreakDTO(
-                (int) ($row->current_streak ?? 0),
-                (bool) ($row->is_frozen ?? false),
-                (int) ($row->freeze_tokens ?? 0),
-                (string) ($row->last_active_date ?? 'Never')
+            $wpdb->update(
+                $table,
+                [
+                    'current_streak' => $currentStreak,
+                    'last_active_date' => $lastActiveDate
+                ],
+                ['student_id' => $userId]
+            );
+        } else {
+            $wpdb->insert(
+                $table,
+                [
+                    'student_id' => $userId,
+                    'current_streak' => $currentStreak,
+                    'is_frozen' => $isFrozen ? 1 : 0,
+                    'freeze_tokens' => $freezeCards,
+                    'last_active_date' => $lastActiveDate
+                ]
             );
         }
 
-        return new StreakDTO(0, false, 0, 'Never');
+        return new StreakDTO($currentStreak, $isFrozen, $freezeCards, $lastActiveDate);
     }
 }

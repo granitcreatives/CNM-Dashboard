@@ -84,6 +84,29 @@ class DashboardAssembler {
             $weeklyMissionsHistory[$row->comp_date] = (int) $row->count;
         }
 
+        // Fetch calibration status fields from database read models
+        $readinessRow = $wpdb->get_row($wpdb->prepare(
+            "SELECT is_unlocked, confidence_score, confidence_status FROM {$wpdb->prefix}cnm_readiness_states WHERE student_id = %d LIMIT 1",
+            $userId
+        ));
+        $readinessUnlocked = $readinessRow ? (bool) $readinessRow->is_unlocked : false;
+        $confidenceScore = $readinessRow ? (int) $readinessRow->confidence_score : 0;
+        $confidenceStatus = $readinessRow ? (string) $readinessRow->confidence_status : 'Collecting Data';
+
+        $rankRow = $wpdb->get_row($wpdb->prepare(
+            "SELECT predicted_rank_unlocked, potential_rank_unlocked FROM {$wpdb->prefix}cnm_rank_states WHERE student_id = %d LIMIT 1",
+            $userId
+        ));
+        $predictedRankUnlocked = $rankRow ? (bool) $rankRow->predicted_rank_unlocked : false;
+        $potentialRankUnlocked = $rankRow ? (bool) $rankRow->potential_rank_unlocked : false;
+
+        $testsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_test_scores WHERE student_id = %d", $userId));
+        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_focus_sessions WHERE student_id = %d", $userId));
+
+        $studyActivityService = cnm_app(\CNM\Dashboard\Services\StudyActivityService::class);
+        $meaningfulDays = $studyActivityService->getMeaningfulStudyDays($userId);
+        $activeStudyDays = count($meaningfulDays);
+
         return new DashboardDTO([
             'userName' => $userName,
             'userRoleLabel' => $userRoleLabel,
@@ -108,6 +131,24 @@ class DashboardAssembler {
             'isReadinessCalculated' => $data->readiness->isCalculated,
             'readinessDisplayText' => $data->readiness->displayText,
             'readinessExplanation' => $data->readiness->explanation,
+            'testsCount' => $testsCount,
+            'focusCount' => $focusCount,
+            'confidenceScore' => $confidenceScore,
+            'confidenceStatus' => $confidenceStatus,
+            'readinessUnlocked' => $readinessUnlocked,
+            'predictedRankUnlocked' => $predictedRankUnlocked,
+            'potentialRankUnlocked' => $potentialRankUnlocked,
+            'activeStudyDays' => $activeStudyDays,
+            'calibrationStatus' => new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
+                'confidenceScore' => $confidenceScore,
+                'confidenceStatus' => $confidenceStatus,
+                'readinessUnlocked' => $readinessUnlocked,
+                'predictedRankUnlocked' => $predictedRankUnlocked,
+                'potentialRankUnlocked' => $potentialRankUnlocked,
+                'activeStudyDays' => $activeStudyDays,
+                'testsCompleted' => $testsCount,
+                'focusSessionsCompleted' => $focusCount,
+            ]),
         ]);
     }
 }

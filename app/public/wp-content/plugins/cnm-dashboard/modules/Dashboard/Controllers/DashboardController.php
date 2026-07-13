@@ -442,6 +442,17 @@ class DashboardController {
             $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
             $cache->delete("dashboard:{$studentId}");
 
+            // Trigger readiness recalculation cascade
+            $container = \CNM\Dashboard\App\Container::getInstance();
+            if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+                try {
+                    $readinessService = $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class);
+                    $readinessService->recalculateReadiness($studentId);
+                } catch (\Exception $e) {
+                    error_log("CNM Dashboard Controller - RISE recalculate fail: " . $e->getMessage());
+                }
+            }
+
             return new \WP_REST_Response([
                 'success' => true,
                 'log_id' => $insertedId,

@@ -36,6 +36,10 @@ class ReadinessCalculator {
                 'weakness_component'    => 100,
                 'focus_component'       => 0,
                 'consistency_component' => 0,
+                'rise_habits_component' => 0,
+                'confidence_score'      => 0,
+                'confidence_status'     => 'Collecting Data',
+                'is_unlocked'            => 0,
                 'stress_level'          => 'N/A',
                 'biggest_strength'      => '',
                 'biggest_risk'          => 'No activity data recorded yet',
@@ -51,52 +55,82 @@ class ReadinessCalculator {
         $activeWeaknesses = $this->repository->getActiveWeaknesses($studentId);
         $stressLevel = $this->repository->getLatestStressLevel($studentId);
 
-        // Safeguard onboarding baseline readiness when a student has no activity data
         global $wpdb;
         $table_tests = $wpdb->prefix . 'cnm_test_scores';
         $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
         $table_missions = $wpdb->prefix . 'cnm_daily_missions';
+        $table_weakness = $wpdb->prefix . 'cnm_weakness_nodes';
+        $table_rise = $wpdb->prefix . 'cnm_rise_logs';
 
-        $hasTests = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_tests} WHERE student_id = %d", $studentId)) > 0;
-        $hasFocus = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId)) > 0;
-        $hasMissions = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_missions} WHERE student_id = %d", $studentId)) > 0;
+        // Fetch weekly RISE prep logs for RISE habits component
+        $riseLogs = $wpdb->get_results($wpdb->prepare(
+            "SELECT morning_routine_completed, study_routine_completed, evening_routine_completed 
+             FROM {$table_rise} 
+             WHERE student_id = %d AND logged_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)",
+            $studentId
+        )) ?: [];
 
-        if (!$hasTests && !$hasFocus && !$hasMissions) {
-            $existingState = $this->repository->getReadinessState($studentId);
-            if ($existingState) {
-                return [
-                    'student_id'            => $studentId,
-                    'readiness_score'       => (int) $existingState->readiness_score,
-                    'readiness_state'       => $existingState->readiness_state ?: 'Getting Started',
-                    'driving_factors'       => $existingState->driving_factors ?: json_encode(['consistency' => 0]),
-                    'test_score_component'  => 0,
-                    'mission_component'     => 0,
-                    'weakness_component'    => 100,
-                    'focus_component'       => 0,
-                    'consistency_component' => 0,
-                    'stress_level'          => $stressLevel,
-                    'biggest_strength'      => '',
-                    'biggest_risk'          => 'No activity data recorded yet',
-                    'readiness_explanation' => 'Complete your first test, focus session, or daily mission to update your RISE Score.',
-                    'last_calculated_at'    => current_time('mysql'),
-                ];
-            }
+        // Raw counts for Data Confidence Engine
+        $testsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_tests} WHERE student_id = %d", $studentId));
+        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId));
+        $riseCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_rise} WHERE student_id = %d", $studentId));
+        $weaknessCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_weakness} WHERE student_id = %d", $studentId));
+
+        $missionActiveDays = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT assigned_date) FROM {$table_missions} 
+             WHERE student_id = %d AND (is_completed = 1 OR mission_status = 'Completed')", 
+             $studentId
+        ));
+
+        // Use central StudyActivityService for active study days calculation
+        $studyActivityService = cnm_app(\CNM\Dashboard\Services\StudyActivityService::class);
+        $meaningfulDays = $studyActivityService->getMeaningfulStudyDays($studentId);
+        $activeStudyDays = count($meaningfulDays);
+
+        // Compute Data Confidence completeness
+        $crTest = min(1.0, $testsCount / 5);
+        $crFocus = min(1.0, $focusCount / 20);
+        $crRise = min(1.0, $riseCount / 14);
+        $crMission = min(1.0, $missionActiveDays / 14);
+        $crWeakness = min(1.0, $weaknessCount / 10);
+
+        $confidenceScore = (int) round(
+            ($crTest * 30) +
+            ($crFocus * 20) +
+            ($crRise * 15) +
+            ($crMission * 15) +
+            ($crWeakness * 20)
+        );
+
+        if ($confidenceScore <= 25) {
+            $confidenceStatus = 'Collecting Data';
+        } elseif ($confidenceScore <= 50) {
+            $confidenceStatus = 'Early Insights';
+        } elseif ($confidenceScore <= 75) {
+            $confidenceStatus = 'Reliable Analysis';
+        } else {
+            $confidenceStatus = 'High Confidence';
         }
+
+        // Readiness lock check: 5 tests, 5 focus sessions, 7 active study days
+        $isUnlocked = ($testsCount >= 5 && $focusCount >= 5 && $activeStudyDays >= 7) ? 1 : 0;
 
         // 2. Compute individual components
         $testScore = $this->calculateTestScoreComponent($recentTests);
         $missionScore = $this->calculateMissionComponent($recentMissions);
         $weaknessScore = $this->calculateWeaknessComponent($activeWeaknesses);
         $focusScore = $this->calculateFocusComponent($focusSessions);
+        $riseHabitsScore = $this->calculateRiseHabitsComponent($riseLogs);
         $consistencyScore = $this->calculateConsistencyComponent($recentTests, $focusSessions, $recentMissions);
 
-        // 3. Compute weighted average ignoring nulls
+        // 3. Compute weighted average ignoring nulls with 100% total weights
         $components = [
-            'test' => ['score' => $testScore, 'weight' => 0.40],
-            'mission' => ['score' => $missionScore, 'weight' => 0.15],
-            'weakness' => ['score' => $weaknessScore, 'weight' => 0.15],
-            'focus' => ['score' => $focusScore, 'weight' => 0.15],
-            'consistency' => ['score' => $consistencyScore, 'weight' => 0.15],
+            'test'        => ['score' => $testScore,        'weight' => 0.40],
+            'focus'       => ['score' => $focusScore,       'weight' => 0.15],
+            'weakness'    => ['score' => $weaknessScore,    'weight' => 0.15],
+            'mission'     => ['score' => $missionScore,     'weight' => 0.10],
+            'rise_habits' => ['score' => $riseHabitsScore,  'weight' => 0.10],
+            'consistency' => ['score' => $consistencyScore, 'weight' => 0.10],
         ];
 
         $totalScore = 0;
@@ -114,42 +148,26 @@ class ReadinessCalculator {
         $overallScore = ($totalWeight > 0) ? (int) round(($totalScore / $totalWeight)) : 0;
         $overallScore = max(0, min(100, $overallScore));
 
-        // Gradual onboarding baseline decay over 7 days since registration
-        $user = get_userdata($studentId);
-        $registeredTime = $user ? strtotime($user->user_registered) : time();
-        $ageInSeconds = time() - $registeredTime;
-        $transitionPeriod = 7 * 86400; // 7 days in seconds
-        $alpha = min(1.0, max(0.0, $ageInSeconds / $transitionPeriod));
+        if (!$isUnlocked) {
+            $overallScore = 0;
+            $state = 'Collecting Data';
+            $factors = [];
+            $biggestStrength = '';
+            $biggestRisk = 'Insufficient evidence';
+            $readinessExplanation = 'Your Readiness Score is locked. Complete the minimum required activity to unlock analysis.';
+        } else {
+            // 4. Determine state
+            $state = ($activeCount === 0) ? 'Getting Started' : $this->determineReadinessState($overallScore);
 
-        if ($alpha < 1.0) {
-            $baselineScore = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT readiness_score FROM {$wpdb->prefix}cnm_readiness_snapshots 
-                 WHERE student_id = %d 
-                 ORDER BY snapshot_date ASC LIMIT 1",
-                $studentId
-            ));
-            if (!$baselineScore) {
-                $baselineScore = 70; // Fallback default
-            }
-            $overallScore = (int) round((1.0 - $alpha) * $baselineScore + $alpha * $overallScore);
+            // 5. Compile driving factors
+            $factors = $this->determineDrivingFactors($testScore ?? 0, $missionScore ?? 0, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0);
+
+            // 6. Generate explanation metrics
+            $explanationMetrics = $this->generateExplanationMetrics($testScore ?? 0, $missionScore ?? 100, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0, $activeWeaknesses);
+            $biggestStrength = $explanationMetrics['biggest_strength'] ?? '';
+            $biggestRisk = $explanationMetrics['biggest_risk'] ?? 'No activity data recorded yet';
+            $readinessExplanation = $explanationMetrics['readiness_explanation'] ?? 'Complete your first test, focus session, or daily mission to generate your RISE Score.';
         }
-
-        // 4. Determine state (Account for new users with no data)
-        $state = ($activeCount === 0) ? 'Getting Started' : $this->determineReadinessState($overallScore);
-
-        // 5. Compile driving factors
-        $factors = $this->determineDrivingFactors($testScore ?? 0, $missionScore ?? 0, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0);
-
-        // 6. Generate explanation metrics
-        $explanationMetrics = $this->generateExplanationMetrics($testScore ?? 0, $missionScore ?? 100, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0, $activeWeaknesses);
-
-        // Determine biggest_risk for no-data state
-        $biggestRisk = ($activeCount === 0)
-            ? 'No activity data recorded yet'
-            : $explanationMetrics['biggest_risk'];
-        $readinessExplanation = ($activeCount === 0)
-            ? 'Complete your first test, focus session, or daily mission to generate your RISE Score.'
-            : $explanationMetrics['readiness_explanation'];
 
         return [
             'student_id'            => $studentId,
@@ -161,8 +179,12 @@ class ReadinessCalculator {
             'weakness_component'    => $weaknessScore,
             'focus_component'       => $focusScore       ?? 0,
             'consistency_component' => $consistencyScore ?? 0,
+            'rise_habits_component' => $riseHabitsScore  ?? 0,
+            'confidence_score'      => $confidenceScore,
+            'confidence_status'     => $confidenceStatus,
+            'is_unlocked'            => $isUnlocked,
             'stress_level'          => $stressLevel,
-            'biggest_strength'      => $explanationMetrics['biggest_strength'] ?? '',
+            'biggest_strength'      => $biggestStrength,
             'biggest_risk'          => $biggestRisk,
             'readiness_explanation' => $readinessExplanation,
             'last_calculated_at'    => current_time('mysql'),
@@ -456,5 +478,25 @@ class ReadinessCalculator {
             'biggest_risk' => $biggestRisk,
             'readiness_explanation' => $explanation
         ];
+    }
+
+    /**
+     * Calculate RISE daily routine habits compliance.
+     *
+     * @param array $riseLogs
+     * @return int|null
+     */
+    public function calculateRiseHabitsComponent(array $riseLogs): ?int {
+        if (empty($riseLogs)) {
+            return null;
+        }
+        $totalPossible = count($riseLogs) * 3;
+        $totalCompleted = 0;
+        foreach ($riseLogs as $log) {
+            $totalCompleted += (int) ($log->morning_routine_completed ?? 0);
+            $totalCompleted += (int) ($log->study_routine_completed ?? 0);
+            $totalCompleted += (int) ($log->evening_routine_completed ?? 0);
+        }
+        return (int) round(($totalCompleted / $totalPossible) * 100);
     }
 }
