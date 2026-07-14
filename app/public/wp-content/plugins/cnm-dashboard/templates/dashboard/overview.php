@@ -529,6 +529,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom: 0; line-height: 1.2; font-size: <?php echo $dto->readinessUnlocked ? '32px' : '12px'; ?>;"><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Collecting Data'; ?></p>
                                 <span class="cnm-label-small" style="font-size: 9px; letter-spacing: 1px; color: var(--text-muted);">Readiness</span>
                             </div>
+                        </div>
+                    </div>
                               <!-- Section 2. Subject Readiness Cards -->
                     <?php
                         // Filter active weaknesses dynamically
