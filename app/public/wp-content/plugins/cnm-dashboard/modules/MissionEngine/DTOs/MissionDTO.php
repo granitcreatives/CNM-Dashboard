@@ -13,6 +13,10 @@ class MissionDTO {
     public string $missionStatus;
     public bool $isCompleted;
     public string $assignedDate;
+    public ?string $missionSource;
+    public ?string $sourceReferenceType;
+    public ?string $sourceReferenceId;
+    public int $missionSetNumber;
 
     /**
      * Constructor.
@@ -28,6 +32,10 @@ class MissionDTO {
         $this->missionStatus = (string) ($data['mission_status'] ?? 'Pending');
         $this->isCompleted = (bool) ($data['is_completed'] ?? false);
         $this->assignedDate = (string) ($data['assigned_date'] ?? '');
+        $this->missionSource = isset($data['mission_source']) ? (string)$data['mission_source'] : null;
+        $this->sourceReferenceType = isset($data['source_reference_type']) ? (string)$data['source_reference_type'] : null;
+        $this->sourceReferenceId = isset($data['source_reference_id']) ? (string)$data['source_reference_id'] : null;
+        $this->missionSetNumber = (int) ($data['mission_set_number'] ?? 1);
     }
 
     /**
@@ -45,6 +53,10 @@ class MissionDTO {
             'mission_status' => $this->missionStatus,
             'is_completed' => $this->isCompleted,
             'assigned_date' => $this->assignedDate,
+            'mission_source' => $this->missionSource,
+            'source_reference_type' => $this->sourceReferenceType,
+            'source_reference_id' => $this->sourceReferenceId,
+            'mission_set_number' => $this->missionSetNumber,
         ];
     }
 }

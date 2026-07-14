@@ -16,7 +16,7 @@ class WeaknessRadarService implements WeaknessRadarServiceInterface {
      */
     public function getWeaknesses(int $userId): WeaknessRadarDTO {
         $moduleService = cnm_app(\CNM\Dashboard\Modules\WeaknessRadar\Services\WeaknessService::class);
-        $weaknesses = $moduleService->getStudentWeaknesses($userId, ['status' => 'Active']);
+        $weaknesses = $moduleService->getStudentWeaknesses($userId, ['status' => ['Active', 'Improving']]);
         
         $weaknessList = [];
         foreach ($weaknesses as $w) {

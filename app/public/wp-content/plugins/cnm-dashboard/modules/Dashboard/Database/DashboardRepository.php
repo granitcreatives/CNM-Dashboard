@@ -84,11 +84,10 @@ class DashboardRepository extends BaseRepository {
              JOIN {$table_sub} s ON n.sub_topic_id = s.sub_topic_id
              JOIN {$table_topics} t ON s.topic_id = t.topic_id
              JOIN {$table_subjects} sub ON t.subject_id = sub.subject_id
-             WHERE n.student_id = %d AND n.node_status = %s
+             WHERE n.student_id = %d AND n.node_status IN ('Active', 'Improving')
              ORDER BY n.gravity DESC, n.last_incorrect_at DESC
              LIMIT 3",
-            $studentId,
-            'Active'
+            $studentId
         );
         return $this->db->get_results($query, ARRAY_A) ?: [];
     }

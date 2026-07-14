@@ -77,8 +77,9 @@ class MissionEngineModule extends AbstractModule {
         $router->web('/missions', MissionController::class . '@renderOverviewPage');
         $router->web('/missions/{id}', MissionController::class . '@renderDetailPage');
 
-        // 2. REST API Endpoints
+        // REST APIs
         $router->get('/missions', MissionController::class . '@getMissions');
+        $router->post('/missions/generate-bonus', MissionController::class . '@generateBonusSet');
         $router->post('/missions/{slot}/start', MissionController::class . '@startMission');
         $router->post('/missions/{slot}/complete', MissionController::class . '@completeMission');
     }

@@ -55,9 +55,10 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddDataConfidenceAndUnlockFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase7ManualTestFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase8RefocusTimerFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMissionTraceabilityFieldsMigration());
 
             // Run migrations to target version
-            $targetVersion = '5.5.0';
+            $targetVersion = '5.6.0';
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
             }

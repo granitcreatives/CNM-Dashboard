@@ -253,11 +253,10 @@ class DashboardAggregatorService {
         $streakCount = 0;
         $freezeCardsLeft = 0;
         try {
-            $streakRow = $this->repository->getStreakRow($studentId);
-            if ($streakRow) {
-                $streakCount = (int) ($streakRow->current_streak ?? 0);
-                $freezeCardsLeft = (int) ($streakRow->freeze_tokens ?? 0);
-            }
+            $appMissionService = cnm_app(\CNM\Dashboard\Contracts\MissionServiceInterface::class);
+            $streakSummary = $appMissionService->getStreakSummary($studentId);
+            $streakCount = $streakSummary->streakCount;
+            $freezeCardsLeft = $streakSummary->freezeCardsLeft;
         } catch (Exception $e) {
             error_log("CNM Dashboard Aggregator - Streaks query fail: " . $e->getMessage());
         }

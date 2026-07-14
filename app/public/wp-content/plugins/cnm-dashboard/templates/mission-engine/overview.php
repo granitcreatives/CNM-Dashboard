@@ -16,11 +16,47 @@
     </div>
 
     <!-- Completion Celebration Banner -->
-    <?php if ((int)$progress === 100) : ?>
+    <?php
+    $completedSet1Count = 0;
+    $hasSet2 = false;
+    $completedSet2Count = 0;
+    foreach ($missions as $m) {
+        $slot = (int)$m->missionSlot;
+        if ($slot >= 1 && $slot <= 3) {
+            if ($m->isCompleted) {
+                $completedSet1Count++;
+            }
+        } elseif ($slot >= 4 && $slot <= 6) {
+            $hasSet2 = true;
+            if ($m->isCompleted) {
+                $completedSet2Count++;
+            }
+        }
+    }
+    $set1Complete = ($completedSet1Count === 3);
+    $set2Complete = ($hasSet2 && $completedSet2Count === 3);
+    ?>
+
+    <?php if ($set1Complete && !$hasSet2) : ?>
+        <div class="p-6 bg-gradient-to-r from-emerald-950/40 to-indigo-950/20 border border-emerald-500/30 rounded-xl text-center mb-8 shadow-lg flex flex-col items-center justify-center gap-3">
+            <span style="font-size: 36px; display: block; filter: drop-shadow(0 0 8px rgba(16,185,129,0.3));">🎉</span>
+            <h3 class="text-lg font-extrabold text-white">Mission Set Complete!</h3>
+            <p class="text-sm text-gray-300 max-w-md leading-relaxed">Awesome! You have completed today's first set of daily missions. Challenge yourself with a bonus set!</p>
+            <button onclick="generateBonusSet()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg transition shadow-md">
+                Generate Bonus Set
+            </button>
+        </div>
+    <?php elseif ($set2Complete) : ?>
         <div class="p-6 bg-gradient-to-r from-emerald-950/40 to-indigo-950/20 border border-emerald-500/30 rounded-xl text-center mb-8 shadow-lg flex flex-col items-center justify-center gap-2">
             <span style="font-size: 36px; display: block; filter: drop-shadow(0 0 8px rgba(16,185,129,0.3));">🏆</span>
             <h3 class="text-lg font-extrabold text-white">All Daily Objectives Fulfilled!</h3>
-            <p class="text-sm text-gray-300 max-w-md leading-relaxed">Fantastic work! You have checked off all daily missions. Your streak is secure and your telemetry has rolled over into the RISE Readiness calculation.</p>
+            <p class="text-sm text-gray-300 max-w-md leading-relaxed">Fantastic work! You have checked off both mission sets. Your streak is secure and telemetry has rolled over.</p>
+        </div>
+    <?php elseif ((int)$progress === 100 && !$hasSet2) : ?>
+        <div class="p-6 bg-gradient-to-r from-emerald-950/40 to-indigo-950/20 border border-emerald-500/30 rounded-xl text-center mb-8 shadow-lg flex flex-col items-center justify-center gap-2">
+            <span style="font-size: 36px; display: block; filter: drop-shadow(0 0 8px rgba(16,185,129,0.3));">🏆</span>
+            <h3 class="text-lg font-extrabold text-white">All Daily Objectives Fulfilled!</h3>
+            <p class="text-sm text-gray-300 max-w-md leading-relaxed">Fantastic work! You have checked off all daily missions. Your streak is secure and telemetry has rolled over.</p>
         </div>
     <?php endif; ?>
 
@@ -124,6 +160,26 @@ function completeMissionSlot(slot) {
     const date = '<?php echo esc_js($date); ?>';
     
     fetch(`<?php echo esc_url(site_url('/wp-json/cnm-dashboard/v1/missions/')); ?>${slot}/complete?student_id=${studentId}&date=${date}`, {
+        method: 'POST',
+        headers: {
+            'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce('wp_rest')); ?>'
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            alert(data.error);
+        } else {
+            window.location.reload();
+        }
+    });
+}
+
+function generateBonusSet() {
+    const studentId = <?php echo (int) $student_id; ?>;
+    const date = '<?php echo esc_js($date); ?>';
+    
+    fetch(`<?php echo esc_url(site_url('/wp-json/cnm-dashboard/v1/missions/generate-bonus')); ?>?student_id=${studentId}&date=${date}`, {
         method: 'POST',
         headers: {
             'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce('wp_rest')); ?>'

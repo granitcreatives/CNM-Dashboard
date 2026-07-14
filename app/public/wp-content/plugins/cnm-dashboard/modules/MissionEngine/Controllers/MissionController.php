@@ -117,6 +117,32 @@ class MissionController {
     }
 
     /**
+     * REST POST API: Generate bonus set of missions.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function generateBonusSet(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        if (!$this->checkAccess($userId, $studentId)) {
+            return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        $date = $request->get_param('date') ?: date('Y-m-d');
+
+        try {
+            $missions = $this->service->generateBonusSet($studentId, $date);
+            $progress = $this->aggregator->calculateProgress($missions);
+            $summary = new MissionSummaryDTO($missions, $progress);
+            return new WP_REST_Response($summary->toArray(), 200);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
      * Web Page Route: Render checklist overview page.
      *
      * @param array $params

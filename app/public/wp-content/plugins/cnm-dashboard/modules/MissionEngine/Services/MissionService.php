@@ -56,7 +56,7 @@ class MissionService {
                 $wpdb->delete($table, ['student_id' => $studentId, 'assigned_date' => $date]);
             }
 
-            $generated = $this->generator->generate($studentId, $date);
+            $generated = $this->generator->generate($studentId, $date, 1);
             foreach ($generated as $slot => $data) {
                 $this->repository->insert($data);
             }
@@ -135,7 +135,7 @@ class MissionService {
                         $this->syncRoutineToRiseLogs($studentId, $date, 'study_routine_completed');
                     }
                 }
-            } elseif ($dto->missionTitle === 'Log evening study reflections') {
+            } elseif ($dto->missionTitle === 'Log evening study reflections' || $dto->missionTitle === 'Complete evening study reflection') {
                 $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
                 $table_rise = $wpdb->prefix . 'cnm_rise_logs';
                 $countDump = $wpdb->get_var($wpdb->prepare(
@@ -159,6 +159,22 @@ class MissionService {
                     }
                     if ($countRise == 0) {
                         $this->syncRoutineToRiseLogs($studentId, $date, 'evening_routine_completed');
+                    }
+                }
+            } elseif ($dto->missionTitle === 'Complete a Brain Dump session') {
+                $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
+                $countDump = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_dumps} 
+                     WHERE student_id = %d AND DATE(logged_at) = %s",
+                    $studentId,
+                    $date
+                ));
+                if ($countDump > 0) {
+                    $this->completeMission($studentId, $dto->missionSlot, $date);
+                    $updated = $this->repository->findBySlot($studentId, $dto->missionSlot, $date);
+                    if ($updated) {
+                        $dto->missionStatus = $updated['mission_status'];
+                        $dto->isCompleted = (bool) $updated['is_completed'];
                     }
                 }
             }
@@ -189,6 +205,25 @@ class MissionService {
                 'focus_hours_manual' => 0.0,
                 'exam_state' => 'On Track'
             ]);
+        }
+
+        // Invalidate cache
+        try {
+            $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+            $cache->delete("dashboard:{$studentId}");
+        } catch (\Exception $e) {
+            error_log("CNM Mission Service - Cache delete fail: " . $e->getMessage());
+        }
+
+        // Trigger readiness recalculation cascade
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            try {
+                $readinessService = $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class);
+                $readinessService->recalculateReadiness($studentId);
+            } catch (\Exception $e) {
+                error_log("CNM Mission Service - Routine Sync recalculate fail: " . $e->getMessage());
+            }
         }
     }
 
@@ -261,5 +296,65 @@ class MissionService {
         $dto = new MissionDTO((array) $existing);
         $this->dispatcher->dispatch(new MissionCompleted($studentId, $dto->toArray()));
         return $dto;
+    }
+
+    /**
+     * Generate bonus set of missions (slots 4-6) for today.
+     *
+     * @param int    $studentId
+     * @param string $date
+     * @return array Array of all daily MissionDTOs (slots 1-6)
+     * @throws Exception
+     */
+    public function generateBonusSet(int $studentId, string $date = null): array {
+        if (!$date) {
+            $date = date('Y-m-d');
+        }
+
+        $existing = $this->repository->getMissionsForDay($studentId, $date);
+        
+        // 1. Verify existing set is completed
+        $completedSet1 = true;
+        $slotsFound = [];
+        foreach ($existing as $m) {
+            $slot = (int)$m['mission_slot'];
+            $slotsFound[] = $slot;
+            if ($slot >= 1 && $slot <= 3) {
+                if (!(bool)$m['is_completed']) {
+                    $completedSet1 = false;
+                }
+            }
+        }
+
+        if (count(array_intersect([1, 2, 3], $slotsFound)) < 3) {
+            throw new Exception("Set 1 must be generated first.");
+        }
+
+        if (!$completedSet1) {
+            throw new Exception("All 3 missions in Set 1 must be completed before generating a bonus set.");
+        }
+
+        // 2. Verify bonus set does not already exist
+        if (in_array(4, $slotsFound) || in_array(5, $slotsFound) || in_array(6, $slotsFound)) {
+            throw new Exception("Bonus set already exists for today.");
+        }
+
+        // 3. Generate Set 2
+        $generated = $this->generator->generate($studentId, $date, 2);
+        foreach ($generated as $slot => $data) {
+            $this->repository->insert($data);
+        }
+
+        $allMissions = $this->repository->getMissionsForDay($studentId, $date);
+        $dtos = array_map(fn($row) => new MissionDTO((array) $row), $allMissions);
+        
+        // Dispatch event
+        $newDtos = array_filter($dtos, fn($d) => $d->missionSlot >= 4);
+        $payload = array_map(fn($d) => $d->toArray(), $newDtos);
+        $this->dispatcher->dispatch(new MissionGenerated($studentId, $payload));
+
+        $this->evaluateAutoCompletions($studentId, $dtos, $date);
+
+        return $dtos;
     }
 }

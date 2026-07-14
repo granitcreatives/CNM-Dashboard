@@ -78,7 +78,16 @@ class MissionRepository extends BaseRepository {
      */
     public function archiveToHistory(array $archiveData): bool {
         $table = $this->db->prefix . 'cnm_daily_missions_history';
-        $formats = ['%d', '%s', '%s', '%d', '%d', '%s'];
+        $formats = [];
+        foreach ($archiveData as $value) {
+            if (is_int($value) || is_bool($value)) {
+                $formats[] = '%d';
+            } elseif (is_float($value)) {
+                $formats[] = '%f';
+            } else {
+                $formats[] = '%s';
+            }
+        }
         $result = $this->db->insert($table, $archiveData, $formats);
         return $result !== false;
     }

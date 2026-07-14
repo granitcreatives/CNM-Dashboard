@@ -57,8 +57,16 @@ class WeaknessRepository extends BaseRepository {
         $params = [$studentId];
 
         if (!empty($filters['status'])) {
-            $where[] = "n.node_status = %s";
-            $params[] = sanitize_text_field($filters['status']);
+            if (is_array($filters['status'])) {
+                $placeholders = implode(',', array_fill(0, count($filters['status']), '%s'));
+                $where[] = "n.node_status IN ($placeholders)";
+                foreach ($filters['status'] as $s) {
+                    $params[] = sanitize_text_field($s);
+                }
+            } else {
+                $where[] = "n.node_status = %s";
+                $params[] = sanitize_text_field($filters['status']);
+            }
         }
         if (!empty($filters['subject_id'])) {
             $where[] = "t.subject_id = %d";

@@ -552,10 +552,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                         $mathScore = $dto->subjectReadiness['mathematics'] ?? ($dto->subjectReadiness['math'] ?? null);
                         $mathTestCount = ($dto->subjectTestCounts['mathematics'] ?? 0) + ($dto->subjectTestCounts['math'] ?? 0);
-                        $mathPercent = ($dto->readinessUnlocked && $mathTestCount > 0 && $mathScore !== null) ? (int)$mathScore : 0;
-                        $mathLabel = ($dto->readinessUnlocked && $mathTestCount > 0 && $mathScore !== null) ? $mathScore . '%' : 'Collecting Data';
+                        $mathPercent = ($mathTestCount > 0 && $mathScore !== null) ? (int)$mathScore : 0;
+                        $mathLabel = ($mathTestCount > 0 && $mathScore !== null) ? $mathScore . '%' : 'Collecting Data';
                         
-                        if (!$dto->readinessUnlocked || $mathTestCount === 0) {
+                        if ($mathTestCount === 0) {
                             $mathDesc = 'No test attempts logged yet.';
                         } else {
                             $mathDesc = !empty($mathWeaknessList) 
@@ -565,10 +565,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                         $physicsScore = $dto->subjectReadiness['physics'] ?? null;
                         $physicsTestCount = $dto->subjectTestCounts['physics'] ?? 0;
-                        $physicsPercent = ($dto->readinessUnlocked && $physicsTestCount > 0 && $physicsScore !== null) ? (int)$physicsScore : 0;
-                        $physicsLabel = ($dto->readinessUnlocked && $physicsTestCount > 0 && $physicsScore !== null) ? $physicsScore . '%' : 'Collecting Data';
+                        $physicsPercent = ($physicsTestCount > 0 && $physicsScore !== null) ? (int)$physicsScore : 0;
+                        $physicsLabel = ($physicsTestCount > 0 && $physicsScore !== null) ? $physicsScore . '%' : 'Collecting Data';
                         
-                        if (!$dto->readinessUnlocked || $physicsTestCount === 0) {
+                        if ($physicsTestCount === 0) {
                             $physicsDesc = 'No test attempts logged yet.';
                         } else {
                             $physicsDesc = !empty($physicsWeaknessList) 
@@ -578,10 +578,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                         $chemistryScore = $dto->subjectReadiness['chemistry'] ?? null;
                         $chemistryTestCount = $dto->subjectTestCounts['chemistry'] ?? 0;
-                        $chemistryPercent = ($dto->readinessUnlocked && $chemistryTestCount > 0 && $chemistryScore !== null) ? (int)$chemistryScore : 0;
-                        $chemistryLabel = ($dto->readinessUnlocked && $chemistryTestCount > 0 && $chemistryScore !== null) ? $chemistryScore . '%' : 'Collecting Data';
+                        $chemistryPercent = ($chemistryTestCount > 0 && $chemistryScore !== null) ? (int)$chemistryScore : 0;
+                        $chemistryLabel = ($chemistryTestCount > 0 && $chemistryScore !== null) ? $chemistryScore . '%' : 'Collecting Data';
                         
-                        if (!$dto->readinessUnlocked || $chemistryTestCount === 0) {
+                        if ($chemistryTestCount === 0) {
                             $chemistryDesc = 'No test attempts logged yet.';
                         } else {
                             $chemistryDesc = !empty($chemWeaknessList) 
@@ -592,7 +592,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Math Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo ($mathScore === null || !$dto->readinessUnlocked) ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : ''; ?>"><?php echo esc_html($mathLabel); ?></span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo ($mathScore === null || $mathTestCount === 0) ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : ''; ?>"><?php echo esc_html($mathLabel); ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
                             <div class="cnm-progress-fill" style="width: <?php echo $mathPercent; ?>%; background-color: var(--primary-gold);"></div>
@@ -603,7 +603,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Physics Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo ($physicsScore === null || !$dto->readinessUnlocked) ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : 'color: var(--primary-emerald); background-color: rgba(16, 185, 129, 0.1);'; ?>"><?php echo esc_html($physicsLabel); ?></span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo ($physicsScore === null || $physicsTestCount === 0) ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : 'color: var(--primary-emerald); background-color: rgba(16, 185, 129, 0.1);'; ?>"><?php echo esc_html($physicsLabel); ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
                             <div class="cnm-progress-fill" style="width: <?php echo $physicsPercent; ?>%; background-color: var(--primary-emerald);"></div>
@@ -614,7 +614,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card">
                         <div class="cnm-card-header">
                             <h4 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Chemistry Readiness</h4>
-                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo ($chemistryScore === null || !$dto->readinessUnlocked) ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : 'color: var(--primary-purple); background-color: rgba(139, 92, 246, 0.1);'; ?>"><?php echo esc_html($chemistryLabel); ?></span>
+                            <span class="cnm-trend-indicator cnm-trend-up" style="<?php echo ($chemistryScore === null || $chemistryTestCount === 0) ? 'background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px; text-transform: uppercase;' : 'color: var(--primary-purple); background-color: rgba(139, 92, 246, 0.1);'; ?>"><?php echo esc_html($chemistryLabel); ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="margin-top: 8px; height: 8px;">
                             <div class="cnm-progress-fill" style="width: <?php echo $chemistryPercent; ?>%; background-color: var(--primary-purple);"></div>
