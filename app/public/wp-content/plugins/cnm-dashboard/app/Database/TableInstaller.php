@@ -56,9 +56,14 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase7ManualTestFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase8RefocusTimerFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMissionTraceabilityFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddUniversalToolFrameworkTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddStudyPlannerTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\SeedBiologySubjectMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase9XpAndFocusRecoveryMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddJourneyTimelineLedgerTableMigration());
 
             // Run migrations to target version
-            $targetVersion = '5.6.0';
+            $targetVersion = '6.0.0';
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
             }

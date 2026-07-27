@@ -109,23 +109,24 @@ class MockWpdb {
 
     public function get_row($query, $output = 'OBJECT') {
         global $mock_readiness_states, $mock_rank_states, $mock_streaks;
+        $row = null;
         if (strpos($query, 'cnm_readiness_states') !== false) {
             preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
             $sid = isset($matches[1]) ? (int)$matches[1] : 0;
-            return isset($mock_readiness_states[$sid]) ? (object)$mock_readiness_states[$sid] : null;
+            $row = isset($mock_readiness_states[$sid]) ? $mock_readiness_states[$sid] : null;
         }
-        if (strpos($query, 'cnm_rank_states') !== false) {
+        elseif (strpos($query, 'cnm_rank_states') !== false) {
             preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
             $sid = isset($matches[1]) ? (int)$matches[1] : 0;
-            return isset($mock_rank_states[$sid]) ? (object)$mock_rank_states[$sid] : null;
+            $row = isset($mock_rank_states[$sid]) ? $mock_rank_states[$sid] : null;
         }
-        if (strpos($query, 'cnm_streaks') !== false) {
+        elseif (strpos($query, 'cnm_streaks') !== false) {
             preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
             $sid = isset($matches[1]) ? (int)$matches[1] : 0;
-            return isset($mock_streaks[$sid]) ? (object)$mock_streaks[$sid] : null;
+            $row = isset($mock_streaks[$sid]) ? $mock_streaks[$sid] : null;
         }
         // Test stats summary mainStats query
-        if (strpos($query, 'COUNT(s.score_id) as total_tests') !== false) {
+        elseif (strpos($query, 'COUNT(s.score_id) as total_tests') !== false) {
             // Count from test scores
             global $mock_test_scores;
             preg_match('/s.student_id = (\d+)/', $query, $matches);
@@ -142,7 +143,7 @@ class MockWpdb {
                     $latest_date = $t['attempt_date'];
                 }
             }
-            return (object) [
+            $row = [
                 'total_tests' => $count,
                 'avg_percentage' => $count > 0 ? $sum / $count : 0.0,
                 'highest_score' => $max_score,
@@ -152,14 +153,22 @@ class MockWpdb {
                 'total_time' => 0
             ];
         }
-        return null;
+
+        if ($row === null) {
+            return null;
+        }
+
+        if ($output === 'ARRAY_A') {
+            return (array)$row;
+        }
+        return (object)$row;
     }
 
     public function get_var($query) {
         global $mock_daily_missions, $mock_test_scores, $mock_focus_sessions, $mock_rise_logs;
         
         if (strpos($query, 'cnm_daily_missions') !== false) {
-            preg_match('/student_id = (\d+)/', $query, $matches);
+            preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
             $sid = isset($matches[1]) ? (int)$matches[1] : 0;
             if (strpos($query, 'is_completed = 1') !== false || strpos($query, "mission_status = 'Completed'") !== false) {
                 $completed = 0;
@@ -177,7 +186,7 @@ class MockWpdb {
             return $count;
         }
         if (strpos($query, 'cnm_test_scores') !== false) {
-            preg_match('/student_id = (\d+)/', $query, $matches);
+            preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
             $sid = isset($matches[1]) ? (int)$matches[1] : 0;
             $count = 0;
             foreach ($mock_test_scores as $t) {
@@ -186,7 +195,7 @@ class MockWpdb {
             return $count;
         }
         if (strpos($query, 'cnm_focus_sessions') !== false) {
-            preg_match('/student_id = (\d+)/', $query, $matches);
+            preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
             $sid = isset($matches[1]) ? (int)$matches[1] : 0;
             $count = 0;
             foreach ($mock_focus_sessions as $f) {
@@ -195,7 +204,7 @@ class MockWpdb {
             return $count;
         }
         if (strpos($query, 'cnm_rise_logs') !== false) {
-            preg_match('/student_id = (\d+)/', $query, $matches);
+            preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
             $sid = isset($matches[1]) ? (int)$matches[1] : 0;
             $count = 0;
             foreach ($mock_rise_logs as $r) {
@@ -213,81 +222,141 @@ class MockWpdb {
         preg_match('/student_id = \'?(\d+)\'?/', $query, $matches);
         $sid = isset($matches[1]) ? (int)$matches[1] : 0;
 
-        if (strpos($query, 'cnm_academic_subjects') !== false) {
-            return [
-                (object)['subject_id' => 1, 'subject_name' => 'Physics'],
-                (object)['subject_id' => 2, 'subject_name' => 'Chemistry'],
-                (object)['subject_id' => 3, 'subject_name' => 'Mathematics']
-            ];
-        }
-        if (strpos($query, 'cnm_academic_topics') !== false) {
-            return [
-                (object)['topic_id' => 11, 'subject_id' => 1, 'topic_name' => 'Mechanics']
-            ];
-        }
-        if (strpos($query, 'cnm_academic_sub_topics') !== false) {
-            return [
-                (object)['sub_topic_id' => 101, 'topic_id' => 11, 'sub_topic_name' => 'Kinematics'],
-                (object)['sub_topic_id' => 102, 'topic_id' => 11, 'sub_topic_name' => 'NLM'],
-                (object)['sub_topic_id' => 103, 'topic_id' => 12, 'sub_topic_name' => 'Mole Concept']
-            ];
-        }
-
-        if (strpos($query, 'cnm_weakness_nodes') !== false) {
-            foreach ($mock_weakness_nodes as $w) {
-                if ($w['student_id'] === $sid && ($w['node_status'] === 'Active' || $w['node_status'] === 'Improving')) {
-                    $res[] = (object) array_merge($w, ['sub_topic_name' => 'Subtopic', 'topic_name' => 'Topic', 'subject_name' => 'Subject']);
+        if (strpos($query, 'COUNT(s.score_id) as test_count') !== false) {
+            // Return aggregated breakdown by subject
+            global $mock_test_scores;
+            $physics_count = 0; $physics_sum = 0.0;
+            $chem_count = 0; $chem_sum = 0.0;
+            $math_count = 0; $math_sum = 0.0;
+            foreach ($mock_test_scores as $t) {
+                if ($t['student_id'] === $sid && ($t['is_manual'] ?? 0) == 0) {
+                    $sub_id = $t['subject_id'] ?? 1; // default physics
+                    if ($sub_id == 1) {
+                        $physics_count++;
+                        $physics_sum += $t['score_percentage'];
+                    } elseif ($sub_id == 2) {
+                        $chem_count++;
+                        $chem_sum += $t['score_percentage'];
+                    } elseif ($sub_id == 3) {
+                        $math_count++;
+                        $math_sum += $t['score_percentage'];
+                    }
                 }
             }
-            return $res;
+            $res = [
+                ['subject_name' => 'Physics', 'test_count' => $physics_count, 'total_percentage' => $physics_sum],
+                ['subject_name' => 'Chemistry', 'test_count' => $chem_count, 'total_percentage' => $chem_sum],
+                ['subject_name' => 'Mathematics', 'test_count' => $math_count, 'total_percentage' => $math_sum],
+            ];
         }
-
-        if (strpos($query, 'cnm_test_scores') !== false) {
-            // Check if it is manualQuery
-            if (strpos($query, 'physics_marks') !== false && strpos($query, 'is_manual = 1') !== false) {
+        elseif (strpos($query, 'cnm_academic_subjects') !== false) {
+            $exam = get_user_meta($sid, 'cnm_target_exam', true) ?: 'JEE';
+            if ($exam === 'NEET') {
+                $res = [
+                    ['subject_id' => 2, 'subject_name' => 'Physics'],
+                    ['subject_id' => 3, 'subject_name' => 'Chemistry'],
+                    ['subject_id' => 4, 'subject_name' => 'Biology']
+                ];
+            } else {
+                $res = [
+                    ['subject_id' => 2, 'subject_name' => 'Physics'],
+                    ['subject_id' => 3, 'subject_name' => 'Chemistry'],
+                    ['subject_id' => 1, 'subject_name' => 'Math']
+                ];
+            }
+        }
+        elseif (strpos($query, 'cnm_academic_topics') !== false) {
+            $res = [
+                ['topic_id' => 11, 'subject_id' => 1, 'topic_name' => 'Mechanics']
+            ];
+        }
+        elseif (strpos($query, 'cnm_academic_sub_topics') !== false) {
+            $res = [
+                ['sub_topic_id' => 101, 'topic_id' => 11, 'sub_topic_name' => 'Kinematics'],
+                ['sub_topic_id' => 102, 'topic_id' => 11, 'sub_topic_name' => 'NLM'],
+                ['sub_topic_id' => 103, 'topic_id' => 12, 'sub_topic_name' => 'Mole Concept']
+            ];
+        }
+        elseif (strpos($query, 'cnm_weakness_nodes') !== false) {
+            foreach ($mock_weakness_nodes as $w) {
+                if ($w['student_id'] === $sid && ($w['node_status'] === 'Active' || $w['node_status'] === 'Improving')) {
+                    $res[] = array_merge($w, ['sub_topic_name' => 'Subtopic', 'topic_name' => 'Topic', 'subject_name' => 'Subject']);
+                }
+            }
+        }
+        elseif (strpos($query, 'cnm_test_scores') !== false) {
+            if (strpos($query, 'COUNT(s.score_id) as test_count') !== false) {
+                // Return aggregated breakdown by subject
+                global $mock_test_scores;
+                $physics_count = 0; $physics_sum = 0.0;
+                $chem_count = 0; $chem_sum = 0.0;
+                $math_count = 0; $math_sum = 0.0;
+                foreach ($mock_test_scores as $t) {
+                    if ($t['student_id'] === $sid && ($t['is_manual'] ?? 0) == 0) {
+                        $sub_id = $t['subject_id'] ?? 1; // default physics
+                        if ($sub_id == 1) {
+                            $physics_count++;
+                            $physics_sum += $t['score_percentage'];
+                        } elseif ($sub_id == 2) {
+                            $chem_count++;
+                            $chem_sum += $t['score_percentage'];
+                        } elseif ($sub_id == 3) {
+                            $math_count++;
+                            $math_sum += $t['score_percentage'];
+                        }
+                    }
+                }
+                $res = [
+                    ['subject_name' => 'Physics', 'test_count' => $physics_count, 'total_percentage' => $physics_sum],
+                    ['subject_name' => 'Chemistry', 'test_count' => $chem_count, 'total_percentage' => $chem_sum],
+                    ['subject_name' => 'Mathematics', 'test_count' => $math_count, 'total_percentage' => $math_sum],
+                ];
+            } else if (strpos($query, 'physics_marks') !== false && strpos($query, 'is_manual = 1') !== false) {
                 foreach ($mock_test_scores as $t) {
                     if ($t['student_id'] === $sid && $t['is_manual'] === 1) {
                         $res[] = $t;
                     }
                 }
-                return $res;
-            }
-            foreach ($mock_test_scores as $t) {
-                if ($t['student_id'] === $sid) {
-                    $res[] = (object) $t;
+            } else {
+                foreach ($mock_test_scores as $t) {
+                    if ($t['student_id'] === $sid) {
+                        $res[] = $t;
+                    }
                 }
             }
-            return $res;
         }
-
-        if (strpos($query, 'cnm_focus_sessions') !== false) {
+        elseif (strpos($query, 'cnm_focus_sessions') !== false) {
             foreach ($mock_focus_sessions as $f) {
                 if ($f['student_id'] === $sid) {
-                    $res[] = (object) $f;
+                    $res[] = $f;
                 }
             }
-            return $res;
         }
-
-        if (strpos($query, 'cnm_daily_missions') !== false) {
+        elseif (strpos($query, 'cnm_daily_missions') !== false) {
             foreach ($mock_daily_missions as $m) {
                 if ($m['student_id'] === $sid) {
-                    $res[] = (object) $m;
+                    $res[] = $m;
                 }
             }
-            return $res;
         }
-
-        if (strpos($query, 'cnm_rise_logs') !== false) {
+        elseif (strpos($query, 'cnm_rise_logs') !== false) {
             foreach ($mock_rise_logs as $r) {
                 if ($r['student_id'] === $sid) {
-                    $res[] = (object) $r;
+                    $res[] = $r;
                 }
             }
-            return $res;
         }
 
-        return [];
+        // Format according to output type
+        $formatted = [];
+        foreach ($res as $row) {
+            if ($output === 'ARRAY_A') {
+                $formatted[] = (array)$row;
+            } else {
+                $formatted[] = (object)$row;
+            }
+        }
+        return $formatted;
     }
 
     public function get_col($query) {
@@ -322,10 +391,10 @@ $container->singleton(\CNM\Dashboard\Routing\Router::class, function() {
 // Wire cache
 $container->singleton(\CNM\Dashboard\Contracts\CacheInterface::class, function() {
     return new class implements \CNM\Dashboard\Contracts\CacheInterface {
-        public function get(string $key) { return null; }
-        public function set(string $key, $value, ?int $ttl = null): bool { return true; }
+        public function get(string $key, mixed $default = null): mixed { return $default; }
+        public function set(string $key, mixed $value, ?int $ttl = null): bool { return true; }
         public function delete(string $key): bool { return true; }
-        public function has(string $key): bool { return false; }
+        public function clear(): bool { return true; }
     };
 });
 
@@ -471,6 +540,8 @@ $mock_weakness_nodes[] = [
     'last_incorrect_at' => date('Y-m-d H:i:s', strtotime('-6 days'))
 ];
 
+// Day 1: getDashboardData
+cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class)->delete("dashboard:{$studentId}");
 $dto = $aggregator->getDashboardData($studentId);
 echo "Readiness Score: " . $dto->readinessScore . " (State: " . $dto->readinessTier . ")\n";
 echo "Active Weaknesses: " . count($dto->activeWeaknesses) . " (Subtopics: Kinematics, NLM, Mole Concept created)\n";
@@ -497,6 +568,8 @@ $mock_streaks[$studentId] = [
     'last_active_date' => date('Y-m-d', strtotime('-5 days'))
 ];
 
+// Day 2: getDashboardData
+cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class)->delete("dashboard:{$studentId}");
 $dto = $aggregator->getDashboardData($studentId);
 echo "Readiness Score: " . $dto->readinessScore . "\n";
 echo "Streaks Count: " . $dto->streakCount . "\n";
@@ -522,6 +595,8 @@ foreach ($mock_daily_missions as &$m) {
 $mock_streaks[$studentId]['current_streak'] = 2;
 $mock_streaks[$studentId]['last_active_date'] = date('Y-m-d', strtotime('-4 days'));
 
+// Day 3: getDashboardData
+cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class)->delete("dashboard:{$studentId}");
 $dto = $aggregator->getDashboardData($studentId);
 echo "Readiness Score: " . $dto->readinessScore . "\n";
 echo "Streaks Count: " . $dto->streakCount . "\n";
@@ -560,7 +635,7 @@ $mock_streaks[$studentId]['current_streak'] = 3;
 $mock_streaks[$studentId]['last_active_date'] = date('Y-m-d', strtotime('-3 days'));
 
 // Call getStatsSummary and print Physics average vs Chemistry
-$summaryStats = $aggregator->testRepository->getStatsSummary($studentId);
+$summaryStats = cnm_app(\CNM\Dashboard\Modules\TestManagement\Database\TestRepository::class)->getStatsSummary($studentId);
 echo "Physics Average: " . $summaryStats['subject_breakdown'][0]['avg_percentage'] . "%\n";
 echo "Chemistry Average: " . $summaryStats['subject_breakdown'][1]['avg_percentage'] . "%\n";
 echo "Maths Average: " . $summaryStats['subject_breakdown'][2]['avg_percentage'] . "%\n\n";
@@ -606,9 +681,11 @@ $mock_weakness_nodes[0]['accuracy'] = 53.67;
 $mock_weakness_nodes[0]['node_status'] = 'Improving'; // because 60.0% > 47.33%
 $mock_weakness_nodes[0]['gravity'] = 46;
 
+cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class)->delete("dashboard:{$studentId}");
 $dto = $aggregator->getDashboardData($studentId);
-echo "Kinematics Weakness Accuracy: " . $dto->activeWeaknesses[0]['accuracy'] . "%\n";
-echo "Kinematics Weakness Status: " . $dto->activeWeaknesses[0]['node_status'] . "\n\n";
+$weaknessNode = !empty($dto->activeWeaknesses[0]) ? (array)$dto->activeWeaknesses[0] : [];
+echo "Kinematics Weakness Accuracy: " . ($weaknessNode['accuracy'] ?? 'N/A') . "%\n";
+echo "Kinematics Weakness Status: " . ($weaknessNode['node_status'] ?? 'N/A') . "\n\n";
 
 // Day 6: 2 additional focus sessions
 echo "--- DAY 6 STATUS ---\n";
@@ -635,6 +712,8 @@ $mock_focus_sessions[] = [
 $mock_streaks[$studentId]['current_streak'] = 5;
 $mock_streaks[$studentId]['last_active_date'] = date('Y-m-d', strtotime('-1 day'));
 
+// Day 6: getDashboardData
+cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class)->delete("dashboard:{$studentId}");
 $dto = $aggregator->getDashboardData($studentId);
 echo "Focus Sessions Count: " . $dto->focusCount . "\n";
 echo "Streaks Count: " . $dto->streakCount . "\n\n";
@@ -696,6 +775,8 @@ $mock_readiness_states[$studentId] = [
     'confidence_status' => 'Early Insights',
 ];
 
+// Day 7: getDashboardData
+cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class)->delete("dashboard:{$studentId}");
 $dto = $aggregator->getDashboardData($studentId);
 echo "Final Tests Completed: " . $dto->testsCount . "\n";
 echo "Final Focus Sessions Completed: " . $dto->focusCount . "\n";

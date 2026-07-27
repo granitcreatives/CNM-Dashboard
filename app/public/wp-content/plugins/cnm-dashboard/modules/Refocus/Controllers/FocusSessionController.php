@@ -126,6 +126,10 @@ class FocusSessionController {
 
         global $wpdb;
         $subjects = $wpdb->get_results("SELECT subject_id, subject_name FROM {$wpdb->prefix}cnm_academic_subjects ORDER BY subject_name ASC") ?: [];
+        $allowed = cnm_get_allowed_subjects($userId);
+        $subjects = array_filter($subjects, function($s) use ($allowed) {
+            return in_array($s->subject_name, $allowed);
+        });
         $topics = $wpdb->get_results("SELECT topic_id, subject_id, topic_name FROM {$wpdb->prefix}cnm_academic_topics ORDER BY topic_name ASC") ?: [];
         $subTopics = $wpdb->get_results("SELECT sub_topic_id, topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
 
@@ -157,5 +161,199 @@ class FocusSessionController {
         } catch (Exception $e) {
             wp_die($e->getMessage());
         }
+    }
+
+    /**
+     * POST REST API: Edit a completed focus session notes and self rating.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function editSession(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $sessionId = isset($params['session_id']) ? (int) $params['session_id'] : 0;
+
+        if (!$sessionId) {
+            return new WP_REST_Response(['error' => 'Missing session_id.'], 400);
+        }
+
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_focus_sessions';
+        $session = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE session_id = %d", $sessionId));
+        if (!$session) {
+            return new WP_REST_Response(['error' => 'Session not found.'], 404);
+        }
+
+        if (!$this->checkAccess($studentId, (int) $session->student_id, 'write')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $notes = isset($params['notes']) ? sanitize_textarea_field($params['notes']) : $session->notes;
+        $selfRating = isset($params['self_rating']) ? (int) $params['self_rating'] : (int) $session->self_rating;
+
+        if ($selfRating < 1 || $selfRating > 5) {
+            return new WP_REST_Response(['error' => 'Self rating must be between 1 and 5.'], 400);
+        }
+
+        $wpdb->update(
+            $table,
+            [
+                'notes' => $notes,
+                'self_rating' => $selfRating
+            ],
+            ['session_id' => $sessionId],
+            ['%s', '%d'],
+            ['%d']
+        );
+
+        $targetStudentId = (int) $session->student_id;
+        // Invalidate cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$targetStudentId}");
+
+        // Recalculate
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($targetStudentId);
+        }
+
+        return new WP_REST_Response(['success' => true, 'message' => 'Session updated successfully.'], 200);
+    }
+
+    /**
+     * POST REST API: Soft delete a focus session.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function deleteSession(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $sessionId = isset($params['session_id']) ? (int) $params['session_id'] : 0;
+
+        if (!$sessionId) {
+            return new WP_REST_Response(['error' => 'Missing session_id.'], 400);
+        }
+
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_focus_sessions';
+        $session = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE session_id = %d", $sessionId));
+        if (!$session) {
+            return new WP_REST_Response(['error' => 'Session not found.'], 404);
+        }
+
+        if (!$this->checkAccess($studentId, (int) $session->student_id, 'write')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $targetStudentId = (int) $session->student_id;
+        $deleted = get_user_meta($targetStudentId, '_cnm_deleted_focus_sessions', true) ?: [];
+        if (!in_array($sessionId, $deleted, true)) {
+            $deleted[] = $sessionId;
+            update_user_meta($targetStudentId, '_cnm_deleted_focus_sessions', $deleted);
+        }
+
+        // Invalidate cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$targetStudentId}");
+
+        // Recalculate
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($targetStudentId);
+        }
+
+        return new WP_REST_Response(['success' => true, 'message' => 'Session soft-deleted successfully.'], 200);
+    }
+
+    /**
+     * POST REST API: Sync active focus session state for recovery.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function syncActiveSession(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        if (empty($params)) {
+            return new WP_REST_Response(['error' => 'Missing body payload.'], 400);
+        }
+
+        $required = ['subject_id', 'target_duration', 'remaining_seconds', 'actual_duration', 'pause_count', 'distraction_count', 'session_state'];
+        foreach ($required as $field) {
+            if (!isset($params[$field])) {
+                return new WP_REST_Response(['error' => "Missing required field: [{$field}]."], 400);
+            }
+        }
+
+        $state = [
+            'subject_id' => (int) $params['subject_id'],
+            'topic_id' => (int) ($params['topic_id'] ?? 0),
+            'sub_topic_id' => (int) ($params['sub_topic_id'] ?? 0),
+            'target_duration' => (int) $params['target_duration'],
+            'remaining_seconds' => (int) $params['remaining_seconds'],
+            'actual_duration' => (int) $params['actual_duration'],
+            'pause_count' => (int) $params['pause_count'],
+            'distraction_count' => (int) $params['distraction_count'],
+            'session_state' => sanitize_text_field($params['session_state']),
+            'notes' => isset($params['notes']) ? sanitize_textarea_field($params['notes']) : null,
+            'is_break_phase' => isset($params['is_break_phase']) ? (int) (!empty($params['is_break_phase'])) : 0,
+        ];
+
+        $saved = $this->service->saveActiveState($studentId, $state);
+        if ($saved) {
+            return new WP_REST_Response(['success' => true, 'message' => 'Active session synced successfully.'], 200);
+        }
+
+        return new WP_REST_Response(['error' => 'Failed to sync active session.'], 500);
+    }
+
+    /**
+     * GET REST API: Retrieve active focus session recovery state.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getActiveSession(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $state = $this->service->getActiveState($studentId);
+        if ($state) {
+            return new WP_REST_Response((array) $state, 200);
+        }
+
+        return new WP_REST_Response(null, 204);
+    }
+
+    /**
+     * DELETE REST API: Clear/discard active focus session state.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function clearActiveSession(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $deleted = $this->service->deleteActiveState($studentId);
+        return new WP_REST_Response(['success' => $deleted], 200);
     }
 }

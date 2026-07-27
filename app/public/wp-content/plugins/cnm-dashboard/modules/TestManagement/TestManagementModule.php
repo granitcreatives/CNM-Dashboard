@@ -58,9 +58,18 @@ class TestManagementModule extends AbstractModule {
         $router = $this->container->make(Router::class);
 
         // 1. Register Web page view endpoints
-        $router->web('/tests/add', TestController::class . '@renderAddTestPage');
-        $router->web('/tests/history', TestController::class . '@renderHistoryPage');
-        $router->web('/tests/{id}', TestController::class . '@renderDetailsPage');
+        $router->web('/tests/add', TestController::class . '@renderAddTestPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+        ]);
+        $router->web('/tests/history', TestController::class . '@renderHistoryPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+        ]);
+        $router->web('/tests/{id}', TestController::class . '@renderDetailsPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+        ]);
 
         // 2. Register REST API endpoints
         $router->post('/tests', TestController::class . '@submitAttempt');

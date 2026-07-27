@@ -40,8 +40,8 @@ class StudyActivityService {
 
         $meaningfulDays = [];
 
-        // A) Focus sessions >= 1 minute (60 seconds)
-        $qFocus = "SELECT DISTINCT DATE(completed_at) as date_val FROM {$table_focus} WHERE student_id = %d AND duration_seconds >= 60";
+        // A) Focus sessions >= 25 minutes (1500 seconds)
+        $qFocus = "SELECT DISTINCT DATE(completed_at) as date_val FROM {$table_focus} WHERE student_id = %d AND duration_seconds >= 1500";
         if ($days !== null) {
             $qFocus .= $this->wpdb->prepare(" AND completed_at >= DATE_SUB(CURDATE(), INTERVAL %d DAY)", $days);
         }
@@ -70,39 +70,31 @@ class StudyActivityService {
             }
         }
 
-        // C) At least 1 mission completed on a single day
-        $qMissions = "SELECT DATE(assigned_date) as date_val, COUNT(*) as completed_count 
+        // C) Combined: At least 2 missions completed AND full RISE routines completed on same day
+        // 1. Get dates with >= 2 completed missions
+        $qMissions = "SELECT DATE(assigned_date) as date_val 
                       FROM {$table_missions} 
                       WHERE student_id = %d AND (is_completed = 1 OR mission_status = 'Completed')";
         if ($days !== null) {
             $qMissions .= $this->wpdb->prepare(" AND assigned_date >= DATE_SUB(CURDATE(), INTERVAL %d DAY)", $days);
         }
-        $qMissions .= " GROUP BY DATE(assigned_date)";
-        $missionResults = $this->wpdb->get_results($this->wpdb->prepare($qMissions, $studentId));
-        if (!empty($missionResults)) {
-            foreach ($missionResults as $row) {
-                $date = $row->date_val ?? (isset($row->assigned_date) ? date('Y-m-d', strtotime($row->assigned_date)) : null);
-                $completedCount = isset($row->completed_count) ? (int)$row->completed_count : 1; 
-                if ($date && $completedCount >= 1) {
-                    $meaningfulDays[$date] = true;
-                }
-            }
-        }
+        $qMissions .= " GROUP BY DATE(assigned_date) HAVING COUNT(*) >= 2";
+        $missionDates = $this->wpdb->get_col($this->wpdb->prepare($qMissions, $studentId)) ?: [];
 
-        // D) Full RISE Routine completed (morning, study, evening all completed/1)
+        // 2. Get dates with full RISE routines (Morning + Study + Evening all = 1)
         $qRise = "SELECT logged_date as date_val 
                   FROM {$table_rise} 
                   WHERE student_id = %d AND morning_routine_completed = 1 AND study_routine_completed = 1 AND evening_routine_completed = 1";
         if ($days !== null) {
             $qRise .= $this->wpdb->prepare(" AND logged_date >= DATE_SUB(CURDATE(), INTERVAL %d DAY)", $days);
         }
-        $riseResults = $this->wpdb->get_results($this->wpdb->prepare($qRise, $studentId));
-        if (!empty($riseResults)) {
-            foreach ($riseResults as $row) {
-                $date = $row->date_val ?? ($row->logged_date ?? null);
-                if ($date) {
-                    $meaningfulDays[$date] = true;
-                }
+        $riseDates = $this->wpdb->get_col($this->wpdb->prepare($qRise, $studentId)) ?: [];
+
+        // Find intersection of mission dates and RISE routine dates
+        $combinedDates = array_intersect($missionDates, $riseDates);
+        foreach ($combinedDates as $date) {
+            if ($date) {
+                $meaningfulDays[$date] = true;
             }
         }
 

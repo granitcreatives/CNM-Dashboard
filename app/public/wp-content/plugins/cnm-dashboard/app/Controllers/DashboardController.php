@@ -67,6 +67,8 @@ class DashboardController {
      * @return void
      */
     public function studentIndex(array $params = []): void {
+        global $wpdb;
+
         $assets = cnm_app(\CNM\Dashboard\App\AssetManager::class);
         $user = $this->auth->user();
         $userName = $user ? $user->display_name : 'Student';
@@ -75,12 +77,21 @@ class DashboardController {
         // Retrieve DTO View Model
         $dto = $this->dashboard->getStudentDashboardDTO($userId, $userName, 'Student Member');
 
+        // Fetch academic taxonomy — required by the Study Planner panel and any future
+        // modules that need subject/topic dropdowns inside the student shell.
+        $subjects  = $wpdb->get_results("SELECT subject_id, subject_name FROM {$wpdb->prefix}cnm_academic_subjects ORDER BY subject_name ASC") ?: [];
+        $topics    = $wpdb->get_results("SELECT topic_id, subject_id, topic_name FROM {$wpdb->prefix}cnm_academic_topics ORDER BY topic_name ASC") ?: [];
+        $sub_topics = $wpdb->get_results("SELECT sub_topic_id, topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
+
         echo $this->view->render('dashboard/student-shell', [
-            'title' => 'CNM Student OS',
-            'dto' => $dto,
+            'title'       => 'CNM Student OS',
+            'dto'         => $dto,
+            'subjects'    => $subjects,
+            'topics'      => $topics,
+            'sub_topics'  => $sub_topics,
             'app_css_url' => $assets->getStyleUrl('css/app.css'),
-            'app_js_url' => $assets->getScriptUrl('js/app.js'),
-            'version' => cnm_config('app.version', '1.0.0'),
+            'app_js_url'  => $assets->getScriptUrl('js/app.js'),
+            'version'     => cnm_config('app.version', '1.0.0'),
         ], 'layouts/dashboard');
     }
 

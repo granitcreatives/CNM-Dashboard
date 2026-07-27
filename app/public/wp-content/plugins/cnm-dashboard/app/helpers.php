@@ -116,3 +116,71 @@ if (!function_exists('cnm_get_or_generate_student_code')) {
         return $code;
     }
 }
+
+if (!function_exists('cnm_is_valid_indian_mobile')) {
+    /**
+     * Check if a mobile number is a valid Indian mobile number and not a placeholder/fake number.
+     *
+     * @param string $mobile
+     * @return bool
+     */
+    function cnm_is_valid_indian_mobile(string $mobile): bool {
+        $mobile = preg_replace('/\s+/', '', $mobile);
+        
+        // Exactly 10 digits starting with 6, 7, 8, 9
+        if (!preg_match('/^[6-9][0-9]{9}$/', $mobile)) {
+            return false;
+        }
+        
+        // Reject repeats (e.g. 9999999999)
+        if (preg_match('/^(.)\1{9}$/', $mobile)) {
+            return false;
+        }
+        
+        // Reject common sequences/placeholders
+        $placeholders = [
+            '1234567890',
+            '9876543210',
+            '0987654321',
+            '0123456789',
+            '6789012345'
+        ];
+        if (in_array($mobile, $placeholders, true)) {
+            return false;
+        }
+        
+        return true;
+    }
+}
+
+if (!function_exists('cnm_get_allowed_subjects')) {
+    /**
+     * Get allowed academic subjects for a student based on target exam stream.
+     *
+     * @param int $studentId
+     * @return array Array of subject names exactly as stored in the database.
+     */
+    function cnm_get_allowed_subjects(int $studentId): array {
+        $exam = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE';
+        if ($exam === 'NEET') {
+            return ['Physics', 'Chemistry', 'Biology'];
+        }
+        return ['Physics', 'Chemistry', 'Math'];
+    }
+}
+
+if (!function_exists('cnm_format_subject_name')) {
+    /**
+     * Format database subject name for presentation in the UI.
+     *
+     * @param string $name
+     * @return string
+     */
+    function cnm_format_subject_name(string $name): string {
+        if (strcasecmp($name, 'Math') === 0 || strcasecmp($name, 'Mathematics') === 0) {
+            return 'Mathematics';
+        }
+        return $name;
+    }
+}
+

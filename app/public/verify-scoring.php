@@ -31,33 +31,48 @@ if (isset($_GET['mock_unlock'])) {
     $wpdb->query($wpdb->prepare("DELETE FROM {$table_missions} WHERE student_id = %d", $mockId));
     $wpdb->query($wpdb->prepare("DELETE FROM {$table_weakness} WHERE student_id = %d", $mockId));
 
-    // Insert 12 tests
+    // Insert 12 tests using correct schema: subject_id = 2 (Physics), topic_id = 2, sub_topic_id = 3 (Kinematics)
     for ($i = 1; $i <= 12; $i++) {
         $wpdb->insert($table_tests, [
             'student_id' => $mockId,
-            'subject_name' => 'Biology',
-            'topic_name' => 'Cells',
-            'sub_topic_name' => 'Mitosis',
-            'score_percentage' => 85,
+            'subject_id' => 2,
+            'topic_id' => 2,
+            'sub_topic_id' => 3,
+            'score_obtained' => 85.00,
+            'max_marks' => 100.00,
+            'score_percentage' => 85.00,
+            'correct_count' => 17,
+            'incorrect_count' => 3,
+            'unattempted_count' => 0,
+            'time_taken_seconds' => 1200,
+            'attempt_date' => date('Y-m-d', strtotime("-{$i} days")),
+            'is_manual' => 1,
             'submitted_at' => date('Y-m-d H:i:s', strtotime("-{$i} days")),
         ]);
     }
 
-    // Insert 22 focus sessions
+    // Insert 22 focus sessions using correct schema: sub_topic_id = 3 (Kinematics)
     for ($i = 1; $i <= 22; $i++) {
         $wpdb->insert($table_focus, [
             'student_id' => $mockId,
-            'session_notes' => 'Study session ' . $i,
-            'duration_seconds' => 1800, // 30 mins
-            'focus_ratio' => 90,
+            'sub_topic_id' => 3,
+            'duration_seconds' => 1800,
+            'pause_count' => 0,
+            'distraction_count' => 0,
+            'focus_ratio' => 0.90,
             'completed_at' => date('Y-m-d H:i:s', strtotime("-{$i} days")),
         ]);
     }
 
-    // Insert 15 RISE logs
+    // Insert 15 RISE logs using correct schema
     for ($i = 1; $i <= 15; $i++) {
         $wpdb->insert($table_rise, [
             'student_id' => $mockId,
+            'confidence_score' => 85,
+            'self_reported_readiness' => 80,
+            'exam_state' => 'Optimal',
+            'study_performance_rating' => 4,
+            'focus_hours_manual' => 2.50,
             'morning_routine_completed' => 1,
             'study_routine_completed' => 1,
             'evening_routine_completed' => 1,
@@ -65,27 +80,29 @@ if (isset($_GET['mock_unlock'])) {
         ]);
     }
 
-    // Insert 15 completed missions
+    // Insert 15 completed missions using correct schema
     for ($i = 1; $i <= 15; $i++) {
         $wpdb->insert($table_missions, [
             'student_id' => $mockId,
+            'mission_slot' => ($i % 3) + 1,
             'mission_title' => 'Daily Mission ' . $i,
+            'mission_category' => 'Practice',
+            'xp_reward' => 150,
             'mission_status' => 'Completed',
             'is_completed' => 1,
             'assigned_date' => date('Y-m-d', strtotime("-{$i} days")),
+            'description' => 'Verify mission tracking',
         ]);
     }
 
-    // Insert 12 weaknesses
+    // Insert 12 weaknesses using correct schema: sub_topic_id = 3 (Kinematics)
     for ($i = 1; $i <= 12; $i++) {
         $wpdb->insert($table_weakness, [
             'student_id' => $mockId,
-            'subject_name' => 'Biology',
-            'sub_topic_name' => 'Cell Division',
-            'node_status' => 'Active',
+            'sub_topic_id' => 3,
             'gravity' => 3,
-            'confidence_score' => 40,
-            'logged_at' => date('Y-m-d H:i:s', strtotime("-{$i} days")),
+            'node_status' => 'Active',
+            'last_incorrect_at' => date('Y-m-d H:i:s', strtotime("-{$i} days")),
         ]);
     }
 

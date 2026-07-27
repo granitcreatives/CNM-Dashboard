@@ -36,6 +36,9 @@ class DashboardServiceProvider extends ServiceProvider {
         $this->container->singleton(StudyActivityService::class, function() {
             return new StudyActivityService();
         });
+        $this->container->singleton(XPService::class, function() {
+            return new XPService();
+        });
 
         // Map core components
         $this->container->singleton(DashboardRepository::class, function() {

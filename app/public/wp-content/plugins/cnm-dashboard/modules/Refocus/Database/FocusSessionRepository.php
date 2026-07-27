@@ -92,4 +92,50 @@ class FocusSessionRepository extends BaseRepository {
 
         return $this->db->get_results($query) ?: [];
     }
+    /**
+     * Save/upsert active recovery state for a student.
+     *
+     * @param int   $studentId
+     * @param array $state
+     * @return bool
+     */
+    public function saveActiveState(int $studentId, array $state): bool {
+        $table = $this->db->prefix . 'cnm_focus_sessions_active';
+        $exists = $this->getActiveState($studentId);
+
+        $state['student_id'] = $studentId;
+        $state['last_sync_at'] = current_time('mysql');
+
+        if ($exists) {
+            return $this->db->update($table, $state, ['student_id' => $studentId]) !== false;
+        }
+
+        return $this->db->insert($table, $state) !== false;
+    }
+
+    /**
+     * Get active recovery state for a student.
+     *
+     * @param int $studentId
+     * @return object|null
+     */
+    public function getActiveState(int $studentId): ?object {
+        $table = $this->db->prefix . 'cnm_focus_sessions_active';
+        $query = $this->db->prepare(
+            "SELECT * FROM {$table} WHERE student_id = %d LIMIT 1",
+            $studentId
+        );
+        return $this->db->get_row($query) ?: null;
+    }
+
+    /**
+     * Delete active recovery state for a student.
+     *
+     * @param int $studentId
+     * @return bool
+     */
+    public function deleteActiveState(int $studentId): bool {
+        $table = $this->db->prefix . 'cnm_focus_sessions_active';
+        return $this->db->delete($table, ['student_id' => $studentId]) !== false;
+    }
 }

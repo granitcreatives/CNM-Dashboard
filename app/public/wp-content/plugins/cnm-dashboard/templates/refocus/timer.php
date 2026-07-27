@@ -6,83 +6,7 @@ $stats = $insights; // passed from controller
 ?>
 <div class="cnm-app-wrapper">
     <!-- Sidebar -->
-    <aside class="cnm-sidebar" id="cnmSidebar">
-        <!-- Logo Area -->
-        <div class="cnm-sidebar-brand">
-            <span class="cnm-brand-logo">CNM SYSTEM LABS</span>
-            <span class="cnm-brand-sub">STUDENT OS</span>
-        </div>
-        <div class="cnm-sidebar-brand-collapsed">CNM</div>
-
-        <!-- Navigation Menu -->
-        <nav class="cnm-sidebar-nav">
-            <a href="<?php echo esc_url(site_url('/dashboard')); ?>" class="cnm-nav-link" data-target="dashboard">
-                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                <span class="cnm-nav-label">Dashboard</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#rise-score')); ?>" class="cnm-nav-link" data-target="rise-score">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
-                <span class="cnm-nav-label">RISE Score</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#brain-dump')); ?>" class="cnm-nav-link" data-target="brain-dump">
-                <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                <span class="cnm-nav-label">Brain Dump</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#daily-missions')); ?>" class="cnm-nav-link" data-target="daily-missions">
-                <svg viewBox="0 0 24 24"><path d="m9 11-4 4 4 4m6-4H5m14-8v8"></path><circle cx="19" cy="5" r="2"></circle></svg>
-                <span class="cnm-nav-label">Daily Missions</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#weakness-radar')); ?>" class="cnm-nav-link" data-target="weakness-radar">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m16.2 7.8-2.9 5.6-5.6 2.9 2.9-5.6z"></path></svg>
-                <span class="cnm-nav-label">Weakness Radar</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#rewire')); ?>" class="cnm-nav-link" data-target="rewire">
-                <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
-                <span class="cnm-nav-label">REWIRE</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#rise-card')); ?>" class="cnm-nav-link" data-target="rise-card">
-                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <span class="cnm-nav-label">RISE Card</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/tests/history')); ?>" class="cnm-nav-link" data-target="test-history">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                <span class="cnm-nav-label">Test History</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-nav-link" data-target="add-test">
-                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-                <span class="cnm-nav-label">Log Test Result</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/refocus')); ?>" class="cnm-nav-link active" data-target="refocus">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                <span class="cnm-nav-label">REFOCUS</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#parent-dashboard')); ?>" class="cnm-nav-link" data-target="parent-dashboard">
-                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                <span class="cnm-nav-label">Parent Dashboard</span>
-            </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#settings')); ?>" class="cnm-nav-link" data-target="settings">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.5 1z"></path></svg>
-                <span class="cnm-nav-label">Settings</span>
-            </a>
-            <a href="<?php echo esc_url(wp_logout_url(home_url())); ?>" class="cnm-nav-link cnm-logout-link" data-target="logout">
-                <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-                <span class="cnm-nav-label">Logout</span>
-            </a>
-        </nav>
-
-        <!-- Sidebar Bottom Card -->
-        <div class="cnm-sidebar-bottom-card">
-            <span class="cnm-rank-engine-title">Rank Engine</span>
-            <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
-            <div class="cnm-rank-engine-stats">
-                <span>Readiness</span>
-                <span><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Collecting Data'; ?></span>
-            </div>
-            <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo $dto->readinessUnlocked ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
-            </div>
-        </div>
-    </aside>
+    <?php echo cnm_view('components/sidebar', ['dto' => $dto, 'active_target' => 'refocus']); ?>
 
     <!-- Workspace Panel -->
     <div class="cnm-workspace">
@@ -443,47 +367,37 @@ $stats = $insights; // passed from controller
                         <div style="padding: 20px; border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.015);">
                             <h3 style="font-size: 15px; font-weight: 800; color: #fff; margin: 0;">Session History Logs</h3>
                         </div>
-                        <?php if (empty($stats['history'])) : ?>
-                            <p style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 48px 0;">No completed study blocks logged yet.</p>
-                        <?php else : ?>
-                            <div style="overflow-x: auto; width: 100%;">
-                                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 12.5px;">
-                                    <thead style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color);">
-                                        <tr>
-                                            <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Date</th>
-                                            <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Topic Concept</th>
-                                            <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Duration (Actual / Target)</th>
-                                            <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Focus Score</th>
-                                            <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Self Rating</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($stats['history'] as $row) : ?>
-                                            <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.002); transition: background 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.015)'" onmouseout="this.style.background='rgba(255,255,255,0.002)'">
-                                                <td style="padding: 14px 18px; color: #fff; font-weight: 600;">
-                                                    <?php echo esc_html(date('M d, Y H:i', strtotime($row->completedAt))); ?>
-                                                </td>
-                                                <td style="padding: 14px 18px;">
-                                                    <strong style="color: #fff; display: block; font-size: 13px;"><?php echo esc_html($row->subTopicName ?: 'Concept'); ?></strong>
-                                                    <span style="font-size: 10px; color: var(--text-muted); margin-top: 4px; display: block; font-weight: 600;">
-                                                        <?php echo esc_html($row->subjectName); ?> • <?php echo esc_html($row->topicName); ?>
-                                                    </span>
-                                                </td>
-                                                <td style="padding: 14px 18px; color: #fff;">
-                                                    <?php echo esc_html(round($row->durationSeconds / 60, 1)); ?> Min <span style="font-size: 11px; color: var(--text-muted);">/ <?php echo esc_html(round($row->plannedDurationSeconds / 60, 1)); ?> Min</span>
-                                                </td>
-                                                <td style="padding: 14px 18px;">
-                                                    <strong style="color: var(--primary-gold); font-size: 13px;"><?php echo esc_html(round($row->focusRatio * 100, 1)); ?>%</strong>
-                                                </td>
-                                                <td style="padding: 14px 18px; color: var(--primary-gold); font-size: 14px;">
-                                                    <?php echo str_repeat('★', $row->selfRating) . str_repeat('☆', 5 - $row->selfRating); ?>
-                                                </td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
+                        <div id="focus-history-table-container"></div>
+                        <div id="focus-history-pagination" style="display: none; padding: 12px 20px; border-top: 1px solid var(--border-color); background: rgba(0,0,0,0.15);"></div>
+                    </div>
+
+                    <!-- Edit Focus Session Modal -->
+                    <div id="editFocusModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10000; justify-content: center; align-items: center; padding: 16px;">
+                        <div class="cnm-card" style="width: 100%; max-width: 480px; background: #1e293b; border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; box-sizing: border-box;">
+                            <h3 style="color: #fff; font-size: 16px; font-weight: 800; margin: 0 0 16px 0;">Edit Study Session</h3>
+                            <input type="hidden" id="edit-session-id">
+                            
+                            <div style="margin-bottom: 16px;">
+                                <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 600;">Self Rating</label>
+                                <div style="display: flex; gap: 8px; font-size: 28px; line-height: 1;" id="edit-stars-container">
+                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(1)">☆</span>
+                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(2)">☆</span>
+                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(3)">☆</span>
+                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(4)">☆</span>
+                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(5)">☆</span>
+                                </div>
                             </div>
-                        <?php endif; ?>
+
+                            <div style="margin-bottom: 20px;">
+                                <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 600;">Notes & Reflections</label>
+                                <textarea id="edit-session-notes" rows="4" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 6px; color: #fff; padding: 10px; font-size: 13px; resize: vertical; box-sizing: border-box; font-family: inherit; outline: none;"></textarea>
+                            </div>
+
+                            <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                                <button onclick="closeEditFocusModal()" style="background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border-color); padding: 8px 16px; font-size: 13px; cursor: pointer; border-radius: 6px; font-weight: 600;">Cancel</button>
+                                <button onclick="submitEditFocus()" style="background: var(--primary-gold); color: #000; border: none; padding: 8px 16px; font-size: 13px; cursor: pointer; border-radius: 6px; font-weight: 600;">Save Changes</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -648,6 +562,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         updateTimerDisplay();
         startTimerLoop();
+        startHeartbeatSync();
     };
 
     function startTimerLoop() {
@@ -800,6 +715,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function resetTimerWorkspace() {
+        clearActiveSession();
         clearInterval(timerInterval);
         sessionState = 'setup';
         isBreakPhase = false;
@@ -831,5 +747,312 @@ document.addEventListener('DOMContentLoaded', function() {
         
         updateTimerDisplay();
     }
+
+    // Dynamic History Loader and Pagination Functions
+    function escapeJs(str) {
+        return str ? str.replace(/'/g, "\\'").replace(/\n/g, "\\n").replace(/\r/g, "") : '';
+    }
+
+    window.cnmFocusPageChange = function(page) {
+        loadRefocusHistory(page);
+    };
+
+    window.loadRefocusHistory = function(page = 1) {
+        const container = document.getElementById('focus-history-table-container');
+        if (!container) return;
+
+        container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 24px;">Loading session history...</p>';
+
+        fetch(`/wp-json/cnm-dashboard/v1/refocus/history?page=${page}&limit=10`, {
+            headers: {
+                'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+            }
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Could not fetch history.');
+            return res.json();
+        })
+        .then(res => {
+            const history = res.data || [];
+            const pag = res.pagination || { current_page: 1, total_pages: 1 };
+
+            if (history.length === 0) {
+                container.innerHTML = '<p style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 48px 0;">No completed study blocks logged yet.</p>';
+                document.getElementById('focus-history-pagination').style.display = 'none';
+                return;
+            }
+
+            let html = `
+                <div style="overflow-x: auto; width: 100%;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 12.5px;">
+                        <thead style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color);">
+                            <tr>
+                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Date</th>
+                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Topic Concept</th>
+                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Duration (Actual / Target)</th>
+                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Focus Score</th>
+                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Self Rating</th>
+                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            history.forEach(row => {
+                const dateObj = new Date(row.completedAt.replace(/-/g, '/'));
+                const dateStr = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const stars = '★'.repeat(row.selfRating) + '☆'.repeat(5 - row.selfRating);
+
+                html += `
+                    <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.002); transition: background 0.15s;">
+                        <td style="padding: 14px 18px; color: #fff; font-weight: 600;">
+                            ${dateStr}
+                        </td>
+                        <td style="padding: 14px 18px;">
+                            <strong style="color: #fff; display: block; font-size: 13px;">${row.subTopicName || 'Concept'}</strong>
+                            <span style="font-size: 10px; color: var(--text-muted); margin-top: 4px; display: block; font-weight: 600;">
+                                ${row.subjectName} • ${row.topicName}
+                            </span>
+                        </td>
+                        <td style="padding: 14px 18px; color: #fff;">
+                            ${Math.round(row.durationSeconds / 60)} Min <span style="font-size: 11px; color: var(--text-muted);">/ ${Math.round(row.plannedDurationSeconds / 60)} Min</span>
+                        </td>
+                        <td style="padding: 14px 18px;">
+                            <strong style="color: var(--primary-gold); font-size: 13px;">${Math.round(row.focusRatio * 100)}%</strong>
+                        </td>
+                        <td style="padding: 14px 18px; color: var(--primary-gold); font-size: 14px;">
+                            ${stars}
+                        </td>
+                        <td style="padding: 14px 18px; text-align: right; display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
+                            <button onclick="openEditFocusModal(${row.sessionId}, '${escapeJs(row.notes)}', ${row.selfRating})" style="background: none; border: none; color: var(--primary-gold); cursor: pointer; font-size: 14px;" title="Edit">✏️</button>
+                            <button onclick="deleteFocusSession(${row.sessionId})" style="background: none; border: none; color: #f44336; cursor: pointer; font-size: 14px;" title="Delete">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.innerHTML = html;
+
+            // Render Pagination
+            window.cnmRenderPagination('focus-history-pagination', pag.current_page, pag.total_pages, 'cnmFocusPageChange');
+        })
+        .catch(err => {
+            container.innerHTML = `<p style="text-align: center; color: #ff5252; padding: 24px;">Failed to load session history: ${err.message}</p>`;
+        });
+    };
+
+    let editSelfRating = 5;
+    window.openEditFocusModal = function(id, notes, rating) {
+        document.getElementById('edit-session-id').value = id;
+        document.getElementById('edit-session-notes').value = notes;
+        setEditRating(rating);
+        document.getElementById('editFocusModal').style.display = 'flex';
+    };
+
+    window.closeEditFocusModal = function() {
+        document.getElementById('editFocusModal').style.display = 'none';
+    };
+
+    window.setEditRating = function(rating) {
+        editSelfRating = rating;
+        const spans = document.querySelectorAll('#edit-stars-container span');
+        spans.forEach((span, idx) => {
+            if (idx < rating) {
+                span.innerHTML = '★';
+                span.style.color = 'var(--primary-gold)';
+            } else {
+                span.innerHTML = '☆';
+                span.style.color = 'rgba(255,255,255,0.15)';
+            }
+        });
+    };
+
+    window.submitEditFocus = function() {
+        const id = document.getElementById('edit-session-id').value;
+        const notes = document.getElementById('edit-session-notes').value;
+
+        fetch('/wp-json/cnm-dashboard/v1/refocus/session/edit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+            },
+            body: JSON.stringify({
+                session_id: id,
+                notes: notes,
+                self_rating: editSelfRating
+            })
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Failed to update session.');
+            return res.json();
+        })
+        .then(() => {
+            closeEditFocusModal();
+            loadRefocusHistory(1);
+        })
+        .catch(err => alert(err.message));
+    };
+
+    window.deleteFocusSession = function(id) {
+        if (!confirm('Are you sure you want to delete this study session?')) return;
+
+        fetch('/wp-json/cnm-dashboard/v1/refocus/session/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+            },
+            body: JSON.stringify({ session_id: id })
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Failed to delete session.');
+            return res.json();
+        })
+        .then(() => {
+            loadRefocusHistory(1);
+        })
+        .catch(err => alert(err.message));
+    };
+
+    let syncInterval = null;
+
+    function startHeartbeatSync() {
+        if (syncInterval) clearInterval(syncInterval);
+        syncInterval = setInterval(() => {
+            if (sessionState === 'running' || sessionState === 'paused') {
+                syncActiveSession();
+            }
+        }, 5000);
+    }
+
+    function syncActiveSession() {
+        const payload = {
+            subject_id: parseInt(subjectSelect.value),
+            topic_id: parseInt(topicSelect.value) || 0,
+            sub_topic_id: parseInt(subTopicSelect.value) || 0,
+            target_duration: targetDuration,
+            remaining_seconds: remainingSeconds,
+            actual_duration: actualDuration,
+            pause_count: pauseCount,
+            distraction_count: distractionCount,
+            session_state: sessionState,
+            notes: document.getElementById('notes').value,
+            is_break_phase: isBreakPhase ? 1 : 0
+        };
+
+        fetch('/wp-json/cnm-dashboard/v1/refocus/session/sync', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+            },
+            body: JSON.stringify(payload)
+        }).catch(err => console.error('Heartbeat sync failed:', err));
+    }
+
+    function clearActiveSession() {
+        if (syncInterval) clearInterval(syncInterval);
+        fetch('/wp-json/cnm-dashboard/v1/refocus/session/active', {
+            method: 'DELETE',
+            headers: {
+                'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+            }
+        }).catch(err => console.error('Clear sync failed:', err));
+    }
+
+    function checkForActiveSession() {
+        fetch('/wp-json/cnm-dashboard/v1/refocus/session/active', {
+            method: 'GET',
+            headers: {
+                'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+            }
+        })
+        .then(res => {
+            if (res.status === 200) {
+                return res.json();
+            }
+            return null;
+        })
+        .then(data => {
+            if (data) {
+                subjectSelect.value = data.subject_id;
+                subjectSelect.dispatchEvent(new Event('change'));
+
+                setTimeout(() => {
+                    if (data.topic_id) {
+                        topicSelect.value = data.topic_id;
+                        topicSelect.dispatchEvent(new Event('change'));
+                    }
+                    setTimeout(() => {
+                        if (data.sub_topic_id) {
+                            subTopicSelect.value = data.sub_topic_id;
+                        }
+                    }, 100);
+                }, 100);
+
+                targetDuration = parseInt(data.target_duration);
+                remainingSeconds = parseInt(data.remaining_seconds);
+                actualDuration = parseInt(data.actual_duration);
+                pauseCount = parseInt(data.pause_count);
+                distractionCount = parseInt(data.distraction_count);
+                sessionState = data.session_state;
+                isBreakPhase = data.is_break_phase == 1;
+                document.getElementById('notes').value = data.notes || '';
+
+                document.getElementById('stat-distractions').textContent = distractionCount;
+                document.getElementById('stat-pauses').textContent = pauseCount;
+                document.getElementById('stat-focus-score').textContent = calculateFocusScore();
+
+                document.getElementById('view-setup').style.display = 'none';
+                if (isBreakPhase) {
+                    document.getElementById('view-break').style.display = 'flex';
+                } else {
+                    document.getElementById('view-timer').style.display = 'flex';
+                }
+
+                updateTimerDisplay();
+                startTimerLoop();
+                startHeartbeatSync();
+            }
+        });
+    }
+
+    window.addEventListener('beforeunload', () => {
+        if (sessionState === 'running' || sessionState === 'paused') {
+            const payload = {
+                subject_id: parseInt(subjectSelect.value),
+                topic_id: parseInt(topicSelect.value) || 0,
+                sub_topic_id: parseInt(subTopicSelect.value) || 0,
+                target_duration: targetDuration,
+                remaining_seconds: remainingSeconds,
+                actual_duration: actualDuration,
+                pause_count: pauseCount,
+                distraction_count: distractionCount,
+                session_state: sessionState,
+                notes: document.getElementById('notes').value,
+                is_break_phase: isBreakPhase ? 1 : 0
+            };
+
+            fetch('/wp-json/cnm-dashboard/v1/refocus/session/sync', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+                },
+                body: JSON.stringify(payload),
+                keepalive: true
+            });
+        }
+    });
+
+    // Initial load
+    loadRefocusHistory(1);
+    checkForActiveSession();
 });
 </script>

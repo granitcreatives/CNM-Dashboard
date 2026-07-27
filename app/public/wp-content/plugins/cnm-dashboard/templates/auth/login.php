@@ -17,10 +17,11 @@
             </div>
         <?php endif; ?>
 
-        <form method="POST" action="<?php echo esc_url(home_url('/login')); ?>" style="display: flex; flex-direction: column; gap: 20px;">
+        <form id="login-form" method="POST" action="<?php echo esc_url(home_url('/login')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateLoginForm(this);" novalidate>
             <div>
-                <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Username or Email</label>
-                <input type="text" name="log" class="cnm-input" placeholder="e.g. rahul@domain.com" required style="width: 100%;">
+                <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Email Address</label>
+                <input type="email" name="log" class="cnm-input" placeholder="Enter Email Address" required style="width: 100%;">
+                <div class="cnm-inline-error" id="error-login-email" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
             </div>
 
             <div>
@@ -28,16 +29,73 @@
                     <label class="cnm-label-small">Password</label>
                     <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-text-body" style="font-size: 12px; color: var(--primary-gold); text-decoration: none;">Forgot password?</a>
                 </div>
-                <input type="password" name="pwd" class="cnm-input" placeholder="••••••••" required style="width: 100%;">
+                <div style="position: relative; display: flex; align-items: center;">
+                    <input type="password" name="pwd" id="login-pwd" class="cnm-input" placeholder="••••••••" required style="width: 100%; padding-right: 40px;">
+                    <button type="button" onclick="togglePasswordVisibility('login-pwd', this)" style="position: absolute; right: 12px; background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); width: 20px; height: 20px;">
+                        <svg class="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <svg class="eye-icon-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="cnm-inline-error" id="error-login-pwd" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
-                <input type="checkbox" name="rememberme" id="rememberme" style="accent-color: var(--primary-gold); width: 16px; height: 16px;">
-                <label for="rememberme" class="cnm-text-body" style="font-size: 14px; cursor: pointer; user-select: none;">Remember me</label>
-            </div>
 
             <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; height: 46px; font-size: 15px; margin-top: 8px;">Sign In</button>
         </form>
+
+        <script>
+        function togglePasswordVisibility(fieldId, button) {
+            const input = document.getElementById(fieldId);
+            const openIcon = button.querySelector('.eye-icon-open');
+            const closedIcon = button.querySelector('.eye-icon-closed');
+            if (input.type === 'password') {
+                input.type = 'text';
+                openIcon.style.display = 'none';
+                closedIcon.style.display = 'block';
+            } else {
+                input.type = 'password';
+                openIcon.style.display = 'block';
+                closedIcon.style.display = 'none';
+            }
+        }
+        function validateLoginForm(form) {
+            let isValid = true;
+            const errorEmail = document.getElementById('error-login-email');
+            const errorPwd = document.getElementById('error-login-pwd');
+
+            errorEmail.style.display = 'none';
+            errorPwd.style.display = 'none';
+
+            const emailInput = form.log.value.trim();
+            const pwdInput = form.pwd.value;
+            
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailInput) {
+                errorEmail.textContent = 'Email address is required.';
+                errorEmail.style.display = 'block';
+                isValid = false;
+            } else if (!emailRegex.test(emailInput)) {
+                errorEmail.textContent = 'Please enter a valid email address.';
+                errorEmail.style.display = 'block';
+                isValid = false;
+            }
+
+            if (!pwdInput) {
+                errorPwd.textContent = 'Password is required.';
+                errorPwd.style.display = 'block';
+                isValid = false;
+            }
+
+            return isValid;
+        }
+        </script>
 
         <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 24px;">
             <p class="cnm-text-body" style="font-size: 14px;">Don't have an account? <a href="<?php echo esc_url(home_url('/register')); ?>" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Create an account</a></p>

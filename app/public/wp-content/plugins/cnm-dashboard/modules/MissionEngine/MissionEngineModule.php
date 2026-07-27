@@ -74,8 +74,14 @@ class MissionEngineModule extends AbstractModule {
         $router = $this->container->make(Router::class);
 
         // 1. Web Page Routes
-        $router->web('/missions', MissionController::class . '@renderOverviewPage');
-        $router->web('/missions/{id}', MissionController::class . '@renderDetailPage');
+        $router->web('/missions', MissionController::class . '@renderOverviewPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+        ]);
+        $router->web('/missions/{id}', MissionController::class . '@renderDetailPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+        ]);
 
         // REST APIs
         $router->get('/missions', MissionController::class . '@getMissions');

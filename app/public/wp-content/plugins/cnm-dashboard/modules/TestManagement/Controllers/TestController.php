@@ -257,6 +257,10 @@ class TestController {
 
         global $wpdb;
         $subjects = $wpdb->get_results("SELECT subject_id, subject_name FROM {$wpdb->prefix}cnm_academic_subjects ORDER BY subject_name ASC") ?: [];
+        $allowed = cnm_get_allowed_subjects($userId);
+        $subjects = array_filter($subjects, function($s) use ($allowed) {
+            return in_array($s->subject_name, $allowed);
+        });
         $topics = $wpdb->get_results("SELECT topic_id, subject_id, topic_name FROM {$wpdb->prefix}cnm_academic_topics ORDER BY topic_name ASC") ?: [];
         $subTopics = $wpdb->get_results("SELECT sub_topic_id, topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
 

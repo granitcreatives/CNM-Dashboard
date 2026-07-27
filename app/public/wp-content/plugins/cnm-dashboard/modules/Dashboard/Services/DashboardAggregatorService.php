@@ -293,6 +293,7 @@ class DashboardAggregatorService {
         // 3. Instantiate DTO
         $dto = new DashboardDTO([
             'student_id' => $studentId,
+            'total_xp' => cnm_app(\CNM\Dashboard\Services\XPService::class)->getTotalXP($studentId),
             'telemetry_exists' => $telemetryExists,
             'tests_count' => $testsCount,
             'focus_count' => $focusCount,

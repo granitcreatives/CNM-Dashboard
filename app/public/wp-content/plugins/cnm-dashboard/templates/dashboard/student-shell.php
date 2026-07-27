@@ -24,71 +24,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 </style>
 <?php endif; ?>
     <!-- Sidebar -->
-    <aside class="cnm-sidebar" id="cnmSidebar">
-        <!-- Logo Area -->
-        <div class="cnm-sidebar-brand">
-            <span class="cnm-brand-logo">CNM SYSTEM LABS</span>
-            <span class="cnm-brand-sub">STUDENT OS</span>
-        </div>
-        <div class="cnm-sidebar-brand-collapsed">CNM</div>
-
-        <!-- Navigation Menu -->
-        <nav class="cnm-sidebar-nav">
-            <a href="#" class="cnm-nav-link active" data-target="dashboard">
-                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                <span class="cnm-nav-label">Dashboard</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="rise-score">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
-                <span class="cnm-nav-label">RISE Score</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="brain-dump">
-                <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                <span class="cnm-nav-label">Brain Dump</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="daily-missions">
-                <svg viewBox="0 0 24 24"><path d="m9 11-4 4 4 4m6-4H5m14-8v8"></path><circle cx="19" cy="5" r="2"></circle></svg>
-                <span class="cnm-nav-label">Daily Missions</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="weakness-radar">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m16.2 7.8-2.9 5.6-5.6 2.9 2.9-5.6z"></path></svg>
-                <span class="cnm-nav-label">Weakness Radar</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="rewire">
-                <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
-                <span class="cnm-nav-label">REWIRE</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="rise-card">
-                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <span class="cnm-nav-label">RISE Card</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="parent-dashboard">
-                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                <span class="cnm-nav-label">Parent Dashboard</span>
-            </a>
-            <a href="#" class="cnm-nav-link" data-target="settings">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.5 1z"></path></svg>
-                <span class="cnm-nav-label">Settings</span>
-            </a>
-            <a href="<?php echo esc_url(wp_logout_url(home_url())); ?>" class="cnm-nav-link cnm-logout-link" data-target="logout">
-                <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-                <span class="cnm-nav-label">Logout</span>
-            </a>
-        </nav>
-
-        <!-- Sidebar Bottom Card -->
-        <div class="cnm-sidebar-bottom-card">
-            <span class="cnm-rank-engine-title">Rank Engine</span>
-            <span class="cnm-rank-engine-sub">Driven By Rank Engine™</span>
-            <div class="cnm-rank-engine-stats">
-                <span>Readiness</span>
-                <span><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Collecting Data'; ?></span>
-            </div>
-            <div class="cnm-progress-bar">
-                <div class="cnm-progress-fill" style="width: <?php echo $dto->readinessUnlocked ? esc_attr($dto->readinessScore) : 0; ?>%;"></div>
-            </div>
-        </div>
-    </aside>
+    <?php echo cnm_view('components/sidebar', ['dto' => $dto, 'active_target' => 'dashboard']); ?>
 
     <!-- Workspace Panel -->
     <div class="cnm-workspace">
@@ -157,53 +93,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         'hasActiveSession' => $dto->hasActiveSession
                     ]); ?>
 
-                    <!-- 2. Cognitive Readiness Ring Card -->
-                    <?php echo cnm_view('components/progress-ring-card', [
-                        'title' => 'Cognitive Readiness',
-                        'value' => $dto->readinessUnlocked ? $dto->readinessScore : 0,
-                        'displayText' => $dto->readinessUnlocked ? null : 'Collecting Data',
-                        'badge' => $dto->readinessUnlocked ? ucfirst($dto->readinessStatus) : 'Collecting Data',
-                        'footer_text' => $dto->readinessUnlocked ? 'Calculated from sleep & brain dump logs.' : 'Complete 5 tests, 5 focus sessions, and 7 active study days to unlock.'
-                    ]); ?>
+                    <!-- 2. AI Coach Widget (Version 2 Intelligence Engine) -->
+                    <?php echo cnm_view('dashboard/ai-coach-widget', ['dto' => $dto]); ?>
 
-                    <!-- 3. Study Streak Card -->
-                    <?php 
-                        $freezeBadge = "{$dto->freezeCardsLeft} Freezes Left";
-                        $actions = cnm_view('components/cta-button', ['label' => 'Freeze Streak', 'variant' => 'secondary']);
-                        echo cnm_view('components/statistic-card', [
-                            'title' => 'Study Streak',
-                            'value' => $dto->streakCount,
-                            'unit' => 'Days',
-                            'badge' => $freezeBadge,
-                            'footer_text' => 'Streak freezes safeguard midnight resets.',
-                            'actions' => $actions
-                        ]); 
-                    ?>
-
-                    <!-- 4. Focus Telemetry Chart Card -->
-                    <?php
-                    $focusLabels = [];
-                    $focusData = [];
-                    for ($i = 6; $i >= 0; $i--) {
-                        $dateStr = date('Y-m-d', strtotime("-{$i} days"));
-                        $focusLabels[] = date('D', strtotime("-{$i} days"));
-                        $focusData[] = $dto->weeklyStudyEngagement[$dateStr] ?? 0;
-                    }
-                    echo cnm_view('components/chart-card', [
-                        'title' => 'Focus Telemetry',
-                        'chart_id' => 'weekly_focus',
-                        'chart_type' => 'line',
-                        'labels' => $focusLabels,
-                        'datasets' => [
-                            [
-                                'label' => 'Focus Minutes',
-                                'data' => $focusData
-                            ]
-                        ],
-                        'footer_text' => 'Weekly overview of focus minutes completed.'
-                    ]); ?>
-
-                    <!-- 5. Daily Missions Card -->
+                    <!-- 3. Daily Missions Card -->
                     <div class="cnm-card cnm-missions-card">
                         <?php echo cnm_view('components/card-header', [
                             'title' => 'Daily Missions Checklist',
@@ -230,7 +123,56 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
 
-                    <!-- 6. Weakness Radar Card -->
+                    <!-- 4. Cognitive Readiness Ring Card -->
+                    <?php echo cnm_view('components/progress-ring-card', [
+                        'title' => 'Cognitive Readiness',
+                        'value' => $dto->readinessUnlocked ? $dto->readinessScore : 0,
+                        'displayText' => $dto->readinessUnlocked ? null : 'Collecting Data',
+                        'badge' => $dto->readinessUnlocked ? ucfirst($dto->readinessStatus) : 'Collecting Data',
+                        'footer_text' => $dto->readinessUnlocked ? 'Calculated from sleep & brain dump logs.' : 'Complete 5 tests, 5 focus sessions, and 7 active study days to unlock.'
+                    ]); ?>
+
+                    <!-- 5. Study Streak Card -->
+                    <?php 
+                        $freezeBadge = "{$dto->freezeCardsLeft} Freezes Left";
+                        $actions = cnm_view('components/cta-button', ['label' => 'Freeze Streak', 'variant' => 'secondary']);
+                        echo cnm_view('components/statistic-card', [
+                            'title' => 'Study Streak',
+                            'value' => $dto->streakCount,
+                            'unit' => 'Days',
+                            'badge' => $freezeBadge,
+                            'footer_text' => 'Streak freezes safeguard midnight resets.',
+                            'actions' => $actions
+                        ]); 
+                    ?>
+
+                    <!-- 6. My Journey Widget (Version 2 Timeline Stream) -->
+                    <?php echo cnm_view('dashboard/journey-widget', ['dto' => $dto]); ?>
+
+                    <!-- 7. Focus Telemetry Chart Card -->
+                    <?php
+                    $focusLabels = [];
+                    $focusData = [];
+                    for ($i = 6; $i >= 0; $i--) {
+                        $dateStr = date('Y-m-d', strtotime("-{$i} days"));
+                        $focusLabels[] = date('D', strtotime("-{$i} days"));
+                        $focusData[] = $dto->weeklyStudyEngagement[$dateStr] ?? 0;
+                    }
+                    echo cnm_view('components/chart-card', [
+                        'title' => 'Focus Telemetry',
+                        'chart_id' => 'weekly_focus',
+                        'chart_type' => 'line',
+                        'labels' => $focusLabels,
+                        'datasets' => [
+                            [
+                                'label' => 'Focus Minutes',
+                                'data' => $focusData
+                            ]
+                        ],
+                        'footer_text' => 'Weekly overview of focus minutes completed.'
+                    ]); ?>
+
+                    <!-- 8. Weakness Radar Card -->
                     <div class="cnm-card cnm-weakness-card">
                         <?php echo cnm_view('components/card-header', ['title' => 'Weakness Radar Map']); ?>
                         <div style="display: flex; flex-direction: column; gap: 12px; margin: 12px 0;">
@@ -262,6 +204,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Journey Page View (Version 2) -->
+            <div class="cnm-content-page" id="page-journey" style="display:none;">
+                <?php echo cnm_view('dashboard/journey-page', ['dto' => $dto]); ?>
             </div>
 
             <!-- Placeholder views for other sections -->
@@ -324,6 +271,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </div>
             </div>
 
+            <!-- Study Planner Panel -->
+            <div class="cnm-content-page" id="page-study-planner" style="display:none;">
+                <?php echo cnm_view('study-planner/index', [
+                    'dto'        => $dto,
+                    'subjects'   => $subjects  ?? [],
+                    'topics'     => $topics    ?? [],
+                    'sub_topics' => $sub_topics ?? []
+                ]); ?>
+            </div>
+
             <div class="cnm-content-page" id="page-settings" style="display:none;">
                 <div class="cnm-card">
                     <span class="cnm-title-section">Config Profiles</span>
@@ -333,3 +290,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
         </main>
     </div>
 </div>
+
+<!-- Beta Student Feedback Modal -->
+<?php echo cnm_view('components/feedback-modal', ['dto' => $dto]); ?>

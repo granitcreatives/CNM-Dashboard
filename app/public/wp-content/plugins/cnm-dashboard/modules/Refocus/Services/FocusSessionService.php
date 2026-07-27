@@ -99,6 +99,19 @@ class FocusSessionService {
         // Dispatch completed event to trigger Readiness Engine updates
         $this->dispatcher->dispatch(new FocusSessionCompleted($studentId, $dto->toArray()));
 
+        // Award persistent XP if completed session is >= 25 minutes (1500 seconds)
+        if ($durationSeconds >= 1500) {
+            $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
+            if ($xpService) {
+                $xpService->awardXP(
+                    $studentId,
+                    \CNM\Dashboard\Services\XPPolicy::FOCUS_SESSION,
+                    'focus_session',
+                    (string) $insertedId
+                );
+            }
+        }
+
         return $dto;
     }
 
@@ -110,12 +123,15 @@ class FocusSessionService {
      * @return array Array of FocusSessionDTOs
      */
     public function getStudentHistory(int $studentId, int $limit = 20): array {
-        $rows = $this->repository->getHistory($studentId, $limit);
+        $rows = $this->repository->getHistory($studentId, 1000); // Fetch all to handle limit after filtering
+        $deleted = get_user_meta($studentId, '_cnm_deleted_focus_sessions', true) ?: [];
         $history = [];
         foreach ($rows as $row) {
-            $history[] = new FocusSessionDTO((array) $row);
+            if (!in_array((int) $row->session_id, $deleted, true)) {
+                $history[] = new FocusSessionDTO((array) $row);
+            }
         }
-        return $history;
+        return array_slice($history, 0, $limit);
     }
 
     /**
@@ -125,7 +141,14 @@ class FocusSessionService {
      * @return array
      */
     public function getFocusInsights(int $studentId): array {
-        $rows = $this->repository->getAllWithMetadata($studentId);
+        $rawRows = $this->repository->getAllWithMetadata($studentId);
+        $deleted = get_user_meta($studentId, '_cnm_deleted_focus_sessions', true) ?: [];
+        $rows = [];
+        foreach ($rawRows as $row) {
+            if (!in_array((int) $row->session_id, $deleted, true)) {
+                $rows[] = $row;
+            }
+        }
         
         $totalSessions = count($rows);
         $totalDurationSeconds = 0;
@@ -345,5 +368,36 @@ class FocusSessionService {
                 return new FocusSessionDTO((array)$r);
             }, array_slice($rows, 0, 50)) // Return last 50 for history display
         ];
+    }
+
+    /**
+     * Save active session recovery state.
+     *
+     * @param int   $studentId
+     * @param array $state
+     * @return bool
+     */
+    public function saveActiveState(int $studentId, array $state): bool {
+        return $this->repository->saveActiveState($studentId, $state);
+    }
+
+    /**
+     * Get active session recovery state.
+     *
+     * @param int $studentId
+     * @return object|null
+     */
+    public function getActiveState(int $studentId): ?object {
+        return $this->repository->getActiveState($studentId);
+    }
+
+    /**
+     * Delete active session recovery state.
+     *
+     * @param int $studentId
+     * @return bool
+     */
+    public function deleteActiveState(int $studentId): bool {
+        return $this->repository->deleteActiveState($studentId);
     }
 }

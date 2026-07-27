@@ -114,9 +114,17 @@ class DashboardModule extends AbstractModule {
         // Register Brain Dump Submission API route
         $router = $this->container->make(\CNM\Dashboard\Routing\Router::class);
         $router->post('/dashboard/braindump', DashboardController::class . '@submitBrainDump');
+        $router->post('/dashboard/braindump/edit', DashboardController::class . '@editBrainDump');
+        $router->post('/dashboard/braindump/delete', DashboardController::class . '@deleteBrainDump');
+        $router->get('/dashboard/braindump/history', DashboardController::class . '@getBrainDumpHistory');
         $router->post('/dashboard/focus', DashboardController::class . '@logFocusSession');
         $router->post('/dashboard/rewire', DashboardController::class . '@submitRewire');
+        $router->post('/dashboard/rewire/edit', DashboardController::class . '@editRewire');
+        $router->post('/dashboard/rewire/delete', DashboardController::class . '@deleteRewire');
+        $router->get('/dashboard/rewire/history', DashboardController::class . '@getRewireHistory');
         $router->post('/dashboard/rise', DashboardController::class . '@submitRise');
+        $router->post('/dashboard/rise/delete', DashboardController::class . '@deleteRiseLog');
+        $router->get('/dashboard/rise/history', DashboardController::class . '@getRiseHistory');
         $router->post('/dashboard/settings', DashboardController::class . '@submitSettings');
     }
 }

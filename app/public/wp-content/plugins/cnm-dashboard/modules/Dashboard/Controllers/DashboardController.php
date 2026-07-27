@@ -107,19 +107,33 @@ class DashboardController {
             $studentRoleLabel = 'Parent Sponsor';
         }
 
-        // 5. Gather aggregated DTO
+        // 5. FTUE Check: Automatically seed onboarding events for new students
+        try {
+            $seeder = cnm_app(\CNM\Dashboard\Services\OnboardingJourneySeeder::class);
+            if ($seeder) {
+                $seeder->seedIfNewStudent($studentId);
+            }
+        } catch (\Throwable $e) {
+            error_log("CNM FTUE Seeder Warning: " . $e->getMessage());
+        }
+
+        // 6. Gather aggregated DTO
         $dto = $this->aggregator->getDashboardData($studentId);
 
         // Map local display parameters to the DTO
         $dto->userName = $studentName;
         $dto->userRoleLabel = $studentRoleLabel;
 
-        // 6. Get asset path details
+        // 7. Get asset path details
         $assets = cnm_app(AssetManager::class);
 
         // Fetch academic hierarchy for study sessions manual logging
         global $wpdb;
         $subjects = $wpdb->get_results("SELECT subject_id, subject_name FROM {$wpdb->prefix}cnm_academic_subjects ORDER BY subject_name ASC") ?: [];
+        $allowed = cnm_get_allowed_subjects($studentId);
+        $subjects = array_filter($subjects, function($s) use ($allowed) {
+            return in_array($s->subject_name, $allowed);
+        });
         $topics = $wpdb->get_results("SELECT topic_id, subject_id, topic_name FROM {$wpdb->prefix}cnm_academic_topics ORDER BY topic_name ASC") ?: [];
         $subTopics = $wpdb->get_results("SELECT sub_topic_id, topic_id, sub_topic_name FROM {$wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC") ?: [];
 
@@ -209,6 +223,19 @@ class DashboardController {
 
             if (!$inserted) {
                 return new \WP_REST_Response(['error' => 'Failed to save brain dump.'], 500);
+            }
+
+            // Award persistent XP if meaningful
+            if (\CNM\Dashboard\Services\XPPolicy::isMeaningfulBrainDump($content)) {
+                $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
+                if ($xpService) {
+                    $xpService->awardXP(
+                        $studentId,
+                        \CNM\Dashboard\Services\XPPolicy::BRAINDUMP,
+                        'braindump',
+                        (string) $inserted
+                    );
+                }
             }
 
             // Invalidate transient cache
@@ -438,6 +465,35 @@ class DashboardController {
                 return new \WP_REST_Response(['error' => 'Failed to save RISE prep log.'], 500);
             }
 
+            // Award persistent XP for each completed routine
+            $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
+            if ($xpService) {
+                if ($data['morning_routine_completed']) {
+                    $xpService->awardXP(
+                        $studentId,
+                        \CNM\Dashboard\Services\XPPolicy::RISE_MORNING,
+                        'rise_morning',
+                        "{$loggedDate}_morning"
+                    );
+                }
+                if ($data['study_routine_completed']) {
+                    $xpService->awardXP(
+                        $studentId,
+                        \CNM\Dashboard\Services\XPPolicy::RISE_STUDY,
+                        'rise_study',
+                        "{$loggedDate}_study"
+                    );
+                }
+                if ($data['evening_routine_completed']) {
+                    $xpService->awardXP(
+                        $studentId,
+                        \CNM\Dashboard\Services\XPPolicy::RISE_EVENING,
+                        'rise_evening',
+                        "{$loggedDate}_evening"
+                    );
+                }
+            }
+
             // Invalidate cache
             $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
             $cache->delete("dashboard:{$studentId}");
@@ -513,6 +569,417 @@ class DashboardController {
         return new \WP_REST_Response([
             'success' => true,
             'message' => 'Settings updated successfully.'
+        ], 200);
+    }
+
+    /**
+     * REST POST API: Edit a brain dump reflection.
+     * Save process: Decrypt -> Edit -> Encrypt -> Save
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function editBrainDump(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $dumpId = isset($params['dump_id']) ? (int) $params['dump_id'] : 0;
+        $content = isset($params['content']) ? sanitize_textarea_field($params['content']) : '';
+
+        if (!$dumpId || empty($content)) {
+            return new \WP_REST_Response(['error' => 'Missing required fields.'], 400);
+        }
+
+        $dump = $this->brainDumpRepository->find($dumpId);
+        if (!$dump) {
+            return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
+        }
+
+        if (!$this->checkAccess($userId, (int) $dump->student_id)) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        // Encrypt the edited content before writing to db
+        $encryptedContent = \CNM\Dashboard\Database\Encryption::encrypt($content);
+
+        global $wpdb;
+        $wpdb->update(
+            $wpdb->prefix . 'cnm_brain_dump_logs',
+            [
+                'reflection_text' => $encryptedContent,
+                'stress_level' => isset($params['stress_level']) ? sanitize_text_field($params['stress_level']) : $dump->stress_level,
+                'energy_level' => isset($params['energy_level']) ? (int) $params['energy_level'] : (int) $dump->energy_level,
+                'mood_level' => isset($params['mood_level']) ? (int) $params['mood_level'] : (int) $dump->mood_level,
+            ],
+            ['dump_id' => $dumpId],
+            ['%s', '%s', '%d', '%d'],
+            ['%d']
+        );
+
+        $studentId = (int) $dump->student_id;
+        // Invalidate cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$studentId}");
+
+        // Recalculate
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($studentId);
+        }
+
+        return new \WP_REST_Response(['success' => true, 'message' => 'Brain dump edited successfully.'], 200);
+    }
+
+    /**
+     * REST POST API: Soft delete a brain dump reflection.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function deleteBrainDump(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $dumpId = isset($params['dump_id']) ? (int) $params['dump_id'] : 0;
+
+        if (!$dumpId) {
+            return new \WP_REST_Response(['error' => 'Missing dump_id.'], 400);
+        }
+
+        $dump = $this->brainDumpRepository->find($dumpId);
+        if (!$dump) {
+            return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
+        }
+
+        $studentId = (int) $dump->student_id;
+        if (!$this->checkAccess($userId, $studentId)) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $deleted = get_user_meta($studentId, '_cnm_deleted_dumps', true) ?: [];
+        if (!in_array($dumpId, $deleted, true)) {
+            $deleted[] = $dumpId;
+            update_user_meta($studentId, '_cnm_deleted_dumps', $deleted);
+        }
+
+        // Invalidate cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$studentId}");
+
+        // Recalculate
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($studentId);
+        }
+
+        return new \WP_REST_Response(['success' => true, 'message' => 'Brain dump soft-deleted.'], 200);
+    }
+
+    /**
+     * REST POST API: Edit a REWIRE log.
+     * Save process: Decrypt -> Edit -> Encrypt -> Save
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function editRewire(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $logId = isset($params['log_id']) ? (int) $params['log_id'] : 0;
+
+        if (!$logId) {
+            return new \WP_REST_Response(['error' => 'Missing log_id.'], 400);
+        }
+
+        $log = $this->rewireRepository->find($logId);
+        if (!$log) {
+            return new \WP_REST_Response(['error' => 'Rewire log not found.'], 404);
+        }
+
+        if (!$this->checkAccess($userId, (int) $log->student_id)) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        // Encrypt edited fields before writing to db
+        $challengeText = isset($params['challenge_text']) ? \CNM\Dashboard\Database\Encryption::encrypt(sanitize_textarea_field($params['challenge_text'])) : $log->challenge_text_encrypted;
+        $fixedThought = isset($params['fixed_thought']) ? \CNM\Dashboard\Database\Encryption::encrypt(sanitize_textarea_field($params['fixed_thought'])) : $log->fixed_thought_encrypted;
+        $growthReframe = isset($params['growth_reframe']) ? \CNM\Dashboard\Database\Encryption::encrypt(sanitize_textarea_field($params['growth_reframe'])) : $log->growth_reframe_encrypted;
+        $actionPlan = isset($params['action_plan']) ? \CNM\Dashboard\Database\Encryption::encrypt(sanitize_textarea_field($params['action_plan'])) : $log->action_plan_encrypted;
+
+        global $wpdb;
+        $wpdb->update(
+            $wpdb->prefix . 'cnm_rewire_logs',
+            [
+                'challenge_category' => isset($params['challenge_category']) ? sanitize_text_field($params['challenge_category']) : $log->challenge_category,
+                'challenge_text_encrypted' => $challengeText,
+                'fixed_thought_encrypted' => $fixedThought,
+                'growth_reframe_encrypted' => $growthReframe,
+                'action_plan_encrypted' => $actionPlan,
+                'mood_before' => isset($params['mood_before']) ? (int) $params['mood_before'] : $log->mood_before,
+                'mood_after' => isset($params['mood_after']) ? (int) $params['mood_after'] : $log->mood_after,
+                'stress_before' => isset($params['stress_before']) ? (int) $params['stress_before'] : $log->stress_before,
+                'stress_after' => isset($params['stress_after']) ? (int) $params['stress_after'] : $log->stress_after,
+                'energy_before' => isset($params['energy_before']) ? (int) $params['energy_before'] : $log->energy_before,
+                'energy_after' => isset($params['energy_after']) ? (int) $params['energy_after'] : $log->energy_after,
+            ],
+            ['log_id' => $logId],
+            ['%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%d'],
+            ['%d']
+        );
+
+        $studentId = (int) $log->student_id;
+        // Invalidate cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$studentId}");
+
+        // Recalculate
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($studentId);
+        }
+
+        return new \WP_REST_Response(['success' => true, 'message' => 'Rewire log edited successfully.'], 200);
+    }
+
+    /**
+     * REST POST API: Soft delete a REWIRE log.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function deleteRewire(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $logId = isset($params['log_id']) ? (int) $params['log_id'] : 0;
+
+        if (!$logId) {
+            return new \WP_REST_Response(['error' => 'Missing log_id.'], 400);
+        }
+
+        $log = $this->rewireRepository->find($logId);
+        if (!$log) {
+            return new \WP_REST_Response(['error' => 'Rewire log not found.'], 404);
+        }
+
+        $studentId = (int) $log->student_id;
+        if (!$this->checkAccess($userId, $studentId)) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $deleted = get_user_meta($studentId, '_cnm_deleted_rewire_logs', true) ?: [];
+        if (!in_array($logId, $deleted, true)) {
+            $deleted[] = $logId;
+            update_user_meta($studentId, '_cnm_deleted_rewire_logs', $deleted);
+        }
+
+        // Invalidate cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$studentId}");
+
+        // Recalculate
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($studentId);
+        }
+
+        return new \WP_REST_Response(['success' => true, 'message' => 'Rewire log soft-deleted.'], 200);
+    }
+
+    /**
+     * REST POST API: Soft delete a RISE prep log.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function deleteRiseLog(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $logId = isset($params['log_id']) ? (int) $params['log_id'] : 0;
+
+        if (!$logId) {
+            return new \WP_REST_Response(['error' => 'Missing log_id.'], 400);
+        }
+
+        $log = $this->riseRepository->find($logId);
+        if (!$log) {
+            return new \WP_REST_Response(['error' => 'RISE log not found.'], 404);
+        }
+
+        $studentId = (int) $log->student_id;
+        if (!$this->checkAccess($userId, $studentId)) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $deleted = get_user_meta($studentId, '_cnm_deleted_rise_logs', true) ?: [];
+        if (!in_array($logId, $deleted, true)) {
+            $deleted[] = $logId;
+            update_user_meta($studentId, '_cnm_deleted_rise_logs', $deleted);
+        }
+
+        // Invalidate cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$studentId}");
+
+        // Recalculate
+        $container = \CNM\Dashboard\App\Container::getInstance();
+        if ($container->has(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)) {
+            $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($studentId);
+        }
+
+        return new \WP_REST_Response(['success' => true, 'message' => 'RISE prep log soft-deleted.'], 200);
+    }
+
+    /**
+     * REST GET API: Retrieve all brain dumps history with pagination.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getBrainDumpHistory(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
+        if ($page < 1) $page = 1;
+
+        // Retrieve large pool to handle limits & page offsets
+        $dumps = $this->brainDumpRepository->getRecentDumps($userId, 1000);
+
+        // Paginate manually using the shared pagination formula
+        $totalItems = count($dumps);
+        $itemsPerPage = 5;
+        $totalPages = (int) ceil($totalItems / $itemsPerPage);
+        $offset = ($page - 1) * $itemsPerPage;
+        $paginatedItems = array_slice($dumps, $offset, $itemsPerPage);
+
+        return new \WP_REST_Response([
+            'data' => $paginatedItems,
+            'pagination' => [
+                'current_page' => $page,
+                'total_pages' => $totalPages,
+                'total_items' => $totalItems,
+                'items_per_page' => $itemsPerPage
+            ]
+        ], 200);
+    }
+
+    /**
+     * REST GET API: Retrieve all rewire cognitive logs history with pagination.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getRewireHistory(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
+        if ($page < 1) $page = 1;
+
+        // Retrieve large pool to handle limits & page offsets
+        $rewires = $this->rewireRepository->getRecentRewires($userId, 1000);
+
+        // Decrypt values on-the-fly for history rendering
+        foreach ($rewires as &$row) {
+            if (isset($row['challenge_text_encrypted'])) {
+                $row['challenge_text'] = \CNM\Dashboard\Database\Encryption::decrypt($row['challenge_text_encrypted']);
+            }
+            if (isset($row['fixed_thought_encrypted'])) {
+                $row['fixed_thought'] = \CNM\Dashboard\Database\Encryption::decrypt($row['fixed_thought_encrypted']);
+            }
+            if (isset($row['growth_reframe_encrypted'])) {
+                $row['growth_reframe'] = \CNM\Dashboard\Database\Encryption::decrypt($row['growth_reframe_encrypted']);
+            }
+            if (isset($row['action_plan_encrypted'])) {
+                $row['action_plan'] = \CNM\Dashboard\Database\Encryption::decrypt($row['action_plan_encrypted']);
+            }
+        }
+
+        // Paginate manually using the shared pagination formula
+        $totalItems = count($rewires);
+        $itemsPerPage = 5;
+        $totalPages = (int) ceil($totalItems / $itemsPerPage);
+        $offset = ($page - 1) * $itemsPerPage;
+        $paginatedItems = array_slice($rewires, $offset, $itemsPerPage);
+
+        return new \WP_REST_Response([
+            'data' => $paginatedItems,
+            'pagination' => [
+                'current_page' => $page,
+                'total_pages' => $totalPages,
+                'total_items' => $totalItems,
+                'items_per_page' => $itemsPerPage
+            ]
+        ], 200);
+    }
+
+    /**
+     * REST GET API: Retrieve all RISE prep logs history with pagination.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function getRiseHistory(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
+        if ($page < 1) $page = 1;
+
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_rise_logs';
+        $results = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM {$table} WHERE student_id = %d ORDER BY logged_date DESC",
+            $userId
+        ), ARRAY_A) ?: [];
+
+        $deleted = get_user_meta($userId, '_cnm_deleted_rise_logs', true) ?: [];
+        $filtered = [];
+        foreach ($results as $row) {
+            if (!in_array((int) $row['log_id'], $deleted, true)) {
+                $filtered[] = $row;
+            }
+        }
+
+        // Paginate manually using the shared pagination formula
+        $totalItems = count($filtered);
+        $itemsPerPage = 5;
+        $totalPages = (int) ceil($totalItems / $itemsPerPage);
+        $offset = ($page - 1) * $itemsPerPage;
+        $paginatedItems = array_slice($filtered, $offset, $itemsPerPage);
+
+        return new \WP_REST_Response([
+            'data' => $paginatedItems,
+            'pagination' => [
+                'current_page' => $page,
+                'total_pages' => $totalPages,
+                'total_items' => $totalItems,
+                'items_per_page' => $itemsPerPage
+            ]
         ], 200);
     }
 }

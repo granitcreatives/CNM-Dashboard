@@ -291,6 +291,36 @@ class MissionService {
                 'student_id' => $studentId,
                 'completed_at' => date('Y-m-d H:i:s')
             ]);
+
+            // Award persistent XP
+            $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
+            if ($xpService) {
+                $xpService->awardXP(
+                    $studentId,
+                    \CNM\Dashboard\Services\XPPolicy::DAILY_MISSION,
+                    'mission',
+                    "{$date}_slot_{$slot}"
+                );
+
+                // Check for core completions set bonus (slots 1-3 all completed)
+                $todayMissions = $this->repository->getMissionsForDay($studentId, $date);
+                $completedCoreCount = 0;
+                foreach ($todayMissions as $m) {
+                    $mSlot = (int)$m['mission_slot'];
+                    $isComp = (bool)$m['is_completed'] || $m['mission_status'] === 'Completed';
+                    if ($mSlot >= 1 && $mSlot <= 3 && $isComp) {
+                        $completedCoreCount++;
+                    }
+                }
+                if ($completedCoreCount === 3) {
+                    $xpService->awardXP(
+                        $studentId,
+                        \CNM\Dashboard\Services\XPPolicy::ALL_CORE_MISSIONS_BONUS,
+                        'mission_all_core',
+                        "{$date}_all_core"
+                    );
+                }
+            }
         }
 
         $dto = new MissionDTO((array) $existing);

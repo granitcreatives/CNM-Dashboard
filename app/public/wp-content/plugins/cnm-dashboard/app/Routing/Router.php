@@ -173,17 +173,22 @@ class Router {
      */
     protected function executeWebAction($action, array $params = [], array $middleware = []): void {
         // 1. Run middleware pipeline
-        foreach ($middleware as $middlewareClass) {
+        foreach ($middleware as $middlewareEntry) {
+            $parts = explode(':', $middlewareEntry);
+            $middlewareClass = $parts[0];
+            $args = isset($parts[1]) ? explode(',', $parts[1]) : [];
+
             if (class_exists($middlewareClass)) {
                 $mwInstance = cnm_app($middlewareClass);
                 if (method_exists($mwInstance, 'handle')) {
-                    $result = $mwInstance->handle($params);
+                    $result = $mwInstance->handle($params, $args);
                     if ($result === false) {
                         return; // Halt request processing (middleware handled redirect/response)
                     }
                 }
             }
         }
+
 
         // 2. Dispatch action
         if (is_callable($action)) {
@@ -244,11 +249,48 @@ class Router {
             return false;
         }
 
-        // Add WordPress REST nonce validation (X-WP-Nonce) to /dashboard/braindump and /dashboard/focus
         $route = $request->get_route();
-        if (strpos($route, '/dashboard/braindump') !== false || strpos($route, '/dashboard/focus') !== false) {
+
+        // Add WordPress REST nonce validation (X-WP-Nonce) to /dashboard/braindump, /dashboard/focus, /dashboard/rewire
+        if (
+            strpos($route, '/dashboard/braindump') !== false ||
+            strpos($route, '/dashboard/focus') !== false ||
+            strpos($route, '/dashboard/rewire') !== false
+        ) {
             $nonce = $request->get_header('X-WP-Nonce');
             if (!$nonce || !wp_verify_nonce($nonce, 'wp_rest')) {
+                return false;
+            }
+        }
+
+        $authz = cnm_app(\CNM\Dashboard\Services\Auth\AuthorizationService::class);
+
+        // Verify product access permissions for REST API endpoints
+        if (
+            strpos($route, '/weakness') !== false ||
+            strpos($route, '/tests') !== false ||
+            strpos($route, '/dashboard/braindump') !== false ||
+            strpos($route, '/dashboard/rise') !== false ||
+            strpos($route, '/readiness') !== false ||
+            strpos($route, '/rank') !== false ||
+            strpos($route, '/missions') !== false
+        ) {
+            if (!$authz->hasProductAccess('rise')) {
+                return false;
+            }
+        }
+
+        if (strpos($route, '/dashboard/rewire') !== false) {
+            if (!$authz->hasProductAccess('rewire')) {
+                return false;
+            }
+        }
+
+        if (
+            strpos($route, '/refocus') !== false ||
+            strpos($route, '/dashboard/focus') !== false
+        ) {
+            if (!$authz->hasProductAccess('refocus')) {
                 return false;
             }
         }

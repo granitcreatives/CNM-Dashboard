@@ -27,6 +27,10 @@ $router->web('/dashboard', 'CNM\\Dashboard\\Modules\\Dashboard\\Controllers\\Das
     LoginMiddleware::class,
     StudentRoleMiddleware::class
 ]);
+$router->web('/dashboard/journey', 'CNM\\Dashboard\\Modules\\Dashboard\\Controllers\\DashboardController@index', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
 
 // 4. Enforce login and parent role checks for parent dashboard portal
 $router->web('/parent', 'CNM\\Dashboard\\App\\Controllers\\DashboardController@parentIndex', [
@@ -43,3 +47,24 @@ $router->web('/admin/switch', 'CNM\\Dashboard\\App\\Controllers\\AdminController
     LoginMiddleware::class,
     AdminRoleMiddleware::class
 ]);
+$router->web('/admin/create-student', 'CNM\\Dashboard\\App\\Controllers\\AdminController@createStudent', [
+    LoginMiddleware::class,
+    AdminRoleMiddleware::class
+]);
+$router->web('/admin/permissions', 'CNM\\Dashboard\\App\\Controllers\\AdminController@updatePermissions', [
+    LoginMiddleware::class,
+    AdminRoleMiddleware::class
+]);
+$router->web('/admin/beta', 'CNM\\Dashboard\\App\\Controllers\\BetaAdminController@index', [
+    LoginMiddleware::class,
+    AdminRoleMiddleware::class
+]);
+
+// 6. Universal Tool API endpoints (RISE, REWIRE, REFOCUS tools)
+$router->get('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@loadState');
+$router->post('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@saveState');
+$router->delete('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@softDeleteState');
+$router->post('/tools/recover', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@recoverState');
+$router->get('/tools/history', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@getToolHistory');
+
+

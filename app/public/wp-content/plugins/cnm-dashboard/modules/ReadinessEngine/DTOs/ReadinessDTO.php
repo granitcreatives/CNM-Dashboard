@@ -27,6 +27,12 @@ class ReadinessDTO {
     public ?string $displayText;
     public ?string $explanation;
 
+    // Cognitive Readiness Virtual Metrics
+    public int $rawCognitiveScore;
+    public int $adjustedCognitiveScore;
+    public string $cognitiveConfidenceStatus;
+    public bool $showNoDataYet;
+
     /**
      * Constructor.
      *
@@ -62,6 +68,12 @@ class ReadinessDTO {
         $this->isCalculated = (bool) ($data['is_calculated'] ?? true);
         $this->displayText = $data['display_text'] ?? null;
         $this->explanation = $data['explanation'] ?? null;
+
+        // Map Cognitive parameters dynamically
+        $this->rawCognitiveScore = (int) ($data['raw_cognitive_score'] ?? 0);
+        $this->adjustedCognitiveScore = (int) ($data['adjusted_cognitive_score'] ?? 0);
+        $this->cognitiveConfidenceStatus = (string) ($data['cognitive_confidence_status'] ?? 'Low Confidence Estimate');
+        $this->showNoDataYet = (bool) (!empty($data['show_no_data_yet']));
     }
 
     /**
@@ -92,6 +104,10 @@ class ReadinessDTO {
             'is_calculated' => $this->isCalculated,
             'display_text' => $this->displayText,
             'explanation' => $this->explanation,
+            'raw_cognitive_score' => $this->rawCognitiveScore,
+            'adjusted_cognitive_score' => $this->adjustedCognitiveScore,
+            'cognitive_confidence_status' => $this->cognitiveConfidenceStatus,
+            'show_no_data_yet' => $this->showNoDataYet,
         ];
     }
 }

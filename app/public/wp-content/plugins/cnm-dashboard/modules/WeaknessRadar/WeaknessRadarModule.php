@@ -80,8 +80,14 @@ class WeaknessRadarModule extends AbstractModule {
         $router = $this->container->make(Router::class);
 
         // 1. Web Page Routes
-        $router->web('/weaknesses', WeaknessController::class . '@renderOverviewPage');
-        $router->web('/weaknesses/{id}', WeaknessController::class . '@renderDetailPage');
+        $router->web('/weaknesses', WeaknessController::class . '@renderOverviewPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+        ]);
+        $router->web('/weaknesses/{id}', WeaknessController::class . '@renderDetailPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+        ]);
 
         // 2. REST API Endpoints
         $router->get('/weakness', WeaknessController::class . '@getWeaknesses');

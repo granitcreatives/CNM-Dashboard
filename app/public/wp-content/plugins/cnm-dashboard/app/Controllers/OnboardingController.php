@@ -38,6 +38,21 @@ class OnboardingController {
             if (empty($mobile)) {
                 $error = 'Mobile number is required to complete profile registration.';
             } else {
+                $mobile = preg_replace('/\s+/', '', $mobile); // Strip spaces
+                if (!cnm_is_valid_indian_mobile($mobile)) {
+                    $error = 'Please enter a valid 10-digit Indian mobile number (must start with 6-9, and cannot be a test/placeholder number).';
+                } else {
+                    // Check duplicate phone number
+                    $existing_phone = get_users([
+                        'meta_key'   => 'cnm_mobile_number',
+                        'meta_value' => $mobile,
+                        'exclude'    => [$userId],
+                        'number'     => 1,
+                        'fields'     => 'ID'
+                    ]);
+                    if (!empty($existing_phone)) {
+                        $error = 'A user is already registered with this mobile number.';
+                    } else {
                 // Update student user metas
                 update_user_meta($userId, 'cnm_mobile_number', $mobile);
                 update_user_meta($userId, 'cnm_target_exam', $exam);
@@ -92,6 +107,8 @@ class OnboardingController {
                 // Redirect to the dashboard
                 wp_redirect(home_url('/dashboard'));
                 exit;
+                    }
+                }
             }
         }
 

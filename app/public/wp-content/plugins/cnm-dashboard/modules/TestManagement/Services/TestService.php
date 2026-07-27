@@ -160,6 +160,17 @@ class TestService {
         // Dispatch domain event to update diagnostic engines
         $this->dispatcher->dispatch(new TestAttemptSubmitted($studentId, $dto->toArray()));
 
+        // Award persistent XP
+        $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
+        if ($xpService) {
+            $xpService->awardXP(
+                $studentId,
+                \CNM\Dashboard\Services\XPPolicy::TEST,
+                'test',
+                (string) $insertedId
+            );
+        }
+
         return $dto;
     }
 
@@ -322,6 +333,17 @@ class TestService {
         $dto = new TestAttemptDTO((array) $completeRow);
 
         $this->dispatcher->dispatch(new TestAttemptSubmitted($studentId, $dto->toArray()));
+
+        // Award persistent XP
+        $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
+        if ($xpService) {
+            $xpService->awardXP(
+                $studentId,
+                \CNM\Dashboard\Services\XPPolicy::TEST,
+                'test',
+                (string) $insertedId
+            );
+        }
 
         return $dto;
     }

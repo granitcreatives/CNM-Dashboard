@@ -22,5 +22,6 @@ return [
         'ai-coach' => false,
         'notifications' => true,
         'settings' => true,
+        'study-planner' => true,
     ],
 ];

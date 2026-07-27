@@ -85,6 +85,46 @@ class WeaknessService implements QuestionAnalysisInterface {
         }
 
         $analysis = $this->analyzer->analyze($attempts, $config);
+
+        // Weakness Radar 2.0 Integration: Academic & Execution Signals
+        global $wpdb;
+
+        // 1. Execution Signal: Avoidance Rate Check (Planner reschedules >= 3)
+        $reschedules = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT SUM(reschedule_count) FROM {$wpdb->prefix}cnm_study_planners 
+             WHERE student_id = %d AND sub_topic_id = %d",
+            $studentId, $subTopicId
+        ));
+        if ($reschedules >= 3 && $analysis['status'] !== 'Resolved') {
+            $analysis['severity'] = 'High';
+            $analysis['gravity'] = min(100, $analysis['gravity'] + 20);
+        }
+
+        // 2. Academic Signal: Chapter Accuracy Gap Check (Topic Avg < 65% on >= 3 attempts)
+        $topicInfo = $wpdb->get_row($wpdb->prepare(
+            "SELECT topic_id FROM {$wpdb->prefix}cnm_academic_sub_topics WHERE sub_topic_id = %d LIMIT 1",
+            $subTopicId
+        ));
+        if ($topicInfo && $analysis['status'] !== 'Resolved') {
+            $topicId = (int) $topicInfo->topic_id;
+            $chapterAttempts = $wpdb->get_results($wpdb->prepare(
+                "SELECT score_percentage FROM {$wpdb->prefix}cnm_test_scores 
+                 WHERE student_id = %d AND topic_id = %d",
+                $studentId, $topicId
+            ));
+            if (count($chapterAttempts) >= 3) {
+                $chapterSum = 0.0;
+                foreach ($chapterAttempts as $ca) {
+                    $chapterSum += (float) $ca->score_percentage;
+                }
+                $chapterAvg = $chapterSum / count($chapterAttempts);
+                if ($chapterAvg < 65.0) {
+                    $analysis['severity'] = 'High';
+                    $analysis['gravity'] = min(100, $analysis['gravity'] + 30);
+                }
+            }
+        }
+
         $existing = $this->repository->findBySubTopic($studentId, $subTopicId);
 
         if (!$existing) {
@@ -112,7 +152,16 @@ class WeaknessService implements QuestionAnalysisInterface {
             $accuracyChanged = ((float) $existing->accuracy !== (float) $analysis['accuracy']);
             $severityChanged = ($existing->severity !== $analysis['severity']);
 
-            if ($statusChanged || $accuracyChanged || $severityChanged) {
+            $validationApproved = false;
+            $awaitingVal = isset($existing->resolved_awaiting_validation) ? (int)$existing->resolved_awaiting_validation : 0;
+
+            if ($existing->node_status === 'Resolved' && $awaitingVal === 1) {
+                if ($analysis['status'] === 'Resolved') {
+                    $validationApproved = true;
+                }
+            }
+
+            if ($statusChanged || $accuracyChanged || $severityChanged || $validationApproved) {
                 $updateData = [
                     'gravity' => $analysis['gravity'],
                     'accuracy' => $analysis['accuracy'],
@@ -124,6 +173,15 @@ class WeaknessService implements QuestionAnalysisInterface {
                 
                 if ($analysis['status'] !== 'Resolved') {
                     $updateData['last_incorrect_at'] = $analysis['last_incorrect_at'];
+                    $updateData['resolved_awaiting_validation'] = 0;
+                }
+
+                if ($statusChanged && $analysis['status'] === 'Resolved') {
+                    $updateData['resolved_awaiting_validation'] = 1;
+                }
+
+                if ($validationApproved) {
+                    $updateData['resolved_awaiting_validation'] = 0;
                 }
 
                 $this->repository->update((int) $existing->node_id, $updateData);
@@ -142,6 +200,17 @@ class WeaknessService implements QuestionAnalysisInterface {
                     ]);
 
                     $this->dispatcher->dispatch(new WeaknessResolved($studentId, $dto->toArray()));
+                } elseif ($validationApproved) {
+                    // Award persistent XP only after validation is complete
+                    $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
+                    if ($xpService) {
+                        $xpService->awardXP(
+                            $studentId,
+                            \CNM\Dashboard\Services\XPPolicy::WEAKNESS_RESOLUTION,
+                            'weakness_resolution',
+                            (string) $existing->node_id
+                        );
+                    }
                 } else {
                     $this->dispatcher->dispatch(new WeaknessUpdated($studentId, $dto->toArray()));
                 }

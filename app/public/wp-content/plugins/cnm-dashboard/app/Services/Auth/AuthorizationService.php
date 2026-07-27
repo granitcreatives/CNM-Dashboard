@@ -62,4 +62,94 @@ class AuthorizationService {
     public function can(string $capability): bool {
         return current_user_can($capability);
     }
+
+    /**
+     * Check if a specific student user has access to a target product.
+     *
+     * @param int    $userId
+     * @param string $product
+     * @return bool
+     */
+    public function hasStudentProductAccess(int $userId, string $product): bool {
+        // Administrators bypass all product access checks
+        if (user_can($userId, 'manage_options')) {
+            return true;
+        }
+
+        // FULL_CNM automatically grants access to all modules
+        $fullAccess = (int) get_user_meta($userId, 'cnm_access_full_cnm', true);
+        if ($fullAccess === 1) {
+            return true;
+        }
+
+        // Fallback to checking the specific module purchase meta key
+        $productMetaKey = 'cnm_access_' . strtolower($product);
+        return (int) get_user_meta($userId, $productMetaKey, true) === 1;
+    }
+
+    /**
+     * Check if current logged in user has access to a target product.
+     *
+     * @param string $product
+     * @return bool
+     */
+    public function hasProductAccess(string $product): bool {
+        $userId = get_current_user_id();
+        if (!$userId) {
+            return false;
+        }
+
+        // Handle parent role access delegation securely
+        if ($this->hasRole('parent')) {
+            $studentId = 0;
+            $requestedStudent = isset($_REQUEST['student_id']) ? (int) $_REQUEST['student_id'] : 0;
+
+            if ($requestedStudent > 0) {
+                // Verify relationship before trusting requested ID
+                if ($this->isParentOf($userId, $requestedStudent)) {
+                    $studentId = $requestedStudent;
+                } else {
+                    // Mapping verification failed: deny access immediately
+                    return false;
+                }
+            } else {
+                // Fallback to parent's default student if exactly one mapping exists
+                global $wpdb;
+                $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+                $mappings = $wpdb->get_col($wpdb->prepare(
+                    "SELECT student_id FROM {$table} WHERE parent_id = %d",
+                    $userId
+                ));
+                if (count($mappings) === 1) {
+                    $studentId = (int) $mappings[0];
+                }
+            }
+
+            if ($studentId > 0) {
+                return $this->hasStudentProductAccess($studentId, $product);
+            }
+            return false;
+        }
+
+        return $this->hasStudentProductAccess($userId, $product);
+    }
+
+    /**
+     * Verify parent mapping linkage to student.
+     *
+     * @param int $parentId
+     * @param int $studentId
+     * @return bool
+     */
+    public function isParentOf(int $parentId, int $studentId): bool {
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+        $mapping = $wpdb->get_row($wpdb->prepare(
+            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
+            $parentId,
+            $studentId
+        ));
+        return !empty($mapping);
+    }
 }
+

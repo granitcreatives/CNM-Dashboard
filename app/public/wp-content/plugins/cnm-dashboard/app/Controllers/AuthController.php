@@ -33,39 +33,66 @@ class AuthController {
         $success = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $username = isset($_POST['log']) ? sanitize_text_field($_POST['log']) : '';
+            $log_input = isset($_POST['log']) ? sanitize_text_field($_POST['log']) : '';
             $password = isset($_POST['pwd']) ? $_POST['pwd'] : '';
-            $remember = isset($_POST['rememberme']) ? true : false;
 
-            if (empty($username) || empty($password)) {
-                $error = 'Username/Email and Password are required fields.';
+            error_log("CNM Auth - Login attempt initiated for input: '{$log_input}'");
+
+            if (empty($log_input) || empty($password)) {
+                $error = 'Email Address and Password are required fields.';
+                error_log("CNM Auth - Empty credentials provided.");
+            } elseif (!is_email($log_input)) {
+                $error = 'Please enter a valid email address.';
+                error_log("CNM Auth - Invalid email format provided: '{$log_input}'");
             } else {
+                $username = $log_input;
+                
+                // Swap email for exact matching user_login prior to calling wp_signon
+                $user_obj = get_user_by('email', $log_input);
+                if ($user_obj) {
+                    $username = $user_obj->user_login;
+                    error_log("CNM Auth - Email '{$log_input}' resolved to username '{$username}'");
+                } else {
+                    error_log("CNM Auth - Email '{$log_input}' not found in database.");
+                }
+
                 $creds = [
                     'user_login'    => $username,
                     'user_password' => $password,
-                    'remember'      => $remember
+                    'rememberme'    => false
                 ];
 
                 $user = wp_signon($creds, is_ssl());
 
                 if (is_wp_error($user)) {
-                    $error = $user->get_error_message();
+                    $error = strip_tags($user->get_error_message());
+                    error_log("CNM Auth - Signon failure: Code = " . $user->get_error_code() . " | Message = " . $error);
                 } else {
-                    // Check user roles and redirect accordingly
-                    if (in_array('administrator', $user->roles, true)) {
-                        wp_redirect(home_url('/admin'));
-                    } elseif (in_array('parent', $user->roles, true)) {
-                        wp_redirect(home_url('/parent'));
+                    // Check if student account is manually disabled
+                    $isDisabled = get_user_meta($user->ID, 'cnm_account_disabled', true);
+                    if ($isDisabled) {
+                         wp_logout();
+                         $error = 'Your account has been disabled. Please contact the administrator.';
+                         error_log("CNM Auth - Blocked login for disabled student ID: " . $user->ID);
                     } else {
-                        // Check if student has finished onboarding
-                        $completed = get_user_meta($user->ID, 'cnm_onboarding_completed', true);
-                        if (!$completed) {
-                            wp_redirect(home_url('/onboarding'));
+                        error_log("CNM Auth - Signon success for user ID: " . $user->ID);
+
+                        // Check user roles and redirect accordingly
+                        if (in_array('administrator', $user->roles, true)) {
+                            wp_redirect(home_url('/admin'));
+                        } elseif (in_array('parent', $user->roles, true)) {
+                            wp_redirect(home_url('/parent'));
                         } else {
-                            wp_redirect(home_url('/dashboard'));
+                            // Check if student has finished onboarding
+                            $completed = get_user_meta($user->ID, 'cnm_onboarding_completed', true);
+                            if (!$completed) {
+                                wp_redirect(home_url('/onboarding'));
+                            } else {
+                                wp_redirect(home_url('/dashboard'));
+                            }
                         }
+                        exit;
                     }
-                    exit;
                 }
             }
         }
@@ -80,6 +107,7 @@ class AuthController {
         ], 'layouts/dashboard');
     }
 
+
     /**
      * GET/POST /register
      */
@@ -89,91 +117,104 @@ class AuthController {
         $active_tab = 'student';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $role = isset($_POST['role']) ? sanitize_text_field($_POST['role']) : 'student';
-            $active_tab = $role;
+            $role = 'student';
+            $active_tab = 'student';
 
             $name = isset($_POST['name']) ? sanitize_text_field($_POST['name']) : '';
             $email = isset($_POST['email']) ? sanitize_email($_POST['email']) : '';
             $mobile = isset($_POST['mobile']) ? sanitize_text_field($_POST['mobile']) : '';
+            $mobile = preg_replace('/\s+/', '', $mobile); // Strip spaces
             $password = isset($_POST['password']) ? $_POST['password'] : '';
 
-            if (empty($name) || empty($email) || empty($password)) {
-                $error = 'Full Name, Email and Password are required fields.';
+            if (empty($name) || empty($email) || empty($mobile) || empty($password)) {
+                $error = 'Full Name, Email, Mobile Number and Password are required fields.';
+            } elseif (strlen($name) < 2 || strlen($name) > 100) {
+                $error = 'Full Name must be between 2 and 100 characters.';
+            } elseif (!preg_match('/^[a-zA-Z\s\-\'\.]+$/', $name)) {
+                $error = 'Full Name can only contain letters, spaces, hyphens, periods, and apostrophes.';
             } elseif (!is_email($email)) {
                 $error = 'Please enter a valid email address.';
             } elseif (email_exists($email)) {
                 $error = 'An account is already registered with this email address.';
+            } elseif (!cnm_is_valid_indian_mobile($mobile)) {
+                $error = 'Please enter a valid 10-digit Indian mobile number (must start with 6-9, and cannot be a test/placeholder number).';
+            } elseif (strlen($password) < 8) {
+                $error = 'Password must be at least 8 characters long.';
             } else {
-                // WordPress username uses the email prefix or full email if sanitized
-                $username = sanitize_user(current(explode('@', $email)));
-                if (username_exists($username)) {
-                    $username = $username . '_' . wp_rand(10, 99);
-                }
-
-                $userId = wp_insert_user([
-                    'user_login' => $username,
-                    'user_email' => $email,
-                    'display_name' => $name,
-                    'user_pass' => $password,
-                    'role' => $role
+                // Check duplicate mobile number
+                $existing_mobile = get_users([
+                    'meta_key' => 'cnm_mobile_number',
+                    'meta_value' => $mobile,
+                    'number' => 1,
+                    'fields' => 'ID'
                 ]);
-
-                if (is_wp_error($userId)) {
-                    $error = $userId->get_error_message();
+                if (!empty($existing_mobile)) {
+                    $error = 'A user is already registered with this mobile number.';
                 } else {
-                    // Update role metadata
-                    update_user_meta($userId, 'cnm_mobile_number', $mobile);
+                    // WordPress username uses the email prefix or full email if sanitized
+                    $username = sanitize_user(current(explode('@', $email)));
+                    if (username_exists($username)) {
+                        $username = $username . '_' . wp_rand(10, 99);
+                    }
 
-                    if ($role === 'student') {
-                        $class = isset($_POST['class']) ? sanitize_text_field($_POST['class']) : '12';
-                        $target_exam = isset($_POST['target_exam']) ? sanitize_text_field($_POST['target_exam']) : 'JEE';
-                        $target_year = isset($_POST['target_year']) ? sanitize_text_field($_POST['target_year']) : date('Y');
+                    $userId = wp_insert_user([
+                        'user_login' => $username,
+                        'user_email' => $email,
+                        'display_name' => $name,
+                        'user_pass' => $password,
+                        'role' => $role
+                    ]);
 
-                        update_user_meta($userId, 'cnm_class', $class);
-                        update_user_meta($userId, 'cnm_target_exam', $target_exam);
-                        update_user_meta($userId, 'cnm_target_year', $target_year);
-                        update_user_meta($userId, 'cnm_onboarding_completed', 0); // onboarding required
+                    if (is_wp_error($userId)) {
+                        $error = $userId->get_error_message();
+                    } else {
+                        // Update role metadata
+                        update_user_meta($userId, 'cnm_mobile_number', $mobile);
 
-                        // Log user in automatically
-                        wp_set_current_user($userId);
-                        wp_set_auth_cookie($userId, true);
+                        if ($role === 'student') {
+                            $class = isset($_POST['class']) ? sanitize_text_field($_POST['class']) : '12';
+                            $target_exam = isset($_POST['target_exam']) ? sanitize_text_field($_POST['target_exam']) : 'JEE';
+                            $target_year = isset($_POST['target_year']) ? sanitize_text_field($_POST['target_year']) : date('Y');
 
-                        wp_redirect(home_url('/onboarding'));
-                        exit;
-                    } elseif ($role === 'parent') {
-                        // Handle student link monitoring code
-                        $student_code = isset($_POST['student_code']) ? sanitize_text_field($_POST['student_code']) : '';
-                        if (!empty($student_code)) {
-                            $studentId = 0;
-                            if (preg_match('/^CNM-(\d+)-SHARE$/', $student_code, $matches)) {
-                                $studentId = (int)$matches[1];
-                            } else {
-                                // Try resolving new secure random code from usermeta
-                                global $wpdb;
-                                $studentId = (int) $wpdb->get_var($wpdb->prepare(
-                                    "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'cnm_student_share_code' AND meta_value = %s LIMIT 1",
-                                    $student_code
+                            update_user_meta($userId, 'cnm_class', $class);
+                            update_user_meta($userId, 'cnm_target_exam', $target_exam);
+                            update_user_meta($userId, 'cnm_target_year', $target_year);
+                            update_user_meta($userId, 'cnm_onboarding_completed', 0); // onboarding required
+
+                            // Trigger Welcome Email
+                            $subject = 'Welcome to CNM Student Dashboard';
+                            $login_url = home_url('/login');
+                            $email_body = "Hello {$name},\n\n"
+                                        . "Welcome to the CNM Student Dashboard!\n\n"
+                                        . "Your account has been successfully created. Here are your login details:\n"
+                                        . "- Email Address: {$email}\n"
+                                        . "- Login URL: {$login_url}\n\n"
+                                        . "Instructions:\n"
+                                        . "1. Visit the login URL above.\n"
+                                        . "2. Log in using your email address and the password you selected during registration.\n"
+                                        . "3. Complete your onboarding to configure your study tools.\n\n"
+                                        . "Best regards,\n"
+                                        . "CNM Student Dashboard Team";
+
+                            $sent = wp_mail($email, $subject, $email_body);
+                            if ($sent) {
+                                global $cnm_last_smtp_host, $cnm_last_smtp_port;
+                                error_log(sprintf(
+                                    "CNM EMAIL SUCCESS - Recipient: %s | Subject: %s | SMTP Host: %s | SMTP Port: %s | Status: Success | Message: Welcome Email Delivered",
+                                    $email,
+                                    $subject,
+                                    $cnm_last_smtp_host ?: 'Default/OS',
+                                    $cnm_last_smtp_port ?: 'Default/OS'
                                 ));
                             }
 
-                            if ($studentId > 0 && get_userdata($studentId)) {
-                                global $wpdb;
-                                $wpdb->insert($wpdb->prefix . 'cnm_parent_student_mappings', [
-                                    'parent_id'         => $userId,
-                                    'student_id'        => $studentId,
-                                    'relationship_type' => 'Parent',
-                                    'share_token'       => bin2hex(random_bytes(24)),
-                                    'created_at'        => current_time('mysql'),
-                                ]);
-                            }
+                            // Log user in automatically
+                            wp_set_current_user($userId);
+                            wp_set_auth_cookie($userId, true);
+
+                            wp_redirect(home_url('/onboarding'));
+                            exit;
                         }
-
-                        // Log user in automatically
-                        wp_set_current_user($userId);
-                        wp_set_auth_cookie($userId, true);
-
-                        wp_redirect(home_url('/parent'));
-                        exit;
                     }
                 }
             }
@@ -198,23 +239,31 @@ class AuthController {
         $success = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $user_login = isset($_POST['user_login']) ? sanitize_text_field($_POST['user_login']) : '';
+            $user_login = isset($_POST['user_login']) ? sanitize_email($_POST['user_login']) : '';
             if (empty($user_login)) {
-                $error = 'Please enter your username or email address.';
+                $error = 'Please enter your email address.';
+            } elseif (!is_email($user_login)) {
+                $error = 'Please enter a valid email address.';
             } else {
                 $user = get_user_by('email', $user_login);
-                if (!$user) {
-                    $user = get_user_by('login', $user_login);
-                }
 
                 if (!$user) {
-                    $error = 'No user account found with that email or username.';
+                    $error = 'No user account found with that email address.';
                 } else {
                     $errors = retrieve_password($user->user_login);
                     if (is_wp_error($errors)) {
                         $error = $errors->get_error_message();
                     } else {
                         $success = 'A password reset link has been dispatched to your email address.';
+                        
+                        // Log success if no mail failure was triggered
+                        global $cnm_last_smtp_host, $cnm_last_smtp_port;
+                        error_log(sprintf(
+                            "CNM EMAIL SUCCESS - Recipient: %s | Subject: [CNM Student Dashboard] Password Reset | SMTP Host: %s | SMTP Port: %s | Status: Success | Message: Password Reset Email Delivered",
+                            $user->user_email,
+                            $cnm_last_smtp_host ?: 'Default/OS',
+                            $cnm_last_smtp_port ?: 'Default/OS'
+                        ));
                     }
                 }
             }

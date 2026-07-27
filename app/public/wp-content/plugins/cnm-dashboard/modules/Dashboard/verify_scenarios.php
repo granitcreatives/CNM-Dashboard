@@ -189,10 +189,10 @@ $container->singleton(\CNM\Dashboard\Routing\Router::class, function() {
 // Wire cache
 $container->singleton(\CNM\Dashboard\Contracts\CacheInterface::class, function() {
     return new class implements \CNM\Dashboard\Contracts\CacheInterface {
-        public function get(string $key) { return null; }
-        public function set(string $key, $value, ?int $ttl = null): bool { return true; }
+        public function get(string $key, mixed $default = null): mixed { return $default; }
+        public function set(string $key, mixed $value, ?int $ttl = null): bool { return true; }
         public function delete(string $key): bool { return true; }
-        public function has(string $key): bool { return false; }
+        public function clear(): bool { return true; }
     };
 });
 

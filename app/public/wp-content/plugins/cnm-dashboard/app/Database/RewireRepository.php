@@ -17,11 +17,6 @@ class RewireRepository extends BaseRepository {
     }
 
     /**
-     * Retrieve the last 7 days of rewire logs.
-     *
-     * @param int $studentId
-     * @return array
-     */
     public function getWeeklyRewireHistory(int $studentId): array {
         $table = $this->getTableName();
         $query = $this->db->prepare(
@@ -31,7 +26,15 @@ class RewireRepository extends BaseRepository {
              ORDER BY logged_at ASC",
             $studentId
         );
-        return $this->db->get_results($query, ARRAY_A) ?: [];
+        $results = $this->db->get_results($query, ARRAY_A) ?: [];
+        $deleted = get_user_meta($studentId, '_cnm_deleted_rewire_logs', true) ?: [];
+        $filtered = [];
+        foreach ($results as $row) {
+            if (!in_array((int) $row['log_id'], $deleted, true)) {
+                $filtered[] = $row;
+            }
+        }
+        return $filtered;
     }
 
     /**
@@ -44,10 +47,17 @@ class RewireRepository extends BaseRepository {
     public function getRecentRewires(int $studentId, int $limit = 5): array {
         $table = $this->getTableName();
         $query = $this->db->prepare(
-            "SELECT * FROM {$table} WHERE student_id = %d ORDER BY logged_at DESC LIMIT %d",
-            $studentId,
-            $limit
+            "SELECT * FROM {$table} WHERE student_id = %d ORDER BY logged_at DESC",
+            $studentId
         );
-        return $this->db->get_results($query, ARRAY_A) ?: [];
+        $results = $this->db->get_results($query, ARRAY_A) ?: [];
+        $deleted = get_user_meta($studentId, '_cnm_deleted_rewire_logs', true) ?: [];
+        $filtered = [];
+        foreach ($results as $row) {
+            if (!in_array((int) $row['log_id'], $deleted, true)) {
+                $filtered[] = $row;
+            }
+        }
+        return array_slice($filtered, 0, $limit);
     }
 }

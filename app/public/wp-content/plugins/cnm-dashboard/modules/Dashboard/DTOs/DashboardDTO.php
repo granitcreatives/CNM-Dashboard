@@ -65,6 +65,7 @@ class DashboardDTO {
     public bool $predictedRankUnlocked;
     public bool $potentialRankUnlocked;
     public int $activeStudyDays;
+    public int $totalXp;
     public \CNM\Dashboard\DTOs\CalibrationStatusDTO $calibrationStatus;
 
     /**
@@ -134,7 +135,8 @@ class DashboardDTO {
         $this->predictedRankUnlocked = (bool) ($data['predicted_rank_unlocked'] ?? false);
         $this->potentialRankUnlocked = (bool) ($data['potential_rank_unlocked'] ?? false);
         $this->activeStudyDays = (int) ($data['active_study_days'] ?? 0);
-
+        $this->totalXp = (int) ($data['total_xp'] ?? 0);
+        
         $this->calibrationStatus = $data['calibration_status'] ?? new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
             'confidenceScore' => $this->confidenceScore,
             'confidenceStatus' => $this->confidenceStatus,
@@ -198,6 +200,7 @@ class DashboardDTO {
             'predicted_rank_unlocked' => $this->predictedRankUnlocked,
             'potential_rank_unlocked' => $this->potentialRankUnlocked,
             'active_study_days' => $this->activeStudyDays,
+            'total_xp' => $this->totalXp,
             'calibration_status' => $this->calibrationStatus,
         ];
     }

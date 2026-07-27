@@ -27,6 +27,7 @@ require_once plugin_dir_path( __FILE__ ) . 'app/helpers.php';
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Services\\', plugin_dir_path( __FILE__ ) . 'app/Services' );
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Contracts\\', plugin_dir_path( __FILE__ ) . 'app/Contracts' );
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\DTOs\\', plugin_dir_path( __FILE__ ) . 'app/DTOs' );
+\CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Journey\\', plugin_dir_path( __FILE__ ) . 'app/Journey' );
 
 // 3. Initialize the Application Kernel
 add_action( 'plugins_loaded', function() {
@@ -40,6 +41,14 @@ add_action( 'plugins_loaded', function() {
 
 // 4. Register Database Setup Hooks
 register_activation_hook( __FILE__, [ \CNM\Dashboard\Database\TableInstaller::class, 'install' ] );
+
+// Auto-upgrade schema on plugins_loaded when version is behind target
+add_action( 'plugins_loaded', function() {
+    $versionManager = new \CNM\Dashboard\Database\VersionManager();
+    if ( $versionManager->needsUpgrade( '6.0.0' ) ) {
+        \CNM\Dashboard\Database\TableInstaller::install();
+    }
+});
 
 // 5. Cleanup student telemetry upon user deletion
 add_action( 'deleted_user', function( $userId ) {
@@ -65,7 +74,8 @@ add_action( 'deleted_user', function( $userId ) {
         'cnm_streaks',
         'cnm_telemetry_logs',
         'cnm_weakness_history',
-        'cnm_weakness_nodes'
+        'cnm_weakness_nodes',
+        'cnm_learning_ledger',
     ];
     foreach ( $tables as $table ) {
         $wpdb->delete( $wpdb->prefix . $table, [ 'student_id' => $userId ] );
@@ -73,5 +83,90 @@ add_action( 'deleted_user', function( $userId ) {
     // Also delete mappings
     $wpdb->delete( $wpdb->prefix . 'cnm_parent_student_mappings', [ 'student_id' => $userId ] );
     $wpdb->delete( $wpdb->prefix . 'cnm_parent_student_mappings', [ 'parent_id' => $userId ] );
+});
+
+// Global email settings and custom sender attributes
+add_filter( 'wp_mail_from', function( $email ) {
+    return 'noreply@cnmlearning.com';
+});
+
+add_filter( 'wp_mail_from_name', function( $name ) {
+    return 'CNM Student Dashboard';
+});
+
+// Global variables to track the last configured SMTP details for diagnostics
+global $cnm_last_smtp_host, $cnm_last_smtp_port;
+$cnm_last_smtp_host = '';
+$cnm_last_smtp_port = '';
+
+// Force PHPMailer to connect via SMTP directly in local/development environment to bypass OS-level mail issues
+add_action( 'phpmailer_init', function( $phpmailer ) {
+    global $cnm_last_smtp_host, $cnm_last_smtp_port;
+
+    // Only apply if the mailer is set to default 'mail' (do not overwrite production SMTP plugins)
+    if ( $phpmailer->Mailer === 'mail' ) {
+        $is_local = ( isset($_SERVER['REMOTE_ADDR']) && in_array($_SERVER['REMOTE_ADDR'], ['127.0.0.1', '::1'], true) ) ||
+                    ( strpos( home_url(), '.local' ) !== false ) || 
+                    ( strpos( home_url(), 'localhost' ) !== false ) ||
+                    ( defined( 'WP_DEBUG' ) && WP_DEBUG );
+
+        if ( $is_local ) {
+            $smtp_host = ini_get( 'SMTP' ) ?: 'localhost';
+            $smtp_port = (int) ( ini_get( 'smtp_port' ) ?: 10001 );
+            if ( $smtp_host && $smtp_port ) {
+                $phpmailer->isSMTP();
+                $phpmailer->Host = $smtp_host;
+                $phpmailer->Port = $smtp_port;
+                $phpmailer->SMTPAuth = false;
+                
+                // Disable automatic STARTTLS upgrade and SSL verification for local self-signed certs/Mailpit
+                $phpmailer->SMTPAutoTLS = false;
+                $phpmailer->SMTPSecure = '';
+                $phpmailer->SMTPOptions = [
+                    'ssl' => [
+                        'verify_peer' => false,
+                        'verify_peer_name' => false,
+                        'allow_self_signed' => true
+                    ]
+                ];
+            }
+        }
+    }
+
+    // Capture settings for diagnostics logging
+    $cnm_last_smtp_host = $phpmailer->Host;
+    $cnm_last_smtp_port = $phpmailer->Port;
+});
+
+// Capture password reset link and log to error log in development mode only
+add_filter( 'retrieve_password_message', function( $message, $key, $user_login, $user_data ) {
+    $is_dev = ( defined( 'WP_DEBUG' ) && WP_DEBUG ) || 
+              ( function_exists( 'wp_get_environment_type' ) && wp_get_environment_type() === 'development' ) || 
+              ( strpos( home_url(), '.local' ) !== false ) || 
+              ( strpos( home_url(), 'localhost' ) !== false );
+
+    if ( $is_dev ) {
+        $reset_link = network_site_url( "wp-login.php?action=rp&key=$key&login=" . rawurlencode( $user_login ), 'login' );
+        error_log( "CNM DEVELOPMENT FALLBACK - PASS RESET LINK: " . $reset_link );
+    }
+    return $message;
+}, 10, 4 );
+
+// Trace and log verbose email delivery failure details
+add_action( 'wp_mail_failed', function( $error ) {
+    global $cnm_last_smtp_host, $cnm_last_smtp_port;
+
+    $error_data = $error->get_error_data();
+    $to = isset( $error_data['to'] ) ? implode( ', ', (array) $error_data['to'] ) : 'Unknown';
+    $subject = isset( $error_data['subject'] ) ? $error_data['subject'] : 'Unknown';
+
+    error_log( sprintf(
+        "CNM EMAIL FAILURE - Recipient: %s | Subject: %s | SMTP Host: %s | SMTP Port: %s | Status: Failed | Error Message: %s",
+        $to,
+        $subject,
+        $cnm_last_smtp_host ?: 'Default/OS',
+        $cnm_last_smtp_port ?: 'Default/OS',
+        $error->get_error_message()
+    ));
 });
 

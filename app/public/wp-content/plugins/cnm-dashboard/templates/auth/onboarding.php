@@ -57,7 +57,8 @@
                     </div>
                     <div>
                         <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Mobile Number</label>
-                        <input type="text" name="mobile" id="field-mobile" class="cnm-input" value="<?php echo esc_attr($studentMobile); ?>" placeholder="e.g. +91 98765 43210" required style="width: 100%;">
+                        <input type="tel" name="mobile" id="field-mobile" class="cnm-input" value="<?php echo esc_attr($studentMobile); ?>" placeholder="e.g. 9876543210" required style="width: 100%;" maxlength="10" inputmode="numeric" pattern="[0-9]*" onkeypress="return event.charCode >= 48 && event.charCode <= 57" oninput="this.value = this.value.replace(/[^0-9]/g, '').substring(0, 10)">
+                        <div class="cnm-inline-error" id="error-onboard-mobile" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
                     </div>
                 </div>
             </div>
@@ -70,14 +71,14 @@
                     <label style="cursor: pointer;">
                         <input type="radio" name="target_exam" value="JEE" checked style="display:none;" onchange="updateRadioSelection('JEE')">
                         <div id="card-exam-JEE" class="cnm-card cnm-glass-card" style="padding: 24px; text-align: center; border: 2px solid var(--primary-gold); transition: all 0.3s;">
-                            <h4 style="font-size: 20px; font-weight:700; color: var(--text-primary); margin-bottom: 6px;">JEE Advanced</h4>
+                            <h4 style="font-size: 20px; font-weight:700; color: var(--text-primary); margin-bottom: 6px;">JEE</h4>
                             <span class="cnm-label-small" style="color: var(--primary-gold);">Engineering Track</span>
                         </div>
                     </label>
                     <label style="cursor: pointer;">
                         <input type="radio" name="target_exam" value="NEET" style="display:none;" onchange="updateRadioSelection('NEET')">
                         <div id="card-exam-NEET" class="cnm-card cnm-glass-card" style="padding: 24px; text-align: center; border: 2px solid transparent; transition: all 0.3s; background: rgba(255,255,255,0.01);">
-                            <h4 style="font-size: 20px; font-weight:700; color: var(--text-primary); margin-bottom: 6px;">NEET UG</h4>
+                            <h4 style="font-size: 20px; font-weight:700; color: var(--text-primary); margin-bottom: 6px;">NEET</h4>
                             <span class="cnm-label-small" style="color: var(--text-secondary);">Medical Track</span>
                         </div>
                     </label>
@@ -156,10 +157,31 @@ const totalSteps = 5;
 
 function navigateStep(direction) {
     if (direction === 1 && currentStep === 1) {
-        const mobile = document.getElementById('field-mobile').value;
-        if (!mobile || mobile.trim() === '') {
-            alert('Please enter a valid mobile number.');
+        const errorEl = document.getElementById('error-onboard-mobile');
+        errorEl.style.display = 'none';
+
+        const mobile = document.getElementById('field-mobile').value.replace(/\s+/g, '');
+        const mobileRegex = /^[6-9][0-9]{9}$/;
+
+        if (!mobile) {
+            errorEl.textContent = 'Mobile number is required.';
+            errorEl.style.display = 'block';
             return;
+        } else if (!mobileRegex.test(mobile)) {
+            errorEl.textContent = 'Please enter a valid 10-digit Indian mobile number (must start with 6-9).';
+            errorEl.style.display = 'block';
+            return;
+        } else if (/^(.)\1{9}$/.test(mobile)) {
+            errorEl.textContent = 'Obvious placeholder/test numbers are not allowed.';
+            errorEl.style.display = 'block';
+            return;
+        } else {
+            const placeholders = ['1234567890', '9876543210', '0987654321', '0123456789', '6789012345'];
+            if (placeholders.includes(mobile)) {
+                errorEl.textContent = 'Obvious placeholder/test numbers are not allowed.';
+                errorEl.style.display = 'block';
+                return;
+            }
         }
     }
 

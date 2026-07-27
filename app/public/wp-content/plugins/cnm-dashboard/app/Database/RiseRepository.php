@@ -30,7 +30,14 @@ class RiseRepository extends BaseRepository {
             $studentId,
             $date
         );
-        return $this->db->get_row($query, ARRAY_A) ?: null;
+        $row = $this->db->get_row($query, ARRAY_A) ?: null;
+        if ($row) {
+            $deleted = get_user_meta($studentId, '_cnm_deleted_rise_logs', true) ?: [];
+            if (in_array((int) $row['log_id'], $deleted, true)) {
+                return null;
+            }
+        }
+        return $row;
     }
 
     /**
@@ -48,6 +55,14 @@ class RiseRepository extends BaseRepository {
              ORDER BY logged_date ASC",
             $studentId
         );
-        return $this->db->get_results($query, ARRAY_A) ?: [];
+        $results = $this->db->get_results($query, ARRAY_A) ?: [];
+        $deleted = get_user_meta($studentId, '_cnm_deleted_rise_logs', true) ?: [];
+        $filtered = [];
+        foreach ($results as $row) {
+            if (!in_array((int) $row['log_id'], $deleted, true)) {
+                $filtered[] = $row;
+            }
+        }
+        return $filtered;
     }
 }

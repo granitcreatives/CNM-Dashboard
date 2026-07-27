@@ -25,6 +25,7 @@ class DashboardDTO {
     public array $weeklyStudyEngagement;
     public int $weeklyActiveMinutes;
     public array $weeklyMissionsHistory;
+    public int $totalXp;
 
     // Telemetry and Activity Indicators
     public bool $telemetryExists;
@@ -72,6 +73,7 @@ class DashboardDTO {
         $this->isReadinessCalculated = (bool) ($data['isReadinessCalculated'] ?? true);
         $this->readinessDisplayText = $data['readinessDisplayText'] ?? null;
         $this->readinessExplanation = $data['readinessExplanation'] ?? null;
+        $this->totalXp = (int) ($data['totalXp'] ?? 0);
 
         // Confidence and Unlocks
         $this->confidenceScore = (int) ($data['confidenceScore'] ?? 0);
@@ -132,6 +134,7 @@ class DashboardDTO {
             'potentialRankUnlocked' => $this->potentialRankUnlocked,
             'activeStudyDays' => $this->activeStudyDays,
             'calibrationStatus' => $this->calibrationStatus,
+            'totalXp' => $this->totalXp,
         ];
     }
 }

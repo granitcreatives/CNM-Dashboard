@@ -58,10 +58,18 @@ class RefocusModule extends AbstractModule {
         $router = $this->container->make(Router::class);
 
         // Web view endpoints
-        $router->web('/refocus', FocusSessionController::class . '@renderTimerPage');
+        $router->web('/refocus', FocusSessionController::class . '@renderTimerPage', [
+            \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':refocus'
+        ]);
 
         // REST API endpoints
         $router->post('/refocus/session', FocusSessionController::class . '@saveSession');
+        $router->post('/refocus/session/edit', FocusSessionController::class . '@editSession');
+        $router->post('/refocus/session/delete', FocusSessionController::class . '@deleteSession');
         $router->get('/refocus/history', FocusSessionController::class . '@getHistory');
+        $router->post('/refocus/session/sync', FocusSessionController::class . '@syncActiveSession');
+        $router->get('/refocus/session/active', FocusSessionController::class . '@getActiveSession');
+        $router->delete('/refocus/session/active', FocusSessionController::class . '@clearActiveSession');
     }
 }
