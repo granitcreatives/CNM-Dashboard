@@ -71,5 +71,13 @@ class RefocusModule extends AbstractModule {
         $router->post('/refocus/session/sync', FocusSessionController::class . '@syncActiveSession');
         $router->get('/refocus/session/active', FocusSessionController::class . '@getActiveSession');
         $router->delete('/refocus/session/active', FocusSessionController::class . '@clearActiveSession');
+
+        // Hook focus block completions to final persistence layer
+        add_action('cnm_focus_block_completed', function(int $studentId, array $data) {
+            $service = cnm_app(FocusSessionService::class);
+            if ($service) {
+                $service->persistSessionRecord($studentId, $data);
+            }
+        }, 10, 2);
     }
 }

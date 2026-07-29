@@ -1,790 +1,424 @@
 <?php
 /**
- * Component: REWIRE -> Reset Engine (Mental Recovery Room)
- *
- * Premium wellness dashboard inspired by Calm, Headspace, Apple Health, Stoic.
- * Emotional tone: calm, peaceful, restorative.
- *
- * Layout:
- *  - Header bar with title + telemetry chips
- *  - Three-column grid: Left Sidebar | Center Workspace | Right Sidebar
- *  - Footer motivational strip
- *
- * @var object $dto DashboardDTO
+ * Component: REWIRE -> Take a Break / Recovery Reset (Reset Engine)
+ * Accent Color: Green (#10b981)
+ * Purpose: Active recovery workflow to recover student focus and return to studying.
  */
+include __DIR__ . '/_rewire-shared.php';
 
-$targetExam  = get_user_meta( $dto->studentId, 'cnm_target_exam', true ) ?: 'JEE';
-$streak      = (int) ( $dto->streakCount ?? 0 );
-$totalXp     = (int) ( $dto->totalXp ?? 0 );
-$hasData     = ! empty( $dto->readinessUnlocked );
-$readiness   = $hasData ? (int) $dto->readinessScore : 72;
+$studentId = (int) ($dto->studentId ?? get_current_user_id());
+$analytics = cnm_app(\CNM\Dashboard\Services\ToolAnalyticsService::class);
+$insights  = cnm_app(\CNM\Dashboard\Services\BehaviourInsightService::class);
+$repo      = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
 
-/* Weekly streak dots — last 7 days. Simple: if streak >= n, mark as done */
-$weekDays = [ 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' ];
-$dayOfWeek = (int) date( 'N' ); /* 1 = Mon … 7 = Sun */
+$history       = $analytics->getCompletedHistory($studentId, 'reset_engine', 15);
+$weekStats     = $analytics->getThisWeekStats($studentId, 'reset_engine');
+$personalBests = $analytics->getPersonalBests($studentId, 'reset_engine');
+$aiInsight     = $insights->generateRecoveryInsight($history, 'Couldn\'t Focus', 1.2);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RECOVERY EFFECTIVENESS METRIC (Database Calculated)
+// Measures if student completed a Focus Block / Mission within 2 hours after reset
+// ─────────────────────────────────────────────────────────────────────────────
+global $wpdb;
+$historyTable = $wpdb->prefix . 'cnm_universal_tool_history';
+$totalRecoveries = count($history);
+$totalCompletedRecoveries = $totalRecoveries;
+$successfulRecoveries = 0;
+
+foreach ($history as $resetRow) {
+    $resetTime = strtotime($resetRow->created_at);
+    $twoHoursLater = date('Y-m-d H:i:s', $resetTime + 7200);
+
+    $ledToFocus = $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$historyTable}
+          WHERE student_id = %d AND tool_type IN ('refocus', 'focus_session', 'mission_launch')
+            AND status = 'completed'
+            AND created_at >= %s AND created_at <= %s",
+        $studentId, $resetRow->created_at, $twoHoursLater
+    ));
+    if ($ledToFocus) {
+        $successfulRecoveries++;
+        $resetRow->led_to_focus = true;
+    } else {
+        $resetRow->led_to_focus = false;
+    }
+}
+
+$effPct = $totalRecoveries > 0 ? round(($successfulRecoveries / $totalRecoveries) * 100) : 0;
+
+// Calculate Average Time
+$totalDurationMins = 0;
+foreach ($history as $row) {
+    $d = $row->data_decoded;
+    $totalDurationMins += (int) ($d['duration_minutes'] ?? 10);
+}
+$avgDurationMins = $totalRecoveries > 0 ? round($totalDurationMins / $totalRecoveries) : 10;
+
+// Calculate Best Method dynamically from success rates
+$methodStats = [];
+foreach ($history as $row) {
+    $d = $row->data_decoded;
+    $emotion = $d['emotion'] ?? 'Anxious';
+    if (!isset($methodStats[$emotion])) {
+        $methodStats[$emotion] = ['total' => 0, 'success' => 0];
+    }
+    $methodStats[$emotion]['total']++;
+    if (!empty($row->led_to_focus)) {
+        $methodStats[$emotion]['success']++;
+    }
+}
+$bestMethod = 'Not enough data';
+$bestRate = -1;
+foreach ($methodStats as $methodName => $stat) {
+    $rate = ($stat['success'] / $stat['total']);
+    if ($rate > $bestRate) {
+        $bestRate = $rate;
+        $bestMethod = $methodName;
+    }
+}
+
+// Calculate Dynamic Status
+if ($totalRecoveries === 0) {
+    $statusLabel = 'Not enough data';
+    $statusColor = '#94a3b8';
+} elseif ($effPct >= 80) {
+    $statusLabel = 'Excellent';
+    $statusColor = '#10b981';
+} elseif ($effPct >= 60) {
+    $statusLabel = 'Good';
+    $statusColor = '#10b981';
+} elseif ($effPct >= 40) {
+    $statusLabel = 'Needs Attention';
+    $statusColor = '#fbbf24';
+} else {
+    $statusLabel = 'High Risk';
+    $statusColor = '#f87171';
+}
+
+// Calculate Most Common Trigger
+$triggerCounts = [];
+foreach ($history as $row) {
+    $d = $row->data_decoded;
+    $trig = $d['behavior'] ?? ($d['emotion'] ?? 'Couldn\'t Focus');
+    $trig = trim((string)$trig);
+    if ($trig !== '') {
+        $triggerCounts[$trig] = ($triggerCounts[$trig] ?? 0) + 1;
+    }
+}
+arsort($triggerCounts);
+$mostCommonTrigger = !empty($triggerCounts) ? array_key_first($triggerCounts) : 'None';
+$mostCommonTriggerCount = !empty($triggerCounts) ? reset($triggerCounts) : 0;
+
+// Calculate Weekly Timeline (This Week vs Last Week)
+$todayTs = current_time('timestamp');
+$thisMondayTs = strtotime('monday this week', $todayTs);
+if ($thisMondayTs > $todayTs) { $thisMondayTs -= 604800; }
+$lastMondayTs = $thisMondayTs - 604800;
+
+$thisWeekStr = date('Y-m-d 00:00:00', $thisMondayTs);
+$lastWeekStr = date('Y-m-d 00:00:00', $lastMondayTs);
+
+$thisWeekCount = (int) $wpdb->get_var($wpdb->prepare(
+    "SELECT COUNT(*) FROM {$historyTable}
+      WHERE student_id = %d AND tool_type = 'reset_engine' AND status = 'completed'
+        AND created_at >= %s",
+    $studentId, $thisWeekStr
+));
+
+$lastWeekCount = (int) $wpdb->get_var($wpdb->prepare(
+    "SELECT COUNT(*) FROM {$historyTable}
+      WHERE student_id = %d AND tool_type = 'reset_engine' AND status = 'completed'
+        AND created_at >= %s AND created_at < %s",
+    $studentId, $lastWeekStr, $thisWeekStr
+));
+
+if ($lastWeekCount > 0 && $thisWeekCount < $lastWeekCount) {
+    $timelineText = "Great! You needed fewer recovery breaks this week than last week.";
+    $timelineBorder = "#10b981";
+    $timelineBg = "rgba(16,185,129,0.08)";
+} elseif ($thisWeekCount > $lastWeekCount && $lastWeekCount > 0) {
+    $timelineText = "You've needed more recovery breaks this week. Try taking shorter Focus Blocks.";
+    $timelineBorder = "#fbbf24";
+    $timelineBg = "rgba(251,191,36,0.08)";
+} else {
+    $timelineText = "Take a break whenever your mind feels tired. Resetting early protects your focus.";
+    $timelineBorder = "rgba(255,255,255,0.1)";
+    $timelineBg = "rgba(255,255,255,0.03)";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PERSISTED RECOVERY TIMER CHECK (Survives Refresh / Logout / Device Change)
+// Read current DB state for active in_progress recovery session
+// ─────────────────────────────────────────────────────────────────────────────
+$currentState = $repo->getCurrentState($studentId, 'reset_engine', 'default');
+$isTimerActive = false;
+$remainingSeconds = 0;
+$activeTimerData = [];
+
+if ($currentState && $currentState->status === 'in_progress' && !empty($currentState->data_decoded)) {
+    $d = $currentState->data_decoded;
+    $timerStart = strtotime($d['timer_start'] ?? $currentState->updated_at);
+    $durationMinutes = (int) ($d['duration_minutes'] ?? 10);
+    $totalSeconds = $durationMinutes * 60;
+    $elapsedSeconds = time() - $timerStart;
+    
+    if ($elapsedSeconds < $totalSeconds) {
+        $isTimerActive = true;
+        $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
+        $activeTimerData = $d;
+    }
+}
 ?>
-<div class="cnm-re-wrapper" id="rewireResetWrapper">
 
-    <!-- ══════════════════════════════════════════
-         HEADER BAR
-    ════════════════════════════════════════════ -->
-    <div class="cnm-re-header">
-        <div class="cnm-re-header-left">
-            <div class="cnm-re-icon-badge">🔄</div>
-            <div>
-                <h2 class="cnm-re-title">Reset Engine</h2>
-                <p class="cnm-re-subtitle">Pause. Reset. Realign. You've got this.</p>
-            </div>
+<div class="cnm-desktop-layout" id="rewireResetEngineWrapper" data-student-id="<?php echo $studentId; ?>">
+    <!-- Page Header -->
+    <div class="cnm-desktop-header">
+        <div class="cnm-header-left">
+            <span class="cnm-eyebrow-tag" style="color: #10b981;">REWIRE • RECOVERY RESET</span>
+            <h1 class="cnm-page-title">Take a Break</h1>
+            <p class="cnm-page-subtitle">A tough session is just data. Clear your mind, take a short break, and start studying again.</p>
         </div>
-        <div class="cnm-re-telemetry">
-            <div class="cnm-re-chip">
-                <span class="cnm-re-chip-lbl">Day Streak</span>
-                <span class="cnm-re-chip-val" style="color: var(--primary-gold);">🔥 <?php echo $streak; ?> Days</span>
-            </div>
-            <div class="cnm-re-chip">
-                <span class="cnm-re-chip-lbl">Total XP</span>
-                <span class="cnm-re-chip-val" style="color: #A78BFA;"><?php echo number_format( $totalXp ); ?> XP</span>
-            </div>
-            <div class="cnm-re-chip">
-                <span class="cnm-re-chip-lbl">Student</span>
-                <span class="cnm-re-chip-val" style="color: var(--text-primary);"><?php echo esc_html( $dto->userName ); ?></span>
-            </div>
-            <div class="cnm-re-chip">
-                <span class="cnm-re-chip-lbl">Program</span>
-                <span class="cnm-re-chip-val" style="color: #60A5FA;"><?php echo esc_html( $targetExam ); ?> OS</span>
-            </div>
+        <div class="cnm-header-badge">
+            Target Exam: <strong style="color:#10b981;"><?php echo esc_html($userTargetExam); ?></strong>
         </div>
     </div>
 
-    <!-- ══════════════════════════════════════════
-         THREE-COLUMN GRID
-    ════════════════════════════════════════════ -->
-    <div class="cnm-re-grid">
-
-        <!-- ─── LEFT SIDEBAR ─── -->
-        <div class="cnm-re-left-col">
-
-            <!-- Weekly Streak Snapshot -->
-            <div class="cnm-card cnm-glass-card cnm-re-card">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title">📅 Weekly Streak</span>
-                    <span class="cnm-badge-gold" style="font-size:9.5px; padding:2px 8px;">LIVE</span>
-                </div>
-                <div class="cnm-re-week-dots">
-                    <?php foreach ( $weekDays as $i => $day ) :
-                        $filled = ( $i < $dayOfWeek && $streak >= ( $dayOfWeek - $i ) );
-                    ?>
-                    <div class="cnm-re-day-dot <?php echo $filled ? 'active' : ''; ?>">
-                        <div class="cnm-re-dot"></div>
-                        <span><?php echo $day; ?></span>
-                    </div>
-                    <?php endforeach; ?>
-                </div>
-                <div style="margin-top:12px; display:flex; gap:16px;">
-                    <div>
-                        <span class="cnm-re-stat-lbl">Current Streak</span>
-                        <div class="cnm-re-stat-val" style="color:var(--primary-gold);"><?php echo $streak; ?> days</div>
-                    </div>
-                    <div>
-                        <span class="cnm-re-stat-lbl">Consistency</span>
-                        <div class="cnm-re-stat-val" style="color:#A78BFA;"><?php echo min(100, round($streak / 30 * 100)); ?>%</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Recommended Reset Tools -->
-            <div class="cnm-card cnm-glass-card cnm-re-card" style="margin-top:16px;">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title">🎯 Recommended Resets</span>
-                </div>
-                <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
-                    <?php
-                    $tools = [
-                        ['🚶', 'Mindful Walk',    '10 min outdoor break',  '#10B981'],
-                        ['🙏', 'Gratitude Log',   '3-minute reflection',   '#A78BFA'],
-                        ['🧘', 'Stretch Break',   '5 min body movement',   '#60A5FA'],
-                        ['🎵', 'Calm Music',      'Lo-fi focus session',   '#F59E0B'],
-                        ['📊', 'Focus Metrics',   'Review your telemetry', '#E879F9'],
-                    ];
-                    foreach ( $tools as $t ) :
-                    ?>
-                    <div class="cnm-re-tool-row">
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            <div class="cnm-re-tool-icon" style="background:<?php echo $t[3]; ?>22; border-color:<?php echo $t[3]; ?>44; color:<?php echo $t[3]; ?>;">
-                                <?php echo $t[0]; ?>
-                            </div>
-                            <div>
-                                <div style="font-size:12.5px; font-weight:700; color:var(--text-primary);"><?php echo $t[1]; ?></div>
-                                <div style="font-size:11px; color:var(--text-muted);"><?php echo $t[2]; ?></div>
-                            </div>
-                        </div>
-                        <button class="cnm-re-mini-btn" style="border-color:<?php echo $t[3]; ?>55; color:<?php echo $t[3]; ?>;">Start</button>
-                    </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- Focus vs Recovery Doughnut -->
-            <div class="cnm-card cnm-glass-card cnm-re-card" style="margin-top:16px;">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title">📈 Weekly Balance</span>
-                </div>
-                <div style="display:flex; align-items:center; justify-content:center; gap:20px; margin-top:14px;">
-                    <!-- SVG doughnut -->
-                    <div style="position:relative; width:80px; height:80px; flex-shrink:0;">
-                        <svg width="80" height="80" viewBox="0 0 80 80">
-                            <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10"/>
-                            <circle cx="40" cy="40" r="30" fill="none" stroke="#A78BFA" stroke-width="10"
-                                    stroke-dasharray="<?php echo 188 * 0.68; ?> 188"
-                                    stroke-dashoffset="0" stroke-linecap="round"
-                                    style="transform:rotate(-90deg);transform-origin:center;"/>
-                            <circle cx="40" cy="40" r="30" fill="none" stroke="#10B981" stroke-width="10"
-                                    stroke-dasharray="<?php echo 188 * 0.32; ?> 188"
-                                    stroke-dashoffset="<?php echo -(188 * 0.68); ?>" stroke-linecap="round"
-                                    style="transform:rotate(-90deg);transform-origin:center;"/>
-                        </svg>
-                        <span style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:var(--text-primary);">68%</span>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:8px;">
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="width:10px; height:10px; border-radius:50%; background:#A78BFA; display:inline-block;"></span>
-                            <span style="font-size:12px; color:var(--text-secondary);">Focus <strong style="color:#A78BFA;">68%</strong></span>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="width:10px; height:10px; border-radius:50%; background:#10B981; display:inline-block;"></span>
-                            <span style="font-size:12px; color:var(--text-secondary);">Recovery <strong style="color:#10B981;">32%</strong></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+    <!-- Timeline Progress Banner -->
+    <div style="margin-bottom: 20px; padding: 14px 18px; border-radius: 12px; background: <?php echo $timelineBg; ?>; border: 1px solid <?php echo $timelineBorder; ?>; display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 20px;">🧘</span>
+        <div>
+            <div style="font-size: 13px; font-weight: 800; color: <?php echo $timelineBorder; ?>;">Weekly Recovery Trend</div>
+            <div style="font-size: 13px; color: #cbd5e1; margin-top: 2px;"><?php echo esc_html($timelineText); ?></div>
         </div>
+    </div>
 
-        <!-- ─── CENTER WORKSPACE ─── -->
-        <div class="cnm-re-center-col">
-
-            <!-- Hero Wellness Banner -->
-            <div class="cnm-card cnm-re-hero-card">
-                <div class="cnm-re-hero-glow"></div>
-                <div style="position:relative; z-index:1;">
-                    <span class="cnm-re-hero-badge">MENTAL RECOVERY ROOM</span>
-                    <h3 class="cnm-re-hero-headline">"It's okay to feel overwhelmed."</h3>
-                    <p class="cnm-re-hero-body">
-                        Reset is not quitting. Reset is recharging.<br>
-                        You don't have to be perfect. You just have to <strong style="color:#A78BFA;">continue</strong>.
-                    </p>
-                    <!-- Decorative wellness gradient bar -->
-                    <div class="cnm-re-hero-bar">
-                        <div class="cnm-re-hero-bar-fill"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Breathing Engine -->
-            <div class="cnm-card cnm-glass-card cnm-re-card" style="margin-top:16px; text-align:center;">
-                <div class="cnm-re-card-hdr" style="justify-content:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
-                    <span class="cnm-re-card-title" style="font-size:15px;">🫁 Breathing Engine</span>
+    <!-- 70% / 30% Responsive Desktop Grid -->
+    <div class="cnm-desktop-grid">
+        
+        <!-- LEFT WORKSPACE (70%) -->
+        <div class="cnm-main-workspace">
+            
+            <!-- PERSISTED TIMER UI (Displayed if timer is active or running) -->
+            <div id="reset-timer-active-card" class="cnm-workspace-card" style="border-top: 3px solid #10b981; text-align:center; display: <?php echo $isTimerActive ? 'block' : 'none'; ?>;">
+                <div class="cnm-card-section-title" style="color:#10b981; justify-content:center;">
+                    <span>⏳</span> ACTIVE RECOVERY COUNTDOWN
                 </div>
 
-                <!-- Animated Ring -->
-                <div class="cnm-re-breath-ring-wrap" style="margin-top:24px;">
-                    <div class="cnm-re-breath-ring" id="reBreathRing">
-                        <div class="cnm-re-breath-inner">
-                            <span class="cnm-re-breath-phase" id="reBreathPhase">Inhale</span>
-                            <span class="cnm-re-breath-timer" id="reBreathTimer">4</span>
-                            <span class="cnm-re-breath-label">seconds</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Breathing Timeline -->
-                <div class="cnm-re-breath-timeline" style="margin-top:20px;">
-                    <?php
-                    $phases = [
-                        ['1', 'Inhale', '4s'],
-                        ['2', 'Hold',   '4s'],
-                        ['3', 'Exhale', '6s'],
-                        ['4', 'Hold',   '2s'],
-                    ];
-                    foreach ( $phases as $pi => $ph ) :
+                <div style="font-size:48px; font-weight:800; font-family:'Outfit', monospace; color:#10b981; margin:16px 0 8px 0;" id="reset-countdown-display">
+                    <?php 
+                        $m = floor($remainingSeconds / 60);
+                        $s = $remainingSeconds % 60;
+                        echo sprintf('%02d:%02d', $m, $s);
                     ?>
-                    <div class="cnm-re-tl-step <?php echo $pi === 0 ? 'active' : ''; ?>" id="reTlStep<?php echo $pi; ?>">
-                        <div class="cnm-re-tl-num"><?php echo $ph[0]; ?></div>
-                        <div class="cnm-re-tl-lbl"><?php echo $ph[1]; ?></div>
-                        <div class="cnm-re-tl-dur"><?php echo $ph[2]; ?></div>
-                    </div>
-                    <?php endforeach; ?>
                 </div>
 
-                <!-- Controls -->
-                <div style="display:flex; gap:12px; justify-content:center; margin-top:18px;">
-                    <button class="cnm-btn cnm-btn--primary" id="reBreathBtn"
-                            style="background:linear-gradient(135deg,#7C3AED,#A78BFA); border-color:transparent; color:#fff; font-weight:800; height:42px; min-width:140px;">
-                        ▶ Start Breathing
-                    </button>
-                    <button class="cnm-re-mini-btn" id="reBreathReset" style="height:42px;">Reset</button>
-                </div>
-            </div>
-
-            <!-- Reflection Quote -->
-            <div class="cnm-card cnm-re-quote-card" style="margin-top:16px;">
-                <div class="cnm-re-quote-icon">❝</div>
-                <blockquote class="cnm-re-quote-text">
-                    "You are not your thoughts.<br>You are the one who <span style="color:#A78BFA;">chooses again</span>."
-                </blockquote>
-                <div class="cnm-re-quote-attr">— REWIRE Reset Engine</div>
-            </div>
-
-            <!-- Today's Reset Reminder -->
-            <div class="cnm-card cnm-re-reminder-card" style="margin-top:16px;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
-                    <div>
-                        <span class="cnm-label-small" style="color:#A78BFA;">TODAY'S RESET REMINDER</span>
-                        <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:6px 0 6px 0;">
-                            Your brain needs recovery to perform at its best.
-                        </h4>
-                        <p style="font-size:12.5px; color:var(--text-secondary); margin:0; line-height:1.5;">
-                            Elite performers build recovery cycles into their schedule — not as a weakness, but as a performance protocol.
-                        </p>
-                    </div>
-                    <button class="cnm-btn cnm-btn--primary"
-                            style="background:linear-gradient(135deg,#7C3AED,#A78BFA); border-color:transparent; color:#fff; font-weight:800; height:44px; white-space:nowrap;"
-                            onclick="alert('Starting Reset Break... Breathing Engine activated.')">
-                        ☕ Take a Reset Break
-                    </button>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- ─── RIGHT SIDEBAR ─── -->
-        <div class="cnm-re-right-col">
-
-            <!-- Choose Your Reset Tool -->
-            <div class="cnm-card cnm-glass-card cnm-re-card">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title">🛠️ Choose Reset Tool</span>
-                </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
-                    <?php
-                    $toolCards = [
-                        ['📦', 'Box Breathing',     '#7C3AED'],
-                        ['🌿', 'Nature Sounds',     '#059669'],
-                        ['📝', 'Thought Dump',      '#D97706'],
-                        ['💛', 'Positive Reminder', '#E879F9'],
-                        ['📒', 'Reset Journal',     '#60A5FA'],
-                    ];
-                    foreach ( $toolCards as $tc ) :
-                    ?>
-                    <button class="cnm-re-tool-card" style="border-color:<?php echo $tc[2]; ?>44;">
-                        <span style="font-size:18px;"><?php echo $tc[0]; ?></span>
-                        <span style="font-size:11.5px; font-weight:700; color:var(--text-primary);"><?php echo $tc[1]; ?></span>
-                    </button>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- Reset Journal Card -->
-            <div class="cnm-card cnm-glass-card cnm-re-card" style="margin-top:14px; border-left:4px solid #60A5FA;">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title" style="color:#60A5FA;">📒 Reset Journal</span>
-                </div>
-                <p style="font-size:12px; color:var(--text-secondary); margin:10px 0 10px 0;">
-                    Write your thoughts. Clear your mind. Return stronger.
+                <p style="font-size:13px; color:#cbd5e1; margin-bottom:16px;">
+                    Focus on your recovery steps. Relax, hydrate, and clear your mind.
                 </p>
-                <textarea class="cnm-input" style="height:70px; resize:none; font-size:12px; padding:10px; background:rgba(0,0,0,0.3);"
-                          placeholder="What's on your mind right now?..."></textarea>
-                <button class="cnm-btn cnm-btn--secondary" style="margin-top:10px; width:100%; justify-content:center; height:36px; font-size:12px; font-weight:700;">
-                    📒 Open Journal
-                </button>
+
+                <div style="display:flex; justify-content:center; gap:12px;">
+                    <button type="button" class="cnm-btn-primary-action" id="complete-reset-timer-btn" style="background:#10b981; color:#0f172a; max-width:240px;">
+                        ✔ Complete Recovery
+                    </button>
+                </div>
             </div>
 
-            <!-- Quick Reset 2-Minute Checklist -->
-            <div class="cnm-card cnm-glass-card cnm-re-card" style="margin-top:14px;">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title">⚡ Quick Reset (2 Min)</span>
-                    <div class="cnm-re-mini-ring" id="reQuickRing">
-                        <svg width="38" height="38" viewBox="0 0 38 38">
-                            <circle cx="19" cy="19" r="15" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="3"/>
-                            <circle cx="19" cy="19" r="15" fill="none" stroke="#A78BFA" stroke-width="3"
-                                    stroke-dasharray="94" stroke-dashoffset="94" stroke-linecap="round"
-                                    style="transform:rotate(-90deg);transform-origin:center; transition:stroke-dashoffset 1s linear;"
-                                    id="reQuickArc"/>
-                        </svg>
-                        <span style="position:absolute; font-size:9px; font-weight:800; color:#A78BFA;" id="reQuickTime">2:00</span>
+            <!-- READY TO STUDY AGAIN PANEL (Displayed when timer completes) -->
+            <div id="reset-ready-panel" class="cnm-workspace-card" style="border-top: 3px solid #fbbf24; background: linear-gradient(135deg, rgba(251,191,36,0.08) 0%, rgba(15,23,42,0.9) 100%); display:none; text-align:center; padding:32px;">
+                <span style="font-size:40px; display:block; margin-bottom:12px;">🎉</span>
+                <h3 style="font-size:22px; font-weight:800; color:#ffffff; margin:0 0 8px 0;">Ready to Study Again?</h3>
+                <p style="font-size:14px; color:#cbd5e1; max-width:450px; margin:0 auto 24px auto; line-height:1.5;">
+                    Your break is complete. Your mind is clear and ready for deep focus. Choose your next step.
+                </p>
+                <div style="display:flex; justify-content:center; gap:16px; flex-wrap:wrap;">
+                    <button type="button" class="cnm-btn-primary-action" id="reset-action-focus-btn" style="background:#fbbf24; color:#0f172a; max-width:220px;">
+                        ⚡ Launch Focus Block
+                    </button>
+                    <button type="button" class="cnm-btn-primary-action" id="reset-action-plan-btn" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:#ffffff; max-width:220px;">
+                        📋 Plan New Session
+                    </button>
+                </div>
+            </div>
+
+            <!-- RECOVERY WIZARD FORM -->
+            <div class="cnm-workspace-card" id="reset-wizard-card" style="border-top: 3px solid #10b981; display: <?php echo $isTimerActive ? 'none' : 'block'; ?>;">
+                <div class="cnm-card-section-title" style="color:#10b981;">
+                    <span>🛡️</span> TAKE A BREAK & RECOVER
+                </div>
+
+                <!-- Emotion Selector Chips -->
+                <div class="cnm-form-group">
+                    <label class="cnm-form-label">How are you feeling right now?</label>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;" id="reset-emotions">
+                        <button type="button" class="cnm-choice-chip active" data-value="Anxious" style="padding:8px 16px; background:rgba(16,185,129,0.15); border:1px solid #10b981; border-radius:99px; color:#fff; cursor:pointer;">😰 Anxious</button>
+                        <button type="button" class="cnm-choice-chip" data-value="Frustrated" style="padding:8px 16px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">😤 Frustrated</button>
+                        <button type="button" class="cnm-choice-chip" data-value="Tired" style="padding:8px 16px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">🥱 Tired</button>
+                        <button type="button" class="cnm-choice-chip" data-value="Overwhelmed" style="padding:8px 16px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">🤯 Overwhelmed</button>
                     </div>
                 </div>
-                <div style="display:flex; flex-direction:column; gap:7px; margin-top:12px;">
-                    <?php
-                    $steps = [
-                        'Close your eyes',
-                        'Take 3 deep breaths',
-                        'Focus on what you control',
-                        'Choose one small action',
-                        'Return to your mission',
-                    ];
-                    foreach ( $steps as $si => $step ) :
-                    ?>
-                    <label class="cnm-pz-check" style="font-size:12px;">
-                        <input type="checkbox" id="reQuickCheck<?php echo $si; ?>"> <span><?php echo $step; ?></span>
-                    </label>
-                    <?php endforeach; ?>
-                </div>
-                <button class="cnm-btn cnm-btn--primary"
-                        style="margin-top:12px; width:100%; justify-content:center; height:36px; font-size:12px; font-weight:800; background:linear-gradient(135deg,#7C3AED,#A78BFA); border-color:transparent; color:#fff;"
-                        id="reQuickBtn">
-                    ▶ Start 2-Min Reset
-                </button>
-            </div>
 
-            <!-- Recent Resets -->
-            <div class="cnm-card cnm-glass-card cnm-re-card" style="margin-top:14px;">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title">🕐 Recent Resets</span>
-                    <button class="cnm-re-mini-btn">View All</button>
+                <div class="cnm-form-group">
+                    <label class="cnm-form-label">Primary Distraction / Friction Point</label>
+                    <select class="cnm-select-field" id="reset-behavior-select">
+                        <option value="Couldn't Focus">Couldn't Focus / Mind Wandering</option>
+                        <option value="Phone Distraction">Phone Distraction</option>
+                        <option value="Fatigue / Burnt Out">Fatigue / Burnt Out</option>
+                        <option value="Lost Motivation">Lost Motivation</option>
+                    </select>
                 </div>
-                <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
-                    <?php
-                    $resets = [
-                        [ 'date' => 'Today, 11:30 AM', 'reason' => 'Post-Mock Stress',   'dur' => '5 min',  'col' => '#A78BFA' ],
-                        [ 'date' => 'Yesterday, 4 PM', 'reason' => 'Exam Anxiety',       'dur' => '10 min', 'col' => '#60A5FA' ],
-                        [ 'date' => '20 Jul, 9 PM',    'reason' => 'Mental Fatigue',     'dur' => '15 min', 'col' => '#10B981' ],
-                    ];
-                    foreach ( $resets as $r ) :
-                    ?>
-                    <div style="padding:9px 12px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:8px; border-left:3px solid <?php echo $r['col']; ?>;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <div>
-                                <div style="font-size:12px; font-weight:700; color:var(--text-primary);"><?php echo $r['reason']; ?></div>
-                                <div style="font-size:10.5px; color:var(--text-muted);"><?php echo $r['date']; ?></div>
-                            </div>
-                            <span style="font-size:10.5px; font-weight:700; color:<?php echo $r['col']; ?>; padding:2px 8px; background:<?php echo $r['col']; ?>22; border-radius:10px;"><?php echo $r['dur']; ?></span>
+
+                <!-- Recovery Timer Selection Chips -->
+                <div class="cnm-form-group">
+                    <label class="cnm-form-label">Select Recovery Duration</label>
+                    <div style="display:flex; gap:10px;" id="reset-timer-chips">
+                        <button type="button" class="cnm-choice-chip" data-value="5" style="padding:8px 16px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">5 Mins</button>
+                        <button type="button" class="cnm-choice-chip active" data-value="10" style="padding:8px 16px; background:rgba(16,185,129,0.15); border:1px solid #10b981; border-radius:99px; color:#10b981; font-weight:700; cursor:pointer;">10 Mins</button>
+                        <button type="button" class="cnm-choice-chip" data-value="15" style="padding:8px 16px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">15 Mins</button>
+                        <button type="button" class="cnm-choice-chip" data-value="20" style="padding:8px 16px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">20 Mins</button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Structured Recovery Plan Steps -->
+                <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.2); border-radius:10px; padding:18px; margin-bottom:20px;">
+                    <div style="font-size:11px; color:#10b981; font-weight:700; text-transform:uppercase; margin-bottom:10px;">YOUR RECOVERY PLAN</div>
+                    <div id="reset-dynamic-steps" style="display:flex; flex-direction:column; gap:10px;">
+                        <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#cbd5e1;">
+                            <span style="background:rgba(16,185,129,0.2); color:#10b981; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px;">1</span>
+                            <span>3-Minute Box Breathing exercise (Inhale 4s, Hold 4s, Exhale 4s)</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#cbd5e1;">
+                            <span style="background:rgba(16,185,129,0.2); color:#10b981; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px;">2</span>
+                            <span>Hydrate with fresh water & clear study workspace</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#cbd5e1;">
+                            <span style="background:rgba(16,185,129,0.2); color:#10b981; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px;">3</span>
+                            <span>5-Minute calm mental reset walk</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#cbd5e1;">
+                            <span style="background:rgba(16,185,129,0.2); color:#10b981; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px;">4</span>
+                            <span>Restart low-friction 15-minute problem review session</span>
                         </div>
                     </div>
-                    <?php endforeach; ?>
+                </div>
+
+                <div style="margin-top:24px;">
+                    <button class="cnm-btn-primary-action" id="start-reset-btn" style="background:#10b981; color:#0f172a;">
+                        🛡️ Execute Recovery Reset
+                    </button>
                 </div>
             </div>
+        </div>
 
-            <!-- Future-Ready AI Slot -->
-            <div class="cnm-card cnm-glass-card cnm-re-card" style="margin-top:14px; border-left:4px solid var(--primary-gold); opacity:0.85;">
-                <div class="cnm-re-card-hdr">
-                    <span class="cnm-re-card-title" style="color:var(--primary-gold);">🤖 AI Burnout Detection</span>
-                </div>
-                <p style="font-size:11.5px; color:var(--text-muted); margin:8px 0 0 0; line-height:1.5;">
-                    AI Coach will detect burnout signatures from your telemetry and generate personalized recovery recommendations.
+        <!-- RIGHT SIDEBAR (30%) -->
+        <div class="cnm-sidebar-stack">
+            <!-- Recovery Effectiveness Metric Card -->
+            <div class="cnm-sidebar-card" style="border-left: 3px solid #10b981;">
+                <div class="cnm-card-section-title" style="color:#10b981;">RECOVERY WORKED</div>
+                <div style="font-size:32px; font-weight:800; color:#10b981; font-family:'Outfit';"><?php echo $effPct; ?>%</div>
+                <p style="font-size:12px; color:#cbd5e1; margin:4px 0 12px 0;">
+                    <?php echo $totalRecoveries > 0 ? "After {$successfulRecoveries} of your last {$totalRecoveries} breaks, you returned to studying." : "Complete your first break reset to measure if recovery worked."; ?>
                 </p>
-                <span class="cnm-label-small" style="color:var(--primary-gold); margin-top:6px; display:block;">COMING SOON</span>
+                <div style="font-size:11px; color:#94a3b8; background:rgba(255,255,255,0.03); padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+                    📈 Your recovery routine is helping you get back on track.
+                </div>
             </div>
 
+            <!-- Recovery Stats -->
+            <div class="cnm-sidebar-card">
+                <div class="cnm-card-section-title">RECOVERY STATS</div>
+                <div class="cnm-stats-row">
+                    <div class="cnm-stat-box">
+                        <div class="cnm-stat-number" style="color:#10b981;"><?php echo $totalCompletedRecoveries; ?></div>
+                        <div class="cnm-stat-label">Recoveries</div>
+                    </div>
+                    <div class="cnm-stat-box">
+                        <div class="cnm-stat-number" style="color:#10b981;"><?php echo $avgDurationMins; ?>m</div>
+                        <div class="cnm-stat-label">Avg Time</div>
+                    </div>
+                    <div class="cnm-stat-box">
+                        <div class="cnm-stat-number" style="color:#10b981; font-size:12px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"><?php echo esc_html($bestMethod); ?></div>
+                        <div class="cnm-stat-label">Best Method</div>
+                    </div>
+                    <div class="cnm-stat-box">
+                        <div class="cnm-stat-number" style="color:<?php echo $statusColor; ?>; font-size:12px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"><?php echo esc_html($statusLabel); ?></div>
+                        <div class="cnm-stat-label">Status</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MOST COMMON TRIGGER Card (NEW SIDEBAR CARD) -->
+            <div class="cnm-sidebar-card" style="border-left: 3px solid #38bdf8;">
+                <div class="cnm-card-section-title" style="color:#38bdf8;">MOST COMMON TRIGGER</div>
+                <div style="font-size:18px; font-weight:800; color:#ffffff; margin:6px 0 4px 0; font-family:'Outfit';">
+                    <?php echo esc_html($mostCommonTrigger); ?>
+                </div>
+                <div style="font-size:12px; color:#cbd5e1;">
+                    <?php echo $mostCommonTriggerCount > 0 ? "Caused {$mostCommonTriggerCount} recovery breaks in your history." : "No recovery triggers recorded yet."; ?>
+                </div>
+            </div>
+
+            <!-- AI Coach Insight -->
+            <div class="cnm-sidebar-card" style="border-left: 3px solid #10b981; background: rgba(16,185,129,0.03);">
+                <div class="cnm-card-section-title" style="color:#10b981;">RECOVERY COACH INSIGHT</div>
+                <p style="font-size:13px; line-height:1.5; color:#cbd5e1; margin:0;">
+                    "<?php echo esc_html($aiInsight); ?>"
+                </p>
+            </div>
+        </div>
+
+        <!-- FULL-WIDTH BOTTOM HISTORY SECTION (Max 6 visible, scrollable, no deletion) -->
+        <div class="cnm-bottom-history-section">
+            <div class="cnm-workspace-card">
+                <div class="cnm-card-section-title">RECOVERY SESSION HISTORY (PERMANENT ARCHIVE)</div>
+                <?php if (!empty($history)): ?>
+                <div style="max-height: 380px; overflow-y: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                    <table class="cnm-history-table" style="margin:0;">
+                        <thead style="position: sticky; top: 0; background: #0f172a; z-index: 2;">
+                            <tr>
+                                <th>Date</th>
+                                <th>Emotion Reset</th>
+                                <th>Friction Point</th>
+                                <th>Recovery Method</th>
+                                <th>Led to Focus?</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($history as $row):
+                                $d = $row->data_decoded;
+                                $emotion  = $d['emotion'] ?? 'Frustrated';
+                                $behavior = $d['behavior'] ?? 'Couldn\'t Focus';
+                                $duration = $d['duration_minutes'] ?? 10;
+                                $dateStr  = wp_date('M d, Y', strtotime($row->created_at));
+                                $led      = !empty($row->led_to_focus);
+                            ?>
+                            <tr>
+                                <td style="color:#94a3b8; font-size:12px;"><?php echo esc_html($dateStr); ?></td>
+                                <td><strong style="color:#10b981;"><?php echo esc_html($emotion); ?></strong></td>
+                                <td style="color:#cbd5e1; font-size:12px;"><?php echo esc_html($behavior); ?></td>
+                                <td style="color:#cbd5e1; font-size:12px;"><?php echo (int)$duration; ?> Mins Recovery</td>
+                                <td>
+                                    <?php if ($led): ?>
+                                        <span style="color:#10b981; font-weight:700; font-size:12px;">✔ Yes (Focus Block Started)</span>
+                                    <?php else: ?>
+                                        <span style="color:#94a3b8; font-size:12px;">Completed</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php else: ?>
+                <p style="color:#64748b; font-size:13px; margin:0;">No recovery resets logged yet.</p>
+                <?php endif; ?>
+            </div>
         </div>
 
     </div>
-
-    <!-- ══════════════════════════════════════════
-         FOOTER MOTIVATIONAL BANNER
-    ════════════════════════════════════════════ -->
-    <div class="cnm-re-footer-banner" style="margin-top:20px;">
-        <div class="cnm-re-footer-text">
-            "The strongest athletes in the world don't avoid rest — they <span style="color:#A78BFA;">engineer it</span>."
-        </div>
-        <div class="cnm-re-footer-sub">— CNM Reset Engine Protocol</div>
-    </div>
-
 </div>
 
-<!-- ══════════════════════════════════════════
-     BREATHING ENGINE JAVASCRIPT
-════════════════════════════════════════════ -->
 <script>
-(function() {
-    'use strict';
-
-    /* ── Breathing Engine ── */
-    var breathPhases = [
-        { name: 'Inhale', dur: 4, tlIdx: 0 },
-        { name: 'Hold',   dur: 4, tlIdx: 1 },
-        { name: 'Exhale', dur: 6, tlIdx: 2 },
-        { name: 'Hold',   dur: 2, tlIdx: 3 },
-    ];
-    var bPhaseIdx = 0, bCount = 0, bTimer = null, bRunning = false;
-
-    var ring   = document.getElementById('reBreathRing');
-    var phase  = document.getElementById('reBreathPhase');
-    var timer  = document.getElementById('reBreathTimer');
-    var btn    = document.getElementById('reBreathBtn');
-    var rstBtn = document.getElementById('reBreathReset');
-
-    function setTlActive(idx) {
-        for (var i = 0; i < 4; i++) {
-            var el = document.getElementById('reTlStep' + i);
-            if (el) el.classList.toggle('active', i === idx);
-        }
-    }
-
-    function breathTick() {
-        var cur = breathPhases[bPhaseIdx];
-        if (timer) timer.textContent = bCount;
-        if (phase) phase.textContent = cur.name;
-
-        /* ring class */
-        if (ring) {
-            ring.className = 'cnm-re-breath-ring';
-            if (cur.name === 'Inhale') ring.classList.add('inhale');
-            else if (cur.name === 'Exhale') ring.classList.add('exhale');
-            else ring.classList.add('hold');
-        }
-        setTlActive(cur.tlIdx);
-
-        bCount--;
-        if (bCount < 0) {
-            bPhaseIdx = (bPhaseIdx + 1) % breathPhases.length;
-            bCount = breathPhases[bPhaseIdx].dur;
-        }
-    }
-
-    function startBreath() {
-        if (bRunning) {
-            clearInterval(bTimer);
-            bRunning = false;
-            if (btn) btn.textContent = '▶ Start Breathing';
-            if (ring) ring.className = 'cnm-re-breath-ring';
-            return;
-        }
-        bRunning = true;
-        bPhaseIdx = 0;
-        bCount = breathPhases[0].dur;
-        if (btn) btn.textContent = '⏸ Pause';
-        breathTick();
-        bTimer = setInterval(breathTick, 1000);
-    }
-
-    function resetBreath() {
-        clearInterval(bTimer);
-        bRunning = false;
-        bPhaseIdx = 0;
-        bCount = breathPhases[0].dur;
-        if (timer) timer.textContent = breathPhases[0].dur;
-        if (phase) phase.textContent = breathPhases[0].name;
-        if (ring) ring.className = 'cnm-re-breath-ring';
-        if (btn) btn.textContent = '▶ Start Breathing';
-        setTlActive(0);
-    }
-
-    if (btn)    btn.addEventListener('click', startBreath);
-    if (rstBtn) rstBtn.addEventListener('click', resetBreath);
-
-    /* ── Quick 2-Min Reset Timer ── */
-    var quickBtn  = document.getElementById('reQuickBtn');
-    var quickArc  = document.getElementById('reQuickArc');
-    var quickTime = document.getElementById('reQuickTime');
-    var qTimer = null, qRunning = false, qSeconds = 120;
-
-    function fmtTime(s) {
-        return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
-    }
-
-    function quickTick() {
-        if (qSeconds <= 0) {
-            clearInterval(qTimer);
-            qRunning = false;
-            if (quickBtn) quickBtn.textContent = '✓ Reset Complete!';
-            if (quickTime) quickTime.textContent = '0:00';
-            if (quickArc) quickArc.style.strokeDashoffset = '0';
-            return;
-        }
-        qSeconds--;
-        var pct = (120 - qSeconds) / 120;
-        if (quickArc) quickArc.style.strokeDashoffset = (94 - 94 * pct).toFixed(2);
-        if (quickTime) quickTime.textContent = fmtTime(qSeconds);
-    }
-
-    function startQuick() {
-        if (qRunning) {
-            clearInterval(qTimer);
-            qRunning = false;
-            if (quickBtn) quickBtn.textContent = '▶ Start 2-Min Reset';
-            return;
-        }
-        qRunning = true;
-        qSeconds = 120;
-        if (quickBtn) quickBtn.textContent = '⏸ Pause';
-        qTimer = setInterval(quickTick, 1000);
-    }
-
-    if (quickBtn) quickBtn.addEventListener('click', startQuick);
-
-    /* ── Filter tabs (no-op visual) ── */
-    document.querySelectorAll('.cnm-tab-btn').forEach(function(tb) {
-        tb.addEventListener('click', function() {
-            document.querySelectorAll('.cnm-tab-btn').forEach(function(x) { x.classList.remove('active'); });
-            tb.classList.add('active');
-        });
-    });
-})();
+// Script configuration for persisted countdown timer
+window.CNM_RESET_TIMER_REMAINING = <?php echo (int) $remainingSeconds; ?>;
 </script>
-
-<style>
-/* ════════════════════════════════════════════════════
-   REWIRE → Reset Engine Presentation Styles
-   Purple wellness theme, Calm / Headspace aesthetic
-   ════════════════════════════════════════════════════ */
-
-.cnm-re-wrapper {
-    display: flex;
-    flex-direction: column;
-    font-family: inherit;
-}
-
-/* ── Header ── */
-.cnm-re-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    background: var(--card-bg, rgba(20,20,20,0.65));
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 22px 26px;
-    backdrop-filter: blur(14px);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-    margin-bottom: 20px;
-    border-left: 4px solid #7C3AED;
-}
-.cnm-re-header-left { display:flex; align-items:center; gap:14px; }
-.cnm-re-icon-badge {
-    width: 48px; height: 48px; border-radius: 14px;
-    background: rgba(124,58,237,0.15); border: 1px solid rgba(124,58,237,0.35);
-    display: flex; align-items: center; justify-content: center; font-size: 22px;
-}
-.cnm-re-title {
-    font-size: 22px; font-weight: 800; margin: 0;
-    background: linear-gradient(135deg,#A78BFA 0%,#FFFFFF 60%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
-.cnm-re-subtitle { font-size: 12.5px; color: var(--text-secondary); margin: 3px 0 0; }
-
-.cnm-re-telemetry { display:flex; gap:10px; flex-wrap:wrap; }
-.cnm-re-chip {
-    background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);
-    padding: 8px 14px; border-radius: 10px;
-    display: flex; flex-direction: column; gap: 2px;
-    min-width: 90px; text-align: center;
-}
-.cnm-re-chip-lbl { font-size:9.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; }
-.cnm-re-chip-val { font-size:13px; font-weight:800; }
-
-/* ── Three-column grid ── */
-.cnm-re-grid {
-    display: grid;
-    grid-template-columns: 240px 1fr 260px;
-    gap: 16px;
-    align-items: start;
-}
-
-/* ── Shared card base ── */
-.cnm-re-card { padding: 18px; }
-.cnm-re-card-hdr {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 2px;
-}
-.cnm-re-card-title {
-    font-size: 13px; font-weight: 800; color: var(--text-primary);
-}
-
-/* ── Weekly streak dots ── */
-.cnm-re-week-dots { display:flex; gap:6px; margin-top:12px; }
-.cnm-re-day-dot { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; }
-.cnm-re-dot {
-    width: 24px; height: 24px; border-radius: 50%;
-    background: rgba(255,255,255,0.06); border: 1px solid var(--border-color);
-    transition: all 0.2s;
-}
-.cnm-re-day-dot.active .cnm-re-dot { background:#7C3AED; border-color:#A78BFA; box-shadow:0 0 8px #7C3AED88; }
-.cnm-re-day-dot span { font-size:9px; color:var(--text-muted); font-weight:700; text-transform:uppercase; }
-.cnm-re-stat-lbl { font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:var(--text-muted); }
-.cnm-re-stat-val { font-size:18px; font-weight:800; }
-
-/* ── Recommended tools row ── */
-.cnm-re-tool-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 12px;
-    background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);
-    border-radius: 8px; transition: background 0.2s;
-}
-.cnm-re-tool-row:hover { background: rgba(124,58,237,0.06); }
-.cnm-re-tool-icon {
-    width: 32px; height: 32px; border-radius: 8px; border: 1px solid;
-    display: flex; align-items: center; justify-content: center; font-size: 15px;
-}
-
-/* ── Mini button ── */
-.cnm-re-mini-btn {
-    background: transparent; border: 1px solid var(--border-color);
-    color: var(--text-secondary); padding: 4px 12px; border-radius: 6px;
-    font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s;
-}
-.cnm-re-mini-btn:hover { border-color:#A78BFA; color:#A78BFA; }
-
-/* ── Hero card ── */
-.cnm-re-hero-card {
-    position: relative; overflow: hidden;
-    padding: 28px 26px;
-    background: rgba(20,14,40,0.7);
-    border: 1px solid rgba(124,58,237,0.4);
-    border-radius: 20px;
-    backdrop-filter: blur(16px);
-    box-shadow: 0 0 40px rgba(124,58,237,0.18), 0 8px 32px rgba(0,0,0,0.4);
-}
-.cnm-re-hero-glow {
-    position: absolute; top: -60px; right: -60px;
-    width: 220px; height: 220px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(124,58,237,0.35) 0%, transparent 70%);
-    pointer-events: none;
-}
-.cnm-re-hero-badge {
-    font-size: 9.5px; font-weight: 700; letter-spacing: .8px;
-    text-transform: uppercase; color: #A78BFA;
-    background: rgba(124,58,237,0.15); border: 1px solid rgba(124,58,237,0.3);
-    padding: 3px 10px; border-radius: 20px; display: inline-block;
-}
-.cnm-re-hero-headline {
-    font-size: 20px; font-weight: 800; color: #fff;
-    margin: 10px 0 8px; line-height: 1.3;
-}
-.cnm-re-hero-body { font-size: 13px; color: rgba(255,255,255,0.7); margin: 0; line-height: 1.6; }
-.cnm-re-hero-bar {
-    height: 4px; background: rgba(255,255,255,0.06);
-    border-radius: 2px; margin-top: 20px; overflow: hidden;
-}
-.cnm-re-hero-bar-fill {
-    height: 100%; width: 72%;
-    background: linear-gradient(90deg, #7C3AED, #A78BFA, #E879F9);
-    border-radius: 2px;
-    animation: cnmReHeroBarAnim 3s ease-in-out infinite alternate;
-}
-@keyframes cnmReHeroBarAnim {
-    0%   { width: 55%; }
-    100% { width: 85%; }
-}
-
-/* ── Breathing ring ── */
-.cnm-re-breath-ring-wrap { display:flex; justify-content:center; }
-.cnm-re-breath-ring {
-    width: 160px; height: 160px; border-radius: 50%;
-    border: 4px solid rgba(124,58,237,0.3);
-    display: flex; align-items: center; justify-content: center;
-    position: relative;
-    box-shadow: 0 0 30px rgba(124,58,237,0.2);
-    transition: all 4s ease-in-out;
-}
-.cnm-re-breath-ring.inhale {
-    transform: scale(1.18);
-    box-shadow: 0 0 60px rgba(124,58,237,0.5), 0 0 120px rgba(124,58,237,0.2);
-    border-color: #A78BFA;
-}
-.cnm-re-breath-ring.exhale {
-    transform: scale(0.88);
-    box-shadow: 0 0 20px rgba(124,58,237,0.15);
-    border-color: rgba(124,58,237,0.4);
-}
-.cnm-re-breath-ring.hold {
-    transform: scale(1.0);
-    border-color: #7C3AED;
-}
-.cnm-re-breath-inner { text-align:center; }
-.cnm-re-breath-phase { display:block; font-size:13px; font-weight:700; color:#A78BFA; text-transform:uppercase; letter-spacing:.5px; }
-.cnm-re-breath-timer { display:block; font-size:36px; font-weight:800; color:#fff; line-height:1.1; margin-top:2px; }
-.cnm-re-breath-label { display:block; font-size:10.5px; color:var(--text-muted); margin-top:2px; }
-
-/* ── Breathing timeline ── */
-.cnm-re-breath-timeline {
-    display: flex; justify-content: center; gap: 6px;
-}
-.cnm-re-tl-step {
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    padding: 8px 12px; border-radius: 10px;
-    border: 1px solid var(--border-color);
-    background: rgba(255,255,255,0.02);
-    transition: all 0.3s;
-    min-width: 56px;
-}
-.cnm-re-tl-step.active {
-    border-color: #A78BFA; background: rgba(124,58,237,0.12);
-    box-shadow: 0 0 12px rgba(124,58,237,0.25);
-}
-.cnm-re-tl-num { font-size:10px; font-weight:800; color:var(--text-muted); }
-.cnm-re-tl-step.active .cnm-re-tl-num { color:#A78BFA; }
-.cnm-re-tl-lbl { font-size:11.5px; font-weight:700; color:var(--text-secondary); }
-.cnm-re-tl-step.active .cnm-re-tl-lbl { color:#fff; }
-.cnm-re-tl-dur { font-size:10px; color:var(--text-muted); }
-
-/* ── Quote card ── */
-.cnm-re-quote-card {
-    padding: 22px 26px;
-    background: rgba(124,58,237,0.06);
-    border: 1px solid rgba(124,58,237,0.25);
-    border-radius: 16px;
-    text-align: center;
-    backdrop-filter: blur(10px);
-}
-.cnm-re-quote-icon { font-size:28px; color:#A78BFA; opacity:0.6; }
-.cnm-re-quote-text {
-    font-size: 15px; font-weight: 700; color: var(--text-primary);
-    font-style: italic; margin: 8px 0 6px; line-height: 1.5;
-}
-.cnm-re-quote-attr { font-size:11px; color:var(--text-muted); }
-
-/* ── Reminder card ── */
-.cnm-re-reminder-card {
-    padding: 22px 24px;
-    background: rgba(20,14,40,0.55);
-    border: 1px solid rgba(124,58,237,0.3);
-    border-radius: 16px;
-    backdrop-filter: blur(12px);
-}
-
-/* ── Reset tool grid cards ── */
-.cnm-re-tool-card {
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 6px;
-    padding: 12px 8px;
-    background: rgba(255,255,255,0.02);
-    border: 1px solid;
-    border-radius: 12px; cursor: pointer;
-    transition: all 0.2s;
-}
-.cnm-re-tool-card:hover { background: rgba(124,58,237,0.08); transform: translateY(-2px); }
-
-/* ── Mini ring (2-min timer) ── */
-.cnm-re-mini-ring {
-    position: relative; width: 38px; height: 38px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-}
-
-/* ── Footer banner ── */
-.cnm-re-footer-banner {
-    padding: 22px 26px;
-    background: linear-gradient(135deg, rgba(124,58,237,0.2) 0%, rgba(167,139,250,0.1) 100%);
-    border: 1px solid rgba(124,58,237,0.35);
-    border-radius: 16px;
-    text-align: center;
-    backdrop-filter: blur(10px);
-}
-.cnm-re-footer-text { font-size:15px; font-weight:800; color:#fff; }
-.cnm-re-footer-sub { font-size:11.5px; color:#A78BFA; margin-top:4px; font-weight:700; }
-
-/* ── Responsive ── */
-@media (max-width: 1100px) {
-    .cnm-re-grid { grid-template-columns: 220px 1fr; }
-    .cnm-re-right-col { display: contents; }
-    .cnm-re-right-col > * { grid-column: 2; }
-}
-@media (max-width: 768px) {
-    .cnm-re-grid { grid-template-columns: 1fr; }
-    .cnm-re-right-col { display: flex; flex-direction: column; }
-    .cnm-re-right-col > * { grid-column: unset; }
-    .cnm-re-telemetry { flex-wrap: wrap; gap: 8px; }
-}
-</style>

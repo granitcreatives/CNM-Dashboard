@@ -15,7 +15,7 @@ $aiCoachNonce = wp_create_nonce('wp_rest');
             <span class="cnm-title-section" style="color: var(--primary-gold);">AI Study Coach</span>
         </div>
         <span class="cnm-label-small" style="background: rgba(245, 158, 11, 0.15); color: var(--primary-gold); font-weight: 700;">
-            PROACTIVE INSIGHTS
+            YOUR DAILY ADVICE
         </span>
     </div>
 
@@ -29,18 +29,18 @@ $aiCoachNonce = wp_create_nonce('wp_rest');
     <div class="cnm-ai-coach-content" id="aiCoachContent" style="display: none;">
         <!-- Headline Quote -->
         <div class="cnm-ai-coach-headline" id="aiCoachHeadline">
-            Loading your daily AI coaching plan...
+            Getting your personalised advice for today...
         </div>
 
         <!-- Priorities Checklist -->
         <div class="cnm-ai-coach-section">
-            <span class="cnm-ai-coach-subtitle">🎯 TODAY'S TOP PRIORITIES</span>
+            <span class="cnm-ai-coach-subtitle">🎯 FOCUS ON THESE TODAY</span>
             <div class="cnm-ai-coach-priorities" id="aiCoachPriorities"></div>
         </div>
 
         <!-- Insights List -->
         <div class="cnm-ai-coach-section" style="margin-top: 14px;">
-            <span class="cnm-ai-coach-subtitle">💡 DIAGNOSTIC INSIGHTS</span>
+            <span class="cnm-ai-coach-subtitle">💡 STUDY INSIGHTS</span>
             <div class="cnm-ai-coach-insights" id="aiCoachInsights"></div>
         </div>
     </div>

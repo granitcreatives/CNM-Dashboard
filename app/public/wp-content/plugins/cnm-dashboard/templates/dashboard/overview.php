@@ -106,8 +106,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         🔒
                                     </div>
                                     <div>
-                                        <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">RISE Readiness Index: Locked</h3>
-                                        <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">We need more telemetry evidence to calculate your exam readiness accurately.</p>
+                                        <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">Your Readiness Score is not ready yet</h3>
+                                        <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">We need a little more data before we can calculate your score. Complete the steps below to unlock it.</p>
                                     </div>
                                 </div>
                                 <div style="text-align: right; min-width: 120px;">
@@ -118,7 +118,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             </div>
 
                             <div>
-                                <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: var(--text-primary);">Required Evidence to Unlock Readiness Score:</h4>
+                                <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: var(--text-primary);">Complete these steps to unlock your Readiness Score:</h4>
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
                                     <!-- Tests Requirement -->
                                     <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid <?php echo $dto->testsCount >= 5 ? 'rgba(52,211,153,0.3)' : 'var(--border-color)'; ?>; border-radius: 8px;">
@@ -162,7 +162,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             </div>
                         </div>
                         <?php else: ?>
-                        <p class="cnm-text-body" style="margin-bottom: 12px;">Here is your unified cognitive readiness and predicted rank overview.</p>
+                        <p class="cnm-text-body" style="margin-bottom: 12px;">Here is your current Readiness Score and predicted rank.</p>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; width: 100%;">
                             <div style="padding: 20px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--card-radius); display: flex; flex-direction: column; gap: 8px;">
                                 <span class="cnm-label-small">Readiness Score</span>
@@ -193,8 +193,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); margin-bottom: 12px; font-size: 16px;">
                                 🔒
                             </div>
-                            <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">Insufficient Data For Prediction</h4>
-                            <p style="margin: 6px 0 16px 0; font-size: 12px; color: var(--text-secondary); max-width: 240px; line-height: 1.4;">Requirements: 7 test attempts, 10 focus sessions, and 14 active study days.</p>
+                            <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">Keep building data to unlock your predicted rank</h4>
+                            <p style="margin: 6px 0 16px 0; font-size: 12px; color: var(--text-secondary); max-width: 240px; line-height: 1.4;">Complete 7 tests, 10 focus sessions, and 14 active study days first.</p>
                             <div style="width: 100%; max-width: 220px; display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 11px;">
                                 <div style="display: flex; justify-content: space-between; color: <?php echo $dto->testsCount >= 7 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
                                     <span><?php echo $dto->testsCount >= 7 ? '✓' : '○'; ?> 7 Test Attempts</span>
@@ -241,8 +241,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); margin-bottom: 12px; font-size: 16px;">
                                 🔒
                             </div>
-                            <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">More Evidence Required</h4>
-                            <p style="margin: 6px 0 16px 0; font-size: 12px; color: var(--text-secondary); max-width: 240px; line-height: 1.4;">Requirements: 10 test attempts, 20 focus sessions, and 21 active study days.</p>
+                            <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">A little more data is needed</h4>
+                            <p style="margin: 6px 0 16px 0; font-size: 12px; color: var(--text-secondary); max-width: 240px; line-height: 1.4;">Complete 10 tests, 20 focus sessions, and 21 active study days to unlock.</p>
                             <div style="width: 100%; max-width: 220px; display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 11px;">
                                 <div style="display: flex; justify-content: space-between; color: <?php echo $dto->testsCount >= 10 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
                                     <span><?php echo $dto->testsCount >= 10 ? '✓' : '○'; ?> 10 Test Attempts</span>
@@ -290,8 +290,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="display: flex; align-items: center; gap: 24px; padding: 8px 0;">
                             <div style="font-size: 48px; font-weight: 800; font-family: 'Outfit'; color: var(--primary-gold);"><?php echo esc_html($dto->streakCount); ?></div>
                             <div>
-                                <p class="cnm-text-body" style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">Current Consecutive Streak</p>
-                                <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0;">Daily midnight check-ins locked in.</p>
+                                <p class="cnm-text-body" style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">Days in a row</p>
+                                <p class="cnm-label-small" style="text-transform: none; letter-spacing: 0;">Keep studying every day to protect your streak.</p>
                             </div>
                         </div>
                     </div>
@@ -303,10 +303,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px;">
                             <div>
-                                <span class="cnm-label-small">Last Reflective Dump</span>
+                                <span class="cnm-label-small">Last Reflection</span>
                                 <?php 
                                     $latestDump = !empty($dto->recentBrainDumps) ? $dto->recentBrainDumps[0] : null;
-                                    $latestDumpText = $latestDump ? esc_html($latestDump['reflection_text']) : 'No reflection logs logged yet.';
+                                    $latestDumpText = $latestDump ? esc_html($latestDump['reflection_text']) : 'No reflection written yet.';
                                     $latestDumpStress = $latestDump ? esc_html($latestDump['stress_level']) : 'N/A';
                                 ?>
                                 <p class="cnm-text-body" style="font-size: 14px; margin-top: 4px; line-height: 1.5; color: var(--text-secondary);">"<?php echo $latestDumpText; ?>"</p>
@@ -343,7 +343,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
                             <?php if (empty($dto->dailyMissions)): ?>
                                 <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.005);">
-                                    <p class="cnm-text-body" style="color: var(--text-muted); margin-bottom: 0;">No missions generated for today.</p>
+                                    <p class="cnm-text-body" style="color: var(--text-muted); margin-bottom: 0;">No study tasks for today. Your planner will fill this in automatically.</p>
                                 </div>
                             <?php else: ?>
                                 <?php foreach ($dto->dailyMissions as $mission): ?>

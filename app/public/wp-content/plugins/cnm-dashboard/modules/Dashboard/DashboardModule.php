@@ -126,5 +126,234 @@ class DashboardModule extends AbstractModule {
         $router->post('/dashboard/rise/delete', DashboardController::class . '@deleteRiseLog');
         $router->get('/dashboard/rise/history', DashboardController::class . '@getRiseHistory');
         $router->post('/dashboard/settings', DashboardController::class . '@submitSettings');
+        $router->get('/dashboard/refresh', DashboardController::class . '@refreshWidgets');
+        // Action hook for Mission Launch completed
+        add_action('cnm_mission_launch_completed', function(int $studentId, array $data) {
+            global $wpdb;
+            
+            $today = date('Y-m-d');
+            $table_missions = $wpdb->prefix . 'cnm_daily_missions';
+            
+            // 1. Get first daily mission to retrieve config details
+            $mission = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM {$table_missions} WHERE student_id = %d AND assigned_date = %s ORDER BY mission_slot ASC LIMIT 1",
+                $studentId, $today
+            ));
+            
+            // 2. Mark current pending daily missions as 'Intent Created'
+            $wpdb->update($table_missions, ['mission_status' => 'Intent Created'], ['student_id' => $studentId, 'assigned_date' => $today, 'is_completed' => 0]);
+
+            // 3. Preconfigure Today's Active Focus Block session
+            if ($mission) {
+                $duration = 90 * 60; // default 90 minutes
+                if (stripos($mission->mission_title, '45') !== false) {
+                    $duration = 45 * 60;
+                } elseif (stripos($mission->mission_title, '120') !== false) {
+                    $duration = 120 * 60;
+                }
+                
+                $subjectId = 1;
+                $topicId = 1;
+                $subTopicId = 1;
+                
+                $subjectRow = $wpdb->get_row("SELECT subject_id FROM {$wpdb->prefix}cnm_academic_subjects LIMIT 1");
+                if ($subjectRow) {
+                    $subjectId = (int) $subjectRow->subject_id;
+                }
+                $topicRow = $wpdb->get_row($wpdb->prepare("SELECT topic_id FROM {$wpdb->prefix}cnm_academic_topics WHERE subject_id = %d LIMIT 1", $subjectId));
+                if ($topicRow) {
+                    $topicId = (int) $topicRow->topic_id;
+                }
+                $subTopicRow = $wpdb->get_row($wpdb->prepare("SELECT sub_topic_id FROM {$wpdb->prefix}cnm_academic_sub_topics WHERE topic_id = %d LIMIT 1", $topicId));
+                if ($subTopicRow) {
+                    $subTopicId = (int) $subTopicRow->sub_topic_id;
+                }
+
+                $activeTable = $wpdb->prefix . 'cnm_focus_sessions_active';
+                $wpdb->query($wpdb->prepare("DELETE FROM {$activeTable} WHERE student_id = %d", $studentId));
+                $wpdb->insert($activeTable, [
+                    'student_id' => $studentId,
+                    'subject_id' => $subjectId,
+                    'topic_id' => $topicId,
+                    'sub_topic_id' => $subTopicId,
+                    'target_duration' => $duration,
+                    'remaining_seconds' => $duration,
+                    'actual_duration' => 0,
+                    'pause_count' => 0,
+                    'distraction_count' => 0,
+                    'session_state' => 'setup',
+                    'notes' => 'Preconfigured from Mission Launch ritual: ' . sanitize_text_field($mission->mission_title),
+                    'is_break_phase' => 0,
+                    'last_sync_at' => current_time('mysql')
+                ]);
+            }
+
+            // 4. Insert confidence log
+            $confidenceScore = (int) ($data['confidence'] ?? 3);
+            $subjectId = (int) ($data['subject_id'] ?? 1);
+            $wpdb->insert($wpdb->prefix . 'cnm_confidence_logs', [
+                'student_id' => $studentId,
+                'subject_id' => $subjectId,
+                'confidence_score' => $confidenceScore,
+                'logged_at' => current_time('mysql')
+            ]);
+        }, 10, 2);
+
+        // Action hook for Bug Tracker completed
+        add_action('cnm_bug_tracker_completed', function(int $studentId, array $data) {
+            global $wpdb;
+            
+            $behaviors = isset($data['behaviors']) && is_array($data['behaviors']) ? $data['behaviors'] : [];
+            $causes = isset($data['causes']) && is_array($data['causes']) ? $data['causes'] : [];
+            
+            $bugTitle = "Behavior: " . implode(', ', $behaviors) . " | Cause: " . implode(', ', $causes);
+            $category = !empty($behaviors) ? sanitize_text_field($behaviors[0]) : 'procrastination';
+            
+            $wpdb->insert($wpdb->prefix . 'cnm_cognitive_bugs', [
+                'student_id' => $studentId,
+                'bug_title' => $bugTitle,
+                'category' => $category,
+                'status' => 'open',
+                'logged_at' => current_time('mysql')
+            ]);
+        }, 10, 2);
+
+        // Action hook for Power Zone completed
+        add_action('cnm_power_zone_completed', function(int $studentId, array $data) {
+            global $wpdb;
+            
+            $subjectId = isset($data['subject_id']) ? (int) $data['subject_id'] : 1;
+            $topicId = isset($data['topic_id']) ? (int) $data['topic_id'] : 1;
+            $subTopicId = isset($data['sub_topic_id']) ? (int) $data['sub_topic_id'] : 1;
+            $duration = isset($data['duration_minutes']) ? (int) $data['duration_minutes'] * 60 : 90 * 60;
+            $topicName = isset($data['topic']) ? sanitize_text_field($data['topic']) : 'Power Focus Topic';
+
+            $activeTable = $wpdb->prefix . 'cnm_focus_sessions_active';
+            $wpdb->query($wpdb->prepare("DELETE FROM {$activeTable} WHERE student_id = %d", $studentId));
+            $wpdb->insert($activeTable, [
+                'student_id' => $studentId,
+                'subject_id' => $subjectId,
+                'topic_id' => $topicId,
+                'sub_topic_id' => $subTopicId,
+                'target_duration' => $duration,
+                'remaining_seconds' => $duration,
+                'actual_duration' => 0,
+                'pause_count' => 0,
+                'distraction_count' => 0,
+                'session_state' => 'setup',
+                'notes' => 'Preconfigured from Power Zone: ' . $topicName,
+                'is_break_phase' => 0,
+                'last_sync_at' => current_time('mysql')
+            ]);
+        }, 10, 2);
+
+        // Action hook for Reset Engine completed
+        add_action('cnm_reset_engine_completed', function(int $studentId, array $data) {
+            global $wpdb;
+            
+            $duration = 25 * 60; // 25 minutes
+            
+            $subjectId = 1;
+            $topicId = 1;
+            $subTopicId = 1;
+            
+            $subjectRow = $wpdb->get_row("SELECT subject_id FROM {$wpdb->prefix}cnm_academic_subjects LIMIT 1");
+            if ($subjectRow) {
+                $subjectId = (int) $subjectRow->subject_id;
+                $topicRow = $wpdb->get_row($wpdb->prepare("SELECT topic_id FROM {$wpdb->prefix}cnm_academic_topics WHERE subject_id = %d LIMIT 1", $subjectId));
+                if ($topicRow) {
+                    $topicId = (int) $topicRow->topic_id;
+                }
+            }
+
+            $activeTable = $wpdb->prefix . 'cnm_focus_sessions_active';
+            $wpdb->query($wpdb->prepare("DELETE FROM {$activeTable} WHERE student_id = %d", $studentId));
+            $wpdb->insert($activeTable, [
+                'student_id' => $studentId,
+                'subject_id' => $subjectId,
+                'topic_id' => $topicId,
+                'sub_topic_id' => $subTopicId,
+                'target_duration' => $duration,
+                'remaining_seconds' => $duration,
+                'actual_duration' => 0,
+                'pause_count' => 0,
+                'distraction_count' => 0,
+                'session_state' => 'setup',
+                'notes' => 'Preconfigured recovery reset Focus session.',
+                'is_break_phase' => 0,
+                'last_sync_at' => current_time('mysql')
+            ]);
+        }, 10, 2);
+
+        // Action hook for Operator Profile completed
+        add_action('cnm_operator_profile_completed', function(int $studentId, array $data) {
+            global $wpdb;
+            
+            $profileService = cnm_app(\CNM\Dashboard\Services\OperatorProfileService::class);
+            $profile = $profileService->generateProfile($studentId);
+            $suggested = $profile['suggested_focus_session'];
+
+            $subjectId = isset($suggested['subject_id']) ? (int) $suggested['subject_id'] : 1;
+            $topicId = isset($suggested['topic_id']) ? (int) $suggested['topic_id'] : 1;
+            $subTopicId = isset($suggested['sub_topic_id']) ? (int) $suggested['sub_topic_id'] : 1;
+            $duration = isset($suggested['duration_minutes']) ? (int) $suggested['duration_minutes'] * 60 : 90 * 60;
+            $chapter = isset($suggested['chapter']) ? sanitize_text_field($suggested['chapter']) : 'Operator Focus Session';
+
+            $activeTable = $wpdb->prefix . 'cnm_focus_sessions_active';
+            $wpdb->query($wpdb->prepare("DELETE FROM {$activeTable} WHERE student_id = %d", $studentId));
+            $wpdb->insert($activeTable, [
+                'student_id' => $studentId,
+                'subject_id' => $subjectId,
+                'topic_id' => $topicId,
+                'sub_topic_id' => $subTopicId,
+                'target_duration' => $duration,
+                'remaining_seconds' => $duration,
+                'actual_duration' => 0,
+                'pause_count' => 0,
+                'distraction_count' => 0,
+                'session_state' => 'setup',
+                'notes' => 'Preconfigured from Operator Profile upgrade: ' . $chapter,
+                'is_break_phase' => 0,
+                'last_sync_at' => current_time('mysql')
+            ]);
+        }, 10, 2);
+
+        // Action hook for Emergency Mode completed
+        add_action('cnm_emergency_mode_completed', function(int $studentId, array $data) {
+            global $wpdb;
+            
+            $duration = 25 * 60; // 25 minutes
+            
+            $subjectId = 1;
+            $topicId = 1;
+            $subTopicId = 1;
+            
+            $subjectRow = $wpdb->get_row("SELECT subject_id FROM {$wpdb->prefix}cnm_academic_subjects LIMIT 1");
+            if ($subjectRow) {
+                $subjectId = (int) $subjectRow->subject_id;
+                $topicRow = $wpdb->get_row($wpdb->prepare("SELECT topic_id FROM {$wpdb->prefix}cnm_academic_topics WHERE subject_id = %d LIMIT 1", $subjectId));
+                if ($topicRow) {
+                    $topicId = (int) $topicRow->topic_id;
+                }
+            }
+
+            $activeTable = $wpdb->prefix . 'cnm_focus_sessions_active';
+            $wpdb->query($wpdb->prepare("DELETE FROM {$activeTable} WHERE student_id = %d", $studentId));
+            $wpdb->insert($activeTable, [
+                'student_id' => $studentId,
+                'subject_id' => $subjectId,
+                'topic_id' => $topicId,
+                'sub_topic_id' => $subTopicId,
+                'target_duration' => $duration,
+                'remaining_seconds' => $duration,
+                'actual_duration' => 0,
+                'pause_count' => 0,
+                'distraction_count' => 0,
+                'session_state' => 'setup',
+                'notes' => 'Preconfigured Emergency Mode MVD recovery Focus session.',
+                'is_break_phase' => 0,
+                'last_sync_at' => current_time('mysql')
+            ]);
+        }, 10, 2);
     }
 }

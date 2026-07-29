@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        // Always scroll to top so the student lands at the top of the page (e.g. Focus Block timer centerpiece)
+        window.scrollTo({ top: 0, behavior: 'instant' });
+
         if (!found) {
             console.warn(`SPA Route Error: Page container '#page-${targetId}' not found in DOM.`);
             
@@ -78,6 +81,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Sync browser hash tag
         window.location.hash = targetId;
+
+        // Dispatch page changed event for dynamic SPA panel initialization
+        window.dispatchEvent(new CustomEvent('cnm:page:changed', { detail: { targetId } }));
     }
 
     // Attach click events to nav links

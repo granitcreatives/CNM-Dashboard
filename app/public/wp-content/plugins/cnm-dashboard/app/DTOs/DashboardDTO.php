@@ -26,6 +26,14 @@ class DashboardDTO {
     public int $weeklyActiveMinutes;
     public array $weeklyMissionsHistory;
     public int $totalXp;
+    public ?string $lastActivity;
+    public ?string $activeTool;
+    public int $dailyFocusTime;
+    public int $todayXp;
+    public int $weeklyXp;
+    public int $consistencyScore;
+    public ?string $nextRecommendedAction;
+    public ?string $lastSync;
 
     // Telemetry and Activity Indicators
     public bool $telemetryExists;
@@ -74,6 +82,16 @@ class DashboardDTO {
         $this->readinessDisplayText = $data['readinessDisplayText'] ?? null;
         $this->readinessExplanation = $data['readinessExplanation'] ?? null;
         $this->totalXp = (int) ($data['totalXp'] ?? 0);
+
+        // Intelligence fields
+        $this->lastActivity = $data['lastActivity'] ?? null;
+        $this->activeTool = $data['activeTool'] ?? null;
+        $this->dailyFocusTime = (int) ($data['dailyFocusTime'] ?? 0);
+        $this->todayXp = (int) ($data['todayXp'] ?? 0);
+        $this->weeklyXp = (int) ($data['weeklyXp'] ?? 0);
+        $this->consistencyScore = (int) ($data['consistencyScore'] ?? 0);
+        $this->nextRecommendedAction = $data['nextRecommendedAction'] ?? null;
+        $this->lastSync = $data['lastSync'] ?? null;
 
         // Confidence and Unlocks
         $this->confidenceScore = (int) ($data['confidenceScore'] ?? 0);
@@ -135,6 +153,14 @@ class DashboardDTO {
             'activeStudyDays' => $this->activeStudyDays,
             'calibrationStatus' => $this->calibrationStatus,
             'totalXp' => $this->totalXp,
+            'lastActivity' => $this->lastActivity,
+            'activeTool' => $this->activeTool,
+            'dailyFocusTime' => $this->dailyFocusTime,
+            'todayXp' => $this->todayXp,
+            'weeklyXp' => $this->weeklyXp,
+            'consistencyScore' => $this->consistencyScore,
+            'nextRecommendedAction' => $this->nextRecommendedAction,
+            'lastSync' => $this->lastSync,
         ];
     }
 }

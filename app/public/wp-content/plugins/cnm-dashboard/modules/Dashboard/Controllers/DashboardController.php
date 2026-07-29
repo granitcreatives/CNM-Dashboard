@@ -982,4 +982,50 @@ class DashboardController {
             ]
         ], 200);
     }
+
+    /**
+     * REST GET API: Return lightweight live metrics for in-place updates.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function refreshWidgets(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        if (!$this->checkAccess($userId, $studentId)) {
+            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
+        if ($runtime) {
+            $runtime->updateDashboardSnapshot($studentId);
+            $snapshot = $runtime->getDashboardSnapshot($studentId);
+            if ($snapshot) {
+                $missions = $snapshot->todays_missions ? json_decode($snapshot->todays_missions, true) : [];
+                $completedMissions = count(array_filter($missions, fn($m) => !empty($m['is_completed'])));
+                $totalMissions = count($missions);
+
+                $latestBrainDumpObj = $snapshot->latest_brain_dump ? json_decode($snapshot->latest_brain_dump, true) : null;
+
+                return new \WP_REST_Response([
+                    'success' => true,
+                    'readiness_score' => (int) $snapshot->readiness_score,
+                    'readiness_state' => $snapshot->readiness_state,
+                    'predicted_rank' => $snapshot->predicted_rank,
+                    'potential_rank' => $snapshot->potential_rank,
+                    'xp_total' => (int) $snapshot->xp_total,
+                    'level' => (int) $snapshot->level,
+                    'streak_count' => (int) $snapshot->streak,
+                    'completed_missions' => $completedMissions,
+                    'total_missions' => $totalMissions,
+                    'latest_brain_dump' => $latestBrainDumpObj ? $latestBrainDumpObj['reflection_text'] : '',
+                    'latest_brain_dump_time' => $latestBrainDumpObj ? $latestBrainDumpObj['logged_at'] : '',
+                    'notifications_count' => count(array_filter(json_decode($snapshot->notifications, true) ?: [], fn($n) => $n['status'] === 'unread')),
+                ], 200);
+            }
+        }
+
+        return new \WP_REST_Response(['error' => 'Failed to load snapshot.'], 500);
+    }
 }

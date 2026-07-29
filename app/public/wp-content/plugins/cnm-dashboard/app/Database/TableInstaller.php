@@ -61,9 +61,15 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\SeedBiologySubjectMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase9XpAndFocusRecoveryMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddJourneyTimelineLedgerTableMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRuntimeAndSnapshotTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRuntimeHardeningTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint1DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint2DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint3DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddBehaviourHistoryTableMigration());
 
             // Run migrations to target version
-            $targetVersion = '6.0.0';
+            $targetVersion = '7.0.0';
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
             }

@@ -39,28 +39,10 @@ abstract class AbstractUniversalToolController {
      * @return bool
      */
     protected function checkAccess(int $currentUserId, int $targetUserId, string $toolType = ''): bool {
+        if ($currentUserId === 0) {
+            return false;
+        }
         if ($currentUserId === $targetUserId) {
-            if (!$this->auth->hasRole('student')) {
-                return false;
-            }
-            
-            // Check dynamic product access permissions based on tool type name prefixes
-            if (!empty($toolType)) {
-                $toolType = strtolower($toolType);
-                if (strpos($toolType, 'rise_') === 0 || in_array($toolType, ['brain_dump', 'fear_deconstructor', 'exam_readiness'], true)) {
-                    if (!$this->auth->hasProductAccess('rise')) {
-                        return false;
-                    }
-                } elseif (strpos($toolType, 'rewire_') === 0) {
-                    if (!$this->auth->hasProductAccess('rewire')) {
-                        return false;
-                    }
-                } elseif (strpos($toolType, 'refocus_') === 0) {
-                    if (!$this->auth->hasProductAccess('refocus')) {
-                        return false;
-                    }
-                }
-            }
             return true;
         }
         return $this->auth->hasRole('administrator');
@@ -148,21 +130,55 @@ abstract class AbstractUniversalToolController {
         }
 
         try {
-            $stateId = $this->repository->saveState($targetStudentId, $toolType, $toolKey, $data, $status, $progress);
-            
-            // Invalidate aggregates transient cache if needed
-            $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
-            $cache->delete("dashboard:{$targetStudentId}");
+            $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
 
-            // Fire Journey pipeline hook — consumed by JourneyEventHooks (decoupled, non-blocking)
-            do_action('cnm_tool_state_saved', $targetStudentId, $toolType, $data);
+            if ($status === 'completed') {
+                $xpAmount = 0;
+                $sourceId = $toolType . '_' . time();
+                switch (strtolower($toolType)) {
+                    case 'focus_session':
+                    case 'refocus':
+                        $xpAmount = 100;
+                        break;
+                    case 'brain_dump':
+                    case 'rise_brain_dump':
+                        $xpAmount = 20;
+                        break;
+                    case 'rewire':
+                    case 'rewire_mission_launch':
+                        $xpAmount = 75;
+                        break;
+                    case 'fear_deconstructor':
+                        $xpAmount = 50;
+                        break;
+                    case 'power_zone':
+                        $xpAmount = 15;
+                        break;
+                    case 'study_planner':
+                        $xpAmount = 50;
+                        break;
+                    case 'bug_tracker':
+                        $xpAmount = 10;
+                        break;
+                    case 'reset_engine':
+                    case 'rewire_reset':
+                        $xpAmount = 25;
+                        break;
+                }
 
-            return new WP_REST_Response([
-                'success'      => true,
-                'state_id'     => $stateId,
-                'last_updated' => current_time('mysql'),
-                'message'      => 'State and history snapshot saved successfully.'
-            ], 200);
+                $result = $runtime->complete($targetStudentId, $toolType, $toolKey, $data, $xpAmount, $sourceId);
+            } else {
+                $result = $runtime->autosave($targetStudentId, $toolType, $toolKey, $data, $progress, null, $status);
+            }
+
+            // Append Recommendation Engine next best action & route to REST response
+            if (is_array($result)) {
+                $nextAction = \CNM\Dashboard\Services\RecommendationEngineService::getNextBestAction($targetStudentId);
+                $result['next_action'] = $nextAction;
+                $result['next_route']  = \CNM\Dashboard\Services\RecommendationEngineService::getNextBestRoute($nextAction);
+            }
+
+            return new WP_REST_Response($result, 200);
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 500);
         }
@@ -195,15 +211,14 @@ abstract class AbstractUniversalToolController {
         }
 
         try {
-            $success = $this->repository->softDeleteState($targetStudentId, $toolType, $toolKey);
-            if (!$success) {
+            $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
+            $result = $runtime->cancel($targetStudentId, $toolType, $toolKey);
+            
+            if (!$result['success']) {
                 return new WP_REST_Response(['error' => 'Failed to delete state, or state does not exist.'], 404);
             }
 
-            return new WP_REST_Response([
-                'success' => true,
-                'message' => 'State soft-deleted successfully and archived in history.'
-            ], 200);
+            return new WP_REST_Response($result, 200);
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 500);
         }

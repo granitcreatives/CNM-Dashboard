@@ -34,6 +34,70 @@ class DatabaseServiceProvider extends ServiceProvider {
             return new \CNM\Dashboard\Database\LearningLedgerRepository();
         });
 
+        // Bind FocusBlockXPPolicy
+        $this->container->singleton(\CNM\Dashboard\Services\FocusBlockXPPolicy::class, function() {
+            return new \CNM\Dashboard\Services\FocusBlockXPPolicy();
+        });
+
+        // Bind MissionLaunchXPPolicy
+        $this->container->singleton(\CNM\Dashboard\Services\MissionLaunchXPPolicy::class, function() {
+            return new \CNM\Dashboard\Services\MissionLaunchXPPolicy();
+        });
+
+        // Bind BugTrackerXPPolicy
+        $this->container->singleton(\CNM\Dashboard\Services\BugTrackerXPPolicy::class, function() {
+            return new \CNM\Dashboard\Services\BugTrackerXPPolicy();
+        });
+
+        // Bind PowerZoneXPPolicy
+        $this->container->singleton(\CNM\Dashboard\Services\PowerZoneXPPolicy::class, function() {
+            return new \CNM\Dashboard\Services\PowerZoneXPPolicy();
+        });
+
+        // Bind ResetEngineXPPolicy
+        $this->container->singleton(\CNM\Dashboard\Services\ResetEngineXPPolicy::class, function() {
+            return new \CNM\Dashboard\Services\ResetEngineXPPolicy();
+        });
+
+        // Bind OperatorProfileXPPolicy
+        $this->container->singleton(\CNM\Dashboard\Services\OperatorProfileXPPolicy::class, function() {
+            return new \CNM\Dashboard\Services\OperatorProfileXPPolicy();
+        });
+
+        // Bind OperatorProfileService
+        $this->container->singleton(\CNM\Dashboard\Services\OperatorProfileService::class, function() {
+            return new \CNM\Dashboard\Services\OperatorProfileService();
+        });
+
+        // Bind ToolAnalyticsService (REWIRE history, streaks, sparklines, This Week)
+        $this->container->singleton(\CNM\Dashboard\Services\ToolAnalyticsService::class, function($container) {
+            return new \CNM\Dashboard\Services\ToolAnalyticsService(
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class)
+            );
+        });
+
+        // Bind BehaviourInsightService (centralised AI observation generator)
+        $this->container->singleton(\CNM\Dashboard\Services\BehaviourInsightService::class, function() {
+            return new \CNM\Dashboard\Services\BehaviourInsightService();
+        });
+
+        // Bind Runtime Metrics Service
+        $this->container->singleton(\CNM\Dashboard\Services\RuntimeMetricsService::class, function() {
+            return new \CNM\Dashboard\Services\RuntimeMetricsService();
+        });
+
+        // Bind Runtime Engine
+        $this->container->singleton(\CNM\Dashboard\Services\RuntimeEngine::class, function($container) {
+            return new \CNM\Dashboard\Services\RuntimeEngine(
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class),
+                $container->make(\CNM\Dashboard\Services\XPService::class),
+                $container->make(\CNM\Dashboard\Services\ReadinessService::class),
+                $container->make(\CNM\Dashboard\Journey\JourneyEventDispatcher::class),
+                $container->make(\CNM\Dashboard\Contracts\CacheInterface::class),
+                $container->make(\CNM\Dashboard\Services\RuntimeMetricsService::class)
+            );
+        });
+
         // Bind Universal Tool Controller
         $this->container->singleton(\CNM\Dashboard\App\Controllers\UniversalToolController::class, function($container) {
             return new \CNM\Dashboard\App\Controllers\UniversalToolController(
@@ -66,6 +130,8 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\SeedBiologySubjectMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase9XpAndFocusRecoveryMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddJourneyTimelineLedgerTableMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRuntimeAndSnapshotTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRuntimeHardeningTablesMigration());
             return $migrator;
         });
 
@@ -270,6 +336,30 @@ class DatabaseServiceProvider extends ServiceProvider {
                     'methods'             => 'GET',
                     'callback'            => [$betaCtrl, 'generateReport'],
                     'permission_callback' => '__return_true',
+                ]);
+
+                register_rest_route($namespace, '/admin/diagnostics', [
+                    'methods'             => 'GET',
+                    'callback'            => function() {
+                        $metrics = cnm_app(\CNM\Dashboard\Services\RuntimeMetricsService::class);
+                        if (!$metrics) {
+                            return new \WP_REST_Response(['error' => 'Metrics service not bound.'], 500);
+                        }
+                        
+                        // Count active events
+                        global $wpdb;
+                        $eventsCount = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_events");
+                        
+                        return new \WP_REST_Response([
+                            'success' => true,
+                            'diagnostics' => $metrics->getDiagnostics(),
+                            'total_events' => $eventsCount,
+                            'timestamp' => current_time('mysql'),
+                        ], 200);
+                    },
+                    'permission_callback' => function() {
+                        return current_user_can('manage_options');
+                    },
                 ]);
             } catch (\Throwable $e) {
                 error_log('[CNM Journey API] Route registration failed: ' . $e->getMessage());

@@ -56,10 +56,7 @@ class FocusSessionController {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
-        $params = $request->get_json_params();
-        if (empty($params)) {
-            $params = $request->get_body_params();
-        }
+        $params = $request->get_json_params() ?: $request->get_body_params();
 
         // Validate basic fields
         $required = ['subject_id', 'duration_seconds', 'self_rating'];
@@ -70,13 +67,16 @@ class FocusSessionController {
         }
 
         try {
-            $dto = $this->service->saveSession($studentId, $params);
-            
-            // Invalidate transient cache
-            $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
-            $cache->delete("dashboard:{$studentId}");
+            $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
+            $sourceId = 'focus_' . time() . '_' . rand(100, 999);
 
-            return new WP_REST_Response($dto->toArray(), 201);
+            $result = $runtime->complete($studentId, 'focus_block', 'active', $params, 0, $sourceId);
+            
+            if (!$result['success']) {
+                return new WP_REST_Response(['error' => $result['error'] ?? 'Complete operation failed.'], 500);
+            }
+
+            return new WP_REST_Response($result, 201);
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         }
@@ -311,14 +311,25 @@ class FocusSessionController {
             'session_state' => sanitize_text_field($params['session_state']),
             'notes' => isset($params['notes']) ? sanitize_textarea_field($params['notes']) : null,
             'is_break_phase' => isset($params['is_break_phase']) ? (int) (!empty($params['is_break_phase'])) : 0,
+            'tab_switch_count' => isset($params['tab_switch_count']) ? (int) $params['tab_switch_count'] : 0,
+            'window_blur_count' => isset($params['window_blur_count']) ? (int) $params['window_blur_count'] : 0,
+            'total_pause_duration' => isset($params['total_pause_duration']) ? (int) $params['total_pause_duration'] : 0,
         ];
 
-        $saved = $this->service->saveActiveState($studentId, $state);
-        if ($saved) {
-            return new WP_REST_Response(['success' => true, 'message' => 'Active session synced successfully.'], 200);
-        }
+        // Sync old active recovery state to maintain templates compatibility
+        $this->service->saveActiveState($studentId, $state);
 
-        return new WP_REST_Response(['error' => 'Failed to sync active session.'], 500);
+        try {
+            $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
+            $target = (int) $state['target_duration'];
+            $remaining = (int) $state['remaining_seconds'];
+            $progress = $target > 0 ? (float) ((1.0 - ($remaining / $target)) * 100.0) : 0.0;
+
+            $result = $runtime->autosave($studentId, 'focus_block', 'active', $state, $progress);
+            return new WP_REST_Response($result, 200);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -333,9 +344,14 @@ class FocusSessionController {
             return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
 
-        $state = $this->service->getActiveState($studentId);
-        if ($state) {
-            return new WP_REST_Response((array) $state, 200);
+        try {
+            $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
+            $state = $runtime->loadState($studentId, 'focus_block', 'active');
+            if ($state && isset($state->found) && $state->found) {
+                return new WP_REST_Response((array) $state->data, 200);
+            }
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
         }
 
         return new WP_REST_Response(null, 204);
@@ -353,7 +369,14 @@ class FocusSessionController {
             return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
 
-        $deleted = $this->service->deleteActiveState($studentId);
-        return new WP_REST_Response(['success' => $deleted], 200);
+        try {
+            $this->service->deleteActiveState($studentId);
+
+            $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
+            $result = $runtime->cancel($studentId, 'focus_block', 'active');
+            return new WP_REST_Response(['success' => $result['success']], 200);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
     }
 }

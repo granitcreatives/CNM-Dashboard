@@ -400,4 +400,87 @@ class FocusSessionService {
     public function deleteActiveState(int $studentId): bool {
         return $this->repository->deleteActiveState($studentId);
     }
+
+    /**
+     * Persist completed session data to the final cnm_focus_sessions table.
+     * Includes dynamic calculations for focus quality score and dispatches event.
+     *
+     * @param int   $studentId
+     * @param array $data
+     * @return int Completed session ID
+     * @throws Exception
+     */
+    public function persistSessionRecord(int $studentId, array $data): int {
+        $subjectId = (int) ($data['subject_id'] ?? 0);
+        $topicId = (int) ($data['topic_id'] ?? 0);
+        $subTopicId = (int) ($data['sub_topic_id'] ?? 0);
+        $durationSeconds = (int) ($data['duration_seconds'] ?? 0);
+        $plannedDurationSeconds = (int) ($data['planned_duration_seconds'] ?? 0);
+        $pauseCount = (int) ($data['pause_count'] ?? 0);
+        $totalPauseDuration = (int) ($data['total_pause_duration'] ?? 0);
+        $distractionCount = (int) ($data['distraction_count'] ?? 0);
+        $selfRating = (int) ($data['self_rating'] ?? 5);
+        $notes = sanitize_textarea_field($data['notes'] ?? '');
+        $isManual = (bool) ($data['is_manual'] ?? false);
+        $tabSwitchCount = (int) ($data['tab_switch_count'] ?? 0);
+        $windowBlurCount = (int) ($data['window_blur_count'] ?? 0);
+
+        if ($subjectId <= 0) {
+            throw new Exception("Validation Error: Subject selection is required.");
+        }
+
+        // Calculate Focus Quality Score
+        // 1. Duration Completed (40%)
+        $target = $plannedDurationSeconds > 0 ? $plannedDurationSeconds : $durationSeconds;
+        $durationWeight = $target > 0 ? min(40.0, ($durationSeconds / $target) * 40.0) : 40.0;
+
+        // 2. Interruptions (25%)
+        $interruptions = $distractionCount + $tabSwitchCount + $windowBlurCount;
+        $interruptionWeight = max(0.0, 25.0 - ($interruptions * 5.0));
+
+        // 3. Pause Behaviour (20%)
+        $pauseWeight = max(0.0, 20.0 - ($pauseCount * 5.0));
+
+        // 4. Completion Percentage (15%)
+        $completionPct = $target > 0 ? ($durationSeconds / $target) : 1.0;
+        $completionWeight = min(15.0, $completionPct * 15.0);
+
+        $focusQualityScore = (int) round($durationWeight + $interruptionWeight + $pauseWeight + $completionWeight);
+        $focusQualityScore = max(0, min(100, $focusQualityScore));
+
+        // focus_ratio = focus_quality_score / 100
+        $focusRatio = (float) ($focusQualityScore / 100.0);
+
+        $sessionData = [
+            'student_id' => $studentId,
+            'subject_id' => $subjectId,
+            'topic_id' => $topicId,
+            'sub_topic_id' => $subTopicId,
+            'duration_seconds' => $durationSeconds,
+            'planned_duration_seconds' => $plannedDurationSeconds,
+            'pause_count' => $pauseCount,
+            'distraction_count' => $distractionCount,
+            'focus_ratio' => $focusRatio,
+            'self_rating' => $selfRating,
+            'completed_at' => current_time('mysql'),
+            'is_manual' => $isManual ? 1 : 0,
+            'notes' => $notes
+        ];
+
+        $insertedId = $this->repository->insert($sessionData);
+        if (!$insertedId) {
+            throw new Exception("Database Error: Failed to save focus session record.");
+        }
+
+        // Dispatch completed event to trigger Readiness Engine updates
+        $row = $this->repository->findWithMetadata($insertedId);
+        $dto = new FocusSessionDTO((array) $row);
+        
+        $this->dispatcher->dispatch(new FocusSessionCompleted($studentId, $dto->toArray()));
+
+        // Clean up active session recovery state
+        $this->repository->deleteActiveState($studentId);
+
+        return $insertedId;
+    }
 }

@@ -45,7 +45,7 @@ register_activation_hook( __FILE__, [ \CNM\Dashboard\Database\TableInstaller::cl
 // Auto-upgrade schema on plugins_loaded when version is behind target
 add_action( 'plugins_loaded', function() {
     $versionManager = new \CNM\Dashboard\Database\VersionManager();
-    if ( $versionManager->needsUpgrade( '6.0.0' ) ) {
+    if ( $versionManager->needsUpgrade( '7.0.0' ) ) {
         \CNM\Dashboard\Database\TableInstaller::install();
     }
 });

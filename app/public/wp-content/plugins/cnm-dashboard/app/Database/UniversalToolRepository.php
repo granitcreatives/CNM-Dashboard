@@ -63,6 +63,11 @@ class UniversalToolRepository extends BaseRepository {
         // Check if current state already exists (including soft deleted)
         $existing = $this->getCurrentState($studentId, $toolType, $toolKey, true);
         
+        // Ensure entry_uuid is populated for unique instance identification
+        if (!isset($data['entry_uuid'])) {
+            $data['entry_uuid'] = function_exists('wp_generate_uuid4') ? wp_generate_uuid4() : sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x', mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0x0fff) | 0x4000, mt_rand(0, 0x3fff) | 0x8000, mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff));
+        }
+
         $json_data = json_encode($data);
 
         if ($existing) {

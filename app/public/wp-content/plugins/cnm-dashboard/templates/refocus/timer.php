@@ -485,6 +485,10 @@ document.addEventListener('DOMContentLoaded', function() {
     let sessionState = 'setup'; // setup, running, paused, rating, break
     let isBreakPhase = false;
     let selfRatingValue = 5;
+    let tabSwitchCount = 0;
+    let windowBlurCount = 0;
+    let totalPauseDuration = 0;
+    let pauseStartTime = null;
 
     window.setDurationPreset = function(seconds, btn) {
         // Clear active classes and inline overrides
@@ -608,14 +612,21 @@ document.addEventListener('DOMContentLoaded', function() {
         if (sessionState === 'running') {
             sessionState = 'paused';
             pauseCount++;
+            pauseStartTime = Date.now();
             document.getElementById('stat-pauses').textContent = pauseCount;
             document.getElementById('stat-focus-score').textContent = calculateFocusScore();
             btn.textContent = 'Resume';
             btn.style.background = 'var(--primary-emerald)';
+            startHeartbeatSync();
         } else if (sessionState === 'paused') {
             sessionState = 'running';
+            if (pauseStartTime) {
+                totalPauseDuration += Math.floor((Date.now() - pauseStartTime) / 1000);
+                pauseStartTime = null;
+            }
             btn.textContent = 'Pause';
             btn.style.background = 'var(--primary-gold)';
+            startHeartbeatSync();
         }
     };
 
@@ -659,6 +670,11 @@ document.addEventListener('DOMContentLoaded', function() {
         btn.disabled = true;
         btn.textContent = 'Saving Telemetry...';
 
+        let tempPauseDuration = totalPauseDuration;
+        if (sessionState === 'paused' && pauseStartTime) {
+            tempPauseDuration += Math.floor((Date.now() - pauseStartTime) / 1000);
+        }
+
         const payload = {
             subject_id: parseInt(subjectSelect.value),
             topic_id: parseInt(topicSelect.value) || 0,
@@ -668,7 +684,10 @@ document.addEventListener('DOMContentLoaded', function() {
             pause_count: pauseCount,
             distraction_count: distractionCount,
             self_rating: selfRatingValue,
-            notes: document.getElementById('notes').value
+            notes: document.getElementById('notes').value,
+            tab_switch_count: tabSwitchCount,
+            window_blur_count: windowBlurCount,
+            total_pause_duration: tempPauseDuration
         };
 
         fetch('/wp-json/cnm-dashboard/v1/refocus/session', {
@@ -924,14 +943,38 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function startHeartbeatSync() {
         if (syncInterval) clearInterval(syncInterval);
+        
+        let intervalMs = 5000;
+        if (document.hidden || document.visibilityState === 'hidden') {
+            intervalMs = 60000;
+        } else if (sessionState === 'paused' || sessionState === 'setup') {
+            intervalMs = 20000;
+        }
+
         syncInterval = setInterval(() => {
             if (sessionState === 'running' || sessionState === 'paused') {
                 syncActiveSession();
             }
-        }, 5000);
+        }, intervalMs);
     }
 
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            tabSwitchCount++;
+        }
+        startHeartbeatSync();
+    });
+
+    window.addEventListener('blur', () => {
+        windowBlurCount++;
+    });
+
     function syncActiveSession() {
+        let tempPauseDuration = totalPauseDuration;
+        if (sessionState === 'paused' && pauseStartTime) {
+            tempPauseDuration += Math.floor((Date.now() - pauseStartTime) / 1000);
+        }
+
         const payload = {
             subject_id: parseInt(subjectSelect.value),
             topic_id: parseInt(topicSelect.value) || 0,
@@ -943,7 +986,10 @@ document.addEventListener('DOMContentLoaded', function() {
             distraction_count: distractionCount,
             session_state: sessionState,
             notes: document.getElementById('notes').value,
-            is_break_phase: isBreakPhase ? 1 : 0
+            is_break_phase: isBreakPhase ? 1 : 0,
+            tab_switch_count: tabSwitchCount,
+            window_blur_count: windowBlurCount,
+            total_pause_duration: tempPauseDuration
         };
 
         fetch('/wp-json/cnm-dashboard/v1/refocus/session/sync', {
@@ -1004,6 +1050,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 sessionState = data.session_state;
                 isBreakPhase = data.is_break_phase == 1;
                 document.getElementById('notes').value = data.notes || '';
+                tabSwitchCount = parseInt(data.tab_switch_count) || 0;
+                windowBlurCount = parseInt(data.window_blur_count) || 0;
+                totalPauseDuration = parseInt(data.total_pause_duration) || 0;
 
                 document.getElementById('stat-distractions').textContent = distractionCount;
                 document.getElementById('stat-pauses').textContent = pauseCount;
@@ -1025,6 +1074,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.addEventListener('beforeunload', () => {
         if (sessionState === 'running' || sessionState === 'paused') {
+            let tempPauseDuration = totalPauseDuration;
+            if (sessionState === 'paused' && pauseStartTime) {
+                tempPauseDuration += Math.floor((Date.now() - pauseStartTime) / 1000);
+            }
+
             const payload = {
                 subject_id: parseInt(subjectSelect.value),
                 topic_id: parseInt(topicSelect.value) || 0,
@@ -1036,7 +1090,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 distraction_count: distractionCount,
                 session_state: sessionState,
                 notes: document.getElementById('notes').value,
-                is_break_phase: isBreakPhase ? 1 : 0
+                is_break_phase: isBreakPhase ? 1 : 0,
+                tab_switch_count: tabSwitchCount,
+                window_blur_count: windowBlurCount,
+                total_pause_duration: tempPauseDuration
             };
 
             fetch('/wp-json/cnm-dashboard/v1/refocus/session/sync', {

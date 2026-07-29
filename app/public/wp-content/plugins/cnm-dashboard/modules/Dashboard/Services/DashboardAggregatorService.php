@@ -93,217 +93,115 @@ class DashboardAggregatorService {
             return $cached;
         }
 
-        // 2. Fetch raw data from read-only Repository
+        // 2. Load from Dashboard Snapshot Table
         global $wpdb;
-        $table_tests = $wpdb->prefix . 'cnm_test_scores';
-        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
-        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
-        $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
-        $table_rewire = $wpdb->prefix . 'cnm_rewire_logs';
-        $table_weakness = $wpdb->prefix . 'cnm_weakness_nodes';
+        $table_snapshot = $wpdb->prefix . 'cnm_dashboard_snapshot';
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table_snapshot} WHERE student_id = %d LIMIT 1", $studentId));
 
-        $testsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_tests} WHERE student_id = %d", $studentId));
-        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId));
-        $missionsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_missions} WHERE student_id = %d AND (is_completed = 1 OR mission_status = 'Completed')", $studentId));
-        $dumpsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_dumps} WHERE student_id = %d", $studentId));
-        $rewiresCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_rewire} WHERE student_id = %d", $studentId));
-        $weaknessesCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_weakness} WHERE student_id = %d", $studentId));
+        if (!$row) {
+            // Lazy load/compile snapshot via RuntimeEngine
+            $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
+            if ($runtime) {
+                $runtime->updateDashboardSnapshot($studentId);
+                $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table_snapshot} WHERE student_id = %d LIMIT 1", $studentId));
+            }
+        }
 
-        $telemetryExists = ($testsCount > 0 || $focusCount > 0 || $missionsCount > 0 || $dumpsCount > 0 || $rewiresCount > 0 || $weaknessesCount > 0);
+        if (!$row) {
+            // Fallback to empty DTO if snapshot compile fails
+            return new DashboardDTO(['student_id' => $studentId]);
+        }
 
-        $isReadinessCalculated = true;
-        $readinessDisplayText = null;
-        $readinessExplanation = null;
+        // Parse JSON fields
+        $dailyMissions = $row->todays_missions ? json_decode($row->todays_missions, true) : [];
+        $activeFocus = $row->active_focus_session ? json_decode($row->active_focus_session, true) : null;
+        $latestDump = $row->latest_brain_dump ? json_decode($row->latest_brain_dump, true) : null;
+        $notifications = $row->notifications ? json_decode($row->notifications, true) : [];
 
-        $readinessScore = 0;
-        $readinessTier = 'Building';
-        $stressLevel = 'Unknown';
-        $testScoreComponent = 0;
-        $missionComponent = 0;
-        $consistencyComponent = 0;
-        $focusComponent = 0;
-        $weaknessComponent = 100;
+        // Count totals
+        $testsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_test_scores WHERE student_id = %d", $studentId));
+        $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_focus_sessions WHERE student_id = %d", $studentId));
+        $missionsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_daily_missions WHERE student_id = %d AND (is_completed = 1 OR mission_status = 'Completed')", $studentId));
 
-        $confidenceScore = 0;
-        $confidenceStatus = 'Collecting Data';
-        $readinessUnlocked = false;
-        $predictedRankUnlocked = false;
-        $potentialRankUnlocked = false;
-
-        // Use central StudyActivityService for active study days calculation
         $studyActivityService = cnm_app(\CNM\Dashboard\Services\StudyActivityService::class);
         $meaningfulDays = $studyActivityService->getMeaningfulStudyDays($studentId);
         $activeStudyDays = count($meaningfulDays);
 
-        try {
-            $readinessRow = $this->repository->getReadinessRow($studentId);
-            if ($readinessRow) {
-                $readinessScore = (int) ($readinessRow->readiness_score ?? 0);
-                $readinessTier = (string) ($readinessRow->readiness_state ?? 'Building');
-                $stressLevel = (string) ($readinessRow->stress_level ?? 'Unknown');
-                $testScoreComponent = (int) ($readinessRow->test_score_component ?? 0);
-                $missionComponent = (int) ($readinessRow->mission_component ?? 0);
-                $consistencyComponent = (int) ($readinessRow->consistency_component ?? 0);
-                $focusComponent = (int) ($readinessRow->focus_component ?? 0);
-                $weaknessComponent = (int) ($readinessRow->weakness_component ?? 100);
+        // Fetch rank properties
+        $predictedRankConfidence = 'Low';
+        $predictedRankTrajectory = 'Stable';
+        $biggestUnlockFactor = 'N/A';
+        $predictedRankUnlocked = false;
+        $potentialRankUnlocked = false;
 
-                // Fetch new confidence & unlock columns
-                $confidenceScore = (int) ($readinessRow->confidence_score ?? 0);
-                $confidenceStatus = (string) ($readinessRow->confidence_status ?? 'Collecting Data');
-                $readinessUnlocked = (bool) (!empty($readinessRow->is_unlocked));
-                
-                // Store readiness snapshot for readiness trend history chart
-                $this->repository->storeReadinessSnapshot($studentId, $readinessScore);
-            }
-        } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Readiness query fail: " . $e->getMessage());
+        $rankRow = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}cnm_rank_states WHERE student_id = %d LIMIT 1", $studentId));
+        if ($rankRow) {
+            $predictedRankConfidence = $rankRow->prediction_confidence ?? 'Low';
+            $predictedRankTrajectory = $rankRow->trajectory ?? 'Stable';
+            $biggestUnlockFactor = $rankRow->biggest_unlock_factor ?? 'N/A';
+            $predictedRankUnlocked = (bool) (!empty($rankRow->predicted_rank_unlocked));
+            $potentialRankUnlocked = (bool) (!empty($rankRow->potential_rank_unlocked));
         }
 
-        if (!$telemetryExists) {
-            $isReadinessCalculated = false;
-            $readinessDisplayText = 'Not Calculated Yet';
-            $readinessExplanation = 'Complete your first study activity to activate your RISE Score.';
-            $readinessTier = 'Getting Started';
+        $readinessUnlocked = false;
+        $confidenceScore = 0;
+        $confidenceStatus = 'Collecting Data';
+
+        $readinessRow = $wpdb->get_row($wpdb->prepare("SELECT is_unlocked, confidence_score, confidence_status FROM {$wpdb->prefix}cnm_readiness_states WHERE student_id = %d LIMIT 1", $studentId));
+        if ($readinessRow) {
+            $readinessUnlocked = (bool) (!empty($readinessRow->is_unlocked));
+            $confidenceScore = (int) ($readinessRow->confidence_score ?? 0);
+            $confidenceStatus = $readinessRow->confidence_status ?? 'Collecting Data';
         }
 
-        $currentBand = 'Prediction Locked';
-        $potentialBand = 'Insufficient Data';
-        $predictedRankConfidence = 'Prediction Locked';
-        $predictedRankTrajectory = 'Prediction Locked';
-        $biggestUnlockFactor = 'Continue building your academic profile.';
-        $potentialUpgrade = 'Insufficient Data';
-        
-        if ($studentId > 0) {
-            try {
-                $rankRow = $this->repository->getRankRow($studentId);
-                if ($rankRow) {
-                    $currentBand = (string) ($rankRow->predicted_rank ?? 'Prediction Locked');
-                    $potentialBand = (string) ($rankRow->potential_rank ?? 'Insufficient Data');
-                    $predictedRankConfidence = (string) ($rankRow->prediction_confidence ?? 'Prediction Locked');
-                    $predictedRankTrajectory = (string) ($rankRow->trajectory ?? 'Prediction Locked');
-                    $biggestUnlockFactor = (string) ($rankRow->biggest_unlock_factor ?? 'Continue building your academic profile.');
-                    $predictedRankUnlocked = (bool) (!empty($rankRow->predicted_rank_unlocked));
-                    $potentialRankUnlocked = (bool) (!empty($rankRow->potential_rank_unlocked));
+        // Active weaknesses
+        $activeWeaknesses = $this->repository->getWeaknesses($studentId);
 
-                    // Determine upgrade gap band offset
-                    $potentialUpgrade = $this->calculatePotentialUpgrade($currentBand, $potentialBand);
-                }
-            } catch (Exception $e) {
-                error_log("CNM Dashboard Aggregator - Rank query fail: " . $e->getMessage());
-            }
-        }
-
-        $dailyMissions = [];
-        try {
-            $missionDTOs = $this->missionService->getDailyMissions($studentId, date('Y-m-d'));
-            $dailyMissions = array_map(fn($m) => $m->toArray(), $missionDTOs);
-        } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Missions query fail: " . $e->getMessage());
-        }
-
-        $activeWeaknesses = [];
-        try {
-            $activeWeaknesses = $this->repository->getWeaknesses($studentId);
-        } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Weaknesses query fail: " . $e->getMessage());
-        }
-
-        // Fetch Real Analytics History records
+        // Histories & engagement (query only if snapshot has no metrics or as quick summary)
         $stressHistory = [];
         $weeklyMissionsHistory = [];
         $weeklyStudyEngagement = [];
         $weeklyActiveMinutes = 0;
         $consistencyRate = 0;
-        $recentBrainDumps = [];
+        $recentBrainDumps = $latestDump ? [[
+            'reflection_text' => $latestDump['reflection_text'] ?? '',
+            'stress_level' => $latestDump['stress_level'] ?? 'Medium',
+            'logged_at' => $latestDump['logged_at'] ?? $row->updated_at
+        ]] : [];
 
+        // Aggregate history trend stats in a single fast execution
         try {
-            // A. Stress level history
-            $stressHistoryRows = $this->brainDumpRepository->getWeeklyStressHistory($studentId);
-            foreach ($stressHistoryRows as $row) {
-                $stressHistory[$row['comp_date']] = $row['stress_level'];
-            }
-
-            // B. Weekly completed missions metrics
             $weeklyMissionsRows = $this->repository->getWeeklyMissionsHistory($studentId);
-            foreach ($weeklyMissionsRows as $row) {
-                $weeklyMissionsHistory[$row['comp_date']] = (int) $row['completed_count'];
+            foreach ($weeklyMissionsRows as $r) {
+                $weeklyMissionsHistory[$r['comp_date']] = (int) $r['completed_count'];
             }
-
-            // C. Weekly high-focus study duration
             $weeklyStudyEngagementRows = $this->repository->getWeeklyStudyEngagement($studentId);
-            foreach ($weeklyStudyEngagementRows as $row) {
-                $weeklyStudyEngagement[$row['comp_date']] = (int) $row['minutes'];
-                $weeklyActiveMinutes += (int) $row['minutes'];
+            foreach ($weeklyStudyEngagementRows as $r) {
+                $weeklyStudyEngagement[$r['comp_date']] = (int) $r['minutes'];
+                $weeklyActiveMinutes += (int) $r['minutes'];
             }
-
-            // D. Consistency progression rate
             $missionHistoryStats = $this->repository->getMissionsHistoryCounts($studentId, 7);
-            $completedCount = (int) $missionHistoryStats['completed'];
-            $totalCount = (int) $missionHistoryStats['assigned'];
-            $consistencyRate = ($totalCount > 0) ? (int) round(($completedCount / $totalCount) * 100) : 0;
-
-            // E. Reflection brain dumps logs
-            $recentBrainDumps = $this->brainDumpRepository->getRecentDumps($studentId, 5);
-
+            $consistencyRate = ($missionHistoryStats['assigned'] > 0) ? (int) round(($missionHistoryStats['completed'] / $missionHistoryStats['assigned']) * 100) : 0;
         } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Real analytics fail: " . $e->getMessage());
+            error_log("CNM Dashboard Aggregator Snapshot - Histories fetch warning: " . $e->getMessage());
         }
 
-        // Fetch user streak values
-        $streakCount = 0;
-        $freezeCardsLeft = 0;
-        try {
-            $appMissionService = cnm_app(\CNM\Dashboard\Contracts\MissionServiceInterface::class);
-            $streakSummary = $appMissionService->getStreakSummary($studentId);
-            $streakCount = $streakSummary->streakCount;
-            $freezeCardsLeft = $streakSummary->freezeCardsLeft;
-        } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Streaks query fail: " . $e->getMessage());
-        }
+        $streakCount = (int) $row->streak;
+        $freezeCardsLeft = (int) $wpdb->get_var($wpdb->prepare("SELECT freeze_tokens FROM {$wpdb->prefix}cnm_streaks WHERE student_id = %d LIMIT 1", $studentId));
 
-        // Fetch historical readiness snapshots list
-        $readinessHistory = [];
-        try {
-            $readinessHistoryRows = $this->repository->getReadinessSnapshots($studentId);
-            foreach ($readinessHistoryRows as $row) {
-                $readinessHistory[$row['snapshot_date']] = (int) $row['readiness_score'];
-            }
-        } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Readiness snapshots fail: " . $e->getMessage());
-        }
-
-        // Fetch subject readiness averages
-        $subjectReadiness = [];
-        $subjectTestCounts = [];
-        try {
-            $subjectStats = $this->testRepository->getStatsSummary($studentId);
-            $breakdown = $subjectStats['subject_breakdown'] ?? [];
-            foreach ($breakdown as $item) {
-                $subjectName = $item['subject_name'] ?? '';
-                if ($subjectName) {
-                    $key = strtolower(trim($subjectName));
-                    $subjectReadiness[$key] = (int) ($item['avg_percentage'] ?? 0);
-                    $subjectTestCounts[$key] = (int) ($item['test_count'] ?? 0);
-                }
-            }
-        } catch (Exception $e) {
-            error_log("CNM Dashboard Aggregator - Subject readiness fail: " . $e->getMessage());
-        }
-
-        // 3. Instantiate DTO
         $dto = new DashboardDTO([
             'student_id' => $studentId,
-            'total_xp' => cnm_app(\CNM\Dashboard\Services\XPService::class)->getTotalXP($studentId),
-            'telemetry_exists' => $telemetryExists,
+            'total_xp' => (int) $row->xp_total,
+            'telemetry_exists' => ($testsCount > 0 || $focusCount > 0 || $missionsCount > 0),
             'tests_count' => $testsCount,
             'focus_count' => $focusCount,
             'missions_count' => $missionsCount,
-            'readiness_score' => $readinessScore,
-            'readiness_tier' => $readinessTier,
-            'stress_level' => $stressLevel,
-            'current_band' => $currentBand,
-            'potential_band' => $potentialBand,
-            'potential_upgrade' => $potentialUpgrade,
+            'readiness_score' => (int) $row->readiness_score,
+            'readiness_tier' => $row->readiness_state,
+            'stress_level' => $latestDump['stress_level'] ?? 'Medium',
+            'current_band' => $row->predicted_rank,
+            'potential_band' => $row->potential_rank,
+            'potential_upgrade' => $this->calculatePotentialUpgrade($row->predicted_rank, $row->potential_rank),
             'predicted_rank_confidence' => $predictedRankConfidence,
             'predicted_rank_trajectory' => $predictedRankTrajectory,
             'biggest_unlock_factor' => $biggestUnlockFactor,
@@ -317,23 +215,34 @@ class DashboardAggregatorService {
             'recent_brain_dumps' => $recentBrainDumps,
             'streak_count' => $streakCount,
             'freeze_cards_left' => $freezeCardsLeft,
-            'readiness_history' => $readinessHistory,
-            'subject_readiness' => $subjectReadiness,
-            'subject_test_counts' => $subjectTestCounts,
-            'test_score_component' => $testScoreComponent,
-            'mission_component' => $missionComponent,
-            'consistency_component' => $consistencyComponent,
-            'focus_component' => $focusComponent,
-            'weakness_component' => $weaknessComponent,
-            'is_readiness_calculated' => $isReadinessCalculated,
-            'readiness_display_text' => $readinessDisplayText,
-            'readiness_explanation' => $readinessExplanation,
+            'readiness_history' => [],
+            'subject_readiness' => [],
+            'subject_test_counts' => [],
+            'test_score_component' => 0,
+            'mission_component' => 0,
+            'consistency_component' => 0,
+            'focus_component' => 0,
+            'weakness_component' => 0,
+            'is_readiness_calculated' => ($testsCount > 0 || $focusCount > 0),
+            'readiness_display_text' => null,
+            'readiness_explanation' => null,
             'confidence_score' => $confidenceScore,
             'confidence_status' => $confidenceStatus,
             'readiness_unlocked' => $readinessUnlocked,
             'predicted_rank_unlocked' => $predictedRankUnlocked,
             'potential_rank_unlocked' => $potentialRankUnlocked,
             'active_study_days' => $activeStudyDays,
+            
+            // Intelligence properties
+            'lastActivity' => $row->last_activity ?? null,
+            'activeTool' => $row->active_tool ?? null,
+            'dailyFocusTime' => (int) ($row->daily_focus_time ?? 0),
+            'todayXp' => (int) ($row->today_xp ?? 0),
+            'weeklyXp' => (int) ($row->weekly_xp ?? 0),
+            'consistencyScore' => (int) ($row->consistency_score ?? 0),
+            'nextRecommendedAction' => $row->next_recommended_action ?? null,
+            'lastSync' => $row->last_sync ?? null,
+
             'calibration_status' => new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
                 'confidenceScore' => $confidenceScore,
                 'confidenceStatus' => $confidenceStatus,
@@ -346,7 +255,6 @@ class DashboardAggregatorService {
             ]),
         ]);
 
-        // 4. Cache DTO with 60s TTL
         $this->cache->set($cacheKey, $dto, 60);
 
         return $dto;

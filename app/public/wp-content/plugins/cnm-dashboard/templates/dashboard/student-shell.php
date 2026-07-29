@@ -251,10 +251,39 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-rewire" style="display:none;">
-                <div class="cnm-card">
-                    <span class="cnm-title-section">REWIRE Logs</span>
-                    <p class="cnm-text-body">Weekly stress and review audits charts templates.</p>
-                </div>
+                <?php echo cnm_view('dashboard/rewire/mission-launch', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rewire-bugs" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/bug-tracker', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rewire-power-zone" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/power-zone', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rewire-reset" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/reset-engine', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rewire-operator" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/operator-hq', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rewire-radar" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/progress-radar', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rewire-emergency" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/emergency-mode', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/focus-block', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-focus-block" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/focus-block', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-rise-card" style="display:none;">
