@@ -12,6 +12,7 @@
         <?php endif; ?>
 
         <form id="reg-form" method="POST" action="<?php echo esc_url(home_url('/register')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateRegisterForm(this);" novalidate>
+            <?php wp_nonce_field('cnm_register_action', 'cnm_register_nonce'); ?>
             <input type="hidden" name="role" id="role-field" value="student">
 
             <div>

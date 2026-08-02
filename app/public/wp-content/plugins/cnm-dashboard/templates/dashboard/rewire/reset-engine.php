@@ -14,30 +14,43 @@ $repo      = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
 $history       = $analytics->getCompletedHistory($studentId, 'reset_engine', 15);
 $weekStats     = $analytics->getThisWeekStats($studentId, 'reset_engine');
 $personalBests = $analytics->getPersonalBests($studentId, 'reset_engine');
-$aiInsight     = $insights->generateRecoveryInsight($history, 'Couldn\'t Focus', 1.2);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // RECOVERY EFFECTIVENESS METRIC (Database Calculated)
-// Measures if student completed a Focus Block / Mission within 2 hours after reset
 // ─────────────────────────────────────────────────────────────────────────────
 global $wpdb;
 $historyTable = $wpdb->prefix . 'cnm_universal_tool_history';
-$totalRecoveries = count($history);
-$totalCompletedRecoveries = $totalRecoveries;
+
+// 1. Fetch 100% of COMPLETED recovery sessions from DB (NO LIMIT for analytics!)
+$allCompletedHistory = $wpdb->get_results($wpdb->prepare(
+    "SELECT * FROM {$historyTable}
+      WHERE student_id = %d AND tool_type = 'reset_engine' AND status = 'completed'
+      ORDER BY id DESC",
+    $studentId
+));
+
+// Decode json data for every row
+foreach ($allCompletedHistory as $row) {
+    if (empty($row->data_decoded) && !empty($row->data)) {
+        $row->data_decoded = json_decode($row->data, true);
+    }
+}
+
+$totalCompletedRecoveries = count($allCompletedHistory);
 $successfulRecoveries = 0;
 
-foreach ($history as $resetRow) {
-    $resetTime = strtotime($resetRow->created_at);
-    $twoHoursLater = date('Y-m-d H:i:s', $resetTime + 7200);
+// Calculate Return To Study for each completed recovery session
+foreach ($allCompletedHistory as $resetRow) {
+    $twoHoursLater = date('Y-m-d H:i:s', strtotime($resetRow->created_at) + 7200);
 
-    $ledToFocus = $wpdb->get_var($wpdb->prepare(
+    $ledToFocus = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM {$historyTable}
-          WHERE student_id = %d AND tool_type IN ('refocus', 'focus_session', 'mission_launch')
-            AND status = 'completed'
+          WHERE student_id = %d 
+            AND tool_type IN ('refocus', 'focus_session', 'mission_launch', 'power_zone', 'study_planner')
             AND created_at >= %s AND created_at <= %s",
         $studentId, $resetRow->created_at, $twoHoursLater
     ));
-    if ($ledToFocus) {
+    if ($ledToFocus > 0) {
         $successfulRecoveries++;
         $resetRow->led_to_focus = true;
     } else {
@@ -45,60 +58,68 @@ foreach ($history as $resetRow) {
     }
 }
 
-$effPct = $totalRecoveries > 0 ? round(($successfulRecoveries / $totalRecoveries) * 100) : 0;
+// Returned To Study %
+$effPct = $totalCompletedRecoveries > 0 ? round(($successfulRecoveries / $totalCompletedRecoveries) * 100) : 0;
 
-// Calculate Average Time
+// Average Break Duration (Calculated across 100% completed history)
 $totalDurationMins = 0;
-foreach ($history as $row) {
+foreach ($allCompletedHistory as $row) {
     $d = $row->data_decoded;
     $totalDurationMins += (int) ($d['duration_minutes'] ?? 10);
 }
-$avgDurationMins = $totalRecoveries > 0 ? round($totalDurationMins / $totalRecoveries) : 10;
+$avgDurationMins = $totalCompletedRecoveries > 0 ? round($totalDurationMins / $totalCompletedRecoveries) : 10;
 
-// Calculate Best Method dynamically from success rates
-$methodStats = [];
-foreach ($history as $row) {
+// Most Helpful Break (Calculate success rate per duration method)
+// E.g. "5 Minute Break", "10 Minute Break", "15 Minute Break", "20 Minute Break"
+$breakStats = [];
+foreach ($allCompletedHistory as $row) {
     $d = $row->data_decoded;
-    $emotion = $d['emotion'] ?? 'Anxious';
-    if (!isset($methodStats[$emotion])) {
-        $methodStats[$emotion] = ['total' => 0, 'success' => 0];
+    $dur = (int) ($d['duration_minutes'] ?? 10);
+    $breakKey = "{$dur} Minute Break";
+    if (!isset($breakStats[$breakKey])) {
+        $breakStats[$breakKey] = ['total' => 0, 'success' => 0];
     }
-    $methodStats[$emotion]['total']++;
+    $breakStats[$breakKey]['total']++;
     if (!empty($row->led_to_focus)) {
-        $methodStats[$emotion]['success']++;
+        $breakStats[$breakKey]['success']++;
     }
 }
-$bestMethod = 'Not enough data';
+
+$bestMethod = 'None';
 $bestRate = -1;
-foreach ($methodStats as $methodName => $stat) {
+foreach ($breakStats as $breakName => $stat) {
     $rate = ($stat['success'] / $stat['total']);
     if ($rate > $bestRate) {
         $bestRate = $rate;
-        $bestMethod = $methodName;
+        $bestMethod = $breakName;
     }
 }
 
-// Calculate Dynamic Status
-if ($totalRecoveries === 0) {
+// Status rules:
+// 90-100% -> Excellent
+// 75-89%  -> Good
+// 50-74%  -> Needs Improvement
+// Below 50% -> Needs Attention
+if ($totalCompletedRecoveries === 0) {
     $statusLabel = 'Not enough data';
     $statusColor = '#94a3b8';
-} elseif ($effPct >= 80) {
+} elseif ($effPct >= 90) {
     $statusLabel = 'Excellent';
     $statusColor = '#10b981';
-} elseif ($effPct >= 60) {
+} elseif ($effPct >= 75) {
     $statusLabel = 'Good';
     $statusColor = '#10b981';
-} elseif ($effPct >= 40) {
-    $statusLabel = 'Needs Attention';
+} elseif ($effPct >= 50) {
+    $statusLabel = 'Needs Improvement';
     $statusColor = '#fbbf24';
 } else {
-    $statusLabel = 'High Risk';
+    $statusLabel = 'Needs Attention';
     $statusColor = '#f87171';
 }
 
-// Calculate Most Common Trigger
+// Most Common Trigger
 $triggerCounts = [];
-foreach ($history as $row) {
+foreach ($allCompletedHistory as $row) {
     $d = $row->data_decoded;
     $trig = $d['behavior'] ?? ($d['emotion'] ?? 'Couldn\'t Focus');
     $trig = trim((string)$trig);
@@ -109,6 +130,12 @@ foreach ($history as $row) {
 arsort($triggerCounts);
 $mostCommonTrigger = !empty($triggerCounts) ? array_key_first($triggerCounts) : 'None';
 $mostCommonTriggerCount = !empty($triggerCounts) ? reset($triggerCounts) : 0;
+
+// AI Advice
+$aiInsight = $insights->generateRecoveryInsight($allCompletedHistory, $mostCommonTrigger, 1.2);
+
+// Display History Table (Uses all completed history, scrollable container after 6 visible)
+$history = $allCompletedHistory;
 
 // Calculate Weekly Timeline (This Week vs Last Week)
 $todayTs = current_time('timestamp');
@@ -314,10 +341,10 @@ if ($currentState && $currentState->status === 'in_progress' && !empty($currentS
         <div class="cnm-sidebar-stack">
             <!-- Recovery Effectiveness Metric Card -->
             <div class="cnm-sidebar-card" style="border-left: 3px solid #10b981;">
-                <div class="cnm-card-section-title" style="color:#10b981;">RECOVERY WORKED</div>
+                <div class="cnm-card-section-title" style="color:#10b981;">RETURNED TO STUDY</div>
                 <div style="font-size:32px; font-weight:800; color:#10b981; font-family:'Outfit';"><?php echo $effPct; ?>%</div>
                 <p style="font-size:12px; color:#cbd5e1; margin:4px 0 12px 0;">
-                    <?php echo $totalRecoveries > 0 ? "After {$successfulRecoveries} of your last {$totalRecoveries} breaks, you returned to studying." : "Complete your first break reset to measure if recovery worked."; ?>
+                    <?php echo $totalCompletedRecoveries > 0 ? "After {$successfulRecoveries} of your {$totalCompletedRecoveries} breaks, you returned to studying." : "Complete your first break reset to measure if recovery worked."; ?>
                 </p>
                 <div style="font-size:11px; color:#94a3b8; background:rgba(255,255,255,0.03); padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
                     📈 Your recovery routine is helping you get back on track.
@@ -330,15 +357,15 @@ if ($currentState && $currentState->status === 'in_progress' && !empty($currentS
                 <div class="cnm-stats-row">
                     <div class="cnm-stat-box">
                         <div class="cnm-stat-number" style="color:#10b981;"><?php echo $totalCompletedRecoveries; ?></div>
-                        <div class="cnm-stat-label">Recoveries</div>
+                        <div class="cnm-stat-label">Recovery Sessions</div>
                     </div>
                     <div class="cnm-stat-box">
                         <div class="cnm-stat-number" style="color:#10b981;"><?php echo $avgDurationMins; ?>m</div>
-                        <div class="cnm-stat-label">Avg Time</div>
+                        <div class="cnm-stat-label">Average Break</div>
                     </div>
                     <div class="cnm-stat-box">
                         <div class="cnm-stat-number" style="color:#10b981; font-size:12px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"><?php echo esc_html($bestMethod); ?></div>
-                        <div class="cnm-stat-label">Best Method</div>
+                        <div class="cnm-stat-label">Most Helpful Break</div>
                     </div>
                     <div class="cnm-stat-box">
                         <div class="cnm-stat-number" style="color:<?php echo $statusColor; ?>; font-size:12px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"><?php echo esc_html($statusLabel); ?></div>
@@ -347,7 +374,7 @@ if ($currentState && $currentState->status === 'in_progress' && !empty($currentS
                 </div>
             </div>
 
-            <!-- MOST COMMON TRIGGER Card (NEW SIDEBAR CARD) -->
+            <!-- MOST COMMON TRIGGER Card -->
             <div class="cnm-sidebar-card" style="border-left: 3px solid #38bdf8;">
                 <div class="cnm-card-section-title" style="color:#38bdf8;">MOST COMMON TRIGGER</div>
                 <div style="font-size:18px; font-weight:800; color:#ffffff; margin:6px 0 4px 0; font-family:'Outfit';">
@@ -360,7 +387,7 @@ if ($currentState && $currentState->status === 'in_progress' && !empty($currentS
 
             <!-- AI Coach Insight -->
             <div class="cnm-sidebar-card" style="border-left: 3px solid #10b981; background: rgba(16,185,129,0.03);">
-                <div class="cnm-card-section-title" style="color:#10b981;">RECOVERY COACH INSIGHT</div>
+                <div class="cnm-card-section-title" style="color:#10b981;">COACH'S ADVICE</div>
                 <p style="font-size:13px; line-height:1.5; color:#cbd5e1; margin:0;">
                     "<?php echo esc_html($aiInsight); ?>"
                 </p>
@@ -380,7 +407,7 @@ if ($currentState && $currentState->status === 'in_progress' && !empty($currentS
                                 <th>Emotion Reset</th>
                                 <th>Friction Point</th>
                                 <th>Recovery Method</th>
-                                <th>Led to Focus?</th>
+                                <th>Returned To Study</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -399,9 +426,9 @@ if ($currentState && $currentState->status === 'in_progress' && !empty($currentS
                                 <td style="color:#cbd5e1; font-size:12px;"><?php echo (int)$duration; ?> Mins Recovery</td>
                                 <td>
                                     <?php if ($led): ?>
-                                        <span style="color:#10b981; font-weight:700; font-size:12px;">✔ Yes (Focus Block Started)</span>
+                                        <span style="color:#10b981; font-weight:700; font-size:12px;">✔ Yes</span>
                                     <?php else: ?>
-                                        <span style="color:#94a3b8; font-size:12px;">Completed</span>
+                                        <span style="color:#94a3b8; font-weight:600; font-size:12px;">✗ No</span>
                                     <?php endif; ?>
                                 </td>
                             </tr>

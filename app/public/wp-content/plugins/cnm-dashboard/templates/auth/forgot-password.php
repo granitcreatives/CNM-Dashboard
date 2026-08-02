@@ -18,6 +18,7 @@
         <?php endif; ?>
 
         <form method="POST" action="<?php echo esc_url(home_url('/forgot-password')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateForgotPasswordForm(this);" novalidate>
+            <?php wp_nonce_field('cnm_forgot_password_action', 'cnm_forgot_password_nonce'); ?>
             <div>
                 <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Email Address</label>
                 <input type="email" name="user_login" class="cnm-input" placeholder="e.g. rahul@domain.com" required style="width: 100%;">

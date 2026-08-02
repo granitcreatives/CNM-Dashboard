@@ -32,6 +32,7 @@
                     <p class="cnm-text-body" style="margin: 0; color: var(--primary-gold); font-weight: 700;">Currently switched profile: <?php echo esc_html($switchedStudentName); ?></p>
                 </div>
                 <form method="POST" action="<?php echo esc_url(home_url('/admin/switch')); ?>" style="margin: 0;">
+                    <?php wp_nonce_field('cnm_admin_switch_action', 'cnm_admin_switch_nonce'); ?>
                     <input type="hidden" name="student_id" value="0">
                     <button type="submit" class="cnm-btn cnm-btn-primary" style="height: 34px; font-size:12px;">Exit Switched View</button>
                 </form>
@@ -74,6 +75,7 @@
                                             <p class="cnm-text-body" style="font-size:12px; color: var(--text-secondary); margin-top: 4px; margin-bottom: 0;">Email: <?php echo esc_html($student->user_email); ?> | Username: <?php echo esc_html($student->user_login); ?> | Class: <?php echo esc_html($class); ?> | Exam: <?php echo esc_html($exam); ?></p>
                                         </div>
                                         <form method="POST" action="<?php echo esc_url(home_url('/admin/switch')); ?>" style="margin:0;">
+                                            <?php wp_nonce_field('cnm_admin_switch_action', 'cnm_admin_switch_nonce'); ?>
                                             <input type="hidden" name="student_id" value="<?php echo (int) $student->ID; ?>">
                                             <button type="submit" class="cnm-btn cnm-btn-primary" style="height: 34px; font-size:12px; background: <?php echo $switchedStudentId === (int)$student->ID ? 'var(--primary-emerald)' : 'var(--primary-gold)'; ?>; color: #000; border-color: <?php echo $switchedStudentId === (int)$student->ID ? 'var(--primary-emerald)' : 'var(--primary-gold)'; ?>;">
                                                 <?php echo $switchedStudentId === (int)$student->ID ? 'Viewing' : 'Switch Profile'; ?>
@@ -83,6 +85,7 @@
 
                                     <!-- Permission / Reset controls form -->
                                     <form method="POST" action="<?php echo esc_url(home_url('/admin/permissions')); ?>" style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 12px; margin: 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+                                        <?php wp_nonce_field('cnm_admin_permissions_action', 'cnm_admin_permissions_nonce'); ?>
                                         <input type="hidden" name="student_id" value="<?php echo (int) $student->ID; ?>">
                                         
                                         <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
@@ -129,6 +132,7 @@
                     <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">Directly create a student profile and assign default product permissions in under 60 seconds.</p>
                     
                     <form method="POST" action="<?php echo esc_url(home_url('/admin/create-student')); ?>" style="display: flex; flex-direction: column; gap: 16px; margin: 0;" onsubmit="return validateProvisionForm(this);" novalidate>
+                        <?php wp_nonce_field('cnm_admin_create_student_action', 'cnm_admin_create_student_nonce'); ?>
                         <div>
                             <label class="cnm-label-small" style="display: block; margin-bottom: 6px;">Full Name</label>
                             <input type="text" name="name" class="cnm-input" placeholder="Student Name" required style="width: 100%; height: 38px;">

@@ -71,6 +71,11 @@ class AdminController {
      * POST /admin/switch
      */
     public function switchStudent(): void {
+        if (!isset($_POST['cnm_admin_switch_nonce']) || !wp_verify_nonce($_POST['cnm_admin_switch_nonce'], 'cnm_admin_switch_action')) {
+            wp_redirect(home_url('/admin?error_msg=' . urlencode('Security check failed. Please refresh the page and try again.')));
+            exit;
+        }
+
         $studentId = isset($_POST['student_id']) ? (int) $_POST['student_id'] : 0;
 
         if ($studentId > 0) {
@@ -95,6 +100,11 @@ class AdminController {
     public function createStudent(): void {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             wp_redirect(home_url('/admin'));
+            exit;
+        }
+
+        if (!isset($_POST['cnm_admin_create_student_nonce']) || !wp_verify_nonce($_POST['cnm_admin_create_student_nonce'], 'cnm_admin_create_student_action')) {
+            wp_redirect(home_url('/admin?error_msg=' . urlencode('Security check failed. Please refresh the page and try again.')));
             exit;
         }
 
@@ -167,6 +177,11 @@ class AdminController {
     public function updatePermissions(): void {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             wp_redirect(home_url('/admin'));
+            exit;
+        }
+
+        if (!isset($_POST['cnm_admin_permissions_nonce']) || !wp_verify_nonce($_POST['cnm_admin_permissions_nonce'], 'cnm_admin_permissions_action')) {
+            wp_redirect(home_url('/admin?error_msg=' . urlencode('Security check failed. Please refresh the page and try again.')));
             exit;
         }
 

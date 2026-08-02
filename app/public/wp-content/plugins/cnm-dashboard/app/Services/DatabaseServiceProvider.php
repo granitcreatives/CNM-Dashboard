@@ -246,25 +246,25 @@ class DatabaseServiceProvider extends ServiceProvider {
                 register_rest_route($namespace, '/journey', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getTimeline'],
-                    'permission_callback' => '__return_true', // Auth inside controller
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 register_rest_route($namespace, '/journey/recent', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getRecentEvents'],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 register_rest_route($namespace, '/journey/summary', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getSummary'],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 register_rest_route($namespace, '/journey/correlation/(?P<id>[a-f0-9\-]{36})', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getCorrelation'],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 // AI Coach Intelligence Endpoint
@@ -287,7 +287,7 @@ class DatabaseServiceProvider extends ServiceProvider {
 
                         return new \WP_REST_Response(['success' => true, 'advice' => $advice], 200);
                     },
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 // Beta Telemetry Endpoint
@@ -308,7 +308,7 @@ class DatabaseServiceProvider extends ServiceProvider {
 
                         return new \WP_REST_Response(['success' => $success], 200);
                     },
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 // Beta Operations & Feedback Endpoints
@@ -317,25 +317,29 @@ class DatabaseServiceProvider extends ServiceProvider {
                 register_rest_route($namespace, '/feedback', [
                     'methods'             => 'POST',
                     'callback'            => [$betaCtrl, 'submitFeedback'],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 register_rest_route($namespace, '/error-log', [
                     'methods'             => 'POST',
                     'callback'            => [$betaCtrl, 'logError'],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => 'is_user_logged_in',
                 ]);
 
                 register_rest_route($namespace, '/admin/beta-stats', [
                     'methods'             => 'GET',
                     'callback'            => [$betaCtrl, 'getBetaStats'],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => function() {
+                        return current_user_can('manage_options');
+                    },
                 ]);
 
                 register_rest_route($namespace, '/admin/generate-report', [
                     'methods'             => 'GET',
                     'callback'            => [$betaCtrl, 'generateReport'],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => function() {
+                        return current_user_can('manage_options');
+                    },
                 ]);
 
                 register_rest_route($namespace, '/admin/diagnostics', [

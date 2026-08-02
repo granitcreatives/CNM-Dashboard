@@ -33,7 +33,11 @@ class AuthController {
         $success = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $log_input = isset($_POST['log']) ? sanitize_text_field($_POST['log']) : '';
+            if (!isset($_POST['cnm_login_nonce']) || !wp_verify_nonce($_POST['cnm_login_nonce'], 'cnm_login_action')) {
+                $error = 'Security check failed. Please refresh the page and try again.';
+                error_log('CNM Auth - Nonce verification failed on login.');
+            } else {
+                $log_input = isset($_POST['log']) ? sanitize_text_field($_POST['log']) : '';
             $password = isset($_POST['pwd']) ? $_POST['pwd'] : '';
 
             error_log("CNM Auth - Login attempt initiated for input: '{$log_input}'");
@@ -96,6 +100,7 @@ class AuthController {
                 }
             }
         }
+        }
 
         echo $this->view->render('auth/login', [
             'title' => 'Student OS - Sign In',
@@ -117,8 +122,12 @@ class AuthController {
         $active_tab = 'student';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $role = 'student';
-            $active_tab = 'student';
+            if (!isset($_POST['cnm_register_nonce']) || !wp_verify_nonce($_POST['cnm_register_nonce'], 'cnm_register_action')) {
+                $error = 'Security check failed. Please refresh the page and try again.';
+                error_log('CNM Auth - Nonce verification failed on register.');
+            } else {
+                $role = 'student';
+                $active_tab = 'student';
 
             $name = isset($_POST['name']) ? sanitize_text_field($_POST['name']) : '';
             $email = isset($_POST['email']) ? sanitize_email($_POST['email']) : '';
@@ -215,6 +224,7 @@ class AuthController {
                             wp_redirect(home_url('/onboarding'));
                             exit;
                         }
+                        }
                     }
                 }
             }
@@ -239,7 +249,11 @@ class AuthController {
         $success = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $user_login = isset($_POST['user_login']) ? sanitize_email($_POST['user_login']) : '';
+            if (!isset($_POST['cnm_forgot_password_nonce']) || !wp_verify_nonce($_POST['cnm_forgot_password_nonce'], 'cnm_forgot_password_action')) {
+                $error = 'Security check failed. Please refresh the page and try again.';
+                error_log('CNM Auth - Nonce verification failed on forgot password.');
+            } else {
+                $user_login = isset($_POST['user_login']) ? sanitize_email($_POST['user_login']) : '';
             if (empty($user_login)) {
                 $error = 'Please enter your email address.';
             } elseif (!is_email($user_login)) {
@@ -267,6 +281,7 @@ class AuthController {
                     }
                 }
             }
+        }
         }
 
         echo $this->view->render('auth/forgot-password', [

@@ -18,6 +18,7 @@
         <?php endif; ?>
 
         <form id="login-form" method="POST" action="<?php echo esc_url(home_url('/login')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateLoginForm(this);" novalidate>
+            <?php wp_nonce_field('cnm_login_action', 'cnm_login_nonce'); ?>
             <div>
                 <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Email Address</label>
                 <input type="email" name="log" class="cnm-input" placeholder="Enter Email Address" required style="width: 100%;">
