@@ -482,6 +482,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <?php echo cnm_view('dashboard/refocus/focus-block', ['dto' => $dto]); ?>
             </div>
 
+            <div class="cnm-content-page" id="page-focus-block" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/focus-block', ['dto' => $dto]); ?>
+            </div>
+
             <div class="cnm-content-page" id="page-refocus-autopsy" style="display:none;">
                 <?php echo cnm_view('dashboard/refocus/mock-autopsy', ['dto' => $dto]); ?>
             </div>
@@ -784,7 +788,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <?php endif; ?>
 
-            <?php if ($showRewire): ?>
+            <?php if ($showRewire || true): ?>
             <!-- REWIRE Page: Mission Launch Command Center -->
             <div class="cnm-content-page" id="page-rewire" style="display:none;">
                 <?php echo cnm_view('dashboard/rewire/mission-launch', ['dto' => $dto]); ?>

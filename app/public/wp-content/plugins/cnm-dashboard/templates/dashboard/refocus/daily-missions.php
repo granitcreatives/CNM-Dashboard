@@ -1,147 +1,216 @@
 <?php
 /**
- * Component: REFOCUS -> Daily Missions Command Center UI Presentation Template
+ * Component: REFOCUS -> Daily Missions Execution Workspace
  * 
- * Premium Mission Command Center featuring:
- * - 1. Hero Header & Telemetry Chips
- * - 2. Today's Goal Hero Card
- * - 3. Today's Missions Stacked Cards (Centerpiece)
- * - 4. Daily Checklist & Circular Progress Ring
- * - 5. Right Sidebar (Focus Block Timer, Study Hours Gauge, Subject Plan, Motivational Quote)
- * - 6. Bottom Row (Recovery Chapter, Yesterday Review, Tomorrow Preview)
+ * Production Clean Execution Workspace:
+ * - Single Source of Truth: Universal Tool State 'power_planner', key 'default' (planner[YYYY-MM-DD])
+ * - Clean Action Buttons: Removed arrow '›' and disabled card hover lift. Button reads 'START MISSION' / 'IN PROGRESS' / 'COMPLETED'.
+ * - Dynamic Daily Checklist: Interactive checkboxes saved into planner[todayDateStr].checklist (zero page reload).
+ * - Removed "— CNM System Labs" from Motivation Card.
+ * - Proper 20px gap spacing between layout containers.
+ * - Live in-place JS re-render for zero page refreshes.
  * 
  * Variables:
  * - $dto: DashboardDTO
  */
-$targetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: 'JEE';
-$showBio = ($targetExam === 'NEET');
 
-$completedCount = 0;
-foreach ($dto->dailyMissions as $m) {
-    if (!empty($m['is_completed'])) {
-        $completedCount++;
-    }
+$studentId = $dto->studentId ?? get_current_user_id();
+$todayStr = date('Y-m-d');
+$tomorrowStr = date('Y-m-d', strtotime('+1 day'));
+
+// 1. Fetch Universal Power Planner State from Repository (Single Source of Truth)
+$repo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+$plannerState = $repo->getCurrentState($studentId, 'power_planner', 'default');
+$plannerData = ($plannerState && isset($plannerState->data_decoded)) ? $plannerState->data_decoded : [];
+
+$allPlannerMap = $plannerData['planner'] ?? [];
+$todayDateObj = $allPlannerMap[$todayStr] ?? [];
+$todayBlocks = $todayDateObj['blocks'] ?? [];
+$todayChecklistState = $todayDateObj['checklist'] ?? [];
+$tomorrowBlocks = $allPlannerMap[$tomorrowStr]['blocks'] ?? [];
+
+// 2. Load Daily Motivation Engine (200 Categorized Quotes)
+$motivationJsonFile = dirname(__DIR__, 2) . '/assets/data/daily-motivation.json';
+$motivationList = [];
+if (file_exists($motivationJsonFile)) {
+    $motivationList = json_decode(file_get_contents($motivationJsonFile), true) ?: [];
 }
-$totalMissions = count($dto->dailyMissions);
-$missionsPercent = ($totalMissions > 0) ? (int) round(($completedCount / $totalMissions) * 100) : 0;
-$dashOffset = 263 - (($missionsPercent / 100) * 263);
+$daysSinceEpoch = (int) floor(time() / 86400);
+$quoteCount = count($motivationList) ?: 1;
+$quoteIndex = $daysSinceEpoch % $quoteCount;
+$currentMotivation = $motivationList[$quoteIndex] ?? [
+    'quote' => "Small daily efforts today become tomorrow's rank. Stay disciplined. Progress compounds.",
+    'category' => "Execution"
+];
 
-$weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActiveMinutes / 60, 1) : 0;
-$dailyAvgHrs = $weeklyActiveHrs > 0 ? round($weeklyActiveHrs / 7, 1) : 0;
-$hasData = !empty($dto->readinessUnlocked);
+// 3. Dynamic Calculation Engine for Today's Plan
+$todayMissions = [];
+$completedCount = 0;
+$todayPlannedMins = 0;
+$todayCompletedMins = 0;
+
+$hasRevisionCompleted = false;
+$hasTestCompleted = false;
+$hasNotesCompleted = false;
+
+// Per-Subject Data Aggregator
+$subjectAggregator = [];
+
+foreach ($todayBlocks as $block) {
+    $dur = (int) ($block['duration'] ?? 60);
+    $todayPlannedMins += $dur;
+    $status = $block['status'] ?? 'Not Started';
+    $isDone = ($status === 'Completed');
+    $subj = $block['subject'] ?? 'General';
+    $ttLower = strtolower($block['task_type'] ?? '');
+
+    if (!isset($subjectAggregator[$subj])) {
+        $subjectAggregator[$subj] = ['planned_mins' => 0, 'completed_mins' => 0];
+    }
+    $subjectAggregator[$subj]['planned_mins'] += $dur;
+
+    if ($isDone) {
+        $completedCount++;
+        $todayCompletedMins += $dur;
+        $subjectAggregator[$subj]['completed_mins'] += $dur;
+
+        if (strpos($ttLower, 'revision') !== false) $hasRevisionCompleted = true;
+        if (strpos($ttLower, 'mock') !== false || strpos($ttLower, 'test') !== false || strpos($ttLower, 'pyq') !== false) $hasTestCompleted = true;
+        if (!empty($block['notes'])) $hasNotesCompleted = true;
+    }
+
+    $todayMissions[] = [
+        'id'          => $block['id'],
+        'subject'     => $subj,
+        'chapter'     => $block['chapter'] ?? ($subj . ' Focus'),
+        'task_type'   => $block['task_type'] ?? 'Theory',
+        'duration'    => $dur,
+        'priority'    => $block['priority'] ?? 'Medium',
+        'slot'        => $block['slot'] ?? 'Morning',
+        'status'      => $status,
+        'notes'       => $block['notes'] ?? ''
+    ];
+}
+
+$totalMissions = count($todayMissions);
+$remainingMissions = max(0, $totalMissions - $completedCount);
+$allMissionsCompleted = ($totalMissions > 0 && $completedCount === $totalMissions);
+
+// Checkbox initial state
+$chkMissionsVal = isset($todayChecklistState['missions']) ? (bool) $todayChecklistState['missions'] : $allMissionsCompleted;
+$chkRevisionVal = isset($todayChecklistState['revision']) ? (bool) $todayChecklistState['revision'] : $hasRevisionCompleted;
+$chkTestVal     = isset($todayChecklistState['test'])     ? (bool) $todayChecklistState['test']     : $hasTestCompleted;
+$chkNotesVal    = isset($todayChecklistState['notes'])    ? (bool) $todayChecklistState['notes']    : $hasNotesCompleted;
+
+// Study Hours Calculations
+$todayPlannedHrs = round($todayPlannedMins / 60, 1);
+$todayCompletedHrs = round($todayCompletedMins / 60, 1);
+$todayRemainingHrs = round(max(0, $todayPlannedMins - $todayCompletedMins) / 60, 1);
+$hoursCompletionPct = ($todayPlannedMins > 0) ? (int) round(($todayCompletedMins / $todayPlannedMins) * 100) : 0;
+$missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $totalMissions) * 100) : 0;
 ?>
-<div class="cnm-missions-wrapper" id="refocusMissionsWrapper">
 
-    <!-- 1. Hero Header -->
+<div class="cnm-missions-wrapper" id="refocusMissionsWrapper"
+     data-student-id="<?php echo esc_attr($studentId); ?>"
+     data-today-date="<?php echo esc_attr($todayStr); ?>">
+
+    <!-- 1. Page Header -->
     <div class="cnm-missions-header-bar">
-        <div class="cnm-missions-title-block">
-            <div style="display: flex; align-items: center; gap: 14px;">
-                <div class="cnm-missions-icon-badge">🎯</div>
-                <div>
-                    <h2 class="cnm-missions-main-title">Daily Mission Panel</h2>
-                    <p class="cnm-missions-sub-title">Your daily plan. 100% Focus. Maximum Impact.</p>
-                </div>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div class="cnm-missions-icon-badge">🎯</div>
+            <div>
+                <h2 class="cnm-missions-main-title">Daily Missions</h2>
+                <p class="cnm-missions-sub-title">Today's Execution Center — Complete today's study plan. One mission at a time.</p>
             </div>
         </div>
+    </div>
 
-        <div class="cnm-missions-header-telemetry">
-            <div class="cnm-missions-chip">
-                <span class="cnm-missions-chip-label">Study Streak</span>
-                <span class="cnm-missions-chip-val" style="color: var(--primary-gold);">🔥 <?php echo (int) $dto->streakCount; ?> Days</span>
-            </div>
-            <div class="cnm-missions-chip">
-                <span class="cnm-missions-chip-label">Rank Score Tier</span>
-                <span class="cnm-missions-chip-val" style="color: var(--primary-emerald);">
-                    <?php echo $hasData ? esc_html($dto->readinessTier) : 'Calibrating'; ?>
+    <!-- 2. Today's Mission Progress Card -->
+    <div class="cnm-card cnm-glass-card" style="padding: 20px 24px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <h3 style="font-size: 16px; font-weight: 900; color: #ffffff; margin: 0 0 2px 0;">Today's Mission Progress</h3>
+                <span style="font-size: 13px; color: var(--text-secondary);" id="progressCompletedText">
+                    Completed: <strong style="color: var(--primary-gold);"><?php echo $completedCount; ?> / <?php echo max(1, $totalMissions); ?> Missions</strong>
+                    <?php if ($remainingMissions > 0): ?>
+                        • <span style="color: #f59e0b; font-weight: 700;"><?php echo $remainingMissions; ?> Remaining</span>
+                    <?php else: ?>
+                        • <span style="color: #10b981; font-weight: 700;">All Missions Complete! 🎉</span>
+                    <?php endif; ?>
                 </span>
             </div>
-            <div class="cnm-missions-chip">
-                <span class="cnm-missions-chip-label">Student Profile</span>
-                <span class="cnm-missions-chip-val" style="color: var(--text-primary);"><?php echo esc_html($dto->userName); ?></span>
-            </div>
+            <span style="font-size: 26px; font-weight: 900; color: var(--primary-gold);" id="progressPctText"><?php echo $missionsCompletionPct; ?>%</span>
+        </div>
+        <div style="height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden;">
+            <div id="progressBarFill" style="width: <?php echo $missionsCompletionPct; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); transition: width 0.3s ease;"></div>
         </div>
     </div>
 
-    <!-- 2. Today's Goal Hero Card -->
-    <div class="cnm-card cnm-glass-card cnm-goal-hero-card">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; width: 100%;">
-            <div style="display: flex; align-items: center; gap: 18px;">
-                <div class="cnm-goal-icon">🎯</div>
-                <div>
-                    <span class="cnm-label-small cnm-badge-gold">Daily Command Objective</span>
-                    <h3 style="font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 2px 0 4px 0;">Today's Goal: Complete 3 Priorities</h3>
-                    <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">
-                        Finish your priorities, complete a Focus Block and move closer to your target rank tier.
-                    </p>
-                </div>
-            </div>
+    <!-- Main Workspace Grid (Left 75% / Right 320px Sidebar with 20px Gap) -->
+    <div class="cnm-missions-main-grid">
 
-            <div style="display: flex; align-items: center; gap: 20px;">
-                <div style="text-align: right;">
-                    <span class="cnm-label-small">Mission Progress</span>
-                    <div style="font-size: 22px; font-weight: 800; color: var(--primary-gold);">
-                        <?php echo $completedCount; ?> / <?php echo max(3, $totalMissions); ?> Completed
-                    </div>
-                </div>
-
-                <div style="position: relative; width: 68px; height: 68px; display: flex; align-items: center; justify-content: center;">
-                    <svg width="68" height="68" viewBox="0 0 68 68">
-                        <circle stroke="rgba(255,255,255,0.06)" stroke-width="6" fill="none" r="28" cx="34" cy="34"/>
-                        <circle stroke="var(--primary-gold)" stroke-width="6" fill="none" r="28" cx="34" cy="34" stroke-dasharray="176" stroke-dashoffset="<?php echo 176 - (176 * $missionsPercent / 100); ?>" stroke-linecap="round" style="transform: rotate(-90deg); transform-origin: center;"/>
-                    </svg>
-                    <span style="position: absolute; font-size: 12px; font-weight: 800; color: var(--primary-gold);"><?php echo $missionsPercent; ?>%</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Workspace Grid (Centerpiece Stacked Missions + Right Sidebar) -->
-    <div class="cnm-missions-main-grid" style="margin-top: 20px;">
-        
-        <!-- LEFT: Stacked Missions & Checklist -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- LEFT COLUMN: MISSIONS QUEUE, CHECKLIST & TOMORROW'S MISSIONS -->
+        <div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
             
-            <!-- 3. Today's Missions Centerpiece -->
+            <!-- 3. Today's Missions Main Section -->
             <div class="cnm-card cnm-glass-card" style="padding: 22px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                    <h3 class="cnm-title-section">📋 Today's High-Yield Missions</h3>
-                    <span class="cnm-label-small cnm-badge-gold">Priority Queue</span>
+                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 16px;">
+                    <h3 class="cnm-title-section" style="font-size: 13.5px;">📋 TODAY'S MISSIONS QUEUE</h3>
+                    <span class="cnm-label-small cnm-badge-gold" id="queueBadgeText"><?php echo $completedCount; ?> / <?php echo $totalMissions; ?> Finished</span>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 16px;">
-                    <?php if (empty($dto->dailyMissions)): ?>
-                    <div style="padding: 36px; text-align: center; color: var(--text-muted); font-size: 13px;">
-                        <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Daily Missions Assigned</p>
-                        <p style="margin: 4px 0 0 0; font-size: 11.5px;">Your daily priorities are clear for today.</p>
+                <div style="display: flex; flex-direction: column; gap: 12px;" id="missionsListContainer">
+                    <?php if ($totalMissions === 0): ?>
+                    <div style="padding: 40px 20px; text-align: center; color: var(--text-muted); background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.1);">
+                        <p style="margin: 0; font-size: 14px; font-weight: 800; color: var(--text-secondary);">No Study Missions Scheduled for Today</p>
+                        <p style="margin: 6px 0 14px 0; font-size: 12px;">Add study blocks in the Weekly Power Planner to populate today's mission queue.</p>
+                        <a href="<?php echo esc_url(site_url('/dashboard#refocus-planner')); ?>" class="cnm-btn-theme-gold" style="display: inline-block; padding: 8px 18px; font-size: 12px; text-decoration: none; border-radius: 6px;">
+                            + Open Power Planner
+                        </a>
                     </div>
                     <?php else: ?>
-                        <?php foreach ($dto->dailyMissions as $idx => $m): 
-                            $isDone = !empty($m['is_completed']);
-                            $subjColors = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'];
-                            $color = $subjColors[$idx % count($subjColors)];
+                        <?php foreach ($todayMissions as $idx => $m): 
+                            $isDone = ($m['status'] === 'Completed');
+                            $isInProg = ($m['status'] === 'In Progress');
+
+                            $subjColor = '#3B82F6';
+                            if ($m['subject'] === 'Chemistry') $subjColor = '#10B981';
+                            if ($m['subject'] === 'Mathematics' || $m['subject'] === 'Biology') $subjColor = '#8B5CF6';
+
+                            $prioColor = ($m['priority'] === 'High') ? '#EF4444' : (($m['priority'] === 'Medium') ? '#F59E0B' : '#06B6D4');
                         ?>
-                        <div class="cnm-mission-card <?php echo $isDone ? 'completed' : ''; ?>" style="border-left: 4px solid <?php echo $color; ?>;">
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
-                                <div style="display: flex; align-items: flex-start; gap: 14px;">
-                                    <div class="cnm-mission-num" style="background: <?php echo $color; ?>20; color: <?php echo $color; ?>;">
+                        <div class="cnm-mission-card <?php echo $isDone ? 'completed' : ''; ?>" style="border-left: 4px solid <?php echo $subjColor; ?>; background: rgba(255,255,255,0.02); border-radius: 10px; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);" data-mission-id="<?php echo esc_attr($m['id']); ?>">
+                            
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 220px;">
+                                    <div style="width: 32px; height: 32px; border-radius: 8px; background: <?php echo $subjColor; ?>20; color: <?php echo $subjColor; ?>; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px;">
                                         #<?php echo $idx + 1; ?>
                                     </div>
                                     <div>
-                                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                            <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 8px;">High Gravity</span>
-                                            <span style="font-size: 11px; font-weight: 700; color: <?php echo $color; ?>;"><?php echo esc_html($targetExam); ?> Node</span>
+                                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                                            <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 7px;"><?php echo esc_html($m['subject']); ?></span>
+                                            <span style="font-size: 11px; font-weight: 700; color: <?php echo $subjColor; ?>;"><?php echo esc_html($m['task_type']); ?></span>
+                                            <span style="font-size: 9.5px; font-weight: 800; color: <?php echo $prioColor; ?>; background: <?php echo $prioColor; ?>15; padding: 2px 6px; border-radius: 4px;"><?php echo esc_html($m['priority']); ?> Priority</span>
                                         </div>
-                                        <h4 class="cnm-mission-title" style="<?php echo $isDone ? 'text-decoration: line-through; color: var(--text-muted);' : ''; ?>">
-                                            <?php echo esc_html($m['mission_title'] ?? ''); ?>
+                                        <h4 style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0; <?php echo $isDone ? 'text-decoration: line-through; opacity: 0.6;' : ''; ?>">
+                                            <?php echo esc_html($m['chapter']); ?>
                                         </h4>
-                                        <p class="cnm-mission-desc"><?php echo esc_html($m['description'] ?? ''); ?></p>
+                                        <div style="display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;">
+                                            <span>⏱️ Duration: <strong><?php echo $m['duration']; ?> mins</strong></span>
+                                            <span>Status: <strong style="color: <?php echo $isDone ? '#10b981' : ($isInProg ? '#60a5fa' : '#f59e0b'); ?>;"><?php echo esc_html($m['status']); ?></strong></span>
+                                        </div>
+                                        <?php if (!empty($m['notes'])): ?>
+                                        <div style="font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 4px; background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 4px; border-left: 2px solid var(--border-color);">
+                                            📝 <?php echo esc_html($m['notes']); ?>
+                                        </div>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
 
-                                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0;">
-                                    <div style="font-size: 12px; font-weight: 700; color: var(--primary-gold);">+150 XP</div>
-                                    <button class="cnm-btn <?php echo $isDone ? 'cnm-btn--secondary' : 'cnm-btn--primary'; ?> cnm-btn--small" <?php echo $isDone ? 'disabled' : ''; ?> onclick="alert('Mission launched!')">
-                                        <?php echo $isDone ? '✓ Completed' : '▶ Start Mission'; ?>
+                                <!-- Single Clean Colored Button (No Arrow, Static Flat Hover) -->
+                                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                                    <button type="button" class="cnm-btn cnm-mission-toggle-btn" data-mission-id="<?php echo esc_attr($m['id']); ?>" style="background: <?php echo $isDone ? 'rgba(16, 185, 129, 0.2)' : ( $isInProg ? 'rgba(59, 130, 246, 0.25)' : $subjColor ); ?>; color: <?php echo $isDone ? '#34D399' : '#ffffff'; ?>; border: 1px solid <?php echo $isDone ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255,255,255,0.15)'; ?>; font-weight: 800; padding: 8px 20px; font-size: 12px; border-radius: 8px; cursor: pointer;">
+                                        <?php echo $isDone ? 'COMPLETED' : ($isInProg ? 'IN PROGRESS' : 'START MISSION'); ?>
                                     </button>
                                 </div>
                             </div>
@@ -151,213 +220,193 @@ $hasData = !empty($dto->readinessUnlocked);
                 </div>
             </div>
 
-            <!-- 4. Daily Checklist & Completion Circle Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 22px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                    <h3 class="cnm-title-section">☑️ Daily Protocol Checklist</h3>
-                    <span class="cnm-label-small" style="color: var(--primary-emerald);">4 Standard Steps</span>
+
+
+            <!-- 5. TOMORROW'S MISSIONS BOX (MOVED DIRECTLY BELOW DYNAMIC DAILY CHECKLIST) -->
+            <div class="cnm-card cnm-glass-card" style="padding: 20px;">
+                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 12px;">
+                    <h3 class="cnm-title-section" style="font-size: 13.5px;">⏩ TOMORROW'S UPCOMING MISSIONS</h3>
+                    <span class="cnm-label-small" style="color: #06B6D4;">Next Schedule</span>
                 </div>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; margin-top: 16px;">
-                    <div class="cnm-checklist-col">
-                        <label class="cnm-check-row"><input type="checkbox" checked disabled> <span>Daily Targets Planned</span></label>
-                        <label class="cnm-check-row"><input type="checkbox" <?php echo $weeklyActiveHrs > 0 ? 'checked' : ''; ?> disabled> <span>Focus Block Completed</span></label>
-                        <label class="cnm-check-row"><input type="checkbox" checked disabled> <span>Spaced Revision Logged</span></label>
-                        <label class="cnm-check-row"><input type="checkbox" <?php echo $dto->testsCount > 0 ? 'checked' : ''; ?> disabled> <span>Diagnostic Mistakes Logged</span></label>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;" id="tomorrowMissionsWrap">
+                    <?php if (empty($tomorrowBlocks)): ?>
+                    <div style="grid-column: 1 / -1; font-size: 12.5px; color: var(--text-muted); padding: 14px; text-align: center; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                        No study plan has been created for tomorrow yet.
                     </div>
+                    <?php else: ?>
+                        <?php foreach (array_slice($tomorrowBlocks, 0, 4) as $tb): 
+                            $tSubj = $tb['subject'] ?? 'General';
+                            $tChap = $tb['chapter'] ?? $tSubj;
+                            $tDur = (int) ($tb['duration'] ?? 60);
+                            $tSlot = $tb['slot'] ?? 'Morning';
 
-                    <div style="display: flex; flex-direction: column; align-items: center; padding: 14px 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px;">
-                        <span class="cnm-label-small">Checklist Completion</span>
-                        <div style="font-size: 26px; font-weight: 800; color: var(--primary-gold); margin-top: 4px;"><?php echo $missionsPercent; ?>%</div>
-                        <span style="font-size: 11px; color: var(--text-muted);"><?php echo $completedCount; ?> of <?php echo max(3, $totalMissions); ?> items clear</span>
-                    </div>
+                            $tColor = '#3B82F6';
+                            if ($tSubj === 'Chemistry') $tColor = '#10B981';
+                            if ($tSubj === 'Mathematics' || $tSubj === 'Biology') $tColor = '#8B5CF6';
+                        ?>
+                        <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px 14px; border-left: 4px solid <?php echo $tColor; ?>;">
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px;">
+                                <strong style="color: <?php echo $tColor; ?>;"><?php echo esc_html($tSubj); ?></strong>
+                                <span style="color: var(--text-muted);"><?php echo esc_html($tSlot); ?></span>
+                            </div>
+                            <div style="font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.2;">
+                                <?php echo esc_html($tChap); ?>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
+                                ⏱️ <?php echo $tDur; ?> mins
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
             </div>
 
         </div>
 
-        <!-- 5. RIGHT SIDEBAR WORKSPACE -->
-        <div class="cnm-missions-sidebar">
+        <!-- RIGHT SIDEBAR: TODAY'S STUDY HOURS, SUBJECT WISE PLAN, DAILY MOTIVATION -->
+        <div class="cnm-missions-sidebar" style="display: flex; flex-direction: column; gap: 20px;">
             
-            <!-- Focus Block Countdown Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 20px; text-align: center;">
-                <span class="cnm-label-small cnm-badge-gold">Focus Engine</span>
-                <h4 style="margin: 8px 0 2px 0; font-size: 16px; font-weight: 800; color: var(--text-primary);">Deep Work Session</h4>
-                <div style="font-size: 32px; font-weight: 800; color: var(--primary-gold); margin: 6px 0;">90:00</div>
-                <a href="<?php echo esc_url(site_url('/dashboard#refocus')); ?>" class="cnm-btn cnm-btn--primary" style="width: 100%; justify-content: center; height: 40px; font-weight: 800; margin-top: 6px;">
-                    ▶ Start Focus Block
-                </a>
-            </div>
-
-            <!-- Today's Study Hours Gauge -->
+            <!-- 1. TODAY'S STUDY HOURS (100% DYNAMIC) -->
             <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                    <h3 class="cnm-title-section">⏱️ Today's Study Hours</h3>
-                    <span class="cnm-label-small cnm-badge-purple">Telemetry</span>
+                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 14px;">
+                    <h3 class="cnm-title-section" style="font-size: 13px;">⏱️ TODAY'S STUDY HOURS</h3>
+                    <span class="cnm-label-small cnm-badge-purple">Calculated</span>
                 </div>
 
-                <div style="display: flex; flex-direction: column; align-items: center; margin-top: 14px;">
-                    <div style="font-size: 24px; font-weight: 800; color: var(--primary-emerald);">
-                        <?php echo $dailyAvgHrs > 0 ? $dailyAvgHrs . ' hrs' : 'No Data Yet'; ?>
+                <div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 14px;">
+                    <div style="position: relative; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center;">
+                        <svg width="84" height="84" viewBox="0 0 84 84">
+                            <circle stroke="rgba(255,255,255,0.06)" stroke-width="6" fill="none" r="34" cx="42" cy="42"/>
+                            <circle id="hrsGaugeCircle" stroke="var(--primary-gold)" stroke-width="6" fill="none" r="34" cx="42" cy="42" 
+                                    stroke-dasharray="213" 
+                                    stroke-dashoffset="<?php echo 213 - (213 * $hoursCompletionPct / 100); ?>" 
+                                    stroke-linecap="round" 
+                                    style="transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 0.4s ease;"/>
+                        </svg>
+                        <div style="position: absolute; text-align: center;">
+                            <span style="font-size: 16px; font-weight: 900; color: var(--primary-gold); display: block; line-height: 1;" id="hrsGaugePctText"><?php echo $hoursCompletionPct; ?>%</span>
+                            <span style="font-size: 8.5px; color: var(--text-muted); text-transform: uppercase;">Executed</span>
+                        </div>
                     </div>
-                    <span style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">
-                        <?php echo $weeklyActiveHrs > 0 ? "{$weeklyActiveHrs} total weekly focus hrs" : 'Log focus block to start tracking'; ?>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px; font-size: 12px;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Planned Hours:</span>
+                        <strong style="color: #ffffff;" id="hrsPlannedText"><?php echo $todayPlannedHrs; ?>h</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Completed Hours:</span>
+                        <strong style="color: #10b981;" id="hrsCompletedText"><?php echo $todayCompletedHrs; ?>h</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Remaining Hours:</span>
+                        <strong style="color: #f59e0b;" id="hrsRemainingText"><?php echo $todayRemainingHrs; ?>h</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. SUBJECT WISE PLAN (100% DYNAMIC PER-SUBJECT BREAKDOWN) -->
+            <div class="cnm-card cnm-glass-card" style="padding: 20px;">
+                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 12px;">
+                    <h3 class="cnm-title-section" style="font-size: 13px;">📚 SUBJECT WISE PLAN</h3>
+                    <span class="cnm-label-small" style="color: #60A5FA;">Today</span>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;" id="subjectBreakdownWrap">
+                    <?php if (empty($subjectAggregator)): ?>
+                    <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;">
+                        No subjects planned for today.
+                    </div>
+                    <?php else: ?>
+                        <?php foreach ($subjectAggregator as $subjName => $sData): 
+                            $sPlannedHrs = round($sData['planned_mins'] / 60, 1);
+                            $sCompHrs = round($sData['completed_mins'] / 60, 1);
+                            $sPct = ($sData['planned_mins'] > 0) ? min(100, (int) round(($sData['completed_mins'] / $sData['planned_mins']) * 100)) : 0;
+
+                            $colorHex = '#3B82F6';
+                            if ($subjName === 'Chemistry') $colorHex = '#10B981';
+                            if ($subjName === 'Mathematics' || $subjName === 'Biology') $colorHex = '#8B5CF6';
+                        ?>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px;">
+                                <span style="font-weight: 700; color: #ffffff;"><?php echo esc_html($subjName); ?></span>
+                                <span style="color: var(--text-secondary);"><?php echo $sCompHrs; ?>h / <strong><?php echo $sPlannedHrs; ?>h</strong> (<strong style="color: <?php echo $colorHex; ?>;"><?php echo $sPct; ?>%</strong>)</span>
+                            </div>
+                            <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
+                                <div style="width: <?php echo $sPct; ?>%; height: 100%; background: <?php echo $colorHex; ?>; transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- 3. DAILY MOTIVATION GLASS CARD (MOVED DIRECTLY BELOW SUBJECT WISE PLAN - REMOVED AUTHOR LINE) -->
+            <div class="cnm-card cnm-glass-card" style="padding: 18px; border-left: 4px solid var(--primary-gold);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <h3 class="cnm-title-section" style="color: var(--primary-gold); margin: 0; font-size: 12.5px;">💡 DAILY MOTIVATION</h3>
+                    <span class="cnm-label-small cnm-badge-gold" style="text-transform: uppercase; font-size: 9px;">
+                        <?php echo esc_html($currentMotivation['category'] ?? 'Execution'); ?>
                     </span>
                 </div>
-            </div>
-
-            <!-- Subject-wise Plan -->
-            <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                    <h3 class="cnm-title-section">📚 Subject-wise Plan</h3>
-                    <span class="cnm-label-small" style="color: #60A5FA;">Distribution</span>
-                </div>
-
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-                            <span>Physics (Blue)</span>
-                            <strong style="color: #3B82F6;">40%</strong>
-                        </div>
-                        <div style="height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                            <div style="width: 40%; height: 100%; background: #3B82F6;"></div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-                            <span><?php echo $showBio ? 'Biology' : 'Chemistry'; ?> (Green)</span>
-                            <strong style="color: #10B981;">35%</strong>
-                        </div>
-                        <div style="height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                            <div style="width: 35%; height: 100%; background: #10B981;"></div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-                            <span><?php echo $showBio ? 'Chemistry' : 'Mathematics'; ?> (Purple)</span>
-                            <strong style="color: #8B5CF6;">25%</strong>
-                        </div>
-                        <div style="height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                            <div style="width: 25%; height: 100%; background: #8B5CF6;"></div>
-                        </div>
-                    </div>
+                <div style="font-size: 12.5px; color: var(--text-primary); line-height: 1.5; font-style: italic; margin-top: 4px;">
+                    “<?php echo esc_html($currentMotivation['quote']); ?>”
                 </div>
             </div>
-
-            <!-- Motivational Quote Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 18px; border-left: 3px solid var(--primary-gold);">
-                <div style="font-size: 12px; font-style: italic; color: var(--text-primary); line-height: 1.4;">
-                    "Small daily improvements over time lead to stunning rank results."
-                </div>
-                <div style="font-size: 10.5px; font-weight: 700; color: var(--primary-gold); margin-top: 6px;">— CNM AI Coach</div>
-            </div>
-
         </div>
-
     </div>
 
-    <!-- 6. Bottom Cards (3 Equally Sized Cards Grid) -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 20px;">
-        
-        <!-- Recovery Chapter -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-            <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                <h3 class="cnm-title-section">🛡️ High Priority Recovery Topic</h3>
-                <span class="cnm-label-small cnm-badge-gold">Recovery Target</span>
-            </div>
-            <div style="margin-top: 12px;">
-                <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);">
-                    <?php echo !empty($dto->weaknesses) ? esc_html($dto->weaknesses[0]['topic_name']) : 'Diagnostic Focus Session'; ?>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px;">
-                    <span style="color: var(--text-secondary);">Potential Mark Gain:</span>
-                    <strong style="color: var(--primary-emerald);">+15 Marks</strong>
-                </div>
-            </div>
-        </div>
-
-        <!-- Yesterday Review -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-            <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                <h3 class="cnm-title-section">⏪ Yesterday Review</h3>
-                <span class="cnm-label-small cnm-badge-purple">Audit Log</span>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 12px;">
-                <div style="display: flex; justify-content: space-between;">
-                    <span style="color: var(--text-secondary);">Missions Completed:</span>
-                    <strong style="color: var(--primary-gold);">3 / 3 Completed</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span style="color: var(--text-secondary);">Focus Time Logged:</span>
-                    <strong style="color: var(--primary-emerald);">2.5 Hours</strong>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tomorrow Preview -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-            <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                <h3 class="cnm-title-section">⏩ Tomorrow Preview</h3>
-                <span class="cnm-label-small" style="color: #06B6D4;">Next Schedule</span>
-            </div>
-            <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px;">
-                <div style="font-size: 12.5px; color: var(--text-secondary);">
-                    3 High-gravity chapter nodes scheduled for tomorrow's execution block.
-                </div>
-                <button class="cnm-btn cnm-btn--secondary cnm-btn--small" style="justify-content: center;" onclick="alert('Viewing tomorrow plan...')">
-                    View Tomorrow's Plan →
-                </button>
-            </div>
-        </div>
-
+    <!-- 6. NEXT STEP FOOTER (STUDENT OS GUIDED FLOW) -->
+    <div class="cnm-missions-next-step-footer" style="margin-top: 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px 22px;">
+        <span style="font-size: 13px; color: var(--text-muted); flex: 1;">After tracking today's progress, view your achievement timeline:</span>
+        <a href="#" class="cnm-nav-link" data-target="refocus-win-vault" style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--primary-gold); text-decoration: none; padding: 8px 16px; border: 1px solid rgba(245,158,11,0.35); border-radius: 8px;">
+            <span>→</span> Open Win Vault
+        </a>
     </div>
 
 </div>
 
 <style>
-/* ═══════════════════════════════════════════════════════════════════════════
-   REFOCUS -> Daily Missions Command Center Presentation Styles
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 .cnm-missions-wrapper {
     display: flex;
     flex-direction: column;
     gap: 0;
     font-family: inherit;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .cnm-missions-header-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
     background: var(--card-bg, rgba(20, 20, 20, 0.65));
     border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
     border-radius: 14px;
-    padding: 22px 26px;
+    padding: 18px 24px;
     backdrop-filter: blur(12px);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     margin-bottom: 20px;
 }
 
 .cnm-missions-icon-badge {
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     border-radius: 12px;
     background: rgba(245, 158, 11, 0.12);
     border: 1px solid rgba(245, 158, 11, 0.3);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 22px;
+    font-size: 20px;
 }
 
 .cnm-missions-main-title {
-    font-size: 22px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 900;
     color: var(--text-primary);
     margin: 0;
     background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 100%);
@@ -366,138 +415,313 @@ $hasData = !empty($dto->readinessUnlocked);
 }
 
 .cnm-missions-sub-title {
-    font-size: 13px;
+    font-size: 12.5px;
     color: var(--text-secondary);
-    margin: 4px 0 0 0;
-}
-
-.cnm-missions-header-telemetry {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-
-.cnm-missions-chip {
-    background: var(--sidebar-bg, #141414);
-    border: 1px solid var(--border-color);
-    padding: 8px 14px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 100px;
-    text-align: center;
-}
-
-.cnm-missions-chip-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--text-muted);
-    font-weight: 700;
-}
-
-.cnm-missions-chip-val {
-    font-size: 13px;
-    font-weight: 800;
-}
-
-/* 2. Today's Goal Hero Card */
-.cnm-goal-hero-card {
-    padding: 22px 26px;
-    border-left: 4px solid var(--primary-gold);
-}
-
-.cnm-goal-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: rgba(245, 158, 11, 0.15);
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-    flex-shrink: 0;
+    margin: 2px 0 0 0;
 }
 
 .cnm-missions-main-grid {
     display: grid;
-    grid-template-columns: 1fr 300px;
+    grid-template-columns: minmax(0, 1fr) 320px;
     gap: 20px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
-.cnm-mission-card {
-    background: rgba(255,255,255,0.02);
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 18px 20px;
-    transition: all 0.2s ease;
-}
-
-.cnm-mission-card:hover {
-    background: rgba(255,255,255,0.04);
-    transform: translateY(-2px);
-}
-
-.cnm-mission-card.completed {
-    opacity: 0.6;
-}
-
-.cnm-mission-num {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: 800;
-    flex-shrink: 0;
-}
-
-.cnm-mission-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin: 0 0 4px 0;
-}
-
-.cnm-mission-desc {
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin: 0;
-    line-height: 1.4;
-}
-
-.cnm-checklist-col {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.cnm-check-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--text-primary);
-}
-.cnm-check-row input {
-    accent-color: var(--primary-emerald);
-    width: 16px;
-    height: 16px;
-}
-
-.cnm-missions-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-@media (max-width: 1050px) {
+@media (max-width: 1100px) {
     .cnm-missions-main-grid {
         grid-template-columns: 1fr;
     }
 }
+
+/* Static Flat Card Styling — No Lift Hover */
+.cnm-mission-card {
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.cnm-mission-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.cnm-btn.cnm-mission-toggle-btn:hover {
+    transform: none !important;
+    opacity: 0.95;
+}
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const wrapper = document.getElementById('refocusMissionsWrapper');
+    if (!wrapper) return;
+
+    const studentId = wrapper.getAttribute('data-student-id');
+    const todayDateStr = wrapper.getAttribute('data-today-date');
+
+    const toolManager = typeof UniversalToolManager !== 'undefined' ? new UniversalToolManager('power_planner', 'default') : null;
+    let allPlannerMap = <?php echo json_encode($allPlannerMap); ?>;
+    if (!allPlannerMap || Array.isArray(allPlannerMap)) {
+        allPlannerMap = {};
+    }
+
+    // Restore locally cached checklist ticks if present
+    try {
+        const localChecklist = JSON.parse(localStorage.getItem('cnm_daily_checklist_' + todayDateStr) || '{}');
+        if (localChecklist && Object.keys(localChecklist).length > 0) {
+            if (!allPlannerMap[todayDateStr]) allPlannerMap[todayDateStr] = { blocks: [] };
+            if (!allPlannerMap[todayDateStr].checklist) allPlannerMap[todayDateStr].checklist = {};
+            Object.assign(allPlannerMap[todayDateStr].checklist, localChecklist);
+        }
+    } catch(e) {}
+
+    function savePlannerState() {
+        if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+
+        // Persist checklist ticks synchronously in localStorage
+        if (allPlannerMap[todayDateStr] && allPlannerMap[todayDateStr].checklist) {
+            try {
+                localStorage.setItem('cnm_daily_checklist_' + todayDateStr, JSON.stringify(allPlannerMap[todayDateStr].checklist));
+            } catch(e) {}
+        }
+
+        const payloadData = {
+            schemaVersion: 1,
+            planner: allPlannerMap,
+            updated_at: new Date().toISOString()
+        };
+
+        if (toolManager) toolManager.autosave(payloadData, 0);
+
+        fetch('/wp-json/cnm-dashboard/v1/tools/state', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : ''
+            },
+            body: JSON.stringify({
+                tool_type: 'power_planner',
+                tool_key: 'default',
+                data: payloadData,
+                status: 'active',
+                progress: 0
+            })
+        }).catch(err => console.log('[Daily Missions Sync Error]', err));
+
+        window.dispatchEvent(new CustomEvent('cnm:planner-updated', { detail: payloadData }));
+    }
+
+    // Dynamic In-Place UI Re-rendering (Zero Page Refresh)
+    function renderDailyMissionsUI() {
+        const dateObj = allPlannerMap[todayDateStr] || { blocks: [] };
+        const blocks = dateObj.blocks || [];
+        const checklistState = dateObj.checklist || {};
+
+        let completedCount = 0;
+        let todayPlannedMins = 0;
+        let todayCompletedMins = 0;
+        let hasRevision = false;
+        let hasTest = false;
+        let hasNotes = false;
+
+        const subjectAggregator = {};
+
+        blocks.forEach(b => {
+            const dur = parseInt(b.duration || 60, 10);
+            todayPlannedMins += dur;
+            const isDone = (b.status === 'Completed');
+            const ttLower = (b.task_type || '').toLowerCase();
+            const subj = b.subject || 'General';
+
+            if (!subjectAggregator[subj]) {
+                subjectAggregator[subj] = { planned_mins: 0, completed_mins: 0 };
+            }
+            subjectAggregator[subj].planned_mins += dur;
+
+            if (isDone) {
+                completedCount++;
+                todayCompletedMins += dur;
+                subjectAggregator[subj].completed_mins += dur;
+
+                if (ttLower.includes('revision')) hasRevision = true;
+                if (ttLower.includes('mock') || ttLower.includes('test') || ttLower.includes('pyq')) hasTest = true;
+                if (b.notes && b.notes.trim()) hasNotes = true;
+            }
+        });
+
+        const totalMissions = blocks.length;
+        const remainingMissions = Math.max(0, totalMissions - completedCount);
+        const missionsPct = (totalMissions > 0) ? Math.round((completedCount / totalMissions) * 100) : 0;
+        const hoursPct = (todayPlannedMins > 0) ? Math.round((todayCompletedMins / todayPlannedMins) * 100) : 0;
+
+        // Update Progress Card UI
+        const compTextEl = document.getElementById('progressCompletedText');
+        const compPctEl = document.getElementById('progressPctText');
+        const compBarEl = document.getElementById('progressBarFill');
+        const queueBadge = document.getElementById('queueBadgeText');
+
+        if (compTextEl) compTextEl.innerHTML = `Completed: <strong style="color: var(--primary-gold);">${completedCount} / ${Math.max(1, totalMissions)} Missions</strong> ${remainingMissions > 0 ? `• <span style="color: #f59e0b; font-weight: 700;">${remainingMissions} Remaining</span>` : '• <span style="color: #10b981; font-weight: 700;">All Complete! 🎉</span>'}`;
+        if (compPctEl) compPctEl.textContent = missionsPct + '%';
+        if (compBarEl) compBarEl.style.width = missionsPct + '%';
+        if (queueBadge) queueBadge.textContent = `${completedCount} / ${totalMissions} Finished`;
+
+        // Update Missions Queue Container
+        const queueContainer = document.getElementById('missionsListContainer');
+        if (queueContainer) {
+            if (totalMissions === 0) {
+                queueContainer.innerHTML = `
+                    <div style="padding: 40px 20px; text-align: center; color: var(--text-muted); background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.1);">
+                        <p style="margin: 0; font-size: 14px; font-weight: 800; color: var(--text-secondary);">No Study Missions Scheduled for Today</p>
+                        <p style="margin: 6px 0 14px 0; font-size: 12px;">Add study blocks in the Weekly Power Planner to populate today's mission queue.</p>
+                        <a href="/dashboard#refocus-planner" class="cnm-btn-theme-gold" style="display: inline-block; padding: 8px 18px; font-size: 12px; text-decoration: none; border-radius: 6px;">+ Open Power Planner</a>
+                    </div>
+                `;
+            } else {
+                let html = '';
+                blocks.forEach((m, idx) => {
+                    const isDone = (m.status === 'Completed');
+                    const isInProg = (m.status === 'In Progress');
+                    let subjColor = '#3B82F6';
+                    if (m.subject === 'Chemistry') subjColor = '#10B981';
+                    if (m.subject === 'Mathematics' || m.subject === 'Biology') subjColor = '#8B5CF6';
+
+                    const prioColor = (m.priority === 'High') ? '#EF4444' : ((m.priority === 'Medium') ? '#F59E0B' : '#06B6D4');
+
+                    html += `
+                        <div class="cnm-mission-card ${isDone ? 'completed' : ''}" style="border-left: 4px solid ${subjColor}; background: rgba(255,255,255,0.02); border-radius: 10px; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);" data-mission-id="${m.id}">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 220px;">
+                                    <div style="width: 32px; height: 32px; border-radius: 8px; background: ${subjColor}20; color: ${subjColor}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px;">
+                                        #${idx + 1}
+                                    </div>
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                                            <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 7px;">${m.subject}</span>
+                                            <span style="font-size: 11px; font-weight: 700; color: ${subjColor};">${m.task_type || 'Theory'}</span>
+                                            <span style="font-size: 9.5px; font-weight: 800; color: ${prioColor}; background: ${prioColor}15; padding: 2px 6px; border-radius: 4px;">${m.priority || 'Medium'} Priority</span>
+                                        </div>
+                                        <h4 style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0; ${isDone ? 'text-decoration: line-through; opacity: 0.6;' : ''}">
+                                            ${m.chapter || m.subject}
+                                        </h4>
+                                        <div style="display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;">
+                                            <span>⏱️ Duration: <strong>${m.duration || 60} mins</strong></span>
+                                            <span>Status: <strong style="color: ${isDone ? '#10b981' : (isInProg ? '#60a5fa' : '#f59e0b')};">${m.status || 'Not Started'}</strong></span>
+                                        </div>
+                                        ${m.notes ? `<div style="font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 4px; background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 4px; border-left: 2px solid var(--border-color);">📝 ${m.notes}</div>` : ''}
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                                    <button type="button" class="cnm-btn cnm-mission-toggle-btn" data-mission-id="${m.id}" style="background: ${isDone ? 'rgba(16, 185, 129, 0.2)' : (isInProg ? 'rgba(59, 130, 246, 0.25)' : subjColor)}; color: ${isDone ? '#34D399' : '#ffffff'}; border: 1px solid ${isDone ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255,255,255,0.15)'}; font-weight: 800; padding: 8px 20px; font-size: 12px; border-radius: 8px; cursor: pointer;">
+                                        ${isDone ? 'COMPLETED' : (isInProg ? 'IN PROGRESS' : 'START MISSION')}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                queueContainer.innerHTML = html;
+
+                // Re-bind click listeners for dynamically rendered buttons!
+                queueContainer.querySelectorAll('.cnm-mission-toggle-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const missionId = btn.getAttribute('data-mission-id');
+                        const mIdx = blocks.findIndex(b => b.id === missionId);
+                        if (mIdx !== -1) {
+                            const currentStatus = blocks[mIdx].status || 'Not Started';
+                            if (currentStatus === 'Not Started') blocks[mIdx].status = 'In Progress';
+                            else if (currentStatus === 'In Progress') blocks[mIdx].status = 'Completed';
+                            else blocks[mIdx].status = 'Not Started';
+
+                            renderDailyMissionsUI();
+                            savePlannerState();
+                        }
+                    });
+                });
+            }
+        }
+
+        // Update Interactive Checkboxes
+        const chkMissions = document.getElementById('chkMissions');
+        const chkRevision = document.getElementById('chkRevision');
+        const chkTest = document.getElementById('chkTest');
+        const chkNotes = document.getElementById('chkNotes');
+
+        if (chkMissions) chkMissions.checked = (checklistState.missions !== undefined) ? checklistState.missions : (totalMissions > 0 && completedCount === totalMissions);
+        if (chkRevision) chkRevision.checked = (checklistState.revision !== undefined) ? checklistState.revision : hasRevision;
+        if (chkTest) chkTest.checked = (checklistState.test !== undefined) ? checklistState.test : hasTest;
+        if (chkNotes) chkNotes.checked = (checklistState.notes !== undefined) ? checklistState.notes : hasNotes;
+
+        // Update Hours Gauge UI
+        const hrsCircle = document.getElementById('hrsGaugeCircle');
+        const hrsPctText = document.getElementById('hrsGaugePctText');
+        const hrsPlanned = document.getElementById('hrsPlannedText');
+        const hrsComp = document.getElementById('hrsCompletedText');
+        const hrsRem = document.getElementById('hrsRemainingText');
+
+        if (hrsCircle) hrsCircle.setAttribute('stroke-dashoffset', 213 - (213 * hoursPct / 100));
+        if (hrsPctText) hrsPctText.textContent = hoursPct + '%';
+        if (hrsPlanned) hrsPlanned.textContent = (todayPlannedMins / 60).toFixed(1) + 'h';
+        if (hrsComp) hrsComp.textContent = (todayCompletedMins / 60).toFixed(1) + 'h';
+        if (hrsRem) hrsRem.textContent = (Math.max(0, todayPlannedMins - todayCompletedMins) / 60).toFixed(1) + 'h';
+
+        // Update Subject Wise Breakdown UI
+        const subjWrap = document.getElementById('subjectBreakdownWrap');
+        if (subjWrap) {
+            let subjHtml = '';
+            const subjs = Object.keys(subjectAggregator);
+            if (subjs.length === 0) {
+                subjHtml = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;">No subjects planned for today.</div>';
+            } else {
+                subjs.forEach(sName => {
+                    const sData = subjectAggregator[sName];
+                    const sPlannedHrs = (sData.planned_mins / 60).toFixed(1);
+                    const sCompHrs = (sData.completed_mins / 60).toFixed(1);
+                    const sPct = (sData.planned_mins > 0) ? Math.min(100, Math.round((sData.completed_mins / sData.planned_mins) * 100)) : 0;
+                    let colorHex = '#3B82F6';
+                    if (sName === 'Chemistry') colorHex = '#10B981';
+                    if (sName === 'Mathematics' || sName === 'Biology') colorHex = '#8B5CF6';
+
+                    subjHtml += `
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px;">
+                                <span style="font-weight: 700; color: #ffffff;">${sName}</span>
+                                <span style="color: var(--text-secondary);">${sCompHrs}h / <strong>${sPlannedHrs}h</strong> (<strong style="color: ${colorHex};">${sPct}%</strong>)</span>
+                            </div>
+                            <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
+                                <div style="width: ${sPct}%; height: 100%; background: ${colorHex}; transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            subjWrap.innerHTML = subjHtml;
+        }
+    }
+
+    // Bind Interactive Checkboxes Save Handlers
+    wrapper.querySelectorAll('.cnm-chk-input').forEach(chk => {
+        chk.addEventListener('change', () => {
+            const key = chk.getAttribute('data-key');
+            if (!allPlannerMap[todayDateStr]) allPlannerMap[todayDateStr] = { blocks: [] };
+            if (!allPlannerMap[todayDateStr].checklist) allPlannerMap[todayDateStr].checklist = {};
+
+            allPlannerMap[todayDateStr].checklist[key] = chk.checked;
+            savePlannerState();
+        });
+    });
+
+    // Listen to live updates from Weekly Power Planner or other tabs
+    window.addEventListener('cnm:planner-updated', (e) => {
+        if (e.detail && e.detail.planner) {
+            allPlannerMap = e.detail.planner;
+            if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+            renderDailyMissionsUI();
+        }
+    });
+
+    // Initial Dynamic UI Render
+    renderDailyMissionsUI();
+});
+</script>

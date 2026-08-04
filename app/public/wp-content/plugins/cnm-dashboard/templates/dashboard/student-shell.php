@@ -233,12 +233,11 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-daily-missions" style="display:none;">
-                <div class="cnm-card">
-                    <?php echo cnm_view('components/empty-state', [
-                        'title' => 'All Scheduled Tasks Complete',
-                        'description' => 'Consult settings or schedule next study routines.'
-                    ]); ?>
-                </div>
+                <?php echo cnm_view('dashboard/refocus/daily-missions', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-missions" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/daily-missions', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-weakness-radar" style="display:none;">
@@ -276,6 +275,18 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <div class="cnm-content-page" id="page-rewire-emergency" style="display:none;">
                 <?php echo cnm_view('dashboard/rewire/emergency-mode', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-rank-snapshot" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/rank-snapshot', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-power-planner" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/power-planner', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-win-vault" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/win-vault', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-refocus" style="display:none;">

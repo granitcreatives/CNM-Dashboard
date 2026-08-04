@@ -61,7 +61,9 @@ class UniversalToolManager {
             headers
         };
 
-        let url = `${this.restUrl}${endpoint}`;
+        let baseUrl = (typeof wpApiSettings !== 'undefined' && wpApiSettings.root) ? wpApiSettings.root + 'cnm-dashboard/v1/tools' : this.restUrl;
+        let url = `${baseUrl}${endpoint}`;
+
         if (method === 'GET' && body) {
             const params = new URLSearchParams(body).toString();
             url += `?${params}`;
@@ -69,18 +71,26 @@ class UniversalToolManager {
             config.body = JSON.stringify(body);
         }
 
-        const response = await fetch(url, config);
-        let result = {};
-        
+        let response;
         try {
-            result = await response.json();
+            response = await fetch(url, config);
         } catch (e) {
-            const rawText = await response.text().catch(() => '');
-            throw new Error(`Server connection error (HTTP ${response.status}): ${rawText.slice(0, 100) || 'Non-JSON response'}`);
+            console.error('[UTM fetch failed]', e);
+            throw e;
+        }
+        const rawText = await response.text();
+
+        let result = null;
+        try {
+            result = rawText ? JSON.parse(rawText) : {};
+        } catch (e) {
+            const headerObj = {};
+            response.headers.forEach((val, key) => { headerObj[key] = val; });
+            throw new Error(`Invalid JSON Response (HTTP ${response.status}): ${rawText} | Headers: ${JSON.stringify(headerObj)}`);
         }
         
         if (!response.ok) {
-            const msg = result.error || result.message || `Server connection error (HTTP ${response.status})`;
+            const msg = (result && (result.error || result.message)) || `Server connection error (HTTP ${response.status}): ${rawText}`;
             throw new Error(msg);
         }
         return result;
@@ -176,6 +186,7 @@ class UniversalToolManager {
      * @param {number|null} studentId Optional student ID override (for admin edits)
      */
     async save(data, status = 'active', progress = 0.0, studentId = null) {
+        const targetStudentId = studentId || this.studentId || (typeof wpApiSettings !== 'undefined' ? wpApiSettings.student_id : null);
         const body = {
             tool_type: this.toolType,
             tool_key: this.toolKey,
@@ -183,7 +194,7 @@ class UniversalToolManager {
             status,
             progress
         };
-        if (studentId) body.student_id = studentId;
+        if (targetStudentId) body.student_id = targetStudentId;
 
         return await this._request('/state', 'POST', body);
     }

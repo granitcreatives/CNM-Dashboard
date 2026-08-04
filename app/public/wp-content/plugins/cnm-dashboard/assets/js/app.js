@@ -9,8 +9,58 @@ document.addEventListener('DOMContentLoaded', () => {
     const pageTitleHeader = document.getElementById('pageTitle');
 
     const isSPAPage = pages.length > 0;
+    
+    // Explicit white-list of enabled Phase 1 tools
+    const ALLOWED_ROUTES = [
+        'dashboard',
+        'refocus-rank-snapshot',
+        'refocus-power-planner',
+        'daily-missions',
+        'refocus-missions',
+        'focus-block',
+        'refocus',
+        'refocus-win-vault',
+        'identity-audit',
+        'rewire-bugs',
+        'bug-tracker',
+        'rewire-power-zone',
+        'power-zone',
+        'rewire-reset',
+        'reset-engine',
+        'rewire-emergency',
+        'emergency-mode',
+        'brain-dump',
+        'rise-score',
+        'rise-fear',
+        'rise-panic',
+        'rise-card'
+    ];
+
+    function normalizeTargetId(targetId) {
+        if (!targetId) return 'dashboard';
+        try { targetId = decodeURIComponent(targetId); } catch(e) {}
+        targetId = targetId.trim().toLowerCase().replace(/[\s_]+/g, '-');
+        if (targetId === 'focus' || targetId === 'refocus') targetId = 'focus-block';
+        if (targetId === 'win-vault' || targetId === 'refocus-win') targetId = 'refocus-win-vault';
+        if (targetId === 'missions' || targetId === 'refocus-missions') targetId = 'daily-missions';
+        if (targetId === 'power-planner' || targetId === 'planner') targetId = 'refocus-power-planner';
+        if (targetId === 'rank-snapshot' || targetId === 'snapshot') targetId = 'refocus-rank-snapshot';
+        if (targetId === 'bugs' || targetId === 'bug-tracker' || targetId === 'rewire-bug-tracker') targetId = 'rewire-bugs';
+        if (targetId === 'power-zone' || targetId === 'rewire-power') targetId = 'rewire-power-zone';
+        if (targetId === 'reset' || targetId === 'reset-engine' || targetId === 'rewire-reset-engine') targetId = 'rewire-reset';
+        if (targetId === 'emergency' || targetId === 'emergency-mode' || targetId === 'rewire-emergency-mode') targetId = 'rewire-emergency';
+        return targetId;
+    }
 
     function navigateTo(targetId) {
+        targetId = normalizeTargetId(targetId);
+
+        // Enforce route restriction for disabled tools
+        if (targetId && !ALLOWED_ROUTES.includes(targetId)) {
+            console.warn(`[CNM OS] Blocked access to disabled route: #${targetId}. Redirecting to Rank Snapshot.`);
+            targetId = 'refocus-rank-snapshot';
+        }
+
         let devPlaceholder = document.getElementById('cnm-dev-placeholder');
         let found = false;
 
@@ -89,6 +139,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Attach click events to nav links
     navLinks.forEach(link => {
         link.addEventListener('click', (e) => {
+            const isDisabled = link.getAttribute('data-disabled') === 'true' || link.classList.contains('cnm-nav-link-disabled');
+            if (isDisabled) {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+            }
+
             const targetId = link.getAttribute('data-target');
             if (targetId === 'logout') {
                 return; // Allow standard href redirection for logout links
@@ -101,8 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             navigateTo(targetId);
             
-            // Close mobile sidebar overlay automatically on link click
-            const sidebar = document.getElementById('cnmSidebar');
             if (sidebar && sidebar.classList.contains('sidebar-open')) {
                 sidebar.classList.remove('sidebar-open');
             }
@@ -127,11 +182,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 3. Initial Load URL Router
+    // 3. Initial Load & Hash Change URL Router
     if (isSPAPage) {
         const initialTarget = window.location.hash.substring(1) || 'dashboard';
         navigateTo(initialTarget);
     }
+
+    window.addEventListener('hashchange', () => {
+        if (isSPAPage) {
+            const target = window.location.hash.substring(1) || 'dashboard';
+            navigateTo(target);
+        }
+    });
 
     // Expose navigateTo globally
     window.cnmNavigateTo = function(targetId) {

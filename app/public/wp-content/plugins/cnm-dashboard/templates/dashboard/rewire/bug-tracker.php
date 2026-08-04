@@ -1,8 +1,9 @@
 <?php
 /**
- * Component: REWIRE -> Today's Distractions (Bug Tracker)
- * Accent Color: Red (#f87171)
- * Purpose: Simple, mentor-guided behavioural reflection for Class 11 & 12 students.
+ * Component: REWIRE -> Production Bug Tracker
+ * Accent Color: Gold / Amber (#F59E0B) & Red (#F87171)
+ * Visual Baseline: 100% match to Production Reference Specification (Screenshot 1)
+ * Architecture: UniversalToolManager ('bug_tracker') single source of truth.
  */
 include __DIR__ . '/_rewire-shared.php';
 
@@ -13,433 +14,831 @@ $insights  = cnm_app(\CNM\Dashboard\Services\BehaviourInsightService::class);
 global $wpdb;
 $historyTable = $wpdb->prefix . 'cnm_universal_tool_history';
 
-// ── 1. REAL HISTORY QUERY (Latest 50 entries) ────────────────────────────────
-$history = $analytics->getCompletedHistory($studentId, 'bug_tracker', 50);
+echo "<!-- BUG TRACKER STUDENT ID = {$studentId} -->\n";
 
-// ── 2. REAL WEEKLY CALCULATIONS ──────────────────────────────────────────────
-$todayTs        = current_time('timestamp');
-$thisMondayTs   = strtotime('monday this week', $todayTs);
-if ($thisMondayTs > $todayTs) { $thisMondayTs -= 604800; } // Handle Sunday boundary
-$lastMondayTs   = $thisMondayTs - 604800;
-$twoWeeksAgoTs  = $lastMondayTs - 604800;
-
-$thisWeekStr   = date('Y-m-d 00:00:00', $thisMondayTs);
-$lastWeekStr   = date('Y-m-d 00:00:00', $lastMondayTs);
-$twoWeeksAgoStr= date('Y-m-d 00:00:00', $twoWeeksAgoTs);
-
-// Bugs logged this week
-$thisWeekRows = $wpdb->get_results($wpdb->prepare(
+// ── 1. FETCH REAL BUG HISTORY FROM DATABASE ──────────────────────────────────
+$history = $wpdb->get_results($wpdb->prepare(
     "SELECT * FROM {$historyTable}
-      WHERE student_id = %d AND tool_type = 'bug_tracker' AND status = 'completed'
-        AND created_at >= %s",
-    $studentId, $thisWeekStr
+     WHERE student_id = %d AND tool_type = %s
+     ORDER BY id DESC LIMIT 500",
+    $studentId, 'bug_tracker'
 )) ?: [];
 
-$thisWeekCount = count($thisWeekRows);
+echo "<!-- HISTORY COUNT = " . count($history) . " -->\n";
 
-// Bugs logged last week
-$lastWeekRows = $wpdb->get_results($wpdb->prepare(
-    "SELECT * FROM {$historyTable}
-      WHERE student_id = %d AND tool_type = 'bug_tracker' AND status = 'completed'
-        AND created_at >= %s AND created_at < %s",
-    $studentId, $lastWeekStr, $thisWeekStr
-)) ?: [];
-
-$lastWeekCount = count($lastWeekRows);
-
-// Bugs logged 2-3 weeks ago (for 3-week memory)
-$twoWeeksAgoRows = $wpdb->get_results($wpdb->prepare(
-    "SELECT * FROM {$historyTable}
-      WHERE student_id = %d AND tool_type = 'bug_tracker' AND status = 'completed'
-        AND created_at >= %s AND created_at < %s",
-    $studentId, $twoWeeksAgoStr, $lastWeekStr
-)) ?: [];
-
-// Frequency distribution for THIS WEEK
-$thisWeekBehaviors = [];
-foreach ($thisWeekRows as $r) {
-    $d = json_decode($r->data ?? '{}', true) ?: [];
-    $bList = is_array($d['behaviors'] ?? null) ? $d['behaviors'] : [$d['behaviors'] ?? 'Phone'];
-    foreach ($bList as $b) {
-        $b = trim((string)$b);
-        if ($b !== '') { $thisWeekBehaviors[$b] = ($thisWeekBehaviors[$b] ?? 0) + 1; }
-    }
-}
-arsort($thisWeekBehaviors);
-$topBugThisWeek = !empty($thisWeekBehaviors) ? array_key_first($thisWeekBehaviors) : null;
-
-// Frequency distribution for LAST WEEK
-$lastWeekBehaviors = [];
-foreach ($lastWeekRows as $r) {
-    $d = json_decode($r->data ?? '{}', true) ?: [];
-    $bList = is_array($d['behaviors'] ?? null) ? $d['behaviors'] : [$d['behaviors'] ?? 'Phone'];
-    foreach ($bList as $b) {
-        $b = trim((string)$b);
-        if ($b !== '') { $lastWeekBehaviors[$b] = ($lastWeekBehaviors[$b] ?? 0) + 1; }
-    }
-}
-
-// Frequency distribution for 2 WEEKS AGO
-$twoWeeksAgoBehaviors = [];
-foreach ($twoWeeksAgoRows as $r) {
-    $d = json_decode($r->data ?? '{}', true) ?: [];
-    $bList = is_array($d['behaviors'] ?? null) ? $d['behaviors'] : [$d['behaviors'] ?? 'Phone'];
-    foreach ($bList as $b) {
-        $b = trim((string)$b);
-        if ($b !== '') { $twoWeeksAgoBehaviors[$b] = ($twoWeeksAgoBehaviors[$b] ?? 0) + 1; }
-    }
-}
-
-// ── 3. REAL MOST IMPROVED & REDUCTION PERCENTAGE ─────────────────────────────
-$mostImproved = null;
-$maxDiff = 0;
-$reductionStr = 'Not enough data';
-
-if ($lastWeekCount > 0) {
-    foreach ($lastWeekBehaviors as $bName => $lCount) {
-        $tCount = $thisWeekBehaviors[$bName] ?? 0;
-        $diff = $lCount - $tCount;
-        if ($diff > $maxDiff) {
-            $maxDiff = $diff;
-            $mostImproved = $bName;
-        }
-    }
-
-    if ($mostImproved && isset($lastWeekBehaviors[$mostImproved]) && $lastWeekBehaviors[$mostImproved] > 0) {
-        $pct = round(($maxDiff / $lastWeekBehaviors[$mostImproved]) * 100);
-        $reductionStr = "↓ {$pct}%";
-    } elseif ($thisWeekCount < $lastWeekCount) {
-        $overallDiff = $lastWeekCount - $thisWeekCount;
-        $pct = round(($overallDiff / $lastWeekCount) * 100);
-        $reductionStr = "↓ {$pct}%";
-        $mostImproved = "Overall Bugs";
+foreach ($history as $row) {
+    if (isset($row->data)) {
+        $row->data_decoded = json_decode($row->data, true) ?: [];
     } else {
-        $mostImproved = "No improvement yet";
-        $reductionStr = "0%";
+        $row->data_decoded = [];
     }
 }
 
-// ── 4. DYNAMIC MENTOR COACH NOTE & RECOMMENDATION ────────────────────────────
-$solvedCountThisWeek = 0;
-foreach ($thisWeekRows as $r) {
-    $d = json_decode($r->data ?? '{}', true) ?: [];
-    if (strtolower($d['fixed_today'] ?? '') === 'yes') {
-        $solvedCountThisWeek++;
+// Parse decoded bug items
+$bugsList = [];
+$openCount = 0;
+$resolvedCount = 0;
+$revisitedCount = 0;
+$thisWeekCount = 0;
+
+$todayTs      = current_time('timestamp');
+$thisMondayTs = strtotime('monday this week', $todayTs);
+if ($thisMondayTs > $todayTs) { $thisMondayTs -= 604800; }
+$thisWeekStr  = date('Y-m-d 00:00:00', $thisMondayTs);
+
+$typeDistribution    = [];
+$subjectDistribution = [];
+$topicDistribution   = [];
+
+$groupedByUuid = [];
+foreach ($history as $row) {
+    $d = $row->data_decoded ?? [];
+    $uuid = $d['entry_uuid'] ?? ('legacy_bug_' . $row->id);
+    if (!isset($groupedByUuid[$uuid])) { $groupedByUuid[$uuid] = []; }
+    $groupedByUuid[$uuid][] = $row;
+}
+
+$bugIdx = 0;
+foreach ($groupedByUuid as $uuid => $snapshots) {
+    usort($snapshots, function($a, $b) { return ((int)$b->id <=> (int)$a->id) ?: (strtotime($b->created_at) <=> strtotime($a->created_at)); });
+    $latestRow = $snapshots[0];
+    $d = $latestRow->data_decoded ?? [];
+    $fixedToday = $d['fixed_today'] ?? '';
+    $rawStatus = strtolower($d['status'] ?? ($fixedToday === 'Yes' ? 'resolved' : 'open'));
+    $status = in_array($rawStatus, ['open', 'resolved', 'revisited'], true) ? $rawStatus : 'open';
+    
+    if ($status === 'open') $openCount++;
+    elseif ($status === 'resolved') $resolvedCount++;
+    elseif ($status === 'revisited') $revisitedCount++;
+
+    if ($latestRow->created_at >= $thisWeekStr) { $thisWeekCount++; }
+
+    $bRaw     = $d['behaviors'] ?? ($d['type'] ?? 'Concept Gap');
+    $bRaw     = $d['type'] ?? ($d['behaviors'] ?? 'Concept Gap');
+    $primaryB = is_array($bRaw) ? ($bRaw[0] ?? 'Concept Gap') : (string)$bRaw;
+    $subject  = $d['subject'] ?? 'Physics';
+    $topic    = $d['topic']   ?? $d['cause'] ?? $d['causes'] ?? 'General Topic';
+    $title    = $d['title']   ?? $d['action_plan'] ?? 'Study Distraction / Error';
+
+    $typeDistribution[$primaryB]  = ($typeDistribution[$primaryB] ?? 0) + 1;
+    $subjectDistribution[$subject] = ($subjectDistribution[$subject] ?? 0) + 1;
+    $topicDistribution[$topic]     = ($topicDistribution[$topic] ?? 0) + 1;
+
+    $sigKey = strtolower($subject . '|' . $topic . '|' . $primaryB);
+    $signatureCounts[$sigKey] = ($signatureCounts[$sigKey] ?? 0) + 1;
+    $bugIdx++;
+
+    $actionPlanVal = $d['action_plan'] ?? $d['next_action'] ?? 'Revise sub-topic daily and solve 5 PYQs.';
+
+    $bugsList[] = [
+        'db_id'          => (int) $latestRow->id,
+        'entry_uuid'     => $uuid,
+        'bug_id'         => sprintf('BUG-%03d', $bugIdx),
+        'title'          => $title,
+        'topic'          => $topic,
+        'type'           => $primaryB,
+        'subject'        => $subject,
+        'status'         => $status,
+        'times_repeated' => $signatureCounts[$sigKey],
+        'date'           => wp_date('d M Y', strtotime($latestRow->created_at)),
+        'created_at'     => $latestRow->created_at,
+        'question'       => $d['question'] ?? 'Practice mistake identified during study session.',
+        'root_cause'     => $d['root_cause'] ?? $d['cause'] ?? $d['causes'] ?? 'Formula recall or distraction during block.',
+        'correct_approach'=> $d['correct_approach'] ?? 'Review definitions and execute targeted practice.',
+        'next_action'    => $actionPlanVal,
+        'action_plan'    => $actionPlanVal,
+    ];
+}
+
+echo "<!-- BUGS COUNT = " . count($bugsList) . " -->\n";
+
+$totalBugs = count($bugsList);
+$fixRatePct = $totalBugs > 0 ? round(($resolvedCount / $totalBugs) * 100) : 0;
+
+// Top Insights
+arsort($typeDistribution);
+arsort($subjectDistribution);
+arsort($topicDistribution);
+
+$mostCommonType    = !empty($typeDistribution) ? array_key_first($typeDistribution) : 'None';
+$mostCommonTypePct = ($totalBugs > 0 && $mostCommonType !== 'None') ? round(($typeDistribution[$mostCommonType] / $totalBugs) * 100) : 0;
+
+$mostAffectedSubj  = !empty($subjectDistribution) ? array_key_first($subjectDistribution) : 'None';
+$mostAffectedSubjPct= ($totalBugs > 0 && $mostAffectedSubj !== 'None') ? round(($subjectDistribution[$mostAffectedSubj] / $totalBugs) * 100) : 0;
+
+$mostBuggyTopic    = !empty($topicDistribution) ? array_key_first($topicDistribution) : 'None';
+$mostBuggyTopicCount= $mostBuggyTopic !== 'None' ? ($topicDistribution[$mostBuggyTopic] ?? 0) : 0;
+
+// Dynamic Bug Health Score Engine
+$bugHealthScore = 'Needs Attention';
+$healthColor = '#F59E0B';
+if ($totalBugs === 0 || ($fixRatePct >= 80 && $openCount <= 2)) {
+    $bugHealthScore = 'Excellent';
+    $healthColor = '#10B981';
+} elseif ($fixRatePct >= 60) {
+    $bugHealthScore = 'Improving';
+    $healthColor = '#60A5FA';
+} elseif ($fixRatePct < 40 || $openCount > 5) {
+    $bugHealthScore = 'Critical';
+    $healthColor = '#F87171';
+}
+
+// Smart Dynamic Insights Text Generator
+$smartInsightText = 'Log mistakes consistently to uncover cognitive weakness patterns.';
+if ($mostCommonType !== 'None' && $mostCommonTypePct > 0) {
+    $smartInsightText = "{$mostCommonTypePct}% of your logged mistakes are {$mostCommonType}s.";
+    if ($mostAffectedSubj !== 'None') {
+        $smartInsightText .= " {$mostAffectedSubj} is currently your most affected subject.";
     }
 }
 
-if ($topBugThisWeek && ($thisWeekBehaviors[$topBugThisWeek] ?? 0) >= 3) {
-    $mentorNote = "You were distracted by {$topBugThisWeek} " . $thisWeekBehaviors[$topBugThisWeek] . " times this week. Let's protect your upcoming sessions from it.";
-} elseif ($solvedCountThisWeek >= 2) {
-    $mentorNote = "You solved {$solvedCountThisWeek} study distractions this week. Great improvement in your focus resilience!";
-} elseif ($mostImproved && $mostImproved !== "No improvement yet") {
-    $mentorNote = "Your planning and focus are improving compared to last week. Keep this momentum going.";
-} elseif (empty($history)) {
-    $mentorNote = "Log your first study distraction today. Understanding what breaks your focus is the first step to fixing it.";
-} else {
-    $mentorNote = "Your study distractions are becoming less frequent. Keep logging to sharpen your study habits.";
-}
-
-// Dynamic Actionable Recommendation Lookup based on Top Bug
-$recommendationMap = [
-    'Phone'              => 'Keep your phone in another room before starting your first Focus Block.',
-    'Social Media'       => 'Log out of social media accounts or turn off notifications during study hours.',
-    'Procrastination'    => 'Commit to just 5 minutes of study to break starting friction. Action creates drive.',
-    'Anxiety'            => 'Complete a Reset Engine session before starting your next study block.',
-    'Low Energy'         => 'Start with your hardest subject while your energy is highest, and hydrate well.',
-    'Careless Mistakes'  => 'Slow down during practice, write given values clearly, and review each mistake.',
-    'Bad study plan'     => 'Spend 5 minutes creating today\'s study plan before opening your books.',
-    'Exam stress'        => 'Take 3 deep breaths and start with a short, easy 15-minute question review.'
-];
-
-$topBugKey = $topBugThisWeek ?: 'Phone';
-$recommendedAction = $recommendationMap[$topBugKey] ?? 'Keep your desk clear and focus on one topic at a time.';
-
-// ── 5. MULTI-WEEK BEHAVIOURAL MEMORY (3-Week Memory Banner) ──────────────────
-$threeWeekMemoryBanner = null;
-if ($topBugThisWeek) {
-    $w1 = $thisWeekBehaviors[$topBugThisWeek] ?? 0;
-    $w2 = $lastWeekBehaviors[$topBugThisWeek] ?? 0;
-    $w3 = $twoWeeksAgoBehaviors[$topBugThisWeek] ?? 0;
-
-    if ($w3 > 0 && $w2 >= 0 && $w1 < $w3) {
-        $totalRedPct = round((( $w3 - $w1 ) / $w3) * 100);
-        if ($totalRedPct > 0) {
-            $threeWeekMemoryBanner = [
-                'type' => 'success',
-                'title' => '🎉 3-Week Progress',
-                'text'  => "Great job! {$topBugThisWeek} distractions have reduced by {$totalRedPct}% over the last three weeks."
-            ];
-        }
-    } elseif ($w1 > $w2 && $w2 > 0) {
-        $threeWeekMemoryBanner = [
-            'type' => 'warning',
-            'title' => '⚠️ Attention Alert',
-            'text'  => "{$topBugThisWeek} is becoming more common. Try keeping your phone outside your study room."
-        ];
-    }
-}
+$selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 ?>
 
 <div class="cnm-desktop-layout" id="rewireBugTrackerWrapper" data-student-id="<?php echo $studentId; ?>">
-    
-    <!-- Page Header -->
-    <div class="cnm-desktop-header">
-        <div class="cnm-header-left">
-            <span class="cnm-eyebrow-tag" style="color: #f87171;">REWIRE • STUDY DEBUGGER</span>
-            <h1 class="cnm-page-title">Bug Tracker</h1>
-            <p class="cnm-page-subtitle">Isolate your study distractions and plan tomorrow's fix with your mentor.</p>
+    <div id="bug-proof" style="display:none;" data-proof="production-bug-tracker-active"></div>
+
+    <!-- 1. HEADER BAR -->
+    <div class="cnm-bt-header">
+        <div class="cnm-bt-header-title-wrap">
+            <h1 class="cnm-bt-title">
+                <span class="cnm-bt-title-icon">🎯</span> Bug Tracker
+            </h1>
+            <p class="cnm-bt-subtitle">Track every mistake. Fix the root cause. Prevent it from happening again.</p>
         </div>
-        <div class="cnm-header-badge">
-            Target Exam: <strong style="color:#f87171;"><?php echo esc_html($userTargetExam); ?></strong>
+        <button type="button" class="cnm-bt-btn-primary" id="btnLogNewBug">
+            <span>+</span> Log New Bug
+        </button>
+    </div>
+
+    <!-- 2. TOP METRIC CARDS (4 CARDS MATCHING SCREENSHOT 1) -->
+    <div class="cnm-bt-metrics-grid">
+        <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
+            <div class="cnm-bt-metric-icon cnm-bt-icon--blue">🐛</div>
+            <div class="cnm-bt-metric-body">
+                <div class="cnm-bt-metric-val"><?php echo $openCount; ?></div>
+                <div class="cnm-bt-metric-lbl">Open Bugs</div>
+                <div class="cnm-bt-metric-sub">Need your attention</div>
+            </div>
+        </div>
+
+        <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
+            <div class="cnm-bt-metric-icon cnm-bt-icon--gold">🔄</div>
+            <div class="cnm-bt-metric-body">
+                <div class="cnm-bt-metric-val"><?php echo $resolvedCount; ?></div>
+                <div class="cnm-bt-metric-lbl">Resolved Bugs</div>
+                <div class="cnm-bt-metric-sub">Great! Keep going</div>
+            </div>
+        </div>
+
+        <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
+            <div class="cnm-bt-metric-icon cnm-bt-icon--blue">📈</div>
+            <div class="cnm-bt-metric-body">
+                <div class="cnm-bt-metric-val"><?php echo $fixRatePct; ?>%</div>
+                <div class="cnm-bt-metric-lbl">Fix Rate</div>
+                <div class="cnm-bt-metric-sub">Bugs resolved</div>
+            </div>
+        </div>
+
+        <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
+            <div class="cnm-bt-metric-icon cnm-bt-icon--purple">📅</div>
+            <div class="cnm-bt-metric-body">
+                <div class="cnm-bt-metric-val"><?php echo $thisWeekCount; ?></div>
+                <div class="cnm-bt-metric-lbl">Bugs This Week</div>
+                <div class="cnm-bt-metric-sub">Keep tracking!</div>
+            </div>
         </div>
     </div>
 
-    <!-- 3-Week Behavioral Memory Banner (if applicable) -->
-    <?php if ($threeWeekMemoryBanner): ?>
-    <div style="margin-bottom: 20px; padding: 14px 18px; border-radius: 12px; background: <?php echo $threeWeekMemoryBanner['type'] === 'success' ? 'rgba(16,185,129,0.08)' : 'rgba(251,191,36,0.08)'; ?>; border: 1px solid <?php echo $threeWeekMemoryBanner['type'] === 'success' ? 'rgba(16,185,129,0.25)' : 'rgba(251,191,36,0.25)'; ?>; display: flex; align-items: center; gap: 12px;">
-        <span style="font-size: 20px;"><?php echo $threeWeekMemoryBanner['type'] === 'success' ? '🌟' : '💡'; ?></span>
-        <div>
-            <div style="font-size: 13px; font-weight: 800; color: <?php echo $threeWeekMemoryBanner['type'] === 'success' ? '#10b981' : '#fbbf24'; ?>;"><?php echo esc_html($threeWeekMemoryBanner['title']); ?></div>
-            <div style="font-size: 13px; color: #cbd5e1; margin-top: 2px;"><?php echo esc_html($threeWeekMemoryBanner['text']); ?></div>
-        </div>
-    </div>
-    <?php endif; ?>
+    <!-- 3. MAIN WORKSPACE WITH RIGHT DETAIL PANEL (SCREENSHOT 1) -->
+    <div class="cnm-bt-main-grid">
 
-    <!-- 70% / 30% Responsive Desktop Grid -->
-    <div class="cnm-desktop-grid">
-        
-        <!-- LEFT WORKSPACE (70%) -->
-        <div class="cnm-main-workspace">
-            <div class="cnm-workspace-card" style="border-top: 3px solid #f87171;">
-                <div class="cnm-card-section-title" style="color:#f87171;">
-                    <span>🐛</span> WHAT DISTRACTED YOU TODAY?
+        <!-- LEFT COLUMN: Filter Bar & Table & Mistake Insights -->
+        <div class="cnm-bt-left-col">
+            
+            <!-- Filters & Search Toolbar -->
+            <div class="cnm-bt-toolbar">
+                <div class="cnm-bt-tabs">
+                    <button type="button" class="cnm-bt-tab active" data-tab="all">All Bugs</button>
+                    <button type="button" class="cnm-bt-tab" data-tab="open">Open <span class="cnm-bt-tab-badge"><?php echo $openCount; ?></span></button>
+                    <button type="button" class="cnm-bt-tab" data-tab="resolved">Resolved <span class="cnm-bt-tab-badge cnm-bt-tab-badge--gold"><?php echo $resolvedCount; ?></span></button>
+                    <button type="button" class="cnm-bt-tab" data-tab="revisited">Revisited <span class="cnm-bt-tab-badge cnm-bt-tab-badge--blue"><?php echo $revisitedCount; ?></span></button>
                 </div>
 
-                <!-- 1. Distractions Selection -->
-                <div class="cnm-form-group">
-                    <label class="cnm-form-label">What distracted you? (Choose all that apply)</label>
-                    <p class="cnm-text-body" style="font-size:12px; color:#94a3b8; margin: 0 0 8px 0;">We'll use this to find your biggest study problems.</p>
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;" id="bug-behaviors" class="multi-select">
-                        <button type="button" class="cnm-choice-chip active" data-value="Phone" style="padding:8px 14px; background:rgba(248,113,113,0.15); border:1px solid #f87171; border-radius:99px; color:#fff; cursor:pointer;">📱 Phone</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Procrastination" style="padding:8px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">⏳ Procrastination</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Social Media" style="padding:8px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">💬 Social Media</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Anxiety" style="padding:8px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">😟 Anxiety</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Low Energy" style="padding:8px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">🥱 Low Energy</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Careless Mistakes" style="padding:8px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#e2e8f0; cursor:pointer;">❌ Careless Mistakes</button>
+                <div class="cnm-bt-tools">
+                    <div class="cnm-bt-search-wrap">
+                        <span class="cnm-bt-search-icon">🔍</span>
+                        <input type="text" id="bugSearchInput" class="cnm-bt-search-input" placeholder="Search bugs..." />
                     </div>
-                </div>
-
-                <!-- 2. Main Reason Dropdown -->
-                <div class="cnm-form-group">
-                    <label class="cnm-form-label">What was the main reason?</label>
-                    <p class="cnm-text-body" style="font-size:12px; color:#94a3b8; margin: 0 0 8px 0;">This helps us identify root causes across your subjects.</p>
-                    <select class="cnm-select-field" id="bug-causes-select">
-                        <option value="Hard study topic">Hard study topic</option>
-                        <option value="Social media / Phone alerts">Social media / Phone alerts</option>
-                        <option value="Tired / Lack of sleep">Tired / Lack of sleep</option>
-                        <option value="Bad study plan">Bad study plan</option>
-                        <option value="Exam stress / Anxiety">Exam stress / Anxiety</option>
+                    <select id="bugSubjectSelect" class="cnm-bt-select">
+                        <option value="all">All Subjects</option>
+                        <option value="Physics">Physics</option>
+                        <option value="Chemistry">Chemistry</option>
+                        <option value="Mathematics">Mathematics</option>
+                        <option value="Biology">Biology</option>
+                    </select>
+                    <select id="bugSortSelect" class="cnm-bt-select">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
                     </select>
                 </div>
-
-                <!-- 3. Severity Chips -->
-                <div class="cnm-form-group">
-                    <label class="cnm-form-label">How serious was it?</label>
-                    <p class="cnm-text-body" style="font-size:12px; color:#94a3b8; margin: 0 0 8px 0;">This helps us know which problem needs attention first.</p>
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;" id="bug-severity-chips">
-                        <button type="button" class="cnm-choice-chip" data-value="Low" style="padding:6px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">Low</button>
-                        <button type="button" class="cnm-choice-chip active" data-value="Medium" style="padding:6px 14px; background:rgba(251,191,36,0.15); border:1px solid #fbbf24; border-radius:99px; color:#fbbf24; cursor:pointer;">Medium</button>
-                        <button type="button" class="cnm-choice-chip" data-value="High" style="padding:6px 14px; background:rgba(248,113,113,0.15); border:1px solid #f87171; border-radius:99px; color:#f87171; cursor:pointer;">High</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Critical" style="padding:6px 14px; background:rgba(239,68,68,0.2); border:1px solid #ef4444; border-radius:99px; color:#ef4444; font-weight:700; cursor:pointer;">Critical</button>
-                    </div>
-                </div>
-
-                <!-- 4. Recurrence Chips -->
-                <div class="cnm-form-group">
-                    <label class="cnm-form-label">How often does this happen?</label>
-                    <p class="cnm-text-body" style="font-size:12px; color:#94a3b8; margin: 0 0 8px 0;">This helps us find habits that repeat often.</p>
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;" id="bug-recurrence-chips">
-                        <button type="button" class="cnm-choice-chip active" data-value="First Time" style="padding:6px 14px; background:rgba(56,189,248,0.15); border:1px solid #38bdf8; border-radius:99px; color:#38bdf8; cursor:pointer;">First Time</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Sometimes" style="padding:6px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">Sometimes</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Often" style="padding:6px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">Often</button>
-                        <button type="button" class="cnm-choice-chip" data-value="Every Day" style="padding:6px 14px; background:rgba(248,113,113,0.15); border:1px solid #f87171; border-radius:99px; color:#f87171; cursor:pointer;">Every Day</button>
-                    </div>
-                </div>
-
-                <!-- 5. Solved & Stopped Study Options -->
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-                    <div class="cnm-form-group">
-                        <label class="cnm-form-label">Did you solve this today?</label>
-                        <p class="cnm-text-body" style="font-size:11px; color:#94a3b8; margin: 0 0 6px 0;">This measures your daily recovery resilience.</p>
-                        <div style="display:flex; gap:10px;" id="bug-fixed-chips">
-                            <button type="button" class="cnm-choice-chip active" data-value="Yes" style="padding:6px 14px; background:rgba(16,185,129,0.15); border:1px solid #10b981; border-radius:99px; color:#10b981; cursor:pointer;">Yes</button>
-                            <button type="button" class="cnm-choice-chip" data-value="No" style="padding:6px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">No</button>
-                        </div>
-                    </div>
-                    <div class="cnm-form-group">
-                        <label class="cnm-form-label">Did this stop your study today?</label>
-                        <p class="cnm-text-body" style="font-size:11px; color:#94a3b8; margin: 0 0 6px 0;">Helps evaluate study impact severity.</p>
-                        <div style="display:flex; gap:8px;" id="bug-stopped-chips">
-                            <button type="button" class="cnm-choice-chip" data-value="Yes" style="padding:6px 10px; font-size:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">Yes</button>
-                            <button type="button" class="cnm-choice-chip active" data-value="A little" style="padding:6px 10px; font-size:12px; background:rgba(251,191,36,0.15); border:1px solid #fbbf24; border-radius:99px; color:#fbbf24; cursor:pointer;">A little</button>
-                            <button type="button" class="cnm-choice-chip" data-value="No" style="padding:6px 10px; font-size:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:99px; color:#cbd5e1; cursor:pointer;">No</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 6. Tomorrow's Plan / Corrective Action -->
-                <div class="cnm-form-group">
-                    <label class="cnm-form-label">What will you do differently tomorrow?</label>
-                    <p class="cnm-text-body" style="font-size:12px; color:#94a3b8; margin: 0 0 8px 0;">We'll remind you about this before your next study session.</p>
-                    <textarea class="cnm-textarea-field" id="bug-action-plan" rows="3" placeholder="e.g. Put phone in another room during the first 90-minute study session.">Put phone in another room during the first 90-minute study block.</textarea>
-                </div>
-
-                <div style="margin-top:24px;">
-                    <button type="button" class="cnm-btn-primary-action" id="save-bug-btn" style="background:#f87171; color:#ffffff;">
-                        ✔ Save Distraction & Plan
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- RIGHT SIDEBAR (30%) -->
-        <div class="cnm-sidebar-stack">
-
-            <!-- Behavioural Trends Card (100% REAL CALCULATED DATA) -->
-            <div class="cnm-sidebar-card">
-                <div class="cnm-card-section-title">BEHAVIOURAL TRENDS</div>
-                <div class="cnm-stats-row">
-                    <div class="cnm-stat-box" title="Number of distractions you recorded this week.">
-                        <div class="cnm-stat-number" style="color:#f87171;"><?php echo $thisWeekCount; ?></div>
-                        <div class="cnm-stat-label">Bugs Logged</div>
-                        <div style="font-size:10px; color:#64748b; margin-top:2px;">This week</div>
-                    </div>
-                    <div class="cnm-stat-box" title="The distraction that affected you most this week.">
-                        <div class="cnm-stat-number" style="color:#f87171; font-size:13px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"><?php echo esc_html($topBugThisWeek ?: 'None'); ?></div>
-                        <div class="cnm-stat-label">Top Bug</div>
-                        <div style="font-size:10px; color:#64748b; margin-top:2px;">Top friction</div>
-                    </div>
-                    <div class="cnm-stat-box" title="The habit that improved the most compared to last week.">
-                        <div class="cnm-stat-number" style="color:#10b981; font-size:12px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"><?php echo esc_html($mostImproved ?: 'No data'); ?></div>
-                        <div class="cnm-stat-label">Most Improved</div>
-                        <div style="font-size:10px; color:#64748b; margin-top:2px;">vs Last week</div>
-                    </div>
-                    <div class="cnm-stat-box" title="How much that distraction reduced compared to last week.">
-                        <div class="cnm-stat-number" style="color:#10b981; font-size:13px;"><?php echo esc_html($reductionStr); ?></div>
-                        <div class="cnm-stat-label">Reduction</div>
-                        <div style="font-size:10px; color:#64748b; margin-top:2px;">Change %</div>
-                    </div>
-                </div>
             </div>
 
-            <!-- Dynamic Actionable Recommendation Card -->
-            <div class="cnm-sidebar-card" style="border-left: 3px solid #f87171; background: rgba(248,113,113,0.03);">
-                <div class="cnm-card-section-title" style="color:#f87171;">RECOMMENDED ACTION</div>
-                <p style="font-size:13px; line-height:1.5; color:#cbd5e1; margin:0;">
-                    "<?php echo esc_html($recommendedAction); ?>"
-                </p>
-            </div>
-
-            <!-- Dynamic Mentor Coach Note Card -->
-            <div class="cnm-sidebar-card" style="border-left: 3px solid #fbbf24; background: rgba(251,191,36,0.03);">
-                <div class="cnm-card-section-title" style="color:#fbbf24;">MENTOR COACH NOTE</div>
-                <p style="font-size:13px; line-height:1.5; color:#cbd5e1; margin:0;">
-                    "<?php echo esc_html($mentorNote); ?>"
-                </p>
-            </div>
-        </div>
-
-        <!-- FULL-WIDTH BOTTOM HISTORY SECTION (Max 6 visible, scrollable, no deletion) -->
-        <div class="cnm-bottom-history-section">
-            <div class="cnm-workspace-card">
-                <div class="cnm-card-section-title">DISTRACTION LOG HISTORY (PERMANENT ARCHIVE)</div>
-                <?php if (!empty($history)): ?>
-                <div style="max-height: 380px; overflow-y: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
-                    <table class="cnm-history-table" style="margin:0;">
-                        <thead style="position: sticky; top: 0; background: #0f172a; z-index: 2;">
+            <!-- Bugs Data Table -->
+            <div class="cnm-card cnm-glass-card cnm-bt-table-card">
+                <?php if (empty($bugsList)): ?>
+                <div class="cnm-bt-empty-state">
+                    <div class="cnm-bt-empty-icon">🐛</div>
+                    <div class="cnm-bt-empty-title">No study mistakes logged yet</div>
+                    <div class="cnm-bt-empty-sub">Click "+ Log New Bug" to record your first mistake and protect your rank.</div>
+                </div>
+                <?php else: ?>
+                <div class="cnm-bt-table-wrap">
+                    <table class="cnm-bt-table" id="btBugsTable">
+                        <thead>
                             <tr>
+                                <th>Bug ID</th>
+                                <th>Title & Topic</th>
+                                <th>Type</th>
+                                <th>Subject</th>
+                                <th>Status</th>
                                 <th>Date</th>
-                                <th>Distraction</th>
-                                <th>Severity</th>
-                                <th>Recurrence</th>
-                                <th>Plan / Patch</th>
-                                <th>NEXT STEP</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php 
-                            $shortNextStepMap = [
-                                'Phone'              => 'Keep phone outside your room',
-                                'Social Media'       => 'Turn off all notifications',
-                                'Low Energy'         => 'Study difficult topics first',
-                                'Procrastination'    => 'Start with a small task',
-                                'Bad study plan'     => 'Plan before you begin',
-                                'Poor Planning'      => 'Plan before you begin',
-                                'Anxiety'            => 'Complete a Reset session',
-                                'Exam stress'        => 'Complete a Reset session',
-                                'Careless Mistakes'  => 'Slow down and review answers',
-                                'Friends'            => 'Study in a quiet place',
-                                'Mind Wandering'     => 'Take a short break',
-                                'Burnout'            => 'Reduce today\'s study load',
-                                'Tired'              => 'Study difficult topics first'
-                            ];
-
-                            foreach ($history as $row):
-                                $d = $row->data_decoded;
-                                $bRaw = $d['behaviors'] ?? 'Phone';
-                                $behaviors = is_array($bRaw) ? implode(', ', $bRaw) : (string)$bRaw;
-                                $primaryB  = is_array($bRaw) ? ($bRaw[0] ?? 'Phone') : (string)$bRaw;
-                                $severity  = $d['severity'] ?? 'Medium';
-                                $recurrence= $d['recurrence'] ?? 'First Time';
-                                $patch     = $d['action_plan'] ?? 'Keep phone away.';
-                                $dateStr   = wp_date('M d, Y', strtotime($row->created_at));
-
-                                // NEXT STEP: Short 5-6 word mentor recommendation (never repeats student's own plan)
-                                $nextStep  = $shortNextStepMap[$primaryB] ?? 'Focus on one task at a time';
-                                $sevColor  = ($severity === 'Critical' || $severity === 'High') ? '#f87171' : '#fbbf24';
+                            <?php echo "<!-- FIRST BUG UUID = " . ($bugsList[0]['entry_uuid'] ?? 'NONE') . " -->\n"; ?>
+                            <?php foreach ($bugsList as $b): 
+                                $typeClass = match(strtolower($b['type'])) {
+                                    'concept gap' => 'chip-gap',
+                                    'calculation error' => 'chip-calc',
+                                    'misread question' => 'chip-read',
+                                    'time pressure' => 'chip-time',
+                                    default => 'chip-careless'
+                                };
+                                $statusClass = match($b['status']) {
+                                    'resolved' => 'status-resolved',
+                                    'revisited' => 'status-revisited',
+                                    default => 'status-open'
+                                };
                             ?>
-                            <tr>
-                                <td style="color:#94a3b8; font-size:12px;"><?php echo esc_html($dateStr); ?></td>
-                                <td><strong style="color:#f87171;"><?php echo esc_html($behaviors); ?></strong></td>
-                                <td><span style="color:<?php echo $sevColor; ?>; font-weight:700; font-size:12px;"><?php echo esc_html($severity); ?></span></td>
-                                <td style="color:#cbd5e1; font-size:12px;"><?php echo esc_html($recurrence); ?></td>
-                                <td style="color:#cbd5e1;"><?php echo esc_html($patch); ?></td>
-                                <td><span style="color:#10b981; font-weight:600; font-size:12px;"><?php echo esc_html($nextStep); ?></span></td>
+                            <tr class="cnm-bt-row <?php echo $b === $selectedBug ? 'selected' : ''; ?>" 
+                                data-id="<?php echo $b['db_id']; ?>"
+                                data-entry-uuid="<?php echo esc_attr($b['entry_uuid']); ?>"
+                                data-bug-id="<?php echo esc_attr($b['bug_id']); ?>"
+                                data-status="<?php echo esc_attr($b['status']); ?>"
+                                data-subject="<?php echo esc_attr($b['subject']); ?>"
+                                data-title="<?php echo esc_attr($b['title']); ?>"
+                                data-topic="<?php echo esc_attr($b['topic']); ?>"
+                                data-type="<?php echo esc_attr($b['type']); ?>"
+                                data-question="<?php echo esc_attr($b['question']); ?>"
+                                data-root-cause="<?php echo esc_attr($b['root_cause']); ?>"
+                                data-correct-approach="<?php echo esc_attr($b['correct_approach']); ?>"
+                                data-next-action="<?php echo esc_attr($b['next_action']); ?>"
+                                data-times-repeated="<?php echo (int)$b['times_repeated']; ?>"
+                                data-date="<?php echo esc_attr($b['date']); ?>">
+                                <td class="cnm-bt-col-id"><span class="cnm-bt-bug-icon">🐛</span> <?php echo esc_html($b['bug_id']); ?></td>
+                                <td class="cnm-bt-col-title">
+                                    <div class="cnm-bt-title-text"><?php echo esc_html($b['title']); ?></div>
+                                    <div class="cnm-bt-topic-text"><?php echo esc_html($b['topic']); ?></div>
+                                </td>
+                                <td><span class="cnm-bt-chip <?php echo $typeClass; ?>"><?php echo esc_html($b['type']); ?></span></td>
+                                <td class="cnm-bt-col-subj"><?php echo esc_html($b['subject']); ?></td>
+                                <td><span class="cnm-bt-status <?php echo $statusClass; ?>"><?php echo ucfirst($b['status']); ?></span></td>
+                                <td class="cnm-bt-col-date"><?php echo esc_html($b['date']); ?></td>
+                                <td><button type="button" class="cnm-bt-view-btn">View ›</button></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
-                <?php else: ?>
-                <p style="color:#64748b; font-size:13px; margin:0;">No distractions logged yet. Keep your focus record clean.</p>
                 <?php endif; ?>
             </div>
+
+            <!-- Mistake Insights Strip (Bottom 3 Donut Cards) -->
+            <div class="cnm-bt-insights-strip">
+                <div class="cnm-card cnm-glass-card cnm-bt-insights-banner">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div class="cnm-bt-insights-title">Mistake Insights</div>
+                        <span class="cnm-bt-chip" id="btHealthBadge" style="background:rgba(255,255,255,0.06); color:<?php echo $healthColor; ?>; border:1px solid <?php echo $healthColor; ?>;">Health: <?php echo esc_html($bugHealthScore); ?></span>
+                    </div>
+                    <div class="cnm-bt-insights-sub" id="btSmartInsightText"><?php echo esc_html($smartInsightText); ?></div>
+                </div>
+
+                <div class="cnm-card cnm-glass-card cnm-bt-donut-card">
+                    <div class="cnm-bt-donut-info">
+                        <div class="cnm-bt-donut-lbl">Most Common Type</div>
+                        <div class="cnm-bt-donut-val font-gold"><?php echo esc_html($mostCommonType); ?></div>
+                        <div class="cnm-bt-donut-sub"><?php echo $mostCommonTypePct; ?>% of total bugs</div>
+                    </div>
+                    <div class="cnm-bt-donut-ring">
+                        <svg width="48" height="48" viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5"/>
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="#F59E0B" stroke-width="5"
+                                    stroke-dasharray="113" stroke-dashoffset="<?php echo 113 * (1 - ($mostCommonTypePct / 100)); ?>"
+                                    transform="rotate(-90 24 24)"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="cnm-card cnm-glass-card cnm-bt-donut-card">
+                    <div class="cnm-bt-donut-info">
+                        <div class="cnm-bt-donut-lbl">Most Affected Subject</div>
+                        <div class="cnm-bt-donut-val font-blue"><?php echo esc_html($mostAffectedSubj); ?></div>
+                        <div class="cnm-bt-donut-sub"><?php echo $mostAffectedSubjPct; ?>% of total bugs</div>
+                    </div>
+                    <div class="cnm-bt-donut-ring">
+                        <svg width="48" height="48" viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5"/>
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="#60A5FA" stroke-width="5"
+                                    stroke-dasharray="113" stroke-dashoffset="<?php echo 113 * (1 - ($mostAffectedSubjPct / 100)); ?>"
+                                    transform="rotate(-90 24 24)"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="cnm-card cnm-glass-card cnm-bt-donut-card">
+                    <div class="cnm-bt-donut-info">
+                        <div class="cnm-bt-donut-lbl">Most Buggy Topic</div>
+                        <div class="cnm-bt-donut-val font-gold"><?php echo esc_html($mostBuggyTopic); ?></div>
+                        <div class="cnm-bt-donut-sub"><?php echo $mostBuggyTopicCount; ?> bugs logged</div>
+                    </div>
+                    <div class="cnm-bt-donut-ring">
+                        <svg width="48" height="48" viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5"/>
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="#F59E0B" stroke-width="5"
+                                    stroke-dasharray="113" stroke-dashoffset="35"
+                                    transform="rotate(-90 24 24)"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Production Detail Panel (Screenshot 1) -->
+        <div class="cnm-bt-right-col" id="bugDetailPanel">
+            <?php if ($selectedBug): ?>
+            <div class="cnm-card cnm-glass-card cnm-bt-detail-card">
+                <div class="cnm-bt-detail-header">
+                    <span class="cnm-bt-detail-id" id="btDetailId">🐛 <?php echo esc_html($selectedBug['bug_id']); ?></span>
+                    <button type="button" class="cnm-bt-close-btn" id="btCloseDetail">✕</button>
+                </div>
+
+                <div class="cnm-bt-detail-section">
+                    <div class="cnm-bt-detail-lbl">Title</div>
+                    <div class="cnm-bt-detail-val" id="btDetailTitle"><?php echo esc_html($selectedBug['title']); ?></div>
+                </div>
+
+                <div class="cnm-bt-detail-section">
+                    <div class="cnm-bt-detail-lbl">Topic</div>
+                    <div class="cnm-bt-detail-sub" id="btDetailTopic"><?php echo esc_html($selectedBug['topic']); ?></div>
+                </div>
+
+                <div class="cnm-bt-detail-row">
+                    <div class="cnm-bt-detail-section">
+                        <div class="cnm-bt-detail-lbl">Type</div>
+                        <span class="cnm-bt-chip chip-gap" id="btDetailType"><?php echo esc_html($selectedBug['type']); ?></span>
+                    </div>
+                    <div class="cnm-bt-detail-section">
+                        <div class="cnm-bt-detail-lbl">Subject</div>
+                        <div class="cnm-bt-detail-val" id="btDetailSubject"><?php echo esc_html($selectedBug['subject']); ?></div>
+                    </div>
+                </div>
+
+                <div class="cnm-bt-detail-section">
+                    <div class="cnm-bt-detail-lbl">Question</div>
+                    <div class="cnm-bt-detail-box" id="btDetailQuestion"><?php echo esc_html($selectedBug['question']); ?></div>
+                </div>
+
+                <div class="cnm-bt-detail-section">
+                    <div class="cnm-bt-detail-lbl">Root Cause</div>
+                    <div class="cnm-bt-detail-box" id="btDetailRootCause"><?php echo esc_html($selectedBug['root_cause']); ?></div>
+                </div>
+
+                <div class="cnm-bt-detail-section">
+                    <div class="cnm-bt-detail-lbl">Correct Approach</div>
+                    <div class="cnm-bt-detail-box" id="btDetailCorrectApproach"><?php echo esc_html($selectedBug['correct_approach']); ?></div>
+                </div>
+
+                <div class="cnm-bt-detail-section">
+                    <div class="cnm-bt-detail-lbl">What I Will Do Next Time</div>
+                    <div class="cnm-bt-detail-highlight" id="btDetailNextAction"><?php echo esc_html($selectedBug['next_action']); ?></div>
+                </div>
+
+                <div class="cnm-bt-detail-row">
+                    <div class="cnm-bt-detail-section">
+                        <div class="cnm-bt-detail-lbl">Times Repeated</div>
+                        <div class="cnm-bt-detail-val" id="btDetailRepeated"><?php echo (int)($selectedBug['times_repeated'] ?? 1); ?> <?php echo ($selectedBug['times_repeated'] ?? 1) > 1 ? 'Times' : 'Time'; ?></div>
+                    </div>
+                    <div class="cnm-bt-detail-section">
+                        <div class="cnm-bt-detail-lbl">Date Logged</div>
+                        <div class="cnm-bt-detail-sub" id="btDetailDate"><?php echo esc_html($selectedBug['date']); ?></div>
+                    </div>
+                </div>
+
+                <div class="cnm-bt-detail-section">
+                    <div class="cnm-bt-detail-lbl">Status</div>
+                    <div class="cnm-bt-select-wrap">
+                        <select id="btDetailStatusSelect" class="cnm-bt-theme-select">
+                            <option value="open" <?php selected($selectedBug['status'], 'open'); ?>>Open</option>
+                            <option value="resolved" <?php selected($selectedBug['status'], 'resolved'); ?>>Resolved</option>
+                            <option value="revisited" <?php selected($selectedBug['status'], 'revisited'); ?>>Revisited</option>
+                        </select>
+                        <span class="cnm-bt-arrow">▼</span>
+                    </div>
+                </div>
+
+                <div class="cnm-bt-detail-actions">
+                    <button type="button" class="cnm-bt-btn-gold" id="btMarkResolvedBtn">✓ Mark as Resolved</button>
+                    <button type="button" class="cnm-bt-btn-sub" id="btEditBugBtn">✏ Edit Bug</button>
+                </div>
+            </div>
+            <?php else: ?>
+            <div class="cnm-card cnm-glass-card cnm-bt-detail-card" style="text-align:center; padding:40px 20px;">
+                <div style="font-size:36px; margin-bottom:10px;">🐛</div>
+                <div style="font-size:14px; font-weight:800; color:#fff;">No Bug Selected</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Click any bug in the list to view its complete analysis.</div>
+            </div>
+            <?php endif; ?>
         </div>
 
     </div>
 </div>
 
-<!-- AFTER-SAVE ANALYSIS MODAL OVERLAY -->
-<div id="bug-after-save-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(15,23,42,0.85); backdrop-filter:blur(10px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#0f172a; border:1px solid rgba(248,113,113,0.4); border-radius:16px; max-width:500px; width:100%; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,0.5); text-align:center;">
-        <span style="font-size:42px; display:block; margin-bottom:12px;">🎉</span>
-        <h3 style="font-size:20px; font-weight:800; color:#ffffff; margin:0 0 6px 0;">Your study pattern has been updated!</h3>
-        <p style="font-size:13px; color:#94a3b8; margin:0 0 20px 0;">Here is your mentor analysis for today's entry:</p>
-
-        <div style="display:flex; flex-direction:column; gap:12px; text-align:left; margin-bottom:24px;">
-            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); padding:12px 14px; border-radius:10px;">
-                <div style="font-size:11px; font-weight:800; color:#10b981; text-transform:uppercase; margin-bottom:4px;">WHAT IMPROVED</div>
-                <div style="font-size:13px; color:#cbd5e1;" id="modal-what-improved">You took the first step by finding today's biggest distraction instead of ignoring it.</div>
-            </div>
-            <div style="background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.2); padding:12px 14px; border-radius:10px;">
-                <div style="font-size:11px; font-weight:800; color:#fbbf24; text-transform:uppercase; margin-bottom:4px;">WHAT STILL NEEDS WORK</div>
-                <div style="font-size:13px; color:#cbd5e1;" id="modal-what-needs-work">Protecting your focus during your first 30 minutes of study.</div>
-            </div>
+<!-- LOG / EDIT BUG MODAL -->
+<div id="cnmBugModal" class="cnm-bt-modal-backdrop" style="display:none;">
+    <div class="cnm-bt-modal-content cnm-glass-card">
+        <div class="cnm-bt-modal-header">
+            <h3 class="cnm-bt-modal-title" id="bugModalHeading">🎯 Log Actionable Mistake</h3>
+            <button type="button" class="cnm-bt-close-btn" id="cnmBugModalClose">✕</button>
         </div>
-
-        <button type="button" id="modal-continue-btn" class="cnm-btn-primary-action" style="background:#f87171; color:#ffffff; width:100%;">
-            Continue to Next Recommended Step →
-        </button>
+        <form id="cnmBugForm" class="cnm-bt-modal-form">
+            <input type="hidden" id="bugModalEditId" value="" />
+            <div class="cnm-bt-modal-grid">
+                <div><label class="cnm-bt-lbl">Title</label><input type="text" id="bugModalTitle" class="cnm-bt-input" required placeholder="e.g. Kinematics Sign Error" /></div>
+                <div><label class="cnm-bt-lbl">Topic / Chapter</label><input type="text" id="bugModalTopic" class="cnm-bt-input" required placeholder="e.g. Motion in 1D" /></div>
+                <div><label class="cnm-bt-lbl">Subject</label><select id="bugModalSubject" class="cnm-bt-input"><option value="Physics">Physics</option><option value="Chemistry">Chemistry</option><option value="Mathematics">Mathematics</option><option value="Biology">Biology</option></select></div>
+                <div><label class="cnm-bt-lbl">Bug Type</label><select id="bugModalType" class="cnm-bt-input"><option value="Concept Gap">Concept Gap</option><option value="Calculation Error">Calculation Error</option><option value="Misread Question">Misread Question</option><option value="Time Pressure">Time Pressure</option><option value="Careless Error">Careless Error</option></select></div>
+                <div class="full-width"><label class="cnm-bt-lbl">Question / Problem Prompt</label><textarea id="bugModalQuestion" class="cnm-bt-input" rows="2" placeholder="What was the question?"></textarea></div>
+                <div class="full-width"><label class="cnm-bt-lbl">Root Cause</label><textarea id="bugModalRootCause" class="cnm-bt-input" rows="2" placeholder="Why did the mistake happen?"></textarea></div>
+                <div class="full-width"><label class="cnm-bt-lbl">Correct Approach</label><textarea id="bugModalCorrectApproach" class="cnm-bt-input" rows="2" placeholder="How to solve it correctly?"></textarea></div>
+                <div class="full-width"><label class="cnm-bt-lbl">What I Will Do Next Time</label><textarea id="bugModalNextAction" class="cnm-bt-input" rows="2" placeholder="Specific action plan to prevent recurrence..."></textarea></div>
+                <div><label class="cnm-bt-lbl">Status</label><select id="bugModalStatus" class="cnm-bt-input"><option value="open">Open</option><option value="resolved">Resolved</option><option value="revisited">Revisited</option></select></div>
+                <div><label class="cnm-bt-lbl">Severity</label><select id="bugModalSeverity" class="cnm-bt-input"><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option><option value="Critical">Critical</option></select></div>
+            </div>
+            <div class="cnm-bt-modal-footer">
+                <button type="button" class="cnm-bt-btn-sub" id="cnmBugModalCancel">Cancel</button>
+                <button type="submit" class="cnm-bt-btn-gold" id="cnmBugModalSave">Save Mistake Log</button>
+            </div>
+        </form>
     </div>
 </div>
+
+<!-- STYLES MATCHING PRODUCTION BASELINE (SCREENSHOT 1) -->
+<style>
+#rewireBugTrackerWrapper { width: 100%; max-width: 100%; box-sizing: border-box; padding: 0 0 24px 0; }
+.cnm-bt-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px; }
+.cnm-bt-title { font-size: 22px; font-weight: 900; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px; }
+.cnm-bt-title-icon { color: #F59E0B; }
+.cnm-bt-subtitle { font-size: 13px; color: var(--text-secondary); margin: 4px 0 0; }
+
+.cnm-bt-btn-primary {
+    background: linear-gradient(135deg, #F59E0B 0%, #FCD34D 100%); color: #0F172A;
+    font-size: 13px; font-weight: 900; border: none; border-radius: 10px; padding: 10px 18px;
+    cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(245,158,11,0.3);
+}
+
+.cnm-bt-metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.cnm-bt-metric-card { padding: 18px; display: flex; align-items: center; gap: 14px; border-radius: 14px; }
+.cnm-bt-metric-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.cnm-bt-icon--blue { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.25); }
+.cnm-bt-icon--gold { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.25); }
+.cnm-bt-icon--purple { background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.25); }
+
+.cnm-bt-metric-val { font-size: 24px; font-weight: 900; color: #fff; line-height: 1; }
+.cnm-bt-metric-lbl { font-size: 13px; font-weight: 800; color: #fff; margin-top: 4px; }
+.cnm-bt-metric-sub { font-size: 11px; color: var(--text-muted); }
+
+.cnm-bt-main-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+.cnm-bt-left-col { display: flex; flex-direction: column; gap: 20px; }
+
+/* Toolbar */
+.cnm-bt-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.cnm-bt-tabs { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); }
+.cnm-bt-tab {
+    background: transparent; border: none; color: var(--text-secondary); font-size: 12px; font-weight: 800;
+    padding: 6px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+}
+.cnm-bt-tab.active { background: rgba(245,158,11,0.15); color: #F59E0B; border: 1px solid rgba(245,158,11,0.3); }
+.cnm-bt-tab-badge { font-size: 10px; padding: 2px 6px; border-radius: 99px; background: rgba(255,255,255,0.1); color: #fff; }
+.cnm-bt-tab-badge--gold { background: rgba(245,158,11,0.2); color: #F59E0B; }
+.cnm-bt-tab-badge--blue { background: rgba(59,130,246,0.2); color: #60A5FA; }
+
+.cnm-bt-tools { display: flex; align-items: center; gap: 10px; }
+.cnm-bt-search-wrap { position: relative; display: flex; align-items: center; }
+.cnm-bt-search-icon { position: absolute; left: 10px; font-size: 12px; opacity: 0.6; }
+.cnm-bt-search-input {
+    background: rgba(18,18,22,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 6px 12px 6px 30px; font-size: 12px; color: #fff; outline: none; width: 160px;
+}
+.cnm-bt-select {
+    background: rgba(18,18,22,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 6px 12px; font-size: 12px; color: var(--text-secondary); outline: none; cursor: pointer;
+}
+
+/* Table */
+.cnm-bt-table-card { padding: 0; overflow: hidden; }
+.cnm-bt-table-wrap { overflow-x: auto; }
+.cnm-bt-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.cnm-bt-table tbody { display: block; max-height: 330px; overflow-y: auto; }
+.cnm-bt-table thead { position: sticky; top: 0; z-index: 5; background: #0F172A; }
+.cnm-bt-table thead, .cnm-bt-table tbody tr { display: table; width: 100%; table-layout: fixed; }
+.cnm-bt-table th { padding: 12px 16px; background: rgba(0,0,0,0.4); color: var(--text-muted); font-size: 11px; text-transform: uppercase; font-weight: 800; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.cnm-bt-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+.cnm-bt-table tbody::-webkit-scrollbar { width: 6px; }
+.cnm-bt-table tbody::-webkit-scrollbar-thumb { background: rgba(245,158,11,0.3); border-radius: 4px; }
+.cnm-bt-row { transition: background 0.2s; cursor: pointer; }
+.cnm-bt-row:hover { background: rgba(255,255,255,0.02); }
+.cnm-bt-row.selected { background: rgba(245,158,11,0.06); }
+
+.cnm-bt-bug-icon { color: #F59E0B; margin-right: 4px; }
+.cnm-bt-col-id { font-weight: 800; color: #fff; }
+.cnm-bt-title-text { font-weight: 800; color: #fff; }
+.cnm-bt-topic-text { font-size: 11px; color: var(--text-muted); }
+
+.cnm-bt-chip { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; }
+.chip-gap { background: rgba(245,158,11,0.15); color: #F59E0B; border: 1px solid rgba(245,158,11,0.3); }
+.chip-calc { background: rgba(239,68,68,0.15); color: #F87171; border: 1px solid rgba(239,68,68,0.3); }
+.chip-read { background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.3); }
+.chip-time { background: rgba(168,85,247,0.15); color: #C084FC; border: 1px solid rgba(168,85,247,0.3); }
+.chip-careless { background: rgba(236,72,153,0.15); color: #F472B6; border: 1px solid rgba(236,72,153,0.3); }
+
+.cnm-bt-status { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; }
+.status-open { background: rgba(245,158,11,0.15); color: #F59E0B; border: 1px solid rgba(245,158,11,0.3); }
+.status-resolved { background: rgba(16,185,129,0.15); color: #10B981; border: 1px solid rgba(16,185,129,0.3); }
+.status-revisited { background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.3); }
+
+.cnm-bt-view-btn { background: transparent; border: none; color: #F59E0B; font-weight: 800; font-size: 12px; cursor: pointer; }
+.cnm-bt-pagination { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(0,0,0,0.2); }
+.cnm-bt-page-info { font-size: 11px; color: var(--text-muted); }
+.cnm-bt-page-btns { display: flex; gap: 4px; }
+.cnm-bt-page-btn { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #fff; width: 26px; height: 26px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+.cnm-bt-page-btn.active { background: #F59E0B; color: #0F172A; font-weight: 800; border-color: #F59E0B; }
+
+/* Insights Strip */
+.cnm-bt-insights-strip { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 14px; }
+.cnm-bt-insights-banner { padding: 16px; display: flex; flex-direction: column; justify-content: center; }
+.cnm-bt-insights-title { font-size: 14px; font-weight: 900; color: #fff; }
+.cnm-bt-insights-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+.cnm-bt-donut-card { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+.cnm-bt-donut-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.cnm-bt-donut-val { font-size: 13px; font-weight: 900; margin-top: 2px; }
+.cnm-bt-donut-sub { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+
+/* Right Detail Column */
+.cnm-bt-detail-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 20px; }
+.cnm-bt-detail-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; }
+.cnm-bt-detail-id { font-size: 15px; font-weight: 900; color: #F59E0B; }
+.cnm-bt-close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 14px; cursor: pointer; }
+.cnm-bt-detail-section { display: flex; flex-direction: column; gap: 3px; }
+.cnm-bt-detail-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; }
+.cnm-bt-detail-val { font-size: 14px; font-weight: 800; color: #fff; }
+.cnm-bt-detail-sub { font-size: 12px; color: var(--text-secondary); }
+.cnm-bt-detail-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cnm-bt-detail-box { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+.cnm-bt-detail-highlight { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.25); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #60A5FA; font-weight: 600; line-height: 1.4; }
+
+.cnm-bt-select-wrap { position: relative; display: flex; align-items: center; }
+.cnm-bt-theme-select { width: 100%; background: rgba(18,18,22,0.9); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 800; color: #FCD34D; outline: none; appearance: none; cursor: pointer; }
+.cnm-bt-arrow { position: absolute; right: 10px; font-size: 10px; color: #F59E0B; pointer-events: none; }
+
+.cnm-bt-detail-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.cnm-bt-btn-gold { background: #F59E0B; color: #0F172A; font-size: 13px; font-weight: 900; border: none; border-radius: 8px; padding: 10px; cursor: pointer; text-align: center; }
+.cnm-bt-btn-sub { background: rgba(255,255,255,0.05); color: var(--text-secondary); border: 1px solid rgba(255,255,255,0.1); font-size: 12px; font-weight: 700; border-radius: 8px; padding: 8px; cursor: pointer; text-align: center; }
+
+/* Modal Backdrop & Container */
+.cnm-bt-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.cnm-bt-modal-content { width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 24px; border-radius: 16px; background: #0F172A; border: 1px solid rgba(245,158,11,0.3); }
+.cnm-bt-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; }
+.cnm-bt-modal-title { font-size: 16px; font-weight: 900; color: #fff; margin: 0; }
+.cnm-bt-modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cnm-bt-modal-grid .full-width { grid-column: span 2; }
+.cnm-bt-lbl { font-size: 11px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px; text-transform: uppercase; }
+.cnm-bt-input { width: 100%; background: rgba(18,18,22,0.9); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #fff; outline: none; box-sizing: border-box; }
+.cnm-bt-input:focus { border-color: #F59E0B; }
+.cnm-bt-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; }
+
+@media (max-width: 1100px) {
+    .cnm-bt-main-grid { grid-template-columns: 1fr; }
+    .cnm-bt-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .cnm-bt-insights-strip { grid-template-columns: 1fr 1fr; }
+}
+</style>
+
+<script>
+(function() {
+'use strict';
+
+const table = document.getElementById('btBugsTable');
+const rows = document.querySelectorAll('.cnm-bt-row');
+const tabBtns = document.querySelectorAll('.cnm-bt-tab');
+const searchInput = document.getElementById('bugSearchInput');
+const subjectSelect = document.getElementById('bugSubjectSelect');
+
+// Tab filtering
+tabBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        const tab = this.dataset.tab;
+        filterTable();
+    });
+});
+
+function filterTable() {
+    const activeTab = document.querySelector('.cnm-bt-tab.active')?.dataset.tab || 'all';
+    const query = (searchInput?.value || '').toLowerCase().trim();
+    const subj = subjectSelect?.value || 'all';
+
+    rows.forEach(row => {
+        const st = row.dataset.status;
+        const s = row.dataset.subject;
+        const text = (row.textContent || '').toLowerCase();
+
+        const matchTab = (activeTab === 'all') || (st === activeTab);
+        const matchSubj = (subj === 'all') || (s === subj);
+        const matchQuery = !query || text.includes(query);
+
+        if (matchTab && matchSubj && matchQuery) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+if (searchInput) searchInput.addEventListener('input', filterTable);
+if (subjectSelect) subjectSelect.addEventListener('change', filterTable);
+
+// Row selection & Detail Drawer Update
+rows.forEach(row => {
+    row.addEventListener('click', function() {
+        rows.forEach(r => r.classList.remove('selected'));
+        this.classList.add('selected');
+
+        const d = this.dataset;
+        if (document.getElementById('btDetailId')) document.getElementById('btDetailId').textContent = '🐛 ' + d.bugId;
+        if (document.getElementById('btDetailTitle')) document.getElementById('btDetailTitle').textContent = d.title;
+        if (document.getElementById('btDetailTopic')) document.getElementById('btDetailTopic').textContent = d.topic;
+        if (document.getElementById('btDetailType')) document.getElementById('btDetailType').textContent = d.type;
+        if (document.getElementById('btDetailSubject')) document.getElementById('btDetailSubject').textContent = d.subject;
+        if (document.getElementById('btDetailQuestion')) document.getElementById('btDetailQuestion').textContent = d.question;
+        if (document.getElementById('btDetailRootCause')) document.getElementById('btDetailRootCause').textContent = d.rootCause;
+        if (document.getElementById('btDetailCorrectApproach')) document.getElementById('btDetailCorrectApproach').textContent = d.correctApproach;
+        if (document.getElementById('btDetailNextAction')) document.getElementById('btDetailNextAction').textContent = d.nextAction;
+        if (document.getElementById('btDetailDate')) document.getElementById('btDetailDate').textContent = d.date;
+        if (document.getElementById('btDetailRepeated')) {
+            const rCount = parseInt(d.timesRepeated || '1');
+            document.getElementById('btDetailRepeated').textContent = rCount + (rCount > 1 ? ' Times' : ' Time');
+        }
+
+        const statusSelect = document.getElementById('btDetailStatusSelect');
+        if (statusSelect) statusSelect.value = d.status;
+    });
+});
+// Sorting logic & Modal Triggers
+const sortSelect = document.getElementById('bugSortSelect');
+if (sortSelect && table) {
+    sortSelect.addEventListener('change', function() {
+        const tbody = table.querySelector('tbody');
+        if (!tbody) return;
+        const rowsArr = Array.from(tbody.querySelectorAll('.cnm-bt-row'));
+        rowsArr.sort((a, b) => {
+            const idA = parseInt(a.dataset.id || '0');
+            const idB = parseInt(b.dataset.id || '0');
+            return this.value === 'oldest' ? idA - idB : idB - idA;
+        });
+        rowsArr.forEach(r => tbody.appendChild(r));
+    });
+}
+
+// Modal open/close handlers
+const modal = document.getElementById('cnmBugModal');
+const logBtn = document.getElementById('btnLogNewBug');
+const closeBtn = document.getElementById('cnmBugModalClose');
+const cancelBtn = document.getElementById('cnmBugModalCancel');
+
+function openModal(data = null) {
+    if (!modal) return;
+    const newUuid = 'bug_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+    document.getElementById('bugModalHeading').textContent = data ? '✏ Edit Mistake Log' : '🎯 Log Actionable Mistake';
+    document.getElementById('bugModalEditId').value = data ? (data.entryUuid || data.dbId || newUuid) : newUuid;
+    document.getElementById('bugModalTitle').value = data ? (data.title || '') : '';
+    document.getElementById('bugModalTopic').value = data ? (data.topic || '') : '';
+    document.getElementById('bugModalSubject').value = data ? (data.subject || 'Physics') : 'Physics';
+    document.getElementById('bugModalType').value = data ? (data.type || 'Concept Gap') : 'Concept Gap';
+    document.getElementById('bugModalQuestion').value = data ? (data.question || '') : '';
+    document.getElementById('bugModalRootCause').value = data ? (data.rootCause || '') : '';
+    document.getElementById('bugModalCorrectApproach').value = data ? (data.correctApproach || '') : '';
+    document.getElementById('bugModalNextAction').value = data ? (data.nextAction || '') : '';
+    document.getElementById('bugModalStatus').value = data ? (data.status || 'open') : 'open';
+    modal.style.display = 'flex';
+}
+
+if (logBtn) logBtn.addEventListener('click', () => openModal());
+if (closeBtn) closeBtn.addEventListener('click', () => modal.style.display = 'none');
+if (cancelBtn) cancelBtn.addEventListener('click', () => modal.style.display = 'none');
+
+// Edit active bug handler
+const editBtn = document.getElementById('btEditBugBtn');
+if (editBtn) {
+    editBtn.addEventListener('click', () => {
+        const activeRow = document.querySelector('.cnm-bt-row.selected');
+        if (activeRow) openModal(activeRow.dataset);
+    });
+}
+
+// Clean Single Submit Handler
+const bugForm = document.getElementById('cnmBugForm');
+if (bugForm) {
+    bugForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const submitBtn = document.getElementById('cnmBugModalSave');
+        if (submitBtn) submitBtn.disabled = true;
+
+        const editUuid = document.getElementById('bugModalEditId')?.value;
+        const entryUuid = (editUuid && editUuid.trim() !== '') ? editUuid.trim() : ('bug_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9));
+        
+        const titleVal = (document.getElementById('bugModalTitle')?.value || '').trim() || 'Untitled Mistake Log';
+        const topicVal = (document.getElementById('bugModalTopic')?.value || '').trim() || 'General Topic';
+        const subjectVal = document.getElementById('bugModalSubject')?.value || 'Physics';
+        const typeVal = document.getElementById('bugModalType')?.value || 'Concept Gap';
+        const questionVal = (document.getElementById('bugModalQuestion')?.value || '').trim() || 'Practice question context';
+        const rootCauseVal = (document.getElementById('bugModalRootCause')?.value || '').trim() || 'Formula recall gap';
+        const correctApproachVal = (document.getElementById('bugModalCorrectApproach')?.value || '').trim() || 'Targeted practice';
+        const actionPlanVal = (document.getElementById('bugModalNextAction')?.value || '').trim() || 'Revise sub-topic daily';
+        const statusVal = document.getElementById('bugModalStatus')?.value || 'open';
+        const severityVal = document.getElementById('bugModalSeverity')?.value || 'Medium';
+
+        const payload = {
+            entry_uuid: entryUuid,
+            title: titleVal,
+            topic: topicVal,
+            subject: subjectVal,
+            type: typeVal,
+            behaviors: [typeVal],
+            question: questionVal,
+            root_cause: rootCauseVal,
+            correct_approach: correctApproachVal,
+            action_plan: actionPlanVal,
+            status: statusVal,
+            severity: severityVal,
+            fixed_today: (statusVal === 'resolved' ? 'Yes' : 'No')
+        };
+
+        try {
+            const activeStudentId = <?php echo (int) $studentId; ?>;
+            const mgr = new UniversalToolManager('bug_tracker');
+            await mgr.save(payload, 'completed', 100.0, activeStudentId);
+            if (modal) modal.style.display = 'none';
+            window.location.reload();
+        } catch (err) {
+            alert('Failed to save bug log: ' + (err.message || 'Server error'));
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    });
+}
+
+// Clean Single Status Change Function
+const statusSel = document.getElementById('btDetailStatusSelect');
+const markResBtn = document.getElementById('btMarkResolvedBtn');
+async function saveStatusChange(newStatus) {
+    const activeRow = document.querySelector('.cnm-bt-row.selected');
+    if (!activeRow) return;
+    const d = activeRow.dataset;
+    const entryUuid = d.entryUuid || activeRow.getAttribute('data-entry-uuid') || ('legacy_bug_' + d.id);
+    const payload = {
+        entry_uuid: entryUuid,
+        title: d.title, topic: d.topic, subject: d.subject, type: d.type, behaviors: [d.type],
+        question: d.question, root_cause: d.rootCause, correct_approach: d.correctApproach,
+        action_plan: d.nextAction || d.actionPlan, status: newStatus, fixed_today: (newStatus === 'resolved' ? 'Yes' : 'No'),
+        status_timestamp: new Date().toISOString()
+    };
+
+    try {
+        const activeStudentId = <?php echo (int) $studentId; ?>;
+        const mgr = new UniversalToolManager('bug_tracker');
+        await mgr.save(payload, 'completed', 100.0, activeStudentId);
+        window.location.reload();
+    } catch (err) {
+        alert('Failed to update status: ' + (err.message || 'Server error'));
+    }
+}
+
+if (statusSel) statusSel.addEventListener('change', (e) => saveStatusChange(e.target.value));
+if (markResBtn) markResBtn.addEventListener('click', () => saveStatusChange('resolved'));
+
+})();
+</script>

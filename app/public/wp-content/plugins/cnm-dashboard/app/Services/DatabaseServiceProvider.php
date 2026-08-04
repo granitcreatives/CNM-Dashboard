@@ -64,6 +64,18 @@ class DatabaseServiceProvider extends ServiceProvider {
             return new \CNM\Dashboard\Services\OperatorProfileXPPolicy();
         });
 
+        // Bind FocusScorePolicy (server-side focus quality evaluator)
+        $this->container->singleton(\CNM\Dashboard\Services\FocusScorePolicy::class, function() {
+            return new \CNM\Dashboard\Services\FocusScorePolicy();
+        });
+
+        // Bind WinVaultService (server-side win entry writer)
+        $this->container->singleton(\CNM\Dashboard\Services\WinVaultService::class, function($container) {
+            return new \CNM\Dashboard\Services\WinVaultService(
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class)
+            );
+        });
+
         // Bind OperatorProfileService
         $this->container->singleton(\CNM\Dashboard\Services\OperatorProfileService::class, function() {
             return new \CNM\Dashboard\Services\OperatorProfileService();
@@ -106,6 +118,89 @@ class DatabaseServiceProvider extends ServiceProvider {
                 $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class)
             );
         });
+
+        // ── Win Vault server-side auto-logging hooks ───────────────────────────
+        // Focus Block completed → FocusScorePolicy evaluates + WinVaultService writes entry
+        add_action('cnm_focus_block_completed', function(int $studentId, array $data, int $stateId) {
+            $wv          = cnm_app(\CNM\Dashboard\Services\WinVaultService::class);
+            $xpPolicy    = cnm_app(\CNM\Dashboard\Services\FocusBlockXPPolicy::class);
+            $scorePolicy = cnm_app(\CNM\Dashboard\Services\FocusScorePolicy::class);
+            if (!$wv || !$xpPolicy || !$scorePolicy) return;
+
+            $result = $scorePolicy->evaluate($data, $xpPolicy);
+            $xp     = $result['xp'];
+            $mins   = (int) round(($data['duration_seconds'] ?? 0) / 60);
+            $subj   = $data['subject'] ?? '';
+            $chap   = $data['chapter'] ?? '';
+
+            // Win: Focus Session Completed
+            $wv->addEntry(
+                $studentId,
+                "Focus Session – {$mins} min" . ($subj ? " · {$subj}" : ''),
+                $subj, $chap, 'focus_session', $xp,
+                'focus_block', (string) $stateId
+            );
+
+            // Win: Longest Focus Session (personal best only)
+            $prevBest = 0;
+            $repo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+            if ($repo) {
+                $vault = $repo->getCurrentState($studentId, 'win_vault', 'default');
+                if ($vault && isset($vault->data_decoded['wins'])) {
+                    foreach ($vault->data_decoded['wins'] as $w) {
+                        if (($w['category'] ?? '') === 'focus_session_best') {
+                            preg_match('/(\d+)\s*min/', $w['title'] ?? '', $m);
+                            $prevBest = max($prevBest, (int)($m[1] ?? 0));
+                        }
+                    }
+                }
+            }
+            if ($mins > 0 && $mins > $prevBest) {
+                $wv->addEntry(
+                    $studentId,
+                    "Longest Focus Session – {$mins} min",
+                    $subj, '', 'focus_session_best', $xp,
+                    'focus_block', (string) $stateId
+                );
+            }
+        }, 10, 3);
+
+        // Power Planner block completed → WinVaultService writes study_block + milestone entries
+        add_action('cnm_power_planner_completed', function(int $studentId, array $data, int $stateId) {
+            $wv = cnm_app(\CNM\Dashboard\Services\WinVaultService::class);
+            if (!$wv) return;
+
+            $completedBlock = $data['completed_block'] ?? [];
+            $subject = $completedBlock['subject'] ?? ($data['subject'] ?? '');
+            $chapter = $completedBlock['chapter'] ?? ($completedBlock['topic'] ?? ($data['chapter'] ?? ''));
+
+            // Win: Study Block Completed
+            if ($subject) {
+                $wv->addEntry(
+                    $studentId,
+                    "Completed {$subject}" . ($chapter ? " – {$chapter}" : ''),
+                    $subject, $chapter, 'study_block', 0,
+                    'power_planner', (string) $stateId
+                );
+            }
+
+            // Win: Daily Mission (all today's blocks done)
+            if (!empty($data['all_today_completed'])) {
+                $wv->addEntry($studentId, 'Completed Daily Mission', '', '', 'daily_mission', 0, 'power_planner', (string) $stateId);
+            }
+
+            // Win: Weekly Goal (all this week's blocks done)
+            if (!empty($data['all_week_completed'])) {
+                $wv->addEntry($studentId, 'Completed Weekly Goal', '', '', 'weekly_goal', 0, 'power_planner', (string) $stateId);
+            }
+
+            // Win: Longest Study Day
+            $longestMins = (int) ($data['longest_study_day_mins'] ?? 0);
+            if ($longestMins > 0 && $wv->isLongestStudyDay($studentId, $longestMins)) {
+                $hrs = round($longestMins / 60, 1);
+                $wv->addEntry($studentId, "Longest Study Day – {$hrs} hrs", '', '', 'study_day', 0, 'power_planner', (string) $stateId);
+            }
+        }, 10, 3);
 
         // Bind Migration Manager
         $this->container->singleton(Migrator::class, function($container) {

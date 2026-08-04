@@ -17,8 +17,14 @@ $subjectsList = ($userTargetExam === 'NEET')
 <script>
 if (typeof wpApiSettings === 'undefined') {
     window.wpApiSettings = {
-        nonce: '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+        root: '<?php echo esc_url_raw(rest_url()); ?>',
+        nonce: '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>',
+        student_id: <?php echo (int) ($dto->studentId ?? get_current_user_id()); ?>
     };
+} else {
+    window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
+    window.wpApiSettings.nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
+    window.wpApiSettings.student_id = <?php echo (int) ($dto->studentId ?? get_current_user_id()); ?>;
 }
 </script>
 

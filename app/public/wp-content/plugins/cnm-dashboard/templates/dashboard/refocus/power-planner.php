@@ -2,48 +2,83 @@
 /**
  * Component: REFOCUS -> Weekly Power Planner Visual Execution Dashboard
  * 
- * Premium visual execution dashboard for weekly focus block allocation.
+ * Premium visual execution dashboard for weekly focus block allocation matching 2nd reference screenshot.
  * Features:
- * - 80-85% expanded planner width layout
- * - Exact Subject Color Palette (Physics Blue, Chem Green, Math Purple, Tests Orange, Mocks Red, Planning Cyan, Revision Navy)
- * - Premium Task Block Cards with Subject Tag, Chapter Name, and Status Badge
- * - 120px Row Heights with Glassmorphism and Drop Shadows
- * - Right Sidebar with Week Summary, Focus Subjects, Upcoming Mock, and AI Recommendation
- * - Bottom Coaching Tip
+ * - Table layout: fixed width distribution (100% fit, zero horizontal scrollbar)
+ * - Navigation: Sleek Pill Buttons matching Date Box typography
+ * - Time Blocks: ☀️ Morning (6 AM-9 AM), 🌤️ Late Morning (9 AM-12 PM), ☀️ Afternoon (12 PM-3 PM), 🌇 Evening (6 PM-8 PM), 🌙 Night (7 PM-10 PM)
+ * - Removed Upcoming Mock Test card to decongest right sidebar
+ * - Table Bottom Progress Bar & Status Indicators (✓ Completed, ○ Pending, ⚡ In Progress)
+ * - Bottom Coaching Tip & Quote strip: "A good plan today is a great rank tomorrow. — CNM System Labs"
  * 
  * Variables:
  * - $dto: DashboardDTO
  */
-$targetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: 'JEE';
+
+$studentId = $dto->studentId ?? get_current_user_id();
+$user = get_userdata($studentId);
+$studentName = $dto->userName ?? ($user ? $user->display_name : 'Student');
+
+$targetExam = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE';
+$targetExam = strtoupper(trim($targetExam));
+$currentClass = get_user_meta($studentId, 'cnm_class', true) ?: '12';
+
 $showBio = ($targetExam === 'NEET');
+$activeSubjects = $showBio 
+    ? ['Physics', 'Chemistry', 'Biology'] 
+    : ['Physics', 'Chemistry', 'Mathematics'];
 
-$activeDays = max(0, (int) ($dto->activeStudyDays ?? 0));
-$currentDay = min(90, max(1, $activeDays));
-$currentWeek = (int) ceil($currentDay / 7);
+// Load persisted planner state from UniversalToolRepository
+$repo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+$savedState = $repo->getCurrentState($studentId, 'power_planner', 'default');
+$savedData = ($savedState && isset($savedState->data_decoded)) ? $savedState->data_decoded : [];
 
-$missions = $dto->dailyMissions ?? [];
-$completedCount = 0;
-foreach ($missions as $m) {
-    if (!empty($m['is_completed'])) {
-        $completedCount++;
-    }
-}
-$totalCount = count($missions);
-$pendingCount = max(0, $totalCount - $completedCount);
-$completionRate = $totalCount > 0 ? round(($completedCount / $totalCount) * 100) : 0;
+$schemaVersion = $savedData['schemaVersion'] ?? 1;
+$allPlannerMap = $savedData['planner'] ?? [];
+
+// Load Rank Snapshot grades for Weak Node Recovery Rule
+$rankState = $repo->getCurrentState($studentId, 'rank_snapshot', 'default');
+$rankData = ($rankState && isset($rankState->data_decoded)) ? $rankState->data_decoded : [];
+$rankSnapshotGrades = $rankData['grades'] ?? (get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? []);
 
 $daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 $timeBlocks  = [
-    'Morning'      => '06:00 - 09:00',
-    'Late Morning' => '09:00 - 12:00',
-    'Afternoon'    => '12:00 - 15:00',
-    'Evening'      => '15:00 - 18:00',
-    'Night'        => '18:00 - 21:00'
+    'Morning'      => ['time' => '6 AM – 9 AM',   'icon' => '☀️'],
+    'Late Morning' => ['time' => '9 AM – 12 PM',  'icon' => '🌤️'],
+    'Afternoon'    => ['time' => '12 PM – 3 PM',  'icon' => '☀️'],
+    'Evening'      => ['time' => '6 PM – 8 PM',   'icon' => '🌇'],
+    'Night'        => ['time' => '7 PM – 10 PM',  'icon' => '🌙']
 ];
 
-$todayDayName = date('l');
+/**
+ * Master Chapter Dataset for Dynamic Dropdown
+ */
+$chaptersMaster = [
+    'Physics' => [
+        'Class 11' => ['01 Units & Measurements', '02 Motion in a Straight Line', '03 Motion in a Plane', '04 Laws of Motion', '05 Work Energy Power', '06 Rotational Motion', '07 Gravitation', '08 Thermodynamics', '09 SHM & Waves'],
+        'Class 12' => ['01 Electrostatics', '02 Current Electricity', '03 Magnetism', '04 EMI & AC', '05 Ray Optics', '06 Wave Optics', '07 Modern Physics', '08 Semiconductors']
+    ],
+    'Chemistry' => [
+        'Class 11' => ['01 Basic Concepts', '02 Structure of Atom', '03 Periodic Classification', '04 Chemical Bonding', '05 Thermodynamics', '06 Equilibrium', '07 Hydrocarbons'],
+        'Class 12' => ['01 Solutions', '02 Electrochemistry', '03 Chemical Kinetics', '04 d & f Block Elements', '05 Coordination Compounds', '06 Organic Chemistry', '07 Biomolecules']
+    ],
+    'Mathematics' => [
+        'Class 11' => ['01 Sets & Functions', '02 Trigonometry', '03 Complex Numbers', '04 Permutations & Combinations', '05 Sequences & Series', '06 Straight Lines', '07 Conic Sections', '08 Limits & Derivatives'],
+        'Class 12' => ['01 Matrices & Determinants', '02 Continuity & Differentiability', '03 Application of Derivatives', '04 Integrals', '05 Differential Equations', '06 Vectors & 3D', '07 Probability']
+    ],
+    'Biology' => [
+        'Class 11' => ['01 Living World', '02 Biological Classification', '03 Plant Kingdom', '04 Animal Kingdom', '05 Cell Biology', '06 Plant Physiology', '07 Human Physiology'],
+        'Class 12' => ['01 Reproduction', '02 Genetics & Evolution', '03 Biotechnology', '04 Biology in Human Welfare', '05 Ecology']
+    ]
+];
+
+$approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Test', 'Mock Analysis', 'Concept Review'];
 ?>
-<div class="cnm-planner-wrapper" id="refocusPlannerWrapper">
+
+<div class="cnm-planner-wrapper" id="refocusPlannerWrapper"
+     data-student-id="<?php echo esc_attr($studentId); ?>"
+     data-exam-type="<?php echo esc_attr($targetExam); ?>"
+     data-class="<?php echo esc_attr($currentClass); ?>">
 
     <!-- 1. Hero Header Bar -->
     <div class="cnm-planner-header-bar">
@@ -51,104 +86,80 @@ $todayDayName = date('l');
             <div style="display: flex; align-items: center; gap: 14px;">
                 <div class="cnm-planner-icon-badge">⚡</div>
                 <div>
-                    <h2 class="cnm-planner-main-title">Weekly Power Planner</h2>
-                    <p class="cnm-planner-sub-title">Visual execution dashboard for weekly focus block allocation and subject balance.</p>
+                    <h2 class="cnm-planner-main-title">WEEKLY POWER PLANNER</h2>
+                    <p class="cnm-planner-sub-title">Plan your week. Execute with focus. Win your rank.</p>
                 </div>
             </div>
         </div>
 
-        <div class="cnm-planner-header-nav">
-            <button class="cnm-btn cnm-btn--secondary cnm-btn--small" onclick="alert('Previous week archive ready.')">← Prev Week</button>
-            <span class="cnm-planner-week-chip">Week <?php echo $currentWeek; ?> of 13</span>
-            <button class="cnm-btn cnm-btn--secondary cnm-btn--small" onclick="alert('Next week schedule ready.')">Next Week →</button>
+        <!-- Date Header Navigation with Inner Arrow Icons inside Date Box -->
+        <div class="cnm-planner-header-nav" style="display: flex; align-items: center; gap: 8px;">
+            <div class="cnm-date-display-box" style="display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 5px 10px;">
+                <button type="button" class="cnm-date-arrow-btn" id="prevDayBtn" title="Previous Day" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--primary-gold); cursor: pointer; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; transition: all 0.2s ease;">
+                    ‹
+                </button>
+                
+                <span id="selectedDateTitle" style="font-size: 13.5px; font-weight: 800; color: var(--primary-gold);">Monday, 3 Aug 2026</span>
+                <span class="today-badge" id="selectedTodayBadge" style="display: none; background: var(--primary-gold); color: #000; font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 4px; text-transform: uppercase;">TODAY</span>
+                
+                <button type="button" class="cnm-date-arrow-btn" id="nextDayBtn" title="Next Day" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--primary-gold); cursor: pointer; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; transition: all 0.2s ease;">
+                    ›
+                </button>
+            </div>
         </div>
     </div>
 
-    <!-- 2. Top Controls & Color System Legend -->
+    <!-- 2. Top Controls Bar & Legend -->
     <div class="cnm-planner-controls-bar">
         <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
-            <select class="cnm-select" style="height: 40px; font-size: 13px; min-width: 200px;">
-                <option>Week <?php echo $currentWeek; ?> (Current Week)</option>
-                <option>Week <?php echo max(1, $currentWeek - 1); ?></option>
-                <option>Week <?php echo min(13, $currentWeek + 1); ?></option>
-            </select>
-
-            <div class="cnm-planner-view-toggle">
-                <button class="cnm-toggle-btn active">Weekly View</button>
-                <button class="cnm-toggle-btn">Daily View</button>
+            <!-- Subject Color Legend -->
+            <div class="cnm-planner-legend">
+                <span class="cnm-legend-item tag-physics">Physics</span>
+                <span class="cnm-legend-item tag-chemistry"><?php echo $showBio ? 'Biology' : 'Chemistry'; ?></span>
+                <span class="cnm-legend-item tag-math"><?php echo $showBio ? 'Chemistry' : 'Mathematics'; ?></span>
+                <span class="cnm-legend-item tag-tests">Tests</span>
+                <span class="cnm-legend-item tag-mocks">Mocks</span>
+                <span class="cnm-legend-item tag-planning">Planning</span>
+                <span class="cnm-legend-item tag-revision">Revision</span>
             </div>
         </div>
 
-        <!-- Subject Color Palette Legend -->
-        <div class="cnm-planner-legend">
-            <span class="cnm-legend-item tag-physics">Physics</span>
-            <span class="cnm-legend-item tag-chemistry"><?php echo $showBio ? 'Biology' : 'Chemistry'; ?></span>
-            <span class="cnm-legend-item tag-math"><?php echo $showBio ? 'Chemistry' : 'Mathematics'; ?></span>
-            <span class="cnm-legend-item tag-tests">Tests</span>
-            <span class="cnm-legend-item tag-mocks">Mocks</span>
-            <span class="cnm-legend-item tag-planning">Planning</span>
-            <span class="cnm-legend-item tag-revision">Revision</span>
-        </div>
-
-        <button class="cnm-btn cnm-btn--primary cnm-btn--small" onclick="alert('+ Add Focus Task: Feature ready for input.')">+ Add Task</button>
+        <button type="button" class="cnm-btn-theme-gold" id="openAddBlockModalBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 22px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35); transition: all 0.2s ease;">+ Add Task</button>
     </div>
 
-    <!-- 3. Main Workspace Grid Layout (80-85% Expanded Grid + 320px Right Sidebar) -->
+    <!-- 3. Main Workspace Grid Layout -->
     <div class="cnm-planner-grid-layout">
 
-        <!-- MAIN PLANNER CONTAINER -->
+        <!-- MAIN PLANNER CONTAINER (DE-CONGESTED 7-COLUMN TABLE) -->
         <div class="cnm-planner-grid-container">
-            <div class="cnm-card cnm-glass-card" style="padding: 20px; overflow-x: auto; box-shadow: 0 12px 32px rgba(0,0,0,0.4);">
+            <div class="cnm-card cnm-glass-card" style="padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.4);">
                 
                 <table class="cnm-planner-table">
                     <thead>
                         <tr>
-                            <th style="width: 120px;">Time Block</th>
+                            <th style="width: 110px;">Time Block</th>
                             <?php foreach ($daysOfWeek as $day): ?>
-                            <th class="<?php echo ($day === $todayDayName) ? 'today-col' : ''; ?>">
-                                <div style="font-size: 13px; font-weight: 800;"><?php echo strtoupper(substr($day, 0, 3)); ?></div>
-                                <div style="font-size: 10.5px; opacity: 0.7; font-weight: 600; text-transform: none; margin-top: 2px;"><?php echo $day; ?></div>
-                                <?php if ($day === $todayDayName): ?>
-                                <span class="today-badge">TODAY</span>
-                                <?php endif; ?>
+                            <th class="day-col-header" data-day="<?php echo esc_attr($day); ?>">
+                                <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.5px;"><?php echo strtoupper(substr($day, 0, 3)); ?></div>
+                                <div style="font-size: 10px; opacity: 0.7; font-weight: 600; text-transform: none; margin-top: 2px;"><?php echo $day; ?></div>
+                                <span class="today-badge col-badge" style="display: none; margin-top: 2px;">TODAY</span>
                             </th>
                             <?php endforeach; ?>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($timeBlocks as $blockName => $blockTime): ?>
+                        <?php foreach ($timeBlocks as $blockName => $bMeta): ?>
                         <tr>
                             <td class="time-block-label">
-                                <strong><?php echo $blockName; ?></strong>
-                                <span><?php echo $blockTime; ?></span>
+                                <div style="font-size: 16px; margin-bottom: 2px;"><?php echo $bMeta['icon']; ?></div>
+                                <strong><?php echo esc_html($blockName); ?></strong>
+                                <span><?php echo esc_html($bMeta['time']); ?></span>
                             </td>
-                            <?php foreach ($daysOfWeek as $dayIndex => $day): ?>
-                            <td class="planner-cell <?php echo ($day === $todayDayName) ? 'today-cell' : ''; ?>">
-                                <?php if ($day === $todayDayName && !empty($missions)): ?>
-                                    <?php 
-                                    $m = $missions[$dayIndex % count($missions)] ?? null;
-                                    if ($m):
-                                        $tagClass = ($dayIndex % 3 === 0) ? 'tag-physics' : (($dayIndex % 3 === 1) ? 'tag-chemistry' : 'tag-math');
-                                        $subjName = ($dayIndex % 3 === 0) ? 'Physics' : (($dayIndex % 3 === 1) ? ($showBio ? 'Biology' : 'Chemistry') : ($showBio ? 'Chemistry' : 'Mathematics'));
-                                    ?>
-                                    <!-- Large Premium Task Block Card -->
-                                    <div class="cnm-task-card <?php echo $tagClass; ?>">
-                                        <div class="cnm-task-header">
-                                            <span class="cnm-task-tag"><?php echo $subjName; ?></span>
-                                            <span class="cnm-task-status-pill"><?php echo !empty($m['is_completed']) ? '✅ Done' : '⏱️ Active'; ?></span>
-                                        </div>
-                                        <div class="cnm-task-title"><?php echo esc_html($m['title'] ?? 'Focus Block'); ?></div>
-                                        <div class="cnm-task-meta">
-                                            <span>Focus Block #<?php echo $dayIndex + 1; ?></span>
-                                            <span>25 mins</span>
-                                        </div>
-                                    </div>
-                                    <?php else: ?>
-                                    <span class="empty-cell-text">No Tasks Planned Yet</span>
-                                    <?php endif; ?>
-                                <?php else: ?>
-                                    <span class="empty-cell-text">No Tasks Planned Yet</span>
-                                <?php endif; ?>
+                            <?php foreach ($daysOfWeek as $day): ?>
+                            <td class="planner-cell day-cell" data-day="<?php echo esc_attr($day); ?>" data-slot="<?php echo esc_attr($blockName); ?>">
+                                <div class="cell-blocks-wrap" id="cell_<?php echo esc_attr($day . '_' . $blockName); ?>">
+                                    <!-- Dynamic Study Cards Rendered Here -->
+                                </div>
                             </td>
                             <?php endforeach; ?>
                         </tr>
@@ -156,109 +167,222 @@ $todayDayName = date('l');
                     </tbody>
                 </table>
 
+                <!-- Bottom Table Execution Progress Strip (Matching 2nd Reference Screenshot) -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 12px; flex: 1; max-width: 400px;">
+                        <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); white-space: nowrap;">Progress this Week</span>
+                        <div style="flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;">
+                            <div id="tableBottomProgressFill" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); transition: width 0.3s ease;"></div>
+                        </div>
+                        <span style="font-size: 12px; font-weight: 800; color: var(--primary-gold);" id="tableBottomProgressText">0%</span>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 16px; font-size: 11.5px; color: var(--text-secondary);">
+                        <span style="display: flex; align-items: center; gap: 4px;"><span style="color: #10b981; font-weight: 800;">✓</span> Completed</span>
+                        <span style="display: flex; align-items: center; gap: 4px;"><span style="color: #f59e0b; font-weight: 800;">○</span> Pending</span>
+                        <span style="display: flex; align-items: center; gap: 4px;"><span style="color: #60a5fa; font-weight: 800;">⚡</span> In Progress</span>
+                    </div>
+                </div>
+
             </div>
         </div>
 
-        <!-- RIGHT SIDEBAR (320px Width Matching Reference) -->
+        <!-- RIGHT SIDEBAR (CLEAN, NO UNNECESSARY DATA) -->
         <div class="cnm-planner-sidebar">
             
-            <!-- Week Execution Progress Summary Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                    <h3 class="cnm-title-section">📋 Week Summary</h3>
+            <!-- Week Summary Execution Card -->
+            <div class="cnm-card cnm-glass-card" style="padding: 18px;">
+                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                    <h3 class="cnm-title-section" style="font-size: 13px;">📋 WEEK SUMMARY</h3>
                     <span class="cnm-label-small cnm-badge-gold">Execution</span>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
-                        <span style="color: var(--text-secondary);">Total Tasks:</span>
-                        <span style="font-weight: 800; color: var(--text-primary); font-size: 15px;"><?php echo $totalCount > 0 ? $totalCount : '0'; ?></span>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;">
+                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
+                        <span style="font-size: 20px; font-weight: 900; color: #ffffff; display: block;" id="sidebarTotalTasks">0</span>
+                        <span style="font-size: 10.5px; color: var(--text-muted);">Total Tasks</span>
                     </div>
-
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
-                        <span style="color: var(--text-secondary);">Completed:</span>
-                        <span style="font-weight: 800; color: var(--primary-emerald); font-size: 15px;"><?php echo $completedCount; ?></span>
+                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
+                        <span style="font-size: 20px; font-weight: 900; color: #10b981; display: block;" id="sidebarCompTasks">0</span>
+                        <span style="font-size: 10.5px; color: var(--text-muted);">Completed</span>
                     </div>
-
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
-                        <span style="color: var(--text-secondary);">Pending:</span>
-                        <span style="font-weight: 800; color: var(--primary-gold); font-size: 15px;"><?php echo $pendingCount; ?></span>
+                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
+                        <span style="font-size: 20px; font-weight: 900; color: #60a5fa; display: block;" id="sidebarProgTasks">0</span>
+                        <span style="font-size: 10.5px; color: var(--text-muted);">In Progress</span>
                     </div>
+                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
+                        <span style="font-size: 20px; font-weight: 900; color: #f59e0b; display: block;" id="sidebarPendTasks">0</span>
+                        <span style="font-size: 10.5px; color: var(--text-muted);">Pending</span>
+                    </div>
+                </div>
 
-                    <div style="margin-top: 4px;">
-                        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px;">
-                            <span>Completion Rate</span>
-                            <span style="color: var(--primary-gold);"><?php echo $completionRate; ?>%</span>
-                        </div>
-                        <div style="height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden;">
-                            <div style="width: <?php echo max(5, $completionRate); ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%);"></div>
-                        </div>
+                <div style="margin-top: 14px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 6px;">
+                        <span>Completion Rate</span>
+                        <span style="color: var(--primary-gold);" id="sidebarCompRateText">0%</span>
+                    </div>
+                    <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
+                        <div id="sidebarCompRateBar" style="width: 0%; height: 100%; background: #10b981; transition: width 0.3s ease;"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Focus Subjects Distribution Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                    <h3 class="cnm-title-section">🎯 Focus Subjects</h3>
+            <div class="cnm-card cnm-glass-card" style="padding: 18px;">
+                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                    <h3 class="cnm-title-section" style="font-size: 13px;">🎯 FOCUS SUBJECTS</h3>
                     <span class="cnm-label-small cnm-badge-purple"><?php echo esc_html($targetExam); ?></span>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
-                    <div class="cnm-subject-focus-item tag-physics">
-                        <span>Physics Focus</span>
-                        <strong><?php echo ($dto->subjectTestCounts['physics'] ?? 0); ?> Tests</strong>
-                    </div>
-                    <div class="cnm-subject-focus-item tag-chemistry">
-                        <span><?php echo $showBio ? 'Biology' : 'Chemistry'; ?> Focus</span>
-                        <strong><?php echo ($dto->subjectTestCounts['chemistry'] ?? 0); ?> Tests</strong>
-                    </div>
-                    <div class="cnm-subject-focus-item tag-math">
-                        <span><?php echo $showBio ? 'Chemistry' : 'Mathematics'; ?> Focus</span>
-                        <strong><?php echo ($dto->subjectTestCounts['mathematics'] ?? 0); ?> Tests</strong>
-                    </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;" id="subjectDistributionWrap">
+                    <!-- Dynamic Subject Focus Items Rendered Here -->
                 </div>
             </div>
 
-            <!-- Upcoming Mock Test Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-                <div class="cnm-card-header">
-                    <h3 class="cnm-title-section">🚨 Upcoming Mock Test</h3>
-                    <span class="cnm-label-small" style="color: #EF4444;">Target</span>
+            <!-- AI Weekly Strategy / Planner Intelligence Card -->
+            <div class="cnm-card cnm-glass-card" style="padding: 16px; border-left: 4px solid var(--primary-purple);">
+                <div style="font-size: 11px; font-weight: 800; color: #A78BFA; text-transform: uppercase; margin-bottom: 4px;">🤖 AI Weekly Strategy</div>
+                <div style="font-size: 12px; color: var(--text-primary); line-height: 1.4;" id="plannerIntelligenceList">
+                    Maintain balanced focus distribution across Physics, Chemistry, and Math throughout this week.
                 </div>
-                <div style="padding: 8px 0;">
-                    <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);">Full Syllabus Mock Diagnostic</div>
-                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">Scheduled for Sunday • 3-Hour Timed Attempt</div>
-                    <span class="cnm-badge-purple" style="display: inline-block; font-size: 10.5px; margin-top: 10px; padding: 3px 10px; border-radius: 4px;">
-                        <?php echo (int)$dto->testsCount; ?> Previous Attempts Logged
-                    </span>
-                </div>
-            </div>
-
-            <!-- AI Weekly Recommendation Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 18px; border-left: 4px solid var(--primary-purple);">
-                <div style="font-size: 12px; font-weight: 800; color: #A78BFA; text-transform: uppercase; margin-bottom: 4px;">🤖 AI Weekly Strategy</div>
-                <p style="font-size: 12.5px; color: var(--text-primary); line-height: 1.5; margin: 0;">
-                    <?php if (!empty($dto->weaknesses)): ?>
-                        Allocate evening time blocks to <strong><?php echo esc_html($dto->weaknesses[0]['topic_name']); ?></strong> to optimize your weekly readiness curve.
-                    <?php else: ?>
-                        Maintain balanced focus distribution across Physics, Chemistry, and Math throughout this week.
-                    <?php endif; ?>
-                </p>
             </div>
 
         </div>
 
     </div>
 
-    <!-- 4. Bottom Coaching Tip Strip -->
-    <div class="cnm-card cnm-glass-card" style="margin-top: 20px; padding: 20px 24px; border-left: 4px solid var(--primary-gold);">
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <div style="font-size: 28px;">💡</div>
-            <div>
-                <h4 style="margin: 0 0 3px 0; font-size: 14.5px; font-weight: 800; color: var(--primary-gold);">Weekly Power Planning Execution Tip</h4>
-                <p style="margin: 0; font-size: 13px; color: var(--text-primary); line-height: 1.4;">
-                    "A plan is not Google Calendar. Allocate focus blocks based on subject weakness gravity rather than fixed clock times."
-                </p>
+    <!-- 4. Bottom Coaching Tip Strip (Matching 2nd Reference Screenshot) -->
+    <div class="cnm-card cnm-glass-card" style="margin-top: 18px; padding: 16px 22px; border-left: 4px solid var(--primary-gold);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="font-size: 22px;">💡</div>
+                <div>
+                    <h4 style="margin: 0 0 2px 0; font-size: 13.5px; font-weight: 800; color: var(--primary-gold);">Planner Tip</h4>
+                    <p style="margin: 0; font-size: 12.5px; color: var(--text-secondary);">
+                        Plan your week on Sunday. Follow the plan with discipline. Review & improve every week.
+                    </p>
+                </div>
             </div>
+
+            <div style="font-size: 12px; font-style: italic; color: rgba(255,255,255,0.7); text-align: right;">
+                “A good plan today is a great rank tomorrow.” — <strong style="color: var(--primary-gold); font-style: normal;">CNM System Labs</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4b. NEXT STEP FOOTER (STUDENT OS GUIDED FLOW) -->
+    <div class="cnm-planner-next-step-footer" style="margin-top: 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px 22px;">
+        <span style="font-size: 13px; color: var(--text-muted); flex: 1;">Ready to execute? Start your deep work session:</span>
+        <a href="#" class="cnm-nav-link" data-target="refocus-focus-block" style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--primary-gold); text-decoration: none; padding: 8px 16px; border: 1px solid rgba(245,158,11,0.35); border-radius: 8px;">
+            <span>→</span> Start Focus Block
+        </a>
+    </div>
+
+    <!-- 5. ADD / EDIT TASK MODAL DIALOG -->
+    <div class="cnm-modal-backdrop" id="addBlockModal" style="display: none;">
+        <div class="cnm-modal-dialog">
+            <div class="cnm-modal-header">
+                <h3 class="cnm-modal-title" id="modalTitle">⚡ Add Focus Task</h3>
+                <button type="button" class="cnm-modal-close-btn" id="closeBlockModalBtn">&times;</button>
+            </div>
+            
+            <form id="studyBlockForm">
+                <input type="hidden" id="editingBlockId" value="">
+                
+                <div class="cnm-form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <!-- Day -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockDay">Day</label>
+                        <select id="blockDay" class="cnm-select" required>
+                            <?php foreach ($daysOfWeek as $day): ?>
+                                <option value="<?php echo esc_attr($day); ?>"><?php echo esc_html($day); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <!-- Time Slot -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockSlot">Time Slot</label>
+                        <select id="blockSlot" class="cnm-select" required>
+                            <?php foreach ($timeBlocks as $bName => $bMeta): ?>
+                                <option value="<?php echo esc_attr($bName); ?>"><?php echo esc_html($bName); ?> (<?php echo esc_html($bMeta['time']); ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <!-- Subject (Strict Onboarding Filtering) -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockSubject">Subject</label>
+                        <select id="blockSubject" class="cnm-select" required>
+                            <?php foreach ($activeSubjects as $subj): ?>
+                                <option value="<?php echo esc_attr($subj); ?>"><?php echo esc_html($subj); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <!-- Chapter (Dynamic Dropdown) -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockChapter">Chapter</label>
+                        <select id="blockChapter" class="cnm-select" required>
+                            <option value="">Select Chapter...</option>
+                        </select>
+                    </div>
+
+                    <!-- Task Type (Approved List) -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockTaskType">Task Type</label>
+                        <select id="blockTaskType" class="cnm-select" required>
+                            <?php foreach ($approvedTaskTypes as $tt): ?>
+                                <option value="<?php echo esc_attr($tt); ?>"><?php echo esc_html($tt); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <!-- Duration (mins) -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockDuration">Duration (Mins)</label>
+                        <select id="blockDuration" class="cnm-select" required>
+                            <option value="30">30 mins</option>
+                            <option value="45">45 mins</option>
+                            <option value="60" selected>60 mins (1 hr)</option>
+                            <option value="90">90 mins (1.5 hrs)</option>
+                            <option value="120">120 mins (2 hrs)</option>
+                            <option value="180">180 mins (3 hrs)</option>
+                        </select>
+                    </div>
+
+                    <!-- Priority -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockPriority">Priority</label>
+                        <select id="blockPriority" class="cnm-select">
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="blockStatus">Status</label>
+                        <select id="blockStatus" class="cnm-select">
+                            <option value="Not Started" selected>Not Started</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="cnm-form-group" style="margin-top: 14px;">
+                    <label class="cnm-form-label" for="blockNotes">Notes / Objectives</label>
+                    <textarea id="blockNotes" class="cnm-select" style="width: 100%; height: 70px; padding: 10px;" rows="2" placeholder="e.g. Focus on solving 25 PYQ questions..."></textarea>
+                </div>
+
+                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="cnm-btn-modal-delete" id="deleteBlockBtn" style="display: none; margin-right: auto; background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Delete Task</button>
+                    <button type="button" class="cnm-btn-modal-cancel" id="cancelBlockModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 20px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">Cancel</button>
+                    <button type="submit" class="cnm-btn-modal-save" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35); transition: all 0.2s ease;">Save Task</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -266,15 +390,7 @@ $todayDayName = date('l');
 
 <style>
 /* ═══════════════════════════════════════════════════════════════════════════
-   REFOCUS -> Weekly Power Planner Premium SaaS Presentation Styles
-   Color Mapping:
-   Physics -> Blue (#3B82F6)
-   Chemistry -> Green (#10B981)
-   Mathematics -> Purple (#8B5CF6)
-   Tests -> Orange (#F59E0B)
-   Mocks -> Red (#EF4444)
-   Planning -> Cyan (#06B6D4)
-   Revision -> Navy (#1E3A8A)
+   REFOCUS -> Weekly Power Planner SaaS Presentation Styles
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .cnm-planner-wrapper {
@@ -282,6 +398,9 @@ $todayDayName = date('l');
     flex-direction: column;
     gap: 0;
     font-family: inherit;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .cnm-planner-header-bar {
@@ -293,214 +412,215 @@ $todayDayName = date('l');
     background: var(--card-bg, rgba(20, 20, 20, 0.65));
     border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
     border-radius: 14px;
-    padding: 22px 26px;
+    padding: 18px 24px;
     backdrop-filter: blur(12px);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .cnm-planner-icon-badge {
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     border-radius: 12px;
     background: rgba(245, 158, 11, 0.12);
     border: 1px solid rgba(245, 158, 11, 0.3);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 22px;
+    font-size: 20px;
 }
 
 .cnm-planner-main-title {
-    font-size: 22px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 900;
     color: var(--text-primary);
     margin: 0;
+    letter-spacing: 0.5px;
     background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
 .cnm-planner-sub-title {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--text-secondary);
-    margin: 4px 0 0 0;
+    margin: 2px 0 0 0;
 }
 
-.cnm-planner-header-nav {
+.cnm-date-nav-btn {
     display: flex;
     align-items: center;
-    gap: 12px;
-}
-
-.cnm-planner-week-chip {
-    padding: 8px 16px;
-    background: var(--sidebar-bg, #141414);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    font-size: 13px;
+    gap: 6px;
+    background: #f1f3f5;
+    color: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 7px 16px;
+    font-size: 12.5px;
     font-weight: 800;
-    color: var(--primary-gold);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
 
-/* Controls Bar & Legend */
+.cnm-date-nav-btn:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
 .cnm-planner-controls-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
     gap: 16px;
-    background: var(--card-bg, rgba(20, 20, 20, 0.55));
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    padding: 14px 22px;
-    margin-bottom: 20px;
-    backdrop-filter: blur(10px);
-}
-
-.cnm-planner-view-toggle {
-    display: flex;
-    background: rgba(0,0,0,0.35);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 3px;
-}
-
-.cnm-toggle-btn {
-    padding: 6px 14px;
-    background: transparent;
-    border: none;
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 600;
-    border-radius: 6px;
-    cursor: pointer;
-}
-.cnm-toggle-btn.active {
-    background: var(--primary-gold);
-    color: #000;
-    font-weight: 800;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
 }
 
 .cnm-planner-legend {
     display: flex;
+    align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    align-items: center;
 }
 
 .cnm-legend-item {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 5px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    padding: 3px 10px;
+    border-radius: 6px;
 }
 
-/* Exact Color Palette Tags */
-.tag-physics   { background: rgba(59, 130, 246, 0.15) !important; color: #60A5FA !important; border: 1px solid rgba(59, 130, 246, 0.35) !important; box-shadow: 0 2px 10px rgba(59, 130, 246, 0.15); }
-.tag-chemistry { background: rgba(16, 185, 129, 0.15) !important; color: #34D399 !important; border: 1px solid rgba(16, 185, 129, 0.35) !important; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.15); }
-.tag-math      { background: rgba(139, 92, 246, 0.15) !important; color: #A78BFA !important; border: 1px solid rgba(139, 92, 246, 0.35) !important; box-shadow: 0 2px 10px rgba(139, 92, 246, 0.15); }
-.tag-tests     { background: rgba(245, 158, 11, 0.15) !important; color: #FBBF24 !important; border: 1px solid rgba(245, 158, 11, 0.35) !important; box-shadow: 0 2px 10px rgba(245, 158, 11, 0.15); }
-.tag-mocks     { background: rgba(239, 68, 68, 0.15) !important;  color: #F87171 !important; border: 1px solid rgba(239, 68, 68, 0.35) !important; box-shadow: 0 2px 10px rgba(239, 68, 68, 0.15); }
-.tag-planning  { background: rgba(6, 182, 212, 0.15) !important;  color: #22D3EE !important; border: 1px solid rgba(6, 182, 212, 0.35) !important; box-shadow: 0 2px 10px rgba(6, 182, 212, 0.15); }
-.tag-revision  { background: rgba(30, 58, 138, 0.3) !important;   color: #93C5FD !important; border: 1px solid rgba(30, 58, 138, 0.5) !important; box-shadow: 0 2px 10px rgba(30, 58, 138, 0.2); }
+.tag-physics { background: rgba(59, 130, 246, 0.15); color: #60A5FA; border: 1px solid rgba(59, 130, 246, 0.3); }
+.tag-chemistry { background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+.tag-math { background: rgba(139, 92, 246, 0.15); color: #A78BFA; border: 1px solid rgba(139, 92, 246, 0.3); }
+.tag-tests { background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); }
+.tag-mocks { background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+.tag-planning { background: rgba(6, 182, 212, 0.15); color: #22D3EE; border: 1px solid rgba(6, 182, 212, 0.3); }
+.tag-revision { background: rgba(30, 58, 138, 0.3); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.4); }
 
-/* Main Grid Layout (80-85% Grid + 320px Sidebar) */
 .cnm-planner-grid-layout {
     display: grid;
-    grid-template-columns: 1fr 320px;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.cnm-planner-grid-container {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+    .cnm-planner-grid-layout {
+        grid-template-columns: 1fr;
+    }
 }
 
 .cnm-planner-table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 6px;
-    font-size: 13px;
+    table-layout: fixed;
 }
 
 .cnm-planner-table th {
-    padding: 14px 10px;
-    text-align: center;
-    background: rgba(255,255,255,0.03);
+    background: rgba(255, 255, 255, 0.03);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    color: var(--text-secondary);
+    padding: 10px 4px;
+    text-align: center;
+    color: var(--text-primary);
 }
 
 .cnm-planner-table th.today-col {
-    background: rgba(245, 158, 11, 0.08);
-    color: var(--primary-gold);
+    background: rgba(245, 158, 11, 0.1);
     border-color: rgba(245, 158, 11, 0.4);
 }
 
 .today-badge {
     display: inline-block;
-    font-size: 9px;
-    font-weight: 800;
-    color: #000;
+    font-size: 8.5px;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 3px;
     background: var(--primary-gold);
-    padding: 1px 6px;
-    border-radius: 4px;
-    margin-top: 4px;
+    color: #000;
+    margin-top: 2px;
+    text-transform: uppercase;
 }
 
 .time-block-label {
-    padding: 16px 12px;
-    background: rgba(255,255,255,0.03);
+    background: rgba(255, 255, 255, 0.02);
     border: 1px solid var(--border-color);
-    border-radius: 10px;
-    text-align: left;
+    border-radius: 8px;
+    padding: 10px 4px;
+    text-align: center;
     vertical-align: middle;
-    width: 120px;
 }
+
 .time-block-label strong {
     display: block;
-    font-size: 13px;
-    color: var(--text-primary);
-    font-weight: 800;
+    font-size: 11.5px;
+    color: var(--primary-gold);
 }
+
 .time-block-label span {
-    font-size: 10.5px;
+    font-size: 9.5px;
     color: var(--text-muted);
-    font-weight: 600;
 }
 
 .planner-cell {
-    padding: 6px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    height: 95px;
     vertical-align: top;
-    height: 125px; /* 120-130px height matching reference */
-    background: rgba(0,0,0,0.25);
-    transition: background 0.2s;
+    padding: 6px;
+    transition: all 0.2s ease;
 }
+
 .planner-cell.today-cell {
     background: rgba(245, 158, 11, 0.03);
     border-color: rgba(245, 158, 11, 0.2);
 }
 
-.empty-cell-text {
-    font-size: 10px;
-    color: var(--text-muted);
-    font-style: italic;
-    display: block;
-    text-align: center;
-    margin-top: 48px;
-    opacity: 0.5;
+.planner-cell:hover {
+    border-color: rgba(255, 255, 255, 0.25);
 }
 
-/* Large Premium Task Block Cards */
+.empty-cell-text {
+    display: block;
+    font-size: 9.5px;
+    color: rgba(255, 255, 255, 0.2);
+    text-align: center;
+    margin-top: 30px;
+}
+
 .cnm-task-card {
-    padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: 7px;
+    padding: 6px 8px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-    backdrop-filter: blur(8px);
+    gap: 3px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    margin-bottom: 4px;
+    position: relative;
+}
+
+.cnm-task-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+}
+
+.cnm-task-card.is-completed-card {
+    border-color: rgba(16, 185, 129, 0.5) !important;
+    background: rgba(16, 185, 129, 0.18) !important;
 }
 
 .cnm-task-header {
@@ -510,52 +630,689 @@ $todayDayName = date('l');
 }
 
 .cnm-task-tag {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
 .cnm-task-status-pill {
-    font-size: 9.5px;
-    font-weight: 700;
-    opacity: 0.9;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    user-select: none;
 }
 
 .cnm-task-title {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
-    line-height: 1.3;
-    margin: 4px 0;
+    color: #ffffff;
+    line-height: 1.2;
+    word-break: break-word;
 }
 
 .cnm-task-meta {
     display: flex;
     justify-content: space-between;
-    font-size: 10px;
-    opacity: 0.75;
-    font-weight: 600;
+    font-size: 9.5px;
+    color: rgba(255,255,255,0.7);
 }
 
 .cnm-planner-sidebar {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
 }
 
 .cnm-subject-focus-item {
-    padding: 12px 14px;
-    border-radius: 8px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 12.5px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 11.5px;
     font-weight: 700;
 }
 
-@media (max-width: 1100px) {
-    .cnm-planner-grid-layout {
-        grid-template-columns: 1fr;
-    }
+/* Modal Dialog & Form Controls */
+.cnm-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(12px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cnm-modal-dialog {
+    background: rgba(18, 20, 26, 0.96) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 16px !important;
+    width: 520px !important;
+    max-width: 92vw !important;
+    padding: 24px !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
+    backdrop-filter: blur(16px) !important;
+}
+
+.cnm-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 12px;
+}
+
+.cnm-modal-title {
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    color: #FFFFFF !important;
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cnm-modal-close-btn {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #9CA3AF !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 6px !important;
+    font-size: 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}
+
+.cnm-modal-close-btn:hover {
+    background: rgba(255, 255, 255, 0.15) !important;
+    color: #FFFFFF !important;
+}
+
+.cnm-form-label {
+    display: block !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    color: #9CA3AF !important;
+    margin-bottom: 5px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+}
+
+.cnm-modal-dialog select.cnm-select,
+.cnm-modal-dialog textarea.cnm-select {
+    width: 100% !important;
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 8px !important;
+    padding: 9px 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    font-family: inherit !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) inset !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23D4AF37' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 12px center !important;
+    padding-right: 32px !important;
+    box-sizing: border-box !important;
+}
+
+.cnm-modal-dialog textarea.cnm-select {
+    background-image: none !important;
+    padding-right: 12px !important;
+    resize: vertical !important;
+}
+
+.cnm-modal-dialog select.cnm-select:focus,
+.cnm-modal-dialog textarea.cnm-select:focus {
+    border-color: var(--primary-gold, #D4AF37) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2) !important;
+}
+
+/* Dark Styling for Dropdown Options List */
+.cnm-modal-dialog select.cnm-select option {
+    background-color: #1A1D24 !important;
+    color: #FFFFFF !important;
+    padding: 10px !important;
 }
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const wrapper = document.getElementById('refocusPlannerWrapper');
+    if (!wrapper) return;
+
+    const studentId = wrapper.getAttribute('data-student-id');
+    const examType = wrapper.getAttribute('data-exam-type');
+    const currentClass = wrapper.getAttribute('data-class');
+
+    let allPlannerMap = <?php echo json_encode($allPlannerMap); ?>;
+    if (!allPlannerMap || Array.isArray(allPlannerMap)) {
+        allPlannerMap = {};
+    }
+    const rankSnapshotGrades = <?php echo json_encode($rankSnapshotGrades); ?> || {};
+    const masterChapters = <?php echo json_encode($chaptersMaster); ?>;
+    const timeBlocks = <?php echo json_encode($timeBlocks); ?>;
+
+    const toolManager = typeof UniversalToolManager !== 'undefined' 
+        ? new UniversalToolManager('power_planner', 'default') 
+        : null;
+
+    let selectedDate = new Date();
+
+    function formatIsoDate(d) {
+        const yr = d.getFullYear();
+        const mo = String(d.getMonth() + 1).padStart(2, '0');
+        const dy = String(d.getDate()).padStart(2, '0');
+        return `${yr}-${mo}-${dy}`;
+    }
+
+    function formatDisplayDate(d) {
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function isToday(d) {
+        const now = new Date();
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    }
+
+    function populateChapterDropdown() {
+        const subjSelect = document.getElementById('blockSubject');
+        const chapSelect = document.getElementById('blockChapter');
+        if (!subjSelect || !chapSelect) return;
+
+        const selectedSubj = subjSelect.value;
+        let html = '<option value="">Select Chapter...</option>';
+
+        if (masterChapters[selectedSubj]) {
+            const classKey = 'Class ' + currentClass;
+            const chapters = masterChapters[selectedSubj][classKey] || masterChapters[selectedSubj]['Class 12'] || [];
+            chapters.forEach(ch => {
+                html += `<option value="${ch}">${ch}</option>`;
+            });
+        }
+        chapSelect.innerHTML = html;
+    }
+
+    const blockSubjectEl = document.getElementById('blockSubject');
+    if (blockSubjectEl) blockSubjectEl.addEventListener('change', populateChapterDropdown);
+
+    function calculatePlannerAnalytics(dateStr) {
+        const dateObj = allPlannerMap[dateStr] || { blocks: [] };
+        const blocks = dateObj.blocks || [];
+
+        let totalPlannedMins = 0;
+        let totalCompletedMins = 0;
+        let totalProgMins = 0;
+
+        const activeSubjs = (examType === 'NEET') ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'];
+        const subjMinsMap = {};
+        activeSubjs.forEach(s => subjMinsMap[s] = 0);
+
+        let totalCount = blocks.length;
+        let compCount = 0;
+        let progCount = 0;
+        let pendCount = 0;
+
+        blocks.forEach(b => {
+            const dur = parseInt(b.duration || 60, 10);
+            totalPlannedMins += dur;
+
+            if (b.status === 'Completed') {
+                totalCompletedMins += dur;
+                compCount++;
+            } else if (b.status === 'In Progress') {
+                totalProgMins += dur;
+                progCount++;
+            } else {
+                pendCount++;
+            }
+
+            if (subjMinsMap[b.subject] !== undefined) subjMinsMap[b.subject] += dur;
+        });
+
+        // 1. Sidebar Stats
+        const hoursPlannedVal = document.getElementById('hoursPlannedVal');
+        const hoursCompletedVal = document.getElementById('hoursCompletedVal');
+        const sidebarTotalTasks = document.getElementById('sidebarTotalTasks');
+        const sidebarCompTasks = document.getElementById('sidebarCompTasks');
+        const sidebarProgTasks = document.getElementById('sidebarProgTasks');
+        const sidebarPendTasks = document.getElementById('sidebarPendTasks');
+        const sidebarCompRateText = document.getElementById('sidebarCompRateText');
+        const sidebarCompRateBar = document.getElementById('sidebarCompRateBar');
+        const tableBottomProgressFill = document.getElementById('tableBottomProgressFill');
+        const tableBottomProgressText = document.getElementById('tableBottomProgressText');
+
+        const compPct = (totalPlannedMins > 0) ? Math.round((totalCompletedMins / totalPlannedMins) * 100) : 0;
+        
+        if (hoursPlannedVal) hoursPlannedVal.textContent = (totalPlannedMins / 60).toFixed(1) + 'h';
+        if (hoursCompletedVal) hoursCompletedVal.textContent = (totalCompletedMins / 60).toFixed(1) + 'h';
+        if (sidebarTotalTasks) sidebarTotalTasks.textContent = totalCount;
+        if (sidebarCompTasks) sidebarCompTasks.textContent = compCount;
+        if (sidebarProgTasks) sidebarProgTasks.textContent = progCount;
+        if (sidebarPendTasks) sidebarPendTasks.textContent = pendCount;
+        if (sidebarCompRateText) sidebarCompRateText.textContent = compPct + '%';
+        if (sidebarCompRateBar) sidebarCompRateBar.style.width = compPct + '%';
+        if (tableBottomProgressFill) tableBottomProgressFill.style.width = compPct + '%';
+        if (tableBottomProgressText) tableBottomProgressText.textContent = compPct + '%';
+
+        // 2. Subject Distribution (% Duration)
+        const subjWrap = document.getElementById('subjectDistributionWrap');
+        if (subjWrap) {
+            let html = '';
+            activeSubjs.forEach(subj => {
+                const sMins = subjMinsMap[subj];
+                const sHrs = (sMins / 60).toFixed(1);
+                const pct = (totalPlannedMins > 0) ? Math.round((sMins / totalPlannedMins) * 100) : 0;
+                let tagClass = 'tag-physics';
+                if (subj === 'Chemistry') tagClass = 'tag-chemistry';
+                if (subj === 'Mathematics' || subj === 'Biology') tagClass = 'tag-math';
+
+                html += `
+                    <div class="cnm-subject-focus-item ${tagClass}">
+                        <span>${subj} (${pct}%)</span>
+                        <strong>${sHrs} hrs</strong>
+                    </div>
+                `;
+            });
+            subjWrap.innerHTML = html;
+        }
+
+        // 3. Weekly Goal Progress (Mon-Sun)
+        const currD = new Date(dateStr + 'T00:00:00');
+        const dayOfWeek = (currD.getDay() + 6) % 7;
+        const mondayD = new Date(currD);
+        mondayD.setDate(currD.getDate() - dayOfWeek);
+
+        let monSunPlannedMins = 0;
+        let monSunCompletedMins = 0;
+
+        for (let i = 0; i < 7; i++) {
+            const checkD = new Date(mondayD);
+            checkD.setDate(mondayD.getDate() + i);
+            const dKey = formatIsoDate(checkD);
+            const dBlocks = (allPlannerMap[dKey] && allPlannerMap[dKey].blocks) ? allPlannerMap[dKey].blocks : [];
+            dBlocks.forEach(b => {
+                const dur = parseInt(b.duration || 60, 10);
+                monSunPlannedMins += dur;
+                if (b.status === 'Completed') monSunCompletedMins += dur;
+            });
+        }
+
+        const weeklyGoalWrap = document.getElementById('weeklyGoalProgressWrap');
+        if (weeklyGoalWrap) {
+            if (monSunPlannedMins === 0) {
+                weeklyGoalWrap.innerHTML = '<div style="font-size: 12px; color: var(--text-muted);">No study blocks scheduled for this week yet.</div>';
+            } else {
+                const weeklyPct = Math.round((monSunCompletedMins / monSunPlannedMins) * 100);
+                const compHrs = (monSunCompletedMins / 60).toFixed(1);
+                const remHrs = (Math.max(0, monSunPlannedMins - monSunCompletedMins) / 60).toFixed(1);
+
+                weeklyGoalWrap.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">
+                        <div>
+                            <span style="font-size: 24px; font-weight: 900; color: var(--primary-gold);">${weeklyPct}%</span>
+                            <span style="font-size: 10.5px; color: var(--text-muted); display: block;">Weekly Goal Execution</span>
+                        </div>
+                        <div style="text-align: right; font-size: 11px; color: var(--text-secondary);">
+                            <div>Completed: <strong style="color: #10b981;">${compHrs}h</strong></div>
+                            <div>Remaining: <strong style="color: #f59e0b;">${remHrs}h</strong></div>
+                        </div>
+                    </div>
+                    <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
+                        <div style="width: ${weeklyPct}%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%);"></div>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    function generatePlannerIntelligence(dateStr) {
+        const dateObj = allPlannerMap[dateStr] || { blocks: [] };
+        const blocks = dateObj.blocks || [];
+        const insights = [];
+
+        const totalMins = blocks.reduce((acc, b) => acc + parseInt(b.duration || 60, 10), 0);
+        const activeSubjs = (examType === 'NEET') ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'];
+
+        if (totalMins > 120 && !blocks.some(b => (b.task_type || '').includes('Revision'))) {
+            insights.push({ icon: '💡', title: 'Revision Alert', msg: 'No revision block scheduled today. Memory decays rapidly without active recall passes.' });
+        }
+
+        activeSubjs.forEach(s => {
+            const sMins = blocks.filter(b => b.subject === s).reduce((acc, b) => acc + parseInt(b.duration || 60, 10), 0);
+            if (totalMins > 0 && (sMins / totalMins) > 0.70) {
+                insights.push({ icon: '⚠️', title: 'Subject Imbalance', msg: `${s} accounts for ${Math.round((sMins / totalMins) * 100)}% of today's plan. Allocate time to other subjects tomorrow.` });
+            }
+        });
+
+        if (totalMins > 360 && !blocks.some(b => (b.task_type || '').includes('Mock'))) {
+            insights.push({ icon: '📝', title: 'Mock Practice Suggestion', msg: 'You have >6h planned today. Consider adding a timed Mock Test or PYQ sprint.' });
+        }
+
+        const listEl = document.getElementById('plannerIntelligenceList');
+        if (listEl) {
+            if (insights.length === 0) {
+                listEl.innerHTML = 'Allocate focus blocks based on subject weakness gravity rather than fixed clock times.';
+            } else {
+                let html = '';
+                insights.forEach(item => {
+                    html += `
+                        <div style="font-size: 11.5px; color: var(--text-primary); margin-bottom: 4px;">
+                            <strong>${item.icon} ${item.title}:</strong> ${item.msg}
+                        </div>
+                    `;
+                });
+                listEl.innerHTML = html;
+            }
+        }
+    }
+
+    function renderPlannerTable() {
+        const dateStr = formatIsoDate(selectedDate);
+        const displayDate = formatDisplayDate(selectedDate);
+
+        const dateTitleEl = document.getElementById('selectedDateTitle');
+        const todayBadgeEl = document.getElementById('selectedTodayBadge');
+        if (dateTitleEl) dateTitleEl.textContent = displayDate;
+        if (todayBadgeEl) todayBadgeEl.style.display = isToday(selectedDate) ? 'inline-block' : 'none';
+
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const selectedDayName = days[selectedDate.getDay()];
+
+        // Highlight header column
+        document.querySelectorAll('.day-col-header').forEach(th => {
+            const dayAttr = th.getAttribute('data-day');
+            const isSel = (dayAttr === selectedDayName);
+            if (isSel) th.classList.add('today-col');
+            else th.classList.remove('today-col');
+
+            const badge = th.querySelector('.col-badge');
+            if (badge) badge.style.display = (isSel && isToday(selectedDate)) ? 'inline-block' : 'none';
+        });
+
+        // Loop over each day of the week containing selectedDate
+        const currD = new Date(selectedDate);
+        const dayOfWeek = (currD.getDay() + 6) % 7;
+        const mondayD = new Date(currD);
+        mondayD.setDate(currD.getDate() - dayOfWeek);
+
+        for (let i = 0; i < 7; i++) {
+            const checkD = new Date(mondayD);
+            checkD.setDate(mondayD.getDate() + i);
+            const dStr = formatIsoDate(checkD);
+            const dName = days[checkD.getDay()];
+            const isSel = (dName === selectedDayName);
+
+            const dBlocks = (allPlannerMap[dStr] && allPlannerMap[dStr].blocks) ? allPlannerMap[dStr].blocks : [];
+
+            Object.keys(timeBlocks).forEach(slotKey => {
+                const cellEl = document.getElementById(`cell_${dName}_${slotKey}`);
+                const tdEl = cellEl ? cellEl.closest('td') : null;
+                if (tdEl) {
+                    if (isSel) tdEl.classList.add('today-cell');
+                    else tdEl.classList.remove('today-cell');
+                }
+
+                if (cellEl) {
+                    const slotBlocks = dBlocks.filter(b => b.slot === slotKey);
+                    if (slotBlocks.length === 0) {
+                        cellEl.innerHTML = '<span class="empty-cell-text">No Tasks Planned</span>';
+                    } else {
+                        let html = '';
+                        slotBlocks.forEach(blk => {
+                            const isComp = (blk.status === 'Completed');
+                            const isInProg = (blk.status === 'In Progress');
+                            let tagClass = 'tag-physics';
+                            if (blk.subject === 'Chemistry') tagClass = 'tag-chemistry';
+                            if (blk.subject === 'Mathematics' || blk.subject === 'Biology') tagClass = 'tag-math';
+
+                            const checkSymbol = isComp ? '✓' : (isInProg ? '⚡' : '○');
+                            const checkColor = isComp ? '#10b981' : (isInProg ? '#60a5fa' : 'rgba(255,255,255,0.4)');
+
+                            html += `
+                                <div class="cnm-task-card ${tagClass} ${isComp ? 'is-completed-card' : ''}" data-block-id="${blk.id}" data-date="${dStr}">
+                                    <div class="cnm-task-header">
+                                        <span class="cnm-task-tag">${blk.subject}</span>
+                                        <span class="cnm-task-status-pill" data-block-id="${blk.id}" style="color: ${checkColor};">${checkSymbol}</span>
+                                    </div>
+                                    <div class="cnm-task-title">${blk.chapter || blk.subject}</div>
+                                    <div class="cnm-task-meta">
+                                        <span>${blk.task_type || 'Study'}</span>
+                                        <span>${blk.duration || 60}m</span>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        cellEl.innerHTML = html;
+                    }
+                }
+            });
+        }
+
+        // Attach event listeners for Card Clicks & Status Toggle
+        document.querySelectorAll('.cnm-task-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                const statusPill = e.target.closest('.cnm-task-status-pill');
+                const bId = card.getAttribute('data-block-id');
+                const bDate = card.getAttribute('data-date');
+
+                if (statusPill) {
+                    e.stopPropagation();
+                    toggleBlockStatus(bId, bDate);
+                } else {
+                    openEditModal(bId, bDate);
+                }
+            });
+        });
+
+        calculatePlannerAnalytics(dateStr);
+        generatePlannerIntelligence(dateStr);
+    }
+
+    function savePlannerState() {
+        if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+
+        const payloadData = {
+            schemaVersion: 1,
+            planner: allPlannerMap,
+            updated_at: new Date().toISOString()
+        };
+
+        if (toolManager) toolManager.autosave(payloadData, 0);
+
+        fetch('/wp-json/cnm-dashboard/v1/tools/state', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : ''
+            },
+            body: JSON.stringify({
+                tool_type: 'power_planner',
+                tool_key: 'default',
+                data: payloadData,
+                status: 'active',
+                progress: 0
+            })
+        }).catch(err => console.log('[Power Planner Sync Error]', err));
+
+        window.dispatchEvent(new CustomEvent('cnm:planner-updated', { detail: payloadData }));
+    }
+
+    window.addEventListener('cnm:planner-updated', (e) => {
+        if (e.detail && e.detail.planner) {
+            allPlannerMap = e.detail.planner;
+            if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+            renderPlannerTable();
+        }
+    });
+
+    function toggleBlockStatus(blockId, dateStr) {
+        if (!allPlannerMap[dateStr]) return;
+
+        const blocks = allPlannerMap[dateStr].blocks || [];
+        const idx = blocks.findIndex(b => b.id === blockId);
+        if (idx !== -1) {
+            const currentStatus = blocks[idx].status || 'Not Started';
+            if (currentStatus === 'Not Started') blocks[idx].status = 'In Progress';
+            else if (currentStatus === 'In Progress') blocks[idx].status = 'Completed';
+            else blocks[idx].status = 'Not Started';
+
+            renderPlannerTable();
+            savePlannerState();
+        }
+    }
+
+    // Navigation Events
+    const prevDayBtn = document.getElementById('prevDayBtn');
+    const nextDayBtn = document.getElementById('nextDayBtn');
+
+    if (prevDayBtn) {
+        prevDayBtn.addEventListener('click', () => {
+            selectedDate.setDate(selectedDate.getDate() - 1);
+            renderPlannerTable();
+        });
+    }
+
+    if (nextDayBtn) {
+        nextDayBtn.addEventListener('click', () => {
+            selectedDate.setDate(selectedDate.getDate() + 1);
+            renderPlannerTable();
+        });
+    }
+
+    // Modal Controls
+    const addBlockModal = document.getElementById('addBlockModal');
+    const openAddBtn = document.getElementById('openAddBlockModalBtn');
+    const closeAddBtn = document.getElementById('closeBlockModalBtn');
+    const cancelAddBtn = document.getElementById('cancelBlockModalBtn');
+    const deleteBlockBtn = document.getElementById('deleteBlockBtn');
+    const blockForm = document.getElementById('studyBlockForm');
+    const modalTitle = document.getElementById('modalTitle');
+
+    function openModalForCreate() {
+        if (modalTitle) modalTitle.textContent = '⚡ Add Focus Task';
+        if (deleteBlockBtn) deleteBlockBtn.style.display = 'none';
+        if (blockForm) blockForm.reset();
+        document.getElementById('editingBlockId').value = '';
+        if (addBlockModal) addBlockModal.style.display = 'flex';
+        populateChapterDropdown();
+    }
+
+    function openEditModal(blockId, dateStr) {
+        const blocks = (allPlannerMap[dateStr] && allPlannerMap[dateStr].blocks) ? allPlannerMap[dateStr].blocks : [];
+        const block = blocks.find(b => b.id === blockId);
+        if (!block) return;
+
+        if (modalTitle) modalTitle.textContent = '✏️ Edit Focus Task';
+        if (deleteBlockBtn) deleteBlockBtn.style.display = 'inline-block';
+
+        document.getElementById('editingBlockId').value = block.id;
+        document.getElementById('blockDay').value = block.day || 'Monday';
+        document.getElementById('blockSlot').value = block.slot || 'Morning';
+        document.getElementById('blockSubject').value = block.subject || 'Physics';
+
+        populateChapterDropdown();
+        document.getElementById('blockChapter').value = block.chapter || '';
+        document.getElementById('blockTaskType').value = block.task_type || 'Theory';
+        document.getElementById('blockDuration').value = block.duration || 60;
+        document.getElementById('blockPriority').value = block.priority || 'Medium';
+        document.getElementById('blockStatus').value = block.status || 'Not Started';
+        document.getElementById('blockNotes').value = block.notes || '';
+
+        if (addBlockModal) addBlockModal.style.display = 'flex';
+    }
+
+    function closeModal() {
+        if (addBlockModal) addBlockModal.style.display = 'none';
+        if (blockForm) blockForm.reset();
+        document.getElementById('editingBlockId').value = '';
+        if (deleteBlockBtn) deleteBlockBtn.style.display = 'none';
+    }
+
+    if (openAddBtn) openAddBtn.addEventListener('click', openModalForCreate);
+    if (closeAddBtn) closeAddBtn.addEventListener('click', closeModal);
+    if (cancelAddBtn) cancelAddBtn.addEventListener('click', closeModal);
+
+    if (deleteBlockBtn) {
+        deleteBlockBtn.addEventListener('click', () => {
+            const editingId = document.getElementById('editingBlockId').value;
+            if (!editingId) return;
+
+            const dateStr = formatIsoDate(selectedDate);
+            if (allPlannerMap[dateStr]) {
+                allPlannerMap[dateStr].blocks = (allPlannerMap[dateStr].blocks || []).filter(b => b.id !== editingId);
+            }
+
+            closeModal();
+            renderPlannerTable();
+            savePlannerState();
+        });
+    }
+
+    if (blockForm) {
+        blockForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const editingId = document.getElementById('editingBlockId').value;
+            const dayName = document.getElementById('blockDay').value;
+            const slot = document.getElementById('blockSlot').value;
+            const subject = document.getElementById('blockSubject').value;
+            const chapter = document.getElementById('blockChapter').value || subject + ' Study';
+            const task_type = document.getElementById('blockTaskType').value;
+            const duration = parseInt(document.getElementById('blockDuration').value, 10);
+            const priority = document.getElementById('blockPriority').value;
+            const status = document.getElementById('blockStatus').value;
+            const notes = document.getElementById('blockNotes').value;
+
+            const dateStr = formatIsoDate(selectedDate);
+            if (!allPlannerMap[dateStr]) allPlannerMap[dateStr] = { blocks: [] };
+
+            if (editingId) {
+                const idx = (allPlannerMap[dateStr].blocks || []).findIndex(b => b.id === editingId);
+                if (idx !== -1) {
+                    allPlannerMap[dateStr].blocks[idx] = { id: editingId, day: dayName, slot, subject, chapter, task_type, duration, priority, status, notes };
+                }
+            } else {
+                const newBlock = {
+                    id: 'blk_' + Date.now(),
+                    day: dayName,
+                    slot,
+                    subject,
+                    chapter,
+                    task_type,
+                    duration,
+                    priority,
+                    status,
+                    notes
+                };
+                allPlannerMap[dateStr].blocks.push(newBlock);
+            }
+
+            closeModal();
+            renderPlannerTable();
+            savePlannerState();
+        });
+    }
+
+    // Initial Render
+    populateChapterDropdown();
+    renderPlannerTable();
+});
+</script>

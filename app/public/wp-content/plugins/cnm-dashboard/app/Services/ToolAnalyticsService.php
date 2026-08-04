@@ -35,7 +35,7 @@ class ToolAnalyticsService {
         $rows  = $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM {$table}
              WHERE student_id = %d AND tool_type = %s AND status = 'completed'
-             ORDER BY created_at DESC LIMIT %d",
+             ORDER BY created_at DESC, id DESC LIMIT %d",
             $studentId, $toolType, $limit
         )) ?: [];
 

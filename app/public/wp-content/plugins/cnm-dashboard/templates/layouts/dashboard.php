@@ -1,3 +1,24 @@
+<?php
+/**
+ * Layout: Master SaaS Dashboard Shell Frame
+ * 
+ * Directives:
+ * - Guarantees app_css_url, app_js_url, and version fallbacks via AssetManager if omitted by calling controller.
+ * - Prevents href="?ver=1.0.0" 404/MIME stylesheet parsing errors.
+ */
+
+if (empty($app_css_url)) {
+    $assets = cnm_app(\CNM\Dashboard\App\AssetManager::class);
+    $app_css_url = $assets->getStyleUrl('css/app.css');
+}
+if (empty($app_js_url)) {
+    $assets = cnm_app(\CNM\Dashboard\App\AssetManager::class);
+    $app_js_url = $assets->getScriptUrl('js/app.js');
+}
+if (empty($version)) {
+    $version = cnm_config('app.version', '1.0.0');
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

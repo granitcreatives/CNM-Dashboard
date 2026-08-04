@@ -56,6 +56,20 @@ body.cnm-dashboard-theme {
     height: 100vh;
 }
 
+/* Base SVG icon sizing safety reset */
+#cnm-dashboard-root svg,
+.cnm-app-wrapper svg {
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.cnm-nav-link svg,
+.cnm-nav-group-header svg {
+    width: 18px !important;
+    height: 18px !important;
+    flex-shrink: 0 !important;
+}
+
 /* ==========================================
    TYPOGRAPHY SYSTEM
    ========================================== */

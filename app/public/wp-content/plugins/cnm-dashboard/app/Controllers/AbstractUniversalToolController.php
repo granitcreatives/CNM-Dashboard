@@ -108,6 +108,8 @@ abstract class AbstractUniversalToolController {
      * @return WP_REST_Response
      */
     public function saveState(WP_REST_Request $request): WP_REST_Response {
+        error_log('BUG_TRACKER_REST_HIT ' . json_encode($request->get_json_params()));
+
         $studentId = get_current_user_id();
         if (!$studentId) {
             return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
@@ -124,7 +126,14 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Missing required parameter: tool_type.'], 400);
         }
 
-        $targetStudentId = isset($params['student_id']) ? (int) $params['student_id'] : $studentId;
+        $targetStudentId = isset($params['student_id']) && (int)$params['student_id'] > 0 ? (int) $params['student_id'] : 0;
+        if (!$targetStudentId && isset($_COOKIE['cnm_admin_switched_student_id']) && (int)$_COOKIE['cnm_admin_switched_student_id'] > 0) {
+            $targetStudentId = (int) $_COOKIE['cnm_admin_switched_student_id'];
+        }
+        if (!$targetStudentId) {
+            $targetStudentId = $studentId;
+        }
+
         if (!$this->checkAccess($studentId, $targetStudentId, $toolType)) {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
@@ -134,7 +143,7 @@ abstract class AbstractUniversalToolController {
 
             if ($status === 'completed') {
                 $xpAmount = 0;
-                $sourceId = $toolType . '_' . time();
+                $sourceId = $toolType . '_' . microtime(true) . '_' . mt_rand(1000, 99999);
                 switch (strtolower($toolType)) {
                     case 'focus_session':
                     case 'refocus':
@@ -178,7 +187,25 @@ abstract class AbstractUniversalToolController {
                 $result['next_route']  = \CNM\Dashboard\Services\RecommendationEngineService::getNextBestRoute($nextAction);
             }
 
+            // For Focus Block completions: append server-side FocusScorePolicy result
+            if ($status === 'completed' && strtolower($toolType) === 'focus_block' && is_array($result)) {
+                $scorePolicy = cnm_app(\CNM\Dashboard\Services\FocusScorePolicy::class);
+                $xpPolicy    = cnm_app(\CNM\Dashboard\Services\FocusBlockXPPolicy::class);
+                if ($scorePolicy && $xpPolicy) {
+                    $scoreResult = $scorePolicy->evaluate($data, $xpPolicy);
+                    $result['focus_score'] = $scoreResult['focus_score'];
+                    $result['focus_rating'] = $scoreResult['rating'];
+                }
+                // Return the new Win Vault entry for client-side rendering (no write needed)
+                $repo  = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+                $vault = $repo ? $repo->getCurrentState($targetStudentId, 'win_vault', 'default') : null;
+                $result['win_vault_today'] = ($vault && isset($vault->data_decoded['wins']))
+                    ? array_values(array_filter($vault->data_decoded['wins'], fn($w) => ($w['date'] ?? '') === date('Y-m-d')))
+                    : [];
+            }
+
             return new WP_REST_Response($result, 200);
+
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 500);
         }
