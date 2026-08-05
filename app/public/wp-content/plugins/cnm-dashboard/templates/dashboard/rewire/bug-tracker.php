@@ -2,7 +2,7 @@
 /**
  * Component: REWIRE -> Production Bug Tracker
  * Accent Color: Gold / Amber (#F59E0B) & Red (#F87171)
- * Visual Baseline: 100% match to Production Reference Specification (Screenshot 1)
+ * Visual Baseline: 100% match to Production Reference Specification
  * Architecture: UniversalToolManager ('bug_tracker') single source of truth.
  */
 include __DIR__ . '/_rewire-shared.php';
@@ -14,8 +14,6 @@ $insights  = cnm_app(\CNM\Dashboard\Services\BehaviourInsightService::class);
 global $wpdb;
 $historyTable = $wpdb->prefix . 'cnm_universal_tool_history';
 
-echo "<!-- BUG TRACKER STUDENT ID = {$studentId} -->\n";
-
 // ── 1. FETCH REAL BUG HISTORY FROM DATABASE ──────────────────────────────────
 $history = $wpdb->get_results($wpdb->prepare(
     "SELECT * FROM {$historyTable}
@@ -23,8 +21,6 @@ $history = $wpdb->get_results($wpdb->prepare(
      ORDER BY id DESC LIMIT 500",
     $studentId, 'bug_tracker'
 )) ?: [];
-
-echo "<!-- HISTORY COUNT = " . count($history) . " -->\n";
 
 foreach ($history as $row) {
     if (isset($row->data)) {
@@ -34,7 +30,7 @@ foreach ($history as $row) {
     }
 }
 
-// Parse decoded bug items
+// Parse decoded bug items strictly from submitted fields
 $bugsList = [];
 $openCount = 0;
 $resolvedCount = 0;
@@ -49,6 +45,7 @@ $thisWeekStr  = date('Y-m-d 00:00:00', $thisMondayTs);
 $typeDistribution    = [];
 $subjectDistribution = [];
 $topicDistribution   = [];
+$signatureCounts     = [];
 
 $groupedByUuid = [];
 foreach ($history as $row) {
@@ -65,22 +62,23 @@ foreach ($groupedByUuid as $uuid => $snapshots) {
     $d = $latestRow->data_decoded ?? [];
     $fixedToday = $d['fixed_today'] ?? '';
     $rawStatus = strtolower($d['status'] ?? ($fixedToday === 'Yes' ? 'resolved' : 'open'));
-    $status = in_array($rawStatus, ['open', 'resolved', 'revisited'], true) ? $rawStatus : 'open';
+    $status = in_array($rawStatus, ['open', 'working on it', 'resolved', 'archived', 'revisited'], true) ? $rawStatus : 'open';
     
-    if ($status === 'open') $openCount++;
+    if ($status === 'open' || $status === 'working on it') $openCount++;
     elseif ($status === 'resolved') $resolvedCount++;
-    elseif ($status === 'revisited') $revisitedCount++;
+    elseif ($status === 'revisited' || $status === 'archived') $revisitedCount++;
 
     if ($latestRow->created_at >= $thisWeekStr) { $thisWeekCount++; }
 
-    $bRaw     = $d['behaviors'] ?? ($d['type'] ?? 'Concept Gap');
-    $bRaw     = $d['type'] ?? ($d['behaviors'] ?? 'Concept Gap');
+    $bRaw     = $d['type'] ?? ($d['behaviors'][0] ?? 'Concept Gap');
     $primaryB = is_array($bRaw) ? ($bRaw[0] ?? 'Concept Gap') : (string)$bRaw;
-    $subject  = $d['subject'] ?? 'Physics';
-    $topic    = $d['topic']   ?? $d['cause'] ?? $d['causes'] ?? 'General Topic';
-    $title    = $d['title']   ?? $d['action_plan'] ?? 'Study Distraction / Error';
+    
+    // Strict field mappings (No fabricated fallback titles or topics)
+    $title    = !empty($d['title']) ? trim($d['title']) : 'Untitled Bug Log';
+    $topic    = !empty($d['topic']) ? trim($d['topic']) : 'General';
+    $subject  = !empty($d['subject']) ? trim($d['subject']) : 'Physics';
 
-    $typeDistribution[$primaryB]  = ($typeDistribution[$primaryB] ?? 0) + 1;
+    $typeDistribution[$primaryB]   = ($typeDistribution[$primaryB] ?? 0) + 1;
     $subjectDistribution[$subject] = ($subjectDistribution[$subject] ?? 0) + 1;
     $topicDistribution[$topic]     = ($topicDistribution[$topic] ?? 0) + 1;
 
@@ -88,7 +86,7 @@ foreach ($groupedByUuid as $uuid => $snapshots) {
     $signatureCounts[$sigKey] = ($signatureCounts[$sigKey] ?? 0) + 1;
     $bugIdx++;
 
-    $actionPlanVal = $d['action_plan'] ?? $d['next_action'] ?? 'Revise sub-topic daily and solve 5 PYQs.';
+    $actionPlanVal = !empty($d['next_action']) ? $d['next_action'] : (!empty($d['action_plan']) ? $d['action_plan'] : 'Review mistake & apply correct approach.');
 
     $bugsList[] = [
         'db_id'          => (int) $latestRow->id,
@@ -99,18 +97,17 @@ foreach ($groupedByUuid as $uuid => $snapshots) {
         'type'           => $primaryB,
         'subject'        => $subject,
         'status'         => $status,
+        'severity'       => $d['severity'] ?? 'Medium',
         'times_repeated' => $signatureCounts[$sigKey],
         'date'           => wp_date('d M Y', strtotime($latestRow->created_at)),
         'created_at'     => $latestRow->created_at,
-        'question'       => $d['question'] ?? 'Practice mistake identified during study session.',
-        'root_cause'     => $d['root_cause'] ?? $d['cause'] ?? $d['causes'] ?? 'Formula recall or distraction during block.',
-        'correct_approach'=> $d['correct_approach'] ?? 'Review definitions and execute targeted practice.',
+        'question'       => $d['question'] ?? 'No question prompt entered.',
+        'root_cause'     => $d['root_cause'] ?? ($d['cause'] ?? 'Not specified.'),
+        'correct_approach'=> $d['correct_approach'] ?? 'Not specified.',
         'next_action'    => $actionPlanVal,
         'action_plan'    => $actionPlanVal,
     ];
 }
-
-echo "<!-- BUGS COUNT = " . count($bugsList) . " -->\n";
 
 $totalBugs = count($bugsList);
 $fixRatePct = $totalBugs > 0 ? round(($resolvedCount / $totalBugs) * 100) : 0;
@@ -143,7 +140,6 @@ if ($totalBugs === 0 || ($fixRatePct >= 80 && $openCount <= 2)) {
     $healthColor = '#F87171';
 }
 
-// Smart Dynamic Insights Text Generator
 $smartInsightText = 'Log mistakes consistently to uncover cognitive weakness patterns.';
 if ($mostCommonType !== 'None' && $mostCommonTypePct > 0) {
     $smartInsightText = "{$mostCommonTypePct}% of your logged mistakes are {$mostCommonType}s.";
@@ -171,7 +167,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
         </button>
     </div>
 
-    <!-- 2. TOP METRIC CARDS (4 CARDS MATCHING SCREENSHOT 1) -->
+    <!-- 2. TOP METRIC CARDS -->
     <div class="cnm-bt-metrics-grid">
         <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
             <div class="cnm-bt-metric-icon cnm-bt-icon--blue">🐛</div>
@@ -210,7 +206,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
         </div>
     </div>
 
-    <!-- 3. MAIN WORKSPACE WITH RIGHT DETAIL PANEL (SCREENSHOT 1) -->
+    <!-- 3. MAIN WORKSPACE WITH RIGHT DETAIL PANEL -->
     <div class="cnm-bt-main-grid">
 
         <!-- LEFT COLUMN: Filter Bar & Table & Mistake Insights -->
@@ -230,14 +226,14 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                         <span class="cnm-bt-search-icon">🔍</span>
                         <input type="text" id="bugSearchInput" class="cnm-bt-search-input" placeholder="Search bugs..." />
                     </div>
-                    <select id="bugSubjectSelect" class="cnm-bt-select">
+                    <select id="bugSubjectSelect" class="cnm-bt-select cnm-custom-select">
                         <option value="all">All Subjects</option>
                         <option value="Physics">Physics</option>
                         <option value="Chemistry">Chemistry</option>
                         <option value="Mathematics">Mathematics</option>
                         <option value="Biology">Biology</option>
                     </select>
-                    <select id="bugSortSelect" class="cnm-bt-select">
+                    <select id="bugSortSelect" class="cnm-bt-select cnm-custom-select">
                         <option value="newest">Newest First</option>
                         <option value="oldest">Oldest First</option>
                     </select>
@@ -267,18 +263,17 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                             </tr>
                         </thead>
                         <tbody>
-                            <?php echo "<!-- FIRST BUG UUID = " . ($bugsList[0]['entry_uuid'] ?? 'NONE') . " -->\n"; ?>
                             <?php foreach ($bugsList as $b): 
                                 $typeClass = match(strtolower($b['type'])) {
                                     'concept gap' => 'chip-gap',
                                     'calculation error' => 'chip-calc',
-                                    'misread question' => 'chip-read',
-                                    'time pressure' => 'chip-time',
+                                    'question misread', 'misread question' => 'chip-read',
+                                    'time management', 'time pressure' => 'chip-time',
                                     default => 'chip-careless'
                                 };
                                 $statusClass = match($b['status']) {
                                     'resolved' => 'status-resolved',
-                                    'revisited' => 'status-revisited',
+                                    'revisited', 'archived' => 'status-revisited',
                                     default => 'status-open'
                                 };
                             ?>
@@ -287,6 +282,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                                 data-entry-uuid="<?php echo esc_attr($b['entry_uuid']); ?>"
                                 data-bug-id="<?php echo esc_attr($b['bug_id']); ?>"
                                 data-status="<?php echo esc_attr($b['status']); ?>"
+                                data-severity="<?php echo esc_attr($b['severity']); ?>"
                                 data-subject="<?php echo esc_attr($b['subject']); ?>"
                                 data-title="<?php echo esc_attr($b['title']); ?>"
                                 data-topic="<?php echo esc_attr($b['topic']); ?>"
@@ -315,7 +311,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 <?php endif; ?>
             </div>
 
-            <!-- Mistake Insights Strip (Bottom 3 Donut Cards) -->
+            <!-- Mistake Insights Strip -->
             <div class="cnm-bt-insights-strip">
                 <div class="cnm-card cnm-glass-card cnm-bt-insights-banner">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -376,7 +372,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 
         </div>
 
-        <!-- RIGHT COLUMN: Production Detail Panel (Screenshot 1) -->
+        <!-- RIGHT COLUMN: Detail Panel -->
         <div class="cnm-bt-right-col" id="bugDetailPanel">
             <?php if ($selectedBug): ?>
             <div class="cnm-card cnm-glass-card cnm-bt-detail-card">
@@ -391,7 +387,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 </div>
 
                 <div class="cnm-bt-detail-section">
-                    <div class="cnm-bt-detail-lbl">Topic</div>
+                    <div class="cnm-bt-detail-lbl">Topic / Chapter</div>
                     <div class="cnm-bt-detail-sub" id="btDetailTopic"><?php echo esc_html($selectedBug['topic']); ?></div>
                 </div>
 
@@ -407,7 +403,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 </div>
 
                 <div class="cnm-bt-detail-section">
-                    <div class="cnm-bt-detail-lbl">Question</div>
+                    <div class="cnm-bt-detail-lbl">Question / Problem Prompt</div>
                     <div class="cnm-bt-detail-box" id="btDetailQuestion"><?php echo esc_html($selectedBug['question']); ?></div>
                 </div>
 
@@ -440,12 +436,12 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 <div class="cnm-bt-detail-section">
                     <div class="cnm-bt-detail-lbl">Status</div>
                     <div class="cnm-bt-select-wrap">
-                        <select id="btDetailStatusSelect" class="cnm-bt-theme-select">
+                        <select id="btDetailStatusSelect" class="cnm-bt-theme-select cnm-custom-select">
                             <option value="open" <?php selected($selectedBug['status'], 'open'); ?>>Open</option>
+                            <option value="working on it" <?php selected($selectedBug['status'], 'working on it'); ?>>Working On It</option>
                             <option value="resolved" <?php selected($selectedBug['status'], 'resolved'); ?>>Resolved</option>
-                            <option value="revisited" <?php selected($selectedBug['status'], 'revisited'); ?>>Revisited</option>
+                            <option value="archived" <?php selected($selectedBug['status'], 'archived'); ?>>Archived</option>
                         </select>
-                        <span class="cnm-bt-arrow">▼</span>
                     </div>
                 </div>
 
@@ -466,7 +462,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
     </div>
 </div>
 
-<!-- LOG / EDIT BUG MODAL -->
+<!-- IMPROVED LOG / EDIT BUG MODAL -->
 <div id="cnmBugModal" class="cnm-bt-modal-backdrop" style="display:none;">
     <div class="cnm-bt-modal-content cnm-glass-card">
         <div class="cnm-bt-modal-header">
@@ -476,16 +472,135 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
         <form id="cnmBugForm" class="cnm-bt-modal-form">
             <input type="hidden" id="bugModalEditId" value="" />
             <div class="cnm-bt-modal-grid">
-                <div><label class="cnm-bt-lbl">Title</label><input type="text" id="bugModalTitle" class="cnm-bt-input" required placeholder="e.g. Kinematics Sign Error" /></div>
-                <div><label class="cnm-bt-lbl">Topic / Chapter</label><input type="text" id="bugModalTopic" class="cnm-bt-input" required placeholder="e.g. Motion in 1D" /></div>
-                <div><label class="cnm-bt-lbl">Subject</label><select id="bugModalSubject" class="cnm-bt-input"><option value="Physics">Physics</option><option value="Chemistry">Chemistry</option><option value="Mathematics">Mathematics</option><option value="Biology">Biology</option></select></div>
-                <div><label class="cnm-bt-lbl">Bug Type</label><select id="bugModalType" class="cnm-bt-input"><option value="Concept Gap">Concept Gap</option><option value="Calculation Error">Calculation Error</option><option value="Misread Question">Misread Question</option><option value="Time Pressure">Time Pressure</option><option value="Careless Error">Careless Error</option></select></div>
-                <div class="full-width"><label class="cnm-bt-lbl">Question / Problem Prompt</label><textarea id="bugModalQuestion" class="cnm-bt-input" rows="2" placeholder="What was the question?"></textarea></div>
-                <div class="full-width"><label class="cnm-bt-lbl">Root Cause</label><textarea id="bugModalRootCause" class="cnm-bt-input" rows="2" placeholder="Why did the mistake happen?"></textarea></div>
-                <div class="full-width"><label class="cnm-bt-lbl">Correct Approach</label><textarea id="bugModalCorrectApproach" class="cnm-bt-input" rows="2" placeholder="How to solve it correctly?"></textarea></div>
-                <div class="full-width"><label class="cnm-bt-lbl">What I Will Do Next Time</label><textarea id="bugModalNextAction" class="cnm-bt-input" rows="2" placeholder="Specific action plan to prevent recurrence..."></textarea></div>
-                <div><label class="cnm-bt-lbl">Status</label><select id="bugModalStatus" class="cnm-bt-input"><option value="open">Open</option><option value="resolved">Resolved</option><option value="revisited">Revisited</option></select></div>
-                <div><label class="cnm-bt-lbl">Severity</label><select id="bugModalSeverity" class="cnm-bt-input"><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option><option value="Critical">Critical</option></select></div>
+                
+                <!-- 1. Title & Topic -->
+                <div>
+                    <label class="cnm-bt-lbl">Title</label>
+                    <input type="text" id="bugModalTitle" class="cnm-bt-input" required placeholder="e.g. Kinematics Sign Error" />
+                </div>
+                <div>
+                    <label class="cnm-bt-lbl">Topic / Chapter</label>
+                    <input type="text" id="bugModalTopic" class="cnm-bt-input" required placeholder="e.g. Motion in 1D" />
+                </div>
+
+                <!-- 2. Subject & Expanded Bug Type Dropdowns -->
+                <div>
+                    <label class="cnm-bt-lbl">Subject</label>
+                    <select id="bugModalSubject" class="cnm-bt-input cnm-custom-select">
+                        <option value="Physics">Physics</option>
+                        <option value="Chemistry">Chemistry</option>
+                        <option value="Mathematics">Mathematics</option>
+                        <option value="Biology">Biology</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="cnm-bt-lbl">Bug Type</label>
+                    <select id="bugModalType" class="cnm-bt-input cnm-custom-select">
+                        <option value="Concept Gap">Concept Gap</option>
+                        <option value="Formula Forgotten">Formula Forgotten</option>
+                        <option value="Calculation Error">Calculation Error</option>
+                        <option value="Units Error">Units Error</option>
+                        <option value="Diagram Mistake">Diagram Mistake</option>
+                        <option value="Sign Convention">Sign Convention</option>
+                        <option value="Question Misread">Question Misread</option>
+                        <option value="Time Management">Time Management</option>
+                        <option value="Guessing">Guessing</option>
+                        <option value="Revision Gap">Revision Gap</option>
+                        <option value="Memory Recall">Memory Recall</option>
+                        <option value="Weak Fundamentals">Weak Fundamentals</option>
+                        <option value="Application Error">Application Error</option>
+                        <option value="Visualization Error">Visualization Error</option>
+                        <option value="Silly Mistake">Silly Mistake</option>
+                        <option value="Exam Pressure">Exam Pressure</option>
+                        <option value="Overthinking">Overthinking</option>
+                        <option value="Panic">Panic</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <!-- 3. Question Prompt -->
+                <div class="full-width">
+                    <label class="cnm-bt-lbl">Question / Problem Prompt (Optional)</label>
+                    <textarea id="bugModalQuestion" class="cnm-bt-input" rows="2" placeholder="Describe the question or problem context..."></textarea>
+                </div>
+
+                <!-- 4. Root Cause Dropdown + Custom Input -->
+                <div class="full-width">
+                    <label class="cnm-bt-lbl">Root Cause</label>
+                    <select id="bugModalRootCauseSelect" class="cnm-bt-input cnm-custom-select">
+                        <option value="Didn't revise">Didn't revise</option>
+                        <option value="Forgot formula">Forgot formula</option>
+                        <option value="Didn't understand concept">Didn't understand concept</option>
+                        <option value="Read question incorrectly">Read question incorrectly</option>
+                        <option value="Calculation mistake">Calculation mistake</option>
+                        <option value="Running out of time">Running out of time</option>
+                        <option value="Panicked">Panicked</option>
+                        <option value="Lost concentration">Lost concentration</option>
+                        <option value="Skipped steps">Skipped steps</option>
+                        <option value="Didn't draw diagram">Didn't draw diagram</option>
+                        <option value="Didn't check answer">Didn't check answer</option>
+                        <option value="Weak basics">Weak basics</option>
+                        <option value="Guesswork">Guesswork</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input type="text" id="bugModalRootCauseOther" class="cnm-bt-input" style="display:none; margin-top:6px;" placeholder="Specify custom root cause..." />
+                </div>
+
+                <!-- 5. Correct Approach Selectable Options + Custom Input -->
+                <div class="full-width">
+                    <label class="cnm-bt-lbl">Correct Approach</label>
+                    <select id="bugModalCorrectApproachSelect" class="cnm-bt-input cnm-custom-select">
+                        <option value="Revise concept">Revise concept</option>
+                        <option value="Practice PYQs">Practice PYQs</option>
+                        <option value="Watch lecture again">Watch lecture again</option>
+                        <option value="Memorize formula">Memorize formula</option>
+                        <option value="Solve 20 similar questions">Solve 20 similar questions</option>
+                        <option value="Maintain error notebook">Maintain error notebook</option>
+                        <option value="Draw diagrams">Draw diagrams</option>
+                        <option value="Slow down calculations">Slow down calculations</option>
+                        <option value="Improve time management">Improve time management</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input type="text" id="bugModalCorrectApproachOther" class="cnm-bt-input" style="display:none; margin-top:6px;" placeholder="Specify custom correct approach..." />
+                </div>
+
+                <!-- 6. What I Will Do Next Time (Checklist + Note) -->
+                <div class="full-width">
+                    <label class="cnm-bt-lbl">What I Will Do Next Time</label>
+                    <div class="cnm-bt-checklist-grid" id="bugModalActionGrid">
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Revise before mock"> Revise before mock</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Solve similar questions"> Solve similar questions</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Read question twice"> Read question twice</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Draw diagram"> Draw diagram</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Write formula first"> Write formula first</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Check units"> Check units</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Verify calculations"> Verify calculations</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Manage time better"> Manage time better</label>
+                        <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Attempt later instead of guessing"> Attempt later instead of guessing</label>
+                    </div>
+                    <textarea id="bugModalNextActionNote" class="cnm-bt-input" rows="2" style="margin-top:8px;" placeholder="Optional custom note for next time..."></textarea>
+                </div>
+
+                <!-- 7. Status & Severity -->
+                <div>
+                    <label class="cnm-bt-lbl">Status</label>
+                    <select id="bugModalStatus" class="cnm-bt-input cnm-custom-select">
+                        <option value="open">Open</option>
+                        <option value="working on it">Working On It</option>
+                        <option value="resolved">Resolved</option>
+                        <option value="archived">Archived</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="cnm-bt-lbl">Severity</label>
+                    <select id="bugModalSeverity" class="cnm-bt-input cnm-custom-select">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+
             </div>
             <div class="cnm-bt-modal-footer">
                 <button type="button" class="cnm-bt-btn-sub" id="cnmBugModalCancel">Cancel</button>
@@ -495,7 +610,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
     </div>
 </div>
 
-<!-- STYLES MATCHING PRODUCTION BASELINE (SCREENSHOT 1) -->
+<!-- PREMIUM REUSABLE DROPDOWN STYLING -->
 <style>
 #rewireBugTrackerWrapper { width: 100%; max-width: 100%; box-sizing: border-box; padding: 0 0 24px 0; }
 .cnm-bt-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px; }
@@ -542,10 +657,6 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
     background: rgba(18,18,22,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
     padding: 6px 12px 6px 30px; font-size: 12px; color: #fff; outline: none; width: 160px;
 }
-.cnm-bt-select {
-    background: rgba(18,18,22,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
-    padding: 6px 12px; font-size: 12px; color: var(--text-secondary); outline: none; cursor: pointer;
-}
 
 /* Table */
 .cnm-bt-table-card { padding: 0; overflow: hidden; }
@@ -580,11 +691,6 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 .status-revisited { background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.3); }
 
 .cnm-bt-view-btn { background: transparent; border: none; color: #F59E0B; font-weight: 800; font-size: 12px; cursor: pointer; }
-.cnm-bt-pagination { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(0,0,0,0.2); }
-.cnm-bt-page-info { font-size: 11px; color: var(--text-muted); }
-.cnm-bt-page-btns { display: flex; gap: 4px; }
-.cnm-bt-page-btn { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #fff; width: 26px; height: 26px; border-radius: 6px; font-size: 11px; cursor: pointer; }
-.cnm-bt-page-btn.active { background: #F59E0B; color: #0F172A; font-weight: 800; border-color: #F59E0B; }
 
 /* Insights Strip */
 .cnm-bt-insights-strip { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 14px; }
@@ -597,7 +703,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 .cnm-bt-donut-val { font-size: 13px; font-weight: 900; margin-top: 2px; }
 .cnm-bt-donut-sub { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
 
-/* Right Detail Column */
+/* Detail Column */
 .cnm-bt-detail-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 20px; }
 .cnm-bt-detail-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; }
 .cnm-bt-detail-id { font-size: 15px; font-weight: 900; color: #F59E0B; }
@@ -610,13 +716,14 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 .cnm-bt-detail-box { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
 .cnm-bt-detail-highlight { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.25); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #60A5FA; font-weight: 600; line-height: 1.4; }
 
-.cnm-bt-select-wrap { position: relative; display: flex; align-items: center; }
-.cnm-bt-theme-select { width: 100%; background: rgba(18,18,22,0.9); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 800; color: #FCD34D; outline: none; appearance: none; cursor: pointer; }
-.cnm-bt-arrow { position: absolute; right: 10px; font-size: 10px; color: #F59E0B; pointer-events: none; }
-
 .cnm-bt-detail-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .cnm-bt-btn-gold { background: #F59E0B; color: #0F172A; font-size: 13px; font-weight: 900; border: none; border-radius: 8px; padding: 10px; cursor: pointer; text-align: center; }
 .cnm-bt-btn-sub { background: rgba(255,255,255,0.05); color: var(--text-secondary); border: 1px solid rgba(255,255,255,0.1); font-size: 12px; font-weight: 700; border-radius: 8px; padding: 8px; cursor: pointer; text-align: center; }
+
+/* Checklist Grid in Modal */
+.cnm-bt-checklist-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); padding: 10px; border-radius: 8px; max-height: 140px; overflow-y: auto; }
+.cnm-bt-cb-item { font-size: 11px; color: #cbd5e1; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.cnm-bt-cb-item input { accent-color: #F59E0B; cursor: pointer; }
 
 /* Modal Backdrop & Container */
 .cnm-bt-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -630,6 +737,38 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 .cnm-bt-input:focus { border-color: #F59E0B; }
 .cnm-bt-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; }
 
+/* PREMIUM CUSTOM DROPDOWN STYLING (PART 4) */
+.cnm-dd-wrapper { position: relative; display: inline-block; width: 100%; user-select: none; }
+.cnm-dd-trigger {
+    width: 100%; background: rgba(18,18,22,0.95); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #fff;
+    display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    transition: all 0.2s ease; box-sizing: border-box;
+}
+.cnm-dd-trigger:hover, .cnm-dd-wrapper.open .cnm-dd-trigger {
+    border-color: #F59E0B; background: rgba(245,158,11,0.08); color: #FCD34D;
+}
+.cnm-dd-arrow { font-size: 10px; color: #F59E0B; transition: transform 0.2s ease; margin-left: 6px; }
+.cnm-dd-wrapper.open .cnm-dd-arrow { transform: rotate(180deg); }
+
+.cnm-dd-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 99999;
+    background: #0F172A; border: 1px solid rgba(245,158,11,0.35); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.6); padding: 6px; display: none; flex-direction: column; gap: 4px;
+    max-height: 220px; overflow-y: auto; opacity: 0; transform: translateY(-4px); transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.cnm-dd-wrapper.open .cnm-dd-menu { display: flex; opacity: 1; transform: translateY(0); }
+.cnm-dd-search {
+    width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 6px 10px; font-size: 11px; color: #fff; outline: none; margin-bottom: 4px; box-sizing: border-box;
+}
+.cnm-dd-item {
+    padding: 7px 10px; font-size: 11px; font-weight: 700; color: #cbd5e1; border-radius: 6px;
+    cursor: pointer; transition: all 0.15s ease; display: flex; justify-content: space-between; align-items: center;
+}
+.cnm-dd-item:hover { background: rgba(245,158,11,0.15); color: #F59E0B; }
+.cnm-dd-item.selected { background: rgba(245,158,11,0.22); color: #FCD34D; font-weight: 800; }
+
 @media (max-width: 1100px) {
     .cnm-bt-main-grid { grid-template-columns: 1fr; }
     .cnm-bt-metrics-grid { grid-template-columns: repeat(2, 1fr); }
@@ -641,18 +780,130 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 (function() {
 'use strict';
 
+// ── 1. PREMIUM CUSTOM DROPDOWN ENGINE (PART 4) ───────────────────────────
+function initCustomDropdowns() {
+    const selects = document.querySelectorAll('select.cnm-custom-select');
+    selects.forEach(select => {
+        if (select.dataset.cnmDdInitialized) return;
+        select.dataset.cnmDdInitialized = 'true';
+        select.style.display = 'none';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'cnm-dd-wrapper';
+
+        const selectedOption = select.options[select.selectedIndex] || select.options[0];
+        const trigger = document.createElement('div');
+        trigger.className = 'cnm-dd-trigger';
+        trigger.innerHTML = `<span class="cnm-dd-label">${selectedOption ? selectedOption.text : ''}</span><span class="cnm-dd-arrow">▼</span>`;
+
+        const menu = document.createElement('div');
+        menu.className = 'cnm-dd-menu';
+
+        // Optional search for large options list
+        let searchInput = null;
+        if (select.options.length > 6) {
+            searchInput = document.createElement('input');
+            searchInput.type = 'text';
+            searchInput.className = 'cnm-dd-search';
+            searchInput.placeholder = 'Search...';
+            searchInput.addEventListener('input', (e) => {
+                const q = e.target.value.toLowerCase().trim();
+                menu.querySelectorAll('.cnm-dd-item').forEach(item => {
+                    item.style.display = item.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+                });
+            });
+            menu.appendChild(searchInput);
+        }
+
+        const itemsContainer = document.createElement('div');
+        itemsContainer.style.display = 'flex';
+        itemsContainer.style.flexDirection = 'column';
+        itemsContainer.style.gap = '2px';
+        menu.appendChild(itemsContainer);
+
+        function buildItems() {
+            itemsContainer.innerHTML = '';
+            Array.from(select.options).forEach(opt => {
+                const item = document.createElement('div');
+                item.className = 'cnm-dd-item' + (opt.selected ? ' selected' : '');
+                item.innerHTML = `<span>${opt.text}</span>` + (opt.selected ? `<span style="color:#F59E0B;">✓</span>` : '');
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    select.value = opt.value;
+                    trigger.querySelector('.cnm-dd-label').textContent = opt.text;
+                    wrapper.classList.remove('open');
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    buildItems();
+                });
+                itemsContainer.appendChild(item);
+            });
+        }
+        buildItems();
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.querySelectorAll('.cnm-dd-wrapper.open').forEach(w => {
+                if (w !== wrapper) w.classList.remove('open');
+            });
+            wrapper.classList.toggle('open');
+            if (wrapper.classList.contains('open') && searchInput) {
+                searchInput.focus();
+            }
+        });
+
+        // Sync native select value changes back to trigger UI
+        select.addEventListener('change', () => {
+            const currentOpt = select.options[select.selectedIndex];
+            if (currentOpt) {
+                trigger.querySelector('.cnm-dd-label').textContent = currentOpt.text;
+            }
+            buildItems();
+        });
+
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+        select.parentNode.insertBefore(wrapper, select.nextSibling);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.cnm-dd-wrapper')) {
+            document.querySelectorAll('.cnm-dd-wrapper.open').forEach(w => w.classList.remove('open'));
+        }
+    });
+}
+
+initCustomDropdowns();
+
+// ── 2. CONDITIONAL FORM DROPDOWN HANDLERS ────────────────────────────────
+const rootCauseSel = document.getElementById('bugModalRootCauseSelect');
+const rootCauseOtherInput = document.getElementById('bugModalRootCauseOther');
+
+if (rootCauseSel && rootCauseOtherInput) {
+    rootCauseSel.addEventListener('change', function() {
+        rootCauseOtherInput.style.display = (this.value === 'Other') ? 'block' : 'none';
+    });
+}
+
+const approachSel = document.getElementById('bugModalCorrectApproachSelect');
+const approachOtherInput = document.getElementById('bugModalCorrectApproachOther');
+
+if (approachSel && approachOtherInput) {
+    approachSel.addEventListener('change', function() {
+        approachOtherInput.style.display = (this.value === 'Other') ? 'block' : 'none';
+    });
+}
+
+// ── 3. FILTERING & SEARCH TOOLBAR ─────────────────────────────────────
 const table = document.getElementById('btBugsTable');
 const rows = document.querySelectorAll('.cnm-bt-row');
 const tabBtns = document.querySelectorAll('.cnm-bt-tab');
 const searchInput = document.getElementById('bugSearchInput');
 const subjectSelect = document.getElementById('bugSubjectSelect');
 
-// Tab filtering
 tabBtns.forEach(btn => {
     btn.addEventListener('click', function() {
         tabBtns.forEach(b => b.classList.remove('active'));
         this.classList.add('active');
-        const tab = this.dataset.tab;
         filterTable();
     });
 });
@@ -682,7 +933,7 @@ function filterTable() {
 if (searchInput) searchInput.addEventListener('input', filterTable);
 if (subjectSelect) subjectSelect.addEventListener('change', filterTable);
 
-// Row selection & Detail Drawer Update
+// ── 4. ROW SELECTION & DETAIL DRAWER ─────────────────────────────────────
 rows.forEach(row => {
     row.addEventListener('click', function() {
         rows.forEach(r => r.classList.remove('selected'));
@@ -700,15 +951,19 @@ rows.forEach(row => {
         if (document.getElementById('btDetailNextAction')) document.getElementById('btDetailNextAction').textContent = d.nextAction;
         if (document.getElementById('btDetailDate')) document.getElementById('btDetailDate').textContent = d.date;
         if (document.getElementById('btDetailRepeated')) {
-            const rCount = parseInt(d.timesRepeated || '1');
+            const rCount = parseInt(d.timesRepeated || '1', 10);
             document.getElementById('btDetailRepeated').textContent = rCount + (rCount > 1 ? ' Times' : ' Time');
         }
 
         const statusSelect = document.getElementById('btDetailStatusSelect');
-        if (statusSelect) statusSelect.value = d.status;
+        if (statusSelect) {
+            statusSelect.value = d.status;
+            statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     });
 });
-// Sorting logic & Modal Triggers
+
+// Sort
 const sortSelect = document.getElementById('bugSortSelect');
 if (sortSelect && table) {
     sortSelect.addEventListener('change', function() {
@@ -716,15 +971,15 @@ if (sortSelect && table) {
         if (!tbody) return;
         const rowsArr = Array.from(tbody.querySelectorAll('.cnm-bt-row'));
         rowsArr.sort((a, b) => {
-            const idA = parseInt(a.dataset.id || '0');
-            const idB = parseInt(b.dataset.id || '0');
+            const idA = parseInt(a.dataset.id || '0', 10);
+            const idB = parseInt(b.dataset.id || '0', 10);
             return this.value === 'oldest' ? idA - idB : idB - idA;
         });
         rowsArr.forEach(r => tbody.appendChild(r));
     });
 }
 
-// Modal open/close handlers
+// ── 5. MODAL LOGIC & FORM DATA INTEGRITY (PART 3 & 5) ────────────────────
 const modal = document.getElementById('cnmBugModal');
 const logBtn = document.getElementById('btnLogNewBug');
 const closeBtn = document.getElementById('cnmBugModalClose');
@@ -737,13 +992,69 @@ function openModal(data = null) {
     document.getElementById('bugModalEditId').value = data ? (data.entryUuid || data.dbId || newUuid) : newUuid;
     document.getElementById('bugModalTitle').value = data ? (data.title || '') : '';
     document.getElementById('bugModalTopic').value = data ? (data.topic || '') : '';
-    document.getElementById('bugModalSubject').value = data ? (data.subject || 'Physics') : 'Physics';
-    document.getElementById('bugModalType').value = data ? (data.type || 'Concept Gap') : 'Concept Gap';
+    
+    const subjSel = document.getElementById('bugModalSubject');
+    if (subjSel) { subjSel.value = data ? (data.subject || 'Physics') : 'Physics'; subjSel.dispatchEvent(new Event('change')); }
+
+    const typeSel = document.getElementById('bugModalType');
+    if (typeSel) { typeSel.value = data ? (data.type || 'Concept Gap') : 'Concept Gap'; typeSel.dispatchEvent(new Event('change')); }
+
     document.getElementById('bugModalQuestion').value = data ? (data.question || '') : '';
-    document.getElementById('bugModalRootCause').value = data ? (data.rootCause || '') : '';
-    document.getElementById('bugModalCorrectApproach').value = data ? (data.correctApproach || '') : '';
-    document.getElementById('bugModalNextAction').value = data ? (data.nextAction || '') : '';
-    document.getElementById('bugModalStatus').value = data ? (data.status || 'open') : 'open';
+
+    // Root Cause mapping
+    const rcVal = data ? (data.rootCause || '') : '';
+    if (rootCauseSel) {
+        const hasOpt = Array.from(rootCauseSel.options).some(o => o.value === rcVal);
+        if (hasOpt) {
+            rootCauseSel.value = rcVal;
+            if (rootCauseOtherInput) rootCauseOtherInput.style.display = 'none';
+        } else {
+            rootCauseSel.value = 'Other';
+            if (rootCauseOtherInput) {
+                rootCauseOtherInput.style.display = 'block';
+                rootCauseOtherInput.value = rcVal;
+            }
+        }
+        rootCauseSel.dispatchEvent(new Event('change'));
+    }
+
+    // Correct Approach mapping
+    const caVal = data ? (data.correctApproach || '') : '';
+    if (approachSel) {
+        const hasOpt = Array.from(approachSel.options).some(o => o.value === caVal);
+        if (hasOpt) {
+            approachSel.value = caVal;
+            if (approachOtherInput) approachOtherInput.style.display = 'none';
+        } else {
+            approachSel.value = 'Other';
+            if (approachOtherInput) {
+                approachOtherInput.style.display = 'block';
+                approachOtherInput.value = caVal;
+            }
+        }
+        approachSel.dispatchEvent(new Event('change'));
+    }
+
+    // Next Action checkboxes mapping
+    const naText = data ? (data.nextAction || '') : '';
+    document.querySelectorAll('.cnm-bt-action-cb').forEach(cb => {
+        cb.checked = naText.includes(cb.value);
+    });
+    const noteInput = document.getElementById('bugModalNextActionNote');
+    if (noteInput) {
+        let noteText = naText;
+        document.querySelectorAll('.cnm-bt-action-cb').forEach(cb => {
+            noteText = noteText.replace(cb.value, '').replace(/^,\s*/, '').replace(/,\s*$/, '');
+        });
+        noteInput.value = noteText.replace(/^—\s*/, '').trim();
+    }
+
+    const statusSelModal = document.getElementById('bugModalStatus');
+    if (statusSelModal) { statusSelModal.value = data ? (data.status || 'open') : 'open'; statusSelModal.dispatchEvent(new Event('change')); }
+
+    const sevSel = document.getElementById('bugModalSeverity');
+    if (sevSel) { sevSel.value = data ? (data.severity || 'Medium') : 'Medium'; sevSel.dispatchEvent(new Event('change')); }
+
     modal.style.display = 'flex';
 }
 
@@ -751,7 +1062,7 @@ if (logBtn) logBtn.addEventListener('click', () => openModal());
 if (closeBtn) closeBtn.addEventListener('click', () => modal.style.display = 'none');
 if (cancelBtn) cancelBtn.addEventListener('click', () => modal.style.display = 'none');
 
-// Edit active bug handler
+// Edit Button
 const editBtn = document.getElementById('btEditBugBtn');
 if (editBtn) {
     editBtn.addEventListener('click', () => {
@@ -760,7 +1071,7 @@ if (editBtn) {
     });
 }
 
-// Clean Single Submit Handler
+// ── 6. FORM SUBMIT HANDLER (FULL DATA INTEGRITY) ────────────────────────
 const bugForm = document.getElementById('cnmBugForm');
 if (bugForm) {
     bugForm.addEventListener('submit', async function(e) {
@@ -771,28 +1082,49 @@ if (bugForm) {
         const editUuid = document.getElementById('bugModalEditId')?.value;
         const entryUuid = (editUuid && editUuid.trim() !== '') ? editUuid.trim() : ('bug_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9));
         
-        const titleVal = (document.getElementById('bugModalTitle')?.value || '').trim() || 'Untitled Mistake Log';
-        const topicVal = (document.getElementById('bugModalTopic')?.value || '').trim() || 'General Topic';
+        const titleVal = (document.getElementById('bugModalTitle')?.value || '').trim();
+        const topicVal = (document.getElementById('bugModalTopic')?.value || '').trim();
         const subjectVal = document.getElementById('bugModalSubject')?.value || 'Physics';
         const typeVal = document.getElementById('bugModalType')?.value || 'Concept Gap';
-        const questionVal = (document.getElementById('bugModalQuestion')?.value || '').trim() || 'Practice question context';
-        const rootCauseVal = (document.getElementById('bugModalRootCause')?.value || '').trim() || 'Formula recall gap';
-        const correctApproachVal = (document.getElementById('bugModalCorrectApproach')?.value || '').trim() || 'Targeted practice';
-        const actionPlanVal = (document.getElementById('bugModalNextAction')?.value || '').trim() || 'Revise sub-topic daily';
+        const questionVal = (document.getElementById('bugModalQuestion')?.value || '').trim();
+
+        // Root cause value
+        let rootCauseVal = rootCauseSel?.value || '';
+        if (rootCauseVal === 'Other' && rootCauseOtherInput) {
+            rootCauseVal = rootCauseOtherInput.value.trim() || 'Other';
+        }
+
+        // Correct approach value
+        let correctApproachVal = approachSel?.value || '';
+        if (correctApproachVal === 'Other' && approachOtherInput) {
+            correctApproachVal = approachOtherInput.value.trim() || 'Other';
+        }
+
+        // What I will do next time
+        const selectedActions = [];
+        document.querySelectorAll('.cnm-bt-action-cb:checked').forEach(cb => selectedActions.push(cb.value));
+        const noteVal = (document.getElementById('bugModalNextActionNote')?.value || '').trim();
+        let nextActionVal = selectedActions.join(', ');
+        if (noteVal) {
+            nextActionVal += (nextActionVal ? ' — ' : '') + noteVal;
+        }
+        if (!nextActionVal) nextActionVal = 'Review mistake and apply correct approach.';
+
         const statusVal = document.getElementById('bugModalStatus')?.value || 'open';
         const severityVal = document.getElementById('bugModalSeverity')?.value || 'Medium';
 
         const payload = {
             entry_uuid: entryUuid,
-            title: titleVal,
-            topic: topicVal,
+            title: titleVal || 'Untitled Bug',
+            topic: topicVal || 'General Topic',
             subject: subjectVal,
             type: typeVal,
             behaviors: [typeVal],
             question: questionVal,
             root_cause: rootCauseVal,
             correct_approach: correctApproachVal,
-            action_plan: actionPlanVal,
+            action_plan: nextActionVal,
+            next_action: nextActionVal,
             status: statusVal,
             severity: severityVal,
             fixed_today: (statusVal === 'resolved' ? 'Yes' : 'No')
@@ -811,7 +1143,7 @@ if (bugForm) {
     });
 }
 
-// Clean Single Status Change Function
+// ── 7. STATUS UPDATE HANDLER ──────────────────────────────────────────────
 const statusSel = document.getElementById('btDetailStatusSelect');
 const markResBtn = document.getElementById('btMarkResolvedBtn');
 async function saveStatusChange(newStatus) {
@@ -823,7 +1155,8 @@ async function saveStatusChange(newStatus) {
         entry_uuid: entryUuid,
         title: d.title, topic: d.topic, subject: d.subject, type: d.type, behaviors: [d.type],
         question: d.question, root_cause: d.rootCause, correct_approach: d.correctApproach,
-        action_plan: d.nextAction || d.actionPlan, status: newStatus, fixed_today: (newStatus === 'resolved' ? 'Yes' : 'No'),
+        action_plan: d.nextAction || d.actionPlan, next_action: d.nextAction || d.actionPlan,
+        severity: d.severity || 'Medium', status: newStatus, fixed_today: (newStatus === 'resolved' ? 'Yes' : 'No'),
         status_timestamp: new Date().toISOString()
     };
 

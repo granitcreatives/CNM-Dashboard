@@ -108,8 +108,6 @@ abstract class AbstractUniversalToolController {
      * @return WP_REST_Response
      */
     public function saveState(WP_REST_Request $request): WP_REST_Response {
-        error_log('BUG_TRACKER_REST_HIT ' . json_encode($request->get_json_params()));
-
         $studentId = get_current_user_id();
         if (!$studentId) {
             return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
