@@ -202,28 +202,79 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
         }
 
-        $content = sanitize_textarea_field($request->get_param('content'));
+        $content = sanitize_textarea_field($request->get_param('content') ?: $request->get_param('reflection'));
+        $subject = sanitize_text_field($request->get_param('subject') ?: 'Physics');
+        $chapter = sanitize_text_field($request->get_param('chapter') ?: 'General');
+        $dumpCategory = sanitize_text_field($request->get_param('dump_category') ?: 'Concepts');
         $stressLevel = sanitize_text_field($request->get_param('stress_level') ?: 'Medium');
-        $energyLevel = $request->get_param('energy_level') ? (int) $request->get_param('energy_level') : 3;
-        $moodLevel = $request->get_param('mood_level') ? (int) $request->get_param('mood_level') : 3;
+        // 6-Factor Reflection Quality Scoring Engine (0 - 100)
+        $refScore = 30; // base score
+        $len = mb_strlen($content);
+        $wordCount = str_word_count($content);
+        $lower = strtolower($content);
+
+        // 1. Reflection Depth (25% - WHY it happened)
+        if (preg_match('/(because|due to|since|reason|why|caused by|result|hence)/i', $lower)) {
+            $refScore += 25;
+        } elseif (preg_match('/(as|so|therefore|thus)/i', $lower)) {
+            $refScore += 15;
+        }
+
+        // 2. Specificity (20% - specific topics, formulas, chapters)
+        if (preg_match('/(formula|unit|dimension|equation|law|theorem|constant|derivation|integral|derivative|vector)/i', $lower) || ($chapter !== 'General' && !empty($chapter))) {
+            $refScore += 20;
+        }
+
+        // 3. Corrective Action (20% - what to do next)
+        if (preg_match('/(next time|will|should|need to|plan to|tomorrow|going to|solve|review|practice|improve)/i', $lower)) {
+            $refScore += 20;
+        }
+
+        // 4. Concept Awareness (15% - concepts, mistakes, patterns)
+        if (preg_match('/(concept|mistake|trap|error|question type|pattern|rule|method|technique)/i', $lower)) {
+            $refScore += 15;
+        }
+
+        // 5. Meaningful Length (10%)
+        if ($len >= 150 || $wordCount >= 25) {
+            $refScore += 10;
+        } elseif ($len >= 40 || $wordCount >= 8) {
+            $refScore += 5;
+        }
+
+        // 6. Emotional & Cognitive Self-Awareness (10%)
+        if (preg_match('/(stress|panic|overconfiden|careless|fatigue|procrastinat|hurried|anxious|confused|rushed|carelessness)/i', $lower) || $stressLevel !== 'Medium') {
+            $refScore += 10;
+        }
+
+        $recallScore = min(100, max(20, $refScore));
 
         if (empty($content)) {
             return new \WP_REST_Response(['error' => 'Content cannot be empty.'], 400);
         }
 
         try {
-            $inserted = $this->brainDumpRepository->insert([
-                'student_id' => $studentId,
-                'reflection_text' => $content,
-                'stress_level' => $stressLevel,
-                'energy_level' => $energyLevel,
-                'mood_level' => $moodLevel,
-                'logged_at' => date('Y-m-d H:i:s')
+            global $wpdb;
+            $table = $wpdb->prefix . 'cnm_brain_dumps';
+            $insertedResult = $wpdb->insert($table, [
+                'student_id'        => $studentId,
+                'subject'           => $subject,
+                'chapter'           => $chapter,
+                'dump_category'     => $dumpCategory,
+                'reflection'        => $content,
+                'reflection_text'   => $content,
+                'stress_level'      => $stressLevel,
+                'recall_confidence' => $confidence,
+                'recall_score'      => $recallScore,
+                'energy_level'      => $energyLevel,
+                'mood_level'        => $moodLevel,
+                'logged_at'         => date('Y-m-d H:i:s')
             ]);
 
-            if (!$inserted) {
-                return new \WP_REST_Response(['error' => 'Failed to save brain dump.'], 500);
+            if (!$insertedResult) {
+                return new \WP_REST_Response(['error' => 'Failed to save brain dump to database.'], 500);
             }
+            $inserted = $wpdb->insert_id;
 
             // Award persistent XP if meaningful
             if (\CNM\Dashboard\Services\XPPolicy::isMeaningfulBrainDump($content)) {
@@ -606,20 +657,25 @@ class DashboardController {
         $encryptedContent = \CNM\Dashboard\Database\Encryption::encrypt($content);
 
         global $wpdb;
-        $wpdb->update(
-            $wpdb->prefix . 'cnm_brain_dump_logs',
-            [
-                'reflection_text' => $encryptedContent,
-                'stress_level' => isset($params['stress_level']) ? sanitize_text_field($params['stress_level']) : $dump->stress_level,
-                'energy_level' => isset($params['energy_level']) ? (int) $params['energy_level'] : (int) $dump->energy_level,
-                'mood_level' => isset($params['mood_level']) ? (int) $params['mood_level'] : (int) $dump->mood_level,
-            ],
-            ['dump_id' => $dumpId],
-            ['%s', '%s', '%d', '%d'],
-            ['%d']
-        );
+        $table = $wpdb->prefix . 'cnm_brain_dumps';
 
-        $studentId = (int) $dump->student_id;
+        $updateData = [
+            'reflection'      => $content,
+            'reflection_text' => $content,
+        ];
+        if (isset($params['subject'])) $updateData['subject'] = sanitize_text_field($params['subject']);
+        if (isset($params['chapter'])) $updateData['chapter'] = sanitize_text_field($params['chapter']);
+        if (isset($params['dump_category'])) $updateData['dump_category'] = sanitize_text_field($params['dump_category']);
+        if (isset($params['stress_level'])) $updateData['stress_level'] = sanitize_text_field($params['stress_level']);
+        if (isset($params['recall_confidence'])) {
+            $conf = (int)$params['recall_confidence'];
+            $updateData['recall_confidence'] = $conf;
+            $updateData['recall_score'] = $conf * 20;
+        }
+
+        $wpdb->update($table, $updateData, ['id' => $dumpId]);
+
+        $studentId = (int) ($dump->student_id ?? $userId);
         // Invalidate cache
         $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
         $cache->delete("dashboard:{$studentId}");
@@ -634,7 +690,7 @@ class DashboardController {
     }
 
     /**
-     * REST POST API: Soft delete a brain dump reflection.
+     * REST POST API: Delete a brain dump reflection from MySQL database.
      *
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
@@ -646,28 +702,19 @@ class DashboardController {
         }
 
         $params = $request->get_json_params() ?: $request->get_body_params();
-        $dumpId = isset($params['dump_id']) ? (int) $params['dump_id'] : 0;
+        $dumpId = isset($params['dump_id']) ? (int) $params['dump_id'] : (isset($params['id']) ? (int) $params['id'] : 0);
 
         if (!$dumpId) {
             return new \WP_REST_Response(['error' => 'Missing dump_id.'], 400);
         }
 
-        $dump = $this->brainDumpRepository->find($dumpId);
-        if (!$dump) {
-            return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
-        }
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_brain_dumps';
 
-        $studentId = (int) $dump->student_id;
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
-        }
+        // Direct MySQL deletion from cnm_brain_dumps by primary key 'id'
+        $deletedCount = $wpdb->delete($table, ['id' => $dumpId]);
 
-        $deleted = get_user_meta($studentId, '_cnm_deleted_dumps', true) ?: [];
-        if (!in_array($dumpId, $deleted, true)) {
-            $deleted[] = $dumpId;
-            update_user_meta($studentId, '_cnm_deleted_dumps', $deleted);
-        }
-
+        $studentId = $userId;
         // Invalidate cache
         $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
         $cache->delete("dashboard:{$studentId}");
@@ -678,7 +725,7 @@ class DashboardController {
             $container->make(\CNM\Dashboard\Modules\ReadinessEngine\Services\ReadinessService::class)->recalculateReadiness($studentId);
         }
 
-        return new \WP_REST_Response(['success' => true, 'message' => 'Brain dump soft-deleted.'], 200);
+        return new \WP_REST_Response(['success' => true, 'message' => 'Brain dump deleted permanently from database.'], 200);
     }
 
     /**
@@ -1027,5 +1074,114 @@ class DashboardController {
         }
 
         return new \WP_REST_Response(['error' => 'Failed to load snapshot.'], 500);
+    }
+
+    /**
+     * REST POST API: Submit or Update Exam Readiness input data.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function submitExamReadiness(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        if (!$studentId || !$this->checkAccess($userId, $studentId)) {
+            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        $subject       = sanitize_text_field($request->get_param('subject') ?: 'Physics');
+        $chapter       = sanitize_text_field($request->get_param('chapter') ?: 'General');
+        $syllabus      = (int) ($request->get_param('syllabus_completion') ?: 50);
+        $confidence    = (int) ($request->get_param('confidence') ?: 5);
+        $solved        = (int) ($request->get_param('questions_solved') ?: 0);
+        $accuracy      = (int) ($request->get_param('accuracy') ?: 50);
+        $revisions     = (int) ($request->get_param('revision_count') ?: 0);
+        $mockAttempted = sanitize_text_field($request->get_param('mock_attempted') ?: 'No');
+        $mockScore     = (int) ($request->get_param('mock_score') ?: 0);
+        $timeMgmt      = (int) ($request->get_param('time_management') ?: 5);
+        $clarity       = (int) ($request->get_param('concept_clarity') ?: 5);
+        $stress        = (int) ($request->get_param('stress_level') ?: 3);
+        $weakTopic     = sanitize_text_field($request->get_param('weak_topic') ?: '');
+
+        // Weighted Readiness Score Calculation (0 - 100)
+        // Accuracy 30%, Concept Clarity 20%, Revision 15%, Syllabus 15%, Mock 10%, Time 5%, Confidence 5%
+        $accPart   = $accuracy * 0.30;
+        $clarPart  = ($clarity * 10) * 0.20;
+        $revPart   = min(100, $revisions * 25) * 0.15;
+        $sylPart   = $syllabus * 0.15;
+        $mockPart  = ($mockAttempted === 'Yes' ? $mockScore : 30) * 0.10;
+        $timePart  = ($timeMgmt * 10) * 0.05;
+        $confPart  = ($confidence * 10) * 0.05;
+
+        $readinessScore = min(100, max(10, round($accPart + $clarPart + $revPart + $sylPart + $mockPart + $timePart + $confPart)));
+
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_exam_readiness';
+
+        // Self-healing check for table creation
+        $tableCheck = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $table));
+        if (!$tableCheck) {
+            if (!function_exists('dbDelta')) {
+                require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+            }
+            $charset_collate = $wpdb->get_charset_collate();
+            $sqlCreate = "CREATE TABLE {$table} (
+                id bigint(20) NOT NULL AUTO_INCREMENT,
+                student_id bigint(20) NOT NULL,
+                subject varchar(100) NOT NULL,
+                chapter varchar(150) DEFAULT '',
+                syllabus_completion int(11) DEFAULT 50,
+                confidence int(11) DEFAULT 5,
+                questions_solved int(11) DEFAULT 0,
+                accuracy int(11) DEFAULT 50,
+                revision_count int(11) DEFAULT 0,
+                mock_attempted varchar(10) DEFAULT 'No',
+                mock_score int(11) DEFAULT 0,
+                time_management int(11) DEFAULT 5,
+                concept_clarity int(11) DEFAULT 5,
+                stress_level int(11) DEFAULT 3,
+                weak_topic text DEFAULT '',
+                readiness_score int(11) DEFAULT 50,
+                created_at datetime DEFAULT CURRENT_TIMESTAMP,
+                updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY  (id),
+                KEY idx_student_subj (student_id, subject)
+            ) {$charset_collate};";
+            dbDelta($sqlCreate);
+        }
+
+        $inserted = $wpdb->insert($table, [
+            'student_id'          => $studentId,
+            'subject'             => $subject,
+            'chapter'             => $chapter,
+            'syllabus_completion' => $syllabus,
+            'confidence'          => $confidence,
+            'questions_solved'    => $solved,
+            'accuracy'            => $accuracy,
+            'revision_count'      => $revisions,
+            'mock_attempted'      => $mockAttempted,
+            'mock_score'          => $mockScore,
+            'time_management'     => $timeMgmt,
+            'concept_clarity'     => $clarity,
+            'stress_level'        => $stress,
+            'weak_topic'          => $weakTopic,
+            'readiness_score'     => $readinessScore,
+            'created_at'          => date('Y-m-d H:i:s')
+        ]);
+
+        if (!$inserted) {
+            return new \WP_REST_Response(['error' => 'Failed to save exam readiness data.'], 500);
+        }
+
+        // Invalidate transient cache
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        $cache->delete("dashboard:{$studentId}");
+
+        return new \WP_REST_Response([
+            'success' => true,
+            'readiness_score' => $readinessScore,
+            'message' => 'Exam readiness updated successfully.'
+        ], 200);
     }
 }

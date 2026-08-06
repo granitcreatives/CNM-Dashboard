@@ -125,6 +125,7 @@ class DashboardModule extends AbstractModule {
         $router->post('/dashboard/rise', DashboardController::class . '@submitRise');
         $router->post('/dashboard/rise/delete', DashboardController::class . '@deleteRiseLog');
         $router->get('/dashboard/rise/history', DashboardController::class . '@getRiseHistory');
+        $router->post('/dashboard/readiness', DashboardController::class . '@submitExamReadiness');
         $router->post('/dashboard/settings', DashboardController::class . '@submitSettings');
         $router->get('/dashboard/refresh', DashboardController::class . '@refreshWidgets');
         // Action hook for Mission Launch completed

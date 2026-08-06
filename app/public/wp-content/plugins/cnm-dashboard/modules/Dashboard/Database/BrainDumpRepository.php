@@ -8,7 +8,7 @@ use CNM\Dashboard\Database\Encryption;
  * Repository class handling brain dump persistence and query aggregates.
  */
 class BrainDumpRepository extends BaseRepository {
-    protected string $tableName = 'cnm_brain_dump_logs';
+    protected string $tableName = 'cnm_brain_dumps';
 
     /**
      * Get primary key column name.
@@ -16,7 +16,7 @@ class BrainDumpRepository extends BaseRepository {
      * @return string
      */
     protected function getPrimaryKey(): string {
-        return 'dump_id';
+        return 'id';
     }
 
     /**
@@ -55,7 +55,7 @@ class BrainDumpRepository extends BaseRepository {
     public function getWeeklyStressHistory(int $studentId): array {
         $table = $this->getTableName();
         $query = $this->db->prepare(
-            "SELECT dump_id, DATE(logged_at) as comp_date, stress_level 
+            "SELECT id, DATE(logged_at) as comp_date, stress_level 
              FROM {$table} 
              WHERE student_id = %d 
              AND logged_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
@@ -66,7 +66,8 @@ class BrainDumpRepository extends BaseRepository {
         $deleted = get_user_meta($studentId, '_cnm_deleted_dumps', true) ?: [];
         $filtered = [];
         foreach ($results as $row) {
-            if (!in_array((int) $row['dump_id'], $deleted, true)) {
+            $rowId = (int)($row['id'] ?? $row['dump_id'] ?? 0);
+            if (!in_array($rowId, $deleted, true)) {
                 $filtered[] = $row;
             }
         }
@@ -80,7 +81,7 @@ class BrainDumpRepository extends BaseRepository {
      * @param int $limit
      * @return array
      */
-    public function getRecentDumps(int $studentId, int $limit = 5): array {
+    public function getRecentDumps(int $studentId, int $limit = 50): array {
         $table = $this->getTableName();
         $query = $this->db->prepare(
             "SELECT * FROM {$table} WHERE student_id = %d ORDER BY logged_at DESC",
@@ -90,8 +91,9 @@ class BrainDumpRepository extends BaseRepository {
         $deleted = get_user_meta($studentId, '_cnm_deleted_dumps', true) ?: [];
         $filtered = [];
         foreach ($results as $row) {
-            if (!in_array((int) $row['dump_id'], $deleted, true)) {
-                if (isset($row['reflection_text'])) {
+            $rowId = (int)($row['id'] ?? $row['dump_id'] ?? 0);
+            if (!in_array($rowId, $deleted, true)) {
+                if (isset($row['reflection_text']) && Encryption::isEncrypted($row['reflection_text'])) {
                     $row['reflection_text'] = Encryption::decrypt($row['reflection_text']);
                 }
                 $filtered[] = $row;

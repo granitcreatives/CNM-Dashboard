@@ -113,14 +113,26 @@ class CreateCoreTablesMigration implements MigrationInterface {
             KEY idx_student_event (student_id, event_type(20), created_at)
         ) {$charset_collate};";
 
-        // 9. cnm_brain_dump_logs
-        $table_dump_logs = $wpdb->prefix . 'cnm_brain_dump_logs';
+        // 9. cnm_brain_dumps
+        $table_dump_logs = $wpdb->prefix . 'cnm_brain_dumps';
         $sql_dump_logs = "CREATE TABLE {$table_dump_logs} (
-            dump_id int(11) NOT NULL AUTO_INCREMENT,
+            id bigint(20) NOT NULL AUTO_INCREMENT,
             student_id bigint(20) NOT NULL,
+            subject varchar(100) DEFAULT '',
+            chapter varchar(150) DEFAULT '',
+            dump_category varchar(100) DEFAULT 'Concepts',
+            reflection text NOT NULL,
             reflection_text text NOT NULL,
+            stress_level varchar(50) DEFAULT 'Medium',
+            recall_confidence int(11) DEFAULT 4,
+            recall_score int(11) DEFAULT 70,
+            energy_level int(11) DEFAULT 3,
+            mood_level int(11) DEFAULT 3,
             logged_at datetime NOT NULL,
-            PRIMARY KEY  (dump_id)
+            created_at datetime DEFAULT CURRENT_TIMESTAMP,
+            updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY idx_student_dump (student_id, logged_at)
         ) {$charset_collate};";
 
         // 10. cnm_brain_dump_aggregates
@@ -144,6 +156,31 @@ class CreateCoreTablesMigration implements MigrationInterface {
             driving_factors text NOT NULL,
             last_calculated_at datetime NOT NULL,
             PRIMARY KEY  (student_id)
+        ) {$charset_collate};";
+
+        // 11b. cnm_exam_readiness
+        $table_exam_readiness = $wpdb->prefix . 'cnm_exam_readiness';
+        $sql_exam_readiness = "CREATE TABLE {$table_exam_readiness} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            student_id bigint(20) NOT NULL,
+            subject varchar(100) NOT NULL,
+            chapter varchar(150) DEFAULT '',
+            syllabus_completion int(11) DEFAULT 50,
+            confidence int(11) DEFAULT 5,
+            questions_solved int(11) DEFAULT 0,
+            accuracy int(11) DEFAULT 50,
+            revision_count int(11) DEFAULT 0,
+            mock_attempted varchar(10) DEFAULT 'No',
+            mock_score int(11) DEFAULT 0,
+            time_management int(11) DEFAULT 5,
+            concept_clarity int(11) DEFAULT 5,
+            stress_level int(11) DEFAULT 3,
+            weak_topic text DEFAULT '',
+            readiness_score int(11) DEFAULT 50,
+            created_at datetime DEFAULT CURRENT_TIMESTAMP,
+            updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY idx_student_subj (student_id, subject)
         ) {$charset_collate};";
 
         // 12. cnm_rank_states

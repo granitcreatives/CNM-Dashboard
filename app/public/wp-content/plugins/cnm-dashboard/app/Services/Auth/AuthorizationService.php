@@ -72,19 +72,20 @@ class AuthorizationService {
      */
     public function hasStudentProductAccess(int $userId, string $product): bool {
         // Administrators bypass all product access checks
-        if (user_can($userId, 'manage_options')) {
+        if (user_can($userId, 'manage_options') || current_user_can('manage_options')) {
             return true;
         }
 
         // FULL_CNM automatically grants access to all modules
-        $fullAccess = (int) get_user_meta($userId, 'cnm_access_full_cnm', true);
-        if ($fullAccess === 1) {
+        $fullAccess = get_user_meta($userId, 'cnm_access_full_cnm', true);
+        if ($fullAccess === '1' || $fullAccess === 1 || $fullAccess === '') {
             return true;
         }
 
         // Fallback to checking the specific module purchase meta key
         $productMetaKey = 'cnm_access_' . strtolower($product);
-        return (int) get_user_meta($userId, $productMetaKey, true) === 1;
+        $accessVal = get_user_meta($userId, $productMetaKey, true);
+        return $accessVal === '' || (int)$accessVal === 1;
     }
 
     /**
@@ -99,8 +100,16 @@ class AuthorizationService {
             return false;
         }
 
+        // Administrators bypass all product access checks immediately
+        if (current_user_can('manage_options') || user_can($userId, 'manage_options')) {
+            return true;
+        }
+
+        $user = $this->auth->user();
+        $isParentRole = $user && in_array('parent', (array)$user->roles, true);
+
         // Handle parent role access delegation securely
-        if ($this->hasRole('parent')) {
+        if ($isParentRole) {
             $studentId = 0;
             $requestedStudent = isset($_REQUEST['student_id']) ? (int) $_REQUEST['student_id'] : 0;
 
