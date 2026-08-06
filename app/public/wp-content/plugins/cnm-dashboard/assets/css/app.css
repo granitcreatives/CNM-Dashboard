@@ -861,3 +861,513 @@ body.cnm-dashboard-theme {
     border: 1px solid rgba(212, 175, 55, 0.2);
 }
 
+/* ==========================================================================
+   RISE MODULE PREMIUM SAAS DESIGN SYSTEM
+   ========================================================================== */
+.cnm-rise-wrapper {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* 1. Header Bar */
+.cnm-rise-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 4px;
+}
+.cnm-rise-eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--primary-gold);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+}
+.cnm-rise-title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0;
+    letter-spacing: -0.5px;
+}
+.cnm-rise-subtitle {
+    font-size: 13px;
+    color: var(--text-secondary, #94a3b8);
+    margin-top: 4px;
+    margin-bottom: 0;
+}
+.cnm-rise-header-right {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.cnm-rise-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    letter-spacing: 0.3px;
+}
+.cnm-rise-badge.gold {
+    background: rgba(245, 158, 11, 0.1);
+    color: var(--primary-gold);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+}
+.cnm-rise-badge.green {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10B981;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.cnm-rise-badge.purple {
+    background: rgba(139, 92, 246, 0.1);
+    color: #A78BFA;
+    border: 1px solid rgba(139, 92, 246, 0.25);
+}
+.cnm-rise-badge.red {
+    background: rgba(239, 68, 68, 0.1);
+    color: #EF4444;
+    border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+/* 2. Hero Core Metrics Bar */
+.cnm-rise-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    width: 100%;
+}
+.cnm-rise-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: 14px;
+}
+.cnm-stat-icon {
+    font-size: 24px;
+    line-height: 1;
+}
+.cnm-stat-info {
+    display: flex;
+    flex-direction: column;
+}
+.cnm-stat-lbl {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--text-secondary, #94a3b8);
+    text-transform: uppercase;
+}
+.cnm-stat-val {
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.2;
+    margin-top: 2px;
+}
+.cnm-stat-sub {
+    font-size: 11px;
+    margin-top: 2px;
+}
+.text-green { color: #10B981; }
+.text-purple { color: #A78BFA; }
+.text-emerald { color: #34D399; }
+.text-red { color: #EF4444; }
+.font-gold { color: var(--primary-gold, #F59E0B); }
+
+/* 3. Hero Card for Exam Readiness Meter */
+.cnm-rise-hero-card {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px 28px;
+    border-radius: 16px;
+}
+.cnm-rise-hero-gauge {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+.cnm-gauge-circle {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    border: 5px solid var(--primary-gold);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+    flex-shrink: 0;
+}
+.cnm-gauge-num {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+}
+.cnm-gauge-den {
+    font-size: 10px;
+    color: var(--text-secondary, #94a3b8);
+    margin-top: 2px;
+}
+.cnm-gauge-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.cnm-gauge-status {
+    font-size: 20px;
+    font-weight: 900;
+    margin: 0;
+}
+.cnm-gauge-desc {
+    font-size: 13px;
+    color: var(--text-secondary, #94a3b8);
+    margin: 0;
+}
+
+.cnm-rise-hero-drivers {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+}
+.cnm-driver-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.cnm-driver-lbl {
+    font-size: 11px;
+    color: var(--text-secondary, #94a3b8);
+}
+.cnm-driver-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+/* 4. Main 2-Column Grid */
+.cnm-rise-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+}
+.cnm-rise-col-left, .cnm-rise-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Card Styling */
+.cnm-rise-card {
+    padding: 22px 24px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+}
+.cnm-rise-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.cnm-rise-card-title {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #ffffff;
+    margin: 0;
+    text-transform: uppercase;
+}
+.cnm-rise-card-sub {
+    font-size: 12px;
+    color: var(--text-secondary, #94a3b8);
+    margin-top: 4px;
+    margin-bottom: 0;
+}
+
+/* 5. AI Mentor Highlighted Card */
+.cnm-rise-ai-mentor {
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(139, 92, 246, 0.08) 100%) !important;
+    box-shadow: 0 0 25px rgba(245, 158, 11, 0.1) !important;
+    position: relative;
+    overflow: hidden;
+}
+.cnm-ai-mentor-badge {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--primary-gold);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+.cnm-ai-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0 0 6px 0;
+}
+.cnm-ai-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #cbd5e1;
+    margin: 0;
+}
+
+/* 6. Form Controls & Lists */
+.cnm-form-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary, #94a3b8);
+    margin-bottom: 6px;
+    display: block;
+}
+.cnm-input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+.cnm-input:focus {
+    outline: none;
+    border-color: var(--primary-gold);
+}
+
+/* Table */
+.cnm-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+.cnm-rise-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.cnm-rise-table th {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--text-secondary, #94a3b8);
+    text-transform: uppercase;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cnm-rise-table td {
+    padding: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+}
+
+/* Pills */
+.cnm-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-block;
+}
+.cnm-pill.purple { background: rgba(139, 92, 246, 0.15); color: #A78BFA; }
+.cnm-pill.green { background: rgba(16, 185, 129, 0.15); color: #10B981; }
+.cnm-pill.gold { background: rgba(245, 158, 11, 0.15); color: var(--primary-gold); }
+.cnm-pill.red { background: rgba(239, 68, 68, 0.15); color: #EF4444; }
+
+/* Triggers & Calm Items */
+.cnm-trigger-item, .cnm-calm-action-item, .cnm-rise-rec-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+}
+.cnm-trigger-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+.cnm-trigger-num.red { background: rgba(239,68,68,0.2); color: #EF4444; }
+.cnm-trigger-num.gold { background: rgba(245,158,11,0.2); color: var(--primary-gold); }
+.cnm-trigger-num.purple { background: rgba(139,92,246,0.2); color: #A78BFA; }
+
+.cnm-trigger-title, .cnm-calm-title, .cnm-rec-title { font-size: 13px; font-weight: 800; color: #ffffff; }
+.cnm-trigger-sub, .cnm-calm-sub, .cnm-rec-sub { font-size: 11px; color: var(--text-secondary, #94a3b8); margin-top: 2px; }
+
+/* Belief Cards */
+.cnm-belief-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: rgba(239, 68, 68, 0.04);
+    border: 1px solid rgba(239, 68, 68, 0.15);
+    border-radius: 10px;
+}
+.cnm-belief-text {
+    font-size: 12px;
+    color: #fca5a5;
+    font-style: italic;
+}
+
+/* Checklist Items */
+.cnm-check-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+.cnm-check-item.done { background: rgba(16, 185, 129, 0.05); color: #34D399; }
+.cnm-check-item.pending { background: rgba(245, 158, 11, 0.05); color: var(--primary-gold); }
+
+/* Pocket Card for Card Generator */
+.cnm-pocket-card {
+    background: linear-gradient(135deg, #0f1117 0%, #1a1d26 100%);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+.cnm-card-inner-header {
+    border-bottom: 1px solid rgba(245, 158, 11, 0.2);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+}
+.cnm-card-brand {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--text-secondary, #94a3b8);
+}
+.cnm-card-main-title {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--primary-gold);
+    margin-top: 2px;
+}
+.cnm-rise-letters-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.cnm-letter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.cnm-letter-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-gold);
+    color: #000000;
+    font-weight: 900;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.cnm-letter-desc {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.4;
+}
+.cnm-card-footer-quote {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: var(--primary-gold);
+    margin-top: 14px;
+}
+.cnm-card-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: var(--primary-gold);
+    display: block;
+}
+.cnm-card-val {
+    font-size: 12px;
+    color: #ffffff;
+    margin-top: 2px;
+}
+
+/* Steps Bar */
+.cnm-rise-steps-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 16px 24px;
+    border-radius: 14px;
+}
+.cnm-step-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0.5;
+}
+.cnm-step-item.active { opacity: 1; }
+.cnm-step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.cnm-step-item.active .cnm-step-num {
+    background: var(--primary-gold);
+    color: #000000;
+}
+.cnm-step-title { font-size: 13px; font-weight: 800; color: #fff; display: block; }
+.cnm-step-sub { font-size: 10px; color: var(--text-secondary, #94a3b8); }
+.cnm-step-arrow { font-size: 18px; color: var(--text-secondary); }
+
+/* Buttons */
+.cnm-btn-sm {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+}
+.btn-ghost { background: rgba(255,255,255,0.06); color: #fff; border: 1px solid rgba(255,255,255,0.1); }
+.btn-ghost:hover { background: rgba(255,255,255,0.12); }
+.btn-gold { background: rgba(245,158,11,0.15); color: var(--primary-gold); border: 1px solid rgba(245,158,11,0.3); }
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+    .cnm-rise-hero-stats, .cnm-rise-hero-drivers { grid-template-columns: repeat(2, 1fr); }
+    .cnm-rise-main-grid { grid-template-columns: 1fr !important; }
+}
+
+

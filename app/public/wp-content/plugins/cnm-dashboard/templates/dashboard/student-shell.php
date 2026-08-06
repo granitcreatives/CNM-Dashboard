@@ -213,23 +213,19 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <!-- Placeholder views for other sections -->
             <div class="cnm-content-page" id="page-rise-score" style="display:none;">
-                <?php echo cnm_view('components/statistic-card', [
-                    'title' => 'RISE Score Dashboard',
-                    'value' => 84,
-                    'unit' => '/ 100',
-                    'footer_text' => 'Computed historical learning score.'
-                ]); ?>
+                <?php echo cnm_view('dashboard/rise/exam-readiness', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-brain-dump" style="display:none;">
-                <div class="cnm-cards-grid">
-                    <div class="cnm-card" style="grid-column: span 2;">
-                        <?php echo cnm_view('components/card-header', ['title' => 'Brain Dump Console']); ?>
-                        <p class="cnm-text-body">Submit logged freeform thoughts to empty cognitive capacity prior to starting focus study logs.</p>
-                        <textarea class="cnm-input" style="height: 120px; resize: none; margin: 12px 0;" placeholder="Log your thoughts here..."></textarea>
-                        <?php echo cnm_view('components/cta-button', ['label' => 'Submit Brain Dump', 'variant' => 'primary']); ?>
-                    </div>
-                </div>
+                <?php echo cnm_view('dashboard/rise/brain-dump', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rise-fear" style="display:none;">
+                <?php echo cnm_view('dashboard/rise/fear-deconstructor', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-rise-panic" style="display:none;">
+                <?php echo cnm_view('dashboard/rise/panic-detector', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-daily-missions" style="display:none;">
@@ -298,10 +294,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-rise-card" style="display:none;">
-                <div class="cnm-card">
-                    <span class="cnm-title-section">RISE Status</span>
-                    <p class="cnm-text-body">Active exam diagnostics history logs.</p>
-                </div>
+                <?php echo cnm_view('dashboard/rise/card-generator', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-parent-dashboard" style="display:none;">

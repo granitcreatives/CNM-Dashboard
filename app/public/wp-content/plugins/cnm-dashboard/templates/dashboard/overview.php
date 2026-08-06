@@ -514,135 +514,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <!-- Brain Dump Page -->
             <div class="cnm-content-page" id="page-brain-dump" style="display:none;">
-                <div class="cnm-cards-grid">
-                    
-                    <!-- Recall Trend Graph -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                        <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Weekly Cognitive Stress Trend</h3>
-                        </div>
-                        <div style="position: relative; margin-top: 16px; width: 100%;">
-                            <?php
-                            $stressLevelsMap = ['Low' => 120, 'Medium' => 80, 'High' => 30];
-                            $points = [];
-                            $x = 40;
-                            $xStep = 70;
-                            for ($i = 6; $i >= 0; $i--) {
-                                $dateStr = date('Y-m-d', strtotime("-{$i} days"));
-                                $label = date('M d', strtotime("-{$i} days"));
-                                $stressVal = $dto->stressHistory[$dateStr] ?? 'Medium';
-                                $y = $stressLevelsMap[$stressVal] ?? 80;
-                                $points[] = ['x' => $x, 'y' => $y, 'label' => $label, 'val' => $stressVal];
-                                $x += $xStep;
-                            }
-                            $pathD = '';
-                            foreach ($points as $index => $pt) {
-                                $pathD .= ($index === 0) ? "M {$pt['x']} {$pt['y']}" : " L {$pt['x']} {$pt['y']}";
-                            }
-                            ?>
-                            <?php if (empty($dto->stressHistory)): ?>
-                                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 150px; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255,255,255,0.005); text-align: center; padding: 16px;">
-                                    <p class="cnm-text-body" style="color: var(--text-muted); font-size: 13px; margin: 0;">No cognitive stress logs recorded this week.</p>
-                                </div>
-                            <?php else: ?>
-                            <svg viewBox="0 0 500 150" class="cnm-svg-chart" style="width:100%; height:150px; overflow: visible;">
-                                <g stroke="rgba(255,255,255,0.03)" stroke-width="1">
-                                    <line x1="0" y1="30" x2="500" y2="30" />
-                                    <line x1="0" y1="80" x2="500" y2="80" />
-                                    <line x1="0" y1="120" x2="500" y2="120" />
-                                </g>
-                                <path d="<?php echo esc_attr($pathD); ?>" fill="none" stroke="var(--primary-purple)" stroke-width="3" class="cnm-svg-line" />
-                                <?php foreach ($points as $pt) { ?>
-                                    <circle cx="<?php echo $pt['x']; ?>" cy="<?php echo $pt['y']; ?>" r="5" fill="var(--primary-purple)" class="cnm-purple-glow" />
-                                    <text x="<?php echo $pt['x']; ?>" y="142" fill="var(--text-secondary)" font-size="9" text-anchor="middle"><?php echo esc_html($pt['label']); ?></text>
-                                <?php } ?>
-                            </svg>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+                <?php echo cnm_view('dashboard/rise/brain-dump', ['dto' => $dto]); ?>
+            </div>
 
-                    <!-- Metrics Cards -->
-                    <div class="cnm-card cnm-glass-card">
-                        <span class="cnm-label-small">Total Dump Sessions</span>
-                        <div class="cnm-stat-number cnm-gold-purple-gradient"><?php echo count($dto->recentBrainDumps); ?></div>
-                        <p class="cnm-text-body" style="font-size: 13px;">Mental offloading logs logged before starting high-focus blocks.</p>
-                    </div>
+            <!-- Fear Deconstructor Page -->
+            <div class="cnm-content-page" id="page-rise-fear" style="display:none;">
+                <?php echo cnm_view('dashboard/rise/fear-deconstructor', ['dto' => $dto]); ?>
+            </div>
 
-                    <div class="cnm-card cnm-glass-card">
-                        <span class="cnm-label-small">Average Stress Level</span>
-                        <div class="cnm-stat-number" style="color: var(--primary-gold);"><?php echo esc_html($dto->stressLevel); ?></div>
-                        <?php if (strtoupper(trim($dto->stressLevel)) === 'N/A'): ?>
-                            <p class="cnm-text-body" style="font-size: 13px;">No stress history available yet.</p>
-                        <?php else: ?>
-                            <p class="cnm-text-body" style="font-size: 13px;">Consistently stable, displaying healthy emotional resilience trends.</p>
-                        <?php endif; ?>
-                    </div>
-
-                    <!-- Console submission -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Log a Cognitive Brain Dump</h3>
-                        </div>
-                        <p class="cnm-text-body" style="margin-top: 4px;">Clear active mental memory spaces by logging unorganized study priorities or personal stressors.</p>
-                        <textarea id="brainDumpText" class="cnm-input" style="height: 120px; resize: none; margin: 12px 0; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 14px; border-radius: var(--input-radius);" placeholder="Dump details here..."></textarea>
-                        <div style="display: flex; gap: 12px; align-items: center;">
-                            <select id="brainDumpStress" class="cnm-input" style="width: 140px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: var(--input-radius);">
-                                <option value="Low">Low Stress</option>
-                                <option value="Medium" selected>Medium Stress</option>
-                                <option value="High">High Stress</option>
-                            </select>
-                            <button id="btnSubmitBrainDump" class="cnm-btn cnm-btn-primary">Submit Offload log</button>
-                        </div>
-                    </div>
-
-                    <!-- Session History -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Reflection Logs Archive</h3>
-                        </div>
-                        <div id="braindump-history-container" style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px; width: 100%;"></div>
-                        <div id="braindump-history-pagination" style="display: none; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--border-color);"></div>
-                    </div>
-
-                </div>
-                <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    const submitBtn = document.querySelector('#btnSubmitBrainDump');
-                    if (submitBtn) {
-                        submitBtn.addEventListener('click', function(e) {
-                            e.preventDefault();
-                            const text = document.querySelector('#brainDumpText').value;
-                            const stress = document.querySelector('#brainDumpStress').value;
-                            if (!text.trim()) {
-                                alert('Reflection text cannot be empty.');
-                                return;
-                            }
-                            fetch('/wp-json/cnm-dashboard/v1/dashboard/braindump', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
-                                },
-                                body: JSON.stringify({
-                                    content: text,
-                                    stress_level: stress,
-                                    student_id: <?php echo $dto->studentId; ?>
-                                })
-                            })
-                            .then(res => res.json())
-                            .then(data => {
-                                if (data.success) {
-                                    alert('Reflective log persisted successfully!');
-                                    location.reload();
-                                } else {
-                                    alert('Error: ' + (data.error || 'Failed to log'));
-                                }
-                            })
-                            .catch(err => alert('Error: ' + err.message));
-                        });
-                    }
-                });
-                </script>
+            <!-- Panic Trigger Detector Page -->
+            <div class="cnm-content-page" id="page-rise-panic" style="display:none;">
+                <?php echo cnm_view('dashboard/rise/panic-detector', ['dto' => $dto]); ?>
             </div>
 
             <!-- Daily Missions Page -->
@@ -1234,78 +1116,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <!-- RISE Card Page -->
             <div class="cnm-content-page" id="page-rise-card" style="display:none;">
-                <div class="cnm-cards-grid">
-                    
-                    <!-- Printable layout report sheet container -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%; border: 2px solid var(--primary-gold); padding: 40px; background: linear-gradient(135deg, rgba(16,16,16,0.9) 0%, rgba(212,175,55,0.03) 100%);">
-                        <div style="text-align: center; border-bottom: 1px solid var(--border-color); padding-bottom: 24px; margin-bottom: 24px;">
-                            <span class="cnm-brand-sub" style="font-size: 12px;">CNM Student OS</span>
-                            <h2 class="cnm-title-page cnm-gold-purple-gradient" style="font-size: 28px; margin-top: 6px; letter-spacing: 1px; font-weight:800;">RISE PERFORMANCE REPORT</h2>
-                            <p class="cnm-label-small" style="text-transform:none; letter-spacing:0; margin-top: 8px;">Official Academic Diagnostics Certification Summary</p>
-                        </div>
-
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
-                            <div>
-                                <span class="cnm-label-small">Student Profile</span>
-                                <p class="cnm-text-body" style="font-size:18px; font-weight: 700; color: var(--text-primary); margin-top: 4px;"><?php echo esc_html($dto->userName); ?></p>
-                                <?php
-                                $enrollmentTier = get_user_meta($dto->studentId, 'cnm_enrollment_tier', true) ?: 'Student Member';
-                                ?>
-                                <p class="cnm-label-small" style="text-transform:none; letter-spacing:0; color:var(--text-secondary); margin-top: 2px;"><?php echo esc_html($enrollmentTier); ?></p>
-                            </div>
-                            <div style="text-align: right;">
-                                <span class="cnm-label-small">Target Exam Domain</span>
-                                <?php $riseTargetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: '—'; ?>
-                                <p class="cnm-text-body" style="font-size:18px; font-weight: 700; color: var(--primary-gold); margin-top: 4px;"><?php echo esc_html($riseTargetExam); ?></p>
-                                <p class="cnm-label-small" style="text-transform:none; letter-spacing:0; color:var(--text-secondary); margin-top: 2px;">Diagnostics Syllabus Scale</p>
-                            </div>
-                        </div>
-
-                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); padding: 20px; border-radius: 12px; margin-bottom: 24px;">
-                            <div style="text-align: center;">
-                                <span class="cnm-label-small">Cognitive Readiness</span>
-                                <p class="cnm-stat-number cnm-purple-blue-gradient" style="margin-bottom:0; font-size:<?php echo $dto->readinessUnlocked ? '28px' : '13px'; ?>; line-height: 1.2;"><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Collecting Data'; ?></p>
-                            </div>
-                            <div style="text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color);">
-                                <span class="cnm-label-small">Current Band</span>
-                                <p class="cnm-text-body" style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 8px;"><?php echo esc_html($dto->currentBand); ?></p>
-                            </div>
-                            <div style="text-align: center;">
-                                <span class="cnm-label-small">Upgrade Potential</span>
-                                <p class="cnm-text-body" style="font-size: 15px; font-weight: 700; color: var(--primary-emerald); margin-top: 8px;"><?php echo esc_html($dto->potentialBand); ?></p>
-                            </div>
-                        </div>
-
-                        <div style="border-top: 1px solid var(--border-color); padding-top: 24px; display: flex; justify-content: space-between; align-items: center;">
-                            <span class="cnm-label-small" style="font-size: 10px; color: var(--text-muted);">Verification Timestamp: <?php echo date('Y-m-d H:i:s'); ?></span>
-                            <button class="cnm-btn cnm-btn-primary" style="height:36px; font-size:12px;" onclick="window.print()">Print Card Profile</button>
-                        </div>
-                    </div>
-
-                    <!-- parent share section -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Sponsor Share Gateway</h3>
-                        </div>
-                        <p class="cnm-text-body" style="margin-top: 4px;">Share active learning progress with parents or institutional sponsors. Generated tokens allow read-only access to progress trends.</p>
-                        <div style="display: flex; gap: 12px; margin-top: 12px;">
-                            <?php
-                            // Prefer share_token URL (secure, Phase 4). Fall back to secure monitoring_code.
-                            global $wpdb;
-                            $shareTokenRow = $wpdb->get_row($wpdb->prepare(
-                                "SELECT share_token FROM {$wpdb->prefix}cnm_parent_student_mappings WHERE student_id = %d LIMIT 1",
-                                $dto->studentId
-                            ));
-                            $shareUrl = $shareTokenRow && $shareTokenRow->share_token
-                                ? home_url('/parent') . '?share_token=' . rawurlencode($shareTokenRow->share_token)
-                                : home_url('/parent') . '?monitoring_code=' . cnm_get_or_generate_student_code($dto->studentId);
-                            ?>
-                            <input class="cnm-input" type="text" readonly value="<?php echo esc_attr($shareUrl); ?>" style="background: rgba(0,0,0,0.2); font-family:monospace; font-size: 12px; flex: 1;">
-                            <?php echo cnm_view('components/cta-button', ['label' => 'Copy Share Token', 'variant' => 'secondary']); ?>
-                        </div>
-                    </div>
-
-                </div>
+                <?php echo cnm_view('dashboard/rise/card-generator', ['dto' => $dto]); ?>
             </div>
 
             <?php endif; ?>
