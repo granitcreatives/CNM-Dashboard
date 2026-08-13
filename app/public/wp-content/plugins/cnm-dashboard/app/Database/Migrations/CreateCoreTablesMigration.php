@@ -183,6 +183,28 @@ class CreateCoreTablesMigration implements MigrationInterface {
             KEY idx_student_subj (student_id, subject)
         ) {$charset_collate};";
 
+        // 11c. cnm_fear_deconstructor
+        $table_fear_deconstructor = $wpdb->prefix . 'cnm_fear_deconstructor';
+        $sql_fear_deconstructor = "CREATE TABLE {$table_fear_deconstructor} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            student_id bigint(20) NOT NULL,
+            primary_fear varchar(100) NOT NULL DEFAULT 'Fear of Failure',
+            fear_score int(11) NOT NULL DEFAULT 72,
+            mental_energy_lost int(11) NOT NULL DEFAULT 35,
+            confidence_loss int(11) NOT NULL DEFAULT 28,
+            fear_dimensions text,
+            top_triggers text,
+            hidden_beliefs text,
+            recovery_status text,
+            ai_diagnosis text,
+            custom_fear text,
+            ai_reflection text,
+            created_at datetime DEFAULT CURRENT_TIMESTAMP,
+            updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY idx_student_created (student_id, created_at)
+        ) {$charset_collate};";
+
         // 12. cnm_rank_states
         $table_ranks = $wpdb->prefix . 'cnm_rank_states';
         $sql_ranks = "CREATE TABLE {$table_ranks} (
@@ -306,6 +328,28 @@ class CreateCoreTablesMigration implements MigrationInterface {
             PRIMARY KEY  (notification_id)
         ) {$charset_collate};";
 
+        // 22. cnm_fear_deconstructor
+        $table_fear_deconstructor = $wpdb->prefix . 'cnm_fear_deconstructor';
+        $sql_fear_deconstructor = "CREATE TABLE {$table_fear_deconstructor} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            student_id bigint(20) NOT NULL,
+            primary_fear varchar(100) NOT NULL DEFAULT 'Fear of Failure',
+            fear_score int(11) NOT NULL DEFAULT 72,
+            mental_energy_lost int(11) NOT NULL DEFAULT 35,
+            confidence_loss int(11) NOT NULL DEFAULT 28,
+            fear_dimensions text,
+            top_triggers text,
+            hidden_beliefs text,
+            recovery_status text,
+            ai_diagnosis text,
+            custom_fear text,
+            ai_reflection text,
+            created_at datetime DEFAULT CURRENT_TIMESTAMP,
+            updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY idx_student_created (student_id, created_at)
+        ) {$charset_collate};";
+
         // Run dbDelta on each SQL statement
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta($sql_subjects);
@@ -329,6 +373,7 @@ class CreateCoreTablesMigration implements MigrationInterface {
         dbDelta($sql_missions_history);
         dbDelta($sql_goals);
         dbDelta($sql_notifications);
+        dbDelta($sql_fear_deconstructor);
     }
 
     /**

@@ -6,14 +6,14 @@
  * Answers: "If my exam were tomorrow, how ready am I?"
  *
  * Preserves 100% pixel-perfect approved UI layout.
- * Calculation Engine & Refined Weakness UI Improvements:
- * 1. Day Streak removed from header bar.
- * 2. Syllabus Completion % calculated strictly from completed unique chapters vs total master taxonomy chapters.
- * 3. Average Accuracy % calculated from weighted questions solved and correct answers.
- * 4. Recall Sessions = Total valid Brain Dumps (reflection length >= 10 chars).
- * 5. Readiness Score weighted model (25% Accuracy, 20% Syllabus, 15% Mock, 15% Revision, 10% Recall, 10% BD Quality, 5% Weakness Coverage).
- * 6. Subject-Wise Readiness calculated independently per subject ("No Data Yet" if unlogged).
- * 7. Refined TOP WEAKNESSES card with Chapter Name, Subject Badge, Current Accuracy, Target 85%, Gap Remaining, and subtle Priority color coding (Red High, Orange Needs Attention, Yellow Moderate). Max 3 items sorted ascending.
+ * Readiness Decision Engine Optimization Pass (v1.1):
+ * 1. Documented Weighted Subject Readiness Formula: 30% Syllabus, 30% Accuracy, 15% Revision, 15% Mock, 10% Recall/BD Quality ("Not Enough Data Yet" if unlogged).
+ * 2. Highest Impact Recommendation Prioritization: Ranks actions by projected readiness point gain, displaying ONLY the single highest-impact action with expected return explanation.
+ * 3. Diagnostic AI Mentor: Explains relationships between metrics, biggest strength, biggest limitation, and WHY increasing one factor yields higher return.
+ * 4. Transparent Readiness Score Breakdown: Explains exact mathematical point contribution (+19 Acc, +2 Syl, +7 Rev, +5 Rec, +4 BD, +10 Mock, +4 Weak => 51 Total).
+ * 5. Meaningful Learning Strengths: Replaced telemetry wording with learning behavior achievements (Strongest Subject, Highest Accuracy Chapter, Best Revision Habit, Strong Recall Consistency).
+ * 6. Target vs Progress Checklist: Displays Current, Target (80%), and Remaining gap for every item.
+ * 7. Refined Weakness Information Hierarchy: Chapter Name, Subject Badge, Current Accuracy, Target 85%, Improve By (Gap %), and Priority badge.
  *
  * @var object $dto DashboardDTO
  */
@@ -116,10 +116,10 @@ $readinessCount = count($rawReadiness);
 $brainDumpCount = count($rawBrainDumps);
 
 // ════════════════════════════════════════════════════════════════
-// REFINED CALCULATION ENGINE
+// READINESS DECISION ENGINE (v1.1)
 // ════════════════════════════════════════════════════════════════
 
-// 1. Recall Sessions Calculation (Task 4): Total valid brain dumps (reflection >= 10 chars)
+// 1. Recall Sessions Calculation
 $validRecallSessionsCount = 0;
 $bdQualitySum = 0;
 foreach ($rawBrainDumps as $bd) {
@@ -131,7 +131,7 @@ foreach ($rawBrainDumps as $bd) {
 }
 $avgBrainDumpQuality = $brainDumpCount > 0 ? round($bdQualitySum / $brainDumpCount) : 0;
 
-// 2. Syllabus Completion Calculation (Task 2): Unique completed chapters / Total available
+// 2. Syllabus Completion Calculation
 $completedChaptersArray = [];
 foreach ($rawReadiness as $r) {
     if (!empty($r['chapter']) && $r['chapter'] !== 'General') {
@@ -146,7 +146,7 @@ foreach ($rawBrainDumps as $bd) {
 $uniqueCompletedCount = count(array_unique($completedChaptersArray));
 $syllabusCompletionPct = min(100, round(($uniqueCompletedCount / $totalAvailableChapters) * 100));
 
-// 3. Average Accuracy Calculation (Task 3): Weighted accuracy by questions solved
+// 3. Average Accuracy Calculation
 $totalQuestionsAttempted = 0;
 $weightedAccuracySum     = 0;
 $totalAccuracySum        = 0;
@@ -187,7 +187,7 @@ foreach ($rawReadiness as $r) {
         $mockScoreSum += (int)($r['mock_score'] ?? 0);
     }
 
-    // Dynamic Weaknesses (Task 7 & 8)
+    // Dynamic Weakness Candidates with Improve By (Gap %)
     $weakNote = trim($r['weak_topic'] ?? '');
     $targetAcc = 85;
     $accNum = $accVal > 0 ? $accVal : 50;
@@ -222,6 +222,7 @@ foreach ($rawReadiness as $r) {
         'accuracy_val' => $accNum,
         'target'       => '85%',
         'gap'          => "{$gapNum}%",
+        'gap_num'      => $gapNum,
         'priority'     => $prio,
         'prio_bg'      => $prioBg,
         'prio_border'  => $prioBorder,
@@ -230,7 +231,7 @@ foreach ($rawReadiness as $r) {
     ];
 }
 
-// Compute final Average Accuracy
+// Final Average Accuracy
 if ($totalQuestionsAttempted > 0) {
     $avgAccuracyPct = round($weightedAccuracySum / $totalQuestionsAttempted);
     $avgAccDisplay  = "{$avgAccuracyPct}%";
@@ -242,38 +243,38 @@ if ($totalQuestionsAttempted > 0) {
     $avgAccDisplay  = "No Data Yet";
 }
 
-// Sort Weaknesses Ascending (Lowest accuracy first) & limit to top 3 (Task 7 & 8)
+// Sort Weaknesses Ascending (Lowest accuracy first) & limit to top 3
 usort($allWeaknessCandidates, fn($a, $b) => $a['accuracy_val'] <=> $b['accuracy_val']);
 $weakTopicsList = array_slice($allWeaknessCandidates, 0, 3);
 
-// 4. Subject-Wise Readiness (Task 6)
+// 4. Documented Weighted Subject Readiness Formula (Task 1)
+// Formula: 30% Chapter Completion + 30% Practice Accuracy + 15% Revision Frequency + 15% Mock Performance + 10% Recall & BD Quality
 $subjectScores = [];
 foreach ($subjects as $s) {
     $subs = $subjectSubmissions[$s];
     $sCount = count($subs);
     $sBrainDumps = array_filter($rawBrainDumps, fn($bd) => ($bd['subject'] ?? '') === $s);
     $sBdCount = count($sBrainDumps);
-    $sBdQual = $sBdCount > 0 ? round(array_sum(array_column($sBrainDumps, 'recall_score')) / $sBdCount) : 40;
 
     if ($sCount > 0 || $sBdCount > 0) {
         $sAcc   = $sCount > 0 ? (array_sum(array_column($subs, 'accuracy')) / $sCount) : 50;
-        $sClar  = $sCount > 0 ? ((array_sum(array_column($subs, 'concept_clarity')) / $sCount) * 10) : 50;
-        $sRev   = $sCount > 0 ? min(100, (array_sum(array_column($subs, 'revision_count')) / $sCount) * 25) : 0;
         $sSyl   = $sCount > 0 ? min(100, round(($sCount / max(1, count($chaptersMaster[$s]['Class 11'] ?? []) + count($chaptersMaster[$s]['Class 12'] ?? []))) * 100)) : 30;
+        $sRev   = $sCount > 0 ? min(100, (array_sum(array_column($subs, 'revision_count')) / $sCount) * 25) : 0;
         $sMock  = 0;
         $sMocksArr = array_filter($subs, fn($x) => ($x['mock_attempted'] ?? '') === 'Yes');
         if (count($sMocksArr) > 0) {
             $sMock = array_sum(array_column($sMocksArr, 'mock_score')) / count($sMocksArr);
         }
+        $sBdQual = $sBdCount > 0 ? round(array_sum(array_column($sBrainDumps, 'recall_score')) / $sBdCount) : 40;
 
-        $sScore = round(($sAcc * 0.30) + ($sSyl * 0.20) + ($sRev * 0.15) + ($sClar * 0.15) + ($sMock * 0.10) + ($sBdQual * 0.10));
+        $sScore = round(($sSyl * 0.30) + ($sAcc * 0.30) + ($sRev * 0.15) + ($sMock * 0.15) + ($sBdQual * 0.10));
         $subjectScores[$s] = min(100, max(10, $sScore));
     } else {
-        $subjectScores[$s] = null; // Displays "No Data Yet"
+        $subjectScores[$s] = null; // Displays "Not Enough Data Yet"
     }
 }
 
-// 5. Overall Readiness Score (Task 5)
+// 5. Overall Readiness Score & Contributor Breakdown (Task 4)
 // Weightings: 25% Accuracy, 20% Syllabus, 15% Mock, 15% Revision, 10% Recall, 10% BD Quality, 5% Weakness Coverage
 if ($readinessCount > 0 || $brainDumpCount > 0) {
     $accW   = ($avgAccuracyPct > 0 ? $avgAccuracyPct : 50) * 0.25;
@@ -288,6 +289,41 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
     $readiness = min(100, max(10, $overallReadiness));
     $readinessDisplay = (string)$readiness;
 
+    // Mathematical Contributor Points
+    $ptsAcc   = round($accW);
+    $ptsSyl   = round($sylW);
+    $ptsMock  = round($mockW);
+    $ptsRev   = round($revW);
+    $ptsRec   = round($recW);
+    $ptsBd    = round($bdQW);
+    $ptsWeak  = round($weakW);
+
+    // Historical Trend
+    $prevScore = isset($rawReadiness[1]) ? (int)($rawReadiness[1]['readiness_score'] ?? $readiness) : null;
+    $weeklyChange = $prevScore !== null ? ($readiness - $prevScore) : null;
+
+    if ($weeklyChange !== null) {
+        $trendText = $weeklyChange >= 0 ? "↑ +{$weeklyChange} since last update" : "↓ -".abs($weeklyChange)." since last update";
+    } else {
+        $trendText = "Initial readiness baseline";
+    }
+
+    // Readiness Confidence Level
+    if ($readinessCount >= 5 && $mocksLoggedCount > 0 && $validRecallSessionsCount >= 3) {
+        $confidenceLevel  = 'High';
+        $confidenceReason = 'Sufficient multi-factor telemetry collected across practice, mocks, and recall offloads.';
+        $confidenceColor  = '#10B981';
+    } elseif ($readinessCount >= 2 || $brainDumpCount >= 2) {
+        $confidenceLevel  = 'Medium';
+        $confidenceReason = 'Moderate telemetry history available. Log mock test and recall sessions for full assessment accuracy.';
+        $confidenceColor  = '#F59E0B';
+    } else {
+        $confidenceLevel  = 'Low';
+        $confidenceReason = 'Limited preparation history available. Continue logging activity for a more reliable assessment.';
+        $confidenceColor  = '#EF4444';
+    }
+
+    // Category Status
     if ($readiness >= 90) {
         $statusText  = 'Exam Ready';
         $statusColor = '#10B981';
@@ -301,9 +337,9 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
         $statusText  = 'High Priority';
         $statusColor = '#9CA3AF';
     }
-    $statusDesc = "Refined readiness score calculated from practice accuracy, syllabus completion, mock test performance, revisions, recall sessions, and offload quality.";
+    $statusDesc = "Contribution Breakdown: Accuracy +{$ptsAcc} | Syllabus +{$ptsSyl} | Revision +{$ptsRev} | Recall +{$ptsRec} | BD Quality +{$ptsBd} | Mock +{$ptsMock} | Weakness +{$ptsWeak} (Total: {$readiness})";
 
-    // Strengths Achievements
+    // Meaningful Learning Strengths (Task 5: No Telemetry Wording)
     $bestSubj = '';
     $bestSubjAcc = 0;
     foreach ($subjectScores as $sName => $sScore) {
@@ -313,61 +349,98 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
         }
     }
     if ($bestSubj && $bestSubjAcc >= 60) {
-        $studentStrengths[] = "✓ Highest Subject Readiness: {$bestSubj} ({$bestSubjAcc}%)";
+        $studentStrengths[] = "✓ Strongest Subject: {$bestSubj} ({$bestSubjAcc}% readiness)";
     }
-    if ($validRecallSessionsCount > 0) {
-        $studentStrengths[] = "✓ Active Recall Sessions: {$validRecallSessionsCount} Logged";
-    }
-    if ($brainDumpCount > 0) {
-        $studentStrengths[] = "✓ Cognitive Offload Habit: {$brainDumpCount} Brain Dumps";
+    if (!empty($rawReadiness)) {
+        $highestAccEntry = $rawReadiness[0];
+        foreach ($rawReadiness as $re) {
+            if ((int)($re['accuracy'] ?? 0) > (int)($highestAccEntry['accuracy'] ?? 0)) {
+                $highestAccEntry = $re;
+            }
+        }
+        if ((int)($highestAccEntry['accuracy'] ?? 0) >= 70) {
+            $studentStrengths[] = "✓ Highest Accuracy Chapter: " . esc_html($highestAccEntry['chapter'] ?: 'General') . " (" . (int)$highestAccEntry['accuracy'] . "% accuracy)";
+        }
     }
     if ($totalRevisions > 0) {
-        $studentStrengths[] = "✓ Revision Index: {$totalRevisions} Revisions Completed";
+        $studentStrengths[] = "✓ Best Revision Habit: {$totalRevisions} Revisions completed";
+    }
+    if ($validRecallSessionsCount > 0) {
+        $studentStrengths[] = "✓ Strong Recall Consistency: {$validRecallSessionsCount} Valid offloads logged";
     }
 
-    // Dynamic Recommendations
+    // Recommendation Prioritization (Task 2 & 9: Rank by projected gain)
+    $allPossibleActions = [];
+
     if ($mocksLoggedCount === 0) {
-        $recommendationsList[] = [
-            'icon'  => '🎯',
-            'title' => 'Take Your First Full-Length Mock Test',
-            'sub'   => 'WHY: Mock tests contribute 15% weight to your overall readiness score.',
-            'btn'   => 'Log Mock →'
+        $mockGain = round(70 * 0.15); // +10 pts
+        $allPossibleActions[] = [
+            'gain_num' => $mockGain,
+            'icon'     => '🎯',
+            'title'    => 'Highest Impact Action: Take 1 Full-Length Mock Test',
+            'sub'      => "Estimated Readiness Gain: +{$mockGain} Points | Time Required: 3 Hours | Confidence: High",
+            'btn'      => 'Log Mock →'
         ];
     }
+
+    if (!empty($weakTopicsList)) {
+        $topWeak = $weakTopicsList[0];
+        $weakGain = round(($topWeak['gap_num'] * 0.25));
+        if ($weakGain > 0) {
+            $allPossibleActions[] = [
+                'gain_num' => $weakGain,
+                'icon'     => '🧪',
+                'title'    => "Highest Impact Action: Review {$topWeak['chapter']}",
+                'sub'      => "Estimated Readiness Gain: +{$weakGain} Points | Time Required: 2 Hours | Confidence: High",
+                'btn'      => 'Review →'
+            ];
+        }
+    }
+
     if ($validRecallSessionsCount < 3) {
-        $recommendationsList[] = [
-            'icon'  => '⚡',
-            'title' => 'Increase Valid Recall Sessions',
-            'sub'   => 'WHY: Recall sessions contribute 10% weight to readiness by strengthening memory consolidation.',
-            'btn'   => 'Offload →'
+        $recallGain = round((3 * 10) * 0.10); // +3 pts
+        $allPossibleActions[] = [
+            'gain_num' => $recallGain,
+            'icon'     => '⚡',
+            'title'    => 'Highest Impact Action: Complete 3 Valid Recall Sessions',
+            'sub'      => "Estimated Readiness Gain: +{$recallGain} Points | Time Required: 45 Mins | Confidence: High",
+            'btn'      => 'Offload →'
         ];
     }
+
     if ($avgAccuracyPct < 75) {
-        $recommendationsList[] = [
-            'icon'  => '⚠️',
-            'title' => 'Targeted Accuracy Practice Blocks',
-            'sub'   => "WHY: Your average accuracy is currently {$avgAccDisplay}. Raising accuracy above 75% unlocks 25% readiness weight.",
-            'btn'   => 'Practice →'
-        ];
+        $accGain = round(((75 - $avgAccuracyPct) * 0.25));
+        if ($accGain > 0) {
+            $allPossibleActions[] = [
+                'gain_num' => $accGain,
+                'icon'     => '⚠️',
+                'title'    => 'Highest Impact Action: Target 25 Accuracy Practice Questions',
+                'sub'      => "Estimated Readiness Gain: +{$accGain} Points | Time Required: 1.5 Hours | Confidence: High",
+                'btn'      => 'Practice →'
+            ];
+        }
     }
 
-    // AI Mentor Coaching
-    $positives = [];
-    $negatives = [];
-    if ($syllabusCompletionPct >= 50) $positives[] = "+ Syllabus completion at {$syllabusCompletionPct}%";
-    if ($avgAccuracyPct >= 70) $positives[] = "+ Practice accuracy operating at {$avgAccuracyPct}%";
-    if ($validRecallSessionsCount >= 3) $positives[] = "+ Valid recall sessions active ({$validRecallSessionsCount} logged)";
+    // Sort by gain_num descending (Highest return first)
+    usort($allPossibleActions, fn($a, $b) => $b['gain_num'] <=> $a['gain_num']);
+    $recommendationsList = array_slice($allPossibleActions, 0, 1); // Display ONLY single highest-impact action
 
-    if ($mocksLoggedCount === 0) $negatives[] = "− No mock test history logged";
-    if ($totalRevisions < 3) $negatives[] = "− Low revision index";
-    if ($avgAccuracyPct < 75) $negatives[] = "− Accuracy below target benchmark";
+    // Diagnostic AI Mentor Coaching Breakdown (Task 3: Explains Relationships)
+    $biggestStrengthText = $avgAccuracyPct >= 70 
+        ? "Your practice accuracy is already strong ({$avgAccDisplay})." 
+        : ($syllabusCompletionPct >= 50 ? "Your syllabus completion is progressing well ({$syllabusCompletionPct}%)." : "Regular offload habit active.");
 
-    $fastestFocus = $mocksLoggedCount === 0 ? "Log 1 full-length mock test" : "Review weak chapters and attempt 25 targeted accuracy questions";
-    $potentialGain = min(12, max(4, round((100 - $readiness) * 0.25)));
+    $biggestLimitationText = $syllabusCompletionPct < 30 
+        ? "Only {$syllabusCompletionPct}% of the syllabus has been completed." 
+        : ($mocksLoggedCount === 0 ? "No full-length mock test has been attempted yet." : "Practice accuracy is currently below the 75% target benchmark.");
 
-    $aiMentorText = "Current Readiness: {$readiness}%\n\nWhy:\n" . 
-                    implode("\n", array_merge($positives, $negatives)) . 
-                    "\n\nFastest Improvement: {$fastestFocus}.\nEstimated Readiness Gain: +{$potentialGain} points";
+    $targetGainSyl = round(((min(100, $syllabusCompletionPct + 15) - $syllabusCompletionPct) * 0.20));
+
+    $mentorExplanation = $syllabusCompletionPct < 30
+        ? "Increasing syllabus completion to " . ($syllabusCompletionPct + 15) . "% will improve readiness (+{$targetGainSyl} pts) more than solving additional practice questions."
+        : "Taking one full-length mock paper will contribute +10 readiness points, unlocking essential test-taking stamina telemetry.";
+
+    $aiMentorText = "Current Readiness: {$readiness}%\n\nBiggest Strength:\n{$biggestStrengthText}\n\nBiggest Limitation:\n{$biggestLimitationText}\n\nDiagnostic Recommendation:\n{$mentorExplanation}";
 
 } else {
     // Zero Data Empty State
@@ -376,9 +449,13 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
     $statusText       = 'Waiting for data';
     $statusColor      = '#9CA3AF';
     $statusDesc       = 'Complete your first preparation log to generate your readiness score.';
+    $trendText        = 'No historical comparison available yet.';
+    $confidenceLevel  = 'Low';
+    $confidenceReason = 'No preparation history available. Complete your first preparation update.';
+    $confidenceColor  = '#9CA3AF';
 
     $syllabusCompletionPct = 0;
-    $avgAccDisplay = 'No Data Yet';
+    $avgAccDisplay = 'Not Enough Data Yet';
     $validRecallSessionsCount = 0;
     $mocksLoggedCount = 0;
 
@@ -393,7 +470,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
 <div class="cnm-rise-wrapper" id="riseReadinessWrapper">
 
     <!-- ═══════════════════════════════════════
-         1. HEADER BAR (Day Streak removed completely)
+         1. HEADER BAR
     ════════════════════════════════════════ -->
     <div class="cnm-rise-header">
         <div class="cnm-rise-header-left">
@@ -419,11 +496,25 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 <span class="cnm-gauge-den"><?php echo $readinessCount > 0 ? '/ 100' : ''; ?></span>
             </div>
             <div class="cnm-gauge-meta">
-                <div class="cnm-gauge-status" style="color: <?php echo $statusColor; ?>;"><?php echo $statusText; ?></div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div class="cnm-gauge-status" style="color: <?php echo $statusColor; ?>;"><?php echo $statusText; ?></div>
+                    <?php if ($readinessCount > 0): ?>
+                    <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); color:var(--text-secondary);">
+                        Trend: <?php echo esc_html($trendText); ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
                 <p class="cnm-gauge-desc"><?php echo $statusDesc; ?></p>
-                <span class="<?php echo $readinessCount > 0 ? 'text-green' : 'text-muted'; ?> font-bold" style="font-size:12px;">
-                    <?php echo $readinessCount > 0 ? "Target Benchmark: 80% | Remaining Gap: " . max(0, 80 - $readiness) . "%" : "No preparation logs recorded yet"; ?>
-                </span>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; font-size:12px;">
+                    <span class="<?php echo $readinessCount > 0 ? 'text-green' : 'text-muted'; ?> font-bold">
+                        <?php echo $readinessCount > 0 ? "Target Benchmark: 80% | Remaining Gap: " . max(0, 80 - $readiness) . "%" : "No preparation logs recorded yet"; ?>
+                    </span>
+                    <?php if ($readinessCount > 0): ?>
+                    <span style="color:<?php echo $confidenceColor; ?>; font-weight:700;">
+                        Confidence: <?php echo $confidenceLevel; ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
 
@@ -431,12 +522,12 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
         <div class="cnm-rise-hero-drivers">
             <div class="cnm-driver-item">
                 <span class="cnm-driver-lbl">Mock Tests Logged</span>
-                <div class="cnm-driver-val"><?php echo $readinessCount > 0 ? "{$mocksLoggedCount} / 20" : "No Data Yet"; ?></div>
+                <div class="cnm-driver-val"><?php echo $readinessCount > 0 ? "{$mocksLoggedCount} / 20" : "Not Enough Data Yet"; ?></div>
                 <div class="cnm-progress-bar"><div class="cnm-progress-fill gold" style="width:<?php echo $readinessCount > 0 ? min(100, round(($mocksLoggedCount / 20) * 100)) : 0; ?>%;"></div></div>
             </div>
             <div class="cnm-driver-item">
                 <span class="cnm-driver-lbl">Syllabus Completion</span>
-                <div class="cnm-driver-val"><?php echo ($readinessCount > 0 || $uniqueCompletedCount > 0) ? "{$syllabusCompletionPct}%" : "No Data Yet"; ?></div>
+                <div class="cnm-driver-val"><?php echo ($readinessCount > 0 || $uniqueCompletedCount > 0) ? "{$syllabusCompletionPct}%" : "Not Enough Data Yet"; ?></div>
                 <div class="cnm-progress-bar"><div class="cnm-progress-fill green" style="width:<?php echo ($readinessCount > 0 || $uniqueCompletedCount > 0) ? $syllabusCompletionPct : 0; ?>%;"></div></div>
             </div>
             <div class="cnm-driver-item">
@@ -446,7 +537,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
             </div>
             <div class="cnm-driver-item">
                 <span class="cnm-driver-lbl">Recall Sessions</span>
-                <div class="cnm-driver-val"><?php echo ($readinessCount > 0 || $validRecallSessionsCount > 0) ? "{$validRecallSessionsCount} / 30" : "No Data Yet"; ?></div>
+                <div class="cnm-driver-val"><?php echo ($readinessCount > 0 || $validRecallSessionsCount > 0) ? "{$validRecallSessionsCount} / 30" : "Not Enough Data Yet"; ?></div>
                 <div class="cnm-progress-bar"><div class="cnm-progress-fill emerald" style="width:<?php echo min(100, round(($validRecallSessionsCount / 30) * 100)); ?>%;"></div></div>
             </div>
         </div>
@@ -465,7 +556,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 <div class="cnm-rise-card-header">
                     <div>
                         <h3 class="cnm-rise-card-title">SUBJECT-WISE READINESS</h3>
-                        <p class="cnm-rise-card-sub">Independent readiness score across practice, syllabus, revisions, and offloads.</p>
+                        <p class="cnm-rise-card-sub">Independent readiness calculated via: 30% Syllabus + 30% Accuracy + 15% Revision + 15% Mock + 10% Recall/BD Quality.</p>
                     </div>
                     <span class="cnm-rise-badge purple">Target: 80%</span>
                 </div>
@@ -478,7 +569,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                     <div>
                         <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;">
                             <span><?php echo esc_html($sub); ?></span>
-                            <span style="color:<?php echo $barColor; ?>;"><?php echo $isLogged ? $score . '%' : 'No Data Yet'; ?></span>
+                            <span style="color:<?php echo $barColor; ?>;"><?php echo $isLogged ? $score . '%' : 'Not Enough Data Yet'; ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="height:10px;">
                             <div class="cnm-progress-fill" style="width:<?php echo $isLogged ? $score : 0; ?>%; background:<?php echo $barColor; ?>;"></div>
@@ -488,7 +579,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 </div>
             </div>
 
-            <!-- 2. PERSONALIZED ACTION RECOMMENDATIONS -->
+            <!-- 2. PERSONALIZED ACTION RECOMMENDATIONS (Prioritized Highest Return Only) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <h3 class="cnm-rise-card-title">PERSONALIZED ACTION RECOMMENDATIONS</h3>
                 <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
@@ -511,7 +602,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 </div>
             </div>
 
-            <!-- 3. READINESS CHECKLIST -->
+            <!-- 3. READINESS CHECKLIST (Task 6: Target vs Progress Format) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <div class="cnm-rise-card-header">
                     <h3 class="cnm-rise-card-title">READINESS CHECKLIST</h3>
@@ -525,23 +616,24 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                     <?php else: ?>
                     <div class="cnm-check-item <?php echo $syllabusCompletionPct >= 80 ? 'done' : 'pending'; ?>">
                         <span><?php echo $syllabusCompletionPct >= 80 ? '✓' : '⏳'; ?> Syllabus Coverage</span>
-                        <span class="font-bold"><?php echo $syllabusCompletionPct; ?>%</span>
+                        <span style="font-size:12px;">Current: <strong><?php echo $syllabusCompletionPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo max(0, 80 - $syllabusCompletionPct); ?>%</strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $mocksLoggedCount > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $mocksLoggedCount > 0 ? '✓' : '⏳'; ?> Mock Tests Logged</span>
-                        <span class="font-bold"><?php echo $mocksLoggedCount; ?> / 20</span>
+                        <span style="font-size:12px;">Current: <strong><?php echo $mocksLoggedCount; ?></strong> | Target: 20 | Remaining: <strong class="text-gold"><?php echo max(0, 20 - $mocksLoggedCount); ?></strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $totalRevisions > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $totalRevisions > 0 ? '✓' : '⏳'; ?> Revision Index</span>
-                        <span class="font-bold"><?php echo min(100, round(($totalRevisions / max(1, $readinessCount)) * 25)); ?>%</span>
+                        <?php $revPct = min(100, round(($totalRevisions / max(1, $readinessCount)) * 25)); ?>
+                        <span style="font-size:12px;">Current: <strong><?php echo $revPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo max(0, 80 - $revPct); ?>%</strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $validRecallSessionsCount > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $validRecallSessionsCount > 0 ? '✓' : '⏳'; ?> Valid Recall Sessions</span>
-                        <span class="font-bold"><?php echo $validRecallSessionsCount; ?> Logged</span>
+                        <span style="font-size:12px;">Current: <strong><?php echo $validRecallSessionsCount; ?> Logged</strong> | Target: 10 | Remaining: <strong class="text-gold"><?php echo max(0, 10 - $validRecallSessionsCount); ?></strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo !empty($weakTopicsList) ? 'done' : 'pending'; ?>">
                         <span><?php echo !empty($weakTopicsList) ? '✓' : '⏳'; ?> Weak Topic Review</span>
-                        <span class="text-gold"><?php echo !empty($weakTopicsList) ? count($weakTopicsList) . ' Logged' : 'In Progress'; ?></span>
+                        <span style="font-size:12px;">Current: <strong><?php echo count($weakTopicsList); ?> Reviewed</strong> | Target: 5 | Remaining: <strong class="text-gold"><?php echo max(0, 5 - count($weakTopicsList)); ?></strong></span>
                     </div>
                     <?php endif; ?>
                 </div>
@@ -552,7 +644,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
         <!-- RIGHT SIDEBAR COLUMN (30%) -->
         <div class="cnm-rise-col-right">
 
-            <!-- 1. REFINED TOP WEAKNESSES CARD (Task 7 & 8) -->
+            <!-- 1. REFINED TOP WEAKNESSES CARD (Task 7) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <h3 class="cnm-rise-card-title">TOP WEAKNESSES</h3>
                 <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
@@ -580,7 +672,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
 
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:11.5px; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.08);">
                             <div><span style="color:var(--text-muted);">Current:</span> <strong style="color:<?php echo $item['acc_color']; ?>;"><?php echo esc_html($item['accuracy']); ?></strong></div>
-                            <div style="text-align:right;"><span style="color:var(--text-muted);">Gap:</span> <strong style="color:var(--primary-gold);"><?php echo esc_html($item['gap']); ?></strong></div>
+                            <div style="text-align:right;"><span style="color:var(--text-muted);">Improve By:</span> <strong style="color:var(--primary-gold);"><?php echo esc_html($item['gap']); ?></strong></div>
                         </div>
                     </div>
                     <?php endforeach; ?>
@@ -588,7 +680,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 </div>
             </div>
 
-            <!-- 2. TOP STRENGTHS -->
+            <!-- 2. TOP STRENGTHS (Task 5: Meaningful Learning Behavior Strengths) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <h3 class="cnm-rise-card-title">TOP STRENGTHS</h3>
                 <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
@@ -606,7 +698,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 </div>
             </div>
 
-            <!-- 3. AI READINESS MENTOR HIGHLIGHT CARD -->
+            <!-- 3. AI READINESS MENTOR HIGHLIGHT CARD (Task 3: Explains Relationships & Bottlenecks) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card cnm-rise-ai-mentor">
                 <div class="cnm-ai-mentor-badge">
                     <span>🤖 AI READINESS MENTOR</span>

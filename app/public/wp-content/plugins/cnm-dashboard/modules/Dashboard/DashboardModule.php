@@ -126,6 +126,13 @@ class DashboardModule extends AbstractModule {
         $router->post('/dashboard/rise/delete', DashboardController::class . '@deleteRiseLog');
         $router->get('/dashboard/rise/history', DashboardController::class . '@getRiseHistory');
         $router->post('/dashboard/readiness', DashboardController::class . '@submitExamReadiness');
+        $router->post('/dashboard/fear-deconstructor', DashboardController::class . '@submitFearDeconstructor');
+        $router->post('/dashboard/fear-deconstructor/recovery', DashboardController::class . '@updateFearRecovery');
+        $router->post('/dashboard/fear-deconstructor/rate-task', DashboardController::class . '@rateFearIntervention');
+        $router->post('/dashboard/fear-deconstructor/custom-fear', DashboardController::class . '@saveCustomFear');
+        $router->post('/dashboard/panic-detector', DashboardController::class . '@submitPanicDetector');
+        $router->post('/dashboard/panic-detector/step', DashboardController::class . '@togglePanicStep');
+        $router->post('/dashboard/panic-detector/note', DashboardController::class . '@savePanicNote');
         $router->post('/dashboard/settings', DashboardController::class . '@submitSettings');
         $router->get('/dashboard/refresh', DashboardController::class . '@refreshWidgets');
         // Action hook for Mission Launch completed

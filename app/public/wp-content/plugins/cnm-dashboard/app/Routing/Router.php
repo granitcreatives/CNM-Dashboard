@@ -271,6 +271,7 @@ class Router {
             strpos($route, '/tests') !== false ||
             strpos($route, '/dashboard/braindump') !== false ||
             strpos($route, '/dashboard/rise') !== false ||
+            strpos($route, '/dashboard/panic-detector') !== false ||
             strpos($route, '/readiness') !== false ||
             strpos($route, '/rank') !== false ||
             strpos($route, '/missions') !== false
