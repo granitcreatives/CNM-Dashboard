@@ -138,4 +138,246 @@ class FocusSessionRepository extends BaseRepository {
         $table = $this->db->prefix . 'cnm_focus_sessions_active';
         return $this->db->delete($table, ['student_id' => $studentId]) !== false;
     }
+
+    /**
+     * Get today's execution summary for a student.
+     *
+     * @param int $studentId
+     * @return array
+     */
+    public function getTodayExecutionSummary(int $studentId): array {
+        $table = $this->getTableName();
+        
+        $tz = function_exists('wp_timezone') ? wp_timezone() : new \DateTimeZone(date_default_timezone_get() ?: 'UTC');
+        $now = new \DateTimeImmutable('now', $tz);
+        $todayStart = $now->setTime(0, 0, 0)->format('Y-m-d H:i:s');
+        $todayEnd   = $now->setTime(23, 59, 59)->format('Y-m-d H:i:s');
+
+        $query = $this->db->prepare(
+            "SELECT 
+                COUNT(*) as completed_blocks,
+                COALESCE(SUM(duration_seconds), 0) as total_seconds
+             FROM {$table}
+             WHERE student_id = %d
+               AND completion_status = 'completed'
+               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
+               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s",
+            $studentId,
+            $todayStart,
+            $todayEnd
+        );
+
+        $row = $this->db->get_row($query);
+
+        $blocks = (int)($row->completed_blocks ?? 0);
+        $totalSecs = (int)($row->total_seconds ?? 0);
+        $focusedMins = round($totalSecs / 60, 1);
+        if ($focusedMins == (int)$focusedMins) {
+            $focusedMins = (int)$focusedMins;
+        }
+
+        return [
+            'completed_blocks' => $blocks,
+            'focused_minutes'  => $focusedMins,
+            'total_seconds'    => $totalSecs
+        ];
+    }
+
+    /**
+     * Get weekly execution summary for a student (Monday 00:00:00 through Sunday 23:59:59 in local timezone).
+     *
+     * @param int $studentId
+     * @return array
+     */
+    public function getWeeklyExecutionSummary(int $studentId): array {
+        $table = $this->getTableName();
+        
+        $tz = function_exists('wp_timezone') ? wp_timezone() : new \DateTimeZone(date_default_timezone_get() ?: 'UTC');
+        $now = new \DateTimeImmutable('now', $tz);
+
+        $daysFromMonday = (int)$now->format('N') - 1;
+        $mondayStart = $now->sub(new \DateInterval("P{$daysFromMonday}D"))->setTime(0, 0, 0)->format('Y-m-d H:i:s');
+        $sundayEnd   = $now->sub(new \DateInterval("P{$daysFromMonday}D"))->add(new \DateInterval("P6D"))->setTime(23, 59, 59)->format('Y-m-d H:i:s');
+
+        $query = $this->db->prepare(
+            "SELECT 
+                COUNT(*) as completed_blocks,
+                COALESCE(SUM(duration_seconds), 0) as total_seconds
+             FROM {$table}
+             WHERE student_id = %d
+               AND completion_status = 'completed'
+               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
+               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s",
+            $studentId,
+            $mondayStart,
+            $sundayEnd
+        );
+
+        $row = $this->db->get_row($query);
+
+        $blocks = (int)($row->completed_blocks ?? 0);
+        $totalSecs = (int)($row->total_seconds ?? 0);
+        $focusedMins = round($totalSecs / 60, 1);
+        if ($focusedMins == (int)$focusedMins) {
+            $focusedMins = (int)$focusedMins;
+        }
+        $focusedHours = round($totalSecs / 3600, 1);
+
+        return [
+            'completed_blocks' => $blocks,
+            'focused_minutes'  => $focusedMins,
+            'focused_hours'    => $focusedHours,
+            'total_seconds'    => $totalSecs
+        ];
+    }
+
+    /**
+     * Ensure database tables for Focus Block Launcher exist with additive non-destructive column migrations.
+     *
+     * @param object|null $wpdb
+     * @return string Main table name.
+     */
+    public static function ensureFocusSessionTablesSchema($wpdb = null): string {
+        if (!$wpdb) {
+            global $wpdb;
+        }
+
+        $tableSessions = $wpdb->prefix . 'cnm_focus_sessions';
+        $tableActive   = $wpdb->prefix . 'cnm_focus_sessions_active';
+        $charsetCollate = method_exists($wpdb, 'get_charset_collate') ? $wpdb->get_charset_collate() : 'DEFAULT CHARACTER SET utf8mb4';
+
+        $oldSuppress = false;
+        if (method_exists($wpdb, 'suppress_errors')) {
+            $oldSuppress = $wpdb->suppress_errors(true);
+        }
+
+        // 1. Create main focus sessions table if not exists
+        $sqlSessions = "CREATE TABLE IF NOT EXISTS {$tableSessions} (
+            session_id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+            session_uuid VARCHAR(64) NULL,
+            student_id BIGINT(20) UNSIGNED NOT NULL,
+            mission_id VARCHAR(64) NULL,
+            subject_id INT(11) DEFAULT 0 NOT NULL,
+            topic_id INT(11) DEFAULT 0 NOT NULL,
+            sub_topic_id INT(11) DEFAULT 0 NOT NULL,
+            planned_duration_seconds INT(11) NOT NULL,
+            duration_seconds INT(11) NOT NULL,
+            paused_seconds INT(11) DEFAULT 0 NOT NULL,
+            pause_count INT(11) DEFAULT 0 NOT NULL,
+            distraction_count INT(11) DEFAULT 0 NOT NULL,
+            distraction_log_json TEXT NULL,
+            completion_status VARCHAR(20) DEFAULT 'completed' NOT NULL,
+            completion_level VARCHAR(20) DEFAULT 'fully' NOT NULL,
+            objective VARCHAR(255) NULL,
+            questions_attempted INT(11) DEFAULT 0 NOT NULL,
+            questions_solved INT(11) DEFAULT 0 NOT NULL,
+            notes TEXT NULL,
+            self_rating INT(11) DEFAULT 5 NOT NULL,
+            xp_earned INT(11) DEFAULT 0 NOT NULL,
+            started_at DATETIME NULL,
+            completed_at DATETIME NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+            PRIMARY KEY (session_id),
+            KEY student_id (student_id),
+            KEY completed_at (completed_at)
+        ) {$charsetCollate};";
+
+        // 2. Create active session singleton recovery table if not exists
+        $sqlActive = "CREATE TABLE IF NOT EXISTS {$tableActive} (
+            student_id BIGINT(20) UNSIGNED NOT NULL,
+            active_session_token VARCHAR(64) NOT NULL,
+            mission_id VARCHAR(64) NULL,
+            subject_id INT(11) DEFAULT 0 NOT NULL,
+            topic_id INT(11) DEFAULT 0 NOT NULL,
+            sub_topic_id INT(11) DEFAULT 0 NOT NULL,
+            planned_duration_seconds INT(11) NOT NULL,
+            elapsed_active_seconds INT(11) DEFAULT 0 NOT NULL,
+            paused_seconds INT(11) DEFAULT 0 NOT NULL,
+            pause_count INT(11) DEFAULT 0 NOT NULL,
+            distraction_count INT(11) DEFAULT 0 NOT NULL,
+            distraction_log_json TEXT NULL,
+            session_state VARCHAR(20) DEFAULT 'active' NOT NULL,
+            objective VARCHAR(255) NULL,
+            started_at DATETIME NOT NULL,
+            last_paused_at DATETIME NULL,
+            last_sync_at DATETIME NOT NULL,
+            revision INT(11) DEFAULT 1 NOT NULL,
+            PRIMARY KEY (student_id)
+        ) {$charsetCollate};";
+
+        $wpdb->query($sqlSessions);
+        $wpdb->query($sqlActive);
+
+        if (defined('ABSPATH') && file_exists(ABSPATH . 'wp-admin/includes/upgrade.php')) {
+            require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+            if (function_exists('dbDelta')) {
+                dbDelta($sqlSessions);
+                dbDelta($sqlActive);
+            }
+        }
+
+        // Additive columns check for cnm_focus_sessions
+        $colsSessions = [
+            'session_uuid'             => "VARCHAR(64) NULL",
+            'mission_id'               => "VARCHAR(64) NULL",
+            'subject_id'               => "INT(11) DEFAULT 0 NOT NULL",
+            'topic_id'                 => "INT(11) DEFAULT 0 NOT NULL",
+            'sub_topic_id'             => "INT(11) DEFAULT 0 NOT NULL",
+            'planned_duration_seconds' => "INT(11) NOT NULL DEFAULT 0",
+            'duration_seconds'         => "INT(11) NOT NULL DEFAULT 0",
+            'paused_seconds'           => "INT(11) DEFAULT 0 NOT NULL",
+            'pause_count'              => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_count'        => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_log_json'     => "TEXT NULL",
+            'completion_status'        => "VARCHAR(20) DEFAULT 'completed' NOT NULL",
+            'completion_level'         => "VARCHAR(20) DEFAULT 'fully' NOT NULL",
+            'objective'                => "VARCHAR(255) NULL",
+            'questions_attempted'      => "INT(11) DEFAULT 0 NOT NULL",
+            'questions_solved'         => "INT(11) DEFAULT 0 NOT NULL",
+            'notes'                    => "TEXT NULL",
+            'self_rating'              => "INT(11) DEFAULT 5 NOT NULL",
+            'xp_earned'                => "INT(11) DEFAULT 0 NOT NULL",
+            'started_at'               => "DATETIME NULL"
+        ];
+        foreach ($colsSessions as $col => $def) {
+            $check = $wpdb->get_row("SHOW COLUMNS FROM {$tableSessions} LIKE '{$col}'");
+            if (!$check) {
+                $wpdb->query("ALTER TABLE {$tableSessions} ADD COLUMN {$col} {$def}");
+            }
+        }
+
+        // Additive columns check for cnm_focus_sessions_active
+        $colsActive = [
+            'active_session_token'     => "VARCHAR(64) NOT NULL DEFAULT ''",
+            'mission_id'               => "VARCHAR(64) NULL",
+            'subject_id'               => "INT(11) DEFAULT 0 NOT NULL",
+            'topic_id'                 => "INT(11) DEFAULT 0 NOT NULL",
+            'sub_topic_id'             => "INT(11) DEFAULT 0 NOT NULL",
+            'planned_duration_seconds' => "INT(11) NOT NULL DEFAULT 0",
+            'elapsed_active_seconds'   => "INT(11) DEFAULT 0 NOT NULL",
+            'paused_seconds'           => "INT(11) DEFAULT 0 NOT NULL",
+            'pause_count'              => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_count'        => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_log_json'     => "TEXT NULL",
+            'session_state'            => "VARCHAR(20) DEFAULT 'active' NOT NULL",
+            'objective'                => "VARCHAR(255) NULL",
+            'started_at'               => "DATETIME NULL",
+            'last_paused_at'           => "DATETIME NULL",
+            'last_sync_at'             => "DATETIME NULL",
+            'revision'                 => "INT(11) DEFAULT 1 NOT NULL"
+        ];
+        foreach ($colsActive as $col => $def) {
+            $check = $wpdb->get_row("SHOW COLUMNS FROM {$tableActive} LIKE '{$col}'");
+            if (!$check) {
+                $wpdb->query("ALTER TABLE {$tableActive} ADD COLUMN {$col} {$def}");
+            }
+        }
+
+        if (method_exists($wpdb, 'suppress_errors')) {
+            $wpdb->suppress_errors($oldSuppress);
+        }
+
+        return $tableSessions;
+    }
 }

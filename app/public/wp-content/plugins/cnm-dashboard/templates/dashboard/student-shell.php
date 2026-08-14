@@ -249,6 +249,14 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <?php echo cnm_view('dashboard/rewire/mission-launch', ['dto' => $dto]); ?>
             </div>
 
+            <div class="cnm-content-page" id="page-identity-audit" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/identity-audit', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-win-vault" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/win-vault', ['dto' => $dto]); ?>
+            </div>
+
             <div class="cnm-content-page" id="page-rewire-bugs" style="display:none;">
                 <?php echo cnm_view('dashboard/rewire/bug-tracker', ['dto' => $dto]); ?>
             </div>
@@ -286,7 +294,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-refocus" style="display:none;">
-                <?php echo cnm_view('dashboard/refocus/focus-block', ['dto' => $dto]); ?>
+                <!-- Alias container for #refocus route -->
             </div>
 
             <div class="cnm-content-page" id="page-focus-block" style="display:none;">

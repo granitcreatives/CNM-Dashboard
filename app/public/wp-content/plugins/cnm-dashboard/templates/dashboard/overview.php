@@ -479,7 +479,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <!-- REFOCUS Focus Block Launcher Container -->
             <div class="cnm-content-page" id="page-refocus" style="display:none;">
-                <?php echo cnm_view('dashboard/refocus/focus-block', ['dto' => $dto]); ?>
+                <!-- Alias container for #refocus route -->
             </div>
 
             <div class="cnm-content-page" id="page-focus-block" style="display:none;">
@@ -670,10 +670,14 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <?php endif; ?>
 
-            <?php if ($showRewire || true): ?>
             <!-- REWIRE Page: Mission Launch Command Center -->
             <div class="cnm-content-page" id="page-rewire" style="display:none;">
                 <?php echo cnm_view('dashboard/rewire/mission-launch', ['dto' => $dto]); ?>
+            </div>
+
+            <!-- REWIRE Page: Identity Audit™ -->
+            <div class="cnm-content-page" id="page-identity-audit" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/identity-audit', ['dto' => $dto]); ?>
             </div>
 
             <!-- REWIRE Page: Bug Tracker Software Issue Engine -->
@@ -705,7 +709,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <div class="cnm-content-page" id="page-rewire-emergency" style="display:none;">
                 <?php echo cnm_view('dashboard/rewire/emergency-mode', ['dto' => $dto]); ?>
             </div>
-            <?php endif; ?>
 
             <?php if ($showRise): ?>
             <!-- RISE Page -->

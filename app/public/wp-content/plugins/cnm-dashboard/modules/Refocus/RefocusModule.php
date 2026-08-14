@@ -65,6 +65,11 @@ class RefocusModule extends AbstractModule {
 
         // REST API endpoints
         $router->post('/refocus/session', FocusSessionController::class . '@saveSession');
+        $router->post('/refocus/session/start', FocusSessionController::class . '@startSession');
+        $router->post('/refocus/session/pause', FocusSessionController::class . '@pauseSession');
+        $router->post('/refocus/session/distraction', FocusSessionController::class . '@logDistraction');
+        $router->post('/refocus/session/complete', FocusSessionController::class . '@completeSession');
+        $router->post('/refocus/session/abandon', FocusSessionController::class . '@abandonSession');
         $router->post('/refocus/session/edit', FocusSessionController::class . '@editSession');
         $router->post('/refocus/session/delete', FocusSessionController::class . '@deleteSession');
         $router->get('/refocus/history', FocusSessionController::class . '@getHistory');

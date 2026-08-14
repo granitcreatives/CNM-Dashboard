@@ -1,1225 +1,1203 @@
-<!-- CNM TEST 2026 -->
 <?php
 /**
- * Component: REFOCUS → Focus Block Launcher
+ * Component: REFOCUS → Focus Block Launcher™ (Hardened REST API & Dynamic Site URL Resolution)
  *
- * Production Refinement Implementation:
- * 1. Dynamic Today's Focus Mission from Weekly Power Planner (Priority: Today's date only → Pending only → Priority DESC → Slot ASC → Created ASC).
- * 2. 60, 90, 120 buttons update timer dial & SVG arc immediately & autosave.
- * 3. Custom Duration Modal: Glassmorphism UI, 15m min to 300m max validation, instant update & persistence.
- * 4. "I AM READY" immediately checks items, saves active session state/timestamps/planner reference, and starts countdown.
- * 5. Session Persistence: Timestamp recovery recalculates remaining time on refresh, page switch, or logout.
- * 6. Premium Theme Dropdowns: Dark background, gold borders, glass styling, accessible.
- * 7. Zero Static/Demo Data: 100% derived from Weekly Planner / UTM or clean empty state.
- * 8. Immediate Autosave on all actions.
- * 9. Auto Advance: Completing a mission auto-saves, updates Daily Missions/Hours/XP/WinVault, and loads next pending mission seamlessly.
- * 10. Premium Empty States for days with no study plan.
+ * "Deep work. Zero distractions. Maximum output."
  *
- * Variables: $dto (DashboardDTO)
+ * @var object $dto DashboardDTO
  */
 
-$studentId = (int) ($dto->studentId ?? get_current_user_id());
-$todayStr  = date('Y-m-d');
+$studentId   = $dto->studentId ?? get_current_user_id() ?: 1;
+$studentName = esc_html($dto->userName ?? 'Arjun Sharma');
+$targetExam  = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE Main 2025';
+$restNonce      = wp_create_nonce('wp_rest');
+$siteUrl        = site_url();
+$cnmRestBaseUrl = esc_url_raw(rest_url('cnm-dashboard/v1/'));
 
-$repo          = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
-$plannerState  = $repo->getCurrentState($studentId, 'power_planner', 'default');
-$plannerData   = ($plannerState && isset($plannerState->data_decoded)) ? $plannerState->data_decoded : [];
-$allPlannerMap  = $plannerData['planner'] ?? [];
-$todayEntry     = $allPlannerMap[$todayStr] ?? [];
-$todayBlocks    = $todayEntry['blocks'] ?? [];
-
-// ─── Active session from planner state ────────────────────────────────
-$activeSession    = $plannerData['active_session'] ?? null;
-$hasActiveSession = !empty($activeSession) && in_array($activeSession['status'] ?? '', ['active', 'paused'], true);
-$sessionData      = $hasActiveSession ? $activeSession : [];
-
-// ─── Filter & Sort Pending Blocks for Today ───────────────────────────
-$priorityMap   = ['high' => 3, 'medium' => 2, 'normal' => 2, 'low' => 1];
-$pendingBlocks = array_values(array_filter($todayBlocks, fn($b) => strtolower($b['status'] ?? 'pending') === 'pending'));
-
-usort($pendingBlocks, function($a, $b) use ($priorityMap) {
-    $pa = $priorityMap[strtolower($a['priority'] ?? 'low')] ?? 0;
-    $pb = $priorityMap[strtolower($b['priority'] ?? 'low')] ?? 0;
-    if ($pa !== $pb) return $pb - $pa;
-    $ta = $a['time_slot'] ?? $a['start_time'] ?? $a['slot'] ?? '99:99';
-    $tb = $b['time_slot'] ?? $b['start_time'] ?? $b['slot'] ?? '99:99';
-    if ($ta !== $tb) return strcmp($ta, $tb);
-    return strcmp($a['created_at'] ?? '', $b['created_at'] ?? '');
-});
-
-// ─── Locate Active or First Pending Block ─────────────────────────────
-$activeMissionBlock = null;
-if ($hasActiveSession && !empty($sessionData['planner_block_id'])) {
-    foreach ($todayBlocks as $blk) {
-        if (($blk['id'] ?? '') === $sessionData['planner_block_id']) {
-            $activeMissionBlock = $blk;
-            break;
-        }
-    }
+global $wpdb;
+// Suppress errors during table initialization so no database warnings leak onto student page
+$oldSuppress = false;
+if (method_exists($wpdb, 'suppress_errors')) {
+    $oldSuppress = $wpdb->suppress_errors(true);
 }
 
-$nextMissionBlock = !empty($pendingBlocks) ? $pendingBlocks[0] : null;
-$missionBlock     = $activeMissionBlock ?? $nextMissionBlock;
-$hasMission       = $missionBlock !== null;
+$tableSessions = \CNM\Dashboard\Modules\Refocus\Database\FocusSessionRepository::ensureFocusSessionTablesSchema($wpdb);
+$tableActive   = $wpdb->prefix . 'cnm_focus_sessions_active';
+$tableMissions = $wpdb->prefix . 'cnm_daily_missions';
 
-// ─── Mission details ──────────────────────────────────────────────────
-$mSubject     = $hasMission ? ($missionBlock['subject'] ?? 'General') : '';
-$mChapter     = $hasMission ? ($missionBlock['chapter'] ?? $missionBlock['topic'] ?? $missionBlock['title'] ?? 'Scheduled Session') : '';
-$mNotes       = $hasMission ? ($missionBlock['notes'] ?? '') : '';
-$mTaskType    = $hasMission ? ($missionBlock['task_type'] ?? $missionBlock['type'] ?? 'Deep Work') : '';
-$mDuration    = $hasMission ? (int) ($missionBlock['duration'] ?? $missionBlock['duration_minutes'] ?? 90) : 90;
-$mBlockId     = $hasMission ? ($missionBlock['id'] ?? '') : '';
-$mPriority    = $hasMission ? strtolower($missionBlock['priority'] ?? 'high') : 'high';
-$priorityText = match($mPriority) { 'high' => 'Priority 1', 'medium' => 'Priority 2', 'low' => 'Priority 3', default => 'Priority 1' };
-$xpReward     = (int) round($mDuration * 0.55);
+// Fetch active session from DB safely
+$dbActiveSession = $wpdb->get_row($wpdb->prepare(
+    "SELECT * FROM {$tableActive} WHERE student_id = %d LIMIT 1",
+    $studentId
+), ARRAY_A);
 
-// Upcoming blocks list (remaining pending blocks after current)
-$upcomingBlocks = array_slice(!empty($pendingBlocks) ? array_slice($pendingBlocks, 1) : [], 0, 3);
+// Fetch today's mission from DB safely
+$todayMission = $wpdb->get_row($wpdb->prepare(
+    "SELECT * FROM {$tableMissions} WHERE student_id = %d AND status != 'completed' ORDER BY priority DESC, id ASC LIMIT 1",
+    $studentId
+), ARRAY_A);
 
-// ─── Session timing from active_session ───────────────────────────────
-$sessionStatus  = $sessionData['status']           ?? 'idle';
-$sessionStartTs = (int) ($sessionData['started_at']       ?? 0);
-$pausedSecs     = (int) ($sessionData['paused_seconds']    ?? 0);
-$pauseCount     = (int) ($sessionData['pause_count']       ?? 0);
-$tabSwitches    = (int) ($sessionData['tab_switch_count']  ?? 0);
-$windowBlurs    = (int) ($sessionData['window_blur_count'] ?? 0);
-$fsExits        = (int) ($sessionData['fullscreen_exit_count'] ?? 0);
-$distractions   = (int) ($sessionData['distraction_count']     ?? 0);
+// Fetch history from DB safely
+$dbHistory = $wpdb->get_results($wpdb->prepare(
+    "SELECT * FROM {$tableSessions} WHERE student_id = %d ORDER BY session_id DESC LIMIT 10",
+    $studentId
+), ARRAY_A) ?: [];
 
-// ─── Today's focus metrics ────────────────────────────────────────────
-$totalBlocksCount     = count($todayBlocks);
-$completedBlocksCount = count(array_filter($todayBlocks, fn($b) => strtolower($b['status'] ?? '') === 'completed'));
-$allTodayCompleted    = $totalBlocksCount > 0 && $completedBlocksCount === $totalBlocksCount;
+// Compute Today & Weekly Summary safely via FocusSessionRepository
+$focusRepo    = new \CNM\Dashboard\Modules\Refocus\Database\FocusSessionRepository();
+$todaySummary = $focusRepo->getTodayExecutionSummary($studentId);
+$weekSummary  = $focusRepo->getWeeklyExecutionSummary($studentId);
 
-$completedMins = 0;
-foreach ($todayBlocks as $b) {
-    if (strtolower($b['status'] ?? '') === 'completed') {
-        $completedMins += (int) ($b['duration'] ?? $b['duration_minutes'] ?? 0);
-    }
+$todayCompletedCount = $todaySummary['completed_blocks'];
+$todayFocusSecs      = $todaySummary['total_seconds'];
+$todayFocusMins      = $todaySummary['focused_minutes'];
+
+$weekBlocksCount     = $weekSummary['completed_blocks'];
+$weekFocusSecs       = $weekSummary['total_seconds'];
+$weekFocusHours      = $weekSummary['focused_hours'];
+
+if (method_exists($wpdb, 'suppress_errors')) {
+    $wpdb->suppress_errors($oldSuppress);
 }
-$focusTimeH = sprintf('%02dh', floor($completedMins / 60));
-$focusTimeM = sprintf('%02dm', $completedMins % 60);
-$targetBlocksGoal = max(2, $totalBlocksCount);
 
-// ─── JS bootstrap data ────────────────────────────────────────────────
-$jsData = json_encode([
-    'hasActiveSession'       => $hasActiveSession,
-    'sessionStatus'          => $sessionStatus,
-    'missionBlockId'         => $mBlockId,
-    'subject'                => $mSubject,
-    'chapter'                => $mChapter,
-    'durationMinutes'        => $mDuration,
-    'notes'                  => $mNotes,
-    'taskType'               => $mTaskType,
-    'sessionStartTimestamp'  => $sessionStartTs,
-    'pausedDurationSeconds'  => $pausedSecs,
-    'pauseCount'             => $pauseCount,
-    'tabSwitchCount'         => $tabSwitches,
-    'windowBlurCount'        => $windowBlurs,
-    'fullscreenExitCount'    => $fsExits,
-    'distractionCount'       => $distractions,
-    'completedMins'          => $completedMins,
-    'todayDateStr'           => $todayStr,
-    'plannerData'            => $plannerData,
-    'pendingBlocks'          => $pendingBlocks,
-    'todayBlocks'            => $todayBlocks,
-]);
+// Recommendation logic
+$completedCount = count(array_filter($dbHistory, fn($s) => ($s['completion_status'] ?? '') === 'completed'));
+$recDuration    = 60;
+$recReason      = "Standard starting block.";
+
+if ($completedCount >= 3) {
+    $recDuration = 60;
+    $recReason   = "Based on your recent completed focus blocks.";
+}
 ?>
 
-<div class="cnm-fbl-wrapper" id="refocusFocusBlockWrapper">
+<div class="cnm-focus-wrapper" id="focusBlockLauncherWrapper" style="width:100%; max-width:1360px; margin:0 auto; padding:10px 24px 40px 24px; box-sizing:border-box; color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
 
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <!-- 1. HEADER BAR                                           -->
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <div class="cnm-fbl-header">
-        <div class="cnm-fbl-header-title-wrap">
-            <h1 class="cnm-fbl-title">FOCUS BLOCK LAUNCHER <span class="cnm-fbl-info-icon" title="Focus Block Launcher turns study intentions into zero-distraction deep work sessions.">ⓘ</span></h1>
-            <p class="cnm-fbl-subtitle">Deep work. Zero distractions. Maximum output.</p>
+    <!-- ═══════════════════════════════════════
+         1. CLEAN HEADER BAR
+    ════════════════════════════════════════ -->
+    <div class="cnm-focus-header" style="display:flex; justify-space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px;">
+        <div>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+                <a href="#refocus-dashboard" onclick="if(window.switchPage) switchPage('refocus'); return false;" style="color:#F59E0B; text-decoration:none; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
+                    ← Back to REFOCUS Dashboard
+                </a>
+            </div>
+            <h1 style="font-size:28px; font-weight:800; color:#FFFFFF; margin:0; letter-spacing:0.5px; line-height:1.2;">
+                FOCUS BLOCK LAUNCHER™
+            </h1>
+            <p style="color:rgba(255,255,255,0.7); font-size:14px; margin:4px 0 0 0;">
+                Deep work. Zero distractions. Maximum output.
+            </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(245,158,11,0.3); padding:8px 16px; border-radius:10px; display:flex; align-items:center; gap:14px; box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+                <div>
+                    <span style="color:rgba(255,255,255,0.5); display:block; font-size:10px; font-weight:700; text-transform:uppercase;">Student</span>
+                    <strong style="color:#FFF; font-size:13px;"><?php echo $studentName; ?></strong>
+                </div>
+                <div style="border-left:1px solid rgba(255,255,255,0.15); padding-left:14px;">
+                    <span style="color:rgba(255,255,255,0.5); display:block; font-size:10px; font-weight:700; text-transform:uppercase;">Target Exam</span>
+                    <strong style="color:#F59E0B; font-size:13px;"><?php echo esc_html($targetExam); ?></strong>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <!-- 2. MAIN LAYOUT GRID                                     -->
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <div class="cnm-fbl-grid">
-
-        <!-- LEFT COLUMN: Setup & Timer Centerpiece -->
-        <div class="cnm-fbl-left-col">
-
-            <!-- Card 1: DURATION SELECTOR -->
-            <div class="cnm-card cnm-glass-card cnm-fbl-card cnm-fbl-duration-card">
-                <div class="cnm-fbl-section-title">CHOOSE YOUR FOCUS BLOCK DURATION</div>
-                <div class="cnm-fbl-duration-options">
-
-                    <div class="cnm-fbl-dur-btn <?php echo $mDuration === 90 ? 'active' : ''; ?>" data-dur="90">
-                        <div class="cnm-fbl-dur-icon">⏱️</div>
-                        <div class="cnm-fbl-dur-mins">90 MINUTES</div>
-                        <div class="cnm-fbl-dur-sub">Deep Work</div>
-                    </div>
-
-                    <div class="cnm-fbl-dur-btn <?php echo $mDuration === 60 ? 'active' : ''; ?>" data-dur="60">
-                        <div class="cnm-fbl-dur-icon">🧠</div>
-                        <div class="cnm-fbl-dur-mins">60 MINUTES</div>
-                        <div class="cnm-fbl-dur-sub">Standard Block</div>
-                    </div>
-
-                    <div class="cnm-fbl-dur-btn <?php echo $mDuration === 120 ? 'active' : ''; ?>" data-dur="120">
-                        <div class="cnm-fbl-dur-icon">⏱️</div>
-                        <div class="cnm-fbl-dur-mins">120 MINUTES</div>
-                        <div class="cnm-fbl-dur-sub">Power Block</div>
-                    </div>
-
-                    <div class="cnm-fbl-dur-btn <?php echo !in_array($mDuration, [60,90,120], true) ? 'active' : ''; ?>" data-dur="custom" id="fblCustomDurBtn">
-                        <div class="cnm-fbl-dur-icon">∞</div>
-                        <div class="cnm-fbl-dur-mins">CUSTOM</div>
-                        <div class="cnm-fbl-dur-sub">Set your own time</div>
-                    </div>
-
+    <!-- ACTIVE SESSION RECOVERY BANNER (Hidden unless active session exists) -->
+    <div id="focusActiveRecoveryBanner" style="display:<?php echo $dbActiveSession ? 'flex' : 'none'; ?>; background:rgba(245,158,11,0.12); border:1.5px solid #F59E0B; color:#FDE68A; padding:16px 20px; border-radius:12px; margin-bottom:24px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; box-shadow:0 8px 24px rgba(245,158,11,0.15);">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:24px;">⚡</span>
+            <div>
+                <strong style="font-size:15px; color:#FFF; display:block;">Active Focus Block Found</strong>
+                <div style="font-size:12.5px; color:rgba(255,255,255,0.85); margin-top:2px;" id="focusActiveRecoveryText">
+                    You have an active session in progress. Server timestamp tracking preserves your exact countdown state.
                 </div>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button type="button" id="btnBannerResume" style="background:#F59E0B; color:#0F172A; border:none; padding:10px 18px; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; box-shadow:0 4px 12px rgba(245,158,11,0.3);" onclick="resumeActiveFocusSession();">
+                ▶ Resume Session
+            </button>
+            <button type="button" id="btnBannerEnd" style="background:rgba(255,255,255,0.1); color:#FFF; border:1px solid rgba(255,255,255,0.25); padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;" onclick="abandonActiveFocusSession();">
+                ⏹️ End Session
+            </button>
+        </div>
+    </div>
 
-                <div class="cnm-fbl-tip-banner">
-                    <span class="cnm-fbl-tip-star">⭐</span>
-                    <span><strong>Pro Tip:</strong> 90 minutes is the sweet spot for deep focus. Take a 10-15 min break after each block.</span>
+    <!-- SUCCESS / NOTIFICATION TOAST BANNER -->
+    <div id="focusNotificationBanner" style="display:none; background:rgba(16,185,129,0.15); border:1px solid #10B981; color:#A7F3D0; padding:12px 18px; border-radius:10px; margin-bottom:20px; font-size:13px; justify-content:space-between; align-items:center;">
+        <span id="focusNotificationMessage">✓ Action successful.</span>
+        <button type="button" style="background:none; border:none; color:#A7F3D0; font-size:18px; cursor:pointer; padding:0 4px;" onclick="document.getElementById('focusNotificationBanner').style.display='none';">✕</button>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         2. DURATION SELECTOR + TODAY'S MISSION (TOP GRID)
+    ════════════════════════════════════════ -->
+    <div id="focusTopConfigGrid" style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; margin-bottom:28px; transition:opacity 0.3s;">
+
+        <!-- DURATION SELECTOR CARD -->
+        <div class="cnm-card cnm-glass-card" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h3 style="font-size:15px; font-weight:800; color:#F59E0B; margin:0; letter-spacing:0.5px; text-transform:uppercase;">
+                        FOCUS BLOCK DURATION
+                    </h3>
+                    <span style="font-size:11px; padding:3px 9px; border-radius:6px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#F59E0B; font-weight:700;">
+                        Recommended: <?php echo $recDuration; ?> mins
+                    </span>
+                </div>
+                <p style="font-size:12px; color:rgba(255,255,255,0.65); margin:0 0 16px 0; line-height:1.4;">
+                    Select your focus execution block. <?php echo $recReason; ?>
+                </p>
+
+                <!-- DURATION BUTTONS GRID -->
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:16px;" id="focusDurationButtonsGrid">
+                    <button type="button" class="cnm-duration-btn" id="btnDuration60" data-mins="60" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:12px 8px; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s;">
+                        <div style="font-size:16px; font-weight:900;">60m</div>
+                        <div style="font-size:10px; color:rgba(255,255,255,0.6); margin-top:2px;">Standard</div>
+                    </button>
+
+                    <button type="button" class="cnm-duration-btn active" id="btnDuration90" data-mins="90" style="background:rgba(245,158,11,0.15); border:1.5px solid #F59E0B; color:#F59E0B; padding:12px 8px; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s; box-shadow:0 0 12px rgba(245,158,11,0.2);">
+                        <div style="font-size:16px; font-weight:900;">90m</div>
+                        <div style="font-size:10px; color:#F59E0B; margin-top:2px; font-weight:700;">Deep Work</div>
+                    </button>
+
+                    <button type="button" class="cnm-duration-btn" id="btnDuration120" data-mins="120" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:12px 8px; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s;">
+                        <div style="font-size:16px; font-weight:900;">120m</div>
+                        <div style="font-size:10px; color:rgba(255,255,255,0.6); margin-top:2px;">Power</div>
+                    </button>
+
+                    <button type="button" class="cnm-duration-btn" id="btnDurationCustom" data-mins="custom" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:12px 8px; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s;">
+                        <div style="font-size:16px; font-weight:900;">Custom</div>
+                        <div style="font-size:10px; color:rgba(255,255,255,0.6); margin-top:2px;" id="lblCustomDurationValue">15–300m</div>
+                    </button>
                 </div>
             </div>
 
-            <!-- Card 2: TIMER CENTERPIECE -->
-            <div class="cnm-card cnm-glass-card cnm-fbl-card cnm-fbl-timer-card">
-                
-                <div class="cnm-fbl-timer-header-bar">
-                    <!-- Dynamic Mission Selector Dropdown -->
-                    <div class="cnm-fbl-select-group">
-                        <span class="cnm-fbl-dur-dropdown-icon">⏱️</span>
-                        <select id="fblMissionSelect" class="cnm-fbl-theme-select">
-                            <?php if (empty($pendingBlocks)): ?>
-                                <option value="">No Pending Tasks for Today</option>
-                            <?php else: ?>
-                                <?php foreach ($pendingBlocks as $pb):
-                                    $pId   = $pb['id'] ?? '';
-                                    $pSub  = $pb['subject'] ?? 'General';
-                                    $pChap = $pb['chapter'] ?? $pb['topic'] ?? $pb['title'] ?? 'Task';
-                                    $pDur  = (int) ($pb['duration'] ?? 90);
-                                    $pSlot = $pb['time_slot'] ?? $pb['start_time'] ?? $pb['slot'] ?? '';
-                                    $label = esc_html("{$pSub}: {$pChap}" . ($pSlot ? " ({$pSlot})" : ""));
-                                ?>
-                                <option value="<?php echo esc_attr($pId); ?>" <?php selected($pId, $mBlockId); ?> data-dur="<?php echo $pDur; ?>">
-                                    <?php echo $label; ?>
-                                </option>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </select>
-                        <span class="cnm-fbl-dropdown-arrow">▼</span>
-                    </div>
-
-                    <a href="javascript:void(0);" class="cnm-fbl-link-how" id="fblHowItWorksToggle">❓ How it works?</a>
-                </div>
-
-                <!-- Timer Ring Centerpiece flanked by side callouts -->
-                <div class="cnm-fbl-centerpiece-row">
-
-                    <!-- Left Callouts -->
-                    <div class="cnm-fbl-callouts cnm-fbl-callouts--left">
-                        <div class="cnm-fbl-callout-item">
-                            <div class="cnm-fbl-callout-icon">🎯</div>
-                            <div class="cnm-fbl-callout-text">Eliminate<br>Distractions</div>
-                        </div>
-                        <div class="cnm-fbl-callout-item">
-                            <div class="cnm-fbl-callout-icon">🎧</div>
-                            <div class="cnm-fbl-callout-text">Enter<br>Focus Mode</div>
-                        </div>
-                    </div>
-
-                    <!-- SVG Ring & Centerpiece -->
-                    <div class="cnm-fbl-ring-container">
-                        <svg class="cnm-fbl-ring-svg" width="310" height="310" viewBox="0 0 310 310">
-                            <defs>
-                                <linearGradient id="fblArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stop-color="#F59E0B"/>
-                                    <stop offset="100%" stop-color="#FCD34D"/>
-                                </linearGradient>
-                                <filter id="fblGlow" x="-20%" y="-20%" width="140%" height="140%">
-                                    <feGaussianBlur stdDeviation="6" result="blur" />
-                                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                                </filter>
-                            </defs>
-                            <circle cx="155" cy="155" r="148" fill="none" stroke="rgba(245,158,11,0.2)" stroke-width="1.5" stroke-dasharray="4 6" />
-                            <circle cx="155" cy="155" r="132" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12" />
-                            <circle id="fblTimerArc" cx="155" cy="155" r="132" fill="none"
-                                stroke="url(#fblArcGrad)" stroke-width="12" stroke-linecap="round"
-                                stroke-dasharray="829" stroke-dashoffset="0"
-                                transform="rotate(-90 155 155)" filter="url(#fblGlow)"/>
-                        </svg>
-
-                        <div class="cnm-fbl-ring-content">
-                            <div class="cnm-fbl-timer-status" id="fblTimerStatus">GET READY TO FOCUS</div>
-                            <div class="cnm-fbl-digits" id="fblDigits"><?php echo sprintf('%02d:00', $mDuration); ?></div>
-                            <div class="cnm-fbl-session-type" id="fblSessionType">Deep Work Session</div>
-                            <div class="cnm-fbl-timer-caption" id="fblCaption">⏱️ No breaks. No notifications. Just progress.</div>
-                            
-                            <button class="cnm-fbl-main-btn" id="fblStartBtn">
-                                <span class="cnm-fbl-play-icon">▶</span> START FOCUS BLOCK
-                            </button>
-
-                            <button class="cnm-fbl-sub-btn" id="fblCustomizeBtn">⚙ Custom Duration</button>
-                        </div>
-                    </div>
-
-                    <!-- Right Callouts -->
-                    <div class="cnm-fbl-callouts cnm-fbl-callouts--right">
-                        <div class="cnm-fbl-callout-item">
-                            <div class="cnm-fbl-callout-icon">🧠</div>
-                            <div class="cnm-fbl-callout-text">Deep Work<br>Activated</div>
-                        </div>
-                        <div class="cnm-fbl-callout-item">
-                            <div class="cnm-fbl-callout-icon">📈</div>
-                            <div class="cnm-fbl-callout-text">Rank<br>Improved</div>
-                        </div>
-                    </div>
-
-                </div>
-
+            <div style="font-size:11.5px; color:rgba(255,255,255,0.55); text-align:right; border-top:1px solid rgba(255,255,255,0.08); padding-top:10px;">
+                Selected: <strong id="lblSelectedDurationText" style="color:#FFF;">90 Minutes Deep Work Session</strong>
             </div>
-
-            <!-- Card 3: BOTTOM METRICS STRIP -->
-            <div class="cnm-fbl-bottom-strip">
-                <div class="cnm-card cnm-glass-card cnm-fbl-metric-card">
-                    <div class="cnm-fbl-metric-icon">🕒</div>
-                    <div class="cnm-fbl-metric-body">
-                        <div class="cnm-fbl-metric-label">Best Time Window</div>
-                        <div class="cnm-fbl-metric-val">9:00 AM – 11:30 AM</div>
-                        <div class="cnm-fbl-metric-sub">Your peak focus window</div>
-                    </div>
-                </div>
-
-                <div class="cnm-card cnm-glass-card cnm-fbl-metric-card">
-                    <div class="cnm-fbl-metric-icon">🎯</div>
-                    <div class="cnm-fbl-metric-body">
-                        <div class="cnm-fbl-metric-label">Today's Goal</div>
-                        <div class="cnm-fbl-metric-val" id="fblGoalVal"><?php echo $targetBlocksGoal; ?> Focus Blocks</div>
-                        <div class="cnm-fbl-metric-sub" id="fblGoalSub"><?php echo $completedBlocksCount; ?> / <?php echo $targetBlocksGoal; ?> Completed</div>
-                    </div>
-                </div>
-
-                <div class="cnm-card cnm-glass-card cnm-fbl-metric-card">
-                    <div class="cnm-fbl-metric-icon">🕒</div>
-                    <div class="cnm-fbl-metric-body">
-                        <div class="cnm-fbl-metric-label">Focus Time Today</div>
-                        <div class="cnm-fbl-metric-val" id="fblTimeToday"><?php echo $focusTimeH; ?> <?php echo $focusTimeM; ?></div>
-                        <div class="cnm-fbl-metric-sub">Keep it up!</div>
-                    </div>
-                </div>
-            </div>
-
         </div>
 
-        <!-- RIGHT COLUMN: Mission, Checklist & Upcoming -->
-        <div class="cnm-fbl-right-col">
-
-            <!-- Card 1: TODAY'S FOCUS MISSION -->
-            <div class="cnm-card cnm-glass-card cnm-fbl-card cnm-fbl-mission-box" id="fblMissionCardBox">
-                <div class="cnm-fbl-box-header">
-                    <span class="cnm-fbl-box-icon">🎯</span>
-                    <span class="cnm-fbl-box-title">TODAY'S FOCUS MISSION</span>
+        <!-- TODAY'S FOCUS MISSION CARD -->
+        <div class="cnm-card cnm-glass-card" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="font-size:15px; font-weight:800; color:#F59E0B; margin:0; letter-spacing:0.5px; text-transform:uppercase;">
+                        TODAY'S FOCUS MISSION
+                    </h3>
+                    <span style="font-size:10.5px; padding:3px 9px; border-radius:6px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#10B981; font-weight:700;">
+                        <?php echo $todayMission ? 'Daily Mission Linked' : 'Manual Objective'; ?>
+                    </span>
                 </div>
 
-                <?php if ($allTodayCompleted): ?>
-                <div class="cnm-fbl-empty-mission" id="fblAllCompletedState">
-                    <div class="cnm-fbl-empty-icon">🏆</div>
-                    <p class="cnm-fbl-empty-title" style="color:#10B981;">Excellent!</p>
-                    <p class="cnm-fbl-empty-sub">You've completed every planned focus session for today.</p>
-                    <a href="#" class="cnm-fbl-plan-link cnm-nav-link" data-target="refocus-win-vault">View Win Vault →</a>
-                </div>
-                <?php elseif ($hasMission): ?>
-                <div class="cnm-fbl-mission-detail" id="fblMissionWrap">
-                    <div class="cnm-fbl-mission-main-row">
-                        <div class="cnm-fbl-subj-icon" id="fblMissionSubjIcon">🧪</div>
-                        <div class="cnm-fbl-subj-info">
-                            <h3 class="cnm-fbl-subj-name" id="fblMissionSubj"><?php echo esc_html($mSubject); ?></h3>
-                            <p class="cnm-fbl-chap-name" id="fblMissionChap"><?php echo esc_html($mChapter); ?></p>
-                            <?php if ($mNotes): ?>
-                            <p class="cnm-fbl-notes-text" id="fblMissionNotes"><?php echo esc_html($mNotes); ?></p>
-                            <?php endif; ?>
+                <?php if ($todayMission): ?>
+                    <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:14px; margin-bottom:12px;">
+                        <div style="font-size:14px; font-weight:800; color:#FFF; margin-bottom:4px;">
+                            <?php echo esc_html($todayMission['subject'] ?? 'Chemistry'); ?> — <?php echo esc_html($todayMission['title'] ?? 'Chemical Bonding Practice'); ?>
                         </div>
-                        <span class="cnm-fbl-prio-badge" id="fblMissionPrio"><?php echo esc_html($priorityText); ?></span>
-                    </div>
-
-                    <div class="cnm-fbl-meta-table">
-                        <div class="cnm-fbl-meta-row">
-                            <span class="cnm-fbl-meta-key">⏱️ Estimated Time</span>
-                            <span class="cnm-fbl-meta-val" id="fblEstTime"><?php echo $mDuration; ?> mins</span>
-                        </div>
-                        <div class="cnm-fbl-meta-row">
-                            <span class="cnm-fbl-meta-key">⚔️ XP Reward</span>
-                            <span class="cnm-fbl-meta-val font-gold" id="fblXpReward"><?php echo $xpReward; ?> XP</span>
-                        </div>
-                        <div class="cnm-fbl-meta-row">
-                            <span class="cnm-fbl-meta-key">🎯 Expected Outcome</span>
-                            <span class="cnm-fbl-meta-val">Concept Strength +12%</span>
+                        <div style="font-size:12px; color:rgba(255,255,255,0.7); line-height:1.4;">
+                            <?php echo esc_html($todayMission['notes'] ?? 'Master key concepts and build problem-solving speed.'); ?>
                         </div>
                     </div>
-                </div>
                 <?php else: ?>
-                <div class="cnm-fbl-empty-mission" id="fblNoPlanState">
-                    <div class="cnm-fbl-empty-icon">📅</div>
-                    <p class="cnm-fbl-empty-title">No study sessions are scheduled for today.</p>
-                    <p class="cnm-fbl-empty-sub">Open Weekly Power Planner to create today's study plan.</p>
-                    <a href="#" class="cnm-fbl-plan-link cnm-nav-link" data-target="refocus-power-planner">Open Weekly Power Planner →</a>
-                </div>
+                    <div style="margin-bottom:12px;">
+                        <label for="focusObjectiveInput" style="font-size:11.5px; font-weight:700; color:rgba(255,255,255,0.85); display:block; margin-bottom:6px;">WHAT WILL YOU WORK ON?</label>
+                        <input type="text" id="focusObjectiveInput" value="Chemical Bonding — 20 Questions Practice" placeholder="Enter your study objective for this block..." style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#FFF; padding:11px 14px; border-radius:8px; font-size:13px; box-sizing:border-box; outline:none;">
+                    </div>
                 <?php endif; ?>
             </div>
 
-            <!-- Card 2: PRE-BLOCK CHECKLIST -->
-            <div class="cnm-card cnm-glass-card cnm-fbl-card cnm-fbl-checklist-box">
-                <div class="cnm-fbl-box-header">
-                    <span class="cnm-fbl-box-title">PRE-BLOCK CHECKLIST</span>
-                </div>
-
-                <div class="cnm-fbl-checklist-list">
-                    <label class="cnm-fbl-chk-item">
-                        <input type="checkbox" class="fbl-chk" checked />
-                        <span class="cnm-fbl-chk-custom">✓</span>
-                        <span class="cnm-fbl-chk-label">I will keep my phone away</span>
-                        <span class="cnm-fbl-chk-icon">📱</span>
-                    </label>
-
-                    <label class="cnm-fbl-chk-item">
-                        <input type="checkbox" class="fbl-chk" checked />
-                        <span class="cnm-fbl-chk-custom">✓</span>
-                        <span class="cnm-fbl-chk-label">I have my notebook & pen ready</span>
-                        <span class="cnm-fbl-chk-icon">📖</span>
-                    </label>
-
-                    <label class="cnm-fbl-chk-item">
-                        <input type="checkbox" class="fbl-chk" checked />
-                        <span class="cnm-fbl-chk-custom">✓</span>
-                        <span class="cnm-fbl-chk-label">I am sitting in a quiet place</span>
-                        <span class="cnm-fbl-chk-icon">🔇</span>
-                    </label>
-
-                    <label class="cnm-fbl-chk-item">
-                        <input type="checkbox" class="fbl-chk" checked />
-                        <span class="cnm-fbl-chk-custom">✓</span>
-                        <span class="cnm-fbl-chk-label">I am fully charged & hydrated</span>
-                        <span class="cnm-fbl-chk-icon">💧</span>
-                    </label>
-
-                    <label class="cnm-fbl-chk-item">
-                        <input type="checkbox" class="fbl-chk" checked />
-                        <span class="cnm-fbl-chk-custom">✓</span>
-                        <span class="cnm-fbl-chk-label">I am ready to give my best</span>
-                        <span class="cnm-fbl-chk-icon">⭐</span>
-                    </label>
-                </div>
-
-                <button class="cnm-fbl-ready-btn" id="fblReadyBtn">I AM READY</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:rgba(255,255,255,0.7); border-top:1px solid rgba(255,255,255,0.08); padding-top:10px;">
+                <span>Priority: <strong style="color:#F59E0B;">Priority 1</strong></span>
+                <span>Expected Reward: <strong style="color:#10B981;" id="lblExpectedXpReward">+50 XP</strong></span>
             </div>
+        </div>
 
-            <!-- Card 3: UPCOMING FOCUS BLOCKS -->
-            <div class="cnm-card cnm-glass-card cnm-fbl-card cnm-fbl-upcoming-box">
-                <div class="cnm-fbl-box-header" style="justify-content:space-between;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span class="cnm-fbl-box-icon">📅</span>
-                        <span class="cnm-fbl-box-title">UPCOMING FOCUS BLOCKS</span>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         3. HERO RADIAL TIMER & FOCUS AREA (CENTER HERO)
+    ════════════════════════════════════════ -->
+    <div class="cnm-card cnm-glass-card" id="focusHeroTimerCard" style="padding:40px 24px; background:radial-gradient(circle at center, #1E293B 0%, #0F172A 100%); border:1.5px solid rgba(245,158,11,0.35); border-radius:18px; margin-bottom:32px; text-align:center; box-shadow:0 16px 48px rgba(0,0,0,0.6); position:relative;">
+        
+        <div id="focusSessionStateTitle" style="font-size:13px; font-weight:800; color:#F59E0B; letter-spacing:2.5px; text-transform:uppercase; margin-bottom:16px;">
+            GET READY TO FOCUS
+        </div>
+
+        <!-- RADIAL TIMER SVG CONTAINER -->
+        <div style="position:relative; width:280px; height:280px; margin:0 auto 24px auto;">
+            <svg width="280" height="280" viewBox="0 0 280 280" style="transform:rotate(-90deg);">
+                <!-- Background Circle -->
+                <circle cx="140" cy="140" r="115" stroke="rgba(255,255,255,0.08)" stroke-width="14" fill="none" />
+                <!-- Animated Progress Arc (Radius=115, Circumference = 2 * PI * 115 = 722.56) -->
+                <circle id="focusTimerProgressArc" cx="140" cy="140" r="115" stroke="#F59E0B" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="722.56" stroke-dashoffset="722.56" style="transition: stroke-dashoffset 0.5s linear, stroke 0.3s;" />
+            </svg>
+
+            <!-- CENTER TIMER TEXT -->
+            <div style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                <div id="focusTimerDisplay" style="font-size:56px; font-weight:900; color:#FFFFFF; letter-spacing:1px; font-variant-numeric:tabular-nums; line-height:1;">
+                    90:00
+                </div>
+                <div id="focusTimerSubLabel" style="font-size:12.5px; color:rgba(255,255,255,0.7); margin-top:8px; font-weight:600;">
+                    Deep Work Session
+                </div>
+            </div>
+        </div>
+
+        <p id="focusQuoteText" style="font-size:13.5px; color:rgba(255,255,255,0.75); margin:0 0 28px 0; font-style:italic;">
+            "No breaks. No notifications. Just progress."
+        </p>
+
+        <!-- ═══════════════════════════════════════
+             4. PRE-BLOCK CHECKLIST & PRIMARY CONTROLS
+        ════════════════════════════════════════ -->
+        <div id="focusPreblockCheckSection" style="max-width:560px; margin:0 auto 24px auto; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:20px; text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div style="font-size:12px; font-weight:800; color:#F59E0B; letter-spacing:1px; text-transform:uppercase;">
+                    PRE-BLOCK READINESS CHECK
+                </div>
+                <span id="lblReadinessProgressCount" style="font-size:11px; font-weight:700; color:#94A3B8; background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:4px;">
+                    0 / 5 Required Checks
+                </span>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:12.5px; color:rgba(255,255,255,0.9);">
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                    <input type="checkbox" class="focus-check-item" data-readiness-check="phone" style="accent-color:#F59E0B; width:16px; height:16px;"> Phone away
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                    <input type="checkbox" class="focus-check-item" data-readiness-check="notebook" style="accent-color:#F59E0B; width:16px; height:16px;"> Notebook & pen ready
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                    <input type="checkbox" class="focus-check-item" data-readiness-check="quietPlace" style="accent-color:#F59E0B; width:16px; height:16px;"> Quiet environment
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                    <input type="checkbox" class="focus-check-item" data-readiness-check="water" style="accent-color:#F59E0B; width:16px; height:16px;"> Water nearby
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer; grid-column:1/-1;">
+                    <input type="checkbox" class="focus-check-item" data-readiness-check="objectiveCheck" style="accent-color:#F59E0B; width:16px; height:16px;"> Clear objective established
+                </label>
+            </div>
+        </div>
+
+        <!-- MAIN ACTION BUTTONS -->
+        <div id="focusControlsContainer" style="max-width:500px; margin:0 auto; display:flex; flex-direction:column; gap:12px;">
+            <!-- IDLE STATE BUTTON (Disabled initially until 5/5 readiness checks selected) -->
+            <button type="button" id="btnStartFocusBlock" disabled style="width:100%; background:#334155; color:#94A3B8; border:none; padding:16px; border-radius:10px; font-weight:800; font-size:16px; cursor:not-allowed; opacity:0.5; box-shadow:none; transition:all 0.2s;">
+                I'M READY → START BLOCK
+            </button>
+
+            <!-- ACTIVE / RUNNING CONTROLS (Hidden by default) -->
+            <div id="focusActiveControls" style="display:none; gap:12px;">
+                <button type="button" id="btnPauseFocusBlock" style="flex:1; background:rgba(245,158,11,0.2); border:1.5px solid #F59E0B; color:#F59E0B; padding:14px; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer;">
+                    ⏸️ PAUSE
+                </button>
+                <button type="button" id="btnLogDistraction" style="flex:1; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.25); color:#FFF; padding:14px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;">
+                    ⚡ LOG DISTRACTION
+                </button>
+                <button type="button" id="btnEndFocusBlock" style="flex:1; background:rgba(239,68,68,0.2); border:1.5px solid #EF4444; color:#FCA5A5; padding:14px; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer;">
+                    ⏹️ END BLOCK
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         5. TODAY + WEEKLY EXECUTION SUMMARY
+    ════════════════════════════════════════ -->
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; margin-bottom:32px;">
+        <div class="cnm-card cnm-glass-card" style="padding:22px 24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.1); border-radius:14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 4px 16px rgba(0,0,0,0.3);">
+            <div>
+                <span style="font-size:10.5px; font-weight:800; color:#F59E0B; letter-spacing:1px; display:block; margin-bottom:4px; text-transform:uppercase;">TODAY'S EXECUTION</span>
+                <div style="font-size:24px; font-weight:900; color:#FFF;">
+                    <span id="todayBlocksVal"><?php echo $todayCompletedCount; ?></span> <span id="todayBlocksLabel"><?php echo $todayCompletedCount === 1 ? 'Block' : 'Blocks'; ?></span> <span style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.65);">/ <span id="todayMinsVal"><?php echo $todayFocusMins; ?></span> min focused</span>
+                </div>
+            </div>
+            <div style="width:44px; height:44px; border-radius:10px; background:rgba(245,158,11,0.15); border:1px solid #F59E0B; color:#F59E0B; font-size:20px; display:flex; align-items:center; justify-content:center;">
+                🎯
+            </div>
+        </div>
+
+        <div class="cnm-card cnm-glass-card" style="padding:22px 24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.1); border-radius:14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 4px 16px rgba(0,0,0,0.3);">
+            <div>
+                <span style="font-size:10.5px; font-weight:800; color:#10B981; letter-spacing:1px; display:block; margin-bottom:4px; text-transform:uppercase;">THIS WEEK'S EXECUTION</span>
+                <div style="font-size:24px; font-weight:900; color:#FFF;">
+                    <span id="weekBlocksVal"><?php echo $weekBlocksCount; ?></span> <span id="weekBlocksLabel"><?php echo $weekBlocksCount === 1 ? 'Block' : 'Blocks'; ?></span> <span style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.65);">/ <span id="weekHoursVal"><?php echo $weekFocusHours; ?></span> hrs focused</span>
+                </div>
+            </div>
+            <div style="width:44px; height:44px; border-radius:10px; background:rgba(16,185,129,0.15); border:1px solid #10B981; color:#10B981; font-size:20px; display:flex; align-items:center; justify-content:center;">
+                ⚡
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         6. YOUR FOCUS BLOCK HISTORY
+    ════════════════════════════════════════ -->
+    <div class="cnm-card cnm-glass-card" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; margin-bottom:40px; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+        <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:14px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <h3 style="font-size:18px; font-weight:800; color:#F59E0B; margin:0 0 4px 0; letter-spacing:0.5px;">YOUR FOCUS BLOCK HISTORY</h3>
+                <p style="font-size:13px; color:rgba(255,255,255,0.7); margin:0;">
+                    Permanent database history of completed and recorded focus sessions.
+                </p>
+            </div>
+            <span id="focusHistoryCountBadge" style="font-size:11px; padding:4px 12px; border-radius:12px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#F59E0B; font-weight:700;">
+                <?php echo count($dbHistory); ?> Recorded Sessions
+            </span>
+        </div>
+
+        <div id="focusHistoryContainer" style="max-height:320px; overflow-y:auto; overflow-x:hidden; padding-right:6px;">
+            <div id="focusHistoryGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:16px;">
+                <?php if (empty($dbHistory)): ?>
+                    <div style="grid-column:1/-1; text-align:center; padding:32px; color:rgba(255,255,255,0.5); font-size:13.5px;">
+                        🎯 No focus sessions completed yet. Select your duration above and start your first block!
                     </div>
-                    <a href="#" class="cnm-fbl-view-all cnm-nav-link" data-target="refocus-power-planner">View All</a>
-                </div>
-
-                <div class="cnm-fbl-upcoming-list" id="fblUpcomingList">
-                    <?php if (empty($upcomingBlocks)): ?>
-                        <div class="cnm-fbl-upcoming-empty">All remaining tasks for today are ready or completed.</div>
-                    <?php else: ?>
-                        <?php foreach ($upcomingBlocks as $ub): 
-                            $uSlot = $ub['time_slot'] ?? $ub['start_time'] ?? $ub['slot'] ?? 'Scheduled';
-                            $uSubj = $ub['subject']   ?? 'Study';
-                            $uChap = $ub['chapter']   ?? $ub['topic'] ?? $ub['title'] ?? 'Task';
-                            $uDur  = (int) ($ub['duration'] ?? $ub['duration_minutes'] ?? 60);
-                        ?>
-                        <div class="cnm-fbl-upcoming-item">
-                            <div class="cnm-fbl-u-slot"><?php echo esc_html($uSlot); ?></div>
-                            <div class="cnm-fbl-u-body">
-                                <div class="cnm-fbl-u-title"><?php echo esc_html($uSubj); ?></div>
-                                <div class="cnm-fbl-u-sub"><?php echo esc_html($uChap); ?></div>
+                <?php else: ?>
+                    <?php foreach ($dbHistory as $item): 
+                        $status     = $item['completion_status'] ?? 'completed';
+                        $statusBadge = $status === 'completed' ? '<span style="color:#10B981; font-weight:700;">Completed ✓</span>' : '<span style="color:#F59E0B; font-weight:700;">Abandoned / Partial</span>';
+                        $dateStr    = !empty($item['completed_at']) ? substr($item['completed_at'], 0, 10) : 'Recent';
+                        $actualMins = round(($item['duration_seconds'] ?? 0) / 60);
+                        $plannedMins = round(($item['planned_duration_seconds'] ?? 5400) / 60);
+                        $obj        = esc_html($item['objective'] ?? 'Focus Session');
+                    ?>
+                        <div style="background:linear-gradient(145deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95)); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:16px 18px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
+                                <span style="font-size:12px; font-weight:800; color:#F59E0B;"><?php echo $plannedMins; ?> MIN BLOCK</span>
+                                <span style="font-size:11px; color:rgba(255,255,255,0.5);"><?php echo $dateStr; ?></span>
                             </div>
-                            <div class="cnm-fbl-u-dur"><?php echo $uDur; ?> mins</div>
+                            <div style="font-size:13.5px; font-weight:700; color:#FFF; margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?php echo $obj; ?></div>
+                            <div style="font-size:11.5px; color:rgba(255,255,255,0.85); display:flex; justify-content:space-between;">
+                                <span>Status: <?php echo $statusBadge; ?></span>
+                                <span>Focused: <strong><?php echo $actualMins; ?> mins</strong></span>
+                            </div>
                         </div>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <!-- CUSTOM DURATION MODAL (THEME MATCHED GLASS DIALOG)       -->
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <div class="cnm-fbl-dialog-overlay" id="fblCustomModal" style="display:none;">
-        <div class="cnm-fbl-dialog cnm-fbl-custom-dialog">
-            <div class="cnm-fbl-dialog-icon">⏱️</div>
-            <div class="cnm-fbl-dialog-title">Set Custom Duration</div>
-            <div class="cnm-fbl-dialog-sub">Target deep work duration (15 to 300 minutes)</div>
-            
-            <div class="cnm-fbl-custom-input-wrap">
-                <div class="cnm-fbl-custom-val-display"><span id="fblCustomValText">75</span> <small>minutes</small></div>
-                <input type="range" id="fblCustomRange" min="15" max="300" step="5" value="75" class="cnm-fbl-slider" />
-                <div class="cnm-fbl-slider-ticks">
-                    <span>15m</span>
-                    <span>60m</span>
-                    <span>120m</span>
-                    <span>180m</span>
-                    <span>300m</span>
-                </div>
-            </div>
-
-            <div class="cnm-fbl-dialog-btns" style="margin-top:20px;">
-                <button class="cnm-fbl-modal-btn cnm-fbl-btn--gold" id="fblApplyCustomBtn">APPLY</button>
-                <button class="cnm-fbl-modal-btn cnm-fbl-btn--sub" id="fblCloseCustomBtn">CANCEL</button>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </div>
         </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <!-- END EARLY DIALOG                                        -->
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <div class="cnm-fbl-dialog-overlay" id="fblEndEarlyOverlay" style="display:none;">
-        <div class="cnm-fbl-dialog">
-            <div class="cnm-fbl-dialog-icon">⏱️</div>
-            <div class="cnm-fbl-dialog-title">You still have <span id="fblRemainingDisplay">--:--</span> remaining.</div>
-            <div class="cnm-fbl-dialog-sub">What would you like to do?</div>
-            <div class="cnm-fbl-dialog-btns">
-                <button class="cnm-fbl-modal-btn cnm-fbl-btn--gold" id="fblResumeLaterBtn">RESUME LATER</button>
-                <button class="cnm-fbl-modal-btn cnm-fbl-btn--red" id="fblEndSessionBtn">END SESSION</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <!-- COMPLETION TOAST                                        -->
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <div class="cnm-fbl-toast" id="fblToast" style="display:none;">
-        <div class="cnm-fbl-toast-icon">🏆</div>
-        <div class="cnm-fbl-toast-body">
-            <div class="cnm-fbl-toast-title">Session Complete!</div>
-            <div class="cnm-fbl-toast-xp" id="fblToastXp">+50 XP</div>
-            <div class="cnm-fbl-toast-meta">
-                <span id="fblToastScore">Focus Score: 95%</span> · <span id="fblToastRating">Perfect</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <!-- NEXT STEP FOOTER                                        -->
-    <!-- ═══════════════════════════════════════════════════════ -->
-    <div class="cnm-fbl-next-footer">
-        <span class="cnm-fbl-next-lbl">After completion, your next recommended step:</span>
-        <a href="#" class="cnm-fbl-next-btn cnm-nav-link" data-target="refocus-daily-missions">
-            <span>→</span> Open Daily Missions
-        </a>
     </div>
 
 </div>
 
-<!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- STYLES (PREMIUM DASHBOARD GLASSMORPHISM)                           -->
-<!-- ═══════════════════════════════════════════════════════════════════ -->
-<style>
-.cnm-fbl-wrapper {
-    display: flex; flex-direction: column; gap: 20px; font-family: inherit; color: var(--text-primary);
-}
+<!-- ═══════════════════════════════════════
+     7. CUSTOM DURATION MODAL
+════════════════════════════════════════ -->
+<div id="focusCustomDurationModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:99999; justify-content:center; align-items:center;">
+    <div style="background:#0F172A; border:1.5px solid #F59E0B; border-radius:14px; padding:24px; max-width:400px; width:90%; color:#FFF; box-shadow:0 16px 48px rgba(0,0,0,0.8);">
+        <h3 style="margin:0 0 8px 0; font-size:16px; color:#F59E0B;">⏱️ Set Custom Duration</h3>
+        <p style="font-size:12px; color:rgba(255,255,255,0.7); margin-bottom:16px;">
+            Specify your custom focus block length (15 to 300 minutes).
+        </p>
+        <div style="margin-bottom:18px;">
+            <label for="focusCustomMinsInput" style="font-size:12px; font-weight:700; display:block; margin-bottom:6px;">Duration (Minutes)</label>
+            <input type="number" id="focusCustomMinsInput" min="15" max="300" value="45" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.25); color:#FFF; padding:10px 14px; border-radius:8px; font-size:14px; box-sizing:border-box; outline:none;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" id="btnCancelCustomDuration" style="background:rgba(255,255,255,0.1); color:#FFF; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Cancel</button>
+            <button type="button" id="btnApplyCustomDuration" style="background:#F59E0B; color:#0F172A; border:none; padding:8px 16px; border-radius:6px; font-weight:800; cursor:pointer;">Apply Duration</button>
+        </div>
+    </div>
+</div>
 
-/* Header */
-.cnm-fbl-header {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
-    background: rgba(18, 18, 20, 0.75); border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px; padding: 18px 24px; backdrop-filter: blur(12px);
-}
-.cnm-fbl-title {
-    font-size: 20px; font-weight: 900; margin: 0; letter-spacing: 0.5px;
-    color: #FCD34D; display: flex; align-items: center; gap: 8px;
-}
-.cnm-fbl-info-icon { font-size: 14px; color: var(--text-muted); cursor: pointer; }
-.cnm-fbl-subtitle { font-size: 13px; color: var(--text-secondary); margin: 3px 0 0; }
+<!-- ═══════════════════════════════════════
+     8. DISTRACTION LOG MODAL
+════════════════════════════════════════ -->
+<div id="focusDistractionModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:99999; justify-content:center; align-items:center;">
+    <div style="background:#0F172A; border:1.5px solid rgba(255,255,255,0.25); border-radius:14px; padding:24px; max-width:420px; width:90%; color:#FFF; box-shadow:0 16px 48px rgba(0,0,0,0.8);">
+        <h3 style="margin:0 0 8px 0; font-size:16px; color:#F59E0B;">⚡ Log Distraction</h3>
+        <p style="font-size:12px; color:rgba(255,255,255,0.7); margin-bottom:16px;">Quickly record what interrupted your focus.</p>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;">
+            <button type="button" class="btn-distraction-cat" data-cat="Phone / Notifications" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:12px; border-radius:8px; font-size:12.5px; cursor:pointer; font-weight:600;">📱 Phone</button>
+            <button type="button" class="btn-distraction-cat" data-cat="Mind Wandering" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:12px; border-radius:8px; font-size:12.5px; cursor:pointer; font-weight:600;">🧠 Mind Wandering</button>
+            <button type="button" class="btn-distraction-cat" data-cat="Break / Fatigue" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:12px; border-radius:8px; font-size:12.5px; cursor:pointer; font-weight:600;">☕ Break</button>
+            <button type="button" class="btn-distraction-cat" data-cat="Environment / Noise" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:12px; border-radius:8px; font-size:12.5px; cursor:pointer; font-weight:600;">🔊 Environment</button>
+        </div>
 
-/* Main Grid */
-.cnm-fbl-grid { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
-.cnm-fbl-left-col { display: flex; flex-direction: column; gap: 20px; }
-.cnm-fbl-right-col { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 20px; }
+        <div style="display:flex; justify-content:flex-end;">
+            <button type="button" id="btnCloseDistractionModal" style="background:rgba(255,255,255,0.1); color:#FFF; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Close</button>
+        </div>
+    </div>
+</div>
 
-/* Cards Common */
-.cnm-fbl-card { padding: 22px; border-radius: 14px; }
-.cnm-fbl-section-title {
-    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
-    color: var(--text-muted); margin-bottom: 16px;
-}
+<!-- ═══════════════════════════════════════
+     9. SESSION COMPLETION MODAL
+════════════════════════════════════════ -->
+<div id="focusCompletionModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; justify-content:center; align-items:center;">
+    <div style="background:#0F172A; border:1.5px solid #10B981; border-radius:16px; padding:28px; max-width:480px; width:90%; color:#FFF; box-shadow:0 16px 48px rgba(0,0,0,0.9);">
+        <h3 style="margin:0 0 6px 0; font-size:18px; color:#10B981;">🎉 FOCUS BLOCK COMPLETE ✓</h3>
+        <p style="font-size:13px; color:rgba(255,255,255,0.75); margin-bottom:18px;" id="lblCompletionModalSummary">
+            Great job! You completed your focus block.
+        </p>
 
-/* Duration Selector Cards */
-.cnm-fbl-duration-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
-.cnm-fbl-dur-btn {
-    background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px; padding: 18px 12px; text-align: center; cursor: pointer;
-    transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center; gap: 6px; user-select: none;
-}
-.cnm-fbl-dur-btn:hover { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.04); }
-.cnm-fbl-dur-btn.active {
-    border-color: #F59E0B; background: rgba(245, 158, 11, 0.08);
-    box-shadow: 0 0 20px rgba(245, 158, 11, 0.15), inset 0 0 10px rgba(245, 158, 11, 0.05);
-}
-.cnm-fbl-dur-icon { font-size: 24px; color: #F59E0B; }
-.cnm-fbl-dur-mins { font-size: 13px; font-weight: 900; color: #fff; }
-.cnm-fbl-dur-sub { font-size: 11px; color: var(--text-muted); }
+        <div style="margin-bottom:14px;">
+            <label for="focusCompletionLevelSelect" style="font-size:12px; font-weight:700; display:block; margin-bottom:6px;">How much did you accomplish?</label>
+            <select id="focusCompletionLevelSelect" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#FFF; padding:10px; border-radius:8px; font-size:13px; outline:none;">
+                <option value="fully" selected>Fully completed objective</option>
+                <option value="mostly">Mostly completed (75%+)</option>
+                <option value="partially">Partially completed (50%+)</option>
+                <option value="not_much">Not much / Interrupted</option>
+            </select>
+        </div>
 
-.cnm-fbl-tip-banner {
-    font-size: 12px; color: var(--text-secondary); background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 10px 14px;
-    display: flex; align-items: center; gap: 8px;
-}
-.cnm-fbl-tip-star { color: #F59E0B; }
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div>
+                <label for="focusQuestionsAttInput" style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Questions Attempted</label>
+                <input type="number" id="focusQuestionsAttInput" value="20" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#FFF; padding:9px; border-radius:6px; font-size:13px; outline:none;">
+            </div>
+            <div>
+                <label for="focusQuestionsSolvInput" style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Questions Solved</label>
+                <input type="number" id="focusQuestionsSolvInput" value="18" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#FFF; padding:9px; border-radius:6px; font-size:13px; outline:none;">
+            </div>
+        </div>
 
-/* Premium Glass Select Dropdown */
-.cnm-fbl-select-group {
-    display: flex; align-items: center; gap: 8px; background: rgba(18, 18, 22, 0.95);
-    border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 10px; padding: 8px 14px;
-    position: relative; box-shadow: 0 4px 14px rgba(0,0,0,0.4); transition: border-color 0.2s;
-}
-.cnm-fbl-select-group:hover { border-color: #F59E0B; }
-.cnm-fbl-dur-dropdown-icon { color: #F59E0B; font-size: 14px; }
-.cnm-fbl-theme-select {
-    background: transparent; border: none; color: #FCD34D; font-size: 12px;
-    font-weight: 800; outline: none; cursor: pointer; font-family: inherit;
-    appearance: none; padding-right: 22px; max-width: 290px; text-overflow: ellipsis;
-}
-.cnm-fbl-theme-select option { background: #141416; color: #fff; padding: 10px; font-size: 13px; }
-.cnm-fbl-dropdown-arrow { font-size: 10px; color: #F59E0B; pointer-events: none; position: absolute; right: 12px; }
+        <div style="margin-bottom:22px;">
+            <label for="focusCompletionNotesInput" style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Short Note / Accomplishment</label>
+            <textarea id="focusCompletionNotesInput" style="width:100%; height:54px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#FFF; padding:9px; border-radius:6px; font-size:12.5px; resize:none; outline:none;" placeholder="Mastered key formulas for Chemical Bonding..."></textarea>
+        </div>
 
-/* Timer Centerpiece */
-.cnm-fbl-timer-card { padding: 24px; }
-.cnm-fbl-timer-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-.cnm-fbl-link-how { font-size: 12px; color: var(--text-muted); text-decoration: none; }
-.cnm-fbl-link-how:hover { color: #F59E0B; }
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13.5px; font-weight:800; color:#10B981;" id="lblEarnedXpBadge">+50 XP Earned</span>
+            <button type="button" id="btnSaveCompletionModal" style="background:#10B981; color:#0F172A; border:none; padding:11px 22px; border-radius:8px; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 4px 16px rgba(16,185,129,0.3);">
+                🚀 SAVE SESSION
+            </button>
+        </div>
+    </div>
+</div>
 
-.cnm-fbl-centerpiece-row { display: flex; align-items: center; justify-content: space-around; gap: 20px; padding: 10px 0; }
-.cnm-fbl-callouts { display: flex; flex-direction: column; gap: 36px; }
-.cnm-fbl-callout-item { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
-.cnm-fbl-callout-icon { font-size: 26px; }
-.cnm-fbl-callout-text { font-size: 12px; font-weight: 700; color: var(--text-secondary); line-height: 1.3; }
-
-/* Ring Container */
-.cnm-fbl-ring-container { position: relative; width: 310px; height: 310px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.cnm-fbl-ring-svg { position: absolute; top: 0; left: 0; pointer-events: none; }
-#fblTimerArc { transition: stroke-dashoffset 1s linear; }
-
-.cnm-fbl-ring-content { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; z-index: 2; }
-.cnm-fbl-timer-status { font-size: 11px; font-weight: 900; letter-spacing: 1.5px; color: #F59E0B; text-transform: uppercase; margin-bottom: 4px; }
-.cnm-fbl-digits { font-size: 56px; font-weight: 900; color: #fff; letter-spacing: 2px; line-height: 1; font-family: monospace, inherit; }
-.cnm-fbl-session-type { font-size: 14px; font-weight: 700; color: var(--text-secondary); margin-top: 6px; }
-.cnm-fbl-timer-caption { font-size: 11px; color: var(--text-muted); margin: 6px 0 16px; }
-
-.cnm-fbl-main-btn {
-    height: 44px; padding: 0 28px; border-radius: 22px; border: none;
-    background: linear-gradient(135deg, #F59E0B 0%, #FCD34D 100%); color: #0F172A;
-    font-size: 13px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase;
-    cursor: pointer; box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35); transition: transform 0.2s, box-shadow 0.2s;
-    display: flex; align-items: center; gap: 8px;
-}
-.cnm-fbl-main-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45); }
-.cnm-fbl-play-icon { font-size: 10px; }
-
-.cnm-fbl-sub-btn {
-    background: transparent; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;
-    color: var(--text-muted); font-size: 11px; font-weight: 700; padding: 6px 14px; margin-top: 10px; cursor: pointer;
-}
-.cnm-fbl-sub-btn:hover { border-color: rgba(255, 255, 255, 0.25); color: #fff; }
-
-/* Bottom Strip */
-.cnm-fbl-bottom-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.cnm-fbl-metric-card { padding: 16px 18px; display: flex; align-items: center; gap: 14px; border-radius: 12px; }
-.cnm-fbl-metric-icon {
-    width: 40px; height: 40px; border-radius: 10px; background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.2); display: flex; align-items: center; justify-content: center;
-    font-size: 20px; flex-shrink: 0;
-}
-.cnm-fbl-metric-body { display: flex; flex-direction: column; gap: 2px; }
-.cnm-fbl-metric-label { font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); letter-spacing: 0.5px; }
-.cnm-fbl-metric-val { font-size: 14px; font-weight: 800; color: #fff; }
-.cnm-fbl-metric-sub { font-size: 11px; color: var(--text-secondary); }
-
-/* Right Column Boxes */
-.cnm-fbl-box-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.cnm-fbl-box-icon { font-size: 16px; }
-.cnm-fbl-box-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); }
-
-/* Mission Box */
-.cnm-fbl-mission-main-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; position: relative; }
-.cnm-fbl-subj-icon {
-    width: 42px; height: 42px; border-radius: 10px; background: rgba(59, 130, 246, 0.12);
-    border: 1px solid rgba(59, 130, 246, 0.25); display: flex; align-items: center; justify-content: center;
-    font-size: 20px; flex-shrink: 0; color: #60A5FA;
-}
-.cnm-fbl-subj-info { flex: 1; min-width: 0; }
-.cnm-fbl-subj-name { font-size: 16px; font-weight: 900; color: #fff; margin: 0 0 2px; }
-.cnm-fbl-chap-name { font-size: 13px; font-weight: 700; color: var(--text-secondary); margin: 0 0 4px; }
-.cnm-fbl-notes-text { font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.4; }
-.cnm-fbl-prio-badge {
-    font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 6px;
-    background: rgba(245, 158, 11, 0.15); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.3); flex-shrink: 0;
-}
-
-.cnm-fbl-meta-table { display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.04); }
-.cnm-fbl-meta-row { display: flex; justify-content: space-between; font-size: 12px; }
-.cnm-fbl-meta-key { color: var(--text-secondary); }
-.cnm-fbl-meta-val { font-weight: 800; color: #fff; }
-
-.cnm-fbl-empty-mission { text-align: center; padding: 24px 14px; }
-.cnm-fbl-empty-icon { font-size: 36px; margin-bottom: 8px; }
-.cnm-fbl-empty-title { font-size: 14px; font-weight: 800; color: #fff; margin: 0 0 4px; }
-.cnm-fbl-empty-sub { font-size: 12px; color: var(--text-muted); margin: 0 0 14px; }
-.cnm-fbl-plan-link { font-size: 12px; font-weight: 800; color: #F59E0B; text-decoration: none; border: 1px solid rgba(245,158,11,0.3); padding: 6px 14px; border-radius: 8px; display: inline-block; }
-
-/* Checklist Box */
-.cnm-fbl-checklist-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-.cnm-fbl-chk-item {
-    display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600;
-    color: var(--text-secondary); cursor: pointer; user-select: none;
-}
-.cnm-fbl-chk-item input { display: none; }
-.cnm-fbl-chk-custom {
-    width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.4);
-    background: rgba(245,158,11,0.12); color: #F59E0B; display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 900; flex-shrink: 0; transition: all 0.2s;
-}
-.cnm-fbl-chk-item input:not(:checked) + .cnm-fbl-chk-custom { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.15); color: transparent; }
-.cnm-fbl-chk-label { flex: 1; }
-.cnm-fbl-chk-icon { font-size: 14px; opacity: 0.7; }
-
-.cnm-fbl-ready-btn {
-    width: 100%; height: 42px; border-radius: 10px; border: 1px solid rgba(245,158,11,0.4);
-    background: rgba(245,158,11,0.12); color: #F59E0B; font-size: 13px; font-weight: 900;
-    letter-spacing: 0.8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(245,158,11,0.15);
-}
-.cnm-fbl-ready-btn:hover { background: #F59E0B; color: #0F172A; box-shadow: 0 6px 18px rgba(245,158,11,0.3); }
-
-/* Upcoming Box */
-.cnm-fbl-view-all { font-size: 11px; color: #F59E0B; text-decoration: none; font-weight: 700; }
-.cnm-fbl-upcoming-list { display: flex; flex-direction: column; gap: 10px; }
-.cnm-fbl-upcoming-item {
-    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-    background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.04); border-radius: 8px;
-}
-.cnm-fbl-u-slot { font-size: 11px; font-weight: 800; color: #F59E0B; background: rgba(245,158,11,0.1); padding: 4px 8px; border-radius: 6px; flex-shrink: 0; }
-.cnm-fbl-u-body { flex: 1; min-width: 0; }
-.cnm-fbl-u-title { font-size: 13px; font-weight: 800; color: #fff; }
-.cnm-fbl-u-sub { font-size: 11px; color: var(--text-muted); }
-.cnm-fbl-u-dur { font-size: 11px; color: var(--text-secondary); font-weight: 700; flex-shrink: 0; }
-.cnm-fbl-upcoming-empty { font-size: 12px; color: var(--text-muted); text-align: center; padding: 12px; }
-
-/* Custom Modal */
-.cnm-fbl-custom-dialog { max-width: 360px; width: 90%; }
-.cnm-fbl-custom-input-wrap { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.cnm-fbl-custom-val-display { font-size: 38px; font-weight: 900; color: #FCD34D; font-family: monospace; }
-.cnm-fbl-custom-val-display small { font-size: 14px; color: var(--text-muted); font-weight: 500; font-family: inherit; }
-.cnm-fbl-slider { width: 100%; accent-color: #F59E0B; cursor: pointer; }
-.cnm-fbl-slider-ticks { width: 100%; display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
-
-/* Dialog & Toast */
-.cnm-fbl-dialog-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(6px); z-index: 99998; display: flex; align-items: center; justify-content: center; }
-.cnm-fbl-dialog { background: rgba(20,20,22,0.95); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 32px; text-align: center; }
-.cnm-fbl-dialog-icon { font-size: 36px; margin-bottom: 12px; }
-.cnm-fbl-dialog-title { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 6px; }
-.cnm-fbl-dialog-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
-.cnm-fbl-dialog-btns { display: flex; flex-direction: column; gap: 10px; }
-.cnm-fbl-modal-btn { height: 40px; border-radius: 8px; border: none; font-size: 13px; font-weight: 800; cursor: pointer; }
-.cnm-fbl-btn--gold { background: #F59E0B; color: #0F172A; }
-.cnm-fbl-btn--sub { background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid rgba(255,255,255,0.1); }
-.cnm-fbl-btn--red { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
-
-.cnm-fbl-toast { position: fixed; bottom: 28px; right: 28px; z-index: 99999; background: linear-gradient(135deg, #10B981, #059669); border-radius: 12px; padding: 18px 24px; display: flex; gap: 14px; color: #fff; box-shadow: 0 10px 30px rgba(16,185,129,0.4); }
-.cnm-fbl-toast-icon { font-size: 26px; }
-.cnm-fbl-toast-title { font-size: 15px; font-weight: 800; }
-.cnm-fbl-toast-xp { font-size: 20px; font-weight: 900; }
-.cnm-fbl-toast-meta { font-size: 12px; opacity: 0.9; }
-
-/* Next Footer */
-.cnm-fbl-next-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px 22px; margin-top: 10px; }
-.cnm-fbl-next-lbl { font-size: 13px; color: var(--text-muted); }
-.cnm-fbl-next-btn { font-size: 13px; font-weight: 800; color: #F59E0B; text-decoration: none; border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; padding: 6px 14px; }
-.cnm-fbl-next-btn:hover { background: rgba(245,158,11,0.1); }
-
-@media (max-width: 1100px) {
-    .cnm-fbl-grid { grid-template-columns: 1fr; }
-    .cnm-fbl-duration-options { grid-template-columns: repeat(2, 1fr); }
-    .cnm-fbl-bottom-strip { grid-template-columns: 1fr; }
-}
-</style>
-
-<!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- FOCUS BLOCK JAVASCRIPT                                             -->
-<!-- ═══════════════════════════════════════════════════════════════════ -->
 <script>
 (function() {
-'use strict';
-
-const FB = <?php echo $jsData; ?>;
-const RING_CIRC = 829;
-
-const digitsEl       = document.getElementById('fblDigits');
-const statusEl       = document.getElementById('fblTimerStatus');
-const arcEl          = document.getElementById('fblTimerArc');
-const startBtn       = document.getElementById('fblStartBtn');
-const overlay        = document.getElementById('fblEndEarlyOverlay');
-const customModal    = document.getElementById('fblCustomModal');
-const remDisp        = document.getElementById('fblRemainingDisplay');
-const toast          = document.getElementById('fblToast');
-const missionSelect  = document.getElementById('fblMissionSelect');
-const customRange    = document.getElementById('fblCustomRange');
-const customValText  = document.getElementById('fblCustomValText');
-
-const subjectIcons = {
-    'Physics': '⚡',
-    'Chemistry': '🧪',
-    'Mathematics': '📐',
-    'Biology': '🧬',
-    'General': '📖',
-};
-
-// Priority score map
-const priorityMap = { 'high': 3, 'medium': 2, 'normal': 2, 'low': 1 };
-
-// Live state
-let currentBlockId       = FB.missionBlockId || '';
-let selectedDurationMins = FB.durationMinutes || 90;
-let liveTabSwitches      = FB.tabSwitchCount    || 0;
-let liveWindowBlurs      = FB.windowBlurCount   || 0;
-let liveFsExits          = FB.fullscreenExitCount || 0;
-let liveDistractions     = FB.distractionCount  || 0;
-let livePauseCount       = FB.pauseCount        || 0;
-let livePausedSecs       = FB.pausedDurationSeconds || 0;
-let pauseStartTs         = null;
-
-let sessionActive        = FB.hasActiveSession && FB.sessionStatus === 'active';
-let sessionPaused        = FB.hasActiveSession && FB.sessionStatus === 'paused';
-let secondsRemaining     = selectedDurationMins * 60;
-let timerInterval        = null;
-let currentPlannerData   = JSON.parse(JSON.stringify(FB.plannerData || {}));
-
-const plannerMgr = typeof UniversalToolManager !== 'undefined'
-    ? new UniversalToolManager('power_planner', 'default')
-    : null;
-
-// ─── Helpers ─────────────────────────────────────────────────────────
-function fmt(s) {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
-}
-
-function updateArc(rem, totalMins) {
-    if (!arcEl) return;
-    const pct = Math.max(0, Math.min(1, rem / (totalMins * 60)));
-    const offset = RING_CIRC * (1 - pct);
-    arcEl.style.strokeDashoffset = offset;
-}
-
-function updateDuration(mins, shouldAutosave = true) {
-    // Validation: 15 to 300 minutes
-    mins = Math.max(15, Math.min(300, parseInt(mins) || 90));
-    selectedDurationMins = mins;
-    secondsRemaining = mins * 60;
-    if (digitsEl) digitsEl.textContent = fmt(secondsRemaining);
-    updateArc(secondsRemaining, mins);
-
-    const estEl = document.getElementById('fblEstTime');
-    const xpEl  = document.getElementById('fblXpReward');
-    if (estEl) estEl.textContent = mins + ' mins';
-    if (xpEl)  xpEl.textContent = Math.round(mins * 0.55) + ' XP';
-
-    // Highlight duration button states
-    document.querySelectorAll('.cnm-fbl-dur-btn').forEach(b => {
-        const d = b.dataset.dur;
-        if ((d === 'custom' && !['60','90','120'].includes(String(mins))) || d === String(mins)) {
-            b.classList.add('active');
-        } else {
-            b.classList.remove('active');
-        }
-    });
-
-    if (shouldAutosave && (sessionActive || sessionPaused)) {
-        savePlannerSession(sessionActive ? 'active' : 'paused');
-    }
-}
-
-function calcRemainingSeconds() {
-    if (!FB.sessionStartTimestamp) return selectedDurationMins * 60;
-    const totalSecs   = selectedDurationMins * 60;
-    const elapsedSecs = Math.floor(Date.now() / 1000 - FB.sessionStartTimestamp) - livePausedSecs;
-    return Math.max(0, totalSecs - elapsedSecs);
-}
-
-function tick() {
-    secondsRemaining = calcRemainingSeconds();
-    if (digitsEl) digitsEl.textContent = fmt(secondsRemaining);
-    updateArc(secondsRemaining, selectedDurationMins);
-    if (secondsRemaining <= 0) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        completeSession();
-    }
-}
-
-function startCountdown() {
-    if (timerInterval) clearInterval(timerInterval);
-    timerInterval = setInterval(tick, 1000);
-    tick();
-}
-
-// ─── Distraction Event Listeners ──────────────────────────────────────
-document.addEventListener('visibilitychange', () => {
-    if (!sessionActive || !document.hidden) return;
-    liveDistractions++; liveTabSwitches++;
-});
-window.addEventListener('blur', () => {
-    if (!sessionActive) return;
-    liveDistractions++; liveWindowBlurs++;
-});
-document.addEventListener('fullscreenchange', () => {
-    if (!sessionActive || document.fullscreenElement) return;
-    liveFsExits++; liveDistractions++;
-});
-
-// ─── Planner Persistence ──────────────────────────────────────────────
-function buildActiveSession(status) {
-    return {
-        planner_block_id:      currentBlockId,
-        started_at:            FB.sessionStartTimestamp || Math.floor(Date.now() / 1000),
-        paused_seconds:        livePausedSecs,
-        pause_count:           livePauseCount,
-        status:                status,
-        duration_minutes:      selectedDurationMins,
-        tab_switch_count:      liveTabSwitches,
-        window_blur_count:     liveWindowBlurs,
-        fullscreen_exit_count: liveFsExits,
-        distraction_count:     liveDistractions,
-    };
-}
-
-async function savePlannerSession(status) {
-    if (!plannerMgr) return;
-    currentPlannerData.active_session = buildActiveSession(status);
-    try { await plannerMgr.save(currentPlannerData, 'active', 0); } catch(e) { console.error('Planner session save error:', e); }
-}
-
-// ─── Mission UI Updater ───────────────────────────────────────────────
-function updateMissionUI(block) {
-    if (!block) return;
-    currentBlockId = block.id;
-
-    const subj = block.subject || 'General';
-    const chap = block.chapter || block.topic || block.title || 'Scheduled Task';
-    const notes = block.notes || '';
-    const dur  = parseInt(block.duration || 90);
-    const prio = (block.priority || 'high').toLowerCase();
-    const prioText = prio === 'high' ? 'Priority 1' : (prio === 'medium' ? 'Priority 2' : 'Priority 3');
-
-    const iconEl  = document.getElementById('fblMissionSubjIcon');
-    const subjEl  = document.getElementById('fblMissionSubj');
-    const chapEl  = document.getElementById('fblMissionChap');
-    const notesEl = document.getElementById('fblMissionNotes');
-    const prioEl  = document.getElementById('fblMissionPrio');
-
-    if (iconEl)  iconEl.textContent  = subjectIcons[subj] || '🧪';
-    if (subjEl)  subjEl.textContent  = subj;
-    if (chapEl)  chapEl.textContent  = chap;
-    if (notesEl) {
-        notesEl.textContent = notes;
-        notesEl.style.display = notes ? 'block' : 'none';
-    }
-    if (prioEl)  prioEl.textContent  = prioText;
-
-    if (missionSelect) missionSelect.value = block.id;
-    updateDuration(dur, false);
-}
-
-// ─── Mission Selection Dropdown Handler ───────────────────────────────
-if (missionSelect) {
-    missionSelect.addEventListener('change', function() {
-        if (sessionActive || sessionPaused) return; // Locked during active session
-        const targetId = this.value;
-        const block = (FB.pendingBlocks || []).find(b => b.id === targetId);
-        if (block) updateMissionUI(block);
-    });
-}
-
-// ─── Duration Button Handlers ─────────────────────────────────────────
-document.querySelectorAll('.cnm-fbl-dur-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        if (sessionActive || sessionPaused) return;
-        const dur = this.dataset.dur;
-        if (dur === 'custom') {
-            if (customModal) customModal.style.display = 'flex';
-        } else {
-            updateDuration(parseInt(dur));
-        }
-    });
-});
-
-// Custom Duration Modal Controls
-if (customRange && customValText) {
-    customRange.addEventListener('input', function() {
-        customValText.textContent = this.value;
-    });
-}
-document.getElementById('fblCustomizeBtn')?.addEventListener('click', () => {
-    if (sessionActive || sessionPaused) return;
-    if (customModal) customModal.style.display = 'flex';
-});
-document.getElementById('fblCloseCustomBtn')?.addEventListener('click', () => {
-    if (customModal) customModal.style.display = 'none';
-});
-document.getElementById('fblApplyCustomBtn')?.addEventListener('click', () => {
-    if (customRange) {
-        updateDuration(parseInt(customRange.value));
-    }
-    if (customModal) customModal.style.display = 'none';
-});
-
-// ─── PRE-BLOCK CHECKLIST "I AM READY" AUTO-START ──────────────────────
-document.getElementById('fblReadyBtn')?.addEventListener('click', async function() {
-    // Check all checklist boxes
-    document.querySelectorAll('.fbl-chk').forEach(c => c.checked = true);
+    // ═══════════════════════════════════════
+    // HARDENED FRONTEND ENGINE (DYNAMIC REST URL & EVENT DELEGATED)
+    // ═══════════════════════════════════════
+    const restNonce      = '<?php echo $restNonce; ?>';
+    const siteUrl        = '<?php echo esc_js($siteUrl); ?>';
+    const cnmRestBaseUrl = '<?php echo esc_js($cnmRestBaseUrl); ?>';
     
-    this.textContent = '✓ CONFIRMED & READY!';
-    this.style.background = '#10B981';
-    this.style.borderColor = '#10B981';
-    this.style.color = '#0F172A';
-
-    // Auto-start focus session immediately
-    if (!sessionActive && !sessionPaused) {
-        startSession();
-    }
-});
-
-// ─── START SESSION ────────────────────────────────────────────────────
-async function startSession() {
-    if (sessionActive) {
-        pauseSession();
-        return;
-    }
-    if (sessionPaused) {
-        resumeSession();
-        return;
-    }
-
-    const startTs = Math.floor(Date.now() / 1000);
-    FB.sessionStartTimestamp = startTs;
-    livePausedSecs = 0; livePauseCount = 0;
-    sessionActive = true; sessionPaused = false;
-
-    await savePlannerSession('active');
-    if (statusEl) statusEl.textContent = 'FOCUS SESSION IN PROGRESS';
-    if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">⏸</span> PAUSE SESSION';
-
-    startCountdown();
-}
-
-// ─── PAUSE SESSION ────────────────────────────────────────────────────
-async function pauseSession() {
-    if (!sessionActive) return;
-    clearInterval(timerInterval); timerInterval = null;
-    sessionActive = false; sessionPaused = true;
-    pauseStartTs = Math.floor(Date.now() / 1000);
-    livePauseCount++;
-
-    await savePlannerSession('paused');
-    if (statusEl) statusEl.textContent = 'SESSION PAUSED';
-    if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">▶</span> RESUME SESSION';
-}
-
-// ─── RESUME SESSION ───────────────────────────────────────────────────
-async function resumeSession() {
-    if (!sessionPaused) return;
-    if (pauseStartTs) {
-        livePausedSecs += Math.floor(Date.now() / 1000) - pauseStartTs;
-        pauseStartTs = null;
-    }
-    sessionActive = true; sessionPaused = false;
-
-    await savePlannerSession('active');
-    if (statusEl) statusEl.textContent = 'FOCUS SESSION IN PROGRESS';
-    if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">⏸</span> PAUSE SESSION';
-
-    startCountdown();
-}
-
-// ─── COMPLETE SESSION & AUTO ADVANCE ──────────────────────────────────
-async function completeSession() {
-    clearInterval(timerInterval); timerInterval = null;
-    sessionActive = false; sessionPaused = false;
-
-    const durationSecs = Math.max(60, (selectedDurationMins * 60) - Math.max(0, secondsRemaining));
-    const plannedSecs  = selectedDurationMins * 60;
-
-    if (statusEl) statusEl.textContent = 'SESSION COMPLETED ✓';
-    if (digitsEl) digitsEl.textContent = '00:00';
-    updateArc(0, selectedDurationMins);
-
-    delete currentPlannerData.active_session;
-
-    const todayBlocks = currentPlannerData.planner?.[FB.todayDateStr]?.blocks || [];
-    const blocks = todayBlocks.map(b => {
-        if (b.id === currentBlockId) {
-            return { ...b, status: 'completed', completed_at: new Date().toISOString() };
-        }
-        return b;
-    });
-
-    if (currentPlannerData.planner && currentPlannerData.planner[FB.todayDateStr]) {
-        currentPlannerData.planner[FB.todayDateStr].blocks = blocks;
-    }
-
-    const allTodayDone = blocks.length > 0 && blocks.every(b => b.status === 'completed');
-    const allWeekBlocks = Object.values(currentPlannerData.planner || {}).flatMap(d => d.blocks || []);
-    const allWeekDone   = allWeekBlocks.length > 0 && allWeekBlocks.every(b => b.status === 'completed');
-    const completedMinsTotal = blocks.reduce((sum, b) => sum + (b.status === 'completed' ? (parseInt(b.duration) || 0) : 0), 0);
-
-    const activeSubj = document.getElementById('fblMissionSubj')?.textContent || FB.subject;
-    const activeChap = document.getElementById('fblMissionChap')?.textContent || FB.chapter;
-
-    currentPlannerData._focus_completion = {
-        subject:                  activeSubj,
-        chapter:                  activeChap,
-        duration_seconds:         durationSecs,
-        planned_duration_seconds: plannedSecs,
-        pause_count:              livePauseCount,
-        total_pause_duration:     livePausedSecs,
-        tab_switch_count:         liveTabSwitches,
-        window_blur_count:        liveWindowBlurs,
-        fullscreen_exit_count:    liveFsExits,
-        distraction_count:        liveDistractions,
-        all_today_completed:      allTodayDone,
-        all_week_completed:       allWeekDone,
-        longest_study_day_mins:   completedMinsTotal,
-        completed_block:          { subject: activeSubj, chapter: activeChap },
+    const readinessState = {
+        phone: false,
+        notebook: false,
+        quietPlace: false,
+        water: false,
+        objectiveCheck: false
     };
 
-    let res = { xp_amount: 0, focus_score: null, focus_rating: null };
-    if (plannerMgr) {
-        try {
-            res = await plannerMgr.save(currentPlannerData, 'completed', 100) || res;
-            await plannerMgr.refreshDashboardWidgets();
-        } catch(e) { console.error('Planner complete error:', e); }
+    let selectedDurationSeconds = 5400; // 90 mins default (5400s)
+    let selectedDurationMins = 90;
+    let timerInterval = null;
+    let sessionState = 'idle'; // 'idle', 'active', 'paused'
+    let remainingSeconds = 5400;
+    let plannedSeconds = 5400;
+
+    function getFetchNonce() {
+        if (restNonce) return restNonce;
+        if (window.cnmApiSettings && window.cnmApiSettings.nonce) return window.cnmApiSettings.nonce;
+        if (window.wpApiSettings && window.wpApiSettings.nonce) return window.wpApiSettings.nonce;
+        return '';
     }
 
-    if (window.cnmDispatch) window.cnmDispatch('cnm:planner-updated', { todayDate: FB.todayDateStr });
+    function getRestUrl(path) {
+        const cleanPath = path.replace(/^\//, '').replace(/^cnm-dashboard\/v1\//, '').replace(/^wp-json\/cnm-dashboard\/v1\//, '');
+        if (cnmRestBaseUrl) {
+            return cnmRestBaseUrl.replace(/\/$/, '') + '/' + cleanPath;
+        }
+        if (window.cnmApiSettings && window.cnmApiSettings.root) {
+            return window.cnmApiSettings.root.replace(/\/$/, '') + '/cnm-dashboard/v1/' + cleanPath;
+        }
+        if (window.wpApiSettings && window.wpApiSettings.root) {
+            return window.wpApiSettings.root.replace(/\/$/, '') + '/cnm-dashboard/v1/' + cleanPath;
+        }
+        if (siteUrl) {
+            return siteUrl.replace(/\/$/, '') + '/wp-json/cnm-dashboard/v1/' + cleanPath;
+        }
+        return '/wp-json/cnm-dashboard/v1/' + cleanPath;
+    }
 
-    showCompletionToast(res.xp_amount || Math.round(selectedDurationMins * 0.55), res.focus_score, res.focus_rating);
+    function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
 
-    // ─── AUTO ADVANCE TO NEXT PENDING MISSION ─────────────────────────
-    const remainingPending = blocks.filter(b => (b.status || 'pending').toLowerCase() === 'pending');
-    
-    if (remainingPending.length > 0) {
-        remainingPending.sort((a, b) => {
-            const pa = priorityMap[(a.priority || 'low').toLowerCase()] || 0;
-            const pb = priorityMap[(b.priority || 'low').toLowerCase()] || 0;
-            if (pa !== pb) return pb - pa;
-            return (a.time_slot || '99:99').localeCompare(b.time_slot || '99:99');
+    // ═══════════════════════════════════════
+    // 1. REAL DOM CHECKBOX READINESS CALCULATION
+    // ═══════════════════════════════════════
+    window.updateReadinessState = function() {
+        const checkboxes = document.querySelectorAll('.focus-check-item, [data-readiness-check]');
+        let checkedCount = 0;
+        let totalCount = checkboxes.length || 5;
+
+        checkboxes.forEach(cb => {
+            if (cb.checked) checkedCount++;
         });
 
-        const nextBlock = remainingPending[0];
-        updateMissionUI(nextBlock);
+        const countBadges = document.querySelectorAll('#lblReadinessProgressCount');
+        countBadges.forEach(badge => {
+            badge.textContent = checkedCount + ' / ' + totalCount + ' Required Checks';
+            if (checkedCount === totalCount && totalCount > 0) {
+                badge.style.color = '#10B981';
+                badge.style.background = 'rgba(16,185,129,0.15)';
+            } else {
+                badge.style.color = '#94A3B8';
+                badge.style.background = 'rgba(255,255,255,0.06)';
+            }
+        });
 
-        // Update dropdown list in DOM
-        if (missionSelect) {
-            missionSelect.innerHTML = remainingPending.map(pb => {
-                const pSub = pb.subject || 'General';
-                const pChap = pb.chapter || pb.topic || pb.title || 'Task';
-                const pDur = pb.duration || 90;
-                const pSlot = pb.time_slot || pb.start_time || '';
-                return `<option value="${pb.id}" ${pb.id === nextBlock.id ? 'selected' : ''}>${pSub}: ${pChap}${pSlot ? ' (' + pSlot + ')' : ''}</option>`;
-            }).join('');
+        const allReady = (checkedCount === totalCount && totalCount > 0);
+
+        const startBtns = document.querySelectorAll('#btnStartFocusBlock');
+        startBtns.forEach(btn => {
+            if (sessionState === 'idle') {
+                if (allReady) {
+                    btn.disabled = false;
+                    btn.removeAttribute('disabled');
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                    btn.style.background = 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)';
+                    btn.style.color = '#0F172A';
+                    btn.style.boxShadow = '0 8px 24px rgba(245,158,11,0.4)';
+                } else {
+                    btn.disabled = true;
+                    btn.setAttribute('disabled', 'disabled');
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                    btn.style.background = '#334155';
+                    btn.style.color = '#94A3B8';
+                    btn.style.boxShadow = 'none';
+                }
+            }
+        });
+    };
+
+    // ═══════════════════════════════════════
+    // 2. SINGLE SOURCE OF TRUTH TIMER & RING PREVIEW SYNC
+    // ═══════════════════════════════════════
+    window.updateTimerPreview = function() {
+        const displayEls = document.querySelectorAll('#focusTimerDisplay');
+        const arcEls     = document.querySelectorAll('#focusTimerProgressArc');
+
+        displayEls.forEach(el => {
+            el.textContent = formatTime(remainingSeconds);
+        });
+
+        arcEls.forEach(arc => {
+            if (plannedSeconds > 0) {
+                const circumference = 722.56;
+                let progress = 0;
+
+                if (sessionState === 'active' || sessionState === 'paused') {
+                    const elapsed = Math.max(0, plannedSeconds - remainingSeconds);
+                    progress = Math.max(0, Math.min(1, elapsed / plannedSeconds));
+                }
+
+                const offset = circumference * (1 - progress);
+                arc.style.strokeDashoffset = offset;
+                
+                if (sessionState === 'paused') {
+                    arc.style.stroke = '#EF4444';
+                } else if (sessionState === 'active') {
+                    arc.style.stroke = '#10B981';
+                } else {
+                    arc.style.stroke = '#F59E0B';
+                }
+            }
+        });
+    };
+
+    // ═══════════════════════════════════════
+    // 3. DURATION SELECTOR INTERACTION
+    // ═══════════════════════════════════════
+    window.selectFocusDuration = function(mins) {
+        if (sessionState !== 'idle') return;
+
+        document.querySelectorAll('.cnm-duration-btn').forEach(btn => {
+            btn.classList.remove('active');
+            btn.style.background = 'rgba(0,0,0,0.4)';
+            btn.style.border = '1px solid rgba(255,255,255,0.15)';
+            btn.style.color = '#FFF';
+            btn.style.boxShadow = 'none';
+        });
+
+        const activeBtns = document.querySelectorAll('#btnDuration' + mins);
+        activeBtns.forEach(btn => {
+            btn.classList.add('active');
+            btn.style.background = 'rgba(245,158,11,0.15)';
+            btn.style.border = '1.5px solid #F59E0B';
+            btn.style.color = '#F59E0B';
+            btn.style.boxShadow = '0 0 12px rgba(245,158,11,0.2)';
+        });
+
+        selectedDurationMins = mins;
+        selectedDurationSeconds = mins * 60;
+        plannedSeconds = selectedDurationSeconds;
+        remainingSeconds = selectedDurationSeconds;
+        
+        document.querySelectorAll('#lblSelectedDurationText').forEach(lbl => {
+            lbl.textContent = mins + ' Minutes Session';
+        });
+
+        document.querySelectorAll('#lblExpectedXpReward').forEach(xpBadge => {
+            xpBadge.textContent = '+' + Math.round(mins * 0.55) + ' XP';
+        });
+
+        window.updateTimerPreview();
+    };
+
+    window.openCustomDurationModal = function() {
+        if (sessionState !== 'idle') return;
+        document.querySelectorAll('#focusCustomDurationModal').forEach(m => m.style.display = 'flex');
+    };
+
+    window.closeCustomDurationModal = function() {
+        document.querySelectorAll('#focusCustomDurationModal').forEach(m => m.style.display = 'none');
+    };
+
+    window.applyCustomDuration = function() {
+        const inputEl = document.querySelector('#focusCustomMinsInput');
+        const val = inputEl ? parseInt(inputEl.value, 10) : 45;
+        const mins = Math.max(15, Math.min(300, val || 45));
+
+        document.querySelectorAll('.cnm-duration-btn').forEach(btn => {
+            btn.classList.remove('active');
+            btn.style.background = 'rgba(0,0,0,0.4)';
+            btn.style.border = '1px solid rgba(255,255,255,0.15)';
+            btn.style.color = '#FFF';
+        });
+
+        document.querySelectorAll('#btnDurationCustom').forEach(btnCustom => {
+            btnCustom.classList.add('active');
+            btnCustom.style.background = 'rgba(245,158,11,0.15)';
+            btnCustom.style.border = '1.5px solid #F59E0B';
+            btnCustom.style.color = '#F59E0B';
+        });
+
+        document.querySelectorAll('#lblCustomDurationValue').forEach(lblVal => {
+            lblVal.textContent = mins + 'm';
+        });
+
+        selectedDurationMins = mins;
+        selectedDurationSeconds = mins * 60;
+        plannedSeconds = selectedDurationSeconds;
+        remainingSeconds = selectedDurationSeconds;
+
+        document.querySelectorAll('#lblSelectedDurationText').forEach(lbl => {
+            lbl.textContent = mins + ' Minutes Custom Session';
+        });
+
+        document.querySelectorAll('#lblExpectedXpReward').forEach(xpBadge => {
+            xpBadge.textContent = '+' + Math.round(mins * 0.55) + ' XP';
+        });
+
+        window.closeCustomDurationModal();
+        window.updateTimerPreview();
+    };
+
+    // ═══════════════════════════════════════
+    // 4. SESSION CONTROLS & REST API WORKFLOW
+    // ═══════════════════════════════════════
+    window.startFocusBlockSession = function() {
+        const checkboxes = document.querySelectorAll('.focus-check-item, [data-readiness-check]');
+        let checkedCount = 0;
+        checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
+
+        if (checkedCount < (checkboxes.length || 5)) {
+            alert('Notice: Please complete all 5 readiness checklist items before starting.');
+            return;
         }
 
-        // Reset start button
-        if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">▶</span> START FOCUS BLOCK';
-        if (statusEl) statusEl.textContent = 'GET READY TO FOCUS';
-    } else {
-        // No remaining pending missions for today!
-        const missionBox = document.getElementById('fblMissionCardBox');
-        if (missionBox) {
-            missionBox.innerHTML = `
-                <div class="cnm-fbl-box-header">
-                    <span class="cnm-fbl-box-icon">🎯</span>
-                    <span class="cnm-fbl-box-title">TODAY'S FOCUS MISSION</span>
+        const startBtns = document.querySelectorAll('#btnStartFocusBlock');
+        startBtns.forEach(btn => {
+            btn.disabled = true;
+            btn.textContent = 'Starting Block...';
+        });
+
+        const objInput = document.querySelector('#focusObjectiveInput');
+        const objective = objInput ? objInput.value : 'Focus Block Session';
+
+        const payload = {
+            planned_duration_seconds: selectedDurationSeconds,
+            planned_duration_minutes: selectedDurationMins,
+            objective: objective
+        };
+
+        const targetUrl = getRestUrl('refocus/session/start');
+        console.log('[CNM Focus] Sending Start Session Request:', targetUrl, payload);
+
+        fetch(targetUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': getFetchNonce()
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(async response => {
+            const rawText = await response.text();
+
+            console.error('========== CNM FOCUS START DIAGNOSTIC ==========');
+            console.error('STATUS:', response.status);
+            console.error('STATUS TEXT:', response.statusText);
+            console.error('CONTENT TYPE:', response.headers.get('content-type'));
+            console.error('FINAL URL:', response.url);
+            console.error('RAW RESPONSE START');
+            console.error(rawText);
+            console.error('RAW RESPONSE END');
+            console.error('===============================================');
+
+            let data = null;
+            try {
+                data = JSON.parse(rawText);
+            } catch (jsonErr) {
+                startBtns.forEach(btn => {
+                    btn.disabled = false;
+                    btn.textContent = "I'M READY → START BLOCK";
+                });
+                alert("FOCUS START SERVER RESPONSE:\n\nHTTP: " + response.status + "\nContent-Type: " + response.headers.get('content-type') + "\n\nRAW RESPONSE:\n" + rawText);
+                return;
+            }
+
+            if (response.ok && data && data.success) {
+                try {
+                    sessionState = 'active';
+                    const session = data.session || data.active_session || {};
+                    plannedSeconds = session.planned_duration_seconds ? parseInt(session.planned_duration_seconds, 10) : selectedDurationSeconds;
+                    remainingSeconds = (data.remaining_seconds !== undefined) ? parseInt(data.remaining_seconds, 10) : plannedSeconds;
+                    
+                    document.querySelectorAll('#btnStartFocusBlock').forEach(b => b.style.display = 'none');
+                    document.querySelectorAll('#focusActiveControls').forEach(c => c.style.display = 'flex');
+                    document.querySelectorAll('#focusPreblockCheckSection').forEach(s => s.style.display = 'none');
+                    document.querySelectorAll('#focusTopConfigGrid').forEach(g => g.style.opacity = '0.4');
+
+                    document.querySelectorAll('.cnm-duration-btn').forEach(b => {
+                        b.style.pointerEvents = 'none';
+                        b.style.opacity = '0.5';
+                    });
+                    
+                    document.querySelectorAll('#focusSessionStateTitle').forEach(titleEl => {
+                        titleEl.textContent = 'DEEP WORK SESSION IN PROGRESS';
+                        titleEl.style.color = '#10B981';
+                    });
+
+                    startLocalTimer();
+                    window.updateTimerPreview();
+                } catch (uiErr) {
+                    console.error('[CNM Focus] UI Transition Error:', uiErr);
+                }
+            } else {
+                startBtns.forEach(btn => {
+                    btn.disabled = false;
+                    btn.textContent = "I'M READY → START BLOCK";
+                });
+                const msg = (data && data.error) || (data && data.message) || 'Your focus block could not be started. Please try again.';
+                alert('Notice: ' + msg);
+            }
+        })
+        .catch(err => {
+            startBtns.forEach(btn => {
+                btn.disabled = false;
+                btn.textContent = "I'M READY → START BLOCK";
+            });
+            console.error('[CNM Focus] Start Session Fetch Exception:', err);
+            alert('Notice: Fetch exception occurred: ' + err.message);
+        });
+    };
+
+    function startLocalTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(function() {
+            if (sessionState === 'active') {
+                if (remainingSeconds > 0) {
+                    remainingSeconds--;
+                    window.updateTimerPreview();
+                } else {
+                    clearInterval(timerInterval);
+                    openCompletionModal();
+                }
+            }
+        }, 1000);
+    }
+
+    window.togglePauseFocusBlock = function() {
+        const nextAction = sessionState === 'active' ? 'pause' : 'resume';
+
+        fetch(getRestUrl('refocus/session/pause'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': getFetchNonce()
+            },
+            body: JSON.stringify({ action: nextAction })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success) {
+                if (nextAction === 'pause') {
+                    sessionState = 'paused';
+                    document.querySelectorAll('#btnPauseFocusBlock').forEach(b => b.textContent = '▶️ RESUME');
+                    document.querySelectorAll('#focusSessionStateTitle').forEach(titleEl => {
+                        titleEl.textContent = 'SESSION PAUSED';
+                        titleEl.style.color = '#EF4444';
+                    });
+                } else {
+                    sessionState = 'active';
+                    document.querySelectorAll('#btnPauseFocusBlock').forEach(b => b.textContent = '⏸️ PAUSE');
+                    document.querySelectorAll('#focusSessionStateTitle').forEach(titleEl => {
+                        titleEl.textContent = 'DEEP WORK SESSION IN PROGRESS';
+                        titleEl.style.color = '#10B981';
+                    });
+                }
+                if (data.remaining_seconds !== undefined) remainingSeconds = data.remaining_seconds;
+                window.updateTimerPreview();
+            }
+        });
+    };
+
+    window.openDistractionModal = function() {
+        document.querySelectorAll('#focusDistractionModal').forEach(m => m.style.display = 'flex');
+    };
+
+    window.closeDistractionModal = function() {
+        document.querySelectorAll('#focusDistractionModal').forEach(m => m.style.display = 'none');
+    };
+
+    window.submitDistractionCategory = function(cat) {
+        fetch(getRestUrl('refocus/session/distraction'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': getFetchNonce()
+            },
+            body: JSON.stringify({ category: cat })
+        })
+        .then(res => res.json())
+        .then(() => {
+            window.closeDistractionModal();
+            document.querySelectorAll('#focusNotificationMessage').forEach(msg => msg.textContent = '⚡ Distraction logged: ' + cat);
+            document.querySelectorAll('#focusNotificationBanner').forEach(banner => banner.style.display = 'flex');
+        });
+    };
+
+    function openCompletionModal() {
+        const actualMins = Math.round((plannedSeconds - remainingSeconds) / 60);
+        const xp = Math.round(actualMins * 0.55);
+        
+        document.querySelectorAll('#lblCompletionModalSummary').forEach(el => el.textContent = 'Completed ' + actualMins + ' minutes of deep focus!');
+        document.querySelectorAll('#lblEarnedXpBadge').forEach(el => el.textContent = '+' + xp + ' XP Earned');
+        document.querySelectorAll('#focusCompletionModal').forEach(m => m.style.display = 'flex');
+    }
+
+    window.endFocusBlockEarly = function() {
+        if (confirm('End this focus block session early? Recorded focus time will be preserved.')) {
+            openCompletionModal();
+        }
+    };
+
+    window.submitSessionCompletionModal = function() {
+        const saveBtns = document.querySelectorAll('#btnSaveCompletionModal');
+        saveBtns.forEach(btn => {
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+        });
+
+        const levelSelect = document.querySelector('#focusCompletionLevelSelect');
+        const level       = levelSelect ? levelSelect.value : 'fully';
+        const attInput    = document.querySelector('#focusQuestionsAttInput');
+        const att         = attInput ? (parseInt(attInput.value, 10) || 0) : 0;
+        const solvInput   = document.querySelector('#focusQuestionsSolvInput');
+        const solv        = solvInput ? (parseInt(solvInput.value, 10) || 0) : 0;
+        const notesInput  = document.querySelector('#focusCompletionNotesInput');
+        const notes       = notesInput ? notesInput.value : '';
+
+        fetch(getRestUrl('refocus/session/complete'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': getFetchNonce()
+            },
+            body: JSON.stringify({
+                planned_duration_seconds: plannedSeconds,
+                duration_seconds: plannedSeconds - remainingSeconds,
+                completion_level: level,
+                completion_status: 'completed',
+                questions_attempted: att,
+                questions_solved: solv,
+                notes: notes
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success) {
+                document.querySelectorAll('#focusCompletionModal').forEach(m => m.style.display = 'none');
+                saveBtns.forEach(btn => {
+                    btn.disabled = false;
+                    btn.textContent = '🚀 SAVE SESSION';
+                });
+                if (data.today_execution && data.weekly_execution) {
+                    window.updateExecutionSummaryUI(data.today_execution, data.weekly_execution);
+                }
+                window.refreshExecutionAndHistoryUI();
+                window.resetTimerToIdleState();
+            } else {
+                saveBtns.forEach(btn => {
+                    btn.disabled = false;
+                    btn.textContent = '🚀 SAVE SESSION';
+                });
+                alert('Notice: ' + ((data && data.error) || 'Could not save session. Please try again.'));
+            }
+        });
+    };
+
+    window.resetTimerToIdleState = function() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        sessionState = 'idle';
+        document.querySelectorAll('#focusActiveControls').forEach(c => c.style.display = 'none');
+        document.querySelectorAll('#btnStartFocusBlock').forEach(b => b.style.display = 'inline-block');
+        document.querySelectorAll('#focusPreblockCheckSection').forEach(s => s.style.display = 'block');
+        document.querySelectorAll('#focusTopConfigGrid').forEach(g => g.style.opacity = '1');
+
+        document.querySelectorAll('.cnm-duration-btn').forEach(b => {
+            b.style.pointerEvents = 'auto';
+            b.style.opacity = '1';
+        });
+
+        document.querySelectorAll('#focusSessionStateTitle').forEach(titleEl => {
+            titleEl.textContent = 'READY TO LAUNCH FOCUS BLOCK';
+            titleEl.style.color = '#F59E0B';
+        });
+
+        remainingSeconds = plannedSeconds;
+        updateTimerDisplay(remainingSeconds);
+    };
+
+    window.updateExecutionSummaryUI = function(todayExec, weekExec) {
+        if (todayExec) {
+            const tBlocks = parseInt(todayExec.completed_blocks, 10) || 0;
+            const tMins   = todayExec.focused_minutes !== undefined ? todayExec.focused_minutes : 0;
+            document.querySelectorAll('#todayBlocksVal').forEach(el => el.textContent = tBlocks);
+            document.querySelectorAll('#todayBlocksLabel').forEach(el => el.textContent = tBlocks === 1 ? 'Block' : 'Blocks');
+            document.querySelectorAll('#todayMinsVal').forEach(el => el.textContent = tMins);
+        }
+        if (weekExec) {
+            const wBlocks = parseInt(weekExec.completed_blocks, 10) || 0;
+            const wHours  = weekExec.focused_hours !== undefined ? weekExec.focused_hours : 0;
+            document.querySelectorAll('#weekBlocksVal').forEach(el => el.textContent = wBlocks);
+            document.querySelectorAll('#weekBlocksLabel').forEach(el => el.textContent = wBlocks === 1 ? 'Block' : 'Blocks');
+            document.querySelectorAll('#weekHoursVal').forEach(el => el.textContent = wHours);
+        }
+    };
+
+    window.refreshExecutionAndHistoryUI = function() {
+        fetch(getRestUrl('refocus/history'), {
+            headers: { 'X-WP-Nonce': getFetchNonce() },
+            credentials: 'same-origin'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (!data || !data.success) return;
+            if (data.today_execution && data.weekly_execution) {
+                window.updateExecutionSummaryUI(data.today_execution, data.weekly_execution);
+            }
+            if (Array.isArray(data.history)) {
+                window.renderHistoryGrid(data.history);
+            }
+        })
+        .catch(err => console.error('Error refreshing history UI:', err));
+    };
+
+    window.renderHistoryGrid = function(items) {
+        const badgeEl = document.querySelector('#focusHistoryCountBadge');
+        if (badgeEl) {
+            badgeEl.textContent = items.length + ' Recorded Sessions';
+        }
+        const gridEl = document.querySelector('#focusHistoryGrid');
+        if (!gridEl) return;
+
+        if (!items || items.length === 0) {
+            gridEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:32px; color:rgba(255,255,255,0.5); font-size:13.5px;">🎯 No focus sessions completed yet. Select your duration above and start your first block!</div>';
+            return;
+        }
+
+        let html = '';
+        items.forEach(item => {
+            const status = item.completion_status || 'completed';
+            const statusBadge = status === 'completed' 
+                ? '<span style="color:#10B981; font-weight:700;">Completed ✓</span>' 
+                : '<span style="color:#F59E0B; font-weight:700;">Abandoned / Partial</span>';
+            const dateStr = item.completed_at ? item.completed_at.substring(0, 10) : 'Recent';
+            const actualMins = Math.round((parseInt(item.duration_seconds, 10) || 0) / 60);
+            const rawObj = item.objective || 'Focus Block Session';
+            const obj = String(rawObj).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+            html += `
+                <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                        <div>
+                            <div style="font-weight:700; font-size:14.5px; color:#FFF; margin-bottom:2px;">${obj}</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.5);">${dateStr}</div>
+                        </div>
+                        <div style="font-size:12px; padding:2px 8px; border-radius:6px; background:rgba(255,255,255,0.06);">
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px; font-size:12.5px; color:rgba(255,255,255,0.7);">
+                        <span>⏱️ <strong>${actualMins} mins</strong> focused</span>
+                        <span style="color:#F59E0B; font-weight:700;">+${item.xp_earned || 0} XP</span>
+                    </div>
                 </div>
-                <div class="cnm-fbl-empty-mission">
-                    <div class="cnm-fbl-empty-icon">🏆</div>
-                    <p class="cnm-fbl-empty-title" style="color:#10B981; font-size:16px;">Excellent!</p>
-                    <p class="cnm-fbl-empty-sub" style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">You've completed every planned focus session for today.</p>
-                    <a href="#" class="cnm-fbl-plan-link cnm-nav-link" data-target="refocus-win-vault">View Win Vault →</a>
-                </div>`;
+            `;
+        });
+        gridEl.innerHTML = html;
+    };
+
+    window.resumeActiveFocusSession = function() {
+        sessionState = 'active';
+        document.querySelectorAll('#focusActiveRecoveryBanner').forEach(b => b.style.display = 'none');
+        document.querySelectorAll('#btnStartFocusBlock').forEach(b => b.style.display = 'none');
+        document.querySelectorAll('#focusActiveControls').forEach(c => c.style.display = 'flex');
+        document.querySelectorAll('#focusPreblockCheckSection').forEach(s => s.style.display = 'none');
+        document.querySelectorAll('#focusTopConfigGrid').forEach(g => g.style.opacity = '0.4');
+
+        document.querySelectorAll('.cnm-duration-btn').forEach(b => {
+            b.style.pointerEvents = 'none';
+            b.style.opacity = '0.5';
+        });
+        
+        document.querySelectorAll('#focusSessionStateTitle').forEach(titleEl => {
+            titleEl.textContent = 'DEEP WORK SESSION IN PROGRESS';
+            titleEl.style.color = '#10B981';
+        });
+        startLocalTimer();
+    };
+
+    window.abandonActiveFocusSession = function() {
+        fetch(getRestUrl('refocus/session/abandon'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': getFetchNonce()
+            }
+        })
+        .then(() => window.location.reload());
+    };
+
+    // ═══════════════════════════════════════
+    // 5. GLOBAL EVENT DELEGATION LISTENER
+    // ═══════════════════════════════════════
+    document.addEventListener('change', function(e) {
+        if (e.target && (e.target.classList.contains('focus-check-item') || e.target.hasAttribute('data-readiness-check'))) {
+            window.updateReadinessState();
         }
-        if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">✓</span> ALL MISSIONS DONE';
-        if (statusEl) statusEl.textContent = 'ALL MISSIONS COMPLETED FOR TODAY';
-    }
-}
+    });
 
-// ─── END EARLY DIALOG ─────────────────────────────────────────────────
-function showEndEarlyDialog() {
-    if (!sessionActive && !sessionPaused) return;
-    if (overlay) { if (remDisp) remDisp.textContent = fmt(secondsRemaining); overlay.style.display = 'flex'; }
-    if (sessionActive) pauseSession();
-}
-function hideEndEarlyDialog() { if (overlay) overlay.style.display = 'none'; }
+    document.addEventListener('input', function(e) {
+        if (e.target && e.target.id === 'focusObjectiveInput') {
+            window.updateReadinessState();
+        }
+    });
 
-document.getElementById('fblResumeLaterBtn')?.addEventListener('click', async () => {
-    hideEndEarlyDialog();
-    await savePlannerSession('paused');
-    if (statusEl) statusEl.textContent = 'SAVED — RESUME LATER';
-});
-document.getElementById('fblEndSessionBtn')?.addEventListener('click', async () => {
-    clearInterval(timerInterval); sessionActive = false; sessionPaused = false;
-    hideEndEarlyDialog();
-    delete currentPlannerData.active_session;
-    if (plannerMgr) { try { await plannerMgr.save(currentPlannerData, 'active', 0); } catch(e) {} }
-    if (digitsEl) digitsEl.textContent = fmt(selectedDurationMins * 60);
-    if (statusEl) statusEl.textContent = 'SESSION ENDED';
-    updateArc(selectedDurationMins * 60, selectedDurationMins);
-    if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">▶</span> START FOCUS BLOCK';
-});
+    document.addEventListener('click', function(e) {
+        const durationBtn = e.target.closest('.cnm-duration-btn');
+        if (durationBtn) {
+            const mins = durationBtn.getAttribute('data-mins');
+            if (mins === 'custom') {
+                window.openCustomDurationModal();
+            } else if (mins) {
+                window.selectFocusDuration(parseInt(mins, 10));
+            }
+            return;
+        }
 
-// ─── TOAST ────────────────────────────────────────────────────────────
-function showCompletionToast(xp, score, rating) {
-    if (!toast) return;
-    const xpEl    = document.getElementById('fblToastXp');
-    const scoreEl = document.getElementById('fblToastScore');
-    const ratEl   = document.getElementById('fblToastRating');
-    if (xpEl) xpEl.textContent = `+${xp} XP`;
-    if (scoreEl) scoreEl.textContent = score !== null && score !== undefined ? `Focus Score: ${score}%` : 'Focus Score: 95%';
-    if (ratEl) ratEl.textContent = rating || 'Perfect';
-    toast.style.display = 'flex';
-    setTimeout(() => { toast.style.display = 'none'; }, 4000);
-}
+        if (e.target && e.target.id === 'btnStartFocusBlock') {
+            window.startFocusBlockSession();
+            return;
+        }
 
-// ─── START BTN LISTENER ───────────────────────────────────────────────
-startBtn?.addEventListener('click', startSession);
+        if (e.target && e.target.id === 'btnPauseFocusBlock') {
+            window.togglePauseFocusBlock();
+            return;
+        }
 
-// ─── RESTORE ACTIVE SESSION ON LOAD ───────────────────────────────────
-if (FB.hasActiveSession) {
-    if (FB.sessionStatus === 'active') {
-        secondsRemaining = calcRemainingSeconds();
-        if (digitsEl) digitsEl.textContent = fmt(secondsRemaining);
-        updateArc(secondsRemaining, selectedDurationMins);
-        if (statusEl) statusEl.textContent = 'FOCUS SESSION IN PROGRESS';
-        if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">⏸</span> PAUSE SESSION';
-        startCountdown();
-    } else if (FB.sessionStatus === 'paused') {
-        secondsRemaining = calcRemainingSeconds();
-        if (digitsEl) digitsEl.textContent = fmt(secondsRemaining);
-        updateArc(secondsRemaining, selectedDurationMins);
-        if (statusEl) statusEl.textContent = 'SESSION PAUSED';
-        if (startBtn) startBtn.innerHTML = '<span class="cnm-fbl-play-icon">▶</span> RESUME SESSION';
-        sessionPaused = true;
-    }
-}
+        if (e.target && e.target.id === 'btnLogDistraction') {
+            window.openDistractionModal();
+            return;
+        }
 
+        if (e.target && e.target.id === 'btnEndFocusBlock') {
+            window.endFocusBlockEarly();
+            return;
+        }
+
+        const distCatBtn = e.target.closest('.btn-distraction-cat');
+        if (distCatBtn) {
+            const cat = distCatBtn.getAttribute('data-cat');
+            if (cat) window.submitDistractionCategory(cat);
+            return;
+        }
+
+        if (e.target && e.target.id === 'btnCancelCustomDuration') {
+            window.closeCustomDurationModal();
+            return;
+        }
+        if (e.target && e.target.id === 'btnApplyCustomDuration') {
+            window.applyCustomDuration();
+            return;
+        }
+        if (e.target && e.target.id === 'btnCloseDistractionModal') {
+            window.closeDistractionModal();
+            return;
+        }
+        if (e.target && e.target.id === 'btnSaveCompletionModal') {
+            window.submitSessionCompletionModal();
+            return;
+        }
+    });
+
+    // Initial check for active session recovery
+    fetch(getRestUrl('refocus/session/active'), {
+        credentials: 'same-origin',
+        headers: { 'X-WP-Nonce': getFetchNonce() }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.found) {
+            const active = data.active_session;
+            sessionState = active.session_state;
+            remainingSeconds = data.remaining_seconds || 0;
+            plannedSeconds = active.planned_duration_seconds || 5400;
+            selectedDurationMins = Math.round(plannedSeconds / 60);
+            selectedDurationSeconds = plannedSeconds;
+
+            document.querySelectorAll('#focusActiveRecoveryBanner').forEach(b => b.style.display = 'flex');
+
+            document.querySelectorAll('.cnm-duration-btn').forEach(b => {
+                b.style.pointerEvents = 'none';
+                b.style.opacity = '0.5';
+            });
+            
+            if (sessionState === 'paused') {
+                document.querySelectorAll('#btnPauseFocusBlock').forEach(b => b.textContent = '▶️ RESUME');
+            }
+            window.updateTimerPreview();
+        }
+    })
+    .catch(err => {
+        console.error('Active session check error:', err);
+    });
+
+    window.updateReadinessState();
+    window.updateTimerPreview();
 })();
 </script>

@@ -15,32 +15,45 @@
  * - $dto: DashboardDTO
  */
 
-$studentId = (int) ($dto->studentId ?? get_current_user_id());
-$todayStr  = date('Y-m-d');
-$monthStr  = date('Y-m');
+$studentId = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::resolveStudentId($dto->studentId ?? 0);
+$todayStr  = function_exists('wp_date') ? wp_date('Y-m-d') : date('Y-m-d');
+$monthStr  = function_exists('wp_date') ? wp_date('Y-m') : date('Y-m');
 
-$repo     = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
-$wvState  = $repo->getCurrentState($studentId, 'win_vault', 'default');
-$wvData   = ($wvState && isset($wvState->data_decoded)) ? $wvState->data_decoded : [];
-$wins     = isset($wvData['wins']) && is_array($wvData['wins']) ? $wvData['wins'] : [];
+$summaryData = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::getWinVaultSummary($studentId);
+$historyWins = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::getWinVaultHistory($studentId, 100, 0);
 
-// Sort: newest first
-usort($wins, fn($a, $b) => strcmp($b['date'] ?? '', $a['date'] ?? ''));
+$wins = [];
+foreach ($historyWins as $hw) {
+    $meta = is_string($hw['metadata_json'] ?? null) ? (json_decode($hw['metadata_json'], true) ?: []) : ($hw['metadata_json'] ?? []);
+    $wins[] = [
+        'id'            => $hw['win_id'],
+        'title'         => $hw['title'],
+        'subject'       => $meta['subject'] ?? ($hw['category'] ?? ''),
+        'chapter'       => $meta['chapter'] ?? '',
+        'category'      => strtolower($hw['source_tool'] ?? $hw['category'] ?? ''),
+        'date'          => date('Y-m-d', strtotime($hw['created_at'] ?? 'today')),
+        'auto'          => true,
+        'xp'            => (int)($hw['xp_earned'] ?? 50),
+        'source_tool'   => $hw['source_tool'] ?? '',
+        'reference_id'  => $hw['event_key'] ?? '',
+        'pinned'        => false,
+        'created_at'    => $hw['created_at']
+    ];
+}
 
-// ─── Statistics (computed, never stored separately) ───────────────────
-$totalWins  = count($wins);
-$monthWins  = count(array_filter($wins, fn($w) => str_starts_with($w['date'] ?? '', $monthStr)));
+$totalWins  = (int)($summaryData['total_wins'] ?? count($wins));
+$monthWins  = (int)($summaryData['wins_this_month'] ?? count(array_filter($wins, fn($w) => str_starts_with($w['date'] ?? '', $monthStr))));
 $todayWins  = array_values(array_filter($wins, fn($w) => ($w['date'] ?? '') === $todayStr));
 $recentWins = array_slice($wins, 0, 20);
 $pinnedWins = array_values(array_filter($wins, fn($w) => !empty($w['pinned'])));
 
-// Biggest streak: longest consecutive calendar days with ≥1 win
 $winDates = array_unique(array_map(fn($w) => $w['date'] ?? '', $wins));
 rsort($winDates);
 $biggestStreak = 0;
 $currentStreak = 0;
 $prevDate = null;
 foreach ($winDates as $d) {
+    if (empty($d)) continue;
     if ($prevDate === null) { $currentStreak = 1; }
     else {
         $diff = (int)((strtotime($prevDate) - strtotime($d)) / 86400);
@@ -795,14 +808,67 @@ document.addEventListener('cnm:planner-updated', async function() {
     } catch(e) { /* silent */ }
 });
 
-// ─── Security helpers ─────────────────────────────────────────────────
-function escHtml(str) {
-    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-function escAttr(str) { return escHtml(str); }
+    async function syncRefocusWinVaultFromRest() {
+        try {
+            const restUrl = '<?php echo esc_url_raw(rest_url('cnm-dashboard/v1/dashboard/win-vault/summary')); ?>';
+            const nonce   = '<?php echo wp_create_nonce('wp_rest'); ?>';
+            const res = await fetch(restUrl, {
+                method: 'GET',
+                headers: { 'X-WP-Nonce': nonce },
+                credentials: 'same-origin'
+            });
+            const data = await res.json();
+            const payload = data?.summary || data?.data?.summary || data?.data || data || {};
+            if (payload && Array.isArray(payload.recent_wins) && payload.recent_wins.length > 0) {
+                const restWins = payload.recent_wins.map(w => ({
+                    id: w.win_id,
+                    title: w.title,
+                    subject: w.category || '',
+                    chapter: '',
+                    description: w.description || '',
+                    category: (w.source_tool || w.category || 'personal').toLowerCase(),
+                    date: w.created_at ? w.created_at.slice(0, 10) : WV.todayStr,
+                    auto: true,
+                    xp: parseInt(w.xp_earned || 50, 10),
+                    source_tool: w.source_tool || '',
+                    reference_id: w.event_key || '',
+                    pinned: false
+                }));
+                const existingIds = new Set(wins.map(w => String(w.id)));
+                restWins.forEach(rw => {
+                    if (!existingIds.has(String(rw.id))) {
+                        wins.push(rw);
+                    }
+                });
+                wins.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                recomputeStats();
+                renderTodayWins();
+                renderRecentWins(getCurrentFiltered());
+                renderBiggestWins();
+            }
+        } catch (e) {
+            console.error('[REFOCUS WIN VAULT] REST sync error:', e);
+        }
+    }
 
-// ─── Initial wire-up ──────────────────────────────────────────────────
-wireTimelineActions();
+    // Attach SPA & Hash Navigation Listeners
+    window.addEventListener('cnm:page:changed', function(e) {
+        const tid = e && e.detail && e.detail.targetId;
+        if (!tid || tid === 'refocus-win-vault' || tid.indexOf('win-vault') !== -1) {
+            syncRefocusWinVaultFromRest();
+        }
+    });
+
+    window.addEventListener('hashchange', function() {
+        const h = window.location.hash || '';
+        if (h.indexOf('win-vault') !== -1) {
+            syncRefocusWinVaultFromRest();
+        }
+    });
+
+    // ─── Initial wire-up ──────────────────────────────────────────────────
+    wireTimelineActions();
+    syncRefocusWinVaultFromRest();
 
 })();
 </script>

@@ -133,6 +133,19 @@ class DashboardModule extends AbstractModule {
         $router->post('/dashboard/panic-detector', DashboardController::class . '@submitPanicDetector');
         $router->post('/dashboard/panic-detector/step', DashboardController::class . '@togglePanicStep');
         $router->post('/dashboard/panic-detector/note', DashboardController::class . '@savePanicNote');
+        $router->get('/dashboard/rise-card/data', DashboardController::class . '@getRiseCardData');
+        $router->post('/dashboard/rise-card/draft', DashboardController::class . '@saveRiseCardDraft');
+        $router->post('/dashboard/rise-card/finalize', DashboardController::class . '@finalizeRiseCard');
+        $router->get('/dashboard/rise-card/history', DashboardController::class . '@getRiseCardHistory');
+        $router->get('/dashboard/rise-card/share', DashboardController::class . '@getSharedRiseCard');
+        $router->post('/dashboard/rise-card/execute', DashboardController::class . '@logCardExecution');
+        $router->post('/dashboard/identity-audit/analyze', DashboardController::class . '@analyzeIdentityBelief');
+        $router->post('/dashboard/identity-audit/save', DashboardController::class . '@saveIdentityAudit');
+        $router->get('/dashboard/identity-audit/history', DashboardController::class . '@getIdentityAuditHistory');
+        $router->get('/dashboard/win-vault/summary', DashboardController::class . '@getWinVaultSummaryApi');
+        $router->get('/dashboard/win-vault/history', DashboardController::class . '@getWinVaultHistoryApi');
+        $router->post('/dashboard/win-vault/record', DashboardController::class . '@recordWinEventApi');
+        $router->post('/dashboard/win-vault/reconcile', DashboardController::class . '@reconcileWinVaultApi');
         $router->post('/dashboard/settings', DashboardController::class . '@submitSettings');
         $router->get('/dashboard/refresh', DashboardController::class . '@refreshWidgets');
         // Action hook for Mission Launch completed
@@ -205,6 +218,17 @@ class DashboardModule extends AbstractModule {
                 'confidence_score' => $confidenceScore,
                 'logged_at' => current_time('mysql')
             ]);
+
+            \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                'source_tool'  => 'daily_missions',
+                'source_event' => 'mission_launched',
+                'event_key'    => "mission_launch_{$studentId}_" . date('Y-m-d'),
+                'win_type'     => 'execution',
+                'title'        => 'Daily Mission Launched',
+                'description'  => 'Completed Daily Mission ritual and launched intent.',
+                'category'     => 'EXECUTION',
+                'xp_earned'    => 50
+            ]);
         }, 10, 2);
 
         // Action hook for Bug Tracker completed
@@ -223,6 +247,18 @@ class DashboardModule extends AbstractModule {
                 'category' => $category,
                 'status' => 'open',
                 'logged_at' => current_time('mysql')
+            ]);
+
+            $insertedBugId = $wpdb->insert_id;
+            \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                'source_tool'  => 'bug_tracker',
+                'source_event' => 'bug_logged',
+                'event_key'    => "bug_tracker_{$insertedBugId}",
+                'win_type'     => 'resilience',
+                'title'        => 'Cognitive Bug Logged',
+                'description'  => "Logged cognitive error pattern ('" . \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::safeStrimWidth($bugTitle, 40) . "').",
+                'category'     => 'ACCURACY',
+                'xp_earned'    => 40
             ]);
         }, 10, 2);
 
@@ -252,6 +288,17 @@ class DashboardModule extends AbstractModule {
                 'notes' => 'Preconfigured from Power Zone: ' . $topicName,
                 'is_break_phase' => 0,
                 'last_sync_at' => current_time('mysql')
+            ]);
+
+            \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                'source_tool'  => 'power_zone',
+                'source_event' => 'power_zone_preconfigured',
+                'event_key'    => "power_zone_{$studentId}_" . date('Y-m-d_H'),
+                'win_type'     => 'planning',
+                'title'        => 'Power Zone Activated',
+                'description'  => "Configured high-impact Power Zone focus session for {$topicName}.",
+                'category'     => 'PLANNING',
+                'xp_earned'    => 30
             ]);
         }, 10, 2);
 
@@ -290,6 +337,17 @@ class DashboardModule extends AbstractModule {
                 'notes' => 'Preconfigured recovery reset Focus session.',
                 'is_break_phase' => 0,
                 'last_sync_at' => current_time('mysql')
+            ]);
+
+            \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                'source_tool'  => 'reset_engine',
+                'source_event' => 'reset_engine_activated',
+                'event_key'    => "reset_engine_{$studentId}_" . date('Y-m-d_H'),
+                'win_type'     => 'resilience',
+                'title'        => 'Reset Engine Activated',
+                'description'  => 'Initiated state reset and recovery focus block.',
+                'category'     => 'RESILIENCE',
+                'xp_earned'    => 30
             ]);
         }, 10, 2);
 
@@ -361,6 +419,17 @@ class DashboardModule extends AbstractModule {
                 'notes' => 'Preconfigured Emergency Mode MVD recovery Focus session.',
                 'is_break_phase' => 0,
                 'last_sync_at' => current_time('mysql')
+            ]);
+
+            \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                'source_tool'  => 'emergency_mode',
+                'source_event' => 'emergency_protocol_deployed',
+                'event_key'    => "emergency_mode_{$studentId}_" . date('Y-m-d_H'),
+                'win_type'     => 'resilience',
+                'title'        => 'Emergency Protocol Deployed',
+                'description'  => 'Activated Minimum Viable Day (MVD) focus session.',
+                'category'     => 'RESILIENCE',
+                'xp_earned'    => 40
             ]);
         }, 10, 2);
     }

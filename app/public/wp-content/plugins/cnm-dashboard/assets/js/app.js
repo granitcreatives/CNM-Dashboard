@@ -21,6 +21,11 @@ document.addEventListener('DOMContentLoaded', () => {
         'refocus',
         'refocus-win-vault',
         'identity-audit',
+        'rewire-identity-audit',
+        'win-vault',
+        'rewire-win-vault',
+        'rewire-identity',
+        'identity',
         'rewire-bugs',
         'bug-tracker',
         'rewire-power-zone',
@@ -45,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId === 'missions' || targetId === 'refocus-missions') targetId = 'daily-missions';
         if (targetId === 'power-planner' || targetId === 'planner') targetId = 'refocus-power-planner';
         if (targetId === 'rank-snapshot' || targetId === 'snapshot') targetId = 'refocus-rank-snapshot';
+        if (targetId === 'identity' || targetId === 'identity-audit' || targetId === 'rewire-identity' || targetId === 'rewire-identity-audit') targetId = 'identity-audit';
         if (targetId === 'bugs' || targetId === 'bug-tracker' || targetId === 'rewire-bug-tracker') targetId = 'rewire-bugs';
         if (targetId === 'power-zone' || targetId === 'rewire-power') targetId = 'rewire-power-zone';
         if (targetId === 'reset' || targetId === 'reset-engine' || targetId === 'rewire-reset-engine') targetId = 'rewire-reset';
