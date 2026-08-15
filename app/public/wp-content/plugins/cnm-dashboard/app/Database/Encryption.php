@@ -58,6 +58,25 @@ class Encryption {
         $encrypted = substr($data, $ivLen);
         $key = self::getKey();
         $decrypted = openssl_decrypt($encrypted, $cipher, $key, OPENSSL_RAW_DATA, $iv);
-        return $decrypted === false ? $value : $decrypted;
+        return $decrypted !== false ? $decrypted : $value;
+    }
+
+    /**
+     * Check if a string value is base64-encoded encrypted text.
+     *
+     * @param string $value
+     * @return bool
+     */
+    public static function isEncrypted(string $value): bool {
+        if (empty($value)) {
+            return false;
+        }
+        $data = base64_decode($value, true);
+        if ($data === false) {
+            return false;
+        }
+        $cipher = 'AES-256-CBC';
+        $ivLen = openssl_cipher_iv_length($cipher);
+        return strlen($data) > $ivLen;
     }
 }

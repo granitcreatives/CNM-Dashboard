@@ -29,6 +29,9 @@ class BrainDumpRepository extends BaseRepository {
         if (isset($data['reflection_text'])) {
             $data['reflection_text'] = Encryption::encrypt($data['reflection_text']);
         }
+        if (isset($data['reflection'])) {
+            $data['reflection'] = Encryption::encrypt($data['reflection']);
+        }
         return parent::insert($data);
     }
 
@@ -84,7 +87,7 @@ class BrainDumpRepository extends BaseRepository {
     public function getRecentDumps(int $studentId, int $limit = 50): array {
         $table = $this->getTableName();
         $query = $this->db->prepare(
-            "SELECT * FROM {$table} WHERE student_id = %d ORDER BY logged_at DESC",
+            "SELECT * FROM {$table} WHERE student_id = %d ORDER BY id DESC, logged_at DESC",
             $studentId
         );
         $results = $this->db->get_results($query, ARRAY_A) ?: [];
@@ -93,8 +96,16 @@ class BrainDumpRepository extends BaseRepository {
         foreach ($results as $row) {
             $rowId = (int)($row['id'] ?? $row['dump_id'] ?? 0);
             if (!in_array($rowId, $deleted, true)) {
-                if (isset($row['reflection_text']) && Encryption::isEncrypted($row['reflection_text'])) {
-                    $row['reflection_text'] = Encryption::decrypt($row['reflection_text']);
+                if (!empty($row['reflection_text'])) {
+                    if (Encryption::isEncrypted($row['reflection_text'])) {
+                        $row['reflection_text'] = Encryption::decrypt($row['reflection_text']);
+                    }
+                    $row['reflection'] = $row['reflection_text'];
+                } elseif (!empty($row['reflection'])) {
+                    if (Encryption::isEncrypted($row['reflection'])) {
+                        $row['reflection'] = Encryption::decrypt($row['reflection']);
+                    }
+                    $row['reflection_text'] = $row['reflection'];
                 }
                 $filtered[] = $row;
             }

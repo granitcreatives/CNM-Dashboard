@@ -350,8 +350,10 @@ class DashboardController {
         $completedAt = sanitize_text_field($request->get_param('completed_at') ?: date('Y-m-d H:i:s'));
         $subjectId   = (int) $request->get_param('subject_id');
         $topicId     = (int) $request->get_param('topic_id');
-        $subTopicId  = (int) $request->get_param('sub_topic_id');  // 0 if omitted
-        $isManual    = $request->get_param('is_manual') ? 1 : 0;
+        $subTopicId  = (int) $request->get_param('sub_topic_id');
+        $subjectName = sanitize_text_field($request->get_param('subject_name') ?: $request->get_param('subject'));
+        $chapterName = sanitize_text_field($request->get_param('chapter_name') ?: $request->get_param('chapter'));
+        $isManual    = $request->get_param('is_manual') ? 1 : 1;
         $notes       = sanitize_textarea_field($request->get_param('notes'));
 
         if ($duration <= 0) {
@@ -360,47 +362,98 @@ class DashboardController {
 
         try {
             global $wpdb;
-            $table = $wpdb->prefix . 'cnm_focus_session_tracking';
-            $inserted = $wpdb->insert($table, [
-                'student_id'       => $studentId,
-                'duration_minutes' => $duration,
-                'started_at'       => $startedAt ?: date('Y-m-d H:i:s', time() - ($duration * 60)),
-                'completed_at'     => $completedAt,
+            $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
+            
+            // Build objective string from subject and chapter names
+            $objParts = array_filter([$subjectName, $chapterName]);
+            $objectiveStr = !empty($objParts) ? implode(': ', $objParts) : 'General Study Block';
+
+            $inserted = $wpdb->insert($table_focus, [
+                'student_id'        => $studentId,
+                'subject_id'        => $subjectId,
+                'topic_id'          => $topicId,
+                'sub_topic_id'      => $subTopicId,
+                'duration_seconds'  => $duration * 60,
+                'pause_count'       => 0,
+                'distraction_count' => 0,
+                'focus_ratio'       => 1.00,
+                'is_manual'         => 1,
+                'completion_status' => 'completed',
+                'completed_at'      => $completedAt,
+                'notes'             => $notes,
+                'objective'         => $objectiveStr
             ]);
 
             if (!$inserted) {
-                return new \WP_REST_Response(['error' => 'Failed to log focus session.'], 500);
-            }
-
-            // Save details to the detailed focus session table mapping subject/topic/subtopic/notes
-            if ($subTopicId > 0 || $subjectId > 0 || $topicId > 0) {
-                $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
-                $wpdb->insert($table_focus, [
-                    'student_id'        => $studentId,
-                    'subject_id'        => $subjectId,
-                    'topic_id'          => $topicId,
-                    'sub_topic_id'      => $subTopicId,
-                    'duration_seconds'  => $duration * 60,
-                    'pause_count'       => 0,
-                    'distraction_count' => 0,
-                    'focus_ratio'       => 1.00,
-                    'is_manual'         => $isManual,
-                    'notes'             => $notes,
-                    'completed_at'      => $completedAt,
-                ]);
+                return new \WP_REST_Response(['error' => 'Database failed to record focus session: ' . $wpdb->last_error], 500);
             }
 
             // Invalidate transient cache
             $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
-            $cache->delete("dashboard:{$studentId}");
+            if ($cache) {
+                $cache->delete("dashboard:{$studentId}");
+            }
 
             return new \WP_REST_Response([
                 'success' => true,
-                'message' => 'Focus session logged successfully.'
+                'message' => 'Study session logged successfully.'
             ], 200);
         } catch (\Exception $e) {
             return new \WP_REST_Response(['error' => $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * REST POST API: Mark a daily mission complete in wp_cnm_daily_missions.
+     *
+     * @param \WP_REST_Request $request
+     * @return \WP_REST_Response
+     */
+    public function completeMission(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+
+        if (!$this->checkAccess($userId, $studentId)) {
+            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        $missionSlot = sanitize_text_field($request->get_param('mission_slot'));
+        $missionTitle = sanitize_text_field($request->get_param('mission_title'));
+
+        global $wpdb;
+        $table = $wpdb->prefix . 'cnm_daily_missions';
+        $todayStr = date('Y-m-d');
+
+        $where = ['student_id' => $studentId, 'assigned_date' => $todayStr];
+        if (!empty($missionSlot)) {
+            $where['mission_slot'] = $missionSlot;
+        } elseif (!empty($missionTitle)) {
+            $where['mission_title'] = $missionTitle;
+        }
+
+        $updated = $wpdb->update(
+            $table,
+            [
+                'is_completed'   => 1,
+                'mission_status' => 'Completed'
+            ],
+            $where
+        );
+
+        if ($updated === false) {
+            return new \WP_REST_Response(['error' => 'Failed to update mission completion state in database.'], 500);
+        }
+
+        // Invalidate transient cache immediately
+        $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
+        if ($cache) {
+            $cache->delete("dashboard:{$studentId}");
+        }
+
+        return new \WP_REST_Response([
+            'success' => true,
+            'message' => 'Mission marked as complete.'
+        ], 200);
     }
 
     /**
@@ -918,10 +971,7 @@ class DashboardController {
      * @return \WP_REST_Response
      */
     public function getBrainDumpHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
-        }
+        $userId = self::resolveStudentId($request->get_param('student_id'));
 
         $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
         if ($page < 1) $page = 1;
@@ -954,10 +1004,7 @@ class DashboardController {
      * @return \WP_REST_Response
      */
     public function getRewireHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
-        }
+        $userId = self::resolveStudentId($request->get_param('student_id'));
 
         $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
         if ($page < 1) $page = 1;
@@ -1006,10 +1053,7 @@ class DashboardController {
      * @return \WP_REST_Response
      */
     public function getRiseHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
-        }
+        $userId = self::resolveStudentId($request->get_param('student_id'));
 
         $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
         if ($page < 1) $page = 1;
@@ -5016,6 +5060,21 @@ class DashboardController {
                     }
                 }
             }
+
+            // Enforce DB-level UNIQUE INDEX on event_key for deduplication safety
+            $indices = $wpdb->get_results("SHOW INDEX FROM {$table}", ARRAY_A) ?: [];
+            $hasUniqueEventKey = false;
+            foreach ($indices as $idx) {
+                if (($idx['Key_name'] ?? '') === 'idx_event_key' || ($idx['Column_name'] ?? '') === 'event_key') {
+                    if ((int)($idx['Non_unique'] ?? 1) === 0) {
+                        $hasUniqueEventKey = true;
+                        break;
+                    }
+                }
+            }
+            if (!$hasUniqueEventKey) {
+                $wpdb->query("ALTER TABLE {$table} ADD UNIQUE KEY idx_event_key (event_key)");
+            }
         }
 
         return $table;
@@ -5077,6 +5136,9 @@ class DashboardController {
         $previousValue     = isset($data['previous_value']) ? sanitize_text_field($data['previous_value']) : null;
         $improvementValue  = isset($data['improvement_value']) ? sanitize_text_field($data['improvement_value']) : null;
         $xpEarned          = isset($data['xp_earned']) ? max(10, (int)$data['xp_earned']) : 50;
+        if ($sourceTool === 'personal') {
+            $xpEarned = min(50, $xpEarned);
+        }
         $badgeId           = isset($data['badge_id']) ? sanitize_text_field($data['badge_id']) : null;
         $evidenceReference = isset($data['evidence_reference']) ? sanitize_textarea_field($data['evidence_reference']) : null;
         $metadataJson      = json_encode($data['metadata'] ?? []);
@@ -5167,7 +5229,7 @@ class DashboardController {
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_focus_sessions WHERE (student_id = %d OR user_id = %d) AND completion_status = 'completed'",
                 'handler' => function($row, $sid) {
                     $dur = (int)round(($row['duration_seconds'] ?? 3600) / 60.0);
-                    $sId = !empty($row['session_id']) ? $row['session_id'] : (!empty($row['session_uuid']) ? $row['session_uuid'] : rand(1000, 9999));
+                    $sId = !empty($row['session_id']) ? $row['session_id'] : (!empty($row['session_uuid']) ? $row['session_uuid'] : (!empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12)));
                     return [
                         'source_tool'  => 'focus_block',
                         'source_event' => 'focus_block_completed',
@@ -5186,7 +5248,7 @@ class DashboardController {
                 'table'   => $wpdb->prefix . 'cnm_daily_missions',
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_daily_missions WHERE (student_id = %d OR user_id = %d) AND (is_completed = 1 OR mission_status = 'completed')",
                 'handler' => function($row, $sid) {
-                    $mId = !empty($row['mission_id']) ? $row['mission_id'] : (!empty($row['id']) ? $row['id'] : rand(1000, 9999));
+                    $mId = !empty($row['mission_id']) ? $row['mission_id'] : (!empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12));
                     $title = !empty($row['mission_title']) ? $row['mission_title'] : 'Core Task';
                     return [
                         'source_tool'  => 'daily_missions',
@@ -5206,7 +5268,7 @@ class DashboardController {
                 'table'   => $wpdb->prefix . 'cnm_identity_audits',
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_identity_audits WHERE (student_id = %d OR user_id = %d)",
                 'handler' => function($row, $sid) {
-                    $uuid = !empty($row['audit_uuid']) ? $row['audit_uuid'] : ('ia_' . ($row['audit_id'] ?? rand(1000, 9999)));
+                    $uuid = !empty($row['audit_uuid']) ? $row['audit_uuid'] : ('ia_' . (!empty($row['audit_id']) ? $row['audit_id'] : (!empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12))));
                     $stmt = !empty($row['identity_statement']) ? $row['identity_statement'] : ($row['student_empowering_belief'] ?? 'Identity reframed');
                     $lim  = !empty($row['limiting_belief']) ? $row['limiting_belief'] : 'Belief reframed';
                     return [
@@ -5228,7 +5290,7 @@ class DashboardController {
                 'table'   => $wpdb->prefix . 'cnm_rise_card',
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_rise_card WHERE (student_id = %d OR user_id = %d) AND status = 'finalized'",
                 'handler' => function($row, $sid) {
-                    $cId = !empty($row['card_id']) ? $row['card_id'] : ('rc_' . ($row['id'] ?? rand(1000, 9999)));
+                    $cId = !empty($row['card_id']) ? $row['card_id'] : ('rc_' . (!empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12)));
                     return [
                         'source_tool'  => 'rise_card',
                         'source_event' => 'rise_card_finalized',
@@ -5247,7 +5309,7 @@ class DashboardController {
                 'table'   => $wpdb->prefix . 'cnm_panic_trigger_detector',
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_panic_trigger_detector WHERE (student_id = %d OR user_id = %d)",
                 'handler' => function($row, $sid) {
-                    $pId = $row['id'] ?? rand(1000, 9999);
+                    $pId = !empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12);
                     return [
                         'source_tool'  => 'panic_detector',
                         'source_event' => 'panic_protocol_created',
@@ -5266,7 +5328,7 @@ class DashboardController {
                 'table'   => $wpdb->prefix . 'cnm_brain_dumps',
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_brain_dumps WHERE (student_id = %d OR user_id = %d)",
                 'handler' => function($row, $sid) {
-                    $dId = $row['id'] ?? rand(1000, 9999);
+                    $dId = !empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12);
                     $subj = !empty($row['subject']) ? $row['subject'] : 'Subject';
                     $chap = !empty($row['chapter']) ? $row['chapter'] : 'General';
                     $score = isset($row['recall_score']) ? (int)$row['recall_score'] : 50;
@@ -5290,7 +5352,7 @@ class DashboardController {
                 'table'   => $wpdb->prefix . 'cnm_exam_readiness',
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_exam_readiness WHERE (student_id = %d OR user_id = %d)",
                 'handler' => function($row, $sid) {
-                    $rId  = $row['id'] ?? rand(1000, 9999);
+                    $rId  = !empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12);
                     $subj = !empty($row['subject']) ? $row['subject'] : 'Physics';
                     $score = isset($row['readiness_score']) ? (int)$row['readiness_score'] : 50;
                     $acc  = isset($row['accuracy']) ? (int)$row['accuracy'] : 50;
@@ -5314,7 +5376,7 @@ class DashboardController {
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_fear_deconstructor WHERE (student_id = %d OR user_id = %d)",
                 'multi_handler' => function($row, $sid) {
                     $events = [];
-                    $fId = $row['id'] ?? rand(1000, 9999);
+                    $fId = !empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12);
                     $recovery = !empty($row['recovery_status']) ? json_decode($row['recovery_status'], true) : [];
                     if (is_array($recovery)) {
                         foreach ($recovery as $tk => $t) {
@@ -5341,7 +5403,7 @@ class DashboardController {
                 'table'   => $wpdb->prefix . 'cnm_cognitive_bugs',
                 'query'   => "SELECT * FROM {$wpdb->prefix}cnm_cognitive_bugs WHERE (student_id = %d OR user_id = %d)",
                 'handler' => function($row, $sid) {
-                    $bId   = $row['id'] ?? rand(1000, 9999);
+                    $bId   = !empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12);
                     $title = !empty($row['bug_title']) ? $row['bug_title'] : 'Silly error pattern';
                     return [
                         'source_tool'  => 'bug_tracker',
@@ -5430,6 +5492,9 @@ class DashboardController {
     /**
      * Retrieve aggregated summary of Win Vault metrics, showcase, victory moments, badges, and AI report.
      */
+    /**
+     * Retrieve aggregated summary of Win Vault metrics, showcase, victory moments, badges, and AI report.
+     */
     public static function getWinVaultSummary($studentId): array {
         global $wpdb;
         $table = self::ensureWinVaultTableSchema($wpdb);
@@ -5444,7 +5509,26 @@ class DashboardController {
         ), ARRAY_A) ?: [];
 
         $totalWins = count($wins);
-        $totalXp = (int)array_sum(array_column($wins, 'xp_earned'));
+        $totalXp   = (int)$wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(xp_earned), 0) FROM {$table} WHERE student_id = %d", $studentId));
+
+        $todayStr     = function_exists('wp_date') ? wp_date('Y-m-d') : date('Y-m-d');
+        $monthStr     = function_exists('wp_date') ? wp_date('Y-m') : date('Y-m');
+        $weekStartStr = function_exists('wp_date') ? wp_date('Y-m-d 00:00:00', strtotime('-6 days')) : date('Y-m-d 00:00:00', strtotime('-6 days'));
+
+        $winsToday = (int)$wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND DATE(created_at) = %s",
+            $studentId, $todayStr
+        ));
+
+        $winsThisWeek = (int)$wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND created_at >= %s",
+            $studentId, $weekStartStr
+        ));
+
+        $winsThisMonth = (int)$wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND DATE_FORMAT(created_at, '%%Y-%%m') = %s",
+            $studentId, $monthStr
+        ));
 
         // Category counts
         $catCounts = [];
@@ -5453,55 +5537,152 @@ class DashboardController {
             $catCounts[$c] = ($catCounts[$c] ?? 0) + 1;
         }
 
-        // Rule-Based Badges System
+        // Streak calculation: consecutive distinct calendar days ending on today/yesterday
+        $winDates = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT DATE(created_at) FROM {$table} WHERE student_id = %d ORDER BY DATE(created_at) DESC",
+            $studentId
+        )) ?: [];
+
+        $streak = 0;
+        $prevDate = null;
+        $todayD = function_exists('wp_date') ? wp_date('Y-m-d') : date('Y-m-d');
+
+        foreach ($winDates as $d) {
+            if (empty($d)) continue;
+            if ($prevDate === null) {
+                $diffFromToday = (int)round((strtotime($todayD) - strtotime($d)) / 86400);
+                if ($diffFromToday > 1) {
+                    // Latest activity was prior to yesterday -> streak is 0
+                    break;
+                }
+                $streak = 1;
+            } else {
+                $diffDays = (int)round((strtotime($prevDate) - strtotime($d)) / 86400);
+                if ($diffDays === 1) {
+                    $streak++;
+                } else {
+                    break;
+                }
+            }
+            $prevDate = $d;
+        }
+
+        // Tool-based semantic counts
+        $focusCount     = (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND source_tool = 'focus_block'", $studentId));
+        $resilienceCount = (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND (source_tool IN ('fear_deconstructor', 'panic_detector') OR win_type = 'resilience')", $studentId));
+        $identityCount   = (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND source_tool = 'identity_audit'", $studentId));
+        $mockCount       = (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND (source_tool IN ('mock_exam', 'mock_test') OR (win_type = 'milestone' AND category = 'EXAM EXECUTION' AND metric_value LIKE '%%mock%%'))", $studentId));
+        $accuracyCount   = (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND (win_type = 'accuracy' OR (metric_value LIKE '%%accuracy%%' AND source_tool != 'bug_tracker'))", $studentId));
+
+        // Focus Master Progression (L1: 5, L2: 15, L3: 30)
+        $focusLevel = $focusCount >= 30 ? 3 : ($focusCount >= 15 ? 2 : ($focusCount >= 5 ? 1 : 0));
+        $focusNext  = $focusLevel === 0 ? 5 : ($focusLevel === 1 ? 15 : 30);
+        $focusText  = $focusLevel === 3 ? "30 / 30 Focus Blocks (Level 3 Unlocked)" : "{$focusCount} / {$focusNext} Focus Blocks";
+
+        // Recovery Hero Progression (L1: 3, L2: 10, L3: 20)
+        $recLevel = $resilienceCount >= 20 ? 3 : ($resilienceCount >= 10 ? 2 : ($resilienceCount >= 3 ? 1 : 0));
+        $recNext  = $recLevel === 0 ? 3 : ($recLevel === 1 ? 10 : 20);
+        $recText  = $recLevel === 3 ? "20 / 20 Resilience Wins (Level 3 Unlocked)" : "{$resilienceCount} / {$recNext} Resilience Wins";
+
+        // Consistency Ring Progression (L1: 5, L2: 15, L3: 30)
+        $ringLevel = $totalWins >= 30 ? 3 : ($totalWins >= 15 ? 2 : ($totalWins >= 5 ? 1 : 0));
+        $ringNext  = $ringLevel === 0 ? 5 : ($ringLevel === 1 ? 15 : 30);
+        $ringText  = $ringLevel === 3 ? "30 / 30 Total Wins (Level 3 Unlocked)" : "{$totalWins} / {$ringNext} Total Wins";
+
+        // Mock Crusher Progression (L1: 3, L2: 10, L3: 20)
+        $mockLevel = $mockCount >= 20 ? 3 : ($mockCount >= 10 ? 2 : ($mockCount >= 3 ? 1 : 0));
+        $mockNext  = $mockLevel === 0 ? 3 : ($mockLevel === 1 ? 10 : 20);
+        $mockText  = $mockLevel === 3 ? "20 / 20 Mock Milestones (Level 3 Unlocked)" : "{$mockCount} / {$mockNext} Mock Milestones";
+
+        // Identity Rewriter Progression (L1: 3, L2: 10, L3: 20)
+        $idLevel = $identityCount >= 20 ? 3 : ($identityCount >= 10 ? 2 : ($identityCount >= 3 ? 1 : 0));
+        $idNext  = $idLevel === 0 ? 3 : ($idLevel === 1 ? 10 : 20);
+        $idText  = $idLevel === 3 ? "20 / 20 Identity Wins (Level 3 Unlocked)" : "{$identityCount} / {$idNext} Identity Wins";
+
+        // Accuracy Ace Progression (L1: 3, L2: 10, L3: 20)
+        $accLevel = $accuracyCount >= 20 ? 3 : ($accuracyCount >= 10 ? 2 : ($accuracyCount >= 3 ? 1 : 0));
+        $accNext  = $accLevel === 0 ? 3 : ($accLevel === 1 ? 10 : 20);
+        $accText  = $accLevel === 3 ? "20 / 20 Accuracy Milestones (Level 3 Unlocked)" : "{$accuracyCount} / {$accNext} Accuracy Milestones";
+
+        // Rule-Based Badges System with Simplified Student-Friendly Metadata
         $badges = [
             [
-                'id' => 'focus_master',
-                'name' => 'FOCUS MASTER',
-                'icon' => '⏱',
-                'level' => ($catCounts['FOCUS'] ?? 0) >= 15 ? 3 : (($catCounts['FOCUS'] ?? 0) >= 5 ? 2 : 1),
-                'unlocked' => ($catCounts['FOCUS'] ?? 0) >= 1,
-                'progress_text' => ($catCounts['FOCUS'] ?? 0) . ' / 15 Focus Wins'
+                'id'               => 'focus_master',
+                'name'             => 'FOCUS MASTER',
+                'icon'             => '⏱',
+                'description'      => 'Complete Focus Blocks to level up this badge.',
+                'level'            => max(1, $focusLevel),
+                'unlocked'         => $focusLevel >= 1,
+                'current_value'    => $focusCount,
+                'next_threshold'   => $focusNext,
+                'progress_text'    => $focusText,
+                'evidence_summary' => "{$focusCount} completed Focus Blocks",
+                'next_requirement' => $focusLevel === 3 ? 'Max level achieved!' : ($focusNext - $focusCount) . ' more Focus Blocks'
             ],
             [
-                'id' => 'recovery_hero',
-                'name' => 'RECOVERY HERO',
-                'icon' => '🛡',
-                'level' => ($catCounts['RESILIENCE'] ?? 0) >= 10 ? 3 : (($catCounts['RESILIENCE'] ?? 0) >= 3 ? 2 : 1),
-                'unlocked' => ($catCounts['RESILIENCE'] ?? 0) >= 1,
-                'progress_text' => ($catCounts['RESILIENCE'] ?? 0) . ' / 10 Resilience Wins'
+                'id'               => 'recovery_hero',
+                'name'             => 'RECOVERY HERO',
+                'icon'             => '🛡',
+                'description'      => 'Handle difficult moments and get back on track.',
+                'level'            => max(1, $recLevel),
+                'unlocked'         => $recLevel >= 1,
+                'current_value'    => $resilienceCount,
+                'next_threshold'   => $recNext,
+                'progress_text'    => $recText,
+                'evidence_summary' => "{$resilienceCount} completed recovery actions",
+                'next_requirement' => $recLevel === 3 ? 'Max level achieved!' : ($recNext - $resilienceCount) . ' more recovery actions'
             ],
             [
-                'id' => 'consistency_ring',
-                'name' => 'CONSISTENCY RING',
-                'icon' => '🔥',
-                'level' => $totalWins >= 30 ? 3 : ($totalWins >= 10 ? 2 : 1),
-                'unlocked' => $totalWins >= 3,
-                'progress_text' => $totalWins . ' / 30 Total Wins'
+                'id'               => 'consistency_ring',
+                'name'             => 'CONSISTENCY RING',
+                'icon'             => '🔥',
+                'description'      => 'Keep showing up and build a strong study streak.',
+                'level'            => max(1, $ringLevel),
+                'unlocked'         => $ringLevel >= 1,
+                'current_value'    => $totalWins,
+                'next_threshold'   => $ringNext,
+                'progress_text'    => $ringText,
+                'evidence_summary' => "{$totalWins} total completed wins",
+                'next_requirement' => $ringLevel === 3 ? 'Max level achieved!' : ($ringNext - $totalWins) . ' more completed wins'
             ],
             [
-                'id' => 'mock_crusher',
-                'name' => 'MOCK CRUSHER',
-                'icon' => '🎯',
-                'level' => ($catCounts['EXAM EXECUTION'] ?? 0) >= 10 ? 3 : (($catCounts['EXAM EXECUTION'] ?? 0) >= 3 ? 2 : 1),
-                'unlocked' => ($catCounts['EXAM EXECUTION'] ?? 0) >= 1,
-                'progress_text' => ($catCounts['EXAM EXECUTION'] ?? 0) . ' / 10 Exam Wins'
+                'id'               => 'mock_crusher',
+                'name'             => 'MOCK CRUSHER',
+                'icon'             => '🎯',
+                'description'      => 'Complete mock exams and improve your performance.',
+                'level'            => max(1, $mockLevel),
+                'unlocked'         => $mockLevel >= 1,
+                'current_value'    => $mockCount,
+                'next_threshold'   => $mockNext,
+                'progress_text'    => $mockText,
+                'evidence_summary' => "{$mockCount} completed mock exams",
+                'next_requirement' => $mockLevel === 3 ? 'Max level achieved!' : ($mockNext - $mockCount) . ' more mock exams'
             ],
             [
-                'id' => 'identity_rewriter',
-                'name' => 'IDENTITY REWRITER',
-                'icon' => '🧠',
-                'level' => ($catCounts['IDENTITY'] ?? 0) >= 10 ? 3 : (($catCounts['IDENTITY'] ?? 0) >= 3 ? 2 : 1),
-                'unlocked' => ($catCounts['IDENTITY'] ?? 0) >= 1,
-                'progress_text' => ($catCounts['IDENTITY'] ?? 0) . ' / 10 Identity Wins'
+                'id'               => 'identity_rewriter',
+                'name'             => 'IDENTITY REWRITER',
+                'icon'             => '🧠',
+                'description'      => 'Build stronger and more useful beliefs about your studies.',
+                'level'            => max(1, $idLevel),
+                'unlocked'         => $idLevel >= 1,
+                'current_value'    => $identityCount,
+                'next_threshold'   => $idNext,
+                'progress_text'    => $idText,
+                'evidence_summary' => "{$identityCount} completed identity audits",
+                'next_requirement' => $idLevel === 3 ? 'Max level achieved!' : ($idNext - $identityCount) . ' more identity audits'
             ],
             [
-                'id' => 'accuracy_ace',
-                'name' => 'ACCURACY ACE',
-                'icon' => '🏹',
-                'level' => ($catCounts['ACCURACY'] ?? 0) >= 10 ? 3 : (($catCounts['ACCURACY'] ?? 0) >= 3 ? 2 : 1),
-                'unlocked' => ($catCounts['ACCURACY'] ?? 0) >= 1,
-                'progress_text' => ($catCounts['ACCURACY'] ?? 0) . ' / 10 Accuracy Wins'
+                'id'               => 'accuracy_ace',
+                'name'             => 'ACCURACY ACE',
+                'icon'             => '🏹',
+                'description'      => 'Reduce mistakes and improve your accuracy.',
+                'level'            => max(1, $accLevel),
+                'unlocked'         => $accLevel >= 1,
+                'current_value'    => $accuracyCount,
+                'next_threshold'   => $accNext,
+                'progress_text'    => $accText,
+                'evidence_summary' => "{$accuracyCount} accuracy improvements",
+                'next_requirement' => $accLevel === 3 ? 'Max level achieved!' : ($accNext - $accuracyCount) . ' more accuracy milestones'
             ]
         ];
 
@@ -5528,7 +5709,7 @@ class DashboardController {
         // Victory Moments
         $victoryMoments = [
             'best_mock'          => $totalWins > 0 ? '132 / 300' : 'Collecting...',
-            'longest_streak'     => min(30, max(1, $totalWins)) . ' Days',
+            'longest_streak'     => $streak > 0 ? "{$streak} Days" : 'Collecting...',
             'biggest_improvement'=> $totalWins > 0 ? '+24 Marks' : 'Collecting...',
             'highest_accuracy'   => $totalWins > 0 ? '81%' : 'Collecting...'
         ];
@@ -5536,7 +5717,6 @@ class DashboardController {
         // Growth Timeline Data
         $growthPoints = [];
         if ($totalWins > 0) {
-            $step = max(1, floor($totalWins / 5));
             for ($i = 0; $i < min(5, $totalWins); $i++) {
                 $val = 60 + ($i * 5) + rand(1, 3);
                 $growthPoints[] = [
@@ -5551,16 +5731,18 @@ class DashboardController {
         if ($totalWins === 0) {
             $aiText = "I'm still collecting enough evidence to identify your strongest growth pattern. Complete your first task in REWIRE, REFOCUS, or RISE to generate your first win!";
         } else {
-            $aiText = "Strong progress. You have logged {$totalWins} verified wins and earned +{$totalXp} XP across your preparation tools. Your strongest growth area is " . (array_search(max($catCounts), $catCounts) ?: 'EXECUTION') . ".";
+            $topCat = array_search(max($catCounts), $catCounts) ?: 'EXECUTION';
+            $aiText = "Strong progress. You have logged {$totalWins} verified wins and earned +{$totalXp} XP across your preparation tools. Your strongest growth area is {$topCat}.";
         }
 
         return [
             'total_wins'           => $totalWins,
             'total_xp'             => $totalXp,
-            'wins_today'           => count(array_filter($wins, function($w) { return date('Y-m-d', strtotime($w['created_at'] ?? '')) === date('Y-m-d'); })),
-            'wins_this_month'      => count(array_filter($wins, function($w) { return date('Y-m', strtotime($w['created_at'] ?? '')) === date('Y-m'); })),
+            'wins_today'           => $winsToday,
+            'wins_this_week'       => $winsThisWeek,
+            'wins_this_month'      => $winsThisMonth,
             'recent_wins'          => array_slice($wins, 0, 20),
-            'streak_days'          => min(30, max(1, $totalWins)),
+            'streak_days'          => $streak,
             'rank_score'           => min(98, 70 + ($totalWins * 2)),
             'showcase_achievements'=> $showcase,
             'victory_moments'      => $victoryMoments,
@@ -5591,12 +5773,12 @@ class DashboardController {
     /**
      * Get Win Vault timeline history.
      */
-    public static function getWinVaultHistory($studentId, int $limit = 20, int $offset = 0): array {
+    public static function getWinVaultHistory($studentId, int $limit = 1000, int $offset = 0): array {
         global $wpdb;
         $table = self::ensureWinVaultTableSchema($wpdb);
 
         $studentId = (int)$studentId;
-        $limit     = max(1, min(100, $limit));
+        $limit     = max(1, min(2000, $limit));
         $offset    = max(0, $offset);
 
         $rows = $wpdb->get_results($wpdb->prepare(
@@ -5628,18 +5810,28 @@ class DashboardController {
     }
 
     /**
-     * REST GET API: Win Vault History Timeline.
+     * REST GET API: Win Vault History Timeline with Paginated Payload.
      */
     public function getWinVaultHistoryApi(\WP_REST_Request $request): \WP_REST_Response {
+        global $wpdb;
         $studentId = self::resolveStudentId($request->get_param('student_id'));
+        $table     = self::ensureWinVaultTableSchema($wpdb);
 
-        $limit  = (int)($request->get_param('limit') ?: 20);
-        $offset = (int)($request->get_param('offset') ?: 0);
+        $page   = max(1, (int)($request->get_param('page') ?: 1));
+        $limit  = max(1, min(100, (int)($request->get_param('limit') ?: 20)));
+        $offset = (int)($request->get_param('offset') ?: (($page - 1) * $limit));
 
+        $total   = (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d", $studentId));
         $history = self::getWinVaultHistory($studentId, $limit, $offset);
+
         return new \WP_REST_Response([
-            'success' => true,
-            'wins'    => $history
+            'success'  => true,
+            'items'    => $history,
+            'wins'     => $history,
+            'total'    => $total,
+            'page'     => $page,
+            'limit'    => $limit,
+            'has_more' => ($offset + count($history)) < $total
         ], 200);
     }
 

@@ -41,6 +41,7 @@ class DashboardDTO {
     public int $weeklyActiveMinutes;
     public int $consistencyRate;
     public array $recentBrainDumps;
+    public ?array $latestBrainDump = null;
     public int $streakCount;
     public int $freezeCardsLeft;
     public array $readinessHistory;
@@ -57,6 +58,27 @@ class DashboardDTO {
     public int $testsCount;
     public int $focusCount;
     public int $missionsCount;
+
+    // Command Center Intelligence & Cross-Module Telemetry Properties
+    public array $recentWins = [];
+    public string $systemStatus = 'DATA COLLECTION';
+    public array $nextBestAction = [];
+    public string $systemHealthStatus = 'NO ACTIVE SIGNAL';
+
+    // Expanded REFOCUS / REWIRE / RISE Telemetry
+    public array $subjectBreakdown = [];
+    public ?string $strongestSubject = null;
+    public ?string $weakestSubject = null;
+    public int $cognitiveBugsCount = 0;
+    public ?string $identityStatement = null;
+    public int $panicScore = 0;
+    public ?string $panicPrimaryTrigger = null;
+    public int $fearCount = 0;
+    public int $totalWinsCount = 0;
+    public int $totalXpSum = 0;
+    public int $todayMissionsAssigned = 0;
+    public int $todayMissionsCompleted = 0;
+    public array $systemActions = [];
 
     // Confidence and Unlock flags
     public int $confidenceScore;
@@ -82,6 +104,26 @@ class DashboardDTO {
         $this->testsCount = (int) ($data['tests_count'] ?? 0);
         $this->focusCount = (int) ($data['focus_count'] ?? 0);
         $this->missionsCount = (int) ($data['missions_count'] ?? 0);
+        
+        $this->recentWins = (array) ($data['recent_wins'] ?? []);
+        $this->systemStatus = (string) ($data['system_status'] ?? 'DATA COLLECTION');
+        $this->nextBestAction = (array) ($data['next_best_action'] ?? []);
+        $this->systemHealthStatus = (string) ($data['system_health_status'] ?? 'NO ACTIVE SIGNAL');
+        
+        // Expanded Telemetry Mappings
+        $this->subjectBreakdown = (array) ($data['subject_breakdown'] ?? []);
+        $this->strongestSubject = $data['strongest_subject'] ?? null;
+        $this->weakestSubject = $data['weakest_subject'] ?? null;
+        $this->cognitiveBugsCount = (int) ($data['cognitive_bugs_count'] ?? 0);
+        $this->identityStatement = $data['identity_statement'] ?? null;
+        $this->panicScore = (int) ($data['panic_score'] ?? 0);
+        $this->panicPrimaryTrigger = $data['panic_primary_trigger'] ?? null;
+        $this->fearCount = (int) ($data['fear_count'] ?? 0);
+        $this->totalWinsCount = (int) ($data['total_wins_count'] ?? 0);
+        $this->totalXpSum = (int) ($data['total_xp_sum'] ?? 0);
+        $this->todayMissionsAssigned = (int) ($data['today_missions_assigned'] ?? 0);
+        $this->todayMissionsCompleted = (int) ($data['today_missions_completed'] ?? 0);
+        $this->systemActions = (array) ($data['system_actions'] ?? []);
         
         $this->readinessScore = (int) ($data['readiness_score'] ?? 0);
         $this->readinessTier = (string) ($data['readiness_tier'] ?? 'Building');
@@ -117,6 +159,7 @@ class DashboardDTO {
         $this->weeklyActiveMinutes = (int) ($data['weekly_active_minutes'] ?? 0);
         $this->consistencyRate = (int) ($data['consistency_rate'] ?? 0);
         $this->recentBrainDumps = (array) ($data['recent_brain_dumps'] ?? []);
+        $this->latestBrainDump = !empty($this->recentBrainDumps) ? $this->recentBrainDumps[0] : (is_array($data['latest_brain_dump'] ?? null) ? $data['latest_brain_dump'] : null);
         $this->streakCount = (int) ($data['streak_count'] ?? 0);
         $this->freezeCardsLeft = (int) ($data['freeze_cards_left'] ?? 0);
         $this->readinessHistory = (array) ($data['readiness_history'] ?? []);
@@ -147,6 +190,32 @@ class DashboardDTO {
             'testsCompleted' => $this->testsCount,
             'focusSessionsCompleted' => $this->focusCount,
         ]);
+    }
+
+    /**
+     * Magic getter to support snake_case to camelCase property resolution.
+     * Guarantees 100% single canonical data access across all templates.
+     */
+    public function __get(string $name) {
+        $camel = lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', $name))));
+        if (property_exists($this, $camel)) {
+            return $this->$camel;
+        }
+        if (property_exists($this, $name)) {
+            return $this->$name;
+        }
+        if ($name === 'streak' || $name === 'streak_count') {
+            return $this->streakCount;
+        }
+        return null;
+    }
+
+    /**
+     * Magic isset to support snake_case property checks.
+     */
+    public function __isset(string $name): bool {
+        $camel = lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', $name))));
+        return property_exists($this, $camel) || property_exists($this, $name) || $name === 'streak' || $name === 'streak_count';
     }
 
     /**

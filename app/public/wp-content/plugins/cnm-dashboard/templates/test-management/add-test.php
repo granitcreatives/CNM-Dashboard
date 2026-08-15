@@ -569,8 +569,13 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(data => {
             showAlert('Test result successfully logged! Redirecting back to Test History...', 'green');
             setTimeout(() => {
-                window.location.href = '/tests/history';
-            }, 1500);
+                if (window.location.pathname.indexOf('/dashboard') !== -1) {
+                    window.location.hash = 'test-history';
+                    window.location.reload();
+                } else {
+                    window.location.href = '<?php echo esc_url(site_url("/dashboard#test-history")); ?>';
+                }
+            }, 1200);
         })
         .catch(err => {
             showAlert(err.message, 'red');

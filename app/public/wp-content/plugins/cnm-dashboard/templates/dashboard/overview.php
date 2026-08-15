@@ -82,106 +82,113 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <div class="cnm-content-page" id="page-dashboard">
                 <div class="cnm-cards-grid">
                     
-                    <!-- Section A. Hero Section -->
+                    <!-- Section A. Command Center Header & Core Snapshot -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                        <div class="cnm-card-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 12px;">
                             <div>
-                                <h2 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 0;">Welcome back, <?php echo esc_html($dto->userName); ?></h2>
-                                <span class="cnm-label-small cnm-badge-purple" style="padding: 6px 12px; border-radius: var(--button-radius);"><?php echo esc_html($dto->userRoleLabel); ?></span>
-                            </div>
-                            <?php if ($showRise || $showRefocus): ?>
-                            <button id="btn-open-study-modal" class="cnm-btn" style="background: var(--primary-gold); color: #000; font-weight: 700; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; font-family: inherit; font-size: 13px;">
-                                + Log Study Session
-                            </button>
-                            <?php endif; ?>
-                        </div>
-                        
-                        <?php if ($showRise): ?>
-                        <?php if (!$dto->readinessUnlocked): ?>
-                        <!-- Locked State for Readiness Score -->
-                        <div style="display: flex; flex-direction: column; gap: 20px; padding: 20px 0;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 20px; flex-wrap: wrap;">
-                                <div style="display: flex; align-items: center; gap: 16px; min-width: 280px; flex: 1;">
-                                    <div style="width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(212,175,55,0.1); border: 1px solid rgba(212,175,55,0.3); color: var(--primary-gold); font-size: 20px; flex-shrink: 0;">
-                                        🔒
-                                    </div>
-                                    <div>
-                                        <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">Your Readiness Score is not ready yet</h3>
-                                        <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">We need a little more data before we can calculate your score. Complete the steps below to unlock it.</p>
-                                    </div>
+                                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 4px; flex-wrap: wrap;">
+                                    <h2 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 0;">Welcome back, <?php echo esc_html($dto->userName); ?></h2>
+                                    <?php
+                                    $sysStatus = $dto->system_status ?? 'DATA COLLECTION';
+                                    $statusStyle = 'background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3);';
+                                    if ($sysStatus === 'ON TRACK') {
+                                        $statusStyle = 'background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4);';
+                                    } elseif ($sysStatus === 'ATTENTION REQUIRED') {
+                                        $statusStyle = 'background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.4);';
+                                    } elseif ($sysStatus === 'RECOVERY REQUIRED') {
+                                        $statusStyle = 'background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4);';
+                                    }
+                                    ?>
+                                    <span style="padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; <?php echo $statusStyle; ?>">
+                                        ● SYSTEM STATUS: <?php echo esc_html($sysStatus); ?>
+                                    </span>
                                 </div>
-                                <div style="text-align: right; min-width: 120px;">
-                                    <span class="cnm-label-small" style="display: block;">Data Confidence</span>
-                                    <span style="font-size: 20px; font-weight: 700; color: var(--primary-purple);"><?php echo esc_html($dto->confidenceScore); ?>%</span>
-                                    <span class="cnm-badge-purple" style="display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-top: 4px;"><?php echo esc_html($dto->confidenceStatus); ?></span>
-                                </div>
-                            </div>
-
-                            <div>
-                                <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: var(--text-primary);">Complete these steps to unlock your Readiness Score:</h4>
-                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-                                    <!-- Tests Requirement -->
-                                    <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid <?php echo $dto->testsCount >= 5 ? 'rgba(52,211,153,0.3)' : 'var(--border-color)'; ?>; border-radius: 8px;">
-                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                            <span style="font-size: 13px; font-weight: 600; color: <?php echo $dto->testsCount >= 5 ? 'var(--primary-emerald)' : 'var(--text-primary)'; ?>;">
-                                                <?php echo $dto->testsCount >= 5 ? '✓' : '○'; ?> Diagnostic Tests
-                                            </span>
-                                            <span style="font-size: 12px; color: var(--text-secondary);"><?php echo min(5, $dto->testsCount); ?>/5</span>
-                                        </div>
-                                        <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;">
-                                            <div style="width: <?php echo min(100, ($dto->testsCount / 5) * 100); ?>%; height: 100%; background: <?php echo $dto->testsCount >= 5 ? 'var(--primary-emerald)' : 'var(--primary-gold)'; ?>;"></div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Focus Sessions Requirement -->
-                                    <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid <?php echo $dto->focusCount >= 5 ? 'rgba(52,211,153,0.3)' : 'var(--border-color)'; ?>; border-radius: 8px;">
-                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                            <span style="font-size: 13px; font-weight: 600; color: <?php echo $dto->focusCount >= 5 ? 'var(--primary-emerald)' : 'var(--text-primary)'; ?>;">
-                                                <?php echo $dto->focusCount >= 5 ? '✓' : '○'; ?> Focus Sessions
-                                            </span>
-                                            <span style="font-size: 12px; color: var(--text-secondary);"><?php echo min(5, $dto->focusCount); ?>/5</span>
-                                        </div>
-                                        <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;">
-                                            <div style="width: <?php echo min(100, ($dto->focusCount / 5) * 100); ?>%; height: 100%; background: <?php echo $dto->focusCount >= 5 ? 'var(--primary-emerald)' : 'var(--primary-gold)'; ?>;"></div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Active Days Requirement -->
-                                    <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid <?php echo $dto->activeStudyDays >= 7 ? 'rgba(52,211,153,0.3)' : 'var(--border-color)'; ?>; border-radius: 8px;">
-                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                            <span style="font-size: 13px; font-weight: 600; color: <?php echo $dto->activeStudyDays >= 7 ? 'var(--primary-emerald)' : 'var(--text-primary)'; ?>;">
-                                                <?php echo $dto->activeStudyDays >= 7 ? '✓' : '○'; ?> Evidence Collected
-                                            </span>
-                                            <span style="font-size: 12px; color: var(--text-secondary);"><?php echo min(7, $dto->activeStudyDays); ?> / 7 Active Study Days</span>
-                                        </div>
-                                        <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;">
-                                            <div style="width: <?php echo min(100, ($dto->activeStudyDays / 7) * 100); ?>%; height: 100%; background: <?php echo $dto->activeStudyDays >= 7 ? 'var(--primary-emerald)' : 'var(--primary-gold)'; ?>;"></div>
-                                        </div>
-                                    </div>
-                                </div>
+                                <span class="cnm-label-small cnm-badge-purple" style="padding: 4px 10px; border-radius: 4px;"><?php echo esc_html($dto->userRoleLabel); ?></span>
                             </div>
                         </div>
-                        <?php else: ?>
-                        <p class="cnm-text-body" style="margin-bottom: 12px;">Here is your current Readiness Score and predicted rank.</p>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; width: 100%;">
-                            <div style="padding: 20px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--card-radius); display: flex; flex-direction: column; gap: 8px;">
-                                <span class="cnm-label-small">Readiness Score</span>
-                                <span class="cnm-stat-number cnm-gold-purple-gradient" style="margin-bottom: 0; font-size: 32px;"><?php echo esc_html($dto->readinessScore) . '%'; ?></span>
+
+                        <!-- Core Performance Snapshot -->
+                        <div style="margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; width: 100%;">
+                            <!-- Exam Readiness -->
+                            <div style="padding: 16px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: 8px; display: flex; flex-direction: column; gap: 4px;">
+                                <span class="cnm-label-small">Exam Readiness</span>
+                                <?php
+                                    global $wpdb;
+                                    $realTestsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_test_scores WHERE student_id = %d", $dto->studentId));
+                                    if ($realTestsCount === 0) {
+                                        $realTestsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_exam_readiness WHERE student_id = %d", $dto->studentId));
+                                    }
+                                    $isReadinessUnlocked = !empty($dto->readiness_unlocked) || !empty($dto->isReadinessCalculated) || $realTestsCount >= 3;
+                                    $scoreVal = (int)($dto->readiness_score ?? ($dto->readinessScore ?? 0));
+                                ?>
+                                <?php if ($isReadinessUnlocked && $scoreVal > 0): ?>
+                                    <span class="cnm-stat-number cnm-gold-purple-gradient" style="font-size: 28px; margin: 0;"><?php echo $scoreVal; ?>%</span>
+                                    <span style="font-size: 11px; color: var(--primary-emerald); font-weight: 600;"><?php echo esc_html($dto->readiness_tier ?? 'Target Track'); ?> (<?php echo $realTestsCount; ?> Test<?php echo $realTestsCount > 1 ? 's' : ''; ?> Logged)</span>
+                                <?php elseif ($realTestsCount > 0): ?>
+                                    <span style="font-size: 18px; font-weight: 700; color: var(--primary-gold); margin: 4px 0;">Baseline Established</span>
+                                    <span style="font-size: 11px; color: var(--text-muted);"><?php echo $realTestsCount; ?> Test<?php echo $realTestsCount > 1 ? 's' : ''; ?> Logged • Complete <?php echo max(1, 3 - $realTestsCount); ?> more test<?php echo (3 - $realTestsCount) > 1 ? 's' : ''; ?> to unlock score</span>
+                                <?php else: ?>
+                                    <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); margin: 4px 0;">Collecting Data</span>
+                                    <span style="font-size: 11px; color: var(--text-muted);">Log your first test result to establish your baseline</span>
+                                <?php endif; ?>
                             </div>
-                            <div style="padding: 20px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--card-radius); display: flex; flex-direction: column; gap: 8px;">
-                                <span class="cnm-label-small">Readiness Tier</span>
-                                <span class="cnm-stat-number" style="font-size: 24px; color: var(--primary-emerald); margin-bottom: 0;"><?php echo esc_html($dto->readinessTier); ?></span>
+
+                            <!-- Rank / Trajectory -->
+                            <div style="padding: 16px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: 8px; display: flex; flex-direction: column; gap: 4px;">
+                                <span class="cnm-label-small">Rank Snapshot</span>
+                                <?php if (!empty($dto->predicted_rank_unlocked) && !empty($dto->current_band)): ?>
+                                <span style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 4px 0;"><?php echo esc_html($dto->current_band); ?></span>
+                                <span style="font-size: 11px; color: var(--primary-gold); font-weight: 600;"><?php echo esc_html($dto->predicted_rank_trajectory); ?></span>
+                                <?php else: ?>
+                                <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); margin: 6px 0;">Prediction Locked</span>
+                                <span style="font-size: 11px; color: var(--text-muted);">Complete diagnostic sessions</span>
+                                <?php endif; ?>
                             </div>
-                            <div style="padding: 20px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--card-radius); display: flex; flex-direction: column; gap: 8px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                                    <span class="cnm-label-small">Data Confidence</span>
-                                    <span class="cnm-badge-purple" style="font-size: 9px; padding: 2px 6px; border-radius: 4px;"><?php echo esc_html($dto->confidenceStatus); ?></span>
-                                </div>
-                                <span class="cnm-stat-number" style="font-size: 24px; color: var(--primary-gold); margin-bottom: 0;"><?php echo esc_html($dto->confidenceScore); ?>%</span>
+
+                            <!-- Execution Rate -->
+                            <div style="padding: 16px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: 8px; display: flex; flex-direction: column; gap: 4px;">
+                                <span class="cnm-label-small">Execution Rate</span>
+                                <?php
+                                $execRate = (int) ($dto->consistencyRate ?? 0);
+                                $hasExecution = ($execRate > 0 || (int)$dto->focusCount > 0 || (int)$dto->missionsCount > 0);
+                                if ($hasExecution):
+                                    $rateVal = $execRate > 0 ? $execRate : min(100, (int)((($dto->focusCount ?? 0) * 25) + (($dto->missionsCount ?? 0) * 15)));
+                                ?>
+                                <span class="cnm-stat-number cnm-gold-purple-gradient" style="font-size: 28px; margin: 0;"><?php echo $rateVal; ?>%</span>
+                                <span style="font-size: 11px; color: var(--primary-emerald); font-weight: 600;"><?php echo (int)$dto->focusCount; ?> Focus Sessions | <?php echo (int)$dto->missionsCount; ?> Missions</span>
+                                <?php else: ?>
+                                <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); margin: 6px 0;">Execution Data Collecting</span>
+                                <span style="font-size: 11px; color: var(--text-muted);"><?php echo (int)($dto->missions_count ?? 0); ?> Missions logged</span>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- Consecutive Streak -->
+                            <div style="padding: 16px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: 8px; display: flex; flex-direction: column; gap: 4px;">
+                                <span class="cnm-label-small">Study Streak</span>
+                                <span class="cnm-stat-number" style="font-size: 28px; margin: 0; color: var(--primary-gold);"><?php echo (int)($dto->streakCount); ?> Days</span>
+                                <span style="font-size: 11px; color: var(--text-muted);">Consecutive Active Study Days</span>
                             </div>
                         </div>
-                        <?php endif; ?>
-                        <?php endif; ?>
+
+                        <!-- CNM Mentor / Next Best Action -->
+                        <div style="margin-top: 16px; padding: 16px; border: 1px solid rgba(212, 175, 55, 0.4); background: linear-gradient(135deg, rgba(212, 175, 55, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%); border-radius: var(--card-radius);">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+                                <div style="flex: 1; min-width: 280px;">
+                                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                                        <span style="font-size: 16px;">💡</span>
+                                        <span class="cnm-label-small" style="color: var(--primary-gold); font-weight: 700; font-size: 11px; letter-spacing: 0.5px;">CNM MENTOR — YOUR NEXT BEST ACTION</span>
+                                    </div>
+                                    <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700; color: var(--text-primary);"><?php echo esc_html($dto->next_best_action['action_title'] ?? 'Complete System Setup'); ?></h3>
+                                    <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;"><?php echo esc_html($dto->next_best_action['reason'] ?? 'Initial telemetry is being gathered to calibrate your study plan.'); ?></p>
+                                    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted);">
+                                        <span style="padding: 2px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">Signal: <?php echo esc_html($dto->next_best_action['supporting_signal'] ?? 'Telemetry Active'); ?></span>
+                                        <?php if (!empty($dto->next_best_action['evidence_tool'])): ?>
+                                        <span style="padding: 2px 8px; background: rgba(139, 92, 246, 0.15); color: #a78bfa; border-radius: 4px; border: 1px solid rgba(139, 92, 246, 0.3); text-transform: uppercase; font-weight: 700;">Tool: <?php echo esc_html($dto->next_best_action['evidence_tool']); ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <?php if ($showRise): ?>
@@ -324,53 +331,79 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
 
-                    <!-- Section D. Daily Missions Checklist -->
+                    <!-- Section D. Today's Actions / Daily Missions -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
-                        <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Daily Missions Checklist</h3>
-                            <?php
-                                $missionCount = count($dto->dailyMissions);
-                                if ($missionCount === 0) {
-                                    $badgeText = "No Missions Generated";
-                                } elseif ($missionCount === 1) {
-                                    $badgeText = "Today's 1 Mission";
-                                } else {
-                                    $badgeText = sprintf("Today's %d Missions", $missionCount);
+                        <?php
+                            $realMissions = $dto->dailyMissions ?? [];
+                            $hasRealMissions = !empty($realMissions);
+                            $completedCount = 0;
+                            $inProgressCount = 0;
+                            $pendingCount = 0;
+
+                            if ($hasRealMissions) {
+                                foreach ($realMissions as $m) {
+                                    $st = strtolower($m['mission_status'] ?? '');
+                                    $isDone = !empty($m['is_completed']) || $st === 'completed';
+                                    if ($isDone) {
+                                        $completedCount++;
+                                    } elseif ($st === 'in progress' || $st === 'started') {
+                                        $inProgressCount++;
+                                    } else {
+                                        $pendingCount++;
+                                    }
                                 }
-                            ?>
-                            <span class="cnm-label-small cnm-badge-gold" style="padding: 4px 10px; border-radius: var(--button-radius);"><?php echo esc_html($badgeText); ?></span>
+                            }
+                        ?>
+                        <div class="cnm-card-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                            <div>
+                                <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Today's Actions</h3>
+                                <?php if ($hasRealMissions): ?>
+                                <p style="font-size: 11px; color: var(--text-muted); margin: 2px 0 0 0;">
+                                    <?php echo sprintf("%d Mission(s) Today • %d Completed • %d In Progress • %d Pending", count($realMissions), $completedCount, $inProgressCount, $pendingCount); ?>
+                                </p>
+                                <?php endif; ?>
+                            </div>
+                            <span class="cnm-label-small cnm-badge-gold" style="padding: 4px 10px; border-radius: var(--button-radius);">
+                                <?php echo $hasRealMissions ? sprintf("%d Today's Missions", count($realMissions)) : "No Mission Planned"; ?>
+                            </span>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
-                            <?php if (empty($dto->dailyMissions)): ?>
-                                <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.005);">
-                                    <p class="cnm-text-body" style="color: var(--text-muted); margin-bottom: 0;">No study tasks for today. Your planner will fill this in automatically.</p>
-                                </div>
-                            <?php else: ?>
-                                <?php foreach ($dto->dailyMissions as $mission): ?>
+
+                        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px; width: 100%;">
+                            <?php if ($hasRealMissions): ?>
+                                <?php foreach ($realMissions as $mission): ?>
                                     <?php
-                                        $missionStatus = $mission['mission_status'] ?? 'Pending';
-                                        $isCompleted = !empty($mission['is_completed']);
-                                        $statusColor = 'var(--text-muted)';
-                                        $borderAccent = 'var(--border-color)';
-                                        if ($isCompleted) {
-                                            $statusColor = 'var(--primary-emerald)';
-                                            $borderAccent = 'rgba(16, 185, 129, 0.2)';
-                                        } elseif ($missionStatus === 'Started') {
-                                            $statusColor = 'var(--primary-gold)';
-                                            $borderAccent = 'rgba(212, 175, 55, 0.2)';
-                                        }
+                                        $mStatus = $mission['mission_status'] ?? 'Pending';
+                                        $mStatusLower = strtolower($mStatus);
+                                        $isCompleted = !empty($mission['is_completed']) || $mStatusLower === 'completed';
+                                        $isInProgress = !$isCompleted && ($mStatusLower === 'in progress' || $mStatusLower === 'started');
+
+                                        $icon = $isCompleted ? '✓' : ($isInProgress ? '→' : '○');
+                                        $statusLabel = $isCompleted ? 'COMPLETED' : ($isInProgress ? 'IN PROGRESS' : 'PENDING');
+                                        $statusBg = $isCompleted ? 'rgba(16, 185, 129, 0.1)' : ($isInProgress ? 'rgba(212, 175, 55, 0.15)' : 'rgba(255, 255, 255, 0.04)');
+                                        $statusColor = $isCompleted ? 'var(--primary-emerald)' : ($isInProgress ? 'var(--primary-gold)' : 'var(--text-muted)');
+                                        $borderAccent = $isCompleted ? 'rgba(16, 185, 129, 0.25)' : ($isInProgress ? 'rgba(212, 175, 55, 0.25)' : 'var(--border-color)');
+                                        $subjName = $mission['subject'] ?? ($mission['mission_category'] ?? 'General');
                                     ?>
-                                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px; background: rgba(255,255,255,0.01); border: 1px solid <?php echo $borderAccent; ?>; border-radius: var(--input-radius); width: 100%; transition: background 0.2s;">
-                                        <div style="display: flex; align-items: center; gap: 16px;">
-                                            <input type="checkbox" <?php echo $isCompleted ? 'checked' : ''; ?> disabled style="accent-color: var(--primary-gold); cursor: not-allowed; width: 20px; height: 20px; border-radius: 6px;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; background: rgba(255,255,255,0.015); border: 1px solid <?php echo $borderAccent; ?>; border-radius: var(--input-radius); width: 100%;">
+                                        <div style="display: flex; align-items: center; gap: 14px;">
+                                            <span style="font-size: 16px; font-weight: 800; color: <?php echo $statusColor; ?>; width: 20px; text-align: center;"><?php echo $icon; ?></span>
                                             <div>
-                                                <p class="cnm-text-body" style="font-weight: 600; margin-bottom: 0; <?php echo $isCompleted ? 'text-decoration: line-through; color: var(--text-muted);' : 'color: var(--text-primary);'; ?>"><?php echo esc_html($mission['mission_title'] ?? ''); ?></p>
-                                                <p class="cnm-label-small" style="font-size: 11px; margin-top: 4px; text-transform: none; letter-spacing: 0; color: var(--text-secondary);"><?php echo esc_html($mission['description'] ?? ''); ?></p>
+                                                <p class="cnm-text-body" style="font-weight: 700; font-size: 14.5px; margin: 0; <?php echo $isCompleted ? 'text-decoration: line-through; color: var(--text-muted);' : 'color: var(--text-primary);'; ?>"><?php echo esc_html($mission['mission_title'] ?? $mission['title'] ?? 'Planned Study Mission'); ?></p>
+                                                <p class="cnm-label-small" style="font-size: 11px; margin-top: 3px; text-transform: none; letter-spacing: 0; color: var(--text-secondary);"><?php echo esc_html($subjName); ?><?php echo !empty($mission['description']) ? ' · ' . esc_html($mission['description']) : ''; ?></p>
                                             </div>
                                         </div>
-                                        <span class="cnm-label-small" style="color: <?php echo $statusColor; ?>; font-weight: 800; background: rgba(255,255,255,0.02); padding: 4px 10px; border-radius: 99px;"><?php echo esc_html($missionStatus); ?></span>
+                                        <div style="text-align: right;">
+                                            <span class="cnm-label-small" style="color: <?php echo $statusColor; ?>; font-weight: 800; background: <?php echo $statusBg; ?>; padding: 5px 14px; border-radius: 99px; display: inline-block; font-size: 11px;"><?php echo $statusLabel; ?></span>
+                                        </div>
                                     </div>
                                 <?php endforeach; ?>
+                            <?php else: ?>
+                                <div style="padding: 28px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.01);">
+                                    <div style="font-size: 24px; margin-bottom: 8px;">📌</div>
+                                    <p class="cnm-text-body" style="color: var(--text-primary); font-weight: 700; font-size: 15px; margin-bottom: 6px;">No mission has been planned for today yet.</p>
+                                    <p class="cnm-label-small" style="max-width: 500px; margin: 0 auto 12px auto; text-transform: none; letter-spacing: 0; color: var(--text-secondary); line-height: 1.6; font-size: 13px;">Open Weekly Power Planner and add today's mission. Once you save it, your selected mission will appear here automatically.</p>
+                                    <span class="cnm-label-small" style="color: var(--text-muted); font-weight: 700; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 4px 14px; border-radius: 99px; display: inline-block;">STATUS: WAITING FOR TODAY'S MISSION</span>
+                                </div>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -378,54 +411,106 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <!-- Section E. Weakness Radar Map -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
                         <div class="cnm-card-header">
-                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Weakness Radar Map</h3>
-                            <span class="cnm-label-small cnm-badge-purple" style="padding: 4px 10px; border-radius: var(--button-radius);">Top 3 Active Weaknesses</span>
+                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Weakness Radar</h3>
+                            <span class="cnm-label-small cnm-badge-purple" style="padding: 4px 10px; border-radius: var(--button-radius); background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--primary-purple);">FEATURE COMING SOON</span>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
-                            <?php if (empty($dto->activeWeaknesses)): ?>
-                                <?php if (!$dto->telemetryExists): ?>
-                                    <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.005);">
-                                        <p class="cnm-text-body" style="color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">Weakness Radar Not Generated Yet</p>
-                                        <p class="cnm-label-small" style="margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text-muted);">Take your first diagnostic test to generate your academic weakness map.</p>
+                        <div style="padding: 32px; text-align: center; border: 1px dashed rgba(139, 92, 246, 0.3); border-radius: var(--card-radius); background: rgba(139, 92, 246, 0.02); margin-top: 8px;">
+                            <div style="font-size: 28px; margin-bottom: 8px;">📡</div>
+                            <p class="cnm-text-body" style="color: var(--primary-purple); font-weight: 700; font-size: 15px; margin-bottom: 6px; letter-spacing: 0.5px;">FEATURE COMING SOON</p>
+                            <p class="cnm-label-small" style="max-width: 480px; margin: 0 auto; text-transform: none; letter-spacing: 0; color: var(--text-secondary); line-height: 1.6; font-size: 13px;">The Weakness Radar will identify recurring subject and chapter-level weakness patterns from your diagnostic activity.</p>
+                            <div style="margin-top: 14px;">
+                                <span class="cnm-label-small" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); padding: 4px 12px; border-radius: 99px; color: var(--text-muted);">COMING SOON</span>
+                            </div>
+                        </div>
+                    </div>
+
+
+
+                    <!-- Section G. System Command Progress (REFOCUS + REWIRE + RISE) -->
+                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
+                        <div class="cnm-card-header">
+                            <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Cross-Module System Telemetry</h3>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px;">
+                            
+                            <!-- REFOCUS Progress Card -->
+                            <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid rgba(212, 175, 55, 0.2); border-radius: 8px;">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                                    <span style="font-size: 14px;">🎯</span>
+                                    <span style="font-weight: 700; font-size: 13px; color: var(--primary-gold); letter-spacing: 0.5px; text-transform: uppercase;">REFOCUS EXECUTION</span>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Rank Trajectory:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo esc_html($dto->predictedRankTrajectory ?? 'Stable'); ?></span>
                                     </div>
-                                <?php else: ?>
-                                    <div style="padding: 32px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.005);">
-                                        <p class="cnm-text-body" style="color: var(--primary-emerald); font-weight: 600; margin-bottom: 4px;">All Subject Nodes Optimal</p>
-                                        <p class="cnm-label-small" style="margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text-muted);">No diagnostic weaknesses detected. Keep taking practice tests to maintain proficiency.</p>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Focus Sessions:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->focusCount ?? 0); ?> Completed</span>
                                     </div>
-                                <?php endif; ?>
-                            <?php else: ?>
-                                <?php foreach ($dto->activeWeaknesses as $weakness): ?>
-                                    <?php
-                                        $severity = $weakness['severity'] ?? 'Medium';
-                                        $color = 'var(--text-muted)';
-                                        $borderAccent = 'var(--border-color)';
-                                        if ($severity === 'Critical' || $severity === 'High') {
-                                            $color = 'var(--color-danger)';
-                                            $borderAccent = 'rgba(255, 77, 79, 0.15)';
-                                        } elseif ($severity === 'Medium') {
-                                            $color = 'var(--color-warning)';
-                                            $borderAccent = 'rgba(245, 158, 11, 0.15)';
-                                        }
-                                    ?>
-                                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px; background: rgba(255,255,255,0.01); border: 1px solid <?php echo $borderAccent; ?>; border-radius: var(--input-radius); width: 100%;">
-                                        <div>
-                                            <p class="cnm-text-body" style="font-weight: 600; margin-bottom: 0; color: var(--text-primary);"><?php echo esc_html($weakness['sub_topic_name'] ?? ''); ?></p>
-                                            <p class="cnm-label-small" style="font-size: 11px; margin-top: 4px; text-transform: none; letter-spacing: 0; color: var(--text-secondary);"><?php echo esc_html(($weakness['subject_name'] ?? '') . ' > ' . ($weakness['topic_name'] ?? '')); ?></p>
-                                        </div>
-                                        <div style="display: flex; align-items: center; gap: 24px;">
-                                            <div style="text-align: right;">
-                                                <span class="cnm-label-small">Severity</span>
-                                                <p style="font-size: 13px; font-weight: 700; color: <?php echo $color; ?>; margin-bottom: 0; margin-top: 2px;"><?php echo esc_html($severity); ?></p>
-                                            </div>
-                                            <div style="text-align: right; min-width: 80px;">
-                                                <span class="cnm-label-small">Confidence</span>
-                                                <p class="cnm-text-body" style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 0; margin-top: 2px;"><?php echo esc_html($weakness['confidence_score'] ?? 0); ?>%</p>
-                                            </div>
-                                        </div>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Daily Missions:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->missionsCount ?? 0); ?> Logged</span>
                                     </div>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span style="color: var(--text-secondary);">Win Vault Total:</span>
+                                        <span style="font-weight: 700; color: var(--primary-gold);"><?php echo (int)($dto->totalWinsCount ?? 0); ?> Wins (<?php echo (int)($dto->totalXpSum ?? 0); ?> XP)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- REWIRE Progress Card -->
+                            <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid rgba(139, 92, 246, 0.2); border-radius: 8px;">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                                    <span style="font-size: 14px;">🧠</span>
+                                    <span style="font-weight: 700; font-size: 13px; color: #a78bfa; letter-spacing: 0.5px; text-transform: uppercase;">REWIRE DIAGNOSTICS</span>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Cognitive Bugs:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->cognitiveBugsCount ?? 0); ?> Logged</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Power Zone:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->focusCount ?? 0); ?> Sessions</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Recovery Status:</span>
+                                        <span style="font-weight: 700; color: var(--primary-emerald);"><?php echo esc_html($dto->systemHealthStatus ?? 'STABLE'); ?></span>
+                                    </div>
+                                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                                        <span style="color: var(--text-secondary); font-size: 11px;">Identity Audit:</span>
+                                        <span style="font-size: 11px; font-style: italic; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?php echo esc_html($dto->identityStatement ?? 'Initial Assessment Pending'); ?></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RISE Progress Card -->
+                            <div style="padding: 16px; background: rgba(255,255,255,0.01); border: 1px solid rgba(52, 211, 153, 0.2); border-radius: 8px;">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                                    <span style="font-size: 14px;">⚡</span>
+                                    <span style="font-weight: 700; font-size: 13px; color: var(--primary-emerald); letter-spacing: 0.5px; text-transform: uppercase;">RISE PERFORMANCE</span>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Exam Readiness:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->readiness_score ?? 0); ?>% (<?php echo esc_html($dto->readiness_tier ?? 'Building'); ?>)</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Panic Score:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->panicScore ?? 0); ?>/100</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
+                                        <span style="color: var(--text-secondary);">Active Fears:</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->fearCount ?? 0); ?> Deconstructed</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span style="color: var(--text-secondary);">Brain Dump Stress:</span>
+                                        <span style="font-weight: 700; color: var(--primary-purple);"><?php echo esc_html($dto->stressLevel ?? 'Medium'); ?></span>
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                     <?php endif; ?>
@@ -1134,6 +1219,31 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 ]); ?>
             </div>
 
+            <!-- Log Test Result Page -->
+            <div class="cnm-content-page" id="page-add-test" style="display:none;">
+                <?php echo cnm_view('test-management/add-test', ['dto' => $dto, 'student_id' => $dto->studentId]); ?>
+            </div>
+
+            <!-- Test History Page -->
+            <div class="cnm-content-page" id="page-test-history" style="display:none;">
+                <?php
+                    $testRepo = cnm_app(\CNM\Dashboard\Modules\TestManagement\Database\TestRepository::class);
+                    $testService = cnm_app(\CNM\Dashboard\Modules\TestManagement\Services\TestService::class);
+                    $historyList = $testService ? $testService->getStudentHistory($dto->studentId) : ($testRepo ? $testRepo->getHistory($dto->studentId) : []);
+                    $testSummary = $testService ? $testService->getStudentSummary($dto->studentId) : (object)[
+                        'totalTestsTaken' => 0,
+                        'averagePercentage' => 0,
+                        'highestScore' => 0,
+                        'latestTestDate' => 'N/A'
+                    ];
+                    echo cnm_view('test-management/history', [
+                        'dto' => $dto,
+                        'history' => $historyList,
+                        'summary' => $testSummary
+                    ]);
+                ?>
+            </div>
+
             <!-- Parent Dashboard Page -->
             <div class="cnm-content-page" id="page-parent-dashboard" style="display:none;">
                 <div class="cnm-cards-grid">
@@ -1273,196 +1383,34 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div style="grid-column: span 2; display: flex; justify-content: flex-end; width: 100%; margin-top: 12px;">
                             <button type="submit" class="cnm-btn cnm-btn-primary" style="padding: 10px 24px; font-size: 14px; font-weight: 600;">Save Changes</button>
                         </div>
-
                     </div>
                 </form>
             </div>
 
-            <!-- Log Study Session Modal Overlay -->
-            <div id="studySessionModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(10px); padding: 20px;">
-                <div class="cnm-card" style="width: 100%; max-width: 500px; padding: 24px; background: #0c0d12; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                        <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 20px; font-weight: 700;">Log Study Session</h3>
-                        <button id="btn-close-study-modal" style="background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1; padding: 0 4px; font-family: inherit;">&times;</button>
-                    </div>
-                    <p class="cnm-text-body" style="font-size: 13px; margin: 0; color: var(--text-secondary);">Record study hours completed outside the platform to update focus analytics and readiness.</p>
-                    
-                    <form id="study-session-form" style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
-                        <!-- Date -->
-                        <div>
-                            <label for="study_session_date" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Session Date</label>
-                            <input type="date" id="study_session_date" value="<?php echo date('Y-m-d'); ?>" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" required>
-                        </div>
-
-                        <!-- Subject -->
-                        <div>
-                            <label for="study_session_subject" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Subject</label>
-                            <select id="study_session_subject" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" required>
-                                <option value="">-- Select Subject --</option>
-                                <?php foreach ($subjects as $subj) : ?>
-                                    <option value="<?php echo esc_attr($subj->subject_id); ?>"><?php echo esc_html($subj->subject_name); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <!-- Topic -->
-                        <div>
-                            <label for="study_session_topic" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Topic (Optional)</label>
-                            <select id="study_session_topic" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;">
-                                <option value="">-- Select Topic --</option>
-                            </select>
-                        </div>
-
-                        <!-- Sub-topic -->
-                        <div>
-                            <label for="study_session_subtopic" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Sub-topic (Optional)</label>
-                            <select id="study_session_subtopic" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;">
-                                <option value="">-- Select Sub-topic --</option>
-                            </select>
-                        </div>
-
-                        <!-- Duration -->
-                        <div>
-                            <label for="study_session_duration" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Duration (minutes)</label>
-                            <input type="number" id="study_session_duration" min="1" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" placeholder="Duration" required>
-                        </div>
-
-                        <!-- Notes -->
-                        <div>
-                            <label for="study_session_notes" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Optional Notes</label>
-                            <textarea id="study_session_notes" class="cnm-input" style="width: 100%; height: 70px; resize: none; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--input-radius); font-family: inherit;" placeholder="e.g. Completed 3 practice sets on kinematics..."></textarea>
-                        </div>
-
-                        <button type="submit" class="cnm-btn" style="background: var(--primary-gold); color: #000; font-weight: 700; width: 100%; margin-top: 8px; border: none; border-radius: 4px; padding: 12px; cursor: pointer; font-family: inherit; font-size: 14px;">Save Study Log</button>
-                    </form>
-                </div>
-            </div>
-
             <script>
             document.addEventListener('DOMContentLoaded', function() {
-                const modal = document.getElementById('studySessionModal');
-                const btnOpen = document.getElementById('btn-open-study-modal');
-                const btnClose = document.getElementById('btn-close-study-modal');
-                const form = document.getElementById('study-session-form');
-
-                const selectSubject = document.getElementById('study_session_subject');
-                const selectTopic = document.getElementById('study_session_topic');
-                const selectSubTopic = document.getElementById('study_session_subtopic');
-
-                const allTopics = <?php echo json_encode($topics); ?>;
-                const allSubTopics = <?php echo json_encode($sub_topics); ?>;
-
-                if (btnOpen) {
-                    btnOpen.addEventListener('click', function() {
-                        modal.style.display = 'flex';
-                    });
-                }
-
-                if (btnClose) {
-                    btnClose.addEventListener('click', function() {
-                        modal.style.display = 'none';
-                    });
-                }
-
-                // Close on click outside card
-                modal.addEventListener('click', function(e) {
-                    if (e.target === modal) {
-                        modal.style.display = 'none';
-                    }
-                });
-
-                // Subject -> Topic filter logic
-                selectSubject.addEventListener('change', function() {
-                    const subjectId = parseInt(selectSubject.value) || 0;
-                    
-                    // Reset topic & subtopic dropdowns
-                    selectTopic.innerHTML = '<option value="">-- Select Topic --</option>';
-                    selectSubTopic.innerHTML = '<option value="">-- Select Sub-topic --</option>';
-
-                    if (subjectId > 0) {
-                        const filteredTopics = allTopics.filter(t => parseInt(t.subject_id) === subjectId);
-                        filteredTopics.forEach(t => {
-                            const opt = document.createElement('option');
-                            opt.value = t.topic_id;
-                            opt.textContent = t.topic_name;
-                            selectTopic.appendChild(opt);
-                        });
-                    }
-                });
-
-                // Topic -> Subtopic filter logic
-                selectTopic.addEventListener('change', function() {
-                    const topicId = parseInt(selectTopic.value) || 0;
-                    
-                    // Reset subtopic dropdown
-                    selectSubTopic.innerHTML = '<option value="">-- Select Sub-topic --</option>';
-
-                    if (topicId > 0) {
-                        const filteredSubTopics = allSubTopics.filter(s => parseInt(s.topic_id) === topicId);
-                        filteredSubTopics.forEach(s => {
-                            const opt = document.createElement('option');
-                            opt.value = s.sub_topic_id;
-                            opt.textContent = s.sub_topic_name;
-                            selectSubTopic.appendChild(opt);
-                        });
-                    }
-                });
-
-                // Submit Form logic
-                form.addEventListener('submit', function(e) {
-                    e.preventDefault();
-
-                    const duration = parseInt(document.getElementById('study_session_duration').value) || 0;
-                    const dateVal = document.getElementById('study_session_date').value;
-                    const notes = document.getElementById('study_session_notes').value.trim();
-
-                    if (duration <= 0) {
-                        alert('Duration must be greater than zero.');
-                        return;
-                    }
-
-                    const subjectId = parseInt(selectSubject.value) || 0;
-                    const topicId = parseInt(selectTopic.value) || 0;
-                    const subTopicId = parseInt(selectSubTopic.value) || 0;
-
-                    // Form completed datetime (append current time to study date)
-                    const now = new Date();
-                    const timeStr = now.toTimeString().split(' ')[0]; // HH:MM:SS
-                    const completedAt = dateVal + ' ' + timeStr;
-
-                    const payload = {
-                        duration_minutes: duration,
-                        started_at: '', // Let backend calculate started_at
-                        completed_at: completedAt,
-                        subject_id: subjectId,
-                        topic_id: topicId,
-                        sub_topic_id: subTopicId,
-                        notes: notes,
-                        is_manual: 1,
-                        student_id: <?php echo $dto->studentId; ?>
-                    };
-
-                    fetch('/wp-json/cnm-dashboard/v1/dashboard/focus', {
+                window.cnmCompleteMission = function(missionSlot, missionTitle) {
+                    fetch('/wp-json/cnm-dashboard/v1/dashboard/mission/complete', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
+                            'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
                         },
-                        body: JSON.stringify(payload)
+                        body: JSON.stringify({
+                            mission_slot: missionSlot,
+                            mission_title: missionTitle,
+                            student_id: <?php echo $dto->studentId; ?>
+                        })
                     })
-                    .then(res => res.json().then(data => {
-                        if (!res.ok) throw new Error(data.error || 'Server error occurred.');
-                        return data;
-                    }))
-                    .then(data => {
-                        alert('Study session logged successfully!');
-                        modal.style.display = 'none';
+                    .then(res => {
+                        if (!res.ok) throw new Error('Failed to mark mission as completed.');
+                        return res.json();
+                    })
+                    .then(() => {
                         window.location.reload();
                     })
-                    .catch(err => {
-                        alert('Failed to log study session: ' + err.message);
-                    });
-                });
+                    .catch(err => alert(err.message));
+                };
 
                 // Settings Form Submission
                 const settingsForm = document.getElementById('cnm-settings-form');

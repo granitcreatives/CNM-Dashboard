@@ -60,7 +60,7 @@
                     if ($authz->hasRole('student')) : 
                     ?>
                         <div style="display: flex; gap: 12px;">
-                            <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-btn cnm-btn-primary" style="color: #000; font-weight: 800; background: var(--primary-gold); padding: 0 20px; height: 42px; border-radius: 8px; border: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; cursor: pointer; text-decoration: none; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(245, 158, 11, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(245, 158, 11, 0.25)';">
+                            <a href="<?php echo esc_url(site_url('/dashboard#add-test')); ?>" class="cnm-btn cnm-btn-primary cnm-nav-link" data-target="add-test" style="color: #000; font-weight: 800; background: var(--primary-gold); padding: 0 20px; height: 42px; border-radius: 8px; border: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; cursor: pointer; text-decoration: none; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(245, 158, 11, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(245, 158, 11, 0.25)';">
                                 + Log Test Result
                             </a>
                         </div>
@@ -97,7 +97,8 @@
                     <?php if (empty($history)) : ?>
                         <div class="p-8 text-center text-gray-500" style="padding: 64px 20px; text-align: center; color: var(--text-muted);">
                             <span style="font-size: 40px; display: block; margin-bottom: 12px;">📊</span>
-                            No quiz scores have been recorded yet.
+                            <p class="cnm-text-body" style="color: var(--text-primary); font-weight: 700; font-size: 16px; margin-bottom: 6px;">NO TEST RESULTS YET</p>
+                            <p class="cnm-label-small" style="max-width: 480px; margin: 0 auto; text-transform: none; letter-spacing: 0; color: var(--text-secondary); line-height: 1.6; font-size: 13px;">Log your first test result to start building your performance history.</p>
                         </div>
                     <?php else : ?>
                         <div style="overflow-x: auto; width: 100%;">
