@@ -266,6 +266,15 @@ foreach ($chaptersMaster as $classKey => $subjects) {
     }
 }
 
+// Load Chapter Priorities via Authoritative Priority Engine
+$allCalculatedPriorities = \CNM\Dashboard\Services\ChapterPriorityEngine::calculateAllPriorities(
+    $studentId, $targetExam, $currentClass, $savedGrades
+);
+$prioritiesMap = [];
+foreach ($allCalculatedPriorities as $pItem) {
+    $prioritiesMap[$pItem['chap_id']] = $pItem;
+}
+
 // Compute subject scores: ONLY assessed chapters participate (N/A excluded)
 $subjectScores = [];
 $assessedSubjectsSum = 0;
@@ -453,15 +462,15 @@ $recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
         <div class="cnm-section-header" style="flex-wrap: wrap; gap: 12px;">
             <div>
                 <h3 class="cnm-section-title">🗺️ Chapter Master Map</h3>
-                <p style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--text-secondary);">Assign grades (A, B, C, or N/A). N/A chapters are excluded from all performance calculations.</p>
+                <p style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--text-secondary);">Assign chapter grades: A (Strong), B (Moderate Weakness), C (Significant Weakness), or N/A (Not Assessed).</p>
             </div>
             <!-- Grade Legend Bar -->
-            <div class="cnm-grade-legend-bar">
-                <span class="cnm-legend-title">Grade Legend:</span>
-                <span class="cnm-legend-badge badge-strong">🟢 A = Strong</span>
-                <span class="cnm-legend-badge badge-avg">🟡 B = Average</span>
-                <span class="cnm-legend-badge badge-weak">🔴 C = Weak</span>
-                <span class="cnm-legend-badge badge-na">⚪ N/A = Not Assessed</span>
+            <div class="cnm-grade-legend-bar" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                <span class="cnm-legend-title" style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Grade Legend:</span>
+                <span class="cnm-legend-badge badge-strong" style="font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3);">🟢 A = Strong / Maintenance (0.00)</span>
+                <span class="cnm-legend-badge badge-avg" style="font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(245,158,11,0.12); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3);">🟡 B = Moderate Weakness (0.25)</span>
+                <span class="cnm-legend-badge badge-weak" style="font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(244,63,94,0.12); color: #f43f5e; border: 1px solid rgba(244,63,94,0.3);">🔴 C = Significant Weakness (0.50)</span>
+                <span class="cnm-legend-badge badge-na" style="font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.12);">⚪ N/A = Not Assessed (0.00)</span>
             </div>
         </div>
 
@@ -512,9 +521,12 @@ $recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
                 <table class="cnm-cmm-table">
                     <thead>
                         <tr>
-                            <th style="width: 50%;">Chapter Name</th>
-                            <th style="width: 20%;">Class & Subject</th>
-                            <th style="width: 30%; text-align: right;">Grade</th>
+                            <th style="width: 32%;">Chapter Name</th>
+                            <th style="width: 14%;">Class & Subject</th>
+                            <th style="width: 14%;">Exam Weightage</th>
+                            <th style="width: 12%;">Priority</th>
+                            <th style="width: 10%;">Score</th>
+                            <th style="width: 18%; text-align: right;">Grade</th>
                         </tr>
                     </thead>
                     <tbody id="cmmTableBody">
@@ -523,29 +535,69 @@ $recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
                                 <?php if (!in_array($subjName, $activeSubjects, true)) continue; ?>
                                 <?php foreach ($chapList as $chapName): 
                                     $chapId = md5($classKey . '_' . $subjName . '_' . $chapName);
-                                    // PRODUCTION DIRECTIVE: Default grade is N/A (Not Assessed)
                                     $currentGrade = $savedGrades[$chapId] ?? 'N/A';
                                     if (!in_array($currentGrade, ['A', 'B', 'C', 'N/A'], true)) {
                                         $currentGrade = 'N/A';
                                     }
+
+                                    $pData = $prioritiesMap[$chapId] ?? \CNM\Dashboard\Services\ChapterPriorityEngine::calculateAllPriorities($studentId, $targetExam, $classKey, [$chapId => $currentGrade])[0] ?? [];
+                                    $wLabel = $pData['weightage_label'] ?? 'Weightage unavailable';
+                                    $pLevel = $pData['priority_level'] ?? 'UNASSESSED';
+                                    $pScore = $pData['priority_score'] ?? 0;
+                                    $normWeight = $pData['normalized_weightage'] ?? 0;
+
+                                    // Priority Badge Style Mapping
+                                    $badgeStyle = 'background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.1);';
+                                    if ($pLevel === 'CRITICAL') {
+                                        $badgeStyle = 'background: rgba(244,63,94,0.15); color: #f43f5e; border: 1px solid #f43f5e;';
+                                    } elseif ($pLevel === 'HIGH') {
+                                        $badgeStyle = 'background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid #f59e0b;';
+                                    } elseif ($pLevel === 'MEDIUM') {
+                                        $badgeStyle = 'background: rgba(59,130,246,0.15); color: #3b82f6; border: 1px solid #3b82f6;';
+                                    } elseif ($pLevel === 'LOW') {
+                                        $badgeStyle = 'background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid #64748b;';
+                                    } elseif ($pLevel === 'MAINTENANCE') {
+                                        $badgeStyle = 'background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981;';
+                                    } elseif ($pLevel === 'UNASSESSED') {
+                                        $badgeStyle = 'background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.12);';
+                                    }
+                                    $pReason = $pData['reason'] ?? '';
                                 ?>
                                 <tr class="cnm-chapter-row" 
                                     data-chap-id="<?php echo esc_attr($chapId); ?>" 
                                     data-chap-name="<?php echo esc_attr($chapName); ?>" 
                                     data-subj="<?php echo esc_attr($subjName); ?>" 
-                                    data-class="<?php echo esc_attr($classKey); ?>">
+                                    data-class="<?php echo esc_attr($classKey); ?>"
+                                    data-weightage-norm="<?php echo esc_attr($normWeight); ?>"
+                                    data-priority-score="<?php echo esc_attr($pScore); ?>"
+                                    data-priority-level="<?php echo esc_attr($pLevel); ?>">
                                     <td class="cnm-cell-chap-name">
                                         <span class="cnm-chap-title-text"><?php echo esc_html($chapName); ?></span>
                                     </td>
                                     <td class="cnm-cell-meta">
                                         <span class="cnm-chap-badge"><?php echo esc_html($classKey); ?> • <?php echo esc_html($subjName); ?></span>
                                     </td>
+                                    <td class="cnm-cell-weightage">
+                                        <span class="cnm-weightage-badge" style="font-size: 11px; font-weight: 700; color: var(--text-secondary); background: rgba(255,255,255,0.04); padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); display: inline-block;">
+                                            ⚡ <?php echo esc_html($wLabel); ?>
+                                        </span>
+                                    </td>
+                                    <td class="cnm-cell-priority">
+                                        <span class="cnm-priority-badge" title="<?php echo esc_attr($pReason); ?>" style="font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px; cursor: help; <?php echo $badgeStyle; ?>">
+                                            <?php echo esc_html($pLevel); ?>
+                                        </span>
+                                    </td>
+                                    <td class="cnm-cell-score">
+                                        <span class="cnm-score-val" style="font-size: 11px; font-weight: 800; font-family: monospace; color: var(--primary-gold); background: rgba(212,175,55,0.08); padding: 2px 7px; border-radius: 4px; border: 1px solid rgba(212,175,55,0.2); display: inline-block;">
+                                            <?php echo number_format((float)$pScore, 2); ?>
+                                        </span>
+                                    </td>
                                     <td class="cnm-cell-grade" style="text-align: right;">
                                         <div class="cnm-grade-selector" data-chap-id="<?php echo esc_attr($chapId); ?>">
-                                            <button type="button" class="cnm-grade-btn grade-a <?php echo $currentGrade === 'A' ? 'active' : ''; ?>" data-grade="A" title="Strong">A</button>
-                                            <button type="button" class="cnm-grade-btn grade-b <?php echo $currentGrade === 'B' ? 'active' : ''; ?>" data-grade="B" title="Average">B</button>
-                                            <button type="button" class="cnm-grade-btn grade-c <?php echo $currentGrade === 'C' ? 'active' : ''; ?>" data-grade="C" title="Weak">C</button>
-                                            <button type="button" class="cnm-grade-btn grade-na <?php echo $currentGrade === 'N/A' ? 'active' : ''; ?>" data-grade="N/A" title="Not Assessed">N/A</button>
+                                            <button type="button" class="cnm-grade-btn grade-a <?php echo $currentGrade === 'A' ? 'active' : ''; ?>" data-grade="A" title="Strong / Maintenance (0.00)">A</button>
+                                            <button type="button" class="cnm-grade-btn grade-b <?php echo $currentGrade === 'B' ? 'active' : ''; ?>" data-grade="B" title="Moderate Weakness (0.25)">B</button>
+                                            <button type="button" class="cnm-grade-btn grade-c <?php echo $currentGrade === 'C' ? 'active' : ''; ?>" data-grade="C" title="Significant Weakness (0.50)">C</button>
+                                            <button type="button" class="cnm-grade-btn grade-na <?php echo $currentGrade === 'N/A' ? 'active' : ''; ?>" data-grade="N/A" title="Not Assessed (0.00)">N/A</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -1280,11 +1332,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const studentId = wrapper.getAttribute('data-student-id');
     const toolManager = typeof UniversalToolManager !== 'undefined' ? new UniversalToolManager('rank_snapshot') : null;
 
-    // Internal Grade Value Mapping (NEVER shown to students): A=100 (Strong), B=70 (Average), C=40 (Weak)
-    const gradeValueMap = { 'A': 100, 'B': 70, 'C': 40 };
+    let activeStateVersion = 0;
+
+    // Internal Grade Value Mapping for Readiness Score: A=100, B=80, C=60, N/A=0
+    const gradeValueMap = { 'A': 100, 'B': 80, 'C': 60, 'N/A': 0 };
+    const weaknessMultiplierMap = { 'A': 0.00, 'B': 0.25, 'C': 0.50, 'N/A': 0.00 };
 
     // Function to calculate all scores and update DOM dynamically
     function recalculateSnapshot(shouldSave = false) {
+        const currentVersion = ++activeStateVersion;
         const rows = wrapper.querySelectorAll('.cnm-chapter-row');
         const subjectAssessedTotals = {};
         const subjectAssessedCounts = {};
@@ -1302,6 +1358,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const chapName = row.getAttribute('data-chap-name');
             const subj = row.getAttribute('data-subj');
             const classKey = row.getAttribute('data-class');
+            const normWeight = parseFloat(row.getAttribute('data-weightage-norm')) || 0;
 
             if (!subjectTotalCounts[subj]) {
                 subjectTotalCounts[subj] = 0;
@@ -1309,36 +1366,92 @@ document.addEventListener('DOMContentLoaded', () => {
             subjectTotalCounts[subj]++;
 
             const activeBtn = row.querySelector('.cnm-grade-btn.active');
+            let grade = 'N/A';
             if (activeBtn) {
-                const grade = activeBtn.getAttribute('data-grade') || 'N/A';
-                currentGradesMap[chapId] = grade;
+                grade = activeBtn.getAttribute('data-grade') || 'N/A';
+            }
+            currentGradesMap[chapId] = grade;
 
-                // STRICT CALCULATION REGULATION: Only A, B, C contribute. N/A is EXCLUDED!
-                if (grade === 'A' || grade === 'B' || grade === 'C') {
-                    const val = gradeValueMap[grade];
-                    gradeCounts[grade] = (gradeCounts[grade] || 0) + 1;
-                    totalAssessedCount++;
+            // 1. INSTANT LOCAL PRIORITY CALCULATION (< 1ms)
+            const weaknessMult = weaknessMultiplierMap[grade] ?? 0.00;
+            const score = (normWeight > 0 && weaknessMult > 0) ? (normWeight * weaknessMult) : 0.00;
 
-                    if (!subjectAssessedTotals[subj]) {
-                        subjectAssessedTotals[subj] = 0;
-                        subjectAssessedCounts[subj] = 0;
-                    }
-                    subjectAssessedTotals[subj] += val;
-                    subjectAssessedCounts[subj] += 1;
+            let pLevel = 'UNASSESSED';
+            let pReason = 'This chapter has not been assessed yet, so it is not assigned an intervention priority.';
+            let badgeStyle = 'background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.12);';
 
-                    assessedChapterList.push({
-                        chapId,
-                        chapName,
-                        subj,
-                        classKey,
-                        grade,
-                        val
-                    });
-                } else {
-                    gradeCounts['N/A'] = (gradeCounts['N/A'] || 0) + 1;
-                }
+            if (grade === 'A') {
+                pLevel = 'MAINTENANCE';
+                badgeStyle = 'background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981;';
+                pReason = normWeight > 0 ? `High exam weightage (${normWeight.toFixed(2)}%), but your A grade means this chapter currently needs maintenance.` : 'Grade A chapter requires regular maintenance.';
+            } else if (grade === 'N/A') {
+                pLevel = 'UNASSESSED';
+                badgeStyle = 'background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.12);';
+                pReason = 'This chapter has not been assessed yet, so it is not assigned an intervention priority.';
+            } else if (normWeight <= 0) {
+                pLevel = 'LOW';
+                badgeStyle = 'background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid #64748b;';
+                pReason = `Grade ${grade}, but exam weightage data is unavailable for prioritization.`;
             } else {
-                currentGradesMap[chapId] = 'N/A';
+                if (score >= 3.0) {
+                    pLevel = 'CRITICAL';
+                    badgeStyle = 'background: rgba(244,63,94,0.15); color: #f43f5e; border: 1px solid #f43f5e;';
+                    pReason = `${normWeight.toFixed(2)}% exam weightage + Grade ${grade} makes this one of your highest-leverage gaps.`;
+                } else if (score >= 1.5) {
+                    pLevel = 'HIGH';
+                    badgeStyle = 'background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid #f59e0b;';
+                    pReason = `${normWeight.toFixed(2)}% exam weightage + Grade ${grade} makes this a high-leverage revision target.`;
+                } else if (score >= 0.75) {
+                    pLevel = 'MEDIUM';
+                    badgeStyle = 'background: rgba(59,130,246,0.15); color: #3b82f6; border: 1px solid #3b82f6;';
+                    pReason = `${normWeight.toFixed(2)}% exam weightage + Grade ${grade} makes this a moderate-priority revision target.`;
+                } else {
+                    pLevel = 'LOW';
+                    badgeStyle = 'background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid #64748b;';
+                    pReason = `${normWeight.toFixed(2)}% exam weightage + Grade ${grade} is lower priority relative to core gaps.`;
+                }
+            }
+
+            // Update row attributes and elements immediately without waiting for network
+            row.setAttribute('data-priority-score', score.toFixed(2));
+            row.setAttribute('data-priority-level', pLevel);
+
+            const scoreEl = row.querySelector('.cnm-score-val');
+            if (scoreEl) {
+                scoreEl.textContent = score.toFixed(2);
+            }
+
+            const priorityBadge = row.querySelector('.cnm-priority-badge');
+            if (priorityBadge) {
+                priorityBadge.textContent = pLevel;
+                priorityBadge.style.cssText = `font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px; cursor: help; ${badgeStyle}`;
+                priorityBadge.title = pReason;
+            }
+
+            // Calculate overall readiness metrics (Excludes N/A completely)
+            if (grade !== 'N/A') {
+                const val = gradeValueMap[grade] || 50;
+                gradeCounts[grade] = (gradeCounts[grade] || 0) + 1;
+                totalAssessedCount++;
+
+                if (!subjectAssessedTotals[subj]) {
+                    subjectAssessedTotals[subj] = 0;
+                    subjectAssessedCounts[subj] = 0;
+                }
+                subjectAssessedTotals[subj] += val;
+                subjectAssessedCounts[subj] += 1;
+
+                assessedChapterList.push({
+                    chapId,
+                    chapName,
+                    subj,
+                    classKey,
+                    grade,
+                    val,
+                    score,
+                    pLevel
+                });
+            } else {
                 gradeCounts['N/A'] = (gradeCounts['N/A'] || 0) + 1;
             }
         });
@@ -1450,33 +1563,34 @@ document.addEventListener('DOMContentLoaded', () => {
             if (aiInsightEl) aiInsightEl.textContent = '"Complete your Chapter Master Map to generate your Rank Engine Score."';
         }
 
-        // 4. Update Top Recovery Chapters (Excludes N/A completely)
+        // 4. Update Top Recovery Chapters (Excludes A grade / maintenance completely)
         const recoveryContainer = document.getElementById('topRecoveryContainer');
         const weakAssessed = assessedChapterList.filter(item => item.grade === 'C' || item.grade === 'B');
 
         if (recoveryContainer) {
-            if (totalAssessedCount === 0 || weakAssessed.length === 0) {
+            if (weakAssessed.length === 0) {
                 recoveryContainer.innerHTML = `
                     <div class="cnm-empty-state-card">
                         <span style="font-size: 24px; display: block; margin-bottom: 8px;">🎯</span>
                         <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
-                            No recovery recommendations yet. Complete your Chapter Master Map to identify weak nodes.
+                            No active weakness recommendations. All assessed chapters are operating at Grade A (Maintenance).
                         </p>
                     </div>
                 `;
             } else {
-                weakAssessed.sort((a, b) => a.val - b.val);
+                // Sort by highest priority score descending
+                weakAssessed.sort((a, b) => b.score - a.score);
                 const top5 = weakAssessed.slice(0, 5);
                 let html = '';
                 top5.forEach((item, index) => {
                     const badgeColor = (item.grade === 'C') ? '#f43f5e' : '#f59e0b';
-                    const gradeLabel = (item.grade === 'C') ? 'Weak' : 'Average';
+                    const gradeLabel = (item.grade === 'C') ? 'Grade C (0.50)' : 'Grade B (0.25)';
 
                     html += `
                         <div class="cnm-recovery-item">
                             <div>
                                 <div class="cnm-recovery-name">${index + 1}. ${item.chapName}</div>
-                                <div class="cnm-recovery-sub">${item.classKey} • ${item.subj}</div>
+                                <div class="cnm-recovery-sub">${item.classKey} • ${item.subj} • Score ${item.score.toFixed(2)}</div>
                             </div>
                             <span style="font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,0.4); color: ${badgeColor}; border: 1px solid ${badgeColor};">
                                 ${gradeLabel}
@@ -1543,6 +1657,61 @@ document.addEventListener('DOMContentLoaded', () => {
                     progress: overallScore
                 })
             }).catch(err => console.log('[Rank Snapshot Sync]', err));
+
+            // Sync Priority Engine
+            fetch('/wp-json/cnm-dashboard/v2/refocus/priority', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : ''
+                },
+                body: JSON.stringify({ grades: currentGradesMap })
+            })
+            .then(res => res.json())
+            .then(res => {
+                // RACE CONDITION PROTECTION: Ignore out-of-order stale responses
+                if (currentVersion !== activeStateVersion) {
+                    return;
+                }
+
+                if (res && res.success && Array.isArray(res.priorities)) {
+                    res.priorities.forEach(pItem => {
+                        const row = wrapper.querySelector(`.cnm-chapter-row[data-chap-id="${pItem.chap_id}"]`);
+                        if (row) {
+                            const priorityBadge = row.querySelector('.cnm-priority-badge');
+                            if (priorityBadge) {
+                                priorityBadge.textContent = pItem.priority_level;
+                                let style = 'background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.1);';
+                                if (pItem.priority_level === 'CRITICAL') {
+                                    style = 'background: rgba(244,63,94,0.15); color: #f43f5e; border: 1px solid #f43f5e;';
+                                } else if (pItem.priority_level === 'HIGH') {
+                                    style = 'background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid #f59e0b;';
+                                } else if (pItem.priority_level === 'MEDIUM') {
+                                    style = 'background: rgba(59,130,246,0.15); color: #3b82f6; border: 1px solid #3b82f6;';
+                                } else if (pItem.priority_level === 'LOW') {
+                                    style = 'background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid #64748b;';
+                                } else if (pItem.priority_level === 'MAINTENANCE') {
+                                    style = 'background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981;';
+                                } else if (pItem.priority_level === 'UNASSESSED') {
+                                    style = 'background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.12);';
+                                }
+                                priorityBadge.style.cssText = `font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px; cursor: help; ${style}`;
+                                priorityBadge.title = pItem.reason || '';
+                            }
+                            row.setAttribute('data-priority-level', pItem.priority_level);
+                            row.setAttribute('data-priority-score', pItem.priority_score);
+                        }
+                    });
+                }
+
+                if (res && res.success && Array.isArray(res.recommendations)) {
+                    window.cnmLatestRecommendations = res.recommendations;
+                    if (typeof window.renderCnmAiRecommendations === 'function') {
+                        window.renderCnmAiRecommendations(res.recommendations);
+                    }
+                }
+            })
+            .catch(err => console.log('[Priority Sync]', err));
         }
     }
 

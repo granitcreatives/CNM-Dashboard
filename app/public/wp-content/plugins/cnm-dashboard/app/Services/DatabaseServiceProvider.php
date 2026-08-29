@@ -385,6 +385,62 @@ class DatabaseServiceProvider extends ServiceProvider {
                     'permission_callback' => 'is_user_logged_in',
                 ]);
 
+                // Refocus Chapter Priority Engine Endpoint
+                register_rest_route($namespace, '/refocus/priority', [
+                    'methods'             => ['GET', 'POST'],
+                    'callback'            => function(\WP_REST_Request $request) {
+                        $studentId = get_current_user_id();
+                        if (!$studentId) {
+                            return new \WP_REST_Response(['error' => 'Unauthorized'], 401);
+                        }
+
+                        // Support Admin Switched Student Mode
+                        $switchedStudentId = isset($_COOKIE['cnm_admin_switched_student_id']) ? (int) $_COOKIE['cnm_admin_switched_student_id'] : 0;
+                        if (current_user_can('manage_options') && $switchedStudentId > 0) {
+                            $studentId = $switchedStudentId;
+                        }
+
+                        $targetExam   = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE';
+                        $targetExam   = strtoupper(trim($targetExam));
+                        $currentClass = get_user_meta($studentId, 'cnm_class', true) ?: '12';
+
+                        $repo = $this->container->make(\CNM\Dashboard\Database\UniversalToolRepository::class);
+                        $rankState = $repo->getCurrentState($studentId, 'rank_snapshot', 'default');
+                        $rankData = ($rankState && isset($rankState->data_decoded)) ? $rankState->data_decoded : [];
+                        $savedGrades = $rankData['grades'] ?? (get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? []);
+
+                        // If grades sent in POST body, merge them
+                        $jsonParams = $request->get_json_params();
+                        if (is_array($jsonParams) && isset($jsonParams['grades']) && is_array($jsonParams['grades'])) {
+                            $savedGrades = array_merge($savedGrades, $jsonParams['grades']);
+                        }
+
+                        $allPriorities = \CNM\Dashboard\Services\ChapterPriorityEngine::calculateAllPriorities(
+                            $studentId, $targetExam, 'all', $savedGrades
+                        );
+
+                        $bcCandidates = array_filter($allPriorities, function($item) {
+                            return in_array($item['grade'], ['B', 'C'], true) 
+                                && !empty($item['weightage_available']) 
+                                && ($item['priority_score'] ?? 0) > 0;
+                        });
+
+                        $recommendations = \CNM\Dashboard\Services\ChapterPriorityEngine::getWeeklyRecommendations(
+                            $studentId, $targetExam, 'all', 3
+                        );
+
+                        return new \WP_REST_Response([
+                            'success'           => true,
+                            'exam'              => $targetExam,
+                            'class'             => $currentClass,
+                            'has_bc_candidates' => !empty($bcCandidates),
+                            'recommendations'   => $recommendations,
+                            'priorities'        => $allPriorities
+                        ], 200);
+                    },
+                    'permission_callback' => 'is_user_logged_in',
+                ]);
+
                 // Beta Telemetry Endpoint
                 register_rest_route($namespace, '/telemetry', [
                     'methods'             => 'POST',

@@ -212,14 +212,14 @@ runTest("1. PHP Syntax & Template File Integrity", function() use ($pluginRoot) 
     if (strpos($content, 'cnm-history-viewport') === false) {
         return "Missing cnm-history-viewport scroll class in template.";
     }
-    if (strpos($content, 'id="iaCustomDropdownWrapper"') === false) {
-        return "Missing #iaCustomDropdownWrapper in template.";
+    if (strpos($content, 'id="iaBeliefCardGrid"') === false) {
+        return "Missing #iaBeliefCardGrid in template.";
     }
-    if (strpos($content, 'id="iaDropdownSearch"') === false) {
-        return "Missing #iaDropdownSearch in template.";
+    if (strpos($content, 'id="iaBeliefSearch"') === false) {
+        return "Missing #iaBeliefSearch in template.";
     }
-    if (strpos($content, 'ia-dropdown-row') === false) {
-        return "Missing ia-dropdown-row elements in template.";
+    if (strpos($content, 'ia-belief-card') === false) {
+        return "Missing ia-belief-card elements in template.";
     }
     return true;
 });

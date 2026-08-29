@@ -29,6 +29,23 @@ unset($rec);
 ?>
 
 <style>
+/* Full-Width Application Workspace Container & Unboxed Styles */
+#page-identity-audit,
+#page-identity-audit .cnm-identity-audit-container,
+#identityAuditWrapper {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 16px 24px 80px !important;
+    box-sizing: border-box !important;
+}
+
+/* Hide redundant shell header when Identity Audit page is active */
+.cnm-main-content:has(#page-identity-audit:not([style*="display: none"])) > #pageTitle,
+.cnm-main-content:has(#identityAuditWrapper) > #pageTitle {
+    display: none !important;
+}
+
 .cnm-history-viewport {
     max-height: 420px;
     overflow-y: auto;
@@ -50,25 +67,120 @@ unset($rec);
 .cnm-history-viewport::-webkit-scrollbar-thumb:hover {
     background: rgba(245, 158, 11, 0.6);
 }
-#iaDropdownTrigger:hover, #iaDropdownTrigger:focus {
-    border-color: #F59E0B !important;
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.15);
+
+/* Selectable Limiting Belief Card Grid Styles */
+.ia-belief-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+    max-height: none;
+    overflow: visible;
+    overflow-y: visible;
+    width: 100%;
 }
-.ia-dropdown-row:hover, .ia-dropdown-row:focus {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border-left-color: #F59E0B !important;
+
+@media (max-width: 768px) {
+    .ia-belief-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ia-belief-card {
+    display: block;
+    position: relative;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    box-sizing: border-box;
+}
+
+.ia-belief-card:hover {
+    border-color: rgba(245, 158, 11, 0.5);
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateY(-1px);
+}
+
+.ia-belief-card:focus-within {
+    border-color: #38BDF8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
     outline: none;
 }
-.ia-dropdown-row.selected {
+
+.ia-belief-card.selected {
     background: rgba(245, 158, 11, 0.12) !important;
-    border-left-color: #F59E0B !important;
+    border: 1.5px solid #F59E0B !important;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.18) !important;
 }
-.ia-dropdown-row.selected .ia-row-check {
-    display: inline-block !important;
+
+.ia-card-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.ia-card-checkbox {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    transition: all 0.2s ease;
+}
+
+.ia-belief-card.selected .ia-card-checkbox {
+    background: #F59E0B;
+    border-color: #F59E0B;
+    color: #000;
+}
+
+.ia-check-icon {
+    display: none;
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.ia-belief-card.selected .ia-check-icon {
+    display: block;
+}
+
+.ia-card-content {
+    flex: 1;
+}
+
+.ia-card-category-badge {
+    font-size: 10px;
+    font-weight: 800;
+    color: #F59E0B;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.ia-card-text {
+    font-size: 13.5px;
+    color: #E2E8F0;
+    line-height: 1.45;
+    font-weight: 500;
+}
+
+.ia-belief-card.selected .ia-card-text {
+    color: #FFF;
+    font-weight: 600;
 }
 </style>
 
-<div class="cnm-identity-audit-container" id="identityAuditWrapper" style="max-width:860px; margin:0 auto; padding:24px 16px; color:#F8FAFC; font-family:Inter, system-ui, -apple-system, sans-serif;">
+<div class="cnm-identity-audit-container" id="identityAuditWrapper" style="width:100%; max-width:none; margin:0; padding:16px 24px 80px; color:#F8FAFC; font-family:Inter, system-ui, -apple-system, sans-serif; box-sizing:border-box;">
 
     <!-- ═══════════════════════════════════════
          1. PAGE HEADER
@@ -89,63 +201,56 @@ unset($rec);
     </div>
 
     <!-- ═══════════════════════════════════════
-         2. SECTION 1 — BELIEF AUDIT INPUT
+         2. SECTION 1 — BELIEF AUDIT INPUT (Full-Width Unboxed Section)
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:16px; margin-bottom:28px; box-shadow:0 8px 32px rgba(0,0,0,0.4); position:relative;">
+    <div class="ia-belief-section" style="margin-bottom:36px; position:relative; width:100%;">
         <h2 style="font-size:18px; font-weight:800; color:#F59E0B; margin:0 0 4px 0; letter-spacing:0.5px;">
             WHAT BELIEF IS HOLDING YOU BACK?
         </h2>
         <p style="font-size:13.5px; color:rgba(255,255,255,0.7); margin:0 0 20px 0; line-height:1.5;">
-            Rewrite the belief that's affecting your performance.
+            Which thought most often gets in the way of your preparation? Select a belief below or describe your own.
         </p>
 
-        <!-- Custom Searchable Dropdown Component -->
-        <div id="iaCustomDropdownWrapper" style="position:relative; margin-bottom:20px;">
-            <!-- Trigger Button -->
-            <button type="button" id="iaDropdownTrigger" aria-expanded="false" style="width:100%; min-height:54px; padding:14px 18px; background:rgba(15,23,42,0.9); border:1px solid rgba(255,255,255,0.15); border-radius:12px; color:#FFF; font-size:14px; font-weight:600; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; outline:none; transition:all 0.2s ease; box-sizing:border-box;">
-                <span id="iaDropdownTriggerText" style="color:rgba(255,255,255,0.6); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:8px;">
-                    <span>🔍</span> Choose a limiting belief...
-                </span>
-                <span style="color:#F59E0B; font-size:12px; transition:transform 0.2s ease;" id="iaDropdownChevron">▾</span>
-            </button>
-
-            <!-- Floating Panel -->
-            <div id="iaDropdownPanel" style="display:none; position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:1000; background:#0F172A; border:1px solid rgba(245,158,11,0.35); border-radius:12px; box-shadow:0 16px 40px rgba(0,0,0,0.7); backdrop-filter:blur(16px); overflow:hidden; opacity:0; transform:translateY(-6px); transition:opacity 0.15s ease, transform 0.15s ease;">
-                <!-- Sticky Search Bar -->
-                <div style="padding:12px 16px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(255,255,255,0.08); position:sticky; top:0; z-index:10;">
-                    <div style="position:relative; display:flex; align-items:center;">
-                        <span style="position:absolute; left:12px; font-size:13px; color:rgba(255,255,255,0.4);">🔍</span>
-                        <input type="text" id="iaDropdownSearch" placeholder="Search beliefs..." style="width:100%; padding:10px 12px 10px 34px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#FFF; font-size:13px; outline:none; box-sizing:border-box; transition:border-color 0.2s ease;" />
-                    </div>
-                </div>
-
-                <!-- Grouped Belief Items List -->
-                <div id="iaDropdownList" style="max-height:360px; overflow-y:auto; overflow-x:hidden; padding:8px 0; scroll-behavior:smooth;" class="cnm-history-viewport">
-                    <?php 
-                    $groupedBeliefs = [];
-                    foreach ($approvedBeliefs as $b) {
-                        $c = $b['category'] ?? 'General';
-                        $groupedBeliefs[$c][] = $b;
-                    }
-                    ?>
-                    <?php foreach ($groupedBeliefs as $catName => $items): ?>
-                        <div class="ia-group-block" data-group-category="<?php echo esc_attr($catName); ?>">
-                            <div style="padding:10px 16px 4px 16px; font-size:11px; font-weight:800; color:#F59E0B; letter-spacing:1px; text-transform:uppercase;">
-                                <?php echo esc_html($catName); ?>
-                            </div>
-                            <?php foreach ($items as $b): ?>
-                                <div class="ia-dropdown-row" data-belief="<?php echo esc_attr($b['disempowering']); ?>" data-category="<?php echo esc_attr($catName); ?>" tabindex="0" style="padding:12px 16px; font-size:13.5px; color:#E2E8F0; line-height:1.4; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; transition:all 0.15s ease; border-left:3px solid transparent;">
-                                    <span class="ia-row-text"><?php echo esc_html($b['disempowering']); ?></span>
-                                    <span class="ia-row-check" style="display:none; color:#10B981; font-weight:900; font-size:14px;">✓</span>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endforeach; ?>
-                    <div id="iaDropdownNoResults" style="display:none; padding:24px 16px; text-align:center; color:rgba(255,255,255,0.5); font-size:13px;">
-                        No matching belief found.
-                    </div>
-                </div>
+        <!-- Search Bar & Category Chips Container -->
+        <div style="margin-bottom:18px;">
+            <div id="iaCategoryChips" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+                <?php foreach (['All', 'Confidence', 'Mistakes', 'Pressure', 'Time', 'Focus', 'Comparison', 'Failure', 'Procrastination', 'Ability'] as $cat): ?>
+                    <button type="button" class="ia-chip<?php echo $cat === 'All' ? ' active' : ''; ?>" data-category="<?php echo $cat; ?>" style="<?php echo $cat === 'All' ? 'background:rgba(245,158,11,0.2); border:1px solid #F59E0B; color:#F59E0B;' : 'background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.8);'; ?> padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s ease;">
+                        <?php echo $cat; ?>
+                    </button>
+                <?php endforeach; ?>
             </div>
+
+            <div style="position:relative; display:flex; align-items:center;">
+                <span style="position:absolute; left:14px; font-size:14px; color:rgba(255,255,255,0.4);">🔍</span>
+                <input type="text" id="iaBeliefSearch" placeholder="Search limiting beliefs by keyword..." style="width:100%; padding:11px 14px 11px 38px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:10px; color:#FFF; font-size:13.5px; outline:none; box-sizing:border-box; transition:border-color 0.2s ease;" />
+            </div>
+        </div>
+
+        <!-- Selectable Card Grid Component -->
+        <div id="iaBeliefCardGrid" class="ia-belief-grid">
+            <?php foreach ($approvedBeliefs as $bIdx => $b): 
+                $bText = $b['disempowering'] ?? '';
+                $bCat  = $b['category'] ?? 'General';
+                $bId   = $b['id'] ?? ('belief_' . $bIdx);
+            ?>
+                <label class="ia-belief-card" data-belief="<?php echo esc_attr($bText); ?>" data-category="<?php echo esc_attr($bCat); ?>">
+                    <input type="radio" name="ia_limiting_belief" value="<?php echo esc_attr($bText); ?>" class="ia-belief-radio" style="position:absolute; opacity:0; pointer-events:none;" />
+                    <div class="ia-card-inner">
+                        <div class="ia-card-checkbox">
+                            <span class="ia-check-icon">✓</span>
+                        </div>
+                        <div class="ia-card-content">
+                            <div class="ia-card-category-badge"><?php echo esc_html($bCat); ?></div>
+                            <div class="ia-card-text"><?php echo esc_html($bText); ?></div>
+                        </div>
+                    </div>
+                </label>
+            <?php endforeach; ?>
+        </div>
+
+        <div id="iaBeliefNoResults" style="display:none; padding:20px; text-align:center; color:rgba(255,255,255,0.5); font-size:13px; background:rgba(0,0,0,0.2); border-radius:10px; margin-bottom:16px;">
+            No matching belief found in library. Describe your own belief below!
         </div>
 
         <div style="text-align:center; font-size:11px; font-weight:800; color:rgba(255,255,255,0.4); letter-spacing:1.5px; margin-bottom:14px; text-transform:uppercase;">
@@ -153,17 +258,6 @@ unset($rec);
         </div>
 
         <textarea id="iaLimitingBeliefInput" rows="3" placeholder="Describe the belief that's holding you back..." style="width:100%; padding:16px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.15); border-radius:12px; color:#FFF; font-size:14.5px; line-height:1.5; outline:none; resize:vertical; margin-bottom:16px; box-sizing:border-box; transition:border-color 0.2s ease;"></textarea>
-
-        <!-- Category Chips -->
-        <div style="margin-bottom:20px;">
-            <div id="iaCategoryChips" style="display:flex; flex-wrap:wrap; gap:8px;">
-                <?php foreach (['All', 'Confidence', 'Mistakes', 'Pressure', 'Time', 'Focus', 'Comparison', 'Failure', 'Procrastination', 'Ability'] as $cat): ?>
-                    <button type="button" class="ia-chip<?php echo $cat === 'All' ? ' active' : ''; ?>" data-category="<?php echo $cat; ?>" style="<?php echo $cat === 'All' ? 'background:rgba(245,158,11,0.2); border:1px solid #F59E0B; color:#F59E0B;' : 'background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.8);'; ?> padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s ease;">
-                        <?php echo $cat; ?>
-                    </button>
-                <?php endforeach; ?>
-            </div>
-        </div>
 
         <button type="button" id="btnAnalyzeBelief" disabled style="width:100%; background:linear-gradient(135deg, #F59E0B 0%, #D97706 100%); border:none; color:#000; padding:16px; border-radius:12px; font-weight:900; font-size:15px; letter-spacing:0.5px; cursor:not-allowed; opacity:0.5; transition:all 0.2s ease; box-shadow:0 4px 16px rgba(245,158,11,0.25);">
             🧠 ANALYZE MY BELIEF
@@ -379,16 +473,11 @@ unset($rec);
         return '<?php echo esc_url_raw(rest_url('cnm-dashboard/v1/')); ?>' + path;
     }
 
-    const dropdownWrapper = document.getElementById('iaCustomDropdownWrapper');
-    const dropdownTrigger = document.getElementById('iaDropdownTrigger');
-    const triggerText     = document.getElementById('iaDropdownTriggerText');
-    const chevron         = document.getElementById('iaDropdownChevron');
-    const dropdownPanel   = document.getElementById('iaDropdownPanel');
-    const dropdownSearch  = document.getElementById('iaDropdownSearch');
-    const dropdownList    = document.getElementById('iaDropdownList');
-    const noResultsEl     = document.getElementById('iaDropdownNoResults');
-    const beliefInput     = document.getElementById('iaLimitingBeliefInput');
-    const btnAnalyze      = document.getElementById('btnAnalyzeBelief');
+    const beliefSearchInput = document.getElementById('iaBeliefSearch');
+    const cardGridContainer = document.getElementById('iaBeliefCardGrid');
+    const noResultsEl       = document.getElementById('iaBeliefNoResults');
+    const beliefInput       = document.getElementById('iaLimitingBeliefInput');
+    const btnAnalyze        = document.getElementById('btnAnalyzeBelief');
 
     function updateAnalyzeButtonState() {
         const text = (beliefInput?.value || '').trim();
@@ -403,97 +492,56 @@ unset($rec);
         }
     }
 
-    function toggleDropdown(open) {
-        if (!dropdownPanel) return;
-        const isOpen = open !== undefined ? open : (dropdownPanel.style.display === 'none' || !dropdownPanel.style.display);
-        if (isOpen) {
-            dropdownPanel.style.display = 'block';
-            setTimeout(() => {
-                dropdownPanel.style.opacity = '1';
-                dropdownPanel.style.transform = 'translateY(0)';
-            }, 10);
-            if (chevron) chevron.style.transform = 'rotate(180deg)';
-            if (dropdownTrigger) dropdownTrigger.setAttribute('aria-expanded', 'true');
-            if (dropdownSearch) {
-                dropdownSearch.focus();
-            }
-        } else {
-            dropdownPanel.style.opacity = '0';
-            dropdownPanel.style.transform = 'translateY(-6px)';
-            setTimeout(() => {
-                dropdownPanel.style.display = 'none';
-            }, 150);
-            if (chevron) chevron.style.transform = 'rotate(0deg)';
-            if (dropdownTrigger) dropdownTrigger.setAttribute('aria-expanded', 'false');
-        }
-    }
-
-    function escapeHtml(str) {
-        return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function selectBeliefRow(text, category) {
+    function selectBeliefCard(text, category) {
         selectedBeliefText = text;
         if (beliefInput) {
             beliefInput.value = text;
-        }
-        if (triggerText) {
-            triggerText.innerHTML = '<span style="color:#10B981; font-weight:800;">✓</span> <span style="color:#FFF; font-weight:600;">' + escapeHtml(text) + '</span>';
         }
         if (category) {
             currentCategory = category;
         }
 
-        // Highlight selected row
-        document.querySelectorAll('.ia-dropdown-row').forEach(row => {
-            if (row.getAttribute('data-belief') === text) {
-                row.classList.add('selected');
+        // Highlight selected card and set radio state
+        document.querySelectorAll('.ia-belief-card').forEach(card => {
+            const cardBelief = card.getAttribute('data-belief');
+            const radio = card.querySelector('.ia-belief-radio');
+            if (cardBelief === text) {
+                card.classList.add('selected');
+                if (radio) radio.checked = true;
             } else {
-                row.classList.remove('selected');
+                card.classList.remove('selected');
+                if (radio) radio.checked = false;
             }
         });
 
-        toggleDropdown(false);
         updateAnalyzeButtonState();
     }
 
-    function resetTriggerPlaceholder() {
+    function clearBeliefCardSelection() {
         selectedBeliefText = '';
-        if (triggerText) {
-            triggerText.innerHTML = '<span>🔍</span> Choose a limiting belief...';
-        }
-        document.querySelectorAll('.ia-dropdown-row').forEach(row => {
-            row.classList.remove('selected');
+        document.querySelectorAll('.ia-belief-card').forEach(card => {
+            card.classList.remove('selected');
+            const radio = card.querySelector('.ia-belief-radio');
+            if (radio) radio.checked = false;
         });
     }
 
-    function filterBeliefRows() {
-        const query = (dropdownSearch?.value || '').trim().toLowerCase();
+    function filterBeliefCards() {
+        const query = (beliefSearchInput?.value || '').trim().toLowerCase();
         let totalVisible = 0;
 
-        document.querySelectorAll('.ia-group-block').forEach(group => {
-            const groupCat = group.getAttribute('data-group-category');
-            let groupVisibleCount = 0;
+        document.querySelectorAll('.ia-belief-card').forEach(card => {
+            const cardCat  = card.getAttribute('data-category');
+            const cardText = (card.getAttribute('data-belief') || '').toLowerCase();
 
-            const categoryMatch = (currentCategory === 'All' || groupCat === currentCategory);
+            const categoryMatch = (currentCategory === 'All' || cardCat === currentCategory);
+            const textMatch     = !query || cardText.includes(query);
 
-            group.querySelectorAll('.ia-dropdown-row').forEach(row => {
-                const beliefText = (row.getAttribute('data-belief') || '').toLowerCase();
-                const textMatch = !query || beliefText.includes(query);
-
-                if (categoryMatch && textMatch) {
-                    row.style.display = 'flex';
-                    groupVisibleCount++;
-                    totalVisible++;
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-
-            if (groupVisibleCount > 0) {
-                group.style.display = 'block';
+            if (categoryMatch && textMatch) {
+                card.style.display = 'block';
+                totalVisible++;
             } else {
-                group.style.display = 'none';
+                card.style.display = 'none';
             }
         });
 
@@ -502,50 +550,60 @@ unset($rec);
         }
     }
 
-    // Toggle dropdown on trigger click
-    if (dropdownTrigger) {
-        dropdownTrigger.addEventListener('click', function(e) {
-            e.stopPropagation();
-            toggleDropdown();
-        });
-    }
-
-    // Search input filter event
-    if (dropdownSearch) {
-        dropdownSearch.addEventListener('input', filterBeliefRows);
-        dropdownSearch.addEventListener('click', e => e.stopPropagation());
-    }
-
-    // Select row click event
-    document.querySelectorAll('.ia-dropdown-row').forEach(row => {
-        row.addEventListener('click', function(e) {
-            e.stopPropagation();
+    // Attach card selection events (click & radio change)
+    document.querySelectorAll('.ia-belief-card').forEach(card => {
+        card.addEventListener('click', function(e) {
             const text = this.getAttribute('data-belief');
             const cat  = this.getAttribute('data-category');
-            selectBeliefRow(text, cat);
+            selectBeliefCard(text, cat);
         });
-        row.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                const text = this.getAttribute('data-belief');
-                const cat  = this.getAttribute('data-category');
-                selectBeliefRow(text, cat);
-            }
-        });
+
+        const radio = card.querySelector('.ia-belief-radio');
+        if (radio) {
+            radio.addEventListener('change', function(e) {
+                if (this.checked) {
+                    const text = card.getAttribute('data-belief');
+                    const cat  = card.getAttribute('data-category');
+                    selectBeliefCard(text, cat);
+                }
+            });
+        }
     });
+
+    // Search input filter event
+    if (beliefSearchInput) {
+        beliefSearchInput.addEventListener('input', filterBeliefCards);
+    }
 
     // Enable/disable Analyze button based on textarea input
     if (beliefInput) {
         beliefInput.addEventListener('input', function() {
             const text = (beliefInput.value || '').trim();
             if (selectedBeliefText && text !== selectedBeliefText) {
-                resetTriggerPlaceholder();
+                let foundMatchingCard = false;
+                document.querySelectorAll('.ia-belief-card').forEach(card => {
+                    if (card.getAttribute('data-belief') === text) {
+                        card.classList.add('selected');
+                        const radio = card.querySelector('.ia-belief-radio');
+                        if (radio) radio.checked = true;
+                        foundMatchingCard = true;
+                        selectedBeliefText = text;
+                    } else {
+                        card.classList.remove('selected');
+                        const radio = card.querySelector('.ia-belief-radio');
+                        if (radio) radio.checked = false;
+                    }
+                });
+
+                if (!foundMatchingCard) {
+                    clearBeliefCardSelection();
+                }
             }
             updateAnalyzeButtonState();
         });
     }
 
-    // Category chips selection & dropdown filtering
+    // Category chips selection & card filtering
     document.querySelectorAll('.ia-chip').forEach(chip => {
         chip.addEventListener('click', function() {
             document.querySelectorAll('.ia-chip').forEach(c => {
@@ -557,24 +615,8 @@ unset($rec);
             this.style.borderColor = '#F59E0B';
             this.style.color = '#F59E0B';
             currentCategory = this.getAttribute('data-category') || 'All';
-            filterBeliefRows();
+            filterBeliefCards();
         });
-    });
-
-    // Close panel when clicking outside
-    document.addEventListener('click', function(e) {
-        if (dropdownWrapper && !dropdownWrapper.contains(e.target)) {
-            toggleDropdown(false);
-        }
-    });
-
-    // Keyboard navigation inside dropdown panel
-    document.addEventListener('keydown', function(e) {
-        if (dropdownPanel && dropdownPanel.style.display !== 'none') {
-            if (e.key === 'Escape') {
-                toggleDropdown(false);
-            }
-        }
     });
 
     // Analyze CTA Button
@@ -886,14 +928,28 @@ unset($rec);
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function handlePageTitleVisibility() {
+        const pt = document.getElementById('pageTitle');
+        if (!pt) return;
+        const wrapper = document.getElementById('identityAuditWrapper') || document.getElementById('page-identity-audit');
+        if (wrapper && wrapper.offsetParent !== null) {
+            pt.style.display = 'none';
+        }
+    }
+
     // Hydrate history from server on SPA navigation
     window.addEventListener('cnm:page:changed', function(e) {
+        handlePageTitleVisibility();
         if (e && e.detail && (e.detail.targetId === 'identity-audit' || e.detail.targetId === 'rewire-identity-audit')) {
             fetchHistoryFromServer();
         }
     });
 
-    // Hydrate history from server on cold load
+    window.addEventListener('hashchange', handlePageTitleVisibility);
+
+    // Hydrate history from server on cold load & hide duplicate title
+    handlePageTitleVisibility();
+    setTimeout(handlePageTitleVisibility, 50);
     fetchHistoryFromServer();
 })();
 </script>

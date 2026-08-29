@@ -41,6 +41,16 @@ $rankState = $repo->getCurrentState($studentId, 'rank_snapshot', 'default');
 $rankData = ($rankState && isset($rankState->data_decoded)) ? $rankState->data_decoded : [];
 $rankSnapshotGrades = $rankData['grades'] ?? (get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? []);
 
+// Load AI Weekly Focus Recommendations from ChapterPriorityEngine
+$allPrioritiesForCheck = \CNM\Dashboard\Services\ChapterPriorityEngine::calculateAllPriorities($studentId, $targetExam, 'all', $rankSnapshotGrades);
+$hasBcCandidates = !empty(array_filter($allPrioritiesForCheck, function($item) {
+    return in_array($item['grade'], ['B', 'C'], true) && !empty($item['weightage_available']) && ($item['priority_score'] ?? 0) > 0;
+}));
+
+$aiRecommendations = \CNM\Dashboard\Services\ChapterPriorityEngine::getWeeklyRecommendations(
+    $studentId, $targetExam, 'all', 3
+);
+
 $daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 $timeBlocks  = [
     'Morning'      => ['time' => '6 AM – 9 AM',   'icon' => '☀️'],
@@ -190,6 +200,71 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
         <!-- RIGHT SIDEBAR (CLEAN, NO UNNECESSARY DATA) -->
         <div class="cnm-planner-sidebar">
             
+            <!-- AI RECOMMENDED FOCUS Card (Weightage-Aware Chapter Priority Engine) -->
+            <div class="cnm-card cnm-glass-card" style="padding: 18px; border-left: 4px solid var(--primary-gold);">
+                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                    <div>
+                        <h3 class="cnm-title-section" style="font-size: 13px; color: var(--primary-gold);">🤖 AI RECOMMENDED FOCUS</h3>
+                        <span style="font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px;">Rank Snapshot + Exam Weightage</span>
+                    </div>
+                    <span class="cnm-label-small cnm-badge-gold">Rank Engine</span>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;" id="aiRecContainer">
+                    <?php if (empty($aiRecommendations)): ?>
+                        <div style="font-size: 12px; color: var(--text-secondary); text-align: center; padding: 14px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1);">
+                            <?php if (!empty($hasBcCandidates)): ?>
+                                🎯 All current high-priority chapters have been allocated to this week's planner.
+                            <?php else: ?>
+                                🎯 You're currently in maintenance mode. No high-priority B/C chapters require immediate planner allocation.
+                            <?php endif; ?>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($aiRecommendations as $rIdx => $rec): 
+                            $rBadgeColor = '#f43f5e';
+                            if ($rec['priority_level'] === 'HIGH') $rBadgeColor = '#f59e0b';
+                            if ($rec['priority_level'] === 'MEDIUM') $rBadgeColor = '#3b82f6';
+                            if ($rec['priority_level'] === 'LOW') $rBadgeColor = '#64748b';
+                            if ($rec['priority_level'] === 'MAINTENANCE') $rBadgeColor = '#10b981';
+                            $pScore = $rec['priority_score'] ?? 0;
+                        ?>
+                            <div class="cnm-rec-item" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                                    <div>
+                                        <div style="font-size: 12.5px; font-weight: 800; color: #ffffff; line-height: 1.3;">
+                                            <?php echo ($rIdx + 1) . '. ' . esc_html($rec['chapter']); ?>
+                                        </div>
+                                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                                            <?php echo esc_html($rec['subject']); ?> • <?php echo esc_html($rec['class_level']); ?> • Grade <?php echo esc_html($rec['grade']); ?> • <?php echo esc_html($rec['weightage_label']); ?> • Score <?php echo number_format((float)$pScore, 2); ?>
+                                        </div>
+                                    </div>
+                                    <span style="font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: rgba(0,0,0,0.4); color: <?php echo $rBadgeColor; ?>; border: 1px solid <?php echo $rBadgeColor; ?>; white-space: nowrap;">
+                                        <?php echo esc_html($rec['priority_level']); ?>
+                                    </span>
+                                </div>
+
+                                <div style="font-size: 11px; color: #d1d5db; line-height: 1.4; font-style: italic; background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; border-left: 2px solid <?php echo $rBadgeColor; ?>;">
+                                    "<?php echo esc_html($rec['reason']); ?>"
+                                </div>
+
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
+                                    <span style="font-size: 10.5px; color: var(--text-muted);">
+                                        Rec: <?php echo (int)$rec['recommended_blocks']; ?> Focus Block<?php echo $rec['recommended_blocks'] > 1 ? 's' : ''; ?>
+                                    </span>
+                                    <button type="button" class="cnm-btn-schedule-block" 
+                                            data-chap-name="<?php echo esc_attr($rec['chapter']); ?>"
+                                            data-subject="<?php echo esc_attr($rec['subject']); ?>"
+                                            data-class="<?php echo esc_attr($rec['class_level']); ?>"
+                                            style="background: rgba(212,175,55,0.15); border: 1px solid var(--primary-gold); color: var(--primary-gold); font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease;">
+                                        + Schedule Block
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+
             <!-- Week Summary Execution Card -->
             <div class="cnm-card cnm-glass-card" style="padding: 18px;">
                 <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
@@ -1150,6 +1225,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 status: 'active',
                 progress: 0
             })
+        }).then(() => {
+            return fetch('/wp-json/cnm-dashboard/v2/refocus/priority', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : ''
+                },
+                body: JSON.stringify({})
+            });
+        }).then(res => res ? res.json() : null)
+        .then(res => {
+            if (res && res.success) {
+                window.cnmLatestRecommendations = res.recommendations;
+                window.cnmHasBcCandidates = res.has_bc_candidates;
+                if (typeof window.renderCnmAiRecommendations === 'function') {
+                    window.renderCnmAiRecommendations(res.recommendations, res.has_bc_candidates);
+                }
+            }
         }).catch(err => console.log('[Power Planner Sync Error]', err));
 
         window.dispatchEvent(new CustomEvent('cnm:planner-updated', { detail: payloadData }));
@@ -1311,7 +1404,169 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Initial Render
+    function escapeHtmlStr(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Dynamic AI Recommendations Renderer
+    window.renderCnmAiRecommendations = function(recs, hasBcCandidates) {
+        const container = document.getElementById('aiRecContainer');
+        if (!container) return;
+
+        const isBc = (typeof hasBcCandidates !== 'undefined') ? hasBcCandidates : (window.cnmHasBcCandidates || false);
+
+        if (!Array.isArray(recs) || recs.length === 0) {
+            const emptyMsg = isBc
+                ? "🎯 All current high-priority chapters have been allocated to this week's planner."
+                : "🎯 You're currently in maintenance mode. No high-priority B/C chapters require immediate planner allocation.";
+            container.innerHTML = `
+                <div style="font-size: 12px; color: var(--text-secondary); text-align: center; padding: 14px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1);">
+                    ${emptyMsg}
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        recs.forEach((rec, rIdx) => {
+            let rBadgeColor = '#f43f5e';
+            if (rec.priority_level === 'HIGH') rBadgeColor = '#f59e0b';
+            if (rec.priority_level === 'MEDIUM') rBadgeColor = '#3b82f6';
+            if (rec.priority_level === 'LOW') rBadgeColor = '#64748b';
+            if (rec.priority_level === 'MAINTENANCE') rBadgeColor = '#10b981';
+
+            const pScore = parseFloat(rec.priority_score) || 0;
+            const numBlocks = parseInt(rec.recommended_blocks) || 1;
+            const blockLabel = numBlocks > 1 ? 'Focus Blocks' : 'Focus Block';
+
+            html += `
+                <div class="cnm-rec-item" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                        <div>
+                            <div style="font-size: 12.5px; font-weight: 800; color: #ffffff; line-height: 1.3;">
+                                ${rIdx + 1}. ${escapeHtmlStr(rec.chapter)}
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                                ${escapeHtmlStr(rec.subject)} • ${escapeHtmlStr(rec.class_level)} • Grade ${escapeHtmlStr(rec.grade)} • ${escapeHtmlStr(rec.weightage_label)} • Score ${pScore.toFixed(2)}
+                            </div>
+                        </div>
+                        <span style="font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: rgba(0,0,0,0.4); color: ${rBadgeColor}; border: 1px solid ${rBadgeColor}; white-space: nowrap;">
+                            ${escapeHtmlStr(rec.priority_level)}
+                        </span>
+                    </div>
+
+                    <div style="font-size: 11px; color: #d1d5db; line-height: 1.4; font-style: italic; background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; border-left: 2px solid ${rBadgeColor};">
+                        "${escapeHtmlStr(rec.reason)}"
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
+                        <span style="font-size: 10.5px; color: var(--text-muted);">
+                            Rec: ${numBlocks} ${blockLabel}
+                        </span>
+                        <button type="button" class="cnm-btn-schedule-block" 
+                                data-chap-name="${escapeHtmlStr(rec.chapter)}"
+                                data-subject="${escapeHtmlStr(rec.subject)}"
+                                data-class="${escapeHtmlStr(rec.class_level)}"
+                                style="background: rgba(212,175,55,0.15); border: 1px solid var(--primary-gold); color: var(--primary-gold); font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease;">
+                            + Schedule Block
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+
+        // Re-attach handlers for + Schedule Block buttons
+        container.querySelectorAll('.cnm-btn-schedule-block').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const chapName = btn.getAttribute('data-chap-name');
+                const subj = btn.getAttribute('data-subject');
+
+                openModalForCreate();
+
+                if (subj) {
+                    const subjSelect = document.getElementById('blockSubject');
+                    if (subjSelect) {
+                        subjSelect.value = subj;
+                        populateChapterDropdown();
+                    }
+                }
+
+                if (chapName) {
+                    const chapSelect = document.getElementById('blockChapter');
+                    if (chapSelect) {
+                        let found = false;
+                        for (let i = 0; i < chapSelect.options.length; i++) {
+                            if (chapSelect.options[i].value === chapName || chapSelect.options[i].text.includes(chapName)) {
+                                chapSelect.selectedIndex = i;
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found && chapSelect.options.length > 0) {
+                            const opt = document.createElement('option');
+                            opt.value = chapName;
+                            opt.text = chapName;
+                            opt.selected = true;
+                            chapSelect.appendChild(opt);
+                        }
+                    }
+                }
+            });
+        });
+    };
+
+    // Attach handlers for AI Recommended Focus "+ Schedule Block" buttons
+    wrapper.querySelectorAll('.cnm-btn-schedule-block').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const chapName = btn.getAttribute('data-chap-name');
+            const subj = btn.getAttribute('data-subject');
+
+            openModalForCreate();
+
+            if (subj) {
+                const subjSelect = document.getElementById('blockSubject');
+                if (subjSelect) {
+                    subjSelect.value = subj;
+                    populateChapterDropdown();
+                }
+            }
+
+            if (chapName) {
+                const chapSelect = document.getElementById('blockChapter');
+                if (chapSelect) {
+                    // Match option value by text or exact name
+                    let found = false;
+                    for (let i = 0; i < chapSelect.options.length; i++) {
+                        if (chapSelect.options[i].value === chapName || chapSelect.options[i].text.includes(chapName)) {
+                            chapSelect.selectedIndex = i;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found && chapSelect.options.length > 0) {
+                        const opt = document.createElement('option');
+                        opt.value = chapName;
+                        opt.text = chapName;
+                        opt.selected = true;
+                        chapSelect.appendChild(opt);
+                    }
+                }
+            }
+        });
+    });
+
+    // Initial Render & cached recommendations check
+    if (window.cnmLatestRecommendations && Array.isArray(window.cnmLatestRecommendations)) {
+        window.renderCnmAiRecommendations(window.cnmLatestRecommendations);
+    }
     populateChapterDropdown();
     renderPlannerTable();
 });
