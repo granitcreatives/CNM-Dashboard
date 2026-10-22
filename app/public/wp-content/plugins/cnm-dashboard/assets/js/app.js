@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CNM Student Dashboard - Modern Vanilla JS Frontend App Shell Controller
  */
 
@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'dashboard',
         'refocus-rank-snapshot',
         'refocus-power-planner',
+        'refocus-planner',
         'daily-missions',
         'refocus-missions',
         'focus-block',
@@ -34,27 +35,43 @@ document.addEventListener('DOMContentLoaded', () => {
         'reset-engine',
         'rewire-emergency',
         'emergency-mode',
+        'rewire-operator',
+        'operator-profile',
+        'operator',
+        'rewire-radar',
+        'progress-radar',
+        'radar',
+        'progress',
         'brain-dump',
         'rise-score',
         'rise-fear',
         'rise-panic',
-        'rise-card'
+        'rise-card',
+        'refocus-blueprint',
+        'blueprint',
+        'refocus-autopsy',
+        'autopsy',
+        'mock-autopsy'
     ];
 
     function normalizeTargetId(targetId) {
         if (!targetId) return 'dashboard';
         try { targetId = decodeURIComponent(targetId); } catch(e) {}
         targetId = targetId.trim().toLowerCase().replace(/[\s_]+/g, '-');
+        if (targetId === 'blueprint' || targetId === '90-day-blueprint' || targetId === 'refocus-blueprint') targetId = 'refocus-blueprint';
+        if (targetId === 'autopsy' || targetId === 'mock-autopsy' || targetId === 'refocus-autopsy') targetId = 'refocus-autopsy';
         if (targetId === 'focus' || targetId === 'refocus') targetId = 'focus-block';
         if (targetId === 'win-vault' || targetId === 'refocus-win') targetId = 'refocus-win-vault';
         if (targetId === 'missions' || targetId === 'refocus-missions') targetId = 'daily-missions';
-        if (targetId === 'power-planner' || targetId === 'planner') targetId = 'refocus-power-planner';
+        if (targetId === 'power-planner' || targetId === 'planner' || targetId === 'refocus-planner') targetId = 'refocus-power-planner';
         if (targetId === 'rank-snapshot' || targetId === 'snapshot') targetId = 'refocus-rank-snapshot';
         if (targetId === 'identity' || targetId === 'identity-audit' || targetId === 'rewire-identity' || targetId === 'rewire-identity-audit') targetId = 'identity-audit';
         if (targetId === 'bugs' || targetId === 'bug-tracker' || targetId === 'rewire-bug-tracker') targetId = 'rewire-bugs';
         if (targetId === 'power-zone' || targetId === 'rewire-power') targetId = 'rewire-power-zone';
         if (targetId === 'reset' || targetId === 'reset-engine' || targetId === 'rewire-reset-engine') targetId = 'rewire-reset';
         if (targetId === 'emergency' || targetId === 'emergency-mode' || targetId === 'rewire-emergency-mode') targetId = 'rewire-emergency';
+        if (targetId === 'operator' || targetId === 'operator-profile' || targetId === 'rewire-operator') targetId = 'rewire-operator';
+        if (targetId === 'radar' || targetId === 'progress-radar' || targetId === 'rewire-radar' || targetId === 'progress') targetId = 'rewire-radar';
         return targetId;
     }
 
@@ -104,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             devPlaceholder.innerHTML = `
-                <span style="font-size: 48px; display: block; margin-bottom: 16px;">⚠️</span>
+                <span style="font-size: 48px; display: block; margin-bottom: 16px;">âš ï¸</span>
                 <h3 style="color: #ff4d4f; font-size: 20px; font-weight: 700; margin: 0; font-family: inherit;">Developer Notice: Missing Page Container</h3>
                 <p style="color: var(--text-secondary); font-size: 14px; margin-top: 12px; max-width: 500px; margin-left: auto; margin-right: auto; line-height: 1.5;">
                     The active route hash is <strong>#${targetId}</strong>, but the container element <code>&lt;div id="page-${targetId}"&gt;</code> was not found in the DOM.
@@ -206,9 +223,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isSPAPage) {
             navigateTo(targetId);
         } else {
-            window.location.href = '<?php echo esc_url(site_url("/dashboard#")); ?>' + targetId;
+            window.location.href = '/dashboard#' + targetId;
         }
     };
+    window.navigateTo = window.cnmNavigateTo;
 });
 
 // Reusable Frontend Pagination UI Renderer
@@ -249,3 +267,5 @@ window.cnmRenderPagination = function(containerId, currentPage, totalPages, onPa
 
     container.innerHTML = html;
 };
+
+

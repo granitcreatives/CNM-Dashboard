@@ -171,21 +171,24 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
 
                         <!-- CNM Mentor / Next Best Action -->
-                        <div style="margin-top: 16px; padding: 16px; border: 1px solid rgba(212, 175, 55, 0.4); background: linear-gradient(135deg, rgba(212, 175, 55, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%); border-radius: var(--card-radius);">
+                        <div id="dashboardMentorCard" style="margin-top: 16px; padding: 16px; border: 1px solid rgba(212, 175, 55, 0.4); background: linear-gradient(135deg, rgba(212, 175, 55, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%); border-radius: var(--card-radius);">
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
                                 <div style="flex: 1; min-width: 280px;">
                                     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
                                         <span style="font-size: 16px;">💡</span>
                                         <span class="cnm-label-small" style="color: var(--primary-gold); font-weight: 700; font-size: 11px; letter-spacing: 0.5px;">CNM MENTOR — YOUR NEXT BEST ACTION</span>
                                     </div>
-                                    <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700; color: var(--text-primary);"><?php echo esc_html($dto->next_best_action['action_title'] ?? 'Complete System Setup'); ?></h3>
-                                    <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;"><?php echo esc_html($dto->next_best_action['reason'] ?? 'Initial telemetry is being gathered to calibrate your study plan.'); ?></p>
+                                    <h3 id="mentorActionTitle" style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700; color: var(--text-primary);"><?php echo esc_html($dto->next_best_action['action_title'] ?? 'Complete System Setup'); ?></h3>
+                                    <p id="mentorActionReason" style="margin: 0 0 10px 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;"><?php echo esc_html($dto->next_best_action['reason'] ?? 'Initial telemetry is being gathered to calibrate your study plan.'); ?></p>
                                     <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted);">
-                                        <span style="padding: 2px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">Signal: <?php echo esc_html($dto->next_best_action['supporting_signal'] ?? 'Telemetry Active'); ?></span>
+                                        <span id="mentorActionSignal" style="padding: 2px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">Signal: <?php echo esc_html($dto->next_best_action['supporting_signal'] ?? 'Telemetry Active'); ?></span>
                                         <?php if (!empty($dto->next_best_action['evidence_tool'])): ?>
-                                        <span style="padding: 2px 8px; background: rgba(139, 92, 246, 0.15); color: #a78bfa; border-radius: 4px; border: 1px solid rgba(139, 92, 246, 0.3); text-transform: uppercase; font-weight: 700;">Tool: <?php echo esc_html($dto->next_best_action['evidence_tool']); ?></span>
+                                        <span id="mentorActionTool" style="padding: 2px 8px; background: rgba(139, 92, 246, 0.15); color: #a78bfa; border-radius: 4px; border: 1px solid rgba(139, 92, 246, 0.3); text-transform: uppercase; font-weight: 700;">Tool: <?php echo esc_html($dto->next_best_action['evidence_tool']); ?></span>
                                         <?php endif; ?>
                                     </div>
+                                </div>
+                                <div style="display: flex; align-items: center; align-self: center;">
+                                    <a id="mentorActionLink" href="<?php echo esc_url($dto->next_best_action['action_url'] ?? '#'); ?>" class="cnm-btn-theme-gold" style="display: inline-block; padding: 8px 16px; font-size: 12px; text-decoration: none; border-radius: 6px; font-weight: 700; white-space: nowrap;"><?php echo esc_html($dto->next_best_action['action_label'] ?? 'Take Action'); ?></a>
                                 </div>
                             </div>
                         </div>
@@ -332,7 +335,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
 
                     <!-- Section D. Today's Actions / Daily Missions -->
-                    <div class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
+                    <div id="dashboardTodaysActionsCard" class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%;">
                         <?php
                             $realMissions = $dto->dailyMissions ?? [];
                             $hasRealMissions = !empty($realMissions);
@@ -357,18 +360,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div class="cnm-card-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
                             <div>
                                 <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Today's Actions</h3>
-                                <?php if ($hasRealMissions): ?>
-                                <p style="font-size: 11px; color: var(--text-muted); margin: 2px 0 0 0;">
+                                <p id="todaysActionsSummaryText" style="font-size: 11px; color: var(--text-muted); margin: 2px 0 0 0; <?php echo $hasRealMissions ? '' : 'display:none;'; ?>">
                                     <?php echo sprintf("%d Mission(s) Today • %d Completed • %d In Progress • %d Pending", count($realMissions), $completedCount, $inProgressCount, $pendingCount); ?>
                                 </p>
-                                <?php endif; ?>
                             </div>
-                            <span class="cnm-label-small cnm-badge-gold" style="padding: 4px 10px; border-radius: var(--button-radius);">
+                            <span id="todaysActionsBadge" class="cnm-label-small cnm-badge-gold" style="padding: 4px 10px; border-radius: var(--button-radius);">
                                 <?php echo $hasRealMissions ? sprintf("%d Today's Missions", count($realMissions)) : "No Mission Planned"; ?>
                             </span>
                         </div>
 
-                        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px; width: 100%;">
+                        <div id="todaysActionsList" style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px; width: 100%;">
                             <?php if ($hasRealMissions): ?>
                                 <?php foreach ($realMissions as $mission): ?>
                                     <?php
@@ -468,7 +469,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
                                     <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
                                         <span style="color: var(--text-secondary);">Cognitive Bugs:</span>
-                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->cognitiveBugsCount ?? 0); ?> Logged</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php 
+                                            if ($dto->cognitiveBugsCount === null) {
+                                                echo ($dto->availability['cognitive_bugs'] ?? '') === 'redacted' ? 'Private' : 'Unavailable';
+                                            } else {
+                                                echo (int)$dto->cognitiveBugsCount . ' Logged';
+                                            }
+                                        ?></span>
                                     </div>
                                     <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
                                         <span style="color: var(--text-secondary);">Power Zone:</span>
@@ -494,15 +501,33 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
                                     <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
                                         <span style="color: var(--text-secondary);">Exam Readiness:</span>
-                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->readiness_score ?? 0); ?>% (<?php echo esc_html($dto->readiness_tier ?? 'Building'); ?>)</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php 
+                                            if ($dto->readinessScore === null) {
+                                                echo ($dto->availability['readiness_score'] ?? '') === 'redacted' ? 'Private' : 'Unavailable';
+                                            } else {
+                                                echo (int)$dto->readinessScore . '% (' . esc_html($dto->readiness_tier ?? 'Building') . ')';
+                                            }
+                                        ?></span>
                                     </div>
                                     <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
                                         <span style="color: var(--text-secondary);">Panic Score:</span>
-                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->panicScore ?? 0); ?>/100</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php 
+                                            if ($dto->panicScore === null) {
+                                                echo ($dto->availability['panic_score'] ?? '') === 'redacted' ? 'Private' : 'Unavailable';
+                                            } else {
+                                                echo (int)$dto->panicScore . '/100';
+                                            }
+                                        ?></span>
                                     </div>
                                     <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 6px;">
                                         <span style="color: var(--text-secondary);">Active Fears:</span>
-                                        <span style="font-weight: 700; color: var(--text-primary);"><?php echo (int)($dto->fearCount ?? 0); ?> Deconstructed</span>
+                                        <span style="font-weight: 700; color: var(--text-primary);"><?php 
+                                            if ($dto->fearCount === null) {
+                                                echo ($dto->availability['fear_count'] ?? '') === 'redacted' ? 'Private' : 'Unavailable';
+                                            } else {
+                                                echo (int)$dto->fearCount . ' Deconstructed';
+                                            }
+                                        ?></span>
                                     </div>
                                     <div style="display: flex; justify-content: space-between;">
                                         <span style="color: var(--text-secondary);">Brain Dump Stress:</span>
@@ -557,9 +582,14 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <?php echo cnm_view('dashboard/refocus/power-planner', ['dto' => $dto]); ?>
             </div>
 
-            <!-- Daily Missions page container for REFOCUS route alias -->
-            <div class="cnm-content-page" id="page-refocus-missions" style="display:none;">
+            <!-- Daily Missions page container -->
+            <div class="cnm-content-page" id="page-daily-missions" style="display:none;">
                 <?php echo cnm_view('dashboard/refocus/daily-missions', ['dto' => $dto]); ?>
+            </div>
+
+            <!-- Route alias container for #refocus-missions -->
+            <div class="cnm-content-page" id="page-refocus-missions" style="display:none;">
+                <!-- Alias container for #refocus-missions route -->
             </div>
 
             <!-- REFOCUS Focus Block Launcher Container -->
@@ -612,10 +642,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <?php echo cnm_view('dashboard/rise/panic-detector', ['dto' => $dto]); ?>
             </div>
 
-            <!-- Daily Missions Page -->
-            <div class="cnm-content-page" id="page-daily-missions" style="display:none;">
-                <?php echo cnm_view('dashboard/refocus/daily-missions', ['dto' => $dto]); ?>
-            </div>
 
             <!-- Weakness Radar Page -->
             <div class="cnm-content-page" id="page-weakness-radar" style="display:none;">
@@ -1808,6 +1834,213 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 loadBrainDumpHistory(1);
                 loadRewireHistory(1);
                 loadRiseHistory(1);
+
+                // Helper to authoritatively update CNM Mentor Card DOM elements
+                function updateCnmMentorCard(rec) {
+                    if (!rec) return;
+                    var mentorTitle = document.getElementById('mentorActionTitle');
+                    var mentorReason = document.getElementById('mentorActionReason');
+                    var mentorSignal = document.getElementById('mentorActionSignal');
+                    var mentorTool = document.getElementById('mentorActionTool');
+                    var mentorLink = document.getElementById('mentorActionLink');
+
+                    if (mentorTitle && rec.action_title) mentorTitle.textContent = rec.action_title;
+                    if (mentorReason && rec.reason) mentorReason.textContent = rec.reason;
+                    if (mentorSignal && rec.supporting_signal) mentorSignal.textContent = 'Signal: ' + rec.supporting_signal;
+                    if (mentorTool) {
+                        if (rec.evidence_tool) {
+                            mentorTool.textContent = 'Tool: ' + rec.evidence_tool;
+                            mentorTool.style.display = 'inline-block';
+                        } else {
+                            mentorTool.style.display = 'none';
+                        }
+                    }
+                    if (mentorLink) {
+                        if (rec.action_url) mentorLink.href = rec.action_url;
+                        if (rec.action_label) mentorLink.textContent = rec.action_label;
+                    }
+                }
+
+                function getCnmKolkataDate() {
+                    try {
+                        var kolkataStr = new Intl.DateTimeFormat('en-CA', {
+                            timeZone: 'Asia/Kolkata',
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit'
+                        }).format(new Date());
+                        return kolkataStr;
+                    } catch(e) {
+                        var now = new Date();
+                        var y = now.getFullYear();
+                        var m = String(now.getMonth() + 1).padStart(2, '0');
+                        var d = String(now.getDate()).padStart(2, '0');
+                        return y + '-' + m + '-' + d;
+                    }
+                }
+
+                var lastPlannerMap = null;
+
+                function renderTodaysActionsFromPlanner(planner) {
+                    if (!planner) return;
+                    var todayStr = getCnmKolkataDate();
+                    var todayData = planner[todayStr] || { blocks: [] };
+                    var blocks = Array.isArray(todayData.blocks) ? todayData.blocks : [];
+
+                    var summaryText = document.getElementById('todaysActionsSummaryText');
+                    var badge = document.getElementById('todaysActionsBadge');
+                    var list = document.getElementById('todaysActionsList');
+
+                    var completed = 0;
+                    var inProgress = 0;
+                    var pending = 0;
+                    blocks.forEach(function(b) {
+                        var isDone = (b.status === 'Completed' || !!b.is_completed);
+                        var isInProg = (!isDone && (b.status === 'In Progress' || b.status === 'Started'));
+                        if (isDone) completed++;
+                        else if (isInProg) inProgress++;
+                        else pending++;
+                    });
+
+                    if (summaryText) {
+                        if (blocks.length > 0) {
+                            summaryText.style.display = 'block';
+                            summaryText.textContent = blocks.length + " Mission(s) Today • " + completed + " Completed • " + inProgress + " In Progress • " + pending + " Pending";
+                        } else {
+                            summaryText.style.display = 'none';
+                        }
+                    }
+                    if (badge) {
+                        badge.textContent = blocks.length > 0 ? (blocks.length + " Today's Missions") : "No Mission Planned";
+                    }
+                    if (list) {
+                        list.textContent = '';
+                        if (blocks.length === 0) {
+                            var emptyBox = document.createElement('div');
+                            emptyBox.style.cssText = 'padding: 28px; text-align: center; border: 1px dashed var(--border-color); border-radius: var(--card-radius); background: rgba(255, 255, 255, 0.01);';
+
+                            var emptyIcon = document.createElement('div');
+                            emptyIcon.style.cssText = 'font-size: 24px; margin-bottom: 8px;';
+                            emptyIcon.textContent = '📌';
+                            emptyBox.appendChild(emptyIcon);
+
+                            var emptyHeading = document.createElement('p');
+                            emptyHeading.className = 'cnm-text-body';
+                            emptyHeading.style.cssText = 'color: var(--text-primary); font-weight: 700; font-size: 15px; margin-bottom: 6px;';
+                            emptyHeading.textContent = "No mission has been planned for today yet.";
+                            emptyBox.appendChild(emptyHeading);
+
+                            var emptyDesc = document.createElement('p');
+                            emptyDesc.className = 'cnm-label-small';
+                            emptyDesc.style.cssText = 'max-width: 500px; margin: 0 auto 12px auto; text-transform: none; letter-spacing: 0; color: var(--text-secondary); line-height: 1.6; font-size: 13px;';
+                            emptyDesc.textContent = "Open Weekly Power Planner and add today's mission. Once you save it, your selected mission will appear here automatically.";
+                            emptyBox.appendChild(emptyDesc);
+
+                            var emptyBadge = document.createElement('span');
+                            emptyBadge.className = 'cnm-label-small';
+                            emptyBadge.style.cssText = 'color: var(--text-muted); font-weight: 700; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 4px 14px; border-radius: 99px; display: inline-block;';
+                            emptyBadge.textContent = "STATUS: WAITING FOR TODAY'S MISSION";
+                            emptyBox.appendChild(emptyBadge);
+
+                            list.appendChild(emptyBox);
+                        } else {
+                            blocks.forEach(function(b) {
+                                var isDone = (b.status === 'Completed' || !!b.is_completed);
+                                var isInProg = (!isDone && (b.status === 'In Progress' || b.status === 'Started'));
+                                var icon = isDone ? '✓' : (isInProg ? '→' : '○');
+                                var statusLabel = isDone ? 'COMPLETED' : (isInProg ? 'IN PROGRESS' : 'PENDING');
+                                var statusBg = isDone ? 'rgba(16, 185, 129, 0.1)' : (isInProg ? 'rgba(212, 175, 55, 0.15)' : 'rgba(255, 255, 255, 0.04)');
+                                var statusColor = isDone ? 'var(--primary-emerald)' : (isInProg ? 'var(--primary-gold)' : 'var(--text-muted)');
+                                var borderAccent = isDone ? 'rgba(16, 185, 129, 0.25)' : (isInProg ? 'rgba(212, 175, 55, 0.25)' : 'var(--border-color)');
+                                var subjName = b.subject || b.task_type || 'General';
+                                var title = b.chapter || b.title || 'Planned Study Mission';
+                                var desc = b.notes ? (' · ' + b.notes) : (b.duration ? (' · ' + b.duration + 'm') : '');
+
+                                var itemCard = document.createElement('div');
+                                itemCard.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; background: rgba(255,255,255,0.015); border: 1px solid ' + borderAccent + '; border-radius: var(--input-radius); width: 100%;';
+
+                                var leftCol = document.createElement('div');
+                                leftCol.style.cssText = 'display: flex; align-items: center; gap: 14px;';
+
+                                var iconSpan = document.createElement('span');
+                                iconSpan.style.cssText = 'font-size: 16px; font-weight: 800; color: ' + statusColor + '; width: 20px; text-align: center;';
+                                iconSpan.textContent = icon;
+                                leftCol.appendChild(iconSpan);
+
+                                var textBlock = document.createElement('div');
+
+                                var titleP = document.createElement('p');
+                                titleP.className = 'cnm-text-body';
+                                titleP.style.cssText = 'font-weight: 700; font-size: 14.5px; margin: 0; ' + (isDone ? 'text-decoration: line-through; color: var(--text-muted);' : 'color: var(--text-primary);');
+                                titleP.textContent = title;
+                                textBlock.appendChild(titleP);
+
+                                var descP = document.createElement('p');
+                                descP.className = 'cnm-label-small';
+                                descP.style.cssText = 'font-size: 11px; margin-top: 3px; text-transform: none; letter-spacing: 0; color: var(--text-secondary);';
+                                descP.textContent = subjName + desc;
+                                textBlock.appendChild(descP);
+
+                                leftCol.appendChild(textBlock);
+                                itemCard.appendChild(leftCol);
+
+                                var rightCol = document.createElement('div');
+                                rightCol.style.cssText = 'text-align: right;';
+
+                                var statusSpan = document.createElement('span');
+                                statusSpan.className = 'cnm-label-small';
+                                statusSpan.style.cssText = 'color: ' + statusColor + '; font-weight: 800; background: ' + statusBg + '; padding: 5px 14px; border-radius: 99px; display: inline-block; font-size: 11px;';
+                                statusSpan.textContent = statusLabel;
+                                rightCol.appendChild(statusSpan);
+
+                                itemCard.appendChild(rightCol);
+                                list.appendChild(itemCard);
+                            });
+                        }
+                    }
+                }
+
+                function refreshMentorCard() {
+                    fetch('/wp-json/cnm-dashboard/v1/dashboard/recommendation', {
+                        headers: {
+                            'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>'
+                        }
+                    })
+                    .then(function(res) { return res.ok ? res.json() : null; })
+                    .then(function(data) {
+                        if (data && data.success && data.next_best_action) {
+                            updateCnmMentorCard(data.next_best_action);
+                        }
+                    })
+                    .catch(function(err) {
+                        console.warn('[Mentor Refresh Error]', err);
+                    });
+                }
+
+                // Dynamically sync Section D (Today's Actions) & CNM Mentor Card when planner updates
+                window.addEventListener('cnm:planner-updated', function(e) {
+                    var planner = (e.detail && e.detail.planner) ? e.detail.planner : null;
+                    if (planner) {
+                        lastPlannerMap = planner;
+                        renderTodaysActionsFromPlanner(planner);
+                    }
+
+                    // Authoritative Mentor Card refresh: use payload recommendation or fetch authoritative endpoint
+                    if (e.detail && e.detail.next_best_action) {
+                        updateCnmMentorCard(e.detail.next_best_action);
+                    } else {
+                        refreshMentorCard();
+                    }
+                });
+
+                // Listen to SPA tab changes to ensure fresh UI when Dashboard tab is activated
+                window.addEventListener('cnm:page:changed', function(e) {
+                    if (e.detail && e.detail.targetId === 'dashboard') {
+                        if (lastPlannerMap) {
+                            renderTodaysActionsFromPlanner(lastPlannerMap);
+                        }
+                    }
+                });
             });
             </script>
                     <!-- Edit Brain Dump Modal -->

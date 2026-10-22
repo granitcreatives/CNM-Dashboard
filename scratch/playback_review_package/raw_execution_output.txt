@@ -1,0 +1,119 @@
+﻿
+Warning: PHP Startup: Unable to load dynamic library 'php_imagick.dll' (tried: C:/Users/Preoator/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win64/ext\php_imagick.dll (The specified module could not be found), C:/Users/Preoator/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win64/ext\php_php_imagick.dll.dll (The specified module could not be found)) in Unknown on line 0
+====================================================================
+  MEDIA PLAYBACK REAL HTTP RANGE & SECURITY ACCEPTANCE TEST
+====================================================================
+
+--- Section 1: Pre-Test Invariant Capture & Code Sanitation ---
+  [PASS] Student 96 score row 167 exists before test
+  [PASS] Student 96 has exactly 17 universal tool state rows
+  [PASS] assets/js/app.js strictly excludes obsolete lecture player block
+  [PASS] assets/js/app.js strictly excludes competing completion handler
+  [PASS] LocalFixtureMediaProvider contains zero hardcoded fallback signing keys
+  [PASS] LocalFixtureMediaProvider contains zero hardcoded Windows path fallbacks
+  [PASS] CourseStudentController contains zero hardcoded Windows path fallbacks
+
+--- Section 2: Disposable Fixture Creation & Auth Setup ---
+  [PASS] Disposable test curriculum created (Course #45, Lessons #97, #98)
+
+--- Section 3: Static Download Denial & Explicit Fixture Resolution ---
+  [PASS] Direct static download of plugin fixture path returns 404 Not Found (got 404)
+  [PASS] Direct static download of /protected_fixtures returns 404 Not Found (got 404)
+  [PASS] Unknown/missing media reference returns 404 Not Found (got 404) - no silent fallback
+
+--- Section 4: Real HTTP Single-Range Streaming Verification ---
+  [PASS] Real HTTP full delivery returns 200 OK
+  [PASS] Real HTTP delivery advertises Accept-Ranges: bytes
+  [PASS] Real HTTP full delivery Content-Length is exactly 1,984,210 bytes
+  [PASS] Real HTTP full delivery received exactly 1,984,210 bytes
+  [PASS] Real HTTP binary body verifies valid MP4 'ftyp' container box
+  [PASS] Bounded range (bytes=0-100) returns 206 Partial Content
+  [PASS] Bounded range Content-Range is 'bytes 0-100/1984210'
+  [PASS] Bounded range Content-Length is exactly 101 bytes
+  [PASS] Bounded range received exactly 101 bytes
+  [PASS] Bounded range payload exactly matches byte slice 0-100 of file
+  [PASS] Open-ended range (bytes=1984000-) returns 206 Partial Content
+  [PASS] Open-ended range Content-Range is 'bytes 1984000-1984209/1984210'
+  [PASS] Open-ended range Content-Length is exactly 210 bytes
+  [PASS] Open-ended range received exactly 210 bytes
+  [PASS] Open-ended range payload exactly matches byte slice 1984000-1984209
+  [PASS] Suffix range (bytes=-500) returns 206 Partial Content
+  [PASS] Suffix range Content-Range is 'bytes 1983710-1984209/1984210'
+  [PASS] Suffix range Content-Length is exactly 500 bytes
+  [PASS] Suffix range received exactly 500 bytes
+  [PASS] Suffix range payload exactly matches last 500 bytes of file
+  [PASS] End beyond EOF range returns 206 Partial Content
+  [PASS] End beyond EOF Content-Range clips end to fileSize - 1
+  [PASS] End beyond EOF Content-Length is correctly 210 bytes (not 1000000+)
+  [PASS] End beyond EOF received exactly 210 bytes
+  [PASS] Unsatisfiable range (start >= fileSize) returns 416 Range Not Satisfiable
+  [PASS] Unsatisfiable range sends Content-Range: bytes */1984210
+  [PASS] Inverted range (start > end) returns 416 Range Not Satisfiable
+  [PASS] Unsupported multi-range request explicitly rejected with 501 Not Implemented
+  [PASS] Error message confirms multi-range rejection
+
+--- Section 5: Real HTTP Security & Authorization Boundaries ---
+  [PASS] Anonymous request with copied token fails closed with 401 Unauthorized (got 401)
+  [PASS] Anonymous request without token fails closed with 401 Unauthorized
+  [PASS] Another logged-in student reusing copied token rejected with 403 Forbidden
+  [PASS] Error message confirms caller identity forbidden / mismatch
+  [PASS] Revoked entitlement request rejected over real HTTP with 403 Forbidden
+  [PASS] Error confirms active entitlement required
+  [PASS] Unpublished draft lesson request rejected over real HTTP with 403 Forbidden
+  [PASS] Unpublished draft course request rejected over real HTTP with 403 Forbidden
+  [PASS] Expired token request rejected over real HTTP with 403 Forbidden
+
+--- Section 6: Router Authentication Confinement ---
+  [PASS] Router checkPermissions allows targeted media route with valid parameters
+  [PASS] Router checkPermissions denies /media/settings to unauthenticated caller
+  [PASS] Router checkPermissions denies /courses/catalogue to unauthenticated caller
+  [PASS] Router checkPermissions denies /courses/admin/all to unauthenticated caller
+  [PASS] Router checkPermissions denies /complete to unauthenticated caller
+
+--- Section 7: Current Completion Rule Statement ---
+  [PASS] Heartbeat recorded furthest position 10s
+  [PASS] Premature completion rejected (threshold not met at 11.36%)
+  [PASS] Furthest position updated to 75s after seek
+  [PASS] Current completion rule: furthest position reached (75s / 88s = 85.23%) fulfills threshold
+  [INFO] Verified current rule: furthest position reached (not accumulated watched time). True accumulated watch-time correction remains outstanding.
+
+--- Section 8: Fixture Teardown & Invariant Verification ---
+  [PASS] Invariant: Student 96 score row 167 remains 100% intact
+  [PASS] Invariant: Student 96 score_id matches original
+  [PASS] Invariant: Student 96 universal tool states count remains exactly 17
+  [PASS] Invariant: Student 95 row 24 in wp_cnm_universal_tool_states remains 100% intact
+
+====================================================================
+  MEDIA PLAYBACK REAL HTTP RANGE & SECURITY TEST: ALL CHECKS PASSED!
+====================================================================
+
+Warning: PHP Startup: Unable to load dynamic library 'php_imagick.dll' (tried: C:/Users/Preoator/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win64/ext\php_imagick.dll (The specified module could not be found), C:/Users/Preoator/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win64/ext\php_php_imagick.dll.dll (The specified module could not be found)) in Unknown on line 0
+====================================================================
+  CNM LMS SPRINT 1: REAL BROWSER PLAYBACK JOURNEY TEST RUNNER
+====================================================================
+  [PASS] Pre-test Invariants verified (Student 96 score 167, 17 tool states; Student 95 row 24)
+  [PASS] Disposable fixtures created (Student: #2719, Course: #46, Lessons: #99, #100)
+
+--- Executing Headless Chrome Real Playback Journey ---
+{"step":"init","siteUrl":"http://cnm-student-dashboard.local","studentId":2719,"lessonId":99,"nextLessonId":100,"hasCookie":true}
+Initial Video Load check: {"currentUrl":"http://cnm-student-dashboard.local/dashboard/courses/lesson/99","title":"Reversible Isothermal Gas Compression - CNM LMS","hasVideoElement":true,"videoSrc":"http://cnm-student-dashboard.local/wp-json/cnm-dashboard/v1/courses/lessons/99/media?session_token=eyJzdWIiOjI3MTksImxlc3Nvbl9pZCI6OTksIm1lZGlhX3JlZiI6InNhbXBsZV9sZWN0dXJlLm1wNCIsImlhdCI6MTc5MjcwMDczNCwiZXhwIjoxNzkyNzA0MzM0LCJub25jZSI6ImQ2ZDczZGE2MzJjNGNlOGQyNDUzMGYyNjgwOGQ3ZjRmIiwicHJvdiI6ImxvY2FsX2ZpeHR1cmUifQ.f5297e1c650791a37afceb06812857b1385c4996f568577436ae9541d4f1e86e&student_id=2719&_wpnonce=c0658764b9","videoDuration":87.52,"initialTime":0,"hasPlayBtn":true,"playBtnText":"ÔûÂ Play","hasCompleteBtn":true,"completeBtnDisabled":true,"hasScrubber":true,"hasTaxonomy":true,"hasCrossLink":true,"has1080pBadge":false,"leaksSessionToken":false,"leaksTelemetryNotice":false}
+Play & Frame Decoding result: {"timeBefore":0,"timeAfter":1.962463,"timeAdvanced":true,"framesBefore":4,"framesAfter":53,"framesDecoded":true,"frameDelta":49,"playBtnTextAfter":"ÔÅ© Pause","isPlaying":true}
+Pause result: {"paused":true,"pausedPosition":2,"playBtnText":"ÔûÂ Play"}
+Resume verification on reload: {"restoredPosition":2,"containerSavedAttr":2,"videoDuration":87.52}
+Seek past threshold result: {"seekedTime":74.333825,"seekTargetPos":74.392,"seekRatio":0.8493352947897624,"completeBtnEnabledNow":true}
+Completion Action result: {"badgeText":"Ô£ô Completed","isCompletedMarked":true,"hasContinueNextBtn":true,"continueNextHref":"http://cnm-student-dashboard.local/dashboard/courses/lesson/100"}
+{"summary":"ACTUAL_VIDEO_PLAYBACK_TEST_PASSED","jsErrorsCount":0,"hasRealVideoElement":true,"unsupported1080pBadgeRemoved":true,"timeAdvancedWithFrames":true,"savedPositionRestored":true,"seekEnabledCompleteBtn":true,"completionSuccessful":true}
+
+  [PASS] Headless Chrome real browser playback journey completed with exit code 0
+
+--- Database Post-Condition Assertions ---
+  [PASS] Lecture progress row persisted: is_completed = 1, last_position_seconds = 74, progress_percent = 84.09%
+  [PASS] Outbox event recorded: event_type = 'lecture_completed', status = 'pending', action_id = 'lesson_99_2719_1792700743131'
+  [PASS] Outbox worker processed 5 jobs
+  [PASS] Outbox job status transitioned to 'completed' with receipts: ["syncAIContextStore","dispatchJourney","stageWhatsAppNotification","updateDashboardSnapshot"]
+  [PASS] WhatsApp notification staged: CNM_LECTURE_COMPLETION_V1 with live dispatch strictly disabled
+  [PASS] Cleaned up disposable fixtures for student 2719 and course 46
+  [PASS] Final Invariants 100% verified intact.
+====================================================================
+  REAL BROWSER PLAYBACK JOURNEY: ALL CHECKS PASSED!
+====================================================================

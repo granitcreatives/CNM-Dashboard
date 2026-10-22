@@ -1,12 +1,12 @@
 <?php
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration creating all core custom database tables.
  */
-class CreateCoreTablesMigration implements MigrationInterface {
+class CreateCoreTablesMigration extends AbstractMigration {
     /**
      * Get the version this migration targets.
      *
@@ -15,6 +15,35 @@ class CreateCoreTablesMigration implements MigrationInterface {
     public function getVersion(): string {
         return '1.0.0';
     }
+
+    /**
+     * Required tables postcondition.
+     */
+    protected array $requiredTables = [
+        'cnm_academic_subjects',
+        'cnm_academic_topics',
+        'cnm_academic_sub_topics',
+        'cnm_parent_student_mappings',
+        'cnm_test_records',
+        'cnm_test_scores',
+        'cnm_focus_sessions',
+        'cnm_telemetry_logs',
+        'cnm_brain_dumps',
+        'cnm_brain_dump_aggregates',
+        'cnm_readiness_states',
+        'cnm_exam_readiness',
+        'cnm_fear_deconstructor',
+        'cnm_rank_states',
+        'cnm_weakness_nodes',
+        'cnm_daily_missions',
+        'cnm_streaks',
+        'cnm_readiness_history',
+        'cnm_rank_history',
+        'cnm_weakness_history',
+        'cnm_daily_missions_history',
+        'cnm_goals',
+        'cnm_notifications',
+    ];
 
     /**
      * Run migrations.
@@ -350,30 +379,30 @@ class CreateCoreTablesMigration implements MigrationInterface {
             KEY idx_student_created (student_id, created_at)
         ) {$charset_collate};";
 
-        // Run dbDelta on each SQL statement
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql_subjects);
-        dbDelta($sql_topics);
-        dbDelta($sql_sub_topics);
-        dbDelta($sql_mappings);
-        dbDelta($sql_test_records);
-        dbDelta($sql_test_scores);
-        dbDelta($sql_focus_sessions);
-        dbDelta($sql_telemetry);
-        dbDelta($sql_dump_logs);
-        dbDelta($sql_dump_aggregates);
-        dbDelta($sql_readiness);
-        dbDelta($sql_ranks);
-        dbDelta($sql_weaknesses);
-        dbDelta($sql_missions);
-        dbDelta($sql_streaks);
-        dbDelta($sql_readiness_history);
-        dbDelta($sql_rank_history);
-        dbDelta($sql_weakness_history);
-        dbDelta($sql_missions_history);
-        dbDelta($sql_goals);
-        dbDelta($sql_notifications);
-        dbDelta($sql_fear_deconstructor);
+        $this->executeDelta(
+            $sql_subjects,
+            $sql_topics,
+            $sql_sub_topics,
+            $sql_mappings,
+            $sql_test_records,
+            $sql_test_scores,
+            $sql_focus_sessions,
+            $sql_telemetry,
+            $sql_dump_logs,
+            $sql_dump_aggregates,
+            $sql_readiness,
+            $sql_ranks,
+            $sql_weaknesses,
+            $sql_missions,
+            $sql_streaks,
+            $sql_readiness_history,
+            $sql_rank_history,
+            $sql_weakness_history,
+            $sql_missions_history,
+            $sql_goals,
+            $sql_notifications,
+            $sql_fear_deconstructor
+        );
     }
 
     /**
@@ -382,7 +411,6 @@ class CreateCoreTablesMigration implements MigrationInterface {
      * @return void
      */
     public function down(): void {
-        global $wpdb;
         $tables = [
             'cnm_notifications',
             'cnm_goals',
@@ -408,8 +436,8 @@ class CreateCoreTablesMigration implements MigrationInterface {
         ];
 
         foreach ($tables as $table) {
-            $prefixed_table = $wpdb->prefix . $table;
-            $wpdb->query("DROP TABLE IF EXISTS {$prefixed_table};");
+            $prefixed_table = $this->wpdb->prefix . $table;
+            $this->executeSql("DROP TABLE IF EXISTS `{$prefixed_table}`;");
         }
     }
 }

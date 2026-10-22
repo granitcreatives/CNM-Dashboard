@@ -137,8 +137,8 @@ class ChapterPriorityEngine {
             if ($g === 'A') {
                 $item['priority_level'] = 'MAINTENANCE';
                 $item['reason'] = $wAvailable 
-                    ? "High exam weightage ({$wLabel}), but your A grade means this chapter currently needs maintenance."
-                    : 'Grade A chapter requires regular maintenance.';
+                    ? "Planning weightage assumption (~{$wLabel}; model " . ChapterWeightageData::DATASET_VERSION . "), and Grade A reflects reported preparation familiarity (not proven exam mastery); chapter is in maintenance mode."
+                    : 'Grade A reflects reported preparation familiarity (not proven exam mastery); chapter is in maintenance mode.';
                 continue;
             }
 
@@ -151,16 +151,16 @@ class ChapterPriorityEngine {
             // Pure Deterministic Priority Classification based on Priority Score
             if ($score >= 3.0) {
                 $item['priority_level'] = 'CRITICAL';
-                $item['reason'] = "{$wLabel} exam weightage + Grade {$g} makes this one of your highest-leverage gaps.";
+                $item['reason'] = "~{$wLabel} planning weightage assumption (model " . ChapterWeightageData::DATASET_VERSION . ") + Grade {$g} makes this one of your highest-leverage gaps.";
             } elseif ($score >= 1.5) {
                 $item['priority_level'] = 'HIGH';
-                $item['reason'] = "{$wLabel} exam weightage + Grade {$g} makes this a high-leverage revision target.";
+                $item['reason'] = "~{$wLabel} planning weightage assumption (model " . ChapterWeightageData::DATASET_VERSION . ") + Grade {$g} makes this a high-leverage revision target.";
             } elseif ($score >= 0.75) {
                 $item['priority_level'] = 'MEDIUM';
-                $item['reason'] = "{$wLabel} exam weightage + Grade {$g} makes this a moderate-priority revision target.";
+                $item['reason'] = "~{$wLabel} planning weightage assumption (model " . ChapterWeightageData::DATASET_VERSION . ") + Grade {$g} makes this a moderate-priority revision target.";
             } else {
                 $item['priority_level'] = 'LOW';
-                $item['reason'] = "{$wLabel} exam weightage + Grade {$g} is lower priority relative to core gaps.";
+                $item['reason'] = "~{$wLabel} planning weightage assumption (model " . ChapterWeightageData::DATASET_VERSION . ") + Grade {$g} is lower priority relative to core gaps.";
             }
         }
 

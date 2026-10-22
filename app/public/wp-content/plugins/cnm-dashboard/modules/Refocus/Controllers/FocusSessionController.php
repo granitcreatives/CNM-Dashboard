@@ -38,11 +38,40 @@ class FocusSessionController {
     /**
      * Helper to verify access.
      */
-    protected function checkAccess(int $currentUserId, int $targetUserId, string $action = 'read'): bool {
-        if ($currentUserId === $targetUserId) {
+    protected function checkAccess(int $currentUserId, int $targetUserId, string $toolType = 'focus_block', string $method = 'GET'): bool {
+        if ($currentUserId <= 0 || $targetUserId <= 0) {
+            return false;
+        }
+
+        $auth = ($this->auth instanceof AuthorizationService) ? $this->auth : (cnm_app(AuthorizationService::class) ?: new AuthorizationService(new \CNM\Dashboard\Services\Auth\AuthenticationManager()));
+
+        $isAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options') || $auth->hasRole('administrator');
+        $isSelf  = ($currentUserId === $targetUserId);
+        $isParent = false;
+
+        if (!$isAdmin && !$isSelf) {
+            if (method_exists($auth, 'isParentOf') && $auth->isParentOf($currentUserId, $targetUserId)) {
+                $isParent = true;
+            } else {
+                return false;
+            }
+        }
+
+        if ($isParent) {
+            $upperMethod = strtoupper($method);
+            if (in_array($upperMethod, ['POST', 'PUT', 'DELETE', 'PATCH'], true)) {
+                return false;
+            }
+            if (!\CNM\Dashboard\Services\Auth\AccessPolicy::isParentVisible($toolType)) {
+                return false;
+            }
+        }
+
+        if ($isAdmin) {
             return true;
         }
-        return $this->auth->hasRole('administrator');
+
+        return $auth->hasToolAccess($targetUserId, $toolType);
     }
 
     /**
@@ -53,9 +82,15 @@ class FocusSessionController {
      */
     public function startSession(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
-        if (!$studentId) {
-            $studentId = 1;
+        if ($studentId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
+
+        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
+        if (!$this->checkAccess($studentId, $targetStudentId, 'focus_block', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+        $studentId = $targetStudentId;
 
         global $wpdb;
         FocusSessionRepository::ensureFocusSessionTablesSchema($wpdb);
@@ -178,9 +213,15 @@ class FocusSessionController {
      */
     public function pauseSession(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
-        if (!$studentId) {
-            $studentId = 1;
+        if ($studentId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
+
+        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
+        if (!$this->checkAccess($studentId, $targetStudentId, 'focus_block', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+        $studentId = $targetStudentId;
 
         global $wpdb;
         $tableActive = $wpdb->prefix . 'cnm_focus_sessions_active';
@@ -254,9 +295,15 @@ class FocusSessionController {
      */
     public function logDistraction(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
-        if (!$studentId) {
-            $studentId = 1;
+        if ($studentId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
+
+        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
+        if (!$this->checkAccess($studentId, $targetStudentId, 'focus_block', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+        $studentId = $targetStudentId;
 
         global $wpdb;
         $tableActive = $wpdb->prefix . 'cnm_focus_sessions_active';
@@ -305,9 +352,15 @@ class FocusSessionController {
      */
     public function completeSession(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
-        if (!$studentId) {
-            $studentId = 1;
+        if ($studentId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
+
+        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
+        if (!$this->checkAccess($studentId, $targetStudentId, 'focus_block', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+        $studentId = $targetStudentId;
 
         global $wpdb;
         $tableSessions = FocusSessionRepository::ensureFocusSessionTablesSchema($wpdb);
@@ -465,9 +518,15 @@ class FocusSessionController {
      */
     public function getActiveSession(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
-        if (!$studentId) {
-            $studentId = 1;
+        if ($studentId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
+
+        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
+        if (!$this->checkAccess($studentId, $targetStudentId, 'focus_block', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+        $studentId = $targetStudentId;
 
         global $wpdb;
         $tableActive = $wpdb->prefix . 'cnm_focus_sessions_active';
@@ -502,9 +561,15 @@ class FocusSessionController {
      */
     public function clearActiveSession(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
-        if (!$studentId) {
-            $studentId = 1;
+        if ($studentId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
+
+        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
+        if (!$this->checkAccess($studentId, $targetStudentId, 'focus_block', 'DELETE')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+        $studentId = $targetStudentId;
 
         global $wpdb;
         $tableActive = $wpdb->prefix . 'cnm_focus_sessions_active';
@@ -521,9 +586,15 @@ class FocusSessionController {
      */
     public function getHistory(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
-        if (!$studentId) {
-            $studentId = 1;
+        if ($studentId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
+
+        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
+        if (!$this->checkAccess($studentId, $targetStudentId, 'focus_block', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+        $studentId = $targetStudentId;
 
         global $wpdb;
         $tableSessions = FocusSessionRepository::ensureFocusSessionTablesSchema($wpdb);

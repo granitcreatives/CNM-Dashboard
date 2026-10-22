@@ -36,6 +36,29 @@ class TestRepository extends BaseRepository {
     }
 
     /**
+     * Find attempt by student and action ID for idempotent replay / retry safety.
+     *
+     * @param int    $studentId
+     * @param string $actionId
+     * @return object|null
+     */
+    public function findByActionId(int $studentId, string $actionId): ?object {
+        $table = $this->db->prefix . 'cnm_test_scores';
+        $pattern = '%"action_id":"' . $this->db->esc_like($actionId) . '"%';
+        $scoreId = $this->db->get_var($this->db->prepare(
+            "SELECT score_id FROM {$table} WHERE student_id = %d AND incorrect_sub_topics LIKE %s LIMIT 1",
+            $studentId,
+            $pattern
+        ));
+
+        if ($scoreId) {
+            return $this->getAttemptDetail((int) $scoreId);
+        }
+
+        return null;
+    }
+
+    /**
      * Get a test record with its associated taxonomy names.
      *
      * @param int $testId
@@ -74,15 +97,20 @@ class TestRepository extends BaseRepository {
         $table_subjects = $this->db->prefix . 'cnm_academic_subjects';
 
         $query = $this->db->prepare(
-            "SELECT s.*, COALESCE(r.test_name, s.test_name_custom) as test_name, 
+            "SELECT s.*, 
+                    COALESCE(r.test_name, s.test_name_custom) as test_name, 
                     COALESCE(r.test_type, s.test_type) as test_type, 
+                    COALESCE(NULLIF(s.subject_id, 0), r.subject_id) as subject_id,
+                    COALESCE(NULLIF(s.topic_id, 0), r.topic_id) as topic_id,
+                    COALESCE(NULLIF(s.sub_topic_id, 0), r.sub_topic_id) as sub_topic_id,
+                    COALESCE(NULLIF(s.test_scope, ''), CASE WHEN r.sub_topic_id > 0 THEN 'chapter_test' WHEN r.subject_id > 0 THEN 'subject_test' ELSE 'full_syllabus' END) as test_scope,
                     r.exam_type, r.total_questions, r.total_score,
                     sub.sub_topic_name, t.topic_name, subj.subject_name
              FROM {$table_scores} s
              LEFT JOIN {$table_records} r ON s.test_id = r.test_id
-             LEFT JOIN {$table_sub} sub ON COALESCE(r.sub_topic_id, s.sub_topic_id) = sub.sub_topic_id
-             LEFT JOIN {$table_topics} t ON COALESCE(r.topic_id, s.topic_id) = t.topic_id
-             LEFT JOIN {$table_subjects} subj ON COALESCE(r.subject_id, s.subject_id) = subj.subject_id
+             LEFT JOIN {$table_sub} sub ON COALESCE(NULLIF(s.sub_topic_id, 0), r.sub_topic_id) = sub.sub_topic_id
+             LEFT JOIN {$table_topics} t ON COALESCE(NULLIF(s.topic_id, 0), r.topic_id) = t.topic_id
+             LEFT JOIN {$table_subjects} subj ON COALESCE(NULLIF(s.subject_id, 0), r.subject_id) = subj.subject_id
              WHERE s.score_id = %d LIMIT 1",
             $scoreId
         );
@@ -150,9 +178,9 @@ class TestRepository extends BaseRepository {
                     AVG(s.score_percentage) as avg_percentage,
                     MAX(s.score_percentage) as highest_score,
                     MAX(s.attempt_date) as latest_test_date,
-                    SUM(CASE WHEN s.is_manual = 0 THEN s.correct_count ELSE 0 END) as total_correct,
-                    SUM(CASE WHEN s.is_manual = 0 THEN s.incorrect_count ELSE 0 END) as total_incorrect,
-                    SUM(CASE WHEN s.is_manual = 0 THEN s.time_taken_seconds ELSE 0 END) as total_time
+                    SUM(s.correct_count) as total_correct,
+                    SUM(s.incorrect_count) as total_incorrect,
+                    SUM(s.time_taken_seconds) as total_time
              FROM {$table_scores} s
              WHERE s.student_id = %d",
             $studentId
@@ -187,55 +215,41 @@ class TestRepository extends BaseRepository {
             ];
         }
 
-        // Fetch system breakdown
-        $systemQuery = $this->db->prepare(
-            "SELECT subj.subject_name, COUNT(s.score_id) as test_count, SUM(s.score_percentage) as total_percentage
+        // Fetch all student score attempts with joined test definition metadata
+        $scoresQuery = $this->db->prepare(
+            "SELECT s.score_id, s.test_id, s.is_manual, s.score_percentage, s.physics_marks, s.chemistry_marks, s.math_bio_marks, s.max_marks,
+                    COALESCE(NULLIF(s.subject_id, 0), r.subject_id) as effective_subject_id,
+                    COALESCE(NULLIF(s.test_scope, ''), CASE WHEN r.sub_topic_id > 0 THEN 'chapter_test' WHEN r.subject_id > 0 THEN 'subject_test' ELSE 'full_syllabus' END) as effective_scope
              FROM {$table_scores} s
-             JOIN {$table_records} r ON s.test_id = r.test_id
-             JOIN {$table_subjects} subj ON r.subject_id = subj.subject_id
-             WHERE s.student_id = %d AND s.is_manual = 0
-             GROUP BY r.subject_id",
+             LEFT JOIN {$table_records} r ON s.test_id = r.test_id
+             WHERE s.student_id = %d",
             $studentId
         );
-        $systemBreakdown = $this->db->get_results($systemQuery, ARRAY_A) ?: [];
-        foreach ($systemBreakdown as $row) {
-            $key = strtolower(trim($row['subject_name']));
-            if (isset($breakdown[$key])) {
-                $breakdown[$key]['test_count'] += (int) $row['test_count'];
-                $breakdown[$key]['total_percentage'] += (float) $row['total_percentage'];
-            }
-        }
+        $allScores = $this->db->get_results($scoresQuery, ARRAY_A) ?: [];
 
-        // Process manual breakdown (handling full syllabus vs. subject vs. chapter tests)
-        $manualQuery = $this->db->prepare(
-            "SELECT test_scope, subject_id, score_percentage, physics_marks, chemistry_marks, math_bio_marks, max_marks
-             FROM {$table_scores}
-             WHERE student_id = %d AND is_manual = 1",
-            $studentId
-        );
-        $manualScores = $this->db->get_results($manualQuery, ARRAY_A) ?: [];
-        
         $subjectIdMap = [];
         foreach ($subjectsList as $sub) {
             $subjectIdMap[(int)$sub['subject_id']] = strtolower(trim($sub['subject_name']));
         }
 
-        foreach ($manualScores as $score) {
-            $scope = $score['test_scope'] ?? 'full_syllabus';
-            $max = (float) $score['max_marks'];
-            if ($max <= 0) {
-                continue;
-            }
+        foreach ($allScores as $score) {
+            $testId = (int) ($score['test_id'] ?? 0);
+            $effectiveSubId = (int) ($score['effective_subject_id'] ?? 0);
+            $scope = $score['effective_scope'] ?? 'full_syllabus';
 
-            if ($scope === 'subject_test' || $scope === 'chapter_test') {
-                $subId = (int) ($score['subject_id'] ?? 0);
-                $key = $subjectIdMap[$subId] ?? null;
+            // If linked to a test definition OR single-subject test:
+            if ($testId > 0 || $scope === 'subject_test' || $scope === 'chapter_test') {
+                $key = $subjectIdMap[$effectiveSubId] ?? null;
                 if ($key && isset($breakdown[$key])) {
                     $breakdown[$key]['test_count']++;
                     $breakdown[$key]['total_percentage'] += (float) ($score['score_percentage'] ?? 0.0);
                 }
             } else {
-                // full_syllabus
+                // Unlinked manual full_syllabus
+                $max = (float) $score['max_marks'];
+                if ($max <= 0) {
+                    continue;
+                }
                 $subjectMax = $max / 3.0;
 
                 if (isset($breakdown['physics'])) {

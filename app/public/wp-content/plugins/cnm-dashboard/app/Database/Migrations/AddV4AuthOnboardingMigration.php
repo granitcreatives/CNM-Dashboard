@@ -1,36 +1,29 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
+use CNM\Dashboard\Database\Exceptions\MigrationPostconditionException;
 
 /**
  * Migration creating V4 Custom Roles and Capabilities.
  */
-class AddV4AuthOnboardingMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddV4AuthOnboardingMigration extends AbstractMigration {
     public function getVersion(): string {
         return '3.0.0';
     }
 
-    /**
-     * Run migrations.
-     *
-     * @return void
-     */
     public function up(): void {
         // Register Student Role
         add_role('student', 'Student Member', [
-            'read' => true,
+            'read'                       => true,
             'cnm_view_student_dashboard' => true
         ]);
 
         // Register Parent Role
         add_role('parent', 'Parent Sponsor', [
-            'read' => true,
+            'read'                      => true,
             'cnm_view_parent_dashboard' => true
         ]);
 
@@ -42,11 +35,6 @@ class AddV4AuthOnboardingMigration implements MigrationInterface {
         }
     }
 
-    /**
-     * Rollback migrations.
-     *
-     * @return void
-     */
     public function down(): void {
         remove_role('student');
         remove_role('parent');
@@ -55,6 +43,22 @@ class AddV4AuthOnboardingMigration implements MigrationInterface {
         if ($admin) {
             $admin->remove_cap('cnm_view_student_dashboard');
             $admin->remove_cap('cnm_view_parent_dashboard');
+        }
+    }
+
+    public function assertPostconditions(): void {
+        $studentRole = get_role('student');
+        if (!$studentRole || empty($studentRole->capabilities['cnm_view_student_dashboard'])) {
+            throw MigrationPostconditionException::forGeneralFailure(
+                "Role 'student' missing or lacks 'cnm_view_student_dashboard' capability."
+            );
+        }
+
+        $parentRole = get_role('parent');
+        if (!$parentRole || empty($parentRole->capabilities['cnm_view_parent_dashboard'])) {
+            throw MigrationPostconditionException::forGeneralFailure(
+                "Role 'parent' missing or lacks 'cnm_view_parent_dashboard' capability."
+            );
         }
     }
 }

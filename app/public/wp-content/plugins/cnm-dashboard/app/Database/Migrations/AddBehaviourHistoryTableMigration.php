@@ -1,21 +1,26 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration creating cnm_behaviour_history table to store
  * historical weekly behavioral logs.
  */
-class AddBehaviourHistoryTableMigration implements MigrationInterface {
+class AddBehaviourHistoryTableMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_behaviour_history'
+    ];
+
     public function getVersion(): string {
         return '7.0.0';
     }
 
     public function up(): void {
         global $wpdb;
-        $table = $wpdb->prefix . 'cnm_behaviour_history';
-
+        $table = $this->prefix('cnm_behaviour_history');
         $charset_collate = $wpdb->get_charset_collate();
 
         $sql = "CREATE TABLE IF NOT EXISTS {$table} (
@@ -33,13 +38,10 @@ class AddBehaviourHistoryTableMigration implements MigrationInterface {
             UNIQUE KEY student_week_year (student_id, week_number, year_number)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql);
+        $this->executeDelta($sql);
     }
 
     public function down(): void {
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_behaviour_history';
-        $wpdb->query("DROP TABLE IF EXISTS {$table};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_behaviour_history')};");
     }
 }

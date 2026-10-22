@@ -10,7 +10,7 @@ class DashboardDTO {
     public string $userRoleLabel;
     
     // Hero Section
-    public int $readinessScore;
+    public ?int $readinessScore = null;
     public string $readinessTier;
     public string $stressLevel;
     public bool $isReadinessCalculated;
@@ -69,16 +69,17 @@ class DashboardDTO {
     public array $subjectBreakdown = [];
     public ?string $strongestSubject = null;
     public ?string $weakestSubject = null;
-    public int $cognitiveBugsCount = 0;
+    public ?int $cognitiveBugsCount = null;
     public ?string $identityStatement = null;
-    public int $panicScore = 0;
+    public ?int $panicScore = null;
     public ?string $panicPrimaryTrigger = null;
-    public int $fearCount = 0;
+    public ?int $fearCount = null;
     public int $totalWinsCount = 0;
     public int $totalXpSum = 0;
     public int $todayMissionsAssigned = 0;
     public int $todayMissionsCompleted = 0;
     public array $systemActions = [];
+    public array $availability = [];
 
     // Confidence and Unlock flags
     public int $confidenceScore;
@@ -89,6 +90,7 @@ class DashboardDTO {
     public int $activeStudyDays;
     public int $totalXp;
     public \CNM\Dashboard\DTOs\CalibrationStatusDTO $calibrationStatus;
+    public array $courseProgress = [];
 
     /**
      * Constructor.
@@ -114,18 +116,20 @@ class DashboardDTO {
         $this->subjectBreakdown = (array) ($data['subject_breakdown'] ?? []);
         $this->strongestSubject = $data['strongest_subject'] ?? null;
         $this->weakestSubject = $data['weakest_subject'] ?? null;
-        $this->cognitiveBugsCount = (int) ($data['cognitive_bugs_count'] ?? 0);
+        $this->cognitiveBugsCount = array_key_exists('cognitive_bugs_count', $data) && $data['cognitive_bugs_count'] !== null ? (int)$data['cognitive_bugs_count'] : null;
         $this->identityStatement = $data['identity_statement'] ?? null;
-        $this->panicScore = (int) ($data['panic_score'] ?? 0);
+        $this->panicScore = array_key_exists('panic_score', $data) && $data['panic_score'] !== null ? (int)$data['panic_score'] : null;
         $this->panicPrimaryTrigger = $data['panic_primary_trigger'] ?? null;
-        $this->fearCount = (int) ($data['fear_count'] ?? 0);
+        $this->fearCount = array_key_exists('fear_count', $data) && $data['fear_count'] !== null ? (int)$data['fear_count'] : null;
         $this->totalWinsCount = (int) ($data['total_wins_count'] ?? 0);
         $this->totalXpSum = (int) ($data['total_xp_sum'] ?? 0);
         $this->todayMissionsAssigned = (int) ($data['today_missions_assigned'] ?? 0);
         $this->todayMissionsCompleted = (int) ($data['today_missions_completed'] ?? 0);
         $this->systemActions = (array) ($data['system_actions'] ?? []);
+        $this->availability = (array) ($data['availability'] ?? []);
         
-        $this->readinessScore = (int) ($data['readiness_score'] ?? 0);
+        $this->courseProgress = (array) ($data['course_progress'] ?? []);
+        $this->readinessScore = array_key_exists('readiness_score', $data) && $data['readiness_score'] !== null ? (int)$data['readiness_score'] : null;
         $this->readinessTier = (string) ($data['readiness_tier'] ?? 'Building');
         $this->stressLevel = (string) ($data['stress_level'] ?? 'Unknown');
         $this->isReadinessCalculated = (bool) ($data['is_readiness_calculated'] ?? true);

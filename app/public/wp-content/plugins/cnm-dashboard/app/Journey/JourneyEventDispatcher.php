@@ -166,20 +166,22 @@ class JourneyEventDispatcher {
      */
     public function dispatchRaw(int $studentId, array $data, string $journeyType, string $originHook): void {
         try {
-            $correlationId = $this->getOrCreateCorrelationId($originHook);
+            $correlationId = !empty($data['correlation_id']) ? (string) $data['correlation_id'] : $this->getOrCreateCorrelationId($originHook);
 
             $normalizedEvent = $this->normalizer->normalizeRaw($studentId, $data, $journeyType, $correlationId);
 
             if (!$normalizedEvent) {
-                return;
+                throw new \Exception("Failed to normalize raw Journey event for type '{$journeyType}'.");
             }
 
             $eventId = $this->repository->saveEvent($normalizedEvent);
 
-            if ($eventId) {
-                $normalizedEvent['event_id'] = $eventId;
-                do_action('cnm_journey_event_recorded', $normalizedEvent);
+            if (!$eventId) {
+                throw new \Exception("Failed to persist Journey event in repository for type '{$journeyType}'.");
             }
+
+            $normalizedEvent['event_id'] = $eventId;
+            do_action('cnm_journey_event_recorded', $normalizedEvent);
         } catch (\Throwable $e) {
             error_log(sprintf(
                 '[CNM Journey Pipeline] Failed to record raw event [%s] for student [%d]: %s',
@@ -187,6 +189,7 @@ class JourneyEventDispatcher {
                 $studentId,
                 $e->getMessage()
             ));
+            throw $e;
         }
     }
 }

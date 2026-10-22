@@ -1,36 +1,36 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration creating events (global event store), dashboard snapshot, confidence logs,
  * cognitive bugs, and operator profiles tables.
  */
-class AddRuntimeAndSnapshotTablesMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddRuntimeAndSnapshotTablesMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_events',
+        'cnm_dashboard_snapshot',
+        'cnm_confidence_logs',
+        'cnm_cognitive_bugs',
+        'cnm_operator_profiles'
+    ];
+
     public function getVersion(): string {
         return '6.5.0';
     }
 
-    /**
-     * Run migration.
-     *
-     * @return void
-     */
     public function up(): void {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
 
-        $table_events = $wpdb->prefix . 'cnm_events';
-        $table_snapshot = $wpdb->prefix . 'cnm_dashboard_snapshot';
-        $table_confidence = $wpdb->prefix . 'cnm_confidence_logs';
-        $table_bugs = $wpdb->prefix . 'cnm_cognitive_bugs';
-        $table_profiles = $wpdb->prefix . 'cnm_operator_profiles';
+        $table_events = $this->prefix('cnm_events');
+        $table_snapshot = $this->prefix('cnm_dashboard_snapshot');
+        $table_confidence = $this->prefix('cnm_confidence_logs');
+        $table_bugs = $this->prefix('cnm_cognitive_bugs');
+        $table_profiles = $this->prefix('cnm_operator_profiles');
 
         // 1. Create Global Event Store
         $sql_events = "CREATE TABLE IF NOT EXISTS {$table_events} (
@@ -111,31 +111,23 @@ class AddRuntimeAndSnapshotTablesMigration implements MigrationInterface {
             PRIMARY KEY (student_id)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql_events);
-        dbDelta($sql_snapshot);
-        dbDelta($sql_confidence);
-        dbDelta($sql_bugs);
-        dbDelta($sql_profiles);
+        $this->executeDelta($sql_events);
+        $this->executeDelta($sql_snapshot);
+        $this->executeDelta($sql_confidence);
+        $this->executeDelta($sql_bugs);
+        $this->executeDelta($sql_profiles);
     }
 
-    /**
-     * Rollback migration.
-     *
-     * @return void
-     */
     public function down(): void {
-        global $wpdb;
-        $table_events = $wpdb->prefix . 'cnm_events';
-        $table_snapshot = $wpdb->prefix . 'cnm_dashboard_snapshot';
-        $table_confidence = $wpdb->prefix . 'cnm_confidence_logs';
-        $table_bugs = $wpdb->prefix . 'cnm_cognitive_bugs';
-        $table_profiles = $wpdb->prefix . 'cnm_operator_profiles';
-
-        $wpdb->query("DROP TABLE IF EXISTS {$table_events};");
-        $wpdb->query("DROP TABLE IF EXISTS {$table_snapshot};");
-        $wpdb->query("DROP TABLE IF EXISTS {$table_confidence};");
-        $wpdb->query("DROP TABLE IF EXISTS {$table_bugs};");
-        $wpdb->query("DROP TABLE IF EXISTS {$table_profiles};");
+        $tables = [
+            'cnm_events',
+            'cnm_dashboard_snapshot',
+            'cnm_confidence_logs',
+            'cnm_cognitive_bugs',
+            'cnm_operator_profiles'
+        ];
+        foreach ($tables as $t) {
+            $this->executeSql("DROP TABLE IF EXISTS {$this->prefix($t)};");
+        }
     }
 }

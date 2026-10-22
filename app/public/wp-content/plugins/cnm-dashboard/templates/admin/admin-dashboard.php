@@ -104,6 +104,19 @@
                                             </label>
                                         </div>
 
+                                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 6px; font-size: 12px;">
+                                            <span style="color: var(--text-secondary); font-weight: 600;">Grant Terms (for new access):</span>
+                                            <select name="default_duration_type" class="cnm-input duration-type-select" style="height: 28px; padding: 2px 8px; font-size: 12px; background: #000; color: #fff; border: 1px solid var(--border-color);" onchange="toggleStudentExpiry(this);">
+                                                <option value="" selected>Preserve existing terms / choose for new access</option>
+                                                <option value="unlimited">Lifetime / Unlimited Access</option>
+                                                <option value="finite">Finite Expiry Date</option>
+                                            </select>
+                                            <div class="student-expiry-container" style="display: none; align-items: center; gap: 6px;">
+                                                <span style="color: var(--text-secondary); font-size: 12px;">Expires:</span>
+                                                <input type="date" name="default_expires_at" class="cnm-input" style="height: 28px; padding: 2px 8px; font-size: 12px; background: #000; color: #fff; border: 1px solid var(--border-color);">
+                                            </div>
+                                        </div>
+
                                         <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                                             <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 200px;">
                                                 <span style="color: var(--text-secondary); white-space: nowrap;">Reset Pass:</span>
@@ -129,7 +142,7 @@
                 <!-- Provision New Student Card -->
                 <div class="cnm-card cnm-glass-card" style="padding: 28px; margin-bottom: 24px;">
                     <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 16px;">Provision New Student</h3>
-                    <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">Directly create a student profile and assign default product permissions in under 60 seconds.</p>
+                    <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">Directly create a student profile and assign explicit product permissions with duration choice in under 60 seconds.</p>
                     
                     <form method="POST" action="<?php echo esc_url(home_url('/admin/create-student')); ?>" style="display: flex; flex-direction: column; gap: 16px; margin: 0;" onsubmit="return validateProvisionForm(this);" novalidate>
                         <?php wp_nonce_field('cnm_admin_create_student_action', 'cnm_admin_create_student_nonce'); ?>
@@ -168,6 +181,20 @@
                                 <option value="refocus">REFOCUS Only</option>
                                 <option value="full">FULL CNM (All Access)</option>
                             </select>
+                        </div>
+                        <div>
+                            <label class="cnm-label-small" style="display: block; margin-bottom: 6px;">Duration Term</label>
+                            <select name="duration_type" id="prov-duration-type" class="cnm-input" style="width: 100%; height: 38px; background: #000; color: #fff; border: 1px solid var(--border-color);" onchange="toggleProvExpiry(this.value);" required>
+                                <option value="">-- Select Duration Term --</option>
+                                <option value="unlimited">Lifetime / Unlimited Access</option>
+                                <option value="finite">Finite Expiry Date</option>
+                            </select>
+                            <div class="cnm-inline-error" id="error-prov-duration" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                        </div>
+                        <div id="prov-expiry-container" style="display: none;">
+                            <label class="cnm-label-small" style="display: block; margin-bottom: 6px;">Expiration Date</label>
+                            <input type="date" name="expires_at" id="prov-expires-at" class="cnm-input" style="width: 100%; height: 38px; background: #000; color: #fff; border: 1px solid var(--border-color);">
+                            <div class="cnm-inline-error" id="error-prov-expiry" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
                         </div>
                         <button type="submit" class="cnm-btn cnm-btn-primary" style="height: 40px; font-weight: 700; width: 100%;">Create & Provision</button>
                     </form>
@@ -213,19 +240,43 @@ function togglePasswordVisibility(fieldId, button) {
         closedIcon.style.display = 'none';
     }
 }
+function toggleProvExpiry(val) {
+    const container = document.getElementById('prov-expiry-container');
+    const input = document.getElementById('prov-expires-at');
+    if (val === 'finite') {
+        container.style.display = 'block';
+        input.required = true;
+    } else {
+        container.style.display = 'none';
+        input.required = false;
+        input.value = '';
+    }
+}
+function toggleStudentExpiry(selectEl) {
+    const container = selectEl.parentElement.querySelector('.student-expiry-container');
+    if (container) {
+        container.style.display = selectEl.value === 'finite' ? 'inline-flex' : 'none';
+    }
+}
 function validateProvisionForm(form) {
     let isValid = true;
     const errorName = document.getElementById('error-prov-name');
     const errorEmail = document.getElementById('error-prov-email');
     const errorPwd = document.getElementById('error-prov-pwd');
+    const errorDuration = document.getElementById('error-prov-duration');
+    const errorExpiry = document.getElementById('error-prov-expiry');
 
     errorName.style.display = 'none';
     errorEmail.style.display = 'none';
     errorPwd.style.display = 'none';
+    errorDuration.style.display = 'none';
+    errorExpiry.style.display = 'none';
 
     const name = form.name.value.trim();
     const email = form.email.value.trim();
     const password = form.password.value;
+    const durationType = form.duration_type.value;
+    const expiresAt = form.expires_at.value;
 
     const nameRegex = /^[a-zA-Z\s\-\'\.]+$/;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -262,6 +313,27 @@ function validateProvisionForm(form) {
         errorPwd.textContent = 'Password must be at least 8 characters long.';
         errorPwd.style.display = 'block';
         isValid = false;
+    }
+
+    if (!durationType) {
+        errorDuration.textContent = 'Explicit duration choice is required.';
+        errorDuration.style.display = 'block';
+        isValid = false;
+    } else if (durationType === 'finite') {
+        if (!expiresAt) {
+            errorExpiry.textContent = 'Expiration date is required for finite duration.';
+            errorExpiry.style.display = 'block';
+            isValid = false;
+        } else {
+            const expDate = new Date(expiresAt);
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            if (expDate <= today) {
+                errorExpiry.textContent = 'Expiration date must be a future date.';
+                errorExpiry.style.display = 'block';
+                isValid = false;
+            }
+        }
     }
 
     return isValid;

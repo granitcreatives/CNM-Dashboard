@@ -85,6 +85,16 @@ class JourneyEventFormatter {
      */
     protected function buildPresentation(string $eventType, array $payload, float $score, int $xp): array {
         switch ($eventType) {
+            case 'LECTURE_COMPLETED': {
+                $lessonTitle = $payload['lesson_title'] ?? ($payload['title'] ?? 'Lecture');
+                $courseTitle = $payload['course_title'] ?? '';
+                $title    = "🎥 Lecture Completed: {$lessonTitle}";
+                $subtitle = $courseTitle ? "Finished lecture in {$courseTitle}." : "Completed syllabus lecture video and exercises.";
+                $badge    = 'Lecture Done';
+                $next     = "Continue to the next lesson or test your retention with an active recall session.";
+                return [$title, $subtitle, $badge, $next];
+            }
+
             case 'TEST_COMPLETED': {
                 $testName = $payload['test_name'] ?? ($payload['name'] ?? 'Test');
                 $correct  = (int) ($payload['correct_count'] ?? 0);

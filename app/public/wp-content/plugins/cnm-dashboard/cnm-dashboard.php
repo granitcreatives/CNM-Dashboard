@@ -28,6 +28,7 @@ require_once plugin_dir_path( __FILE__ ) . 'app/helpers.php';
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Contracts\\', plugin_dir_path( __FILE__ ) . 'app/Contracts' );
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\DTOs\\', plugin_dir_path( __FILE__ ) . 'app/DTOs' );
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Journey\\', plugin_dir_path( __FILE__ ) . 'app/Journey' );
+\CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Exceptions\\', plugin_dir_path( __FILE__ ) . 'app/Exceptions' );
 
 // 3. Initialize the Application Kernel
 add_action( 'plugins_loaded', function() {
@@ -39,16 +40,31 @@ add_action( 'plugins_loaded', function() {
     }
 });
 
-// 4. Register Database Setup Hooks
-register_activation_hook( __FILE__, [ \CNM\Dashboard\Database\TableInstaller::class, 'install' ] );
-
-// Auto-upgrade schema on plugins_loaded when version is behind target
-add_action( 'plugins_loaded', function() {
-    $versionManager = new \CNM\Dashboard\Database\VersionManager();
-    if ( $versionManager->needsUpgrade( '7.0.0' ) ) {
-        \CNM\Dashboard\Database\TableInstaller::install();
-    }
+// 4. Register Database Setup & Plugin Lifecycle Hooks
+register_activation_hook( __FILE__, function() {
+    \CNM\Dashboard\Database\TableInstaller::install();
+    $worker = new \CNM\Dashboard\Services\OutboxWorkerService();
+    $worker->registerScheduleHook();
+    $worker->scheduleWorker();
 });
+
+register_deactivation_hook( __FILE__, function() {
+    $worker = new \CNM\Dashboard\Services\OutboxWorkerService();
+    $worker->clearSchedule();
+});
+
+// Auto-upgrade schema on plugins_loaded when version is behind target (Priority 5, before Application::boot at Priority 10)
+add_action( 'plugins_loaded', function() {
+    try {
+        $versionManager = new \CNM\Dashboard\Database\VersionManager();
+        $targetVersion = \CNM\Dashboard\Database\TableInstaller::TARGET_SCHEMA_VERSION;
+        if ( $versionManager->needsUpgrade( $targetVersion ) ) {
+            \CNM\Dashboard\Database\TableInstaller::install();
+        }
+    } catch ( \Throwable $e ) {
+        error_log( 'CNM Student Dashboard Migration Auto-Upgrade Failed: ' . $e->getMessage() );
+    }
+}, 5 );
 
 // 5. Cleanup student telemetry upon user deletion
 add_action( 'deleted_user', function( $userId ) {
@@ -76,9 +92,12 @@ add_action( 'deleted_user', function( $userId ) {
         'cnm_weakness_history',
         'cnm_weakness_nodes',
         'cnm_learning_ledger',
+        'cnm_entitlements',
+        'cnm_entitlement_audit_log',
     ];
     foreach ( $tables as $table ) {
-        $wpdb->delete( $wpdb->prefix . $table, [ 'student_id' => $userId ] );
+        $col = ( $table === 'cnm_notifications' ) ? 'recipient_id' : 'student_id';
+        $wpdb->delete( $wpdb->prefix . $table, [ $col => $userId ] );
     }
     // Also delete mappings
     $wpdb->delete( $wpdb->prefix . 'cnm_parent_student_mappings', [ 'student_id' => $userId ] );

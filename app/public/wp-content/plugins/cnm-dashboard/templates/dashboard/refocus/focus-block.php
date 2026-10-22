@@ -946,6 +946,7 @@ if ($completedCount >= 3) {
                 }
                 window.refreshExecutionAndHistoryUI();
                 window.resetTimerToIdleState();
+                window.dispatchEvent(new CustomEvent('cnm:focus-block-completed', { detail: data }));
             } else {
                 saveBtns.forEach(btn => {
                     btn.disabled = false;
@@ -978,7 +979,9 @@ if ($completedCount >= 3) {
         });
 
         remainingSeconds = plannedSeconds;
-        updateTimerDisplay(remainingSeconds);
+        if (typeof window.updateTimerPreview === 'function') {
+            window.updateTimerPreview();
+        }
     };
 
     window.updateExecutionSummaryUI = function(todayExec, weekExec) {

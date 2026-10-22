@@ -83,6 +83,27 @@ class Container {
     }
 
     /**
+     * Remove a registered binding and any resolved instance.
+     *
+     * @param string $abstract
+     * @return void
+     */
+    public function unbind(string $abstract): void {
+        unset($this->bindings[$abstract], $this->instances[$abstract]);
+    }
+
+    /**
+     * Register an existing instance as shared in the container.
+     *
+     * @param string $abstract
+     * @param mixed  $instance
+     * @return void
+     */
+    public function instance(string $abstract, $instance): void {
+        $this->instances[$abstract] = $instance;
+    }
+
+    /**
      * Retrieve an instance from the container (alias of make).
      *
      * @param string $abstract

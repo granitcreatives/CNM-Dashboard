@@ -47,7 +47,7 @@ class DashboardAggregatorService {
      * @param int $studentId
      * @return DashboardDTO
      */
-    public function getDashboardData(int $studentId): DashboardDTO {
+    public function getDashboardData(int $studentId, ?int $callerUserId = null): DashboardDTO {
         if ($studentId <= 0) {
             return new DashboardDTO([
                 'student_id' => 0,
@@ -55,7 +55,16 @@ class DashboardAggregatorService {
                 'tests_count' => 0,
                 'focus_count' => 0,
                 'missions_count' => 0,
-                'readiness_score' => 0,
+                'readiness_score' => null,
+                'cognitive_bugs_count' => null,
+                'panic_score' => null,
+                'fear_count' => null,
+                'availability' => [
+                    'readiness_score' => 'unavailable',
+                    'cognitive_bugs'  => 'unavailable',
+                    'panic_score'     => 'unavailable',
+                    'fear_count'      => 'unavailable',
+                ],
                 'readiness_tier' => 'Getting Started',
                 'stress_level' => 'N/A',
                 'current_band' => 'Prediction Locked',
@@ -85,10 +94,35 @@ class DashboardAggregatorService {
             ]);
         }
 
-        $cacheKey = "dashboard:{$studentId}";
-        
-        // Always bypass transient cache for live student telemetry on request
-        // $cached = $this->cache->get($cacheKey);
+        if ($callerUserId === null) {
+            $callerUserId = get_current_user_id();
+        }
+
+        $authz = cnm_app(\CNM\Dashboard\Services\Auth\AuthorizationService::class);
+        $isAdmin = false;
+        $isParentCaller = false;
+        $isSelf = ($callerUserId === $studentId);
+
+        if ($callerUserId > 0) {
+            if (user_can($callerUserId, 'manage_options') || current_user_can('manage_options')) {
+                $isAdmin = true;
+            } elseif (!$isSelf && $authz && method_exists($authz, 'isParentOf')) {
+                $isParentCaller = $authz->isParentOf($callerUserId, $studentId);
+            }
+        }
+
+        $hasRise = $isAdmin || ($authz ? $authz->hasStudentProductAccess($studentId, 'rise') : false);
+        $hasRewire = $isAdmin || ($authz ? $authz->hasStudentProductAccess($studentId, 'rewire') : false);
+        $hasRefocus = $isAdmin || ($authz ? $authz->hasStudentProductAccess($studentId, 'refocus') : false);
+
+        $roleKey = $isAdmin ? 'admin' : ($isParentCaller ? 'parent' : ($isSelf ? 'self' : 'other'));
+        $accessHash = ($hasRise ? '1' : '0') . ($hasRewire ? '1' : '0') . ($hasRefocus ? '1' : '0');
+        $cacheKey = "dashboard:{$studentId}:{$callerUserId}:{$roleKey}:{$accessHash}";
+
+        $cached = $this->cache->get($cacheKey);
+        if ($cached instanceof DashboardDTO) {
+            return $cached;
+        }
 
         // 2. Load from Dashboard Snapshot Table
         global $wpdb;
@@ -113,49 +147,57 @@ class DashboardAggregatorService {
         $todayStr = function_exists('current_time') ? current_time('Y-m-d') : date('Y-m-d');
         $dailyMissions = [];
 
-        // 1. Check UniversalToolRepository ('power_planner', 'default')
-        $universalRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
-        if ($universalRepo) {
-            $plannerState = $universalRepo->getCurrentState($studentId, 'power_planner', 'default');
-            $plannerData = ($plannerState && isset($plannerState->data_decoded)) ? $plannerState->data_decoded : [];
-            $allPlannerMap = $plannerData['planner'] ?? [];
-            $todayDateObj = $allPlannerMap[$todayStr] ?? [];
-            $todayBlocks = $todayDateObj['blocks'] ?? [];
+        if ($hasRefocus) {
+            // 1. Check UniversalToolRepository ('power_planner', 'default')
+            $universalRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+            if ($universalRepo) {
+                $plannerState = $universalRepo->getCurrentState($studentId, 'power_planner', 'default');
+                $plannerData = ($plannerState && isset($plannerState->data_decoded)) ? $plannerState->data_decoded : [];
+                $allPlannerMap = $plannerData['planner'] ?? [];
+                $todayDateObj = $allPlannerMap[$todayStr] ?? [];
+                $todayBlocks = $todayDateObj['blocks'] ?? [];
 
-            if (!empty($todayBlocks)) {
-                foreach ($todayBlocks as $block) {
-                    $status = $block['status'] ?? 'Not Started';
-                    $isDone = ($status === 'Completed' || !empty($block['is_completed']));
-                    $title = !empty($block['chapter']) ? $block['chapter'] : (!empty($block['subject']) ? $block['subject'] . ' Task' : 'Planned Study Mission');
-                    $cat = !empty($block['task_type']) ? $block['task_type'] : ($block['subject'] ?? 'General');
-                    $dur = (int) ($block['duration'] ?? 60);
+                if (!empty($todayBlocks)) {
+                    foreach ($todayBlocks as $block) {
+                        $status = $block['status'] ?? 'Not Started';
+                        $isDone = ($status === 'Completed' || !empty($block['is_completed']));
+                        $title = !empty($block['chapter']) ? $block['chapter'] : (!empty($block['subject']) ? $block['subject'] . ' Task' : 'Planned Study Mission');
+                        $cat = !empty($block['task_type']) ? $block['task_type'] : ($block['subject'] ?? 'General');
+                        $dur = (int) ($block['duration'] ?? 60);
 
-                    $dailyMissions[] = [
-                        'id'             => $block['id'] ?? uniqid('m_'),
-                        'mission_slot'   => $block['slot'] ?? '1',
-                        'mission_title'  => $title,
-                        'subject'        => $block['subject'] ?? '',
-                        'mission_category'=> $cat,
-                        'xp_reward'      => 50,
-                        'is_completed'   => $isDone ? 1 : 0,
-                        'mission_status' => $status,
-                        'description'    => ($block['subject'] ?? '') . (!empty($dur) ? ' • ' . $dur . ' mins' : '')
-                    ];
+                        $dailyMissions[] = [
+                            'id'             => $block['id'] ?? uniqid('m_'),
+                            'mission_slot'   => $block['slot'] ?? '1',
+                            'mission_title'  => $title,
+                            'subject'        => $block['subject'] ?? '',
+                            'mission_category'=> $cat,
+                            'xp_reward'      => 50,
+                            'is_completed'   => $isDone ? 1 : 0,
+                            'mission_status' => $status,
+                            'description'    => ($block['subject'] ?? '') . (!empty($dur) ? ' • ' . $dur . ' mins' : '')
+                        ];
+                    }
                 }
             }
-        }
 
-        // 2. If empty from UniversalToolRepository, query cnm_daily_missions table
-        if (empty($dailyMissions)) {
-            $dailyMissions = $this->repository->getMissions($studentId, $todayStr);
+            // 2. If empty from UniversalToolRepository, query cnm_daily_missions table
+            if (empty($dailyMissions)) {
+                $dailyMissions = $this->repository->getMissions($studentId, $todayStr);
+            }
         }
 
         $activeFocus = $row->active_focus_session ? json_decode($row->active_focus_session, true) : null;
         $notifications = $row->notifications ? json_decode($row->notifications, true) : [];
 
         // Fetch live recent Brain Dumps directly from authoritative repository
-        $recentBrainDumps = $this->brainDumpRepository->getRecentDumps($studentId, 5);
-        $latestDump = !empty($recentBrainDumps) ? $recentBrainDumps[0] : ($row->latest_brain_dump ? json_decode($row->latest_brain_dump, true) : null);
+        // Strictly exclude private reflections if caller is parent or student lacks RISE entitlement
+        if ($isParentCaller || !$hasRise) {
+            $recentBrainDumps = [];
+            $latestDump = null;
+        } else {
+            $recentBrainDumps = $this->brainDumpRepository->getRecentDumps($studentId, 5);
+            $latestDump = !empty($recentBrainDumps) ? $recentBrainDumps[0] : ($row->latest_brain_dump ? json_decode($row->latest_brain_dump, true) : null);
+        }
 
         // Count totals
         $testsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_test_scores WHERE student_id = %d", $studentId));
@@ -173,36 +215,49 @@ class DashboardAggregatorService {
         $predictedRankUnlocked = false;
         $potentialRankUnlocked = false;
 
-        $rankRow = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}cnm_rank_states WHERE student_id = %d LIMIT 1", $studentId));
-        if ($rankRow) {
-            $predictedRankConfidence = $rankRow->prediction_confidence ?? 'Low';
-            $predictedRankTrajectory = $rankRow->rank_trajectory ?? 'Stable';
-            $biggestUnlockFactor = $rankRow->biggest_unlock_factor ?? 'N/A';
-            $predictedRankUnlocked = (bool) ($rankRow->predicted_rank_unlocked ?? false);
-            $potentialRankUnlocked = (bool) ($rankRow->potential_rank_unlocked ?? false);
-        }
+        if ($hasRefocus) {
+            $rankRow = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}cnm_rank_states WHERE student_id = %d LIMIT 1", $studentId));
+            if ($rankRow) {
+                $predictedRankConfidence = $rankRow->prediction_confidence ?? 'Low';
+                $predictedRankTrajectory = $rankRow->rank_trajectory ?? 'Stable';
+                $biggestUnlockFactor = $rankRow->biggest_unlock_factor ?? 'N/A';
+                $predictedRankUnlocked = (bool) ($rankRow->predicted_rank_unlocked ?? false);
+                $potentialRankUnlocked = (bool) ($rankRow->potential_rank_unlocked ?? false);
+            }
 
-        // Additional unlock heuristics
-        if (!$predictedRankUnlocked && ($testsCount >= 7 || $focusCount >= 10 || $activeStudyDays >= 14)) {
-            $predictedRankUnlocked = true;
-        }
-        if (!$potentialRankUnlocked && ($testsCount >= 10 || $focusCount >= 20 || $activeStudyDays >= 21)) {
-            $potentialRankUnlocked = true;
+            // Additional unlock heuristics
+            if (!$predictedRankUnlocked && ($testsCount >= 7 || $focusCount >= 10 || $activeStudyDays >= 14)) {
+                $predictedRankUnlocked = true;
+            }
+            if (!$potentialRankUnlocked && ($testsCount >= 10 || $focusCount >= 20 || $activeStudyDays >= 21)) {
+                $potentialRankUnlocked = true;
+            }
+        } else {
+            $predictedRankConfidence = 'Unavailable';
+            $predictedRankTrajectory = 'Unavailable';
+            $biggestUnlockFactor = 'Unavailable';
+            $predictedRankUnlocked = false;
+            $potentialRankUnlocked = false;
         }
 
         $readinessUnlocked = false;
         $confidenceScore = 0;
         $confidenceStatus = 'Collecting Data';
 
-        $readinessRow = $wpdb->get_row($wpdb->prepare("SELECT is_unlocked, confidence_score, confidence_status FROM {$wpdb->prefix}cnm_readiness_states WHERE student_id = %d LIMIT 1", $studentId));
-        if ($readinessRow) {
-            $readinessUnlocked = (bool) (!empty($readinessRow->is_unlocked));
-            $confidenceScore = (int) ($readinessRow->confidence_score ?? 0);
-            $confidenceStatus = $readinessRow->confidence_status ?? 'Collecting Data';
+        if ($hasRise) {
+            $readinessRow = $wpdb->get_row($wpdb->prepare("SELECT is_unlocked, confidence_score, confidence_status FROM {$wpdb->prefix}cnm_readiness_states WHERE student_id = %d LIMIT 1", $studentId));
+            if ($readinessRow) {
+                $readinessUnlocked = (bool) (!empty($readinessRow->is_unlocked));
+                $confidenceScore = (int) ($readinessRow->confidence_score ?? 0);
+                $confidenceStatus = $readinessRow->confidence_status ?? 'Collecting Data';
+            }
+            $activeWeaknesses = $this->repository->getWeaknesses($studentId);
+        } else {
+            $readinessUnlocked = false;
+            $confidenceScore = 0;
+            $confidenceStatus = 'Unavailable';
+            $activeWeaknesses = [];
         }
-
-        // Active weaknesses
-        $activeWeaknesses = $this->repository->getWeaknesses($studentId);
 
         // Histories & engagement (query only if snapshot has no metrics or as quick summary)
         $stressHistory = [];
@@ -211,7 +266,7 @@ class DashboardAggregatorService {
         $weeklyActiveMinutes = 0;
         $consistencyRate = 0;
         // Preserved live recent Brain Dumps array from repository
-        if (empty($recentBrainDumps) && $latestDump) {
+        if (!$isParentCaller && $hasRise && empty($recentBrainDumps) && $latestDump) {
             $recentBrainDumps = [[
                 'reflection_text' => $latestDump['reflection_text'] ?? ($latestDump['reflection'] ?? ''),
                 'stress_level' => $latestDump['stress_level'] ?? 'Medium',
@@ -272,96 +327,115 @@ class DashboardAggregatorService {
         $freezeCardsLeft = (int) $wpdb->get_var($wpdb->prepare("SELECT freeze_tokens FROM {$wpdb->prefix}cnm_streaks WHERE student_id = %d LIMIT 1", $studentId));
 
         // 2. Profile-Aware Subject Readiness Breakdown (JEE vs NEET)
-        $targetExam = get_user_meta($studentId, 'cnm_target_exam', true) ?: (get_user_meta($studentId, 'target_exam', true) ?: 'JEE');
-        $targetExam = strtoupper(trim($targetExam));
-        $allowedSubjects = ($targetExam === 'NEET') ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'];
-
-        $subjectReadinessRows = $wpdb->get_results($wpdb->prepare(
-            "SELECT subject, AVG(readiness_score) as avg_readiness, AVG(syllabus_completion) as avg_syllabus, AVG(accuracy) as avg_accuracy 
-             FROM {$wpdb->prefix}cnm_exam_readiness 
-             WHERE student_id = %d 
-             GROUP BY subject",
-            $studentId
-        ), ARRAY_A) ?: [];
-
         $strongestSubject = null;
         $weakestSubject = null;
-        $maxSubScore = -1;
-        $minSubScore = 999;
-
         $subjectBreakdown = [];
-        foreach ($allowedSubjects as $subName) {
-            $subjectBreakdown[$subName] = [
-                'readiness'      => 0,
-                'syllabus'       => 0,
-                'accuracy'       => 0,
-                'focus_sessions' => 0,
-                'focus_minutes'  => 0,
-            ];
-        }
 
-        foreach ($subjectReadinessRows as $r) {
-            $subName = $r['subject'];
-            if ($subName === 'Maths') $subName = 'Mathematics';
-            if (!in_array($subName, $allowedSubjects, true)) {
-                continue; // Strictly exclude non-allowed subjects (e.g. Biology for JEE)
-            }
-            $score = (int)round($r['avg_readiness']);
-            $subjectBreakdown[$subName]['readiness'] = $score;
-            $subjectBreakdown[$subName]['syllabus']  = (int)round($r['avg_syllabus']);
-            $subjectBreakdown[$subName]['accuracy']  = (int)round($r['avg_accuracy']);
+        if ($hasRise) {
+            $targetExam = get_user_meta($studentId, 'cnm_target_exam', true) ?: (get_user_meta($studentId, 'target_exam', true) ?: 'JEE');
+            $targetExam = strtoupper(trim($targetExam));
+            $allowedSubjects = ($targetExam === 'NEET') ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'];
 
-            if ($score > $maxSubScore) {
-                $maxSubScore = $score;
-                $strongestSubject = $subName;
-            }
-            if ($score < $minSubScore) {
-                $minSubScore = $score;
-                $weakestSubject = $subName;
-            }
-        }
+            $subjectReadinessRows = $wpdb->get_results($wpdb->prepare(
+                "SELECT subject, AVG(readiness_score) as avg_readiness, AVG(syllabus_completion) as avg_syllabus, AVG(accuracy) as avg_accuracy 
+                 FROM {$wpdb->prefix}cnm_exam_readiness 
+                 WHERE student_id = %d 
+                 GROUP BY subject",
+                $studentId
+            ), ARRAY_A) ?: [];
 
-        // Query subject-level focus session activity
-        $focusSubjectRows = $wpdb->get_results($wpdb->prepare(
-            "SELECT 
-                CASE 
-                    WHEN objective LIKE 'Physics%' OR subject_id = 1 THEN 'Physics'
-                    WHEN objective LIKE 'Chemistry%' OR subject_id = 2 THEN 'Chemistry'
-                    WHEN objective LIKE 'Mathematics%' OR objective LIKE 'Math%' OR subject_id = 3 THEN 'Mathematics'
-                    WHEN objective LIKE 'Biology%' OR subject_id = 4 THEN 'Biology'
-                    ELSE 'General'
-                END as subject_name,
-                COUNT(*) as session_count,
-                SUM(duration_seconds) as total_seconds
-             FROM {$wpdb->prefix}cnm_focus_sessions
-             WHERE student_id = %d
-             GROUP BY subject_name",
-            $studentId
-        ), ARRAY_A) ?: [];
+            $maxSubScore = -1;
+            $minSubScore = 999;
 
-        foreach ($focusSubjectRows as $fRow) {
-            $sName = $fRow['subject_name'];
-            if (!in_array($sName, $allowedSubjects, true)) {
-                continue; // Strictly exclude non-allowed subjects
+            foreach ($allowedSubjects as $subName) {
+                $subjectBreakdown[$subName] = [
+                    'readiness'      => 0,
+                    'syllabus'       => 0,
+                    'accuracy'       => 0,
+                    'focus_sessions' => 0,
+                    'focus_minutes'  => 0,
+                ];
             }
-            $subjectBreakdown[$sName]['focus_sessions'] = (int)$fRow['session_count'];
-            $subjectBreakdown[$sName]['focus_minutes']  = (int)round($fRow['total_seconds'] / 60);
+
+            foreach ($subjectReadinessRows as $r) {
+                $subName = $r['subject'];
+                if ($subName === 'Maths') $subName = 'Mathematics';
+                if (!in_array($subName, $allowedSubjects, true)) {
+                    continue; // Strictly exclude non-allowed subjects (e.g. Biology for JEE)
+                }
+                $score = (int)round($r['avg_readiness']);
+                $subjectBreakdown[$subName]['readiness'] = $score;
+                $subjectBreakdown[$subName]['syllabus']  = (int)round($r['avg_syllabus']);
+                $subjectBreakdown[$subName]['accuracy']  = (int)round($r['avg_accuracy']);
+
+                if ($score > $maxSubScore) {
+                    $maxSubScore = $score;
+                    $strongestSubject = $subName;
+                }
+                if ($score < $minSubScore) {
+                    $minSubScore = $score;
+                    $weakestSubject = $subName;
+                }
+            }
+
+            // Query subject-level focus session activity
+            $focusSubjectRows = $wpdb->get_results($wpdb->prepare(
+                "SELECT 
+                    CASE 
+                        WHEN objective LIKE 'Physics%' OR subject_id = 1 THEN 'Physics'
+                        WHEN objective LIKE 'Chemistry%' OR subject_id = 2 THEN 'Chemistry'
+                        WHEN objective LIKE 'Mathematics%' OR objective LIKE 'Math%' OR subject_id = 3 THEN 'Mathematics'
+                        WHEN objective LIKE 'Biology%' OR subject_id = 4 THEN 'Biology'
+                        ELSE 'General'
+                    END as subject_name,
+                    COUNT(*) as session_count,
+                    SUM(duration_seconds) as total_seconds
+                 FROM {$wpdb->prefix}cnm_focus_sessions
+                 WHERE student_id = %d
+                 GROUP BY subject_name",
+                $studentId
+            ), ARRAY_A) ?: [];
+
+            foreach ($focusSubjectRows as $fRow) {
+                $sName = $fRow['subject_name'];
+                if (!in_array($sName, $allowedSubjects, true)) {
+                    continue;
+                }
+                $subjectBreakdown[$sName]['focus_sessions'] = (int)$fRow['session_count'];
+                $subjectBreakdown[$sName]['focus_minutes']  = (int)round($fRow['total_seconds'] / 60);
+            }
         }
 
         // 3. Cognitive Bugs & REWIRE Data
-        $cognitiveBugsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_cognitive_bugs WHERE student_id = %d", $studentId));
-        $latestIdentityStatement = $wpdb->get_var($wpdb->prepare("SELECT identity_statement FROM {$wpdb->prefix}cnm_identity_audits WHERE student_id = %d ORDER BY created_at DESC LIMIT 1", $studentId));
+        $availability = [];
+        if ($isParentCaller) {
+            $cognitiveBugsCount = null;
+            $latestIdentityStatement = null;
+            $availability['cognitive_bugs'] = 'redacted';
+            $availability['identity_statement'] = 'redacted';
+        } elseif (!$hasRewire) {
+            $cognitiveBugsCount = null;
+            $latestIdentityStatement = null;
+            $availability['cognitive_bugs'] = 'unavailable';
+            $availability['identity_statement'] = 'unavailable';
+        } else {
+            $cognitiveBugsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_cognitive_bugs WHERE student_id = %d", $studentId));
+            $latestIdentityStatement = $wpdb->get_var($wpdb->prepare("SELECT identity_statement FROM {$wpdb->prefix}cnm_identity_audits WHERE student_id = %d ORDER BY created_at DESC LIMIT 1", $studentId));
+            $availability['cognitive_bugs'] = 'available';
+            $availability['identity_statement'] = 'available';
+        }
 
         // 3b. Today Mission Telemetry (Requirement 5)
-        $todayStr = date('Y-m-d');
-        $todayMissionsAssigned = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_daily_missions WHERE student_id = %d AND assigned_date = %s", $studentId, $todayStr));
-        $todayMissionsCompleted = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_daily_missions WHERE student_id = %d AND assigned_date = %s AND (is_completed = 1 OR mission_status = 'Completed')", $studentId, $todayStr));
+        $todayMissionsAssigned = count($dailyMissions);
+        $todayMissionsCompleted = count(array_filter($dailyMissions, function($m) {
+            return !empty($m['is_completed']) || strtolower($m['mission_status'] ?? '') === 'completed';
+        }));
 
         // 3c. System Recommended Actions (Requirements 7, 8, 9)
         $todayFocusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_focus_sessions WHERE student_id = %d AND DATE(completed_at) = %s AND completion_status = 'completed'", $studentId, $todayStr));
         $todayBugsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_cognitive_bugs WHERE student_id = %d AND DATE(logged_at) = %s", $studentId, $todayStr));
 
-        $systemActions = [
+        $rawActions = [
             [
                 'id'           => 'action_plan_today',
                 'title'        => "Plan Today's Missions",
@@ -400,62 +474,94 @@ class DashboardAggregatorService {
             ]
         ];
 
+        $systemActions = [];
+        foreach ($rawActions as $act) {
+            if ($act['id'] === 'action_bug_tracker' && ($isParentCaller || !$hasRewire)) {
+                continue;
+            }
+            if ($act['id'] === 'action_focus_session' && ($isParentCaller || !$hasRefocus)) {
+                continue;
+            }
+            if ($act['id'] === 'action_plan_today' && !$hasRefocus) {
+                continue;
+            }
+            if ($act['id'] === 'action_log_test' && !$hasRise) {
+                continue;
+            }
+            $systemActions[] = $act;
+        }
+
         // 4. Panic Detector & RISE Data
-        $panicRow = $wpdb->get_row($wpdb->prepare("SELECT panic_score, primary_trigger FROM {$wpdb->prefix}cnm_panic_trigger_detector WHERE student_id = %d ORDER BY created_at DESC LIMIT 1", $studentId));
-        $panicScore = $panicRow ? (int)$panicRow->panic_score : 0;
-        $panicPrimaryTrigger = $panicRow ? $panicRow->primary_trigger : null;
-        $fearCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_fear_deconstructor WHERE student_id = %d", $studentId));
+        if ($isParentCaller) {
+            $panicScore = null;
+            $panicPrimaryTrigger = null;
+            $fearCount = null;
+            $availability['panic_score'] = 'redacted';
+            $availability['fear_count'] = 'redacted';
+        } elseif (!$hasRise) {
+            $panicScore = null;
+            $panicPrimaryTrigger = null;
+            $fearCount = null;
+            $availability['panic_score'] = 'unavailable';
+            $availability['fear_count'] = 'unavailable';
+        } else {
+            $panicRow = $wpdb->get_row($wpdb->prepare("SELECT panic_score, primary_trigger FROM {$wpdb->prefix}cnm_panic_trigger_detector WHERE student_id = %d ORDER BY created_at DESC LIMIT 1", $studentId));
+            $panicScore = $panicRow ? (int)$panicRow->panic_score : 0;
+            $panicPrimaryTrigger = $panicRow ? $panicRow->primary_trigger : null;
+            $fearCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_fear_deconstructor WHERE student_id = %d", $studentId));
+            $availability['panic_score'] = 'available';
+            $availability['fear_count'] = 'available';
+        }
 
         // 5. Win Vault Summaries
-        $totalWins = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d", $studentId));
-        $totalXp = (int) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(xp_earned), 0) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d", $studentId));
+        if ($isParentCaller || !$hasRefocus) {
+            $totalWins = 0;
+            $totalXp = 0;
+            $recentWinsRows = [];
+        } else {
+            $totalWins = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d", $studentId));
+            $totalXp = (int) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(xp_earned), 0) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d", $studentId));
+            $table_win_vault = $wpdb->prefix . 'cnm_win_vault';
+            $recentWinsRows = $wpdb->get_results($wpdb->prepare(
+                "SELECT * FROM {$table_win_vault} WHERE student_id = %d ORDER BY created_at DESC LIMIT 5",
+                $studentId
+            ), ARRAY_A) ?: [];
+        }
 
-        // 6. Next Best Recommended Action (Algorithmically Priority-Ranked)
+        // 6. Next Best Recommended Action (Algorithmically Priority-Ranked & Permission-Safe)
         $nextBestAction = null;
-        if ($todayMissionsAssigned === 0) {
-            $nextBestAction = [
-                'action_title'     => "Plan Today's Missions",
-                'reason'           => 'Build your daily execution queue in Weekly Power Planner to structure today’s study session.',
-                'supporting_signal'=> '0 Missions Assigned Today',
-                'action_label'     => 'Open Weekly Power Planner',
-                'action_url'       => home_url('/refocus/power-planner'),
-                'evidence_tool'    => 'refocus'
-            ];
-        } elseif ($testsCount === 0) {
-            $nextBestAction = [
-                'action_title'     => 'Log Real Test Result',
-                'reason'           => 'Log your full-length mock or chapter test scores in Performance to establish your Exam Readiness baseline.',
-                'supporting_signal'=> '0 Test Results Logged',
-                'action_label'     => 'Log Test Result',
-                'action_url'       => home_url('/dashboard#add-test'),
-                'evidence_tool'    => 'rise'
-            ];
-        }
 
-        // Fetch recent wins directly from wp_cnm_win_vault
-        $table_win_vault = $wpdb->prefix . 'cnm_win_vault';
-        $recentWinsRows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$table_win_vault} WHERE student_id = %d ORDER BY created_at DESC LIMIT 5",
-            $studentId
-        ), ARRAY_A) ?: [];
-
-        // Dynamic System Status Derivation (Rule #4)
-        $systemStatus = 'DATA COLLECTION';
-        if ($testsCount > 0 || $focusCount > 0 || $missionsCount > 0) {
-            $latestStress = $latestDump['stress_level'] ?? 'Low';
-            if ($latestStress === 'High' || $latestStress === 'Critical') {
-                $systemStatus = 'RECOVERY REQUIRED';
-            } elseif (count($activeWeaknesses) >= 3 || $confidenceScore < 40) {
-                $systemStatus = 'ATTENTION REQUIRED';
-            } elseif ($activeStudyDays >= 2) {
-                $systemStatus = 'ON TRACK';
+        if ($isParentCaller) {
+            // Parent view: Strictly academic and parent-safe recommendations
+            if ($hasRefocus && $todayMissionsAssigned === 0) {
+                $nextBestAction = [
+                    'action_title'     => "Plan Today's Missions",
+                    'reason'           => 'Encourage your student to build their daily execution queue in Weekly Power Planner.',
+                    'supporting_signal'=> '0 Missions Assigned Today',
+                    'action_label'     => 'View Weekly Power Planner',
+                    'action_url'       => home_url('/refocus/power-planner'),
+                    'evidence_tool'    => 'refocus'
+                ];
+            } elseif ($hasRise && $testsCount === 0) {
+                $nextBestAction = [
+                    'action_title'     => 'Log Test Result',
+                    'reason'           => 'Encourage your student to log test results to build their Exam Readiness baseline.',
+                    'supporting_signal'=> '0 Test Results Logged',
+                    'action_label'     => 'View Readiness Status',
+                    'action_url'       => home_url('/dashboard'),
+                    'evidence_tool'    => 'rise'
+                ];
             } else {
-                $systemStatus = 'DATA COLLECTION';
+                $nextBestAction = [
+                    'action_title'     => 'Review Academic Progress',
+                    'reason'           => 'Monitor study milestones and syllabus completion across active subjects.',
+                    'supporting_signal'=> 'Active Study Progress',
+                    'action_label'     => 'View Dashboard',
+                    'action_url'       => home_url('/dashboard'),
+                    'evidence_tool'    => 'refocus'
+                ];
             }
-        }
-
-        // CNM Mentor / Next Best Action Decision Engine (Phase 18)
-        if (!empty($latestDump['stress_level']) && in_array($latestDump['stress_level'], ['High', 'Critical'])) {
+        } elseif (!$isParentCaller && $hasRise && $hasRewire && !empty($latestDump['stress_level']) && in_array($latestDump['stress_level'], ['High', 'Critical'])) {
             $nextBestAction = [
                 'action_title'     => 'Deploy Reset Engine',
                 'reason'           => 'High stress level detected in your recent reflection.',
@@ -464,7 +570,7 @@ class DashboardAggregatorService {
                 'action_url'       => home_url('/rewire/reset-engine'),
                 'evidence_tool'    => 'rewire'
             ];
-        } elseif ($todayMissionsAssigned === 0) {
+        } elseif ($hasRefocus && $todayMissionsAssigned === 0) {
             $nextBestAction = [
                 'action_title'     => "Plan Today's Missions",
                 'reason'           => 'Build your daily execution queue in Weekly Power Planner to structure today’s study session.',
@@ -473,7 +579,7 @@ class DashboardAggregatorService {
                 'action_url'       => home_url('/refocus/power-planner'),
                 'evidence_tool'    => 'refocus'
             ];
-        } elseif ($todayFocusCount === 0) {
+        } elseif ($hasRefocus && $todayFocusCount === 0) {
             $nextBestAction = [
                 'action_title'     => 'Complete a Focus Study Session',
                 'reason'           => 'Execute an uninterrupted focus block to protect your study streak and record progress.',
@@ -482,7 +588,7 @@ class DashboardAggregatorService {
                 'action_url'       => '#study-modal',
                 'evidence_tool'    => 'refocus'
             ];
-        } elseif ($todayBugsCount === 0) {
+        } elseif ($hasRewire && $todayBugsCount === 0) {
             $nextBestAction = [
                 'action_title'     => 'Review / Log Cognitive Bugs',
                 'reason'           => 'Identify and eliminate cognitive friction points in Bug Tracker to prevent repeated test errors.',
@@ -498,14 +604,36 @@ class DashboardAggregatorService {
                 'supporting_signal'=> 'All Core Actions Completed',
                 'action_label'     => 'View Telemetry',
                 'action_url'       => home_url('/dashboard'),
-                'evidence_tool'    => 'refocus'
+                'evidence_tool'    => $hasRefocus ? 'refocus' : 'overview'
             ];
+        }
+
+        // Stress level derivation
+        if ($isParentCaller || !$hasRise) {
+            $stressLevel = 'Unavailable';
+        } else {
+            $stressLevel = $latestDump['stress_level'] ?? 'Medium';
+        }
+
+        // Dynamic System Status Derivation (Rule #4)
+        $systemStatus = 'DATA COLLECTION';
+        if ($testsCount > 0 || $focusCount > 0 || $missionsCount > 0) {
+            $latestStress = ($hasRise && !$isParentCaller) ? ($latestDump['stress_level'] ?? 'Low') : 'Low';
+            if ($latestStress === 'High' || $latestStress === 'Critical') {
+                $systemStatus = 'RECOVERY REQUIRED';
+            } elseif (count($activeWeaknesses) >= 3 || $confidenceScore < 40) {
+                $systemStatus = 'ATTENTION REQUIRED';
+            } elseif ($activeStudyDays >= 2) {
+                $systemStatus = 'ON TRACK';
+            } else {
+                $systemStatus = 'DATA COLLECTION';
+            }
         }
 
         // System Health Diagnostics Status (Rule #5)
         $systemHealthStatus = 'NO ACTIVE SIGNAL';
-        if ($testsCount > 0 || $focusCount > 0 || !empty($latestDump)) {
-            $latestStress = $latestDump['stress_level'] ?? 'Low';
+        if ($testsCount > 0 || $focusCount > 0 || (!empty($latestDump) && $hasRise && !$isParentCaller)) {
+            $latestStress = ($hasRise && !$isParentCaller) ? ($latestDump['stress_level'] ?? 'Low') : 'Low';
             if (in_array($latestStress, ['High', 'Critical'])) {
                 $systemHealthStatus = 'RECOVERY RECOMMENDED';
             } elseif (count($activeWeaknesses) > 2) {
@@ -515,36 +643,39 @@ class DashboardAggregatorService {
             }
         }
 
+        $availability['readiness_score'] = $hasRise ? 'available' : 'unavailable';
+
         $dto = new DashboardDTO([
             'student_id' => $studentId,
             'total_xp' => (int) $row->xp_total,
             'telemetry_exists' => ($testsCount > 0 || $focusCount > 0 || $missionsCount > 0),
-            'tests_count' => $testsCount,
-            'focus_count' => $focusCount,
-            'missions_count' => $missionsCount,
-            'readiness_score' => (int) $row->readiness_score,
-            'readiness_tier' => $row->readiness_state,
-            'stress_level' => $latestDump['stress_level'] ?? 'Medium',
-            'current_band' => $row->predicted_rank,
-            'potential_band' => $row->potential_rank,
-            'potential_upgrade' => $this->calculatePotentialUpgrade($row->predicted_rank, $row->potential_rank),
+            'tests_count' => $hasRise ? $testsCount : 0,
+            'focus_count' => $hasRefocus ? $focusCount : 0,
+            'missions_count' => $hasRefocus ? $missionsCount : 0,
+            'readiness_score' => $hasRise ? (int) $row->readiness_score : null,
+            'readiness_tier' => $hasRise ? $row->readiness_state : 'Unavailable',
+            'stress_level' => $stressLevel,
+            'availability' => $availability,
+            'current_band' => $hasRefocus ? $row->predicted_rank : 'Unavailable',
+            'potential_band' => $hasRefocus ? $row->potential_rank : 'Unavailable',
+            'potential_upgrade' => $hasRefocus ? $this->calculatePotentialUpgrade($row->predicted_rank, $row->potential_rank) : 'Unavailable',
             'predicted_rank_confidence' => $predictedRankConfidence,
             'predicted_rank_trajectory' => $predictedRankTrajectory,
             'biggest_unlock_factor' => $biggestUnlockFactor,
             'daily_missions' => $dailyMissions,
             'active_weaknesses' => $activeWeaknesses,
             'stress_history' => $stressHistory,
-            'weekly_missions_history' => $weeklyMissionsHistory,
-            'weekly_study_engagement' => $weeklyStudyEngagement,
-            'weekly_active_minutes' => $weeklyActiveMinutes,
-            'consistency_rate' => $consistencyRate,
+            'weekly_missions_history' => $hasRefocus ? $weeklyMissionsHistory : [],
+            'weekly_study_engagement' => $hasRefocus ? $weeklyStudyEngagement : [],
+            'weekly_active_minutes' => $hasRefocus ? $weeklyActiveMinutes : 0,
+            'consistency_rate' => $hasRefocus ? $consistencyRate : 0,
             'recent_brain_dumps' => $recentBrainDumps,
             'recent_wins' => $recentWinsRows,
             'system_status' => $systemStatus,
             'next_best_action' => $nextBestAction,
             'system_health_status' => $systemHealthStatus,
-            'streak_count' => $streakCount,
-            'freeze_cards_left' => $freezeCardsLeft,
+            'streak_count' => $hasRefocus ? $streakCount : 0,
+            'freeze_cards_left' => $hasRefocus ? $freezeCardsLeft : 0,
             'subject_breakdown' => $subjectBreakdown,
             'strongest_subject' => $strongestSubject,
             'weakest_subject' => $weakestSubject,
@@ -566,7 +697,7 @@ class DashboardAggregatorService {
             'consistency_component' => 0,
             'focus_component' => 0,
             'weakness_component' => 0,
-            'is_readiness_calculated' => ($testsCount > 0 || $focusCount > 0),
+            'is_readiness_calculated' => $hasRise && ($testsCount > 0 || $focusCount > 0),
             'readiness_display_text' => null,
             'readiness_explanation' => null,
             'confidence_score' => $confidenceScore,
@@ -574,17 +705,18 @@ class DashboardAggregatorService {
             'readiness_unlocked' => $readinessUnlocked,
             'predicted_rank_unlocked' => $predictedRankUnlocked,
             'potential_rank_unlocked' => $potentialRankUnlocked,
-            'active_study_days' => $activeStudyDays,
+            'active_study_days' => $hasRefocus ? $activeStudyDays : 0,
             
             // Intelligence properties
             'lastActivity' => $row->last_activity ?? null,
             'activeTool' => $row->active_tool ?? null,
-            'dailyFocusTime' => (int) ($row->daily_focus_time ?? 0),
+            'dailyFocusTime' => $hasRefocus ? (int) ($row->daily_focus_time ?? 0) : 0,
             'todayXp' => (int) ($row->today_xp ?? 0),
             'weeklyXp' => (int) ($row->weekly_xp ?? 0),
-            'consistencyScore' => (int) ($row->consistency_score ?? 0),
+            'consistencyScore' => $hasRefocus ? (int) ($row->consistency_score ?? 0) : 0,
             'nextRecommendedAction' => $row->next_recommended_action ?? null,
             'lastSync' => $row->last_sync ?? null,
+            'course_progress' => (class_exists(\CNM\Dashboard\Database\LectureProgressRepository::class) && \CNM\Dashboard\App\Container::getInstance()->has(\CNM\Dashboard\Database\LectureProgressRepository::class)) ? cnm_app(\CNM\Dashboard\Database\LectureProgressRepository::class)->getStudentSummary($studentId) : [],
 
             'calibration_status' => new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
                 'confidenceScore' => $confidenceScore,
@@ -592,9 +724,9 @@ class DashboardAggregatorService {
                 'readinessUnlocked' => $readinessUnlocked,
                 'predictedRankUnlocked' => $predictedRankUnlocked,
                 'potentialRankUnlocked' => $potentialRankUnlocked,
-                'activeStudyDays' => $activeStudyDays,
-                'testsCompleted' => $testsCount,
-                'focusSessionsCompleted' => $focusCount,
+                'activeStudyDays' => $hasRefocus ? $activeStudyDays : 0,
+                'testsCompleted' => $hasRise ? $testsCount : 0,
+                'focusSessionsCompleted' => $hasRefocus ? $focusCount : 0,
             ]),
         ]);
 

@@ -3,7 +3,6 @@ namespace CNM\Dashboard\Services;
 
 /**
  * ChapterWeightageData
- *
  * SINGLE AUTHORITATIVE SOURCE OF TRUTH for chapter weightage data across CNM Student OS.
  * Supported Datasets:
  * - JEE Main: Class 11 & Class 12 Physics, Chemistry, Mathematics (% Weightage)
@@ -17,6 +16,15 @@ class ChapterWeightageData {
     const NEET_BIO_CLASS11_TOTAL_QUESTIONS = 58;
     const NEET_BIO_CLASS12_TOTAL_QUESTIONS = 56;
     const NEET_BIO_COMBINED_TOTAL_QUESTIONS = 114;
+
+    /**
+     * Weightage Model Metadata
+     * Clearly labels configured weightages as planning assumptions based on past trends,
+     * not verified / guaranteed official exam facts.
+     */
+    const DATASET_VERSION = 'v2025.1';
+    const DATASET_CITATION = 'Curated syllabus model v2025.1 (Planning assumption based on past question distribution trends, not official NTA fact)';
+    const IS_VERIFIED_EXAM_FACT = false;
 
     /**
      * Master Authoritative Weightage Dataset
@@ -189,12 +197,16 @@ class ChapterWeightageData {
 
         // Default Response when weightage is unavailable
         $fallback = [
-            'weightage_available'  => false,
-            'normalized_weightage' => null,
-            'raw_question_count'   => null,
-            'weightage_label'      => 'Weightage unavailable',
-            'source_metric'        => 'none',
-            'matched_chapter'      => null
+            'weightage_available'    => false,
+            'normalized_weightage'   => null,
+            'raw_question_count'     => null,
+            'weightage_label'        => 'Weightage unavailable',
+            'source_metric'          => 'none',
+            'matched_chapter'        => null,
+            'dataset_version'        => self::DATASET_VERSION,
+            'source_citation'        => self::DATASET_CITATION,
+            'is_verified'            => false,
+            'is_planning_assumption' => true,
         ];
 
         if (!isset(self::$dataset[$examNorm][$classNorm][$subjNorm])) {
@@ -230,12 +242,16 @@ class ChapterWeightageData {
         if (is_numeric($matchedValue)) {
             $pct = (float) $matchedValue;
             return [
-                'weightage_available'  => true,
-                'normalized_weightage' => $pct,
-                'raw_question_count'   => null,
-                'weightage_label'      => sprintf('%.2f%%', $pct),
-                'source_metric'        => 'percentage',
-                'matched_chapter'      => $matchedKey
+                'weightage_available'    => true,
+                'normalized_weightage'   => $pct,
+                'raw_question_count'     => null,
+                'weightage_label'        => sprintf('%.2f%%', $pct),
+                'source_metric'          => 'percentage',
+                'matched_chapter'        => $matchedKey,
+                'dataset_version'        => self::DATASET_VERSION,
+                'source_citation'        => self::DATASET_CITATION,
+                'is_verified'            => self::IS_VERIFIED_EXAM_FACT,
+                'is_planning_assumption' => true,
             ];
         }
 
@@ -249,12 +265,16 @@ class ChapterWeightageData {
             $normalizedPct = round(($qCount / $totalQs) * 100, 2);
 
             return [
-                'weightage_available'  => true,
-                'normalized_weightage' => $normalizedPct,
-                'raw_question_count'   => $qCount,
-                'weightage_label'      => sprintf('%d Qs (%.1f%%)', $qCount, $normalizedPct),
-                'source_metric'        => 'question_count',
-                'matched_chapter'      => $matchedKey
+                'weightage_available'    => true,
+                'normalized_weightage'   => $normalizedPct,
+                'raw_question_count'     => $qCount,
+                'weightage_label'        => sprintf('%d Qs (%.1f%%)', $qCount, $normalizedPct),
+                'source_metric'          => 'question_count',
+                'matched_chapter'        => $matchedKey,
+                'dataset_version'        => self::DATASET_VERSION,
+                'source_citation'        => self::DATASET_CITATION,
+                'is_verified'            => self::IS_VERIFIED_EXAM_FACT,
+                'is_planning_assumption' => true,
             ];
         }
 

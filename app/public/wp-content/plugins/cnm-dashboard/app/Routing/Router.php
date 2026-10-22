@@ -125,8 +125,9 @@ class Router {
     public function registerRestRoutes(): void {
         foreach ($this->routes as $route) {
             $uri = $route['uri'];
-            // Convert REST parameters like /student/{id} to WordPress named regex groups /student/(?P<id>[a-zA-Z0-9_-]+)
-            $wpUri = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[a-zA-Z0-9_-]+)', $uri);
+            // Constrain {id} and {*_id} parameters to digits (\d+) so literal endpoints like /catalogue and /all are never shadowed
+            $wpUri = preg_replace('/\{(id|[a-zA-Z0-9_]*_id)\}/', '(?P<$1>\d+)', $uri);
+            $wpUri = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[a-zA-Z0-9_-]+)', $wpUri);
 
             register_rest_route($this->namespace, $wpUri, [
                 'methods' => $route['method'],
@@ -157,6 +158,7 @@ class Router {
 
             if (preg_match($pattern, $relativeSubpath, $matches)) {
                 $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
+                status_header(200);
                 $this->executeWebAction($route['action'], $params, $route['middleware']);
                 exit; // Terminate page execution after resolving the web route
             }
@@ -245,20 +247,38 @@ class Router {
      * @return bool
      */
     public function checkPermissions(WP_REST_Request $request): bool {
-        $route = $request->get_route();
+        // Targeted media streaming route exception:
+        // Applies EXCLUSIVELY to the exact pattern: /{namespace}/courses/lessons/{id}/media
+        // Without weakening any other REST routes across the plugin or platform.
+        $mediaPattern = '#^/' . preg_quote(trim($this->namespace, '/'), '#') . '/courses/lessons/\d+/media$#';
+        if (preg_match($mediaPattern, $request->get_route())) {
+            $token = (string) $request->get_param('session_token');
+            $studentId = (int) $request->get_param('student_id');
+            $lessonId = (int) $request->get_param('id');
 
-        // Always allow /refocus REST routes (FocusSessionController handles user identity and student resolution safely)
-        if (strpos($route, '/refocus') !== false) {
+            // Require presence of signed session token parameters
+            if (empty($token) || $studentId <= 0 || $lessonId <= 0) {
+                return false;
+            }
+
+            // If a different logged-in student attempts to access this token, fail closed immediately
+            $currentUserId = get_current_user_id();
+            if ($currentUserId > 0 && $currentUserId !== $studentId && !user_can($currentUserId, 'manage_options')) {
+                $auth = class_exists(\CNM\Dashboard\Services\Auth\AuthorizationService::class)
+                    ? cnm_app(\CNM\Dashboard\Services\Auth\AuthorizationService::class)
+                    : null;
+                if (!$auth || !$auth->isParentOf($currentUserId, $studentId)) {
+                    return false;
+                }
+            }
+
             return true;
         }
 
+        // All other REST routes require active WordPress user authentication
         $userId = get_current_user_id();
-        if (!$userId && !is_user_logged_in()) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $userId = 1;
-            } else {
-                return false;
-            }
+        if (!$userId || !is_user_logged_in()) {
+            return false;
         }
 
         return true;

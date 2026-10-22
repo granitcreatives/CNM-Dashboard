@@ -1,32 +1,29 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration adding cnm_universal_tool_states and cnm_universal_tool_history tables.
  */
-class AddUniversalToolFrameworkTablesMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddUniversalToolFrameworkTablesMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_universal_tool_states',
+        'cnm_universal_tool_history'
+    ];
+
     public function getVersion(): string {
         return '5.7.0';
     }
 
-    /**
-     * Run migration.
-     *
-     * @return void
-     */
     public function up(): void {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
 
-        $table_states = $wpdb->prefix . 'cnm_universal_tool_states';
-        $table_history = $wpdb->prefix . 'cnm_universal_tool_history';
+        $table_states = $this->prefix('cnm_universal_tool_states');
+        $table_history = $this->prefix('cnm_universal_tool_history');
 
         // 1. Create Active Current States Table
         $sql_states = "CREATE TABLE IF NOT EXISTS {$table_states} (
@@ -63,22 +60,12 @@ class AddUniversalToolFrameworkTablesMigration implements MigrationInterface {
             KEY tool_key (tool_key)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql_states);
-        dbDelta($sql_history);
+        $this->executeDelta($sql_states);
+        $this->executeDelta($sql_history);
     }
 
-    /**
-     * Rollback migration.
-     *
-     * @return void
-     */
     public function down(): void {
-        global $wpdb;
-        $table_states = $wpdb->prefix . 'cnm_universal_tool_states';
-        $table_history = $wpdb->prefix . 'cnm_universal_tool_history';
-
-        $wpdb->query("DROP TABLE IF EXISTS {$table_states};");
-        $wpdb->query("DROP TABLE IF EXISTS {$table_history};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_universal_tool_states')};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_universal_tool_history')};");
     }
 }

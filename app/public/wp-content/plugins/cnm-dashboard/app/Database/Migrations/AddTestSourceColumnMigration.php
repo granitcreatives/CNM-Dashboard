@@ -1,12 +1,14 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration adding the test_source column to cnm_test_scores.
  */
-class AddTestSourceColumnMigration implements MigrationInterface {
+class AddTestSourceColumnMigration extends AbstractMigration {
     /**
      * Target database schema version.
      *
@@ -17,19 +19,21 @@ class AddTestSourceColumnMigration implements MigrationInterface {
     }
 
     /**
+     * Required columns postcondition.
+     */
+    protected array $requiredColumns = [
+        'cnm_test_scores' => [
+            'test_source',
+        ],
+    ];
+
+    /**
      * Run migrations.
      *
      * @return void
      */
     public function up(): void {
-        global $wpdb;
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
-        
-        // Execute ALTER query to append test_source column safely
-        $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_scores} LIKE 'test_source'");
-        if (!$row) {
-            $wpdb->query("ALTER TABLE {$table_scores} ADD COLUMN test_source varchar(50) DEFAULT 'Custom';");
-        }
+        $this->addColumnIfNotExists('cnm_test_scores', 'test_source', "varchar(50) DEFAULT 'Custom'");
     }
 
     /**
@@ -38,8 +42,6 @@ class AddTestSourceColumnMigration implements MigrationInterface {
      * @return void
      */
     public function down(): void {
-        global $wpdb;
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
-        $wpdb->query("ALTER TABLE {$table_scores} DROP COLUMN IF EXISTS test_source;");
+        $this->dropColumnIfExists('cnm_test_scores', 'test_source');
     }
 }

@@ -13,14 +13,29 @@ class AuthorizationService {
      * @var AuthenticationManager
      */
     protected AuthenticationManager $auth;
+    protected ?\CNM\Dashboard\Database\EntitlementRepository $entitlementRepo = null;
 
     /**
      * Constructor.
      *
      * @param AuthenticationManager $auth
+     * @param \CNM\Dashboard\Database\EntitlementRepository|null $entitlementRepo
      */
-    public function __construct(AuthenticationManager $auth) {
+    public function __construct(AuthenticationManager $auth, ?\CNM\Dashboard\Database\EntitlementRepository $entitlementRepo = null) {
         $this->auth = $auth;
+        $this->entitlementRepo = $entitlementRepo;
+    }
+
+    /**
+     * Lazy-resolve EntitlementRepository.
+     *
+     * @return \CNM\Dashboard\Database\EntitlementRepository
+     */
+    public function getEntitlementRepository(): \CNM\Dashboard\Database\EntitlementRepository {
+        if ($this->entitlementRepo === null) {
+            $this->entitlementRepo = cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class) ?: new \CNM\Dashboard\Database\EntitlementRepository();
+        }
+        return $this->entitlementRepo;
     }
 
     /**
@@ -64,28 +79,58 @@ class AuthorizationService {
     }
 
     /**
-     * Check if a specific student user has access to a target product.
+     * Check if a specific student user has authoritative access to a target product.
+     * Registration or empty metadata never implies access (fails closed).
      *
      * @param int    $userId
      * @param string $product
      * @return bool
      */
     public function hasStudentProductAccess(int $userId, string $product): bool {
+        if ($userId <= 0) {
+            return false;
+        }
+
         // Administrators bypass all product access checks
         if (user_can($userId, 'manage_options') || current_user_can('manage_options')) {
             return true;
         }
 
-        // FULL_CNM automatically grants access to all modules
-        $fullAccess = get_user_meta($userId, 'cnm_access_full_cnm', true);
-        if ($fullAccess === '1' || $fullAccess === 1 || $fullAccess === '') {
+        // Check authoritative database entitlement (active, valid time window, unrevoked)
+        return $this->getEntitlementRepository()->hasAccess($userId, $product);
+    }
+
+    /**
+     * Check if a target student has access to a specific tool or resource.
+     * Maps the tool to its product policy. Unknown tools fail closed.
+     *
+     * @param int    $userId
+     * @param string $toolType
+     * @return bool
+     */
+    public function hasToolAccess(int $userId, string $toolType): bool {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        // Administrators bypass all tool access restrictions
+        if (user_can($userId, 'manage_options') || current_user_can('manage_options')) {
             return true;
         }
 
-        // Fallback to checking the specific module purchase meta key
-        $productMetaKey = 'cnm_access_' . strtolower($product);
-        $accessVal = get_user_meta($userId, $productMetaKey, true);
-        return $accessVal === '' || (int)$accessVal === 1;
+        // Core shared resources (overview dashboard shell, recommendation read-model)
+        if (AccessPolicy::isSharedOrCore($toolType)) {
+            return true;
+        }
+
+        // Map tool to product entitlement
+        $product = AccessPolicy::mapToolToProduct($toolType);
+        if ($product === null) {
+            // Unmapped / unknown tool: fail closed
+            return false;
+        }
+
+        return $this->hasStudentProductAccess($userId, $product);
     }
 
     /**

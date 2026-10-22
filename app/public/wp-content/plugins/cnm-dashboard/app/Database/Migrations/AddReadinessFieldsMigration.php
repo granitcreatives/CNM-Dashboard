@@ -1,12 +1,14 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration adding component breakdowns and stress level columns to cnm_readiness_states.
  */
-class AddReadinessFieldsMigration implements MigrationInterface {
+class AddReadinessFieldsMigration extends AbstractMigration {
     /**
      * Target database schema version.
      *
@@ -17,27 +19,37 @@ class AddReadinessFieldsMigration implements MigrationInterface {
     }
 
     /**
+     * Required columns postcondition.
+     */
+    protected array $requiredColumns = [
+        'cnm_readiness_states' => [
+            'test_score_component',
+            'mission_component',
+            'weakness_component',
+            'focus_component',
+            'consistency_component',
+            'stress_level',
+        ],
+    ];
+
+    /**
      * Run migrations.
      *
      * @return void
      */
     public function up(): void {
-        global $wpdb;
-        $table_readiness = $wpdb->prefix . 'cnm_readiness_states';
-        
+        $table = 'cnm_readiness_states';
         $columns = [
             'test_score_component' => 'int DEFAULT 0 NOT NULL',
             'mission_component' => 'int DEFAULT 0 NOT NULL',
             'weakness_component' => 'int DEFAULT 0 NOT NULL',
             'focus_component' => 'int DEFAULT 0 NOT NULL',
             'consistency_component' => 'int DEFAULT 0 NOT NULL',
-            'stress_level' => "varchar(50) DEFAULT 'Unknown' NOT NULL"
+            'stress_level' => "varchar(50) DEFAULT 'Unknown' NOT NULL",
         ];
+
         foreach ($columns as $col => $def) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_readiness} LIKE '{$col}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table_readiness} ADD COLUMN {$col} {$def};");
-            }
+            $this->addColumnIfNotExists($table, $col, $def);
         }
     }
 
@@ -47,15 +59,18 @@ class AddReadinessFieldsMigration implements MigrationInterface {
      * @return void
      */
     public function down(): void {
-        global $wpdb;
-        $table_readiness = $wpdb->prefix . 'cnm_readiness_states';
-        
-        $wpdb->query("ALTER TABLE {$table_readiness} 
-            DROP COLUMN IF EXISTS test_score_component,
-            DROP COLUMN IF EXISTS mission_component,
-            DROP COLUMN IF EXISTS weakness_component,
-            DROP COLUMN IF EXISTS focus_component,
-            DROP COLUMN IF EXISTS consistency_component,
-            DROP COLUMN IF EXISTS stress_level;");
+        $table = 'cnm_readiness_states';
+        $columns = [
+            'test_score_component',
+            'mission_component',
+            'weakness_component',
+            'focus_component',
+            'consistency_component',
+            'stress_level',
+        ];
+
+        foreach ($columns as $col) {
+            $this->dropColumnIfExists($table, $col);
+        }
     }
 }

@@ -1,45 +1,45 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration adding potential rank fields and establishing cnm_potential_rank_history table.
  */
-class AddPotentialRankFieldsMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddPotentialRankFieldsMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_potential_rank_history'
+    ];
+
+    protected array $requiredColumns = [
+        'cnm_rank_states' => [
+            'potential_rank_score',
+            'biggest_unlock_factor',
+            'potential_explanation'
+        ]
+    ];
+
     public function getVersion(): string {
         return '1.7.0';
     }
 
-    /**
-     * Run migrations.
-     *
-     * @return void
-     */
     public function up(): void {
         global $wpdb;
-        $table_ranks = $wpdb->prefix . 'cnm_rank_states';
-        $table_potential_history = $wpdb->prefix . 'cnm_potential_rank_history';
 
         $columns = [
-            'potential_rank_score' => 'int DEFAULT 0 NOT NULL',
+            'potential_rank_score'  => 'int DEFAULT 0 NOT NULL',
             'biggest_unlock_factor' => "varchar(255) DEFAULT '' NOT NULL",
             'potential_explanation' => 'text DEFAULT NULL'
         ];
         foreach ($columns as $col => $def) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_ranks} LIKE '{$col}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table_ranks} ADD COLUMN {$col} {$def};");
-            }
+            $this->addColumnIfNotExists('cnm_rank_states', $col, $def);
         }
 
-        // 2. Create cnm_potential_rank_history table
+        // Create cnm_potential_rank_history table
         $charset_collate = $wpdb->get_charset_collate();
+        $table_potential_history = $wpdb->prefix . 'cnm_potential_rank_history';
         $sql = "CREATE TABLE IF NOT EXISTS {$table_potential_history} (
             history_id bigint(20) NOT NULL AUTO_INCREMENT,
             student_id bigint(20) NOT NULL,
@@ -53,25 +53,15 @@ class AddPotentialRankFieldsMigration implements MigrationInterface {
             KEY logged_at (logged_at)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql);
+        $this->executeDelta($sql);
     }
 
-    /**
-     * Rollback migrations.
-     *
-     * @return void
-     */
     public function down(): void {
-        global $wpdb;
-        $table_ranks = $wpdb->prefix . 'cnm_rank_states';
-        $table_potential_history = $wpdb->prefix . 'cnm_potential_rank_history';
+        $columns = ['potential_rank_score', 'biggest_unlock_factor', 'potential_explanation'];
+        foreach ($columns as $col) {
+            $this->dropColumnIfExists('cnm_rank_states', $col);
+        }
 
-        $wpdb->query("ALTER TABLE {$table_ranks} 
-            DROP COLUMN IF EXISTS potential_rank_score,
-            DROP COLUMN IF EXISTS biggest_unlock_factor,
-            DROP COLUMN IF EXISTS potential_explanation;");
-
-        $wpdb->query("DROP TABLE IF EXISTS {$table_potential_history};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_potential_rank_history')};");
     }
 }

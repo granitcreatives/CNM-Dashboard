@@ -39,6 +39,25 @@ class DashboardServiceProvider extends ServiceProvider {
         $this->container->singleton(XPService::class, function() {
             return new XPService();
         });
+        $this->container->singleton(BlueprintReadModelService::class, function($container) {
+            return new BlueprintReadModelService(
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class)
+            );
+        });
+        $this->container->singleton(\CNM\Dashboard\Database\ReviewQueueRepository::class, function() {
+            return new \CNM\Dashboard\Database\ReviewQueueRepository();
+        });
+        $this->container->singleton(\CNM\Dashboard\Database\MockAutopsyRepository::class, function() {
+            return new \CNM\Dashboard\Database\MockAutopsyRepository();
+        });
+        $this->container->singleton(\CNM\Dashboard\Database\EntitlementRepository::class, function() {
+            return new \CNM\Dashboard\Database\EntitlementRepository();
+        });
+        $this->container->singleton(\CNM\Dashboard\Services\Auth\EntitlementReconciliationService::class, function($container) {
+            return new \CNM\Dashboard\Services\Auth\EntitlementReconciliationService(
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class)
+            );
+        });
 
         // Map core components
         $this->container->singleton(DashboardRepository::class, function() {

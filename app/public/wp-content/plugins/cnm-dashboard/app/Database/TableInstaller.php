@@ -7,6 +7,12 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
+    public const TARGET_SCHEMA_VERSION = '8.0.0';
+
+    public static function getTargetVersion(): string {
+        return self::TARGET_SCHEMA_VERSION;
+    }
+
     /**
      * Install / upgrade database schemas.
      *
@@ -67,14 +73,21 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint2DashboardSnapshotColumnsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint3DashboardSnapshotColumnsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddBehaviourHistoryTableMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMissingSprint3DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddReviewQueueTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMockAutopsyTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddEntitlementsTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddTransactionalOutboxTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseAndLectureTablesMigration());
 
             // Run migrations to target version
-            $targetVersion = '7.0.0';
+            $targetVersion = self::TARGET_SCHEMA_VERSION;
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());
+            throw $e;
         }
     }
 }

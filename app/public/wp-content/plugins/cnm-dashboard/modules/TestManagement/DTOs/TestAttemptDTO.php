@@ -38,12 +38,19 @@ class TestAttemptDTO {
     public string $testScope;
     public string $maxScoreDisplay;
 
+    // F2/F3 Provenance and Verification properties
+    public string $entryType;
+    public bool $isVerified;
+    public string $provenance;
+    public ?string $actionId = null;
+    public string $validationMode = 'basic_bounds';
+
     /**
      * Constructor.
      *
      * @param array $data Raw attempt dataset fields.
      */
-     public function __construct(array $data) {
+    public function __construct(array $data) {
         $this->scoreId = (int) ($data['score_id'] ?? 0);
         $this->studentId = (int) ($data['student_id'] ?? 0);
         $this->testId = (int) ($data['test_id'] ?? 0);
@@ -78,11 +85,40 @@ class TestAttemptDTO {
         $this->maxScoreDisplay = $maxVal > 0 ? (string)(intval($maxVal) == $maxVal ? intval($maxVal) : $maxVal) : 'N/A';
         
         $incorrect = $data['incorrect_sub_topics'] ?? '';
+        $this->actionId = isset($data['action_id']) ? (string) $data['action_id'] : null;
+        $this->entryType = isset($data['entry_type']) ? (string) $data['entry_type'] : 'external_logged';
+        $this->isVerified = isset($data['is_verified']) ? (bool) $data['is_verified'] : false;
+        $this->provenance = isset($data['provenance']) ? (string) $data['provenance'] : ('external:' . $this->testSource);
+        $this->validationMode = isset($data['validation_mode']) ? (string) $data['validation_mode'] : 'basic_bounds';
+
         if (is_array($incorrect)) {
             $this->incorrectSubTopics = $incorrect;
         } else {
             $decoded = json_decode($incorrect, true);
-            $this->incorrectSubTopics = is_array($decoded) ? $decoded : [];
+            if (is_array($decoded)) {
+                if (isset($decoded['sub_topics']) && is_array($decoded['sub_topics'])) {
+                    $this->incorrectSubTopics = $decoded['sub_topics'];
+                    if (isset($decoded['action_id'])) {
+                        $this->actionId = (string) $decoded['action_id'];
+                    }
+                    if (isset($decoded['entry_type'])) {
+                        $this->entryType = (string) $decoded['entry_type'];
+                    }
+                    if (isset($decoded['is_verified'])) {
+                        $this->isVerified = (bool) $decoded['is_verified'];
+                    }
+                    if (isset($decoded['provenance'])) {
+                        $this->provenance = (string) $decoded['provenance'];
+                    }
+                    if (isset($decoded['validation_mode'])) {
+                        $this->validationMode = (string) $decoded['validation_mode'];
+                    }
+                } else {
+                    $this->incorrectSubTopics = $decoded;
+                }
+            } else {
+                $this->incorrectSubTopics = [];
+            }
         }
         
         $this->submittedAt = (string) ($data['submitted_at'] ?? '');
@@ -113,6 +149,11 @@ class TestAttemptDTO {
             'attempt_date' => $this->attemptDate,
             'test_source' => $this->testSource,
             'is_manual' => $this->isManual,
+            'entry_type' => $this->entryType,
+            'is_verified' => $this->isVerified,
+            'provenance' => $this->provenance,
+            'validation_mode' => $this->validationMode,
+            'action_id' => $this->actionId,
             'test_name_custom' => $this->testNameCustom,
             'subject_stream' => $this->subjectStream,
             'physics_marks' => $this->physicsMarks,

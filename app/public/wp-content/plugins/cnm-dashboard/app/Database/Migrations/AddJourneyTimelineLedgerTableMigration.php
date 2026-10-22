@@ -1,30 +1,26 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration creating Journey Timeline (Learning Ledger) table.
  */
-class AddJourneyTimelineLedgerTableMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddJourneyTimelineLedgerTableMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_learning_ledger'
+    ];
+
     public function getVersion(): string {
         return '6.0.0';
     }
 
-    /**
-     * Run migration.
-     *
-     * @return void
-     */
     public function up(): void {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
-        $table_name = $wpdb->prefix . 'cnm_learning_ledger';
+        $table_name = $this->prefix('cnm_learning_ledger');
 
         $sql = "CREATE TABLE IF NOT EXISTS {$table_name} (
             event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -56,18 +52,10 @@ class AddJourneyTimelineLedgerTableMigration implements MigrationInterface {
             KEY idx_visibility (visibility)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql);
+        $this->executeDelta($sql);
     }
 
-    /**
-     * Rollback migration.
-     *
-     * @return void
-     */
     public function down(): void {
-        global $wpdb;
-        $table_name = $wpdb->prefix . 'cnm_learning_ledger';
-        $wpdb->query("DROP TABLE IF EXISTS {$table_name}");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_learning_ledger')};");
     }
 }

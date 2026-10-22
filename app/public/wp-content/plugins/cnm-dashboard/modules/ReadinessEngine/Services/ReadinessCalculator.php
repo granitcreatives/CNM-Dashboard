@@ -206,7 +206,7 @@ class ReadinessCalculator {
         foreach ($recentTests as $t) {
             $sum += (float) $t->score_percentage;
         }
-        return (int) round($sum / count($recentTests));
+        return max(0, min(100, (int) round($sum / count($recentTests))));
     }
 
     /**

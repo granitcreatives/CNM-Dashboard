@@ -28,6 +28,12 @@ $activeSubjects = $showBio
     ? ['Physics', 'Chemistry', 'Biology'] 
     : ['Physics', 'Chemistry', 'Mathematics'];
 
+// Asia/Kolkata consistent timezone for Review Queue
+$kolkataTz = new \DateTimeZone('Asia/Kolkata');
+$nowKolkata = new \DateTimeImmutable('now', $kolkataTz);
+$todayDateKolkata = $nowKolkata->format('Y-m-d');
+$defaultReviewDate = $nowKolkata->modify('+1 day')->format('Y-m-d');
+
 // Load persisted planner state from UniversalToolRepository
 $repo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
 $savedState = $repo->getCurrentState($studentId, 'power_planner', 'default');
@@ -88,7 +94,10 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
 <div class="cnm-planner-wrapper" id="refocusPlannerWrapper"
      data-student-id="<?php echo esc_attr($studentId); ?>"
      data-exam-type="<?php echo esc_attr($targetExam); ?>"
-     data-class="<?php echo esc_attr($currentClass); ?>">
+     data-class="<?php echo esc_attr($currentClass); ?>"
+     data-today-date="<?php echo esc_attr($todayDateKolkata); ?>"
+     data-today-kolkata="<?php echo esc_attr($todayDateKolkata); ?>"
+     data-default-review-date="<?php echo esc_attr($defaultReviewDate); ?>">
 
     <!-- 1. Hero Header Bar -->
     <div class="cnm-planner-header-bar">
@@ -135,6 +144,71 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
         </div>
 
         <button type="button" class="cnm-btn-theme-gold" id="openAddBlockModalBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 22px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35); transition: all 0.2s ease;">+ Add Task</button>
+    </div>
+
+    <!-- 2b. ACTIVE RECALL REVIEW QUEUE (COLLAPSIBLE) -->
+    <div class="cnm-review-queue-section cnm-card cnm-glass-card" id="cnmReviewQueueSection" style="margin-bottom: 20px; padding: 16px 20px; border: 1px solid rgba(212, 175, 55, 0.25); background: linear-gradient(180deg, rgba(20, 20, 20, 0.75) 0%, rgba(12, 12, 12, 0.9) 100%); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);">
+        <!-- Header Strip -->
+        <div class="cnm-rq-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; cursor: pointer;" id="cnmRqToggleHeader">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.35); display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--primary-gold);">
+                    ⚡
+                </div>
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <h3 style="margin: 0; font-size: 14px; font-weight: 900; letter-spacing: 0.6px; color: #ffffff; text-transform: uppercase;">
+                            Active Recall Review Queue
+                        </h3>
+                        <div style="display: flex; gap: 6px; align-items: center;" id="cnmRqBadgesRow">
+                            <span class="cnm-rq-badge cnm-rq-badge-overdue" id="rqBadgeOverdue" style="display: none; background: rgba(239, 68, 68, 0.2); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px;">Overdue: <strong id="rqCountOverdue">0</strong></span>
+                            <span class="cnm-rq-badge cnm-rq-badge-today" id="rqBadgeToday" style="display: none; background: rgba(212, 175, 55, 0.2); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.4); font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px;">Due Today: <strong id="rqCountToday">0</strong></span>
+                            <span class="cnm-rq-badge cnm-rq-badge-upcoming" id="rqBadgeUpcoming" style="background: rgba(59, 130, 246, 0.15); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px;">Upcoming (7d): <strong id="rqCountUpcoming">0</strong></span>
+                        </div>
+                    </div>
+                    <p style="margin: 3px 0 0 0; font-size: 11.5px; color: var(--text-muted);">
+                        Spaced retrieval with transparent interval defaults (1, 3, 7, 14, 30 days). Student-reported recall outcomes.
+                    </p>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 10px;" onclick="event.stopPropagation();">
+                <button type="button" class="cnm-btn-theme-gold" id="openAddReviewItemBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 7px; padding: 7px 16px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(212,175,55,0.3); transition: all 0.2s ease;">
+                    <span>+</span> Add Review Item
+                </button>
+                <button type="button" class="cnm-rq-toggle-btn" id="cnmRqToggleBtn" title="Toggle Review Queue" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--primary-gold); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; transition: transform 0.2s ease;">
+                    ▾
+                </button>
+            </div>
+        </div>
+
+        <!-- Collapsible Body Content -->
+        <div class="cnm-rq-body" id="cnmRqBody" style="margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px;">
+            <!-- Filter Tabs -->
+            <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center;">
+                <button type="button" class="cnm-rq-tab-btn active" data-tab="all" style="background: rgba(212, 175, 55, 0.2); color: var(--primary-gold); border: 1px solid rgba(212, 175, 55, 0.4); padding: 5px 12px; font-size: 11.5px; font-weight: 800; border-radius: 6px; cursor: pointer;">
+                    All (Due & Upcoming)
+                </button>
+                <button type="button" class="cnm-rq-tab-btn" data-tab="overdue" style="background: rgba(255,255,255,0.05); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                    Overdue (<span id="rqTabCountOverdue">0</span>)
+                </button>
+                <button type="button" class="cnm-rq-tab-btn" data-tab="today" style="background: rgba(255,255,255,0.05); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                    Due Today (<span id="rqTabCountToday">0</span>)
+                </button>
+                <button type="button" class="cnm-rq-tab-btn" data-tab="upcoming" style="background: rgba(255,255,255,0.05); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                    Upcoming 7 Days (<span id="rqTabCountUpcoming">0</span>)
+                </button>
+                <button type="button" class="cnm-rq-tab-btn" data-tab="archived" style="background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; margin-left: auto;">
+                    📦 Archived (<span id="rqCountArchived">0</span>)
+                </button>
+            </div>
+
+            <!-- Items List Container -->
+            <div id="cnmRqItemsContainer" style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 12px;">
+                    Loading review queue... ⏳
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 3. Main Workspace Grid Layout -->
@@ -362,6 +436,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
             
             <form id="studyBlockForm">
                 <input type="hidden" id="editingBlockId" value="">
+                <input type="hidden" id="editingBlockDate" value="">
                 
                 <div class="cnm-form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
                     <!-- Day -->
@@ -456,6 +531,293 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                     <button type="button" class="cnm-btn-modal-delete" id="deleteBlockBtn" style="display: none; margin-right: auto; background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Delete Task</button>
                     <button type="button" class="cnm-btn-modal-cancel" id="cancelBlockModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 20px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">Cancel</button>
                     <button type="submit" class="cnm-btn-modal-save" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35); transition: all 0.2s ease;">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 6. MOVE TASK ACCESSIBLE MODAL DIALOG (TOUCH & KEYBOARD) -->
+    <div class="cnm-modal-backdrop" id="moveTaskModal" style="display: none;">
+        <div class="cnm-modal-dialog" style="max-width: 440px;">
+            <div class="cnm-modal-header">
+                <h3 class="cnm-modal-title" style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: var(--primary-gold);">⇄</span> Move Focus Task
+                </h3>
+                <button type="button" class="cnm-modal-close-btn" id="closeMoveTaskModalBtn">&times;</button>
+            </div>
+            <div style="padding: 20px 24px;">
+                <p id="moveTaskChapterName" style="margin: 0 0 16px 0; font-size: 13.5px; font-weight: 800; color: var(--primary-gold); line-height: 1.3;"></p>
+                <input type="hidden" id="moveTaskId" value="">
+                <input type="hidden" id="moveTaskFromDate" value="">
+
+                <div style="display: flex; flex-direction: column; gap: 14px;">
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="moveTaskDestinationDay">Destination Day</label>
+                        <select id="moveTaskDestinationDay" class="cnm-select" style="width: 100%;">
+                        </select>
+                    </div>
+
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="moveTaskDestinationSlot">Destination Time Slot</label>
+                        <select id="moveTaskDestinationSlot" class="cnm-select" style="width: 100%;">
+                            <option value="Morning">Morning (6 AM – 9 AM)</option>
+                            <option value="Late Morning">Late Morning (9 AM – 12 PM)</option>
+                            <option value="Afternoon">Afternoon (12 PM – 3 PM)</option>
+                            <option value="Evening">Evening (6 PM – 8 PM)</option>
+                            <option value="Night">Night (7 PM – 10 PM)</option>
+                        </select>
+                    </div>
+
+                    <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                        <button type="button" class="cnm-btn-modal-cancel" id="cancelMoveTaskModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cancel</button>
+                        <button type="button" class="cnm-btn-modal-save" id="confirmMoveTaskBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 8px 22px; font-size: 12.5px; cursor: pointer;">Confirm Move</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. REVIEW ITEM MODAL (ADD / EDIT) -->
+    <div class="cnm-modal-backdrop" id="reviewItemModal" style="display: none;">
+        <div class="cnm-modal-dialog" style="max-width: 540px;">
+            <div class="cnm-modal-header">
+                <h3 class="cnm-modal-title" id="reviewItemModalTitle">⚡ Add Review Item</h3>
+                <button type="button" class="cnm-modal-close-btn" id="closeReviewItemModalBtn">&times;</button>
+            </div>
+
+            <form id="reviewItemForm" style="padding: 20px 24px;">
+                <input type="hidden" id="rqEditItemUid" value="">
+                <input type="hidden" id="rqEditVersion" value="">
+
+                <div id="rqItemConflictAlert" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; color: #FCA5A5;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <strong id="rqConflictMsg">Conflict: This item was modified by another update.</strong>
+                        <button type="button" id="rqDismissConflictBtn" style="background: none; border: none; color: #fff; cursor: pointer; font-size: 14px;">✕</button>
+                    </div>
+                    <div style="margin-top: 4px; font-size: 11px; opacity: 0.9;">Your unsaved changes below are preserved. Click "Save Review Item" to overwrite with current version.</div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 14px;">
+                    <!-- Concept / Topic Title -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="rqConceptTitle">Concept / Topic Title <span style="color: var(--primary-gold);">*</span></label>
+                        <input type="text" id="rqConceptTitle" class="cnm-select" style="width: 100%; padding: 9px 12px;" placeholder="e.g. Bernoulli Principle & Continuity Equation" required>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <!-- Subject -->
+                        <div class="cnm-form-group">
+                            <label class="cnm-form-label" for="rqSubject">Subject</label>
+                            <select id="rqSubject" class="cnm-select" style="width: 100%;" required>
+                                <?php foreach ($activeSubjects as $subj): ?>
+                                    <option value="<?php echo esc_attr($subj); ?>"><?php echo esc_html($subj); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <!-- Next Review Date (Default tomorrow in Asia/Kolkata) -->
+                        <div class="cnm-form-group">
+                            <label class="cnm-form-label" for="rqNextReviewDate">Next Review Date (Asia/Kolkata)</label>
+                            <input type="date" id="rqNextReviewDate" class="cnm-select" style="width: 100%; padding: 8px 10px;" value="<?php echo esc_attr($defaultReviewDate ?? date('Y-m-d', strtotime('+1 day'))); ?>" required>
+                        </div>
+                    </div>
+
+                    <!-- Optional Chapter / Topic Link -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="rqChapterLink">Chapter / Curriculum Link (Optional)</label>
+                        <input type="text" id="rqChapterLink" class="cnm-select" style="width: 100%; padding: 9px 12px;" placeholder="e.g. 05 Work Energy Power (or custom topic)">
+                    </div>
+
+                    <!-- Optional Recall Prompt -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="rqRecallPrompt">Active Recall Prompt / Question (Optional)</label>
+                        <textarea id="rqRecallPrompt" class="cnm-select" style="width: 100%; height: 60px; padding: 8px 10px;" rows="2" placeholder="e.g. State the assumptions and formula for Bernoulli equation..."></textarea>
+                    </div>
+
+                    <!-- Optional Short Note / Explanation -->
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="rqShortNote">Saved Note / Answer (Hidden during initial recall attempt)</label>
+                        <textarea id="rqShortNote" class="cnm-select" style="width: 100%; height: 75px; padding: 8px 10px;" rows="3" placeholder="e.g. P + 1/2 rho v^2 + rho g h = const. Flow must be laminar, incompressible, non-viscous..."></textarea>
+                    </div>
+                </div>
+
+                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="cnm-btn-modal-cancel" id="cancelReviewItemModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cancel</button>
+                    <button type="submit" class="cnm-btn-modal-save" id="saveReviewItemSubmitBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);">Save Review Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 8. ACTIVE RECALL REVIEW MODAL -->
+    <div class="cnm-modal-backdrop" id="reviewRecallModal" style="display: none;">
+        <div class="cnm-modal-dialog" style="max-width: 580px;">
+            <div class="cnm-modal-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 20px; color: var(--primary-gold);">🧠</span>
+                    <div>
+                        <h3 class="cnm-modal-title" style="margin: 0; font-size: 15px;">Active Recall Review</h3>
+                        <span id="recallItemMetaSubtitle" style="font-size: 11.5px; color: var(--text-muted);">Concept Review</span>
+                    </div>
+                </div>
+                <button type="button" class="cnm-modal-close-btn" id="closeReviewRecallModalBtn">&times;</button>
+            </div>
+
+            <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px;">
+                <input type="hidden" id="recallModalItemUid" value="">
+                <input type="hidden" id="recallModalCurrentIndex" value="0">
+                <input type="hidden" id="recallModalSelectedResult" value="">
+
+                <!-- Concept Header Block -->
+                <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 14px 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px;">
+                        <h4 id="recallModalConceptTitle" style="margin: 0; font-size: 15px; font-weight: 900; color: #ffffff;">Concept Title</h4>
+                        <span id="recallModalSubjectTag" class="cnm-task-tag" style="flex-shrink: 0;">Physics</span>
+                    </div>
+                    <div style="display: flex; gap: 12px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;">
+                        <span id="recallModalIntervalText">Current Interval: <strong>1 day (Default)</strong></span>
+                        <span id="recallModalNextDueText">Next Due: <strong>Tomorrow</strong></span>
+                    </div>
+                </div>
+
+                <!-- Step 1: Recall Prompt -->
+                <div style="background: rgba(212,175,55,0.06); border: 1px solid rgba(212,175,55,0.25); border-radius: 10px; padding: 14px 16px;">
+                    <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary-gold);">1. Recall Prompt</span>
+                    <p id="recallModalPromptText" style="margin: 8px 0 0 0; font-size: 13.5px; color: #E5E7EB; line-height: 1.45; font-weight: 600;">
+                        Prompt text...
+                    </p>
+                    <p style="margin: 8px 0 0 0; font-size: 11.5px; color: var(--text-muted); font-style: italic;">
+                        Attempt to recall the principle, formula, or steps from memory before revealing the note below.
+                    </p>
+                </div>
+
+                <!-- Reveal Saved Note Button -->
+                <div id="rqRevealNoteTriggerWrap" style="text-align: center;">
+                    <button type="button" id="rqRevealNoteBtn" style="background: rgba(255,255,255,0.08); color: #ffffff; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 10px 24px; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: all 0.2s ease;">
+                        👁️ Reveal Saved Note / Answer
+                    </button>
+                </div>
+
+                <!-- Step 2: Saved Note (Hidden by default until revealed) -->
+                <div id="rqRevealedNoteSection" style="display: none; flex-direction: column; gap: 14px;">
+                    <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 14px 16px;">
+                        <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #34D399;">2. Saved Explanation / Key Notes</span>
+                        <p id="recallModalSavedNoteText" style="margin: 8px 0 0 0; font-size: 13px; color: #E5E7EB; line-height: 1.5; white-space: pre-wrap;">
+                            Saved note text...
+                        </p>
+                    </div>
+
+                    <!-- Step 3: Record Recall Result -->
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: #ffffff;">3. Record Recall Result (Student-Reported)</span>
+                        </div>
+
+                        <!-- 3 Choice Cards -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;" id="rqRecallOutcomeChoices">
+                            <button type="button" class="cnm-recall-choice-btn" data-outcome="could_not_recall" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.2s ease;">
+                                <div style="font-size: 18px; margin-bottom: 3px;">❌</div>
+                                <div style="font-size: 11.5px; font-weight: 800; color: #FCA5A5;">Could Not Recall</div>
+                                <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Reset to 1d (Index 0)</div>
+                            </button>
+
+                            <button type="button" class="cnm-recall-choice-btn" data-outcome="partly_recalled" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.2s ease;">
+                                <div style="font-size: 18px; margin-bottom: 3px;">⚠️</div>
+                                <div style="font-size: 11.5px; font-weight: 800; color: #FDE047;">Partly Recalled</div>
+                                <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Retain current interval</div>
+                            </button>
+
+                            <button type="button" class="cnm-recall-choice-btn" data-outcome="recalled_independently" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.2s ease;">
+                                <div style="font-size: 18px; margin-bottom: 3px;">✅</div>
+                                <div style="font-size: 11.5px; font-weight: 800; color: #34D399;">Recalled Independently</div>
+                                <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Advance 1 step (cap 30d)</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Proposed Next Date & Student Override -->
+                    <div id="rqSchedulePreviewSection" style="display: none; background: rgba(0,0,0,0.3); border: 1px solid rgba(212,175,55,0.25); border-radius: 8px; padding: 12px 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                            <div>
+                                <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Proposed Next Date</span>
+                                <div id="rqProposedDateLabel" style="font-size: 13.5px; font-weight: 800; color: var(--primary-gold);">2026-10-20 (3 days)</div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <label for="rqCustomNextDateInput" style="font-size: 11px; color: var(--text-secondary);">Override Date:</label>
+                                <input type="date" id="rqCustomNextDateInput" class="cnm-select" style="padding: 4px 8px; font-size: 11.5px; border-radius: 6px;">
+                            </div>
+                        </div>
+                        <p style="margin: 6px 0 0 0; font-size: 10.5px; color: var(--text-muted); line-height: 1.35;">
+                            Default intervals (1, 3, 7, 14, 30 calendar days) are editable scheduling defaults, not scientifically optimized predictions.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+                    <button type="button" class="cnm-btn-modal-cancel" id="cancelReviewRecallModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Close</button>
+                    <button type="button" class="cnm-btn-modal-save" id="submitRecallOutcomeBtn" disabled style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: not-allowed; opacity: 0.5;">Submit Review</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. SCHEDULE REVISION TASK MODAL -->
+    <div class="cnm-modal-backdrop" id="scheduleRevisionTaskModal" style="display: none;">
+        <div class="cnm-modal-dialog" style="max-width: 480px;">
+            <div class="cnm-modal-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 18px; color: var(--primary-gold);">📅</span>
+                    <h3 class="cnm-modal-title" style="margin: 0; font-size: 15px;">Schedule Revision Task</h3>
+                </div>
+                <button type="button" class="cnm-modal-close-btn" id="closeSchedTaskModalBtn">&times;</button>
+            </div>
+
+            <form id="scheduleRevisionTaskForm" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+                <input type="hidden" id="schedTaskItemUid" value="">
+
+                <div id="schedTaskDuplicateAlert" style="display: none; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #FDE047;">
+                    <span id="schedTaskDuplicateMsg">A revision task for this concept is already scheduled on this date.</span>
+                </div>
+
+                <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px 14px;">
+                    <div id="schedTaskConceptTitle" style="font-size: 14px; font-weight: 800; color: #ffffff;">Concept Title</div>
+                    <div id="schedTaskSubject" style="font-size: 11.5px; color: var(--primary-gold); margin-top: 2px;">Subject</div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="schedTaskDateInput">Date <span style="color: var(--primary-gold);">*</span></label>
+                        <input type="date" id="schedTaskDateInput" class="cnm-select" style="width: 100%; padding: 8px 10px;" required>
+                    </div>
+
+                    <div class="cnm-form-group">
+                        <label class="cnm-form-label" for="schedTaskSlotSelect">Time Slot <span style="color: var(--primary-gold);">*</span></label>
+                        <select id="schedTaskSlotSelect" class="cnm-select" style="width: 100%;" required>
+                            <?php foreach ($timeBlocks as $bName => $bMeta): ?>
+                                <option value="<?php echo esc_attr($bName); ?>"><?php echo esc_html($bName); ?> (<?php echo esc_html($bMeta['time']); ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="cnm-form-group">
+                    <label class="cnm-form-label" for="schedTaskDurationSelect">Estimated Duration</label>
+                    <select id="schedTaskDurationSelect" class="cnm-select" style="width: 100%;">
+                        <option value="30">30 mins</option>
+                        <option value="45" selected>45 mins</option>
+                        <option value="60">60 mins (1 hr)</option>
+                        <option value="90">90 mins (1.5 hrs)</option>
+                    </select>
+                </div>
+
+                <div class="cnm-form-group">
+                    <label class="cnm-form-label" for="schedTaskNotesInput">Task Notes / Objective</label>
+                    <textarea id="schedTaskNotesInput" class="cnm-select" style="width: 100%; height: 55px; padding: 8px 10px;" rows="2"></textarea>
+                </div>
+
+                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+                    <button type="button" class="cnm-btn-modal-cancel" id="cancelSchedTaskModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cancel</button>
+                    <button type="submit" class="cnm-btn-modal-save" id="submitSchedTaskBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);">Add to Planner</button>
                 </div>
             </form>
         </div>
@@ -698,6 +1060,68 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
     background: rgba(16, 185, 129, 0.18) !important;
 }
 
+.planner-cell.cnm-drop-target-active {
+    border: 1px dashed rgba(212, 175, 55, 0.45) !important;
+    background: rgba(212, 175, 55, 0.04) !important;
+}
+
+.planner-cell.drag-hover {
+    background: rgba(212, 175, 55, 0.18) !important;
+    border: 2px solid var(--primary-gold) !important;
+    box-shadow: inset 0 0 14px rgba(212, 175, 55, 0.3) !important;
+}
+
+.cnm-task-card.is-dragging {
+    opacity: 0.45;
+    transform: scale(0.96);
+    border: 2px dashed var(--primary-gold) !important;
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.3);
+}
+
+.cnm-drag-handle {
+    cursor: grab;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 0 3px;
+    margin-right: 3px;
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.65;
+    user-select: none;
+    transition: opacity 0.2s, color 0.2s;
+}
+
+.cnm-drag-handle:hover,
+.cnm-drag-handle:active {
+    opacity: 1;
+    color: var(--primary-gold);
+}
+
+.cnm-task-move-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    cursor: pointer;
+    line-height: 1;
+    margin-left: auto;
+    margin-right: 5px;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.cnm-task-move-btn:hover,
+.cnm-task-move-btn:focus {
+    background: rgba(212, 175, 55, 0.2);
+    color: var(--primary-gold);
+    border-color: var(--primary-gold);
+}
+
 .cnm-task-header {
     display: flex;
     justify-content: space-between;
@@ -864,6 +1288,53 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
     color: #FFFFFF !important;
     padding: 10px !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Review Queue Presentation Styles
+   ═══════════════════════════════════════════════════════════════════════════ */
+.cnm-review-queue-section {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cnm-rq-item-card {
+    background: rgba(18, 18, 18, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.cnm-rq-item-card:hover {
+    border-color: rgba(212, 175, 55, 0.35);
+    background: rgba(26, 26, 26, 0.75);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+.cnm-rq-item-card.is-overdue {
+    border-left: 3px solid #EF4444;
+}
+.cnm-rq-item-card.is-today {
+    border-left: 3px solid #D4AF37;
+}
+.cnm-rq-item-card.is-upcoming {
+    border-left: 3px solid #3B82F6;
+}
+.cnm-recall-choice-btn.is-selected {
+    outline: 2px solid var(--primary-gold);
+    background: rgba(212, 175, 55, 0.2) !important;
+}
+.cnm-task-review-badge {
+    background: rgba(212, 175, 55, 0.18);
+    color: var(--primary-gold);
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    text-transform: uppercase;
+}
 </style>
 
 <script>
@@ -879,15 +1350,110 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!allPlannerMap || Array.isArray(allPlannerMap)) {
         allPlannerMap = {};
     }
+    let currentPlannerRevision = <?php echo (int)($savedData['revision'] ?? 0); ?>;
     const rankSnapshotGrades = <?php echo json_encode($rankSnapshotGrades); ?> || {};
     const masterChapters = <?php echo json_encode($chaptersMaster); ?>;
     const timeBlocks = <?php echo json_encode($timeBlocks); ?>;
 
+    let isMovingTask = false;
+    let isCardDragging = false;
+
     const toolManager = typeof UniversalToolManager !== 'undefined' 
-        ? new UniversalToolManager('power_planner', 'default') 
+        ? new UniversalToolManager('power_planner', 'default', studentId) 
         : null;
 
-    let selectedDate = new Date();
+    function showSavingIndicator() {
+        let indicator = document.getElementById('cnm-saved-toast');
+        if (!indicator) {
+            indicator = document.createElement('div');
+            indicator.id = 'cnm-saved-toast';
+            indicator.style.position = 'fixed';
+            indicator.style.top = '20px';
+            indicator.style.right = '20px';
+            indicator.style.background = 'rgba(212, 175, 55, 0.9)';
+            indicator.style.color = '#000';
+            indicator.style.padding = '8px 16px';
+            indicator.style.borderRadius = '4px';
+            indicator.style.fontSize = '12px';
+            indicator.style.fontWeight = '700';
+            indicator.style.zIndex = '99999';
+            indicator.style.transition = 'opacity 0.3s ease';
+            indicator.style.fontFamily = 'sans-serif';
+            indicator.style.pointerEvents = 'none';
+            document.body.appendChild(indicator);
+        }
+        indicator.textContent = 'Saving... ⏳';
+        indicator.style.background = 'rgba(212, 175, 55, 0.9)';
+        indicator.style.color = '#000';
+        indicator.style.opacity = '1';
+    }
+
+    function getCnmKolkataNow() {
+        if (typeof window.cnmKolkataNowOverride === 'function') {
+            return window.cnmKolkataNowOverride();
+        }
+        if (window.cnmKolkataNowOverride) {
+            return window.cnmKolkataNowOverride;
+        }
+        const now = new Date();
+        const formatter = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        });
+        const parts = formatter.formatToParts(now);
+        const p = {};
+        parts.forEach(pt => p[pt.type] = pt.value);
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const kDate = new Date(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}Z`);
+        const dayOfWeek = days[kDate.getUTCDay()];
+        return {
+            year: parseInt(p.year, 10),
+            month: parseInt(p.month, 10),
+            day: parseInt(p.day, 10),
+            hour: parseInt(p.hour, 10),
+            minute: parseInt(p.minute, 10),
+            second: parseInt(p.second, 10),
+            isoDate: `${p.year}-${p.month}-${p.day}`,
+            dayName: dayOfWeek
+        };
+    }
+
+    function getCurrentTimeSlot(kolkataHour, kolkataMinute) {
+        const timeVal = kolkataHour + (kolkataMinute / 60);
+        if (timeVal >= 6 && timeVal < 9) {
+            return 'Morning'; // 6 AM - 9 AM
+        } else if (timeVal >= 9 && timeVal < 12) {
+            return 'Late Morning'; // 9 AM - 12 PM
+        } else if (timeVal >= 12 && timeVal < 15) {
+            return 'Afternoon'; // 12 PM - 3 PM
+        } else if (timeVal >= 15 && timeVal < 18) {
+            // Gap between Afternoon and Evening: default to upcoming Evening study slot
+            return 'Evening';
+        } else if (timeVal >= 18 && timeVal < 19) {
+            return 'Evening'; // 6 PM - 7 PM
+        } else if (timeVal >= 19 && timeVal < 22) {
+            return 'Night'; // 7 PM - 10 PM
+        } else {
+            // Late night gap (10 PM - 6 AM): default to first upcoming study slot Morning
+            return 'Morning';
+        }
+    }
+
+    function parseIsoDate(isoStr) {
+        if (!isoStr || typeof isoStr !== 'string') return new Date();
+        const parts = isoStr.split('-');
+        if (parts.length < 3) return new Date();
+        return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0);
+    }
+
+    // Keep browsing date separate from actual today's date
+    let browsingDate = parseIsoDate(getCnmKolkataNow().isoDate);
 
     function formatIsoDate(d) {
         const yr = d.getFullYear();
@@ -903,8 +1469,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function isToday(d) {
-        const now = new Date();
-        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+        return formatIsoDate(d) === getCnmKolkataNow().isoDate;
     }
 
     function populateChapterDropdown() {
@@ -987,10 +1552,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tableBottomProgressFill) tableBottomProgressFill.style.width = compPct + '%';
         if (tableBottomProgressText) tableBottomProgressText.textContent = compPct + '%';
 
-        // 2. Subject Distribution (% Duration)
+        // 2. Subject Distribution (% Duration - Safe DOM creation)
         const subjWrap = document.getElementById('subjectDistributionWrap');
         if (subjWrap) {
-            let html = '';
+            subjWrap.textContent = '';
             activeSubjs.forEach(subj => {
                 const sMins = subjMinsMap[subj];
                 const sHrs = (sMins / 60).toFixed(1);
@@ -999,14 +1564,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (subj === 'Chemistry') tagClass = 'tag-chemistry';
                 if (subj === 'Mathematics' || subj === 'Biology') tagClass = 'tag-math';
 
-                html += `
-                    <div class="cnm-subject-focus-item ${tagClass}">
-                        <span>${subj} (${pct}%)</span>
-                        <strong>${sHrs} hrs</strong>
-                    </div>
-                `;
+                const item = document.createElement('div');
+                item.className = 'cnm-subject-focus-item ' + tagClass;
+
+                const labelSpan = document.createElement('span');
+                labelSpan.textContent = `${subj} (${pct}%)`;
+                item.appendChild(labelSpan);
+
+                const hrsStrong = document.createElement('strong');
+                hrsStrong.textContent = `${sHrs} hrs`;
+                item.appendChild(hrsStrong);
+
+                subjWrap.appendChild(item);
             });
-            subjWrap.innerHTML = html;
         }
 
         // 3. Weekly Goal Progress (Mon-Sun)
@@ -1083,57 +1653,71 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const listEl = document.getElementById('plannerIntelligenceList');
         if (listEl) {
+            listEl.textContent = '';
             if (insights.length === 0) {
-                listEl.innerHTML = 'Allocate focus blocks based on subject weakness gravity rather than fixed clock times.';
+                listEl.textContent = 'Allocate focus blocks based on subject weakness gravity rather than fixed clock times.';
             } else {
-                let html = '';
                 insights.forEach(item => {
-                    html += `
-                        <div style="font-size: 11.5px; color: var(--text-primary); margin-bottom: 4px;">
-                            <strong>${item.icon} ${item.title}:</strong> ${item.msg}
-                        </div>
-                    `;
+                    const row = document.createElement('div');
+                    row.style.cssText = 'font-size: 11.5px; color: var(--text-primary); margin-bottom: 4px;';
+
+                    const st = document.createElement('strong');
+                    st.textContent = `${item.icon} ${item.title}: `;
+                    row.appendChild(st);
+
+                    const msgSpan = document.createElement('span');
+                    msgSpan.textContent = item.msg;
+                    row.appendChild(msgSpan);
+
+                    listEl.appendChild(row);
                 });
-                listEl.innerHTML = html;
             }
         }
     }
 
     function renderPlannerTable() {
-        const dateStr = formatIsoDate(selectedDate);
-        const displayDate = formatDisplayDate(selectedDate);
+        const kNow = getCnmKolkataNow();
+        const browsingDateStr = formatIsoDate(browsingDate);
+        const displayDate = formatDisplayDate(browsingDate);
+        const isViewingToday = (browsingDateStr === kNow.isoDate);
 
         const dateTitleEl = document.getElementById('selectedDateTitle');
         const todayBadgeEl = document.getElementById('selectedTodayBadge');
         if (dateTitleEl) dateTitleEl.textContent = displayDate;
-        if (todayBadgeEl) todayBadgeEl.style.display = isToday(selectedDate) ? 'inline-block' : 'none';
+        if (todayBadgeEl) todayBadgeEl.style.display = isViewingToday ? 'inline-block' : 'none';
 
         const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        const selectedDayName = days[selectedDate.getDay()];
+        const browsingDayName = days[browsingDate.getDay()];
+
+        // Loop over each day of the week containing browsingDate
+        const currD = new Date(browsingDate);
+        const dayOfWeek = (currD.getDay() + 6) % 7;
+        const mondayD = new Date(currD);
+        mondayD.setDate(currD.getDate() - dayOfWeek);
+        const sundayD = new Date(mondayD);
+        sundayD.setDate(mondayD.getDate() + 6);
+
+        const currentWeekMondayStr = formatIsoDate(mondayD);
+        const currentWeekSundayStr = formatIsoDate(sundayD);
+        const isCurrentWeek = (kNow.isoDate >= currentWeekMondayStr && kNow.isoDate <= currentWeekSundayStr);
 
         // Highlight header column
         document.querySelectorAll('.day-col-header').forEach(th => {
             const dayAttr = th.getAttribute('data-day');
-            const isSel = (dayAttr === selectedDayName);
-            if (isSel) th.classList.add('today-col');
+            const isBrowsingCol = (dayAttr === browsingDayName);
+            if (isBrowsingCol) th.classList.add('today-col');
             else th.classList.remove('today-col');
 
             const badge = th.querySelector('.col-badge');
-            if (badge) badge.style.display = (isSel && isToday(selectedDate)) ? 'inline-block' : 'none';
+            if (badge) badge.style.display = (isCurrentWeek && dayAttr === kNow.dayName) ? 'inline-block' : 'none';
         });
-
-        // Loop over each day of the week containing selectedDate
-        const currD = new Date(selectedDate);
-        const dayOfWeek = (currD.getDay() + 6) % 7;
-        const mondayD = new Date(currD);
-        mondayD.setDate(currD.getDate() - dayOfWeek);
 
         for (let i = 0; i < 7; i++) {
             const checkD = new Date(mondayD);
             checkD.setDate(mondayD.getDate() + i);
             const dStr = formatIsoDate(checkD);
             const dName = days[checkD.getDay()];
-            const isSel = (dName === selectedDayName);
+            const isBrowsingCol = (dName === browsingDayName);
 
             const dBlocks = (allPlannerMap[dStr] && allPlannerMap[dStr].blocks) ? allPlannerMap[dStr].blocks : [];
 
@@ -1141,19 +1725,82 @@ document.addEventListener('DOMContentLoaded', () => {
                 const cellEl = document.getElementById(`cell_${dName}_${slotKey}`);
                 const tdEl = cellEl ? cellEl.closest('td') : null;
                 if (tdEl) {
-                    if (isSel) tdEl.classList.add('today-cell');
+                    if (isBrowsingCol) tdEl.classList.add('today-cell');
                     else tdEl.classList.remove('today-cell');
+
+                    tdEl.style.cursor = 'pointer';
+                    tdEl.setAttribute('data-day', dName);
+                    tdEl.setAttribute('data-slot', slotKey);
+                    tdEl.setAttribute('data-date', dStr);
+
+                    // Cell click handler: defaults to that specific cell's date and slot
+                    tdEl.onclick = function(e) {
+                        if (e.target.closest('.cnm-task-card')) {
+                            return;
+                        }
+                        openModalForCreate({
+                            day: dName,
+                            slot: slotKey,
+                            dateStr: dStr
+                        });
+                    };
+
+                    // Drag and Drop destination cell event handlers
+                    tdEl.ondragover = function(e) {
+                        e.preventDefault();
+                        if (e.dataTransfer) {
+                            e.dataTransfer.dropEffect = 'move';
+                        }
+                    };
+
+                    tdEl.ondragenter = function(e) {
+                        e.preventDefault();
+                        tdEl.classList.add('drag-hover');
+                    };
+
+                    tdEl.ondragleave = function(e) {
+                        if (!tdEl.contains(e.relatedTarget)) {
+                            tdEl.classList.remove('drag-hover');
+                        }
+                    };
+
+                    tdEl.ondrop = function(e) {
+                        e.preventDefault();
+                        tdEl.classList.remove('drag-hover');
+                        document.querySelectorAll('.planner-cell').forEach(c => c.classList.remove('cnm-drop-target-active', 'drag-hover'));
+
+                        let dragData = null;
+                        try {
+                            const raw = e.dataTransfer ? e.dataTransfer.getData('text/plain') : null;
+                            if (raw) dragData = JSON.parse(raw);
+                        } catch (err) {}
+
+                        if (!dragData && window._cnmActiveDragBlock) {
+                            dragData = window._cnmActiveDragBlock;
+                        }
+
+                        if (!dragData || !dragData.blockId) return;
+
+                        const targetDateStr = tdEl.getAttribute('data-date');
+                        const targetDay = tdEl.getAttribute('data-day');
+                        const targetSlot = tdEl.getAttribute('data-slot');
+
+                        moveTask(dragData.blockId, dragData.fromDate, targetDateStr, targetDay, targetSlot);
+                    };
                 }
 
                 if (cellEl) {
                     const slotBlocks = dBlocks.filter(b => b.slot === slotKey);
+                    cellEl.textContent = '';
                     if (slotBlocks.length === 0) {
-                        cellEl.innerHTML = '<span class="empty-cell-text">No Tasks Planned</span>';
+                        const emptySpan = document.createElement('span');
+                        emptySpan.className = 'empty-cell-text';
+                        emptySpan.textContent = 'No Tasks Planned';
+                        cellEl.appendChild(emptySpan);
                     } else {
-                        let html = '';
                         slotBlocks.forEach(blk => {
-                            const isComp = (blk.status === 'Completed');
-                            const isInProg = (blk.status === 'In Progress');
+                            const isComp = (blk.status === 'Completed' || !!blk.is_completed);
+                            const isInProg = (!isComp && (blk.status === 'In Progress' || blk.status === 'Started'));
                             let tagClass = 'tag-physics';
                             if (blk.subject === 'Chemistry') tagClass = 'tag-chemistry';
                             if (blk.subject === 'Mathematics' || blk.subject === 'Biology') tagClass = 'tag-math';
@@ -1161,100 +1808,525 @@ document.addEventListener('DOMContentLoaded', () => {
                             const checkSymbol = isComp ? '✓' : (isInProg ? '⚡' : '○');
                             const checkColor = isComp ? '#10b981' : (isInProg ? '#60a5fa' : 'rgba(255,255,255,0.4)');
 
-                            html += `
-                                <div class="cnm-task-card ${tagClass} ${isComp ? 'is-completed-card' : ''}" data-block-id="${blk.id}" data-date="${dStr}">
-                                    <div class="cnm-task-header">
-                                        <span class="cnm-task-tag">${blk.subject}</span>
-                                        <span class="cnm-task-status-pill" data-block-id="${blk.id}" style="color: ${checkColor};">${checkSymbol}</span>
-                                    </div>
-                                    <div class="cnm-task-title">${blk.chapter || blk.subject}</div>
-                                    <div class="cnm-task-meta">
-                                        <span>${blk.task_type || 'Study'}</span>
-                                        <span>${blk.duration || 60}m</span>
-                                    </div>
-                                </div>
-                            `;
+                            const card = document.createElement('div');
+                            card.className = `cnm-task-card ${tagClass} ${isComp ? 'is-completed-card' : ''}`;
+                            card.setAttribute('data-block-id', blk.id);
+                            card.setAttribute('data-date', dStr);
+                            card.draggable = true;
+
+                            const cardHeader = document.createElement('div');
+                            cardHeader.className = 'cnm-task-header';
+
+                            // Drag Handle
+                            const dragHandle = document.createElement('span');
+                            dragHandle.className = 'cnm-drag-handle';
+                            dragHandle.title = 'Drag to move task';
+                            dragHandle.setAttribute('aria-hidden', 'true');
+                            dragHandle.textContent = '⠿';
+                            cardHeader.appendChild(dragHandle);
+
+                            const tagSpan = document.createElement('span');
+                            tagSpan.className = 'cnm-task-tag';
+                            tagSpan.textContent = blk.subject || '';
+                            cardHeader.appendChild(tagSpan);
+
+                            // Accessible Move Task button for keyboard / touch
+                            const moveBtn = document.createElement('button');
+                            moveBtn.type = 'button';
+                            moveBtn.className = 'cnm-task-move-btn';
+                            moveBtn.title = 'Move task to another day or slot';
+                            moveBtn.setAttribute('aria-label', `Move ${blk.chapter || blk.subject}`);
+                            moveBtn.innerHTML = '⇄ Move';
+                            cardHeader.appendChild(moveBtn);
+
+                            const statusPill = document.createElement('span');
+                            statusPill.className = 'cnm-task-status-pill';
+                            statusPill.setAttribute('data-block-id', blk.id);
+                            statusPill.style.color = checkColor;
+                            statusPill.textContent = checkSymbol;
+                            cardHeader.appendChild(statusPill);
+
+                            if (blk.review_item_uid) {
+                                const revBadge = document.createElement('span');
+                                revBadge.className = 'cnm-task-review-badge';
+                                revBadge.textContent = '🔁 Review';
+                                revBadge.title = 'Linked to Review Queue concept';
+                                cardHeader.appendChild(revBadge);
+                            }
+
+                            if (blk.is_autopsy_task || blk.autopsy_entry_uid) {
+                                const autBadge = document.createElement('span');
+                                autBadge.className = 'cnm-task-autopsy-badge';
+                                autBadge.style.cssText = 'font-size: 9px; font-weight: 800; background: rgba(168,85,247,0.2); color: #C084FC; border: 1px solid rgba(168,85,247,0.4); padding: 1px 5px; border-radius: 4px;';
+                                autBadge.textContent = '🔍 Autopsy';
+                                autBadge.title = 'Mock Autopsy corrective task: completing records Corrective task completed (not mistake resolved)';
+                                cardHeader.appendChild(autBadge);
+                            }
+
+                            card.appendChild(cardHeader);
+
+                            const titleDiv = document.createElement('div');
+                            titleDiv.className = 'cnm-task-title';
+                            titleDiv.textContent = blk.chapter || blk.subject || '';
+                            card.appendChild(titleDiv);
+
+                            const metaDiv = document.createElement('div');
+                            metaDiv.className = 'cnm-task-meta';
+
+                            const typeSpan = document.createElement('span');
+                            typeSpan.textContent = blk.task_type || 'Study';
+                            metaDiv.appendChild(typeSpan);
+
+                            const durSpan = document.createElement('span');
+                            durSpan.textContent = (blk.duration || 60) + 'm';
+                            metaDiv.appendChild(durSpan);
+
+                            card.appendChild(metaDiv);
+
+                            if ((blk.is_autopsy_task || blk.autopsy_entry_uid) && (blk.is_completed || blk.status === 'Completed')) {
+                                const compLabel = document.createElement('div');
+                                compLabel.style.cssText = 'font-size: 9.5px; font-weight: 700; color: #10B981; margin-top: 4px; display: flex; align-items: center; gap: 3px;';
+                                compLabel.innerHTML = '<span>✓</span> Corrective task completed';
+                                compLabel.title = 'Completing this task records Corrective task completed, not mistake resolved';
+                                card.appendChild(compLabel);
+                            }
+
+                            if (blk.review_item_uid && (blk.is_completed || blk.status === 'Completed')) {
+                                const recallActionBtn = document.createElement('button');
+                                recallActionBtn.type = 'button';
+                                recallActionBtn.className = 'cnm-btn-record-recall';
+                                recallActionBtn.style.cssText = 'background: rgba(16,185,129,0.15); color: #34D399; border: 1px solid rgba(16,185,129,0.35); font-size: 9.5px; font-weight: 800; padding: 3px 6px; border-radius: 4px; cursor: pointer; margin-top: 4px; width: 100%; text-align: center;';
+                                recallActionBtn.textContent = '⚡ Record Recall Result';
+                                recallActionBtn.addEventListener('click', (ev) => {
+                                    ev.stopPropagation();
+                                    openReviewRecallModalByUid(blk.review_item_uid);
+                                });
+                                card.appendChild(recallActionBtn);
+                            }
+
+                            // Card Drag Event Listeners
+                            card.addEventListener('dragstart', (e) => {
+                                isCardDragging = true;
+                                window._cnmActiveDragBlock = {
+                                    blockId: blk.id,
+                                    fromDate: dStr,
+                                    fromSlot: slotKey
+                                };
+                                try {
+                                    if (e.dataTransfer) {
+                                        e.dataTransfer.setData('text/plain', JSON.stringify(window._cnmActiveDragBlock));
+                                        e.dataTransfer.effectAllowed = 'move';
+                                    }
+                                } catch (err) {}
+
+                                card.classList.add('is-dragging');
+                                document.querySelectorAll('.planner-cell').forEach(c => c.classList.add('cnm-drop-target-active'));
+                            });
+
+                            card.addEventListener('dragend', () => {
+                                card.classList.remove('is-dragging');
+                                document.querySelectorAll('.planner-cell').forEach(c => c.classList.remove('cnm-drop-target-active', 'drag-hover'));
+                                window._cnmActiveDragBlock = null;
+                                setTimeout(() => {
+                                    isCardDragging = false;
+                                }, 100);
+                            });
+
+                            // Click interactions
+                            card.addEventListener('click', (e) => {
+                                if (isCardDragging) {
+                                    e.stopPropagation();
+                                    return;
+                                }
+
+                                const clickedMove = e.target.closest('.cnm-task-move-btn');
+                                if (clickedMove) {
+                                    e.stopPropagation();
+                                    openMoveTaskModal(blk.id, dStr, blk.chapter || blk.subject);
+                                    return;
+                                }
+
+                                const pill = e.target.closest('.cnm-task-status-pill');
+                                const bId = card.getAttribute('data-block-id');
+                                const bDate = card.getAttribute('data-date');
+
+                                if (pill) {
+                                    e.stopPropagation();
+                                    toggleBlockStatus(bId, bDate);
+                                } else {
+                                    openEditModal(bId, bDate);
+                                }
+                            });
+
+                            cellEl.appendChild(card);
                         });
-                        cellEl.innerHTML = html;
                     }
                 }
             });
         }
 
-        // Attach event listeners for Card Clicks & Status Toggle
-        document.querySelectorAll('.cnm-task-card').forEach(card => {
-            card.addEventListener('click', (e) => {
-                const statusPill = e.target.closest('.cnm-task-status-pill');
-                const bId = card.getAttribute('data-block-id');
-                const bDate = card.getAttribute('data-date');
-
-                if (statusPill) {
-                    e.stopPropagation();
-                    toggleBlockStatus(bId, bDate);
-                } else {
-                    openEditModal(bId, bDate);
-                }
-            });
-        });
-
-        calculatePlannerAnalytics(dateStr);
-        generatePlannerIntelligence(dateStr);
+        calculatePlannerAnalytics(browsingDateStr);
+        generatePlannerIntelligence(browsingDateStr);
     }
 
-    function savePlannerState() {
+    function showConflictBanner(conflictData) {
+        let banner = document.getElementById('cnm-planner-conflict-banner');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'cnm-planner-conflict-banner';
+            banner.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:99999;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.5);font-size:14px;font-family:inherit;display:flex;align-items:center;gap:14px;';
+            document.body.appendChild(banner);
+        }
+        banner.innerHTML = `<span>⚠️ <strong>Plan conflict detected:</strong> A newer plan was published. Unsaved edits preserved in local recovery.</span>
+            <button onclick="location.reload()" style="background:#fff;color:#b91c1c;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;font-weight:bold;font-size:12px;">Reload Plan</button>
+            <button onclick="this.parentElement.remove()" style="background:transparent;color:#fff;border:none;cursor:pointer;font-size:16px;">✕</button>`;
+    }
+
+    function savePlannerState(previousPlannerMap) {
         if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+
+        showSavingIndicator();
 
         const payloadData = {
             schemaVersion: 1,
             planner: allPlannerMap,
+            revision: currentPlannerRevision,
+            expected_revision: currentPlannerRevision,
             updated_at: new Date().toISOString()
         };
 
-        if (toolManager) toolManager.autosave(payloadData, 0);
+        const nonce = (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
 
-        fetch('/wp-json/cnm-dashboard/v1/tools/state', {
+        return fetch('/wp-json/cnm-dashboard/v1/tools/state', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : ''
+                'X-WP-Nonce': nonce
             },
             body: JSON.stringify({
                 tool_type: 'power_planner',
                 tool_key: 'default',
+                student_id: studentId,
                 data: payloadData,
+                expected_revision: currentPlannerRevision,
                 status: 'active',
                 progress: 0
             })
-        }).then(() => {
-            return fetch('/wp-json/cnm-dashboard/v2/refocus/priority', {
+        })
+        .then(res => {
+            if (res.status === 409) {
+                return res.json().then(conflictData => {
+                    try {
+                        localStorage.setItem('cnm_planner_conflict_recovery_' + studentId, JSON.stringify({
+                            saved_at: new Date().toISOString(),
+                            expected_revision: currentPlannerRevision,
+                            server_revision: conflictData.current_revision,
+                            planner: allPlannerMap
+                        }));
+                    } catch(e) {}
+                    showConflictBanner(conflictData);
+                    const conflictErr = new Error(conflictData.message || conflictData.error || 'Conflict: A newer plan version exists.');
+                    conflictErr.isConflict = true;
+                    conflictErr.conflictData = conflictData;
+                    throw conflictErr;
+                });
+            }
+            if (!res.ok) {
+                return res.json().then(errData => {
+                    throw new Error(errData.message || errData.error || ('Server returned HTTP ' + res.status));
+                }).catch(e => {
+                    if (e.isConflict) throw e;
+                    throw new Error('Save failed (HTTP ' + res.status + ')');
+                });
+            }
+            return res.json();
+        })
+        .then(saveRes => {
+            if (saveRes && typeof saveRes.revision !== 'undefined') {
+                currentPlannerRevision = saveRes.revision;
+            }
+            if (saveRes && saveRes.data && saveRes.data.planner) {
+                allPlannerMap = saveRes.data.planner;
+            }
+
+            // Confirmed successful persistence:
+            if (toolManager && typeof toolManager.showSavedIndicator === 'function') {
+                toolManager.showSavedIndicator();
+            } else {
+                let indicator = document.getElementById('cnm-saved-toast');
+                if (indicator) {
+                    indicator.textContent = 'Saved ✓';
+                    indicator.style.background = 'rgba(16, 185, 129, 0.9)';
+                    indicator.style.color = '#fff';
+                    setTimeout(() => { indicator.style.opacity = '0'; }, 1200);
+                }
+            }
+            const banner = document.getElementById('cnm-restored-banner');
+            if (banner) banner.remove();
+
+            window.dispatchEvent(new CustomEvent('cnm:planner-updated', {
+                detail: {
+                    planner: allPlannerMap,
+                    revision: currentPlannerRevision,
+                    next_best_action: (saveRes && saveRes.next_best_action) ? saveRes.next_best_action : null
+                }
+            }));
+
+            fetch('/wp-json/cnm-dashboard/v2/refocus/priority', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : ''
+                    'X-WP-Nonce': nonce
                 },
                 body: JSON.stringify({})
-            });
-        }).then(res => res ? res.json() : null)
-        .then(res => {
-            if (res && res.success) {
-                window.cnmLatestRecommendations = res.recommendations;
-                window.cnmHasBcCandidates = res.has_bc_candidates;
-                if (typeof window.renderCnmAiRecommendations === 'function') {
-                    window.renderCnmAiRecommendations(res.recommendations, res.has_bc_candidates);
+            }).then(r => r.ok ? r.json() : null).then(res => {
+                if (res && res.success) {
+                    window.cnmLatestRecommendations = res.recommendations;
+                    window.cnmHasBcCandidates = res.has_bc_candidates;
+                    if (typeof window.renderCnmAiRecommendations === 'function') {
+                        window.renderCnmAiRecommendations(res.recommendations, res.has_bc_candidates);
+                    }
                 }
-            }
-        }).catch(err => console.log('[Power Planner Sync Error]', err));
+            }).catch(err => console.warn('[Power Planner Priority Sync]', err));
 
-        window.dispatchEvent(new CustomEvent('cnm:planner-updated', { detail: payloadData }));
+            return { success: true, saveRes: saveRes };
+        })
+        .catch(err => {
+            console.error('[Power Planner Sync Error]', err);
+            const indicator = document.getElementById('cnm-saved-toast');
+            if (indicator) indicator.style.opacity = '0';
+
+            if (err.isConflict) {
+                return { success: false, conflict: true, error: err };
+            }
+
+            const isNetworkError = (err.message && (
+                err.message.includes('Failed to fetch') ||
+                err.message.includes('NetworkError') ||
+                err.message.includes('net::ERR_')
+            ));
+
+            if (isNetworkError) {
+                if (toolManager) {
+                    toolManager._enqueueOffline('/state', 'POST', {
+                        tool_type: 'power_planner',
+                        tool_key: 'default',
+                        student_id: studentId,
+                        data: payloadData,
+                        expected_revision: currentPlannerRevision,
+                        status: 'active',
+                        progress: 0
+                    });
+                    toolManager.showRestoredBanner('Offline Mode: Server unreachable. Unsynced changes saved locally and will sync when connection returns.');
+                }
+                window.dispatchEvent(new CustomEvent('cnm:planner-updated', {
+                    detail: {
+                        planner: allPlannerMap,
+                        revision: currentPlannerRevision,
+                        next_best_action: null
+                    }
+                }));
+                return { success: false, error: err, isNetworkError: true };
+            } else {
+                if (previousPlannerMap) {
+                    allPlannerMap = previousPlannerMap;
+                    renderPlannerTable();
+                }
+                alert('Failed to save study task: ' + err.message);
+                return { success: false, error: err, isNetworkError: false };
+            }
+        });
+    }
+
+    async function moveTask(blockId, fromDateStr, toDateStr, toDay, toSlot) {
+        if (isMovingTask) {
+            console.warn('[moveTask] A move request is already in progress');
+            return;
+        }
+
+        // 1. Dropping into the original cell is a no-op
+        if (fromDateStr === toDateStr) {
+            const currentBlocks = (allPlannerMap[fromDateStr] && allPlannerMap[fromDateStr].blocks) ? allPlannerMap[fromDateStr].blocks : [];
+            const existingBlock = currentBlocks.find(b => b.id === blockId);
+            if (existingBlock && existingBlock.slot === toSlot) {
+                return;
+            }
+        }
+
+        // 2. Find existing task
+        const fromBlocks = (allPlannerMap[fromDateStr] && allPlannerMap[fromDateStr].blocks) ? allPlannerMap[fromDateStr].blocks : [];
+        const blockIndex = fromBlocks.findIndex(b => b.id === blockId);
+        if (blockIndex === -1) {
+            console.error('[moveTask] Task not found:', blockId, fromDateStr);
+            return;
+        }
+
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const resolvedDay = toDay || days[parseIsoDate(toDateStr).getDay()];
+
+        // Move the existing task; never copy or regenerate its ID.
+        // Preserve subject, chapter, task type, duration, priority, completion status, notes and any additional stored fields.
+        const taskToMove = { ...fromBlocks[blockIndex] };
+        taskToMove.day = resolvedDay;
+        taskToMove.slot = toSlot;
+
+        // Save previous snapshot for rollback on failure
+        const prev = JSON.parse(JSON.stringify(allPlannerMap));
+
+        // Mutate in-memory store
+        fromBlocks.splice(blockIndex, 1);
+
+        if (!allPlannerMap[toDateStr]) {
+            allPlannerMap[toDateStr] = { blocks: [] };
+        }
+        if (!Array.isArray(allPlannerMap[toDateStr].blocks)) {
+            allPlannerMap[toDateStr].blocks = [];
+        }
+        allPlannerMap[toDateStr].blocks.push(taskToMove);
+
+        // Optimistic UI update
+        renderPlannerTable();
+
+        // Persist via existing authenticated save path
+        isMovingTask = true;
+        showSavingIndicator();
+
+        try {
+            const result = await savePlannerState(prev);
+            if (result && result.success === false && !result.isNetworkError) {
+                console.warn('[moveTask] Save failed and was rolled back');
+            }
+        } catch (err) {
+            console.error('[moveTask] Unexpected exception:', err);
+            allPlannerMap = prev;
+            renderPlannerTable();
+            alert('Failed to save study task: ' + (err.message || 'Unknown error'));
+        } finally {
+            isMovingTask = false;
+        }
+    }
+
+    function openMoveTaskModal(blockId, fromDateStr, chapterName) {
+        const modal = document.getElementById('moveTaskModal');
+        if (!modal) return;
+
+        const idInput = document.getElementById('moveTaskId');
+        const fromDateInput = document.getElementById('moveTaskFromDate');
+        const titleEl = document.getElementById('moveTaskChapterName');
+        const daySelect = document.getElementById('moveTaskDestinationDay');
+        const slotSelect = document.getElementById('moveTaskDestinationSlot');
+
+        if (idInput) idInput.value = blockId;
+        if (fromDateInput) fromDateInput.value = fromDateStr;
+        if (titleEl) titleEl.textContent = chapterName || 'Focus Task';
+
+        // Find current block to pre-select current slot
+        const blocks = (allPlannerMap[fromDateStr] && allPlannerMap[fromDateStr].blocks) ? allPlannerMap[fromDateStr].blocks : [];
+        const blk = blocks.find(b => b.id === blockId);
+        const currentSlot = blk ? blk.slot : 'Morning';
+
+        // Populate destination days for currently displayed week
+        if (daySelect) {
+            daySelect.textContent = '';
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const currD = new Date(browsingDate);
+            const dayOfWeek = (currD.getDay() + 6) % 7;
+            const mondayD = new Date(currD);
+            mondayD.setDate(currD.getDate() - dayOfWeek);
+
+            for (let i = 0; i < 7; i++) {
+                const checkD = new Date(mondayD);
+                checkD.setDate(mondayD.getDate() + i);
+                const dStr = formatIsoDate(checkD);
+                const dDayName = days[checkD.getDay()];
+                const dDisplay = formatDisplayDate(checkD);
+
+                const opt = document.createElement('option');
+                opt.value = dDayName;
+                opt.setAttribute('data-date', dStr);
+                opt.textContent = `${dDisplay}${dStr === fromDateStr ? ' (Current)' : ''}`;
+                if (dStr === fromDateStr) {
+                    opt.selected = true;
+                }
+                daySelect.appendChild(opt);
+            }
+        }
+
+        if (slotSelect && currentSlot) {
+            slotSelect.value = currentSlot;
+        }
+
+        modal.style.display = 'flex';
+    }
+
+    function closeMoveTaskModal() {
+        const modal = document.getElementById('moveTaskModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    const closeMoveBtn = document.getElementById('closeMoveTaskModalBtn');
+    const cancelMoveBtn = document.getElementById('cancelMoveTaskModalBtn');
+    const confirmMoveBtn = document.getElementById('confirmMoveTaskBtn');
+    const moveModalBackdrop = document.getElementById('moveTaskModal');
+
+    if (closeMoveBtn) closeMoveBtn.addEventListener('click', closeMoveTaskModal);
+    if (cancelMoveBtn) cancelMoveBtn.addEventListener('click', closeMoveTaskModal);
+    if (moveModalBackdrop) {
+        moveModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === moveModalBackdrop) {
+                closeMoveTaskModal();
+            }
+        });
+    }
+
+    if (confirmMoveBtn) {
+        confirmMoveBtn.addEventListener('click', () => {
+            const blockId = document.getElementById('moveTaskId').value;
+            const fromDateStr = document.getElementById('moveTaskFromDate').value;
+            const daySelect = document.getElementById('moveTaskDestinationDay');
+            const slotSelect = document.getElementById('moveTaskDestinationSlot');
+
+            if (!blockId || !fromDateStr || !daySelect || !slotSelect) {
+                closeMoveTaskModal();
+                return;
+            }
+
+            const selectedOpt = daySelect.options[daySelect.selectedIndex];
+            const toDateStr = selectedOpt ? selectedOpt.getAttribute('data-date') : fromDateStr;
+            const toDay = daySelect.value;
+            const toSlot = slotSelect.value;
+
+            closeMoveTaskModal();
+            moveTask(blockId, fromDateStr, toDateStr, toDay, toSlot);
+        });
     }
 
     window.addEventListener('cnm:planner-updated', (e) => {
         if (e.detail && e.detail.planner) {
             allPlannerMap = e.detail.planner;
             if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+            if (typeof e.detail.revision !== 'undefined') {
+                currentPlannerRevision = e.detail.revision;
+            }
             renderPlannerTable();
         }
     });
+
+    window.addEventListener('cnm:page:changed', (e) => {
+        if (e.detail && (e.detail.targetId === 'refocus-power-planner' || e.detail.targetId === 'power-planner')) {
+            // Fresh view check: ensure browsingDate aligns with today if first opening or date rolled over
+            renderPlannerTable();
+        }
+    });
+
+    // Check periodically for midnight date roll-over (Asia/Kolkata)
+    setInterval(() => {
+        const todayIso = getCnmKolkataNow().isoDate;
+        const currentTitleDate = document.getElementById('selectedDateTitle');
+        if (isToday(browsingDate)) {
+            renderPlannerTable();
+        }
+    }, 60000);
 
     function toggleBlockStatus(blockId, dateStr) {
         if (!allPlannerMap[dateStr]) return;
@@ -1262,30 +2334,38 @@ document.addEventListener('DOMContentLoaded', () => {
         const blocks = allPlannerMap[dateStr].blocks || [];
         const idx = blocks.findIndex(b => b.id === blockId);
         if (idx !== -1) {
+            const prev = JSON.parse(JSON.stringify(allPlannerMap));
             const currentStatus = blocks[idx].status || 'Not Started';
-            if (currentStatus === 'Not Started') blocks[idx].status = 'In Progress';
-            else if (currentStatus === 'In Progress') blocks[idx].status = 'Completed';
-            else blocks[idx].status = 'Not Started';
+            if (currentStatus === 'Not Started') {
+                blocks[idx].status = 'In Progress';
+                blocks[idx].is_completed = false;
+            } else if (currentStatus === 'In Progress') {
+                blocks[idx].status = 'Completed';
+                blocks[idx].is_completed = true;
+            } else {
+                blocks[idx].status = 'Not Started';
+                blocks[idx].is_completed = false;
+            }
 
             renderPlannerTable();
-            savePlannerState();
+            savePlannerState(prev);
         }
     }
 
-    // Navigation Events
+    // Navigation Events (Moves viewed week/day, does NOT mutate actual today)
     const prevDayBtn = document.getElementById('prevDayBtn');
     const nextDayBtn = document.getElementById('nextDayBtn');
 
     if (prevDayBtn) {
         prevDayBtn.addEventListener('click', () => {
-            selectedDate.setDate(selectedDate.getDate() - 1);
+            browsingDate.setDate(browsingDate.getDate() - 1);
             renderPlannerTable();
         });
     }
 
     if (nextDayBtn) {
         nextDayBtn.addEventListener('click', () => {
-            selectedDate.setDate(selectedDate.getDate() + 1);
+            browsingDate.setDate(browsingDate.getDate() + 1);
             renderPlannerTable();
         });
     }
@@ -1299,13 +2379,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const blockForm = document.getElementById('studyBlockForm');
     const modalTitle = document.getElementById('modalTitle');
 
-    function openModalForCreate() {
+    function openModalForCreate(defaults = null) {
         if (modalTitle) modalTitle.textContent = '⚡ Add Focus Task';
         if (deleteBlockBtn) deleteBlockBtn.style.display = 'none';
         if (blockForm) blockForm.reset();
         document.getElementById('editingBlockId').value = '';
+
+        const kNow = getCnmKolkataNow();
+        let targetDay = (defaults && defaults.day) ? defaults.day : kNow.dayName;
+        let targetSlot = (defaults && defaults.slot) ? defaults.slot : getCurrentTimeSlot(kNow.hour, kNow.minute);
+        let targetDateStr = (defaults && defaults.dateStr) ? defaults.dateStr : kNow.isoDate;
+
+        if (!defaults && kNow.hour >= 22 && targetSlot === 'Morning') {
+            const tomorrowD = parseIsoDate(kNow.isoDate);
+            tomorrowD.setDate(tomorrowD.getDate() + 1);
+            targetDateStr = formatIsoDate(tomorrowD);
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            targetDay = days[tomorrowD.getDay()];
+        }
+
+        document.getElementById('editingBlockDate').value = targetDateStr;
+        document.getElementById('blockDay').value = targetDay;
+        document.getElementById('blockSlot').value = targetSlot;
+
+        if (defaults && defaults.chapter) {
+            if (defaults.subject) document.getElementById('blockSubject').value = defaults.subject;
+            populateChapterDropdown();
+            document.getElementById('blockChapter').value = defaults.chapter;
+        } else {
+            populateChapterDropdown();
+        }
+
         if (addBlockModal) addBlockModal.style.display = 'flex';
-        populateChapterDropdown();
     }
 
     function openEditModal(blockId, dateStr) {
@@ -1317,16 +2422,45 @@ document.addEventListener('DOMContentLoaded', () => {
         if (deleteBlockBtn) deleteBlockBtn.style.display = 'inline-block';
 
         document.getElementById('editingBlockId').value = block.id;
+        document.getElementById('editingBlockDate').value = dateStr;
         document.getElementById('blockDay').value = block.day || 'Monday';
         document.getElementById('blockSlot').value = block.slot || 'Morning';
         document.getElementById('blockSubject').value = block.subject || 'Physics';
 
         populateChapterDropdown();
-        document.getElementById('blockChapter').value = block.chapter || '';
+        if (block.chapter) {
+            const chapSelect = document.getElementById('blockChapter');
+            let found = false;
+            for (let opt of chapSelect.options) {
+                if (opt.value === block.chapter || opt.textContent === block.chapter) {
+                    chapSelect.value = opt.value;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                for (let opt of chapSelect.options) {
+                    if (opt.value && (opt.value.includes(block.chapter) || block.chapter.includes(opt.value))) {
+                        chapSelect.value = opt.value;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                const customOpt = document.createElement('option');
+                customOpt.value = block.chapter;
+                customOpt.textContent = block.chapter;
+                customOpt.selected = true;
+                chapSelect.appendChild(customOpt);
+            }
+        } else {
+            document.getElementById('blockChapter').value = '';
+        }
         document.getElementById('blockTaskType').value = block.task_type || 'Theory';
         document.getElementById('blockDuration').value = block.duration || 60;
         document.getElementById('blockPriority').value = block.priority || 'Medium';
-        document.getElementById('blockStatus').value = block.status || 'Not Started';
+        document.getElementById('blockStatus').value = block.status || (block.is_completed ? 'Completed' : 'Not Started');
         document.getElementById('blockNotes').value = block.notes || '';
 
         if (addBlockModal) addBlockModal.style.display = 'flex';
@@ -1336,10 +2470,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (addBlockModal) addBlockModal.style.display = 'none';
         if (blockForm) blockForm.reset();
         document.getElementById('editingBlockId').value = '';
+        document.getElementById('editingBlockDate').value = '';
         if (deleteBlockBtn) deleteBlockBtn.style.display = 'none';
     }
 
-    if (openAddBtn) openAddBtn.addEventListener('click', openModalForCreate);
+    if (openAddBtn) openAddBtn.addEventListener('click', () => openModalForCreate());
     if (closeAddBtn) closeAddBtn.addEventListener('click', closeModal);
     if (cancelAddBtn) cancelAddBtn.addEventListener('click', closeModal);
 
@@ -1348,14 +2483,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const editingId = document.getElementById('editingBlockId').value;
             if (!editingId) return;
 
-            const dateStr = formatIsoDate(selectedDate);
-            if (allPlannerMap[dateStr]) {
-                allPlannerMap[dateStr].blocks = (allPlannerMap[dateStr].blocks || []).filter(b => b.id !== editingId);
-            }
+            const prev = JSON.parse(JSON.stringify(allPlannerMap));
+            Object.keys(allPlannerMap).forEach(dKey => {
+                if (allPlannerMap[dKey] && Array.isArray(allPlannerMap[dKey].blocks)) {
+                    allPlannerMap[dKey].blocks = allPlannerMap[dKey].blocks.filter(b => b.id !== editingId);
+                }
+            });
 
             closeModal();
             renderPlannerTable();
-            savePlannerState();
+            savePlannerState(prev);
         });
     }
 
@@ -1367,21 +2504,51 @@ document.addEventListener('DOMContentLoaded', () => {
             const dayName = document.getElementById('blockDay').value;
             const slot = document.getElementById('blockSlot').value;
             const subject = document.getElementById('blockSubject').value;
-            const chapter = document.getElementById('blockChapter').value || subject + ' Study';
+            const chapter = document.getElementById('blockChapter').value || (subject + ' Study');
             const task_type = document.getElementById('blockTaskType').value;
             const duration = parseInt(document.getElementById('blockDuration').value, 10);
             const priority = document.getElementById('blockPriority').value;
             const status = document.getElementById('blockStatus').value;
             const notes = document.getElementById('blockNotes').value;
 
-            const dateStr = formatIsoDate(selectedDate);
+            const dayNamesMap = { 'Monday': 0, 'Tuesday': 1, 'Wednesday': 2, 'Thursday': 3, 'Friday': 4, 'Saturday': 5, 'Sunday': 6 };
+            const refDateStr = document.getElementById('editingBlockDate').value || formatIsoDate(browsingDate);
+            const refD = parseIsoDate(refDateStr);
+            const refDayOfWeek = (refD.getDay() + 6) % 7;
+            const mondayD = new Date(refD);
+            mondayD.setDate(refD.getDate() - refDayOfWeek);
+
+            const targetDayOffset = dayNamesMap[dayName] !== undefined ? dayNamesMap[dayName] : refDayOfWeek;
+            const targetD = new Date(mondayD);
+            targetD.setDate(mondayD.getDate() + targetDayOffset);
+            const dateStr = formatIsoDate(targetD);
+
+            const isCompleted = (status === 'Completed');
+            const prev = JSON.parse(JSON.stringify(allPlannerMap));
+
             if (!allPlannerMap[dateStr]) allPlannerMap[dateStr] = { blocks: [] };
 
             if (editingId) {
-                const idx = (allPlannerMap[dateStr].blocks || []).findIndex(b => b.id === editingId);
-                if (idx !== -1) {
-                    allPlannerMap[dateStr].blocks[idx] = { id: editingId, day: dayName, slot, subject, chapter, task_type, duration, priority, status, notes };
-                }
+                // If editing and day might have changed, remove from old dates first
+                Object.keys(allPlannerMap).forEach(dKey => {
+                    if (allPlannerMap[dKey] && Array.isArray(allPlannerMap[dKey].blocks)) {
+                        allPlannerMap[dKey].blocks = allPlannerMap[dKey].blocks.filter(b => b.id !== editingId);
+                    }
+                });
+                const updatedBlock = {
+                    id: editingId,
+                    day: dayName,
+                    slot,
+                    subject,
+                    chapter,
+                    task_type,
+                    duration,
+                    priority,
+                    status,
+                    is_completed: isCompleted,
+                    notes
+                };
+                allPlannerMap[dateStr].blocks.push(updatedBlock);
             } else {
                 const newBlock = {
                     id: 'blk_' + Date.now(),
@@ -1393,6 +2560,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     duration,
                     priority,
                     status,
+                    is_completed: isCompleted,
                     notes
                 };
                 allPlannerMap[dateStr].blocks.push(newBlock);
@@ -1400,7 +2568,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             closeModal();
             renderPlannerTable();
-            savePlannerState();
+            savePlannerState(prev);
         });
     }
 
@@ -1486,36 +2654,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const chapName = btn.getAttribute('data-chap-name');
                 const subj = btn.getAttribute('data-subject');
 
-                openModalForCreate();
-
-                if (subj) {
-                    const subjSelect = document.getElementById('blockSubject');
-                    if (subjSelect) {
-                        subjSelect.value = subj;
-                        populateChapterDropdown();
-                    }
-                }
-
-                if (chapName) {
-                    const chapSelect = document.getElementById('blockChapter');
-                    if (chapSelect) {
-                        let found = false;
-                        for (let i = 0; i < chapSelect.options.length; i++) {
-                            if (chapSelect.options[i].value === chapName || chapSelect.options[i].text.includes(chapName)) {
-                                chapSelect.selectedIndex = i;
-                                found = true;
-                                break;
-                            }
-                        }
-                        if (!found && chapSelect.options.length > 0) {
-                            const opt = document.createElement('option');
-                            opt.value = chapName;
-                            opt.text = chapName;
-                            opt.selected = true;
-                            chapSelect.appendChild(opt);
-                        }
-                    }
-                }
+                openModalForCreate({
+                    subject: subj,
+                    chapter: chapName
+                });
             });
         });
     };
@@ -1529,39 +2671,729 @@ document.addEventListener('DOMContentLoaded', () => {
             const chapName = btn.getAttribute('data-chap-name');
             const subj = btn.getAttribute('data-subject');
 
-            openModalForCreate();
+            openModalForCreate({
+                subject: subj,
+                chapter: chapName
+            });
+        });
+    });
 
-            if (subj) {
-                const subjSelect = document.getElementById('blockSubject');
-                if (subjSelect) {
-                    subjSelect.value = subj;
-                    populateChapterDropdown();
+    // =========================================================================
+    // REVIEW QUEUE JAVASCRIPT CONTROLLER (ACTIVE RECALL & SPACING)
+    // =========================================================================
+    const rqRestNonce = (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
+    const RQ_INTERVALS = [1, 3, 7, 14, 30];
+    let rqState = {
+        items: [],
+        overdue: [],
+        today: [],
+        upcoming: [],
+        future: [],
+        archived: [],
+        counts: { overdue: 0, today: 0, upcoming: 0, total_active: 0, archived: 0 }
+    };
+    let rqActiveTab = 'all';
+
+    // 1. Collapse / Expand toggle
+    const rqToggleBtn = document.getElementById('cnmRqToggleBtn');
+    const rqToggleHeader = document.getElementById('cnmRqToggleHeader');
+    const rqBody = document.getElementById('cnmRqBody');
+
+    if (rqToggleHeader && rqBody && rqToggleBtn) {
+        rqToggleHeader.addEventListener('click', (e) => {
+            if (e.target.closest('button') && e.target.closest('button').id !== 'cnmRqToggleBtn') {
+                return;
+            }
+            const isCollapsed = rqBody.style.display === 'none';
+            rqBody.style.display = isCollapsed ? 'block' : 'none';
+            rqToggleBtn.textContent = isCollapsed ? '▾' : '▸';
+        });
+    }
+
+    // 2. Tab Filter Switching
+    const rqTabBtns = wrapper.querySelectorAll('.cnm-rq-tab-btn');
+    rqTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            rqTabBtns.forEach(b => {
+                b.classList.remove('active');
+                b.style.background = 'rgba(255,255,255,0.05)';
+                b.style.color = b.getAttribute('data-tab') === 'archived' ? 'var(--text-muted)' : '#E5E7EB';
+                b.style.borderColor = 'rgba(255,255,255,0.1)';
+                b.style.fontWeight = '700';
+            });
+            btn.classList.add('active');
+            btn.style.background = 'rgba(212, 175, 55, 0.2)';
+            btn.style.color = 'var(--primary-gold)';
+            btn.style.borderColor = 'rgba(212, 175, 55, 0.4)';
+            btn.style.fontWeight = '800';
+
+            rqActiveTab = btn.getAttribute('data-tab');
+            renderReviewQueue();
+        });
+    });
+
+    // 3. Fetch Items from REST API
+    async function fetchReviewQueue() {
+        try {
+            const resp = await fetch('/wp-json/cnm-dashboard/v1/review-queue/items', {
+                headers: {
+                    'X-WP-Nonce': rqRestNonce,
+                    'Accept': 'application/json'
+                }
+            });
+            if (!resp.ok) {
+                console.warn('[ReviewQueue] Error loading items:', resp.status);
+                return;
+            }
+            const res = await resp.json();
+            if (res && res.success) {
+                const data = res.data || res;
+                rqState = data;
+                if (!rqState.items || !Array.isArray(rqState.items)) {
+                    rqState.items = [
+                        ...(rqState.overdue || []),
+                        ...(rqState.today || []),
+                        ...(rqState.upcoming || []),
+                        ...(rqState.future || []),
+                        ...(rqState.archived || [])
+                    ];
+                }
+                updateReviewQueueBadges();
+                renderReviewQueue();
+
+                // Check URL parameter for auto-opening review recall
+                const urlParams = new URLSearchParams(window.location.search);
+                const reviewItemUid = urlParams.get('review_item_uid');
+                if (reviewItemUid) {
+                    window.openReviewRecallModalByUid(reviewItemUid);
                 }
             }
+        } catch (err) {
+            console.error('[ReviewQueue] Fetch error:', err);
+        }
+    }
+    window.cnmFetchReviewQueue = fetchReviewQueue;
 
-            if (chapName) {
-                const chapSelect = document.getElementById('blockChapter');
-                if (chapSelect) {
-                    // Match option value by text or exact name
-                    let found = false;
-                    for (let i = 0; i < chapSelect.options.length; i++) {
-                        if (chapSelect.options[i].value === chapName || chapSelect.options[i].text.includes(chapName)) {
-                            chapSelect.selectedIndex = i;
-                            found = true;
-                            break;
-                        }
+    // 4. Update Header Badges & Tab Counters
+    function updateReviewQueueBadges() {
+        const counts = rqState.counts || { overdue: 0, today: 0, upcoming: 0, total_active: 0, archived: 0 };
+        
+        const bOverdue = document.getElementById('rqBadgeOverdue');
+        const cOverdue = document.getElementById('rqCountOverdue');
+        const tOverdue = document.getElementById('rqTabCountOverdue');
+        if (cOverdue) cOverdue.textContent = counts.overdue;
+        if (tOverdue) tOverdue.textContent = counts.overdue;
+        if (bOverdue) bOverdue.style.display = counts.overdue > 0 ? 'inline-block' : 'none';
+
+        const bToday = document.getElementById('rqBadgeToday');
+        const cToday = document.getElementById('rqCountToday');
+        const tToday = document.getElementById('rqTabCountToday');
+        if (cToday) cToday.textContent = counts.today;
+        if (tToday) tToday.textContent = counts.today;
+        if (bToday) bToday.style.display = counts.today > 0 ? 'inline-block' : 'none';
+
+        const cUpcoming = document.getElementById('rqCountUpcoming');
+        const tUpcoming = document.getElementById('rqTabCountUpcoming');
+        if (cUpcoming) cUpcoming.textContent = counts.upcoming;
+        if (tUpcoming) tUpcoming.textContent = counts.upcoming;
+
+        const cArchived = document.getElementById('rqCountArchived');
+        if (cArchived) cArchived.textContent = counts.archived;
+    }
+
+    // 5. Render Items List
+    function renderReviewQueue() {
+        const container = document.getElementById('cnmRqItemsContainer');
+        if (!container) return;
+
+        let filtered = [];
+        if (rqActiveTab === 'all') {
+            filtered = (rqState.items || []).filter(it => !it.is_archived);
+        } else if (rqActiveTab === 'overdue') {
+            filtered = (rqState.items || []).filter(it => it.is_overdue && !it.is_archived);
+        } else if (rqActiveTab === 'today') {
+            filtered = (rqState.items || []).filter(it => it.is_today && !it.is_archived);
+        } else if (rqActiveTab === 'upcoming') {
+            filtered = (rqState.items || []).filter(it => it.is_upcoming_7d && !it.is_archived);
+        } else if (rqActiveTab === 'archived') {
+            filtered = (rqState.items || []).filter(it => !!it.is_archived);
+        }
+
+        if (filtered.length === 0) {
+            let emptyMsg = 'No review items in this view. Click "+ Add Review Item" to start tracking spaced retrieval.';
+            if (rqActiveTab === 'overdue') emptyMsg = '🎉 No overdue concepts! All scheduled reviews are up to date.';
+            if (rqActiveTab === 'today') emptyMsg = '☕ No concepts due for review today. Great pacing!';
+            if (rqActiveTab === 'upcoming') emptyMsg = 'No reviews scheduled in the next 7 days.';
+            if (rqActiveTab === 'archived') emptyMsg = 'No archived concepts. Active concepts can be archived when fully mastered.';
+
+            container.innerHTML = `
+                <div style="text-align: center; padding: 28px 16px; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1); color: var(--text-muted); font-size: 12.5px;">
+                    ${emptyMsg}
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        filtered.forEach(it => {
+            let subjColor = '#3B82F6';
+            if (it.subject === 'Chemistry') subjColor = '#10B981';
+            if (it.subject === 'Mathematics' || it.subject === 'Biology') subjColor = '#8B5CF6';
+
+            // Recall Result formatting (Student-reported)
+            const recallOutcome = it.latest_recall_result || it.last_recall_result;
+            let recallBadgeHtml = '<span style="font-size: 11px; color: var(--text-muted);">⚪ Not yet reviewed</span>';
+            if (recallOutcome === 'recalled_independently') {
+                recallBadgeHtml = '<span style="font-size: 10.5px; font-weight: 800; color: #34D399; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); padding: 2px 7px; border-radius: 4px;">✅ Recalled Independently</span>';
+            } else if (recallOutcome === 'partly_recalled') {
+                recallBadgeHtml = '<span style="font-size: 10.5px; font-weight: 800; color: #FDE047; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); padding: 2px 7px; border-radius: 4px;">⚠️ Partly Recalled</span>';
+            } else if (recallOutcome === 'could_not_recall') {
+                recallBadgeHtml = '<span style="font-size: 10.5px; font-weight: 800; color: #FCA5A5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); padding: 2px 7px; border-radius: 4px;">❌ Could Not Recall</span>';
+            }
+
+            // Relative date badge
+            let dateBadge = '';
+            if (it.is_archived) {
+                dateBadge = '<span style="font-size: 10.5px; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 4px;">Archived</span>';
+            } else if (it.is_overdue) {
+                dateBadge = `<span style="font-size: 10.5px; font-weight: 800; color: #FCA5A5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); padding: 2px 7px; border-radius: 4px;">⚠️ Overdue (${escapeHtmlStr(it.relative_label)})</span>`;
+            } else if (it.is_today) {
+                dateBadge = '<span style="font-size: 10.5px; font-weight: 800; color: #FDE047; background: rgba(212,175,55,0.15); border: 1px solid rgba(212,175,55,0.4); padding: 2px 7px; border-radius: 4px;">⚡ Due Today</span>';
+            } else {
+                dateBadge = `<span style="font-size: 10.5px; font-weight: 700; color: #93C5FD; background: rgba(59,130,246,0.12); padding: 2px 7px; border-radius: 4px;">📅 ${escapeHtmlStr(it.relative_label)}</span>`;
+            }
+
+            const promptSnippet = it.recall_prompt ? `<div style="font-size: 11.5px; color: #d1d5db; font-style: italic; margin-top: 5px; line-height: 1.35; background: rgba(255,255,255,0.02); padding: 5px 8px; border-radius: 4px; border-left: 2px solid ${subjColor};">Prompt: "${escapeHtmlStr(it.recall_prompt)}"</div>` : '';
+            const chapterTag = it.chapter_link ? `<span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 6px;">${escapeHtmlStr(it.chapter_link)}</span>` : '';
+
+            html += `
+                <div class="cnm-card cnm-glass-card" style="padding: 12px 16px; border-left: 4px solid ${subjColor}; background: rgba(255,255,255,0.02); border-radius: 8px; display: flex; flex-direction: column; gap: 8px;" data-item-uid="${escapeHtmlStr(it.item_uid)}">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 240px;">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                                <span style="font-size: 10px; font-weight: 800; color: ${subjColor}; background: ${subjColor}20; padding: 2px 7px; border-radius: 4px;">${escapeHtmlStr(it.subject)}</span>
+                                ${chapterTag}
+                                <span style="font-size: 10.5px; color: var(--text-muted);">Interval: <strong>${it.interval_days}d</strong> (Step ${it.interval_index + 1}/5)</span>
+                                ${dateBadge}
+                            </div>
+                            <h4 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #ffffff; line-height: 1.3;">
+                                ${escapeHtmlStr(it.concept_title)}
+                            </h4>
+                            ${promptSnippet}
+                            <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap;">
+                                <span style="font-size: 11px; color: var(--text-secondary);">Last Recall:</span>
+                                ${recallBadgeHtml}
+                                <span style="font-size: 10px; color: var(--text-muted);">(Student-reported)</span>
+                                <span style="font-size: 11px; color: var(--text-secondary); margin-left: 6px;">Next: <strong>${escapeHtmlStr(it.next_review_date)}</strong></span>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
+                            ${!it.is_archived ? `
+                                <button type="button" class="cnm-btn-theme-gold cnm-rq-action-review" data-uid="${escapeHtmlStr(it.item_uid)}" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 6px; padding: 6px 14px; font-size: 11.5px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                    <span>⚡</span> Review
+                                </button>
+                                <button type="button" class="cnm-rq-action-sched" data-uid="${escapeHtmlStr(it.item_uid)}" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                                    📅 Schedule Task
+                                </button>
+                            ` : ''}
+                            <button type="button" class="cnm-rq-action-edit" data-uid="${escapeHtmlStr(it.item_uid)}" style="background: rgba(255,255,255,0.04); color: #9CA3AF; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 9px; font-size: 11px; cursor: pointer;" title="Edit Review Item">
+                                ✏️
+                            </button>
+                            <button type="button" class="cnm-rq-action-archive" data-uid="${escapeHtmlStr(it.item_uid)}" data-archived="${it.is_archived ? '1' : '0'}" style="background: rgba(255,255,255,0.04); color: #9CA3AF; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 9px; font-size: 11px; cursor: pointer;" title="${it.is_archived ? 'Unarchive Item' : 'Archive Item'}">
+                                ${it.is_archived ? '↩️' : '📦'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+
+        // Attach event handlers to card action buttons
+        container.querySelectorAll('.cnm-rq-action-review').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const uid = btn.getAttribute('data-uid');
+                window.openReviewRecallModalByUid(uid);
+            });
+        });
+
+        container.querySelectorAll('.cnm-rq-action-sched').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const uid = btn.getAttribute('data-uid');
+                const item = (rqState.items || []).find(it => it.item_uid === uid);
+                if (item) window.openScheduleRevisionTaskModal(item);
+            });
+        });
+
+        container.querySelectorAll('.cnm-rq-action-edit').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const uid = btn.getAttribute('data-uid');
+                const item = (rqState.items || []).find(it => it.item_uid === uid);
+                if (item) openReviewItemModal(item);
+            });
+        });
+
+        container.querySelectorAll('.cnm-rq-action-archive').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const uid = btn.getAttribute('data-uid');
+                const isArchived = btn.getAttribute('data-archived') === '1';
+                archiveReviewItem(uid, !isArchived);
+            });
+        });
+    }
+
+    // 6. Add / Edit Review Item Modal Handler
+    const reviewItemModal = document.getElementById('reviewItemModal');
+    const reviewItemForm = document.getElementById('reviewItemForm');
+    const openAddReviewItemBtn = document.getElementById('openAddReviewItemBtn');
+    const closeReviewItemModalBtn = document.getElementById('closeReviewItemModalBtn');
+    const cancelReviewItemModalBtn = document.getElementById('cancelReviewItemModalBtn');
+    const rqConflictDismissBtn = document.getElementById('rqDismissConflictBtn');
+
+    function openReviewItemModal(item) {
+        if (!reviewItemModal) return;
+        const alertBox = document.getElementById('rqItemConflictAlert');
+        if (alertBox) alertBox.style.display = 'none';
+
+        const defaultDate = wrapper.getAttribute('data-default-review-date') || '<?php echo esc_js($defaultReviewDate); ?>';
+
+        if (item) {
+            document.getElementById('reviewItemModalTitle').textContent = '✏️ Edit Review Item';
+            document.getElementById('rqEditItemUid').value = item.item_uid;
+            document.getElementById('rqEditVersion').value = item.version;
+            document.getElementById('rqConceptTitle').value = item.concept_title;
+            document.getElementById('rqSubject').value = item.subject;
+            document.getElementById('rqNextReviewDate').value = item.next_review_date || defaultDate;
+            document.getElementById('rqChapterLink').value = item.chapter_link || '';
+            document.getElementById('rqRecallPrompt').value = item.recall_prompt || '';
+            document.getElementById('rqShortNote').value = item.short_note || '';
+        } else {
+            document.getElementById('reviewItemModalTitle').textContent = '⚡ Add Review Item';
+            document.getElementById('rqEditItemUid').value = '';
+            document.getElementById('rqEditVersion').value = '';
+            document.getElementById('rqConceptTitle').value = '';
+            document.getElementById('rqSubject').value = 'Physics';
+            document.getElementById('rqNextReviewDate').value = defaultDate;
+            document.getElementById('rqChapterLink').value = '';
+            document.getElementById('rqRecallPrompt').value = '';
+            document.getElementById('rqShortNote').value = '';
+        }
+        reviewItemModal.style.display = 'flex';
+    }
+
+    if (openAddReviewItemBtn) {
+        openAddReviewItemBtn.addEventListener('click', () => openReviewItemModal(null));
+    }
+    if (closeReviewItemModalBtn) {
+        closeReviewItemModalBtn.addEventListener('click', () => { reviewItemModal.style.display = 'none'; });
+    }
+    if (cancelReviewItemModalBtn) {
+        cancelReviewItemModalBtn.addEventListener('click', () => { reviewItemModal.style.display = 'none'; });
+    }
+    if (rqConflictDismissBtn) {
+        rqConflictDismissBtn.addEventListener('click', () => {
+            const alertBox = document.getElementById('rqItemConflictAlert');
+            if (alertBox) alertBox.style.display = 'none';
+        });
+    }
+
+    if (reviewItemForm) {
+        reviewItemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('saveReviewItemSubmitBtn');
+            const alertBox = document.getElementById('rqItemConflictAlert');
+            if (alertBox) alertBox.style.display = 'none';
+
+            const payload = {
+                item_uid: document.getElementById('rqEditItemUid').value.trim() || undefined,
+                expected_version: document.getElementById('rqEditVersion').value ? parseInt(document.getElementById('rqEditVersion').value, 10) : undefined,
+                concept_title: document.getElementById('rqConceptTitle').value.trim(),
+                subject: document.getElementById('rqSubject').value,
+                next_review_date: document.getElementById('rqNextReviewDate').value,
+                chapter_link: document.getElementById('rqChapterLink').value.trim() || null,
+                recall_prompt: document.getElementById('rqRecallPrompt').value.trim() || null,
+                short_note: document.getElementById('rqShortNote').value.trim() || null
+            };
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving... ⏳';
+            }
+
+            try {
+                const resp = await fetch('/wp-json/cnm-dashboard/v1/review-queue/items', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': rqRestNonce,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const res = await resp.json();
+
+                if (resp.status === 409) {
+                    // Optimistic Concurrency Conflict: preserve user's form inputs and provide recovery!
+                    if (alertBox) {
+                        document.getElementById('rqConflictMsg').textContent = res.error || 'Conflict: This item was modified by another update.';
+                        alertBox.style.display = 'block';
                     }
-                    if (!found && chapSelect.options.length > 0) {
-                        const opt = document.createElement('option');
-                        opt.value = chapName;
-                        opt.text = chapName;
-                        opt.selected = true;
-                        chapSelect.appendChild(opt);
+                    if (res.server_item && res.server_item.version) {
+                        document.getElementById('rqEditVersion').value = res.server_item.version;
                     }
+                    return;
+                }
+
+                if (!resp.ok || !res.success) {
+                    alert('Error saving review item: ' + (res.error || 'Unknown error'));
+                    return;
+                }
+
+                // Success
+                reviewItemModal.style.display = 'none';
+                fetchReviewQueue();
+            } catch (err) {
+                alert('Network error while saving review item: ' + err.message);
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save Review Item';
                 }
             }
         });
+    }
+
+    // 7. Active Recall Review Flow Modal
+    const recallModal = document.getElementById('reviewRecallModal');
+    const closeRecallModalBtn = document.getElementById('closeReviewRecallModalBtn');
+    const cancelRecallModalBtn = document.getElementById('cancelReviewRecallModalBtn');
+    const rqRevealNoteBtn = document.getElementById('rqRevealNoteBtn');
+    const rqRevealTriggerWrap = document.getElementById('rqRevealNoteTriggerWrap');
+    const rqRevealedNoteSection = document.getElementById('rqRevealedNoteSection');
+    const rqSchedulePreviewSection = document.getElementById('rqSchedulePreviewSection');
+    const rqProposedDateLabel = document.getElementById('rqProposedDateLabel');
+    const rqCustomNextDateInput = document.getElementById('rqCustomNextDateInput');
+    const submitRecallOutcomeBtn = document.getElementById('submitRecallOutcomeBtn');
+    const recallModalItemUid = document.getElementById('recallModalItemUid');
+    const recallModalCurrentIndex = document.getElementById('recallModalCurrentIndex');
+    const recallModalSelectedResult = document.getElementById('recallModalSelectedResult');
+
+    window.openReviewRecallModal = function(item) {
+        if (!recallModal || !item) return;
+
+        recallModalItemUid.value = item.item_uid;
+        recallModalCurrentIndex.value = item.interval_index !== undefined ? item.interval_index : 0;
+        recallModalSelectedResult.value = '';
+
+        document.getElementById('recallModalConceptTitle').textContent = item.concept_title;
+        const subjTag = document.getElementById('recallModalSubjectTag');
+        if (subjTag) {
+            subjTag.textContent = item.subject;
+            let subjColor = '#3B82F6';
+            if (item.subject === 'Chemistry') subjColor = '#10B981';
+            if (item.subject === 'Mathematics' || item.subject === 'Biology') subjColor = '#8B5CF6';
+            subjTag.style.background = subjColor + '20';
+            subjTag.style.color = subjColor;
+            subjTag.style.border = '1px solid ' + subjColor + '40';
+        }
+
+        document.getElementById('recallModalIntervalText').innerHTML = `Current Interval: <strong>${item.interval_days || 1} day${(item.interval_days || 1) > 1 ? 's' : ''} (Step ${(item.interval_index || 0) + 1}/5)</strong>`;
+        document.getElementById('recallModalNextDueText').innerHTML = `Next Due: <strong>${escapeHtmlStr(item.next_review_date || 'Today')}</strong>`;
+
+        const promptText = item.recall_prompt && item.recall_prompt.trim() 
+            ? item.recall_prompt 
+            : `Attempt to recall all definitions, key formulas, assumptions, and principles of "${item.concept_title}" from memory.`;
+        document.getElementById('recallModalPromptText').textContent = promptText;
+
+        const noteText = item.short_note && item.short_note.trim() 
+            ? item.short_note 
+            : 'No saved note recorded for this concept.';
+        document.getElementById('recallModalSavedNoteText').textContent = noteText;
+
+        // Reset 4-step recall flow state
+        if (rqRevealTriggerWrap) rqRevealTriggerWrap.style.display = 'block';
+        if (rqRevealedNoteSection) rqRevealedNoteSection.style.display = 'none';
+        if (rqSchedulePreviewSection) rqSchedulePreviewSection.style.display = 'none';
+
+        // Reset choice buttons styling
+        recallModal.querySelectorAll('.cnm-recall-choice-btn').forEach(b => {
+            b.style.boxShadow = 'none';
+            b.style.transform = 'none';
+            const outcome = b.getAttribute('data-outcome');
+            if (outcome === 'could_not_recall') b.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            if (outcome === 'partly_recalled') b.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+            if (outcome === 'recalled_independently') b.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+        });
+
+        if (submitRecallOutcomeBtn) {
+            submitRecallOutcomeBtn.disabled = true;
+            submitRecallOutcomeBtn.style.opacity = '0.5';
+            submitRecallOutcomeBtn.style.cursor = 'not-allowed';
+            submitRecallOutcomeBtn.textContent = 'Submit Review';
+        }
+
+        recallModal.style.display = 'flex';
+    };
+
+    window.openReviewRecallModalByUid = function(uid) {
+        const item = (rqState.items || []).find(it => it.item_uid === uid);
+        if (item) {
+            window.openReviewRecallModal(item);
+        } else {
+            fetchReviewQueue().then(() => {
+                const lateItem = (rqState.items || []).find(it => it.item_uid === uid);
+                if (lateItem) window.openReviewRecallModal(lateItem);
+            });
+        }
+    };
+
+    if (closeRecallModalBtn) {
+        closeRecallModalBtn.addEventListener('click', () => { recallModal.style.display = 'none'; });
+    }
+    if (cancelRecallModalBtn) {
+        cancelRecallModalBtn.addEventListener('click', () => { recallModal.style.display = 'none'; });
+    }
+
+    if (rqRevealNoteBtn) {
+        rqRevealNoteBtn.addEventListener('click', () => {
+            if (rqRevealTriggerWrap) rqRevealTriggerWrap.style.display = 'none';
+            if (rqRevealedNoteSection) rqRevealedNoteSection.style.display = 'flex';
+        });
+    }
+
+    // Step 3 Choice Selection & Transparent Interval Preview
+    recallModal.querySelectorAll('.cnm-recall-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const outcome = btn.getAttribute('data-outcome');
+            recallModalSelectedResult.value = outcome;
+
+            // Highlight chosen button
+            recallModal.querySelectorAll('.cnm-recall-choice-btn').forEach(b => {
+                b.style.boxShadow = 'none';
+                b.style.transform = 'none';
+                const o = b.getAttribute('data-outcome');
+                if (o === 'could_not_recall') b.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+                if (o === 'partly_recalled') b.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+                if (o === 'recalled_independently') b.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+            });
+            btn.style.boxShadow = '0 0 12px rgba(212, 175, 55, 0.4)';
+            btn.style.borderColor = 'var(--primary-gold)';
+            btn.style.transform = 'scale(1.02)';
+
+            // Compute next interval according to transparent scheduling defaults
+            const currIdx = parseInt(recallModalCurrentIndex.value, 10) || 0;
+            let newIdx = 0;
+            if (outcome === 'could_not_recall') {
+                newIdx = 0; // reset to 1d
+            } else if (outcome === 'partly_recalled') {
+                newIdx = currIdx; // retain current interval
+            } else if (outcome === 'recalled_independently') {
+                newIdx = Math.min(currIdx + 1, RQ_INTERVALS.length - 1); // advance 1 index, capped at 30d
+            }
+
+            const intervalDays = RQ_INTERVALS[newIdx];
+
+            // Local Asia/Kolkata date computation
+            const todayStr = wrapper.getAttribute('data-today-date') || new Date().toISOString().split('T')[0];
+            const parts = todayStr.split('-').map(Number);
+            const nextDateObj = new Date(parts[0], parts[1] - 1, parts[2] + intervalDays);
+            const yyyy = nextDateObj.getFullYear();
+            const mm = String(nextDateObj.getMonth() + 1).padStart(2, '0');
+            const dd = String(nextDateObj.getDate()).padStart(2, '0');
+            const proposedDate = `${yyyy}-${mm}-${dd}`;
+
+            if (rqProposedDateLabel) {
+                rqProposedDateLabel.textContent = `${proposedDate} (+${intervalDays} day${intervalDays > 1 ? 's' : ''} • Step ${newIdx + 1}/5)`;
+            }
+            if (rqCustomNextDateInput) {
+                rqCustomNextDateInput.value = proposedDate;
+            }
+            if (rqSchedulePreviewSection) {
+                rqSchedulePreviewSection.style.display = 'block';
+            }
+
+            if (submitRecallOutcomeBtn) {
+                submitRecallOutcomeBtn.disabled = false;
+                submitRecallOutcomeBtn.style.opacity = '1';
+                submitRecallOutcomeBtn.style.cursor = 'pointer';
+            }
+        });
     });
+
+    if (submitRecallOutcomeBtn) {
+        submitRecallOutcomeBtn.addEventListener('click', async () => {
+            const itemUid = recallModalItemUid.value;
+            const outcome = recallModalSelectedResult.value;
+            const customNextDate = rqCustomNextDateInput.value;
+
+            if (!itemUid || !outcome) {
+                alert('Please select a recall outcome before submitting.');
+                return;
+            }
+
+            // Client-generated unique submission ID for idempotency protection
+            const submissionId = 'sub_' + itemUid + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+
+            submitRecallOutcomeBtn.disabled = true;
+            submitRecallOutcomeBtn.textContent = 'Submitting... ⏳';
+
+            try {
+                const resp = await fetch('/wp-json/cnm-dashboard/v1/review-queue/review', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': rqRestNonce,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        item_uid: itemUid,
+                        submission_id: submissionId,
+                        recall_result: outcome,
+                        custom_next_date: customNextDate
+                    })
+                });
+                const res = await resp.json();
+                if (!resp.ok || !res.success) {
+                    alert('Error submitting review: ' + (res.error || 'Unknown error'));
+                    submitRecallOutcomeBtn.disabled = false;
+                    submitRecallOutcomeBtn.textContent = 'Submit Review';
+                    return;
+                }
+
+                recallModal.style.display = 'none';
+                fetchReviewQueue();
+            } catch (err) {
+                alert('Network error while recording review: ' + err.message);
+                submitRecallOutcomeBtn.disabled = false;
+                submitRecallOutcomeBtn.textContent = 'Submit Review';
+            }
+        });
+    }
+
+    // 8. Schedule Revision Task Modal Handler
+    const schedTaskModal = document.getElementById('scheduleRevisionTaskModal');
+    const schedTaskForm = document.getElementById('scheduleRevisionTaskForm');
+    const closeSchedTaskModalBtn = document.getElementById('closeSchedTaskModalBtn');
+    const cancelSchedTaskModalBtn = document.getElementById('cancelSchedTaskModalBtn');
+
+    window.openScheduleRevisionTaskModal = function(item) {
+        if (!schedTaskModal || !item) return;
+
+        const alertBox = document.getElementById('schedTaskDuplicateAlert');
+        if (alertBox) alertBox.style.display = 'none';
+
+        document.getElementById('schedTaskItemUid').value = item.item_uid;
+        document.getElementById('schedTaskConceptTitle').textContent = item.concept_title;
+        document.getElementById('schedTaskSubject').textContent = item.subject + (item.chapter_link ? ' • ' + item.chapter_link : '');
+
+        const todayStr = wrapper.getAttribute('data-today-date') || new Date().toISOString().split('T')[0];
+        const taskDate = (item.next_review_date && item.next_review_date >= todayStr) ? item.next_review_date : todayStr;
+        document.getElementById('schedTaskDateInput').value = taskDate;
+        document.getElementById('schedTaskDurationSelect').value = '45';
+        document.getElementById('schedTaskNotesInput').value = 'Active Recall Revision: ' + item.concept_title;
+
+        schedTaskModal.style.display = 'flex';
+    };
+
+    if (closeSchedTaskModalBtn) {
+        closeSchedTaskModalBtn.addEventListener('click', () => { schedTaskModal.style.display = 'none'; });
+    }
+    if (cancelSchedTaskModalBtn) {
+        cancelSchedTaskModalBtn.addEventListener('click', () => { schedTaskModal.style.display = 'none'; });
+    }
+
+    if (schedTaskForm) {
+        schedTaskForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submitSchedTaskBtn');
+            const alertBox = document.getElementById('schedTaskDuplicateAlert');
+            if (alertBox) alertBox.style.display = 'none';
+
+            const payload = {
+                item_uid: document.getElementById('schedTaskItemUid').value,
+                date: document.getElementById('schedTaskDateInput').value,
+                slot: document.getElementById('schedTaskSlotSelect').value,
+                duration: parseInt(document.getElementById('schedTaskDurationSelect').value, 10),
+                notes: document.getElementById('schedTaskNotesInput').value.trim()
+            };
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Adding to Planner... ⏳';
+            }
+
+            try {
+                const resp = await fetch('/wp-json/cnm-dashboard/v1/review-queue/schedule-task', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': rqRestNonce,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const res = await resp.json();
+
+                if (resp.status === 409) {
+                    if (alertBox) {
+                        document.getElementById('schedTaskDuplicateMsg').textContent = res.error || 'A revision task for this concept is already scheduled on this date.';
+                        alertBox.style.display = 'block';
+                    }
+                    return;
+                }
+
+                if (!resp.ok || !res.success) {
+                    alert('Error scheduling task: ' + (res.error || 'Unknown error'));
+                    return;
+                }
+
+                // Success: update planner table with new state
+                schedTaskModal.style.display = 'none';
+                if (res.data && res.data.planner_state) {
+                    plannerState = res.data.planner_state;
+                    renderPlannerTable();
+                }
+            } catch (err) {
+                alert('Network error while scheduling revision task: ' + err.message);
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Add to Planner';
+                }
+            }
+        });
+    }
+
+    // 9. Archive / Unarchive Handler
+    async function archiveReviewItem(itemUid, shouldArchive) {
+        try {
+            const resp = await fetch('/wp-json/cnm-dashboard/v1/review-queue/archive', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': rqRestNonce,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    item_uid: itemUid,
+                    is_archived: shouldArchive ? 1 : 0
+                })
+            });
+            const res = await resp.json();
+            if (!resp.ok || !res.success) {
+                alert('Error updating archive status: ' + (res.error || 'Unknown error'));
+                return;
+            }
+            fetchReviewQueue();
+        } catch (err) {
+            alert('Network error while archiving item: ' + err.message);
+        }
+    }
+
+    // Load Review Queue on initialization
+    fetchReviewQueue();
 
     // Initial Render & cached recommendations check
     if (window.cnmLatestRecommendations && Array.isArray(window.cnmLatestRecommendations)) {

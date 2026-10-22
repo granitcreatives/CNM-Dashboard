@@ -1,12 +1,14 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration adding description and status columns to cnm_daily_missions.
  */
-class AddMissionFieldsMigration implements MigrationInterface {
+class AddMissionFieldsMigration extends AbstractMigration {
     /**
      * Target database schema version.
      *
@@ -17,23 +19,29 @@ class AddMissionFieldsMigration implements MigrationInterface {
     }
 
     /**
+     * Required columns postcondition.
+     */
+    protected array $requiredColumns = [
+        'cnm_daily_missions' => [
+            'description',
+            'mission_status',
+        ],
+    ];
+
+    /**
      * Run migrations.
      *
      * @return void
      */
     public function up(): void {
-        global $wpdb;
-        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
-        
+        $table = 'cnm_daily_missions';
         $columns = [
             'description' => 'text DEFAULT NULL',
-            'mission_status' => "varchar(50) DEFAULT 'Pending' NOT NULL"
+            'mission_status' => "varchar(50) DEFAULT 'Pending' NOT NULL",
         ];
+
         foreach ($columns as $col => $def) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_missions} LIKE '{$col}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table_missions} ADD COLUMN {$col} {$def};");
-            }
+            $this->addColumnIfNotExists($table, $col, $def);
         }
     }
 
@@ -43,11 +51,8 @@ class AddMissionFieldsMigration implements MigrationInterface {
      * @return void
      */
     public function down(): void {
-        global $wpdb;
-        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
-        
-        $wpdb->query("ALTER TABLE {$table_missions} 
-            DROP COLUMN IF EXISTS description,
-            DROP COLUMN IF EXISTS mission_status;");
+        $table = 'cnm_daily_missions';
+        $this->dropColumnIfExists($table, 'description');
+        $this->dropColumnIfExists($table, 'mission_status');
     }
 }

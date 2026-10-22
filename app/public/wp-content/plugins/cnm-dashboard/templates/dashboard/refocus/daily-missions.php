@@ -15,8 +15,8 @@
  */
 
 $studentId = $dto->studentId ?? get_current_user_id();
-$todayStr = date('Y-m-d');
-$tomorrowStr = date('Y-m-d', strtotime('+1 day'));
+$todayStr = function_exists('current_time') ? current_time('Y-m-d') : date('Y-m-d');
+$tomorrowStr = date('Y-m-d', strtotime($todayStr . ' +1 day'));
 
 // 1. Fetch Universal Power Planner State from Repository (Single Source of Truth)
 $repo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
@@ -60,7 +60,7 @@ foreach ($todayBlocks as $block) {
     $dur = (int) ($block['duration'] ?? 60);
     $todayPlannedMins += $dur;
     $status = $block['status'] ?? 'Not Started';
-    $isDone = ($status === 'Completed');
+    $isDone = ($status === 'Completed' || !empty($block['is_completed']));
     $subj = $block['subject'] ?? 'General';
     $ttLower = strtolower($block['task_type'] ?? '');
 
@@ -88,7 +88,10 @@ foreach ($todayBlocks as $block) {
         'priority'    => $block['priority'] ?? 'Medium',
         'slot'        => $block['slot'] ?? 'Morning',
         'status'      => $status,
-        'notes'       => $block['notes'] ?? ''
+        'notes'       => $block['notes'] ?? '',
+        'review_item_uid' => $block['review_item_uid'] ?? null,
+        'autopsy_entry_uid' => $block['autopsy_entry_uid'] ?? null,
+        'is_autopsy_task'   => !empty($block['is_autopsy_task']) || !empty($block['autopsy_entry_uid'])
     ];
 }
 
@@ -131,11 +134,15 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
             <div>
                 <h3 style="font-size: 16px; font-weight: 900; color: #ffffff; margin: 0 0 2px 0;">Today's Mission Progress</h3>
                 <span style="font-size: 13px; color: var(--text-secondary);" id="progressCompletedText">
-                    Completed: <strong style="color: var(--primary-gold);"><?php echo $completedCount; ?> / <?php echo max(1, $totalMissions); ?> Missions</strong>
-                    <?php if ($remainingMissions > 0): ?>
-                        • <span style="color: #f59e0b; font-weight: 700;"><?php echo $remainingMissions; ?> Remaining</span>
+                    <?php if ($totalMissions === 0): ?>
+                        Completed: <strong style="color: var(--primary-gold);">0 / 0 Missions</strong> • <span style="color: var(--text-muted); font-weight: 700;">No missions planned</span>
                     <?php else: ?>
-                        • <span style="color: #10b981; font-weight: 700;">All Missions Complete! 🎉</span>
+                        Completed: <strong style="color: var(--primary-gold);"><?php echo $completedCount; ?> / <?php echo $totalMissions; ?> Missions</strong>
+                        <?php if ($remainingMissions > 0): ?>
+                            • <span style="color: #f59e0b; font-weight: 700;"><?php echo $remainingMissions; ?> Remaining</span>
+                        <?php else: ?>
+                            • <span style="color: #10b981; font-weight: 700;">All Missions Complete! 🎉</span>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </span>
             </div>
@@ -191,13 +198,19 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                                             <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 7px;"><?php echo esc_html($m['subject']); ?></span>
                                             <span style="font-size: 11px; font-weight: 700; color: <?php echo $subjColor; ?>;"><?php echo esc_html($m['task_type']); ?></span>
                                             <span style="font-size: 9.5px; font-weight: 800; color: <?php echo $prioColor; ?>; background: <?php echo $prioColor; ?>15; padding: 2px 6px; border-radius: 4px;"><?php echo esc_html($m['priority']); ?> Priority</span>
+                                            <?php if (!empty($m['review_item_uid'])): ?>
+                                                <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 7px; background: rgba(212, 175, 55, 0.2); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.4);" title="Linked to Review Queue concept">🔁 Review</span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($m['is_autopsy_task'])): ?>
+                                                <span class="cnm-badge-purple" style="font-size: 10px; padding: 2px 7px; background: rgba(168, 85, 247, 0.2); color: #C084FC; border: 1px solid rgba(168, 85, 247, 0.4);" title="Targeted corrective task linked to Mock Autopsy mistake">🔍 Autopsy Task</span>
+                                            <?php endif; ?>
                                         </div>
                                         <h4 style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0; <?php echo $isDone ? 'text-decoration: line-through; opacity: 0.6;' : ''; ?>">
                                             <?php echo esc_html($m['chapter']); ?>
                                         </h4>
                                         <div style="display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;">
                                             <span>⏱️ Duration: <strong><?php echo $m['duration']; ?> mins</strong></span>
-                                            <span>Status: <strong style="color: <?php echo $isDone ? '#10b981' : ($isInProg ? '#60a5fa' : '#f59e0b'); ?>;"><?php echo esc_html($m['status']); ?></strong></span>
+                                            <span>Status: <strong style="color: <?php echo $isDone ? '#10b981' : ($isInProg ? '#60a5fa' : '#f59e0b'); ?>;"><?php echo ($isDone && !empty($m['is_autopsy_task'])) ? 'Corrective task completed' : esc_html($m['status']); ?></strong></span>
                                         </div>
                                         <?php if (!empty($m['notes'])): ?>
                                         <div style="font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 4px; background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 4px; border-left: 2px solid var(--border-color);">
@@ -209,6 +222,11 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
 
                                 <!-- Single Clean Colored Button (No Arrow, Static Flat Hover) -->
                                 <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                                    <?php if (!empty($m['review_item_uid']) && $isDone): ?>
+                                        <a href="<?php echo esc_url(home_url('/dashboard/refocus/weekly-planner/')); ?>?review_item_uid=<?php echo urlencode($m['review_item_uid']); ?>" class="cnm-btn" style="background: rgba(212, 175, 55, 0.15); color: var(--primary-gold); border: 1px solid rgba(212, 175, 55, 0.35); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: 8px; text-decoration: none; display: flex; align-items: center; gap: 4px;" title="Completing this task does not automatically count as recall. Record your recall outcome in Review Queue.">
+                                            <span>⚡</span> Record Recall
+                                        </a>
+                                    <?php endif; ?>
                                     <button type="button" class="cnm-btn cnm-mission-toggle-btn" data-mission-id="<?php echo esc_attr($m['id']); ?>" style="background: <?php echo $isDone ? 'rgba(16, 185, 129, 0.2)' : ( $isInProg ? 'rgba(59, 130, 246, 0.25)' : $subjColor ); ?>; color: <?php echo $isDone ? '#34D399' : '#ffffff'; ?>; border: 1px solid <?php echo $isDone ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255,255,255,0.15)'; ?>; font-weight: 800; padding: 8px 20px; font-size: 12px; border-radius: 8px; cursor: pointer;">
                                         <?php echo $isDone ? 'COMPLETED' : ($isInProg ? 'IN PROGRESS' : 'START MISSION'); ?>
                                     </button>
@@ -457,17 +475,60 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!wrapper) return;
 
     const studentId = wrapper.getAttribute('data-student-id');
-    const todayDateStr = wrapper.getAttribute('data-today-date');
 
-    const toolManager = typeof UniversalToolManager !== 'undefined' ? new UniversalToolManager('power_planner', 'default') : null;
+    function getCnmKolkataNow() {
+        try {
+            const kolkataStr = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Kolkata',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).format(new Date());
+            const [datePart, timePart] = kolkataStr.split(', ');
+            const [year, month, day] = (datePart || '').split('-').map(Number);
+            const [hour, minute] = (timePart || '').split(':').map(Number);
+            const d = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            return {
+                isoDate: datePart,
+                dayName: dayNames[d.getUTCDay()],
+                hour: hour || 0,
+                minute: minute || 0
+            };
+        } catch(e) {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            return {
+                isoDate: `${year}-${month}-${day}`,
+                dayName: dayNames[now.getDay()],
+                hour: now.getHours(),
+                minute: now.getMinutes()
+            };
+        }
+    }
+
+    function getTodayDateStr() {
+        return getCnmKolkataNow().isoDate || wrapper.getAttribute('data-today-date');
+    }
+
+    const toolManager = typeof UniversalToolManager !== 'undefined' ? new UniversalToolManager('power_planner', 'default', studentId) : null;
     let allPlannerMap = <?php echo json_encode($allPlannerMap); ?>;
     if (!allPlannerMap || Array.isArray(allPlannerMap)) {
         allPlannerMap = {};
     }
+    let currentPlannerRevision = <?php echo (int)($plannerData['revision'] ?? 0); ?>;
 
-    // Restore locally cached checklist ticks if present
+    // Restore locally cached checklist ticks if present (partitioned by student ID and date)
     try {
-        const localChecklist = JSON.parse(localStorage.getItem('cnm_daily_checklist_' + todayDateStr) || '{}');
+        const todayDateStr = getTodayDateStr();
+        const localChecklist = JSON.parse(localStorage.getItem('cnm_daily_checklist_' + studentId + '_' + todayDateStr) || '{}');
         if (localChecklist && Object.keys(localChecklist).length > 0) {
             if (!allPlannerMap[todayDateStr]) allPlannerMap[todayDateStr] = { blocks: [] };
             if (!allPlannerMap[todayDateStr].checklist) allPlannerMap[todayDateStr].checklist = {};
@@ -475,44 +536,117 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     } catch(e) {}
 
-    function savePlannerState() {
+    function savePlannerState(previousPlannerMap) {
         if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+        const todayDateStr = getTodayDateStr();
 
-        // Persist checklist ticks synchronously in localStorage
+        // Persist checklist ticks synchronously in localStorage partitioned by student ID
         if (allPlannerMap[todayDateStr] && allPlannerMap[todayDateStr].checklist) {
             try {
-                localStorage.setItem('cnm_daily_checklist_' + todayDateStr, JSON.stringify(allPlannerMap[todayDateStr].checklist));
+                localStorage.setItem('cnm_daily_checklist_' + studentId + '_' + todayDateStr, JSON.stringify(allPlannerMap[todayDateStr].checklist));
             } catch(e) {}
         }
 
         const payloadData = {
             schemaVersion: 1,
             planner: allPlannerMap,
+            revision: currentPlannerRevision,
+            expected_revision: currentPlannerRevision,
             updated_at: new Date().toISOString()
         };
 
-        if (toolManager) toolManager.autosave(payloadData, 0);
+        const nonce = (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
 
         fetch('/wp-json/cnm-dashboard/v1/tools/state', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-WP-Nonce': (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : ''
+                'X-WP-Nonce': nonce
             },
             body: JSON.stringify({
                 tool_type: 'power_planner',
                 tool_key: 'default',
+                student_id: studentId,
                 data: payloadData,
+                expected_revision: currentPlannerRevision,
                 status: 'active',
                 progress: 0
             })
-        }).catch(err => console.log('[Daily Missions Sync Error]', err));
+        })
+        .then(res => {
+            if (res.status === 409) {
+                return res.json().then(conflictData => {
+                    try {
+                        localStorage.setItem('cnm_missions_conflict_recovery_' + studentId, JSON.stringify({
+                            saved_at: new Date().toISOString(),
+                            expected_revision: currentPlannerRevision,
+                            server_revision: conflictData.current_revision,
+                            planner: allPlannerMap
+                        }));
+                    } catch(e) {}
+                    const conflictErr = new Error(conflictData.message || conflictData.error || 'Conflict: A newer plan version exists.');
+                    conflictErr.isConflict = true;
+                    conflictErr.conflictData = conflictData;
+                    throw conflictErr;
+                });
+            }
+            if (!res.ok) {
+                return res.json().then(errData => {
+                    throw new Error(errData.message || errData.error || ('Server returned HTTP ' + res.status));
+                }).catch(e => {
+                    if (e.isConflict) throw e;
+                    throw new Error('Save failed (HTTP ' + res.status + ')');
+                });
+            }
+            return res.json();
+        })
+        .then(saveRes => {
+            if (saveRes && typeof saveRes.revision !== 'undefined') {
+                currentPlannerRevision = saveRes.revision;
+            }
+            if (saveRes && saveRes.data && saveRes.data.planner) {
+                allPlannerMap = saveRes.data.planner;
+            }
 
-        window.dispatchEvent(new CustomEvent('cnm:planner-updated', { detail: payloadData }));
+            // ONLY after confirmed successful persistence:
+            if (toolManager && typeof toolManager.showSavedIndicator === 'function') {
+                toolManager.showSavedIndicator();
+            }
+
+            window.dispatchEvent(new CustomEvent('cnm:planner-updated', {
+                detail: {
+                    planner: allPlannerMap,
+                    revision: currentPlannerRevision,
+                    next_best_action: (saveRes && saveRes.next_best_action) ? saveRes.next_best_action : null
+                }
+            }));
+        })
+        .catch(err => {
+            console.error('[Daily Missions Sync Error]', err);
+            if (err.isConflict) {
+                if (toolManager && typeof toolManager.showRestoredBanner === 'function') {
+                    toolManager.showRestoredBanner('Plan update detected: Your checklist completion is saved in local recovery. Please reload.');
+                }
+                return;
+            }
+            if (toolManager && typeof toolManager._enqueueOffline === 'function') {
+                toolManager._enqueueOffline('power_planner', 'default', payloadData, 'active', 0);
+                if (typeof toolManager.showRestoredBanner === 'function') {
+                    toolManager.showRestoredBanner('Saved offline. Changes will sync when online.');
+                }
+            } else {
+                if (previousPlannerMap) {
+                    allPlannerMap = previousPlannerMap;
+                    renderDailyMissionsUI();
+                }
+                alert('Failed to save study mission: ' + err.message);
+            }
+        });
     }
 
-    // Dynamic In-Place UI Re-rendering (Zero Page Refresh)
+    // Dynamic In-Place UI Re-rendering (Zero Page Refresh & Safe DOM Creation)
     function renderDailyMissionsUI() {
+        const todayDateStr = getTodayDateStr();
         const dateObj = allPlannerMap[todayDateStr] || { blocks: [] };
         const blocks = dateObj.blocks || [];
         const checklistState = dateObj.checklist || {};
@@ -529,7 +663,7 @@ document.addEventListener('DOMContentLoaded', () => {
         blocks.forEach(b => {
             const dur = parseInt(b.duration || 60, 10);
             todayPlannedMins += dur;
-            const isDone = (b.status === 'Completed');
+            const isDone = (b.status === 'Completed' || !!b.is_completed);
             const ttLower = (b.task_type || '').toLowerCase();
             const subj = b.subject || 'General';
 
@@ -554,99 +688,229 @@ document.addEventListener('DOMContentLoaded', () => {
         const missionsPct = (totalMissions > 0) ? Math.round((completedCount / totalMissions) * 100) : 0;
         const hoursPct = (todayPlannedMins > 0) ? Math.round((todayCompletedMins / todayPlannedMins) * 100) : 0;
 
-        // Update Progress Card UI
-        const compTextEl = document.getElementById('progressCompletedText');
-        const compPctEl = document.getElementById('progressPctText');
-        const compBarEl = document.getElementById('progressBarFill');
-        const queueBadge = document.getElementById('queueBadgeText');
+        // Update Progress Card UI (scoped to wrapper)
+        const compTextEl = wrapper.querySelector('#progressCompletedText');
+        const compPctEl = wrapper.querySelector('#progressPctText');
+        const compBarEl = wrapper.querySelector('#progressBarFill');
+        const queueBadge = wrapper.querySelector('#queueBadgeText');
 
-        if (compTextEl) compTextEl.innerHTML = `Completed: <strong style="color: var(--primary-gold);">${completedCount} / ${Math.max(1, totalMissions)} Missions</strong> ${remainingMissions > 0 ? `• <span style="color: #f59e0b; font-weight: 700;">${remainingMissions} Remaining</span>` : '• <span style="color: #10b981; font-weight: 700;">All Complete! 🎉</span>'}`;
+        if (compTextEl) {
+            compTextEl.textContent = '';
+            const compPrefix = document.createTextNode('Completed: ');
+            compTextEl.appendChild(compPrefix);
+
+            const strongCount = document.createElement('strong');
+            strongCount.style.color = 'var(--primary-gold)';
+            strongCount.textContent = `${completedCount} / ${totalMissions} Missions`;
+            compTextEl.appendChild(strongCount);
+
+            const sep = document.createTextNode(' • ');
+            compTextEl.appendChild(sep);
+
+            const statusSpan = document.createElement('span');
+            if (totalMissions === 0) {
+                statusSpan.style.color = 'var(--text-muted)';
+                statusSpan.style.fontWeight = '700';
+                statusSpan.textContent = 'No missions planned';
+            } else if (remainingMissions > 0) {
+                statusSpan.style.color = '#f59e0b';
+                statusSpan.style.fontWeight = '700';
+                statusSpan.textContent = `${remainingMissions} Remaining`;
+            } else {
+                statusSpan.style.color = '#10b981';
+                statusSpan.style.fontWeight = '700';
+                statusSpan.textContent = 'All Missions Complete! 🎉';
+            }
+            compTextEl.appendChild(statusSpan);
+        }
         if (compPctEl) compPctEl.textContent = missionsPct + '%';
         if (compBarEl) compBarEl.style.width = missionsPct + '%';
         if (queueBadge) queueBadge.textContent = `${completedCount} / ${totalMissions} Finished`;
 
-        // Update Missions Queue Container
-        const queueContainer = document.getElementById('missionsListContainer');
+        // Update Missions Queue Container using safe DOM elements
+        const queueContainer = wrapper.querySelector('#missionsListContainer');
         if (queueContainer) {
+            queueContainer.textContent = '';
             if (totalMissions === 0) {
-                queueContainer.innerHTML = `
-                    <div style="padding: 40px 20px; text-align: center; color: var(--text-muted); background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.1);">
-                        <p style="margin: 0; font-size: 14px; font-weight: 800; color: var(--text-secondary);">No Study Missions Scheduled for Today</p>
-                        <p style="margin: 6px 0 14px 0; font-size: 12px;">Add study blocks in the Weekly Power Planner to populate today's mission queue.</p>
-                        <a href="/dashboard#refocus-planner" class="cnm-btn-theme-gold" style="display: inline-block; padding: 8px 18px; font-size: 12px; text-decoration: none; border-radius: 6px;">+ Open Power Planner</a>
-                    </div>
-                `;
+                const emptyWrap = document.createElement('div');
+                emptyWrap.style.cssText = 'padding: 40px 20px; text-align: center; color: var(--text-muted); background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.1);';
+
+                const p1 = document.createElement('p');
+                p1.style.cssText = 'margin: 0; font-size: 14px; font-weight: 800; color: var(--text-secondary);';
+                p1.textContent = 'No Study Missions Scheduled for Today';
+                emptyWrap.appendChild(p1);
+
+                const p2 = document.createElement('p');
+                p2.style.cssText = 'margin: 6px 0 14px 0; font-size: 12px;';
+                p2.textContent = "Add study blocks in the Weekly Power Planner to populate today's mission queue.";
+                emptyWrap.appendChild(p2);
+
+                const link = document.createElement('a');
+                link.href = '/dashboard#refocus-planner';
+                link.className = 'cnm-btn-theme-gold';
+                link.style.cssText = 'display: inline-block; padding: 8px 18px; font-size: 12px; text-decoration: none; border-radius: 6px;';
+                link.textContent = '+ Open Power Planner';
+                emptyWrap.appendChild(link);
+
+                queueContainer.appendChild(emptyWrap);
             } else {
-                let html = '';
                 blocks.forEach((m, idx) => {
-                    const isDone = (m.status === 'Completed');
-                    const isInProg = (m.status === 'In Progress');
+                    const isDone = (m.status === 'Completed' || !!m.is_completed);
+                    const isInProg = (!isDone && (m.status === 'In Progress' || m.status === 'Started'));
                     let subjColor = '#3B82F6';
                     if (m.subject === 'Chemistry') subjColor = '#10B981';
                     if (m.subject === 'Mathematics' || m.subject === 'Biology') subjColor = '#8B5CF6';
 
                     const prioColor = (m.priority === 'High') ? '#EF4444' : ((m.priority === 'Medium') ? '#F59E0B' : '#06B6D4');
 
-                    html += `
-                        <div class="cnm-mission-card ${isDone ? 'completed' : ''}" style="border-left: 4px solid ${subjColor}; background: rgba(255,255,255,0.02); border-radius: 10px; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);" data-mission-id="${m.id}">
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-                                <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 220px;">
-                                    <div style="width: 32px; height: 32px; border-radius: 8px; background: ${subjColor}20; color: ${subjColor}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px;">
-                                        #${idx + 1}
-                                    </div>
-                                    <div>
-                                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-                                            <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 7px;">${m.subject}</span>
-                                            <span style="font-size: 11px; font-weight: 700; color: ${subjColor};">${m.task_type || 'Theory'}</span>
-                                            <span style="font-size: 9.5px; font-weight: 800; color: ${prioColor}; background: ${prioColor}15; padding: 2px 6px; border-radius: 4px;">${m.priority || 'Medium'} Priority</span>
-                                        </div>
-                                        <h4 style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0; ${isDone ? 'text-decoration: line-through; opacity: 0.6;' : ''}">
-                                            ${m.chapter || m.subject}
-                                        </h4>
-                                        <div style="display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;">
-                                            <span>⏱️ Duration: <strong>${m.duration || 60} mins</strong></span>
-                                            <span>Status: <strong style="color: ${isDone ? '#10b981' : (isInProg ? '#60a5fa' : '#f59e0b')};">${m.status || 'Not Started'}</strong></span>
-                                        </div>
-                                        ${m.notes ? `<div style="font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 4px; background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 4px; border-left: 2px solid var(--border-color);">📝 ${m.notes}</div>` : ''}
-                                    </div>
-                                </div>
+                    const card = document.createElement('div');
+                    card.className = 'cnm-mission-card' + (isDone ? ' completed' : '');
+                    card.style.cssText = 'border-left: 4px solid ' + subjColor + '; background: rgba(255,255,255,0.02); border-radius: 10px; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);';
+                    card.setAttribute('data-mission-id', m.id);
 
-                                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                                    <button type="button" class="cnm-btn cnm-mission-toggle-btn" data-mission-id="${m.id}" style="background: ${isDone ? 'rgba(16, 185, 129, 0.2)' : (isInProg ? 'rgba(59, 130, 246, 0.25)' : subjColor)}; color: ${isDone ? '#34D399' : '#ffffff'}; border: 1px solid ${isDone ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255,255,255,0.15)'}; font-weight: 800; padding: 8px 20px; font-size: 12px; border-radius: 8px; cursor: pointer;">
-                                        ${isDone ? 'COMPLETED' : (isInProg ? 'IN PROGRESS' : 'START MISSION')}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-                queueContainer.innerHTML = html;
+                    const flexRow = document.createElement('div');
+                    flexRow.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;';
 
-                // Re-bind click listeners for dynamically rendered buttons!
-                queueContainer.querySelectorAll('.cnm-mission-toggle-btn').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
+                    const leftCol = document.createElement('div');
+                    leftCol.style.cssText = 'display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 220px;';
+
+                    const numBadge = document.createElement('div');
+                    numBadge.style.cssText = 'width: 32px; height: 32px; border-radius: 8px; background: ' + subjColor + '20; color: ' + subjColor + '; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px;';
+                    numBadge.textContent = '#' + (idx + 1);
+                    leftCol.appendChild(numBadge);
+
+                    const detailsCol = document.createElement('div');
+
+                    const badgeRow = document.createElement('div');
+                    badgeRow.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;';
+
+                    const sBadge = document.createElement('span');
+                    sBadge.className = 'cnm-badge-gold';
+                    sBadge.style.cssText = 'font-size: 10px; padding: 2px 7px;';
+                    sBadge.textContent = m.subject || 'General';
+                    badgeRow.appendChild(sBadge);
+
+                    const ttSpan = document.createElement('span');
+                    ttSpan.style.cssText = 'font-size: 11px; font-weight: 700; color: ' + subjColor + ';';
+                    ttSpan.textContent = m.task_type || 'Theory';
+                    badgeRow.appendChild(ttSpan);
+
+                    const prioSpan = document.createElement('span');
+                    prioSpan.style.cssText = 'font-size: 9.5px; font-weight: 800; color: ' + prioColor + '; background: ' + prioColor + '15; padding: 2px 6px; border-radius: 4px;';
+                    prioSpan.textContent = (m.priority || 'Medium') + ' Priority';
+                    badgeRow.appendChild(prioSpan);
+
+                    if (m.review_item_uid) {
+                        const revBadge = document.createElement('span');
+                        revBadge.className = 'cnm-badge-gold';
+                        revBadge.style.cssText = 'font-size: 10px; padding: 2px 7px; background: rgba(212, 175, 55, 0.2); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.4);';
+                        revBadge.textContent = '🔁 Review';
+                        revBadge.title = 'Linked to Review Queue concept';
+                        badgeRow.appendChild(revBadge);
+                    }
+
+                    if (m.is_autopsy_task || m.autopsy_entry_uid) {
+                        const autBadge = document.createElement('span');
+                        autBadge.className = 'cnm-badge-purple';
+                        autBadge.style.cssText = 'font-size: 10px; padding: 2px 7px; background: rgba(168, 85, 247, 0.2); color: #C084FC; border: 1px solid rgba(168, 85, 247, 0.4);';
+                        autBadge.textContent = '🔍 Autopsy Task';
+                        autBadge.title = 'Targeted corrective task linked to Mock Autopsy mistake';
+                        badgeRow.appendChild(autBadge);
+                    }
+
+                    detailsCol.appendChild(badgeRow);
+
+                    const titleH4 = document.createElement('h4');
+                    titleH4.style.cssText = 'font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0;' + (isDone ? ' text-decoration: line-through; opacity: 0.6;' : '');
+                    titleH4.textContent = m.chapter || m.subject || 'Planned Study Mission';
+                    detailsCol.appendChild(titleH4);
+
+                    const metaRow = document.createElement('div');
+                    metaRow.style.cssText = 'display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;';
+
+                    const durSpan = document.createElement('span');
+                    durSpan.textContent = '⏱️ Duration: ' + (m.duration || 60) + ' mins';
+                    metaRow.appendChild(durSpan);
+
+                    const statusWrap = document.createElement('span');
+                    statusWrap.textContent = 'Status: ';
+                    const stStrong = document.createElement('strong');
+                    stStrong.style.color = isDone ? '#10b981' : (isInProg ? '#60a5fa' : '#f59e0b');
+                    if (isDone && (m.is_autopsy_task || m.autopsy_entry_uid)) {
+                        stStrong.textContent = 'Corrective task completed';
+                        stStrong.title = 'Corrective task completed (not mistake resolved)';
+                    } else {
+                        stStrong.textContent = m.status || (isDone ? 'Completed' : 'Not Started');
+                    }
+                    statusWrap.appendChild(stStrong);
+                    metaRow.appendChild(statusWrap);
+
+                    detailsCol.appendChild(metaRow);
+
+                    if (m.notes && m.notes.trim()) {
+                        const notesDiv = document.createElement('div');
+                        notesDiv.style.cssText = 'font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 4px; background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 4px; border-left: 2px solid var(--border-color);';
+                        notesDiv.textContent = '📝 ' + m.notes;
+                        detailsCol.appendChild(notesDiv);
+                    }
+
+                    leftCol.appendChild(detailsCol);
+                    flexRow.appendChild(leftCol);
+
+                    const rightCol = document.createElement('div');
+                    rightCol.style.cssText = 'display: flex; align-items: center; gap: 8px; flex-shrink: 0;';
+
+                    if (m.review_item_uid && isDone) {
+                        const revLink = document.createElement('a');
+                        revLink.href = '<?php echo esc_url(home_url('/dashboard/refocus/weekly-planner/')); ?>?review_item_uid=' + encodeURIComponent(m.review_item_uid);
+                        revLink.className = 'cnm-btn';
+                        revLink.style.cssText = 'background: rgba(212, 175, 55, 0.15); color: var(--primary-gold); border: 1px solid rgba(212, 175, 55, 0.35); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: 8px; text-decoration: none; display: flex; align-items: center; gap: 4px;';
+                        revLink.title = 'Completing this task does not automatically count as recall. Record your recall outcome in Review Queue.';
+                        revLink.innerHTML = '<span>⚡</span> Record Recall';
+                        rightCol.appendChild(revLink);
+                    }
+
+                    const toggleBtn = document.createElement('button');
+                    toggleBtn.type = 'button';
+                    toggleBtn.className = 'cnm-btn cnm-mission-toggle-btn';
+                    toggleBtn.setAttribute('data-mission-id', m.id);
+                    toggleBtn.style.cssText = 'background: ' + (isDone ? 'rgba(16, 185, 129, 0.2)' : (isInProg ? 'rgba(59, 130, 246, 0.25)' : subjColor)) + '; color: ' + (isDone ? '#34D399' : '#ffffff') + '; border: 1px solid ' + (isDone ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255,255,255,0.15)') + '; font-weight: 800; padding: 8px 20px; font-size: 12px; border-radius: 8px; cursor: pointer;';
+                    toggleBtn.textContent = isDone ? 'COMPLETED' : (isInProg ? 'IN PROGRESS' : 'START MISSION');
+
+                    toggleBtn.addEventListener('click', (e) => {
                         e.preventDefault();
-                        const missionId = btn.getAttribute('data-mission-id');
-                        const mIdx = blocks.findIndex(b => b.id === missionId);
+                        const mIdx = blocks.findIndex(b => b.id === m.id);
                         if (mIdx !== -1) {
+                            const prev = JSON.parse(JSON.stringify(allPlannerMap));
                             const currentStatus = blocks[mIdx].status || 'Not Started';
-                            if (currentStatus === 'Not Started') blocks[mIdx].status = 'In Progress';
-                            else if (currentStatus === 'In Progress') blocks[mIdx].status = 'Completed';
-                            else blocks[mIdx].status = 'Not Started';
-
+                            if (currentStatus === 'Not Started') {
+                                blocks[mIdx].status = 'In Progress';
+                                blocks[mIdx].is_completed = false;
+                            } else if (currentStatus === 'In Progress') {
+                                blocks[mIdx].status = 'Completed';
+                                blocks[mIdx].is_completed = true;
+                            } else {
+                                blocks[mIdx].status = 'Not Started';
+                                blocks[mIdx].is_completed = false;
+                            }
                             renderDailyMissionsUI();
-                            savePlannerState();
+                            savePlannerState(prev);
                         }
                     });
+
+                    rightCol.appendChild(toggleBtn);
+                    flexRow.appendChild(rightCol);
+                    card.appendChild(flexRow);
+                    queueContainer.appendChild(card);
                 });
             }
         }
 
         // Update Interactive Checkboxes
-        const chkMissions = document.getElementById('chkMissions');
-        const chkRevision = document.getElementById('chkRevision');
-        const chkTest = document.getElementById('chkTest');
-        const chkNotes = document.getElementById('chkNotes');
+        const chkMissions = wrapper.querySelector('#chkMissions');
+        const chkRevision = wrapper.querySelector('#chkRevision');
+        const chkTest = wrapper.querySelector('#chkTest');
+        const chkNotes = wrapper.querySelector('#chkNotes');
 
         if (chkMissions) chkMissions.checked = (checklistState.missions !== undefined) ? checklistState.missions : (totalMissions > 0 && completedCount === totalMissions);
         if (chkRevision) chkRevision.checked = (checklistState.revision !== undefined) ? checklistState.revision : hasRevision;
@@ -654,11 +918,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (chkNotes) chkNotes.checked = (checklistState.notes !== undefined) ? checklistState.notes : hasNotes;
 
         // Update Hours Gauge UI
-        const hrsCircle = document.getElementById('hrsGaugeCircle');
-        const hrsPctText = document.getElementById('hrsGaugePctText');
-        const hrsPlanned = document.getElementById('hrsPlannedText');
-        const hrsComp = document.getElementById('hrsCompletedText');
-        const hrsRem = document.getElementById('hrsRemainingText');
+        const hrsCircle = wrapper.querySelector('#hrsGaugeCircle');
+        const hrsPctText = wrapper.querySelector('#hrsGaugePctText');
+        const hrsPlanned = wrapper.querySelector('#hrsPlannedText');
+        const hrsComp = wrapper.querySelector('#hrsCompletedText');
+        const hrsRem = wrapper.querySelector('#hrsRemainingText');
 
         if (hrsCircle) hrsCircle.setAttribute('stroke-dashoffset', 213 - (213 * hoursPct / 100));
         if (hrsPctText) hrsPctText.textContent = hoursPct + '%';
@@ -666,13 +930,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (hrsComp) hrsComp.textContent = (todayCompletedMins / 60).toFixed(1) + 'h';
         if (hrsRem) hrsRem.textContent = (Math.max(0, todayPlannedMins - todayCompletedMins) / 60).toFixed(1) + 'h';
 
-        // Update Subject Wise Breakdown UI
-        const subjWrap = document.getElementById('subjectBreakdownWrap');
+        // Update Subject Wise Breakdown UI using safe DOM elements
+        const subjWrap = wrapper.querySelector('#subjectBreakdownWrap');
         if (subjWrap) {
-            let subjHtml = '';
+            subjWrap.textContent = '';
             const subjs = Object.keys(subjectAggregator);
             if (subjs.length === 0) {
-                subjHtml = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;">No subjects planned for today.</div>';
+                const emptyDiv = document.createElement('div');
+                emptyDiv.style.cssText = 'font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;';
+                emptyDiv.textContent = 'No subjects planned for today.';
+                subjWrap.appendChild(emptyDiv);
             } else {
                 subjs.forEach(sName => {
                     const sData = subjectAggregator[sName];
@@ -683,41 +950,91 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (sName === 'Chemistry') colorHex = '#10B981';
                     if (sName === 'Mathematics' || sName === 'Biology') colorHex = '#8B5CF6';
 
-                    subjHtml += `
-                        <div>
-                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px;">
-                                <span style="font-weight: 700; color: #ffffff;">${sName}</span>
-                                <span style="color: var(--text-secondary);">${sCompHrs}h / <strong>${sPlannedHrs}h</strong> (<strong style="color: ${colorHex};">${sPct}%</strong>)</span>
-                            </div>
-                            <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: ${sPct}%; height: 100%; background: ${colorHex}; transition: width 0.3s ease;"></div>
-                            </div>
-                        </div>
-                    `;
+                    const rowDiv = document.createElement('div');
+
+                    const headDiv = document.createElement('div');
+                    headDiv.style.cssText = 'display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px;';
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.style.cssText = 'font-weight: 700; color: #ffffff;';
+                    nameSpan.textContent = sName;
+                    headDiv.appendChild(nameSpan);
+
+                    const statSpan = document.createElement('span');
+                    statSpan.style.cssText = 'color: var(--text-secondary);';
+                    statSpan.textContent = `${sCompHrs}h / ${sPlannedHrs}h (${sPct}%)`;
+                    headDiv.appendChild(statSpan);
+                    rowDiv.appendChild(headDiv);
+
+                    const trackDiv = document.createElement('div');
+                    trackDiv.style.cssText = 'height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;';
+
+                    const fillDiv = document.createElement('div');
+                    fillDiv.style.cssText = `width: ${sPct}%; height: 100%; background: ${colorHex}; transition: width 0.3s ease;`;
+                    trackDiv.appendChild(fillDiv);
+                    rowDiv.appendChild(trackDiv);
+
+                    subjWrap.appendChild(rowDiv);
                 });
             }
-            subjWrap.innerHTML = subjHtml;
         }
     }
 
-    // Bind Interactive Checkboxes Save Handlers
+    // Bind Interactive Checkboxes Save Handlers with previous map capture
     wrapper.querySelectorAll('.cnm-chk-input').forEach(chk => {
         chk.addEventListener('change', () => {
+            const todayDateStr = getTodayDateStr();
+            const prev = JSON.parse(JSON.stringify(allPlannerMap));
             const key = chk.getAttribute('data-key');
             if (!allPlannerMap[todayDateStr]) allPlannerMap[todayDateStr] = { blocks: [] };
             if (!allPlannerMap[todayDateStr].checklist) allPlannerMap[todayDateStr].checklist = {};
 
             allPlannerMap[todayDateStr].checklist[key] = chk.checked;
-            savePlannerState();
+            savePlannerState(prev);
         });
     });
+
+    async function syncPlannerFromServer() {
+        try {
+            const nonce = (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
+            const res = await fetch('/wp-json/cnm-dashboard/v1/tools/state?tool_type=power_planner&tool_key=default&student_id=' + studentId, {
+                headers: { 'X-WP-Nonce': nonce }
+            });
+            if (res.ok) {
+                const j = await res.json();
+                if (j && j.data && j.data.planner) {
+                    allPlannerMap = j.data.planner;
+                    if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+                    if (typeof j.revision !== 'undefined') {
+                        currentPlannerRevision = j.revision;
+                    } else if (j.data && typeof j.data.revision !== 'undefined') {
+                        currentPlannerRevision = j.data.revision;
+                    }
+                    renderDailyMissionsUI();
+                }
+            }
+        } catch(e) {}
+    }
 
     // Listen to live updates from Weekly Power Planner or other tabs
     window.addEventListener('cnm:planner-updated', (e) => {
         if (e.detail && e.detail.planner) {
             allPlannerMap = e.detail.planner;
             if (Array.isArray(allPlannerMap)) allPlannerMap = {};
+            if (typeof e.detail.revision !== 'undefined') {
+                currentPlannerRevision = e.detail.revision;
+            }
             renderDailyMissionsUI();
+        } else {
+            syncPlannerFromServer();
+        }
+    });
+
+    // Listen to SPA tab changes to ensure fresh UI when Daily Missions tab is activated
+    window.addEventListener('cnm:page:changed', (e) => {
+        if (e.detail && (e.detail.targetId === 'daily-missions' || e.detail.targetId === 'missions' || e.detail.targetId === 'refocus-missions')) {
+            renderDailyMissionsUI();
+            syncPlannerFromServer();
         }
     });
 

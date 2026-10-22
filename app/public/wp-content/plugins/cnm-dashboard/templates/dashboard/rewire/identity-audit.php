@@ -813,6 +813,8 @@ unset($rec);
                     } else {
                         fetchHistoryFromServer();
                     }
+
+                    window.dispatchEvent(new CustomEvent('cnm:identity-audit-saved', { detail: data }));
                 } else {
                     const rawErr = (data && data.error) ? String(data.error) : '';
                     if (rawErr && !/database|mysql|wpdb|php|stack trace|fatal|uncaught|rest_no_route/i.test(rawErr)) {

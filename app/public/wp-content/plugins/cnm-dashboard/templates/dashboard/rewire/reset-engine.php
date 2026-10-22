@@ -999,7 +999,7 @@ function escapeHtml(str) {
 function notifyUser(title, msg) {
     if (mgr && typeof mgr.showSuccessToast === 'function') {
         try {
-            mgr.showSuccessToast(1, title, msg);
+            mgr.showSuccessToast(0, title, msg);
             return;
         } catch (e) {}
     }

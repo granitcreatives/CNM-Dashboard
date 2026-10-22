@@ -45,6 +45,18 @@ class LearningLedgerRepository extends BaseRepository {
      * @return int|bool The event ID on success, false on failure.
      */
     public function saveEvent(array $data): int|bool {
+        // Durably idempotent by event identity (correlation_id)
+        if (!empty($data['student_id']) && !empty($data['correlation_id'])) {
+            $existing = $this->db->get_var($this->db->prepare(
+                "SELECT event_id FROM {$this->getTableName()} WHERE student_id = %d AND correlation_id = %s LIMIT 1",
+                (int) $data['student_id'],
+                (string) $data['correlation_id']
+            ));
+            if ($existing) {
+                return (int) $existing;
+            }
+        }
+
         if (!isset($data['occurred_at'])) {
             $data['occurred_at'] = current_time('mysql');
         }

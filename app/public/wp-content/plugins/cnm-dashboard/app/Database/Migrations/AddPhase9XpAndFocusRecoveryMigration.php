@@ -1,32 +1,38 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration creating XP progression and Focus Session Recovery tables, and backfilling historical metrics.
  */
-class AddPhase9XpAndFocusRecoveryMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddPhase9XpAndFocusRecoveryMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_xp_transactions',
+        'cnm_focus_sessions_active'
+    ];
+
+    protected array $requiredColumns = [
+        'cnm_study_planners' => [
+            'reschedule_count'
+        ],
+        'cnm_weakness_nodes' => [
+            'resolved_awaiting_validation'
+        ]
+    ];
+
     public function getVersion(): string {
         return '5.10.0';
     }
 
-    /**
-     * Run migration.
-     *
-     * @return void
-     */
     public function up(): void {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
 
-        $table_xp = $wpdb->prefix . 'cnm_xp_transactions';
-        $table_active = $wpdb->prefix . 'cnm_focus_sessions_active';
+        $table_xp = $this->prefix('cnm_xp_transactions');
+        $table_active = $this->prefix('cnm_focus_sessions_active');
 
         // 1. Create XP Transactions Table
         $sql_xp = "CREATE TABLE IF NOT EXISTS {$table_xp} (
@@ -59,21 +65,14 @@ class AddPhase9XpAndFocusRecoveryMigration implements MigrationInterface {
             PRIMARY KEY (student_id)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql_xp);
-        dbDelta($sql_active);
+        $this->executeDelta($sql_xp);
+        $this->executeDelta($sql_active);
 
         // 3. Alter study planners to add reschedule_count if not exists
-        $col_reschedule = $wpdb->get_row("SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{$wpdb->prefix}cnm_study_planners' AND COLUMN_NAME = 'reschedule_count'");
-        if (!$col_reschedule) {
-            $wpdb->query("ALTER TABLE {$wpdb->prefix}cnm_study_planners ADD reschedule_count INT(11) DEFAULT 0 NOT NULL");
-        }
+        $this->addColumnIfNotExists('cnm_study_planners', 'reschedule_count', 'INT(11) DEFAULT 0 NOT NULL');
 
         // 4. Alter weakness nodes to add resolved_awaiting_validation if not exists
-        $col_validation = $wpdb->get_row("SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{$wpdb->prefix}cnm_weakness_nodes' AND COLUMN_NAME = 'resolved_awaiting_validation'");
-        if (!$col_validation) {
-            $wpdb->query("ALTER TABLE {$wpdb->prefix}cnm_weakness_nodes ADD resolved_awaiting_validation TINYINT(4) DEFAULT 0 NOT NULL");
-        }
+        $this->addColumnIfNotExists('cnm_weakness_nodes', 'resolved_awaiting_validation', 'TINYINT(4) DEFAULT 0 NOT NULL');
 
         // 5. Backfill historical XP dynamically and safely (idempotent)
         $this->backfillHistoricalXP();
@@ -87,14 +86,12 @@ class AddPhase9XpAndFocusRecoveryMigration implements MigrationInterface {
     protected function backfillHistoricalXP(): void {
         global $wpdb;
 
-        $table_xp = $wpdb->prefix . 'cnm_xp_transactions';
-        $table_tests = $wpdb->prefix . 'cnm_test_scores';
-        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
-        $table_planners = $wpdb->prefix . 'cnm_study_planners';
-        $table_missions = $wpdb->prefix . 'cnm_daily_missions';
-        $table_completions = $wpdb->prefix . 'cnm_mission_completions';
-        $table_rise = $wpdb->prefix . 'cnm_rise_logs';
-        $table_weakness = $wpdb->prefix . 'cnm_weakness_history';
+        $table_xp = $this->prefix('cnm_xp_transactions');
+        $table_tests = $this->prefix('cnm_test_scores');
+        $table_focus = $this->prefix('cnm_focus_sessions');
+        $table_planners = $this->prefix('cnm_study_planners');
+        $table_completions = $this->prefix('cnm_mission_completions');
+        $table_weakness = $this->prefix('cnm_weakness_history');
 
         // Get all unique student IDs from user table with subscriber role or mapped students
         $students = get_users(['role__in' => ['subscriber', 'student']]);
@@ -102,124 +99,116 @@ class AddPhase9XpAndFocusRecoveryMigration implements MigrationInterface {
 
         foreach ($student_ids as $sid) {
             // A. Focus Sessions (>= 25 minutes/1500s) -> 100 XP
-            $sessions = $wpdb->get_results($wpdb->prepare(
-                "SELECT session_id, completed_at FROM {$table_focus} WHERE student_id = %d AND duration_seconds >= 1500",
-                $sid
-            ));
-            foreach ($sessions as $s) {
-                $wpdb->query($wpdb->prepare(
-                    "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'focus_session', %s, 100, %s)",
-                    $sid, (string)$s->session_id, $s->completed_at
-                ));
-            }
-
-            // B. Manual or practice tests -> 150 XP
-            $tests = $wpdb->get_results($wpdb->prepare(
-                "SELECT score_id, submitted_at FROM {$table_tests} WHERE student_id = %d",
-                $sid
-            ));
-            foreach ($tests as $t) {
-                $wpdb->query($wpdb->prepare(
-                    "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'test', %s, 150, %s)",
-                    $sid, (string)$t->score_id, $t->submitted_at
-                ));
-            }
-
-            // C. Completed daily planner tasks -> 50 XP
-            $tasks = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, completed_at, updated_at FROM {$table_planners} WHERE student_id = %d AND status = 'completed'",
-                $sid
-            ));
-            foreach ($tasks as $task) {
-                $earned = $task->completed_at ?: $task->updated_at;
-                $wpdb->query($wpdb->prepare(
-                    "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'study_planner', %s, 50, %s)",
-                    $sid, (string)$task->id, $earned
-                ));
-            }
-
-            // D. Mission completions -> 150 XP each + 350 XP core bonus
-            if ($wpdb->get_var("SHOW TABLES LIKE '{$table_completions}'")) {
-                $completions = $wpdb->get_results($wpdb->prepare(
-                    "SELECT mission_id, completed_at FROM {$table_completions} WHERE student_id = %d",
+            if ($this->inspector->tableExists($table_focus)) {
+                $sessions = $wpdb->get_results($wpdb->prepare(
+                    "SELECT session_id, completed_at FROM {$table_focus} WHERE student_id = %d AND duration_seconds >= 1500",
                     $sid
                 ));
-                $by_date = [];
-                foreach ($completions as $c) {
-                    $date = date('Y-m-d', strtotime($c->completed_at));
-                    $slot = (int)$c->mission_id;
-                    $by_date[$date][] = $slot;
-
-                    $wpdb->query($wpdb->prepare(
-                        "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'mission', %s, 150, %s)",
-                        $sid, "{$date}_slot_{$slot}", $c->completed_at
-                    ));
-                }
-
-                // Check for core completions set bonus
-                foreach ($by_date as $date => $slots) {
-                    $has_core = in_array(1, $slots) && in_array(2, $slots) && in_array(3, $slots);
-                    if ($has_core) {
-                        $wpdb->query($wpdb->prepare(
-                            "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'mission_all_core', %s, 350, %s)",
-                            $sid, "{$date}_all_core", "{$date} 23:59:59"
+                if ($sessions) {
+                    foreach ($sessions as $s) {
+                        $this->executeSql($wpdb->prepare(
+                            "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'focus_session', %s, 100, %s)",
+                            $sid, (string)$s->session_id, $s->completed_at
                         ));
                     }
                 }
             }
 
-            // E. RISE Routine logs -> 10 XP per checked routine
-            $rise = $wpdb->get_results($wpdb->prepare(
-                "SELECT logged_date, morning_routine_completed, study_routine_completed, evening_routine_completed FROM {$table_rise} WHERE student_id = %d",
-                $sid
-            ));
-            foreach ($rise as $r) {
-                if ($r->morning_routine_completed) {
-                    $wpdb->query($wpdb->prepare(
-                        "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'rise_morning', %s, 10, %s)",
-                        $sid, "{$r->logged_date}_morning", "{$r->logged_date} 09:00:00"
-                    ));
-                }
-                if ($r->study_routine_completed) {
-                    $wpdb->query($wpdb->prepare(
-                        "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'rise_study', %s, 10, %s)",
-                        $sid, "{$r->logged_date}_study", "{$r->logged_date} 15:00:00"
-                    ));
-                }
-                if ($r->evening_routine_completed) {
-                    $wpdb->query($wpdb->prepare(
-                        "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'rise_evening', %s, 10, %s)",
-                        $sid, "{$r->logged_date}_evening", "{$r->logged_date} 21:00:00"
-                    ));
+            // B. Manual or practice tests -> 150 XP
+            if ($this->inspector->tableExists($table_tests)) {
+                $tests = $wpdb->get_results($wpdb->prepare(
+                    "SELECT score_id, submitted_at FROM {$table_tests} WHERE student_id = %d",
+                    $sid
+                ));
+                if ($tests) {
+                    foreach ($tests as $t) {
+                        $this->executeSql($wpdb->prepare(
+                            "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'test', %s, 150, %s)",
+                            $sid, (string)$t->score_id, $t->submitted_at
+                        ));
+                    }
                 }
             }
 
-            // F. Resolved weaknesses -> 200 XP
-            if ($wpdb->get_var("SHOW TABLES LIKE '{$table_weakness}'")) {
+            // C. Completed daily planner tasks -> 50 XP
+            if ($this->inspector->tableExists($table_planners)) {
+                $tasks = $wpdb->get_results($wpdb->prepare(
+                    "SELECT id, completed_at, updated_at FROM {$table_planners} WHERE student_id = %d AND status = 'completed'",
+                    $sid
+                ));
+                if ($tasks) {
+                    foreach ($tasks as $task) {
+                        $earned = $task->completed_at ?: $task->updated_at;
+                        $this->executeSql($wpdb->prepare(
+                            "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'study_planner', %s, 50, %s)",
+                            $sid, (string)$task->id, $earned
+                        ));
+                    }
+                }
+            }
+
+            // D. Mission completions -> 150 XP each + 350 XP core bonus
+            if ($this->inspector->tableExists($table_completions)) {
+                $completions = $wpdb->get_results($wpdb->prepare(
+                    "SELECT mission_id, completed_at FROM {$table_completions} WHERE student_id = %d",
+                    $sid
+                ));
+                if ($completions) {
+                    $by_date = [];
+                    foreach ($completions as $c) {
+                        $date = date('Y-m-d', strtotime($c->completed_at));
+                        $slot = (int)$c->mission_id;
+                        $by_date[$date][] = $slot;
+
+                        $this->executeSql($wpdb->prepare(
+                            "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'mission', %s, 150, %s)",
+                            $sid, "{$date}_slot_{$slot}", $c->completed_at
+                        ));
+                    }
+
+                    // Check for core completions set bonus
+                    foreach ($by_date as $date => $slots) {
+                        if (in_array(1, $slots) && in_array(2, $slots) && in_array(3, $slots)) {
+                            $this->executeSql($wpdb->prepare(
+                                "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'mission_core_bonus', %s, 350, %s)",
+                                $sid, "core_bonus_{$date}", "{$date} 23:59:59"
+                            ));
+                        }
+                    }
+                }
+            }
+
+            // E. Weakness Resolutions -> 200 XP
+            if ($this->inspector->tableExists($table_weakness)) {
                 $weaknesses = $wpdb->get_results($wpdb->prepare(
                     "SELECT sub_topic_id, resolved_at FROM {$table_weakness} WHERE student_id = %d",
                     $sid
                 ));
-                foreach ($weaknesses as $w) {
-                    $wpdb->query($wpdb->prepare(
-                        "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'weakness_resolution', %s, 200, %s)",
-                        $sid, (string)$w->sub_topic_id, $w->resolved_at
-                    ));
+                if ($weaknesses) {
+                    foreach ($weaknesses as $w) {
+                        $this->executeSql($wpdb->prepare(
+                            "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'weakness_resolution', %s, 200, %s)",
+                            $sid, (string)$w->sub_topic_id, $w->resolved_at
+                        ));
+                    }
                 }
             }
 
-            // G. Streak Milestones -> 300 XP (award for multiples of 7 on current streak)
-            $streak_row = $wpdb->get_row($wpdb->prepare(
-                "SELECT current_streak FROM {$wpdb->prefix}cnm_streaks WHERE student_id = %d LIMIT 1",
-                $sid
-            ));
-            if ($streak_row) {
-                $streak = (int)$streak_row->current_streak;
-                for ($m = 7; $m <= $streak; $m += 7) {
-                    $wpdb->query($wpdb->prepare(
-                        "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'streak_milestone', %s, 300, %s)",
-                        $sid, "milestone_{$m}", current_time('mysql')
-                    ));
+            // F. Streak Milestones -> 300 XP (award for multiples of 7 on current streak)
+            $streaksTable = $this->prefix('cnm_streaks');
+            if ($this->inspector->tableExists($streaksTable)) {
+                $streak_row = $wpdb->get_row($wpdb->prepare(
+                    "SELECT current_streak FROM {$streaksTable} WHERE student_id = %d LIMIT 1",
+                    $sid
+                ));
+                if ($streak_row) {
+                    $streak = (int)$streak_row->current_streak;
+                    for ($m = 7; $m <= $streak; $m += 7) {
+                        $this->executeSql($wpdb->prepare(
+                            "INSERT IGNORE INTO {$table_xp} (student_id, source_type, source_id, xp_amount, earned_at) VALUES (%d, 'streak_milestone', %s, 300, %s)",
+                            $sid, "milestone_{$m}", current_time('mysql')
+                        ));
+                    }
                 }
             }
 
@@ -232,17 +221,8 @@ class AddPhase9XpAndFocusRecoveryMigration implements MigrationInterface {
         }
     }
 
-    /**
-     * Rollback migration.
-     *
-     * @return void
-     */
     public function down(): void {
-        global $wpdb;
-        $table_xp = $wpdb->prefix . 'cnm_xp_transactions';
-        $table_active = $wpdb->prefix . 'cnm_focus_sessions_active';
-
-        $wpdb->query("DROP TABLE IF EXISTS {$table_xp};");
-        $wpdb->query("DROP TABLE IF EXISTS {$table_active};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_xp_transactions')};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_focus_sessions_active')};");
     }
 }

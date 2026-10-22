@@ -28,88 +28,210 @@ if (!isset($active_target) || empty($active_target)) {
 }
 ?>
 <style>
+/* Sidebar Container & Flex Pinning */
+.cnm-sidebar {
+    height: 100vh;
+    max-height: 100vh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 12px 16px 12px;
+    overflow: hidden;
+}
+
+.cnm-sidebar-brand {
+    flex-shrink: 0;
+    padding: 0 8px 16px 8px;
+}
+
+.cnm-sidebar-bottom-card {
+    flex-shrink: 0;
+    margin-top: auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px;
+}
+
+/* Sidebar Nav Scroll Area: vertical scrolling preserved, scrollbars hidden */
+.cnm-sidebar-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 2px 8px 2px;
+}
+
+/* Scoped WebKit scrollbar suppression (only sidebar nav) */
+.cnm-sidebar-nav::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+}
+
+/* Nav Groups & Items - Horizontal Overflow Prevention */
 .cnm-nav-group {
     display: flex;
     flex-direction: column;
     width: 100%;
+    box-sizing: border-box;
 }
+
 .cnm-nav-group-header {
     display: flex;
     align-items: center;
     width: 100%;
-    padding: 12px 16px;
+    box-sizing: border-box;
+    padding: 9px 10px;
     background: transparent;
     border: none;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
     text-align: left;
     outline: none;
     font-family: inherit;
+    border-radius: var(--button-radius, 10px);
+    gap: 10px;
 }
+
 .cnm-nav-group-header:hover {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.02);
+    background: rgba(255, 255, 255, 0.03);
 }
+
 .cnm-nav-group-header svg {
     width: 18px;
     height: 18px;
-    margin-right: 12px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2;
     flex-shrink: 0;
 }
+
 .cnm-nav-group-label {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
+
 .cnm-nav-group-arrow {
     font-size: 10px;
     transition: transform 0.2s;
     color: var(--text-muted);
+    flex-shrink: 0;
+    margin-left: auto;
 }
+
 .cnm-nav-group-items {
     display: flex;
     flex-direction: column;
-    padding-left: 12px;
-    border-left: 1px solid rgba(255,255,255,0.05);
-    margin-left: 24px;
-    margin-bottom: 8px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    margin-left: 14px;
+    margin-bottom: 6px;
+    width: calc(100% - 14px);
+    box-sizing: border-box;
+    gap: 2px;
 }
+
 .cnm-nav-group.collapsed .cnm-nav-group-items {
     display: none;
 }
+
 .cnm-nav-group.collapsed .cnm-nav-group-arrow {
     transform: rotate(-90deg);
 }
-.cnm-nav-group-items .cnm-nav-link {
-    padding: 8px 16px;
-    font-size: 13px;
+
+/* Nav Link Sizing & Layout */
+.cnm-nav-link {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    gap: 10px;
+    border-radius: var(--button-radius, 10px);
+    text-decoration: none;
+    min-width: 0;
 }
+
+.cnm-nav-group-items .cnm-nav-link {
+    padding: 6px 8px;
+    font-size: 13px;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.cnm-nav-link svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.cnm-nav-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    line-height: 1.25;
+}
+
 .cnm-nav-link-disabled {
     opacity: 0.4;
     cursor: not-allowed !important;
     pointer-events: none !important;
     user-select: none;
 }
+
 .cnm-nav-link-disabled:hover {
     background: transparent !important;
     color: var(--text-muted, #64748b) !important;
     transform: none !important;
 }
+
 .cnm-badge-coming-soon {
+    flex-shrink: 0;
     margin-left: auto;
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.3px;
-    padding: 2px 6px;
+    padding: 2px 5px;
     border-radius: 4px;
     background: rgba(255, 255, 255, 0.06);
     color: #94a3b8;
     border: 1px solid rgba(255, 255, 255, 0.1);
     white-space: nowrap;
+    line-height: 1.2;
+}
+
+.cnm-nav-link.cnm-logout-link {
+    margin-top: 8px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+    border-radius: 0;
+    flex-shrink: 0;
+}
+
+/* Accessible Keyboard Focus Visible */
+.cnm-nav-link:focus-visible,
+.cnm-nav-group-header:focus-visible {
+    outline: 2px solid var(--primary-gold, #D6AF36) !important;
+    outline-offset: -1px !important;
+    background-color: var(--hover-bg, #171717) !important;
 }
 </style>
 
@@ -128,6 +250,12 @@ if (!isset($active_target) || empty($active_target)) {
         <a href="<?php echo esc_url(site_url('/dashboard#dashboard')); ?>" class="cnm-nav-link<?php echo $active_target === 'dashboard' ? ' active' : ''; ?>" data-target="dashboard">
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
             <span class="cnm-nav-label">Dashboard</span>
+        </a>
+
+        <!-- Courses & Lectures (Sprint 1 Shared Delivery) -->
+        <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-nav-link<?php echo $active_target === 'courses' ? ' active' : ''; ?>" data-target="courses">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span class="cnm-nav-label">Courses & Lectures</span>
         </a>
 
         <?php if ($showRewire): ?>
@@ -169,17 +297,15 @@ if (!isset($active_target) || empty($active_target)) {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                     <span class="cnm-nav-label">Emergency Mode</span>
                 </a>
-                <!-- Operator Profile (DISABLED) -->
-                <a href="javascript:void(0);" class="cnm-nav-link cnm-nav-link-disabled" data-target="rewire-operator" data-disabled="true" tabindex="-1">
+                <!-- Operator Profile -->
+                <a href="<?php echo esc_url(site_url('/dashboard#rewire-operator')); ?>" class="cnm-nav-link<?php echo $active_target === 'rewire-operator' ? ' active' : ''; ?>" data-target="rewire-operator">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                     <span class="cnm-nav-label">Operator Profile</span>
-                    <span class="cnm-badge-coming-soon">Coming Soon</span>
                 </a>
-                <!-- Progress Radar (DISABLED) -->
-                <a href="javascript:void(0);" class="cnm-nav-link cnm-nav-link-disabled" data-target="rewire-radar" data-disabled="true" tabindex="-1">
+                <!-- Progress Radar (Enabled) -->
+                <a href="<?php echo esc_url(site_url('/dashboard#rewire-radar')); ?>" class="cnm-nav-link<?php echo $active_target === 'rewire-radar' ? ' active' : ''; ?>" data-target="rewire-radar">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
                     <span class="cnm-nav-label">Progress Radar</span>
-                    <span class="cnm-badge-coming-soon">Coming Soon</span>
                 </a>
             </div>
         </div>
@@ -220,16 +346,14 @@ if (!isset($active_target) || empty($active_target)) {
                     <span class="cnm-nav-label">Win Vault</span>
                 </a>
 
-                <!-- Disabled Refocus Tools -->
-                <a href="javascript:void(0);" class="cnm-nav-link cnm-nav-link-disabled" data-target="refocus-blueprint" data-disabled="true" tabindex="-1">
+                <!-- 90-Day Blueprint (Refocus V1) -->
+                <a href="<?php echo esc_url(site_url('/dashboard#refocus-blueprint')); ?>" class="cnm-nav-link<?php echo $active_target === 'refocus-blueprint' ? ' active' : ''; ?>" data-target="refocus-blueprint">
                     <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon></svg>
                     <span class="cnm-nav-label">90-Day Blueprint</span>
-                    <span class="cnm-badge-coming-soon">Coming Soon</span>
                 </a>
-                <a href="javascript:void(0);" class="cnm-nav-link cnm-nav-link-disabled" data-target="refocus-autopsy" data-disabled="true" tabindex="-1">
+                <a href="<?php echo esc_url(site_url('/dashboard#refocus-autopsy')); ?>" class="cnm-nav-link<?php echo $active_target === 'refocus-autopsy' ? ' active' : ''; ?>" data-target="refocus-autopsy">
                     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <span class="cnm-nav-label">Mock Autopsy</span>
-                    <span class="cnm-badge-coming-soon">Coming Soon</span>
                 </a>
                 <a href="javascript:void(0);" class="cnm-nav-link cnm-nav-link-disabled" data-target="refocus-ledger" data-disabled="true" tabindex="-1">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
@@ -364,13 +488,64 @@ if (!isset($active_target) || empty($active_target)) {
 </aside>
 
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.cnm-nav-group-header').forEach(header => {
-        header.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            header.parentElement.classList.toggle('collapsed');
+(function() {
+    function initSidebar() {
+        document.querySelectorAll('.cnm-nav-group-header').forEach(header => {
+            if (header._hasSidebarListener) return;
+            header._hasSidebarListener = true;
+            header.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                header.parentElement.classList.toggle('collapsed');
+            });
         });
-    });
-});
+
+        const navEl = document.querySelector('.cnm-sidebar-nav');
+        if (navEl && !navEl._hasScrollFocusListener) {
+            navEl._hasScrollFocusListener = true;
+            navEl.addEventListener('focusin', (e) => {
+                const target = e.target.closest('.cnm-nav-link, .cnm-nav-group-header');
+                if (target && typeof target.scrollIntoView === 'function') {
+                    target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+                }
+            });
+
+            // Keyboard navigation (Arrow keys) across accessible sidebar elements
+            navEl.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+                const focusable = Array.from(navEl.querySelectorAll('a.cnm-nav-link:not([tabindex="-1"]):not([data-disabled="true"]), button.cnm-nav-group-header'))
+                    .filter(el => {
+                        const parentGroup = el.closest('.cnm-nav-group');
+                        if (parentGroup && parentGroup.classList.contains('collapsed') && el.classList.contains('cnm-nav-link')) {
+                            return false;
+                        }
+                        return el.offsetParent !== null;
+                    });
+                
+                const currentIndex = focusable.indexOf(document.activeElement);
+                if (currentIndex === -1) return;
+
+                if (e.key === 'ArrowDown') {
+                    const next = focusable[currentIndex + 1];
+                    if (next) {
+                        e.preventDefault();
+                        next.focus();
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    const prev = focusable[currentIndex - 1];
+                    if (prev) {
+                        e.preventDefault();
+                        prev.focus();
+                    }
+                }
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSidebar);
+    } else {
+        initSidebar();
+    }
+})();
 </script>

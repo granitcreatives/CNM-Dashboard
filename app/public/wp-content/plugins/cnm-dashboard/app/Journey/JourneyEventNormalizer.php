@@ -38,6 +38,7 @@ class JourneyEventNormalizer {
      * @var array<string, string>
      */
     protected const CATEGORY_MAP = [
+        'LECTURE_COMPLETED'    => 'academic',
         'TEST_COMPLETED'       => 'academic',
         'FOCUS_SESSION_COMPLETED' => 'routine',
         'MISSION_COMPLETED'    => 'routine',
@@ -54,6 +55,7 @@ class JourneyEventNormalizer {
         'PLANNER_TASK_COMPLETED' => 'routine',
         'STREAK_INCREMENTED'   => 'growth',
         'SYSTEM_RECOMMENDATION'=> 'recommendation',
+        'STATE_SAVED'          => 'routine',
     ];
 
     /**
@@ -62,6 +64,7 @@ class JourneyEventNormalizer {
      * @var array<string, string>
      */
     protected const IMPORTANCE_MAP = [
+        'LECTURE_COMPLETED'      => 'medium',
         'TEST_COMPLETED'         => 'high',
         'FOCUS_SESSION_COMPLETED'=> 'medium',
         'MISSION_COMPLETED'      => 'medium',
@@ -78,6 +81,7 @@ class JourneyEventNormalizer {
         'PLANNER_TASK_COMPLETED' => 'low',
         'STREAK_INCREMENTED'     => 'medium',
         'SYSTEM_RECOMMENDATION'  => 'high',
+        'STATE_SAVED'            => 'low',
     ];
 
     /**
@@ -87,8 +91,10 @@ class JourneyEventNormalizer {
      * @var array<string, int>
      */
     protected const VISIBILITY_MAP = [
+        'LECTURE_COMPLETED'     => self::VIS_ALL,               // 31
         'BRAIN_DUMP_WRITTEN'    => self::VIS_STUDENT_AI_ONLY,  // 17
         'REWIRE_SESSION_LOGGED' => self::VIS_STUDENT_AI_ONLY,  // 17
+        'STATE_SAVED'           => self::VIS_STUDENT_AI_ONLY,  // 17
         'TEST_COMPLETED'        => self::VIS_ALL,               // 31
         'FOCUS_SESSION_COMPLETED'=> self::VIS_ALL,              // 31
         'MISSION_COMPLETED'     => self::VIS_ALL,               // 31

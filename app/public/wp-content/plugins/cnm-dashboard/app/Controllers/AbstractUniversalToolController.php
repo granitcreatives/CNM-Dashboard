@@ -31,21 +31,93 @@ abstract class AbstractUniversalToolController {
     }
 
     /**
-     * Check if current user has access to target student's tool.
+     * Resolve the target student ID safely.
      *
-     * @param int    $currentUserId
-     * @param int    $targetUserId
-     * @param string $toolType
+     * @param WP_REST_Request $request
+     * @param int             $currentUserId
+     * @return int
+     */
+    protected function resolveTargetStudentId(WP_REST_Request $request, int $currentUserId): int {
+        $target = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
+        if (!$target) {
+            $bodyParams = $this->extractRequestParams($request);
+            if (isset($bodyParams['student_id']) && (int)$bodyParams['student_id'] > 0) {
+                $target = (int)$bodyParams['student_id'];
+            }
+        }
+
+        if (!$target && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+            $target = (int) $_COOKIE['cnm_admin_switched_student_id'];
+        }
+
+        if (!$target) {
+            $target = $currentUserId;
+        }
+
+        return $target;
+    }
+
+    /**
+     * Check both ownership/delegation authority AND product entitlement.
+     * Enforces that parents have strictly read-only access (writes return false).
+     * Non-admins require the target student to have an active entitlement to toolType.
+     *
+     * @param int    $currentUserId The authenticated caller ID.
+     * @param int    $targetUserId  The student ID whose data is being accessed.
+     * @param string $toolType      The tool identifier (e.g. 'mock_autopsy', 'focus_block').
+     * @param string $method        HTTP request method ('GET', 'POST', 'DELETE', etc.).
      * @return bool
      */
-    protected function checkAccess(int $currentUserId, int $targetUserId, string $toolType = ''): bool {
-        if ($currentUserId === 0) {
+    protected function checkAccess(int $currentUserId, int $targetUserId, string $toolType = '', string $method = 'GET'): bool {
+        if ($currentUserId <= 0 || $targetUserId <= 0) {
             return false;
         }
-        if ($currentUserId === $targetUserId) {
+
+        // 1. Authorize Caller Relationship
+        $isAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options') || $this->auth->hasRole('administrator');
+        $isSelf  = ($currentUserId === $targetUserId);
+        $isParent = false;
+
+        if (!$isAdmin && !$isSelf) {
+            // Check if caller is verified parent of target student
+            if ($this->auth->isParentOf($currentUserId, $targetUserId)) {
+                $isParent = true;
+            } else {
+                // Mismatched / foreign user without admin or parent rights
+                return false;
+            }
+        }
+
+        // 2. Enforce Parent Role Restriction: Strictly Read-Only & Allowlist Only
+        if ($isParent) {
+            $upperMethod = strtoupper($method);
+            if (in_array($upperMethod, ['POST', 'PUT', 'DELETE', 'PATCH'], true)) {
+                // Parent writes to student records are strictly forbidden
+                return false;
+            }
+            if (!\CNM\Dashboard\Services\Auth\AccessPolicy::isParentVisible($toolType)) {
+                // Tool is private reflection or sensitive behavioural record
+                return false;
+            }
+        }
+
+        // 3. Administrator bypasses student entitlement checks for testing/management
+        if ($isAdmin) {
             return true;
         }
-        return $this->auth->hasRole('administrator');
+
+        // 4. Enforce Authoritative Product Entitlement on Target Student
+        // Non-admins (students and parents reading) require the student to have an active entitlement to the tool.
+        if (empty($toolType)) {
+            // Fail closed on empty/unknown tool type
+            return false;
+        }
+
+        if (\CNM\Dashboard\Services\Auth\AccessPolicy::isSharedOrCore($toolType)) {
+            return true;
+        }
+
+        return $this->auth->hasToolAccess($targetUserId, $toolType);
     }
 
     /**
@@ -68,8 +140,8 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Missing required parameter: tool_type.'], 400);
         }
 
-        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
-        if (!$this->checkAccess($studentId, $targetStudentId, $toolType)) {
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, $toolType, 'GET')) {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
@@ -90,6 +162,7 @@ abstract class AbstractUniversalToolController {
                 'tool_key'     => $state->tool_key,
                 'status'       => $state->status,
                 'progress'     => (float) $state->progress,
+                'revision'     => (int) ($state->data_decoded['revision'] ?? 0),
                 'data'         => $state->data_decoded,
                 'created_at'   => $state->created_at,
                 'last_updated' => $state->updated_at
@@ -107,6 +180,79 @@ abstract class AbstractUniversalToolController {
      * @param WP_REST_Request $request
      * @return WP_REST_Response
      */
+    /**
+     * Resolve stable logical-action identity for a tool completion.
+     * Prioritizes explicit client headers/parameters/payload keys,
+     * and falls back to deterministic payload hash for identical retries.
+     *
+     * @param WP_REST_Request $request
+     * @param array           $params
+     * @param array           $data
+     * @param int             $studentId
+     * @param string          $toolType
+     * @param string          $toolKey
+     * @return string
+     */
+    protected function resolveActionIdentity(WP_REST_Request $request, array $params, array $data, int $studentId, string $toolType, string $toolKey): string {
+        // 1. Explicit Client Headers
+        $headerKey = $request->get_header('idempotency-key') ?: $request->get_header('x-action-id');
+        if (!empty($headerKey)) {
+            return sanitize_text_field($headerKey);
+        }
+
+        // 2. Explicit Request Parameters / Options
+        foreach (['action_id', 'idempotency_key', 'completion_id'] as $k) {
+            if (!empty($params[$k])) {
+                return sanitize_text_field((string) $params[$k]);
+            }
+            if (!empty($data[$k])) {
+                return sanitize_text_field((string) $data[$k]);
+            }
+        }
+
+        // 3. Domain-Specific Session / Task / Attempt Keys in $data
+        if (!empty($data['session_id'])) {
+            return "{$toolType}_session_" . sanitize_text_field((string) $data['session_id']);
+        }
+        if (!empty($data['task_id'])) {
+            return "{$toolType}_task_" . sanitize_text_field((string) $data['task_id']);
+        }
+        if (!empty($data['attempt_id'])) {
+            return "{$toolType}_attempt_" . sanitize_text_field((string) $data['attempt_id']);
+        }
+        if (!empty($data['entry_uid'])) {
+            return "{$toolType}_entry_" . sanitize_text_field((string) $data['entry_uid']);
+        }
+        if (!empty($data['submission_id'])) {
+            return "{$toolType}_submission_" . sanitize_text_field((string) $data['submission_id']);
+        }
+
+        // 4. No implicit payload-hash fallback: require retry-stable client or domain identity
+        return '';
+    }
+
+    /**
+     * REST API: Issue a fresh retry-stable logical action identity for clients prior to mutation.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function issueActionIdentity(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $toolType = isset($params['tool_type']) ? sanitize_text_field($params['tool_type']) : 'tool';
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+
+        $actionId = 'act_' . sanitize_key($toolType) . '_' . $targetStudentId . '_' . wp_generate_uuid4();
+        return new WP_REST_Response([
+            'success'   => true,
+            'action_id' => $actionId,
+        ], 200);
+    }
+
     public function saveState(WP_REST_Request $request): WP_REST_Response {
         $studentId = get_current_user_id();
         if (!$studentId) {
@@ -124,24 +270,34 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Missing required parameter: tool_type.'], 400);
         }
 
-        $targetStudentId = isset($params['student_id']) && (int)$params['student_id'] > 0 ? (int) $params['student_id'] : 0;
-        if (!$targetStudentId && isset($_COOKIE['cnm_admin_switched_student_id']) && (int)$_COOKIE['cnm_admin_switched_student_id'] > 0) {
-            $targetStudentId = (int) $_COOKIE['cnm_admin_switched_student_id'];
-        }
-        if (!$targetStudentId) {
-            $targetStudentId = $studentId;
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+
+        if (!$this->checkAccess($studentId, $targetStudentId, $toolType, 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
-        if (!$this->checkAccess($studentId, $targetStudentId, $toolType)) {
-            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        $options = [];
+        if (isset($params['expected_revision']) && $params['expected_revision'] !== null && $params['expected_revision'] !== '') {
+            $options['expected_revision'] = (int) $params['expected_revision'];
+        } elseif (isset($data['expected_revision']) && $data['expected_revision'] !== null && $data['expected_revision'] !== '') {
+            $options['expected_revision'] = (int) $data['expected_revision'];
         }
 
         try {
             $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
 
             if ($status === 'completed') {
+                $sourceId = $this->resolveActionIdentity($request, $params, $data, $targetStudentId, $toolType, $toolKey);
+                if (empty($sourceId)) {
+                    return new WP_REST_Response([
+                        'success' => false,
+                        'error'   => "Missing required retry-stable action identity ('action_id', 'idempotency_key', or 'Idempotency-Key' header) for completion mutation.",
+                        'code'    => 400
+                    ], 400);
+                }
                 $xpAmount = 0;
-                $sourceId = $toolType . '_' . microtime(true) . '_' . mt_rand(1000, 99999);
+                $options['action_id'] = $sourceId;
+                $options['durable_outbox'] = true;
                 switch (strtolower($toolType)) {
                     case 'focus_session':
                     case 'refocus':
@@ -173,9 +329,17 @@ abstract class AbstractUniversalToolController {
                         break;
                 }
 
-                $result = $runtime->complete($targetStudentId, $toolType, $toolKey, $data, $xpAmount, $sourceId);
+                $result = $runtime->complete($targetStudentId, $toolType, $toolKey, $data, $xpAmount, $sourceId, null, $options);
             } else {
-                $result = $runtime->autosave($targetStudentId, $toolType, $toolKey, $data, $progress, null, $status);
+                $result = $runtime->autosave($targetStudentId, $toolType, $toolKey, $data, $progress, null, $status, $options);
+            }
+
+            // Check for conflict or error response from runtime
+            if (is_array($result) && !empty($result['conflict'])) {
+                return new WP_REST_Response($result, 409);
+            }
+            if (is_array($result) && empty($result['success']) && !empty($result['code'])) {
+                return new WP_REST_Response($result, (int) $result['code']);
             }
 
             // Append Recommendation Engine next best action & route to REST response
@@ -183,6 +347,11 @@ abstract class AbstractUniversalToolController {
                 $nextAction = \CNM\Dashboard\Services\RecommendationEngineService::getNextBestAction($targetStudentId);
                 $result['next_action'] = $nextAction;
                 $result['next_route']  = \CNM\Dashboard\Services\RecommendationEngineService::getNextBestRoute($nextAction);
+                $aggregator = cnm_app(\CNM\Dashboard\Modules\Dashboard\Services\DashboardAggregatorService::class);
+                if ($aggregator) {
+                    $dashboardData = $aggregator->getDashboardData($targetStudentId);
+                    $result['next_best_action'] = $dashboardData->next_best_action ?? null;
+                }
             }
 
             // For Focus Block completions: append server-side FocusScorePolicy result
@@ -229,9 +398,8 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Missing required parameter: tool_type.'], 400);
         }
 
-        $params = $request->get_json_params() ?: $request->get_body_params();
-        $targetStudentId = isset($params['student_id']) ? (int) $params['student_id'] : $studentId;
-        if (!$this->checkAccess($studentId, $targetStudentId, $toolType)) {
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, $toolType, 'DELETE')) {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
@@ -312,8 +480,8 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Missing required parameter: tool_type.'], 400);
         }
 
-        $targetStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $studentId;
-        if (!$this->checkAccess($studentId, $targetStudentId, $toolType)) {
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, $toolType, 'GET')) {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
@@ -340,4 +508,801 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => $e->getMessage()], 500);
         }
     }
+
+    /**
+     * GET REST API: Retrieve authoritative next best action and recommendation for student.
+     * Supports: Live mentor update, authenticated student-access boundary.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getRecommendation(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'dashboard', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        try {
+            $aggregator = cnm_app(\CNM\Dashboard\Modules\Dashboard\Services\DashboardAggregatorService::class);
+            if ($aggregator) {
+                $dashboardData = $aggregator->getDashboardData($targetStudentId, $studentId);
+                return new WP_REST_Response([
+                    'success' => true,
+                    'next_best_action' => $dashboardData->next_best_action ?? null,
+                ], 200);
+            }
+            return new WP_REST_Response(['error' => 'Recommendation service unavailable.'], 500);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * GET REST API: Retrieve authoritative Operator Profile read model.
+     * Uses existing access checks and calls OperatorProfileReadModelService.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getOperatorProfile(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'operator_profile', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        try {
+            $readModelService = cnm_app(\CNM\Dashboard\Services\OperatorProfileReadModelService::class);
+            if ($readModelService) {
+                $profile = $readModelService->buildProfile($targetStudentId);
+                return new WP_REST_Response([
+                    'success' => true,
+                    'profile' => $profile,
+                ], 200);
+            }
+            return new WP_REST_Response(['error' => 'Operator profile service unavailable.'], 500);
+        } catch (Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Get Progress Radar read model for the current/selected student.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getProgressRadar(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'progress_radar', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $period = $request->get_param('period') ? sanitize_text_field($request->get_param('period')) : '7d';
+
+        try {
+            $readModelService = cnm_app(\CNM\Dashboard\Services\ProgressRadarReadModelService::class);
+            if ($readModelService) {
+                $radar = $readModelService->buildRadar($targetStudentId, $period);
+                return new WP_REST_Response([
+                    'success' => true,
+                    'radar'   => $radar,
+                ], 200);
+            }
+            return new WP_REST_Response(['error' => 'Progress radar service unavailable.'], 500);
+        } catch (\Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * GET REST API: Retrieve authoritative 90-Day Blueprint read model.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getBlueprintState(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'blueprint', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        try {
+            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+            if ($service) {
+                $blueprint = $service->buildBlueprint($targetStudentId);
+                return new WP_REST_Response([
+                    'success'   => true,
+                    'blueprint' => $blueprint,
+                ], 200);
+            }
+            return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        } catch (\Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Recalculate or generate draft Blueprint with modified assumptions.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function generateBlueprintDraft(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'blueprint', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        // Server-side validation
+        if (!empty($params['start_date'])) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $params['start_date'])) {
+                return new WP_REST_Response(['error' => 'Invalid start_date format (YYYY-MM-DD required).'], 400);
+            }
+        }
+        if (!empty($params['exam_date'])) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $params['exam_date'])) {
+                return new WP_REST_Response(['error' => 'Invalid exam_date format (YYYY-MM-DD required).'], 400);
+            }
+        }
+        if (!empty($params['start_date']) && !empty($params['exam_date'])) {
+            if ($params['exam_date'] <= $params['start_date']) {
+                return new WP_REST_Response(['error' => 'Exam date must be after plan start date.'], 400);
+            }
+        }
+        if (isset($params['buffer_pct'])) {
+            if (!is_numeric($params['buffer_pct']) || $params['buffer_pct'] < 0 || $params['buffer_pct'] > 50) {
+                return new WP_REST_Response(['error' => 'Buffer percentage must be between 0% and 50%.'], 400);
+            }
+        }
+
+        try {
+            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+            if ($service) {
+                $result = $service->recalculate($targetStudentId, $params);
+                return new WP_REST_Response($result, 200);
+            }
+            return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        } catch (\Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        }
+    }
+
+    /**
+     * POST REST API: Save approved Blueprint state and assumptions.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function saveBlueprint(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'blueprint', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        // Validate any saved task durations or dates
+        $stateData = $params['data'] ?? $params;
+        if (isset($stateData['proposed_tasks_next_7_days']) && is_array($stateData['proposed_tasks_next_7_days'])) {
+            foreach ($stateData['proposed_tasks_next_7_days'] as $task) {
+                if (!empty($task['planned_date']) && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $task['planned_date'])) {
+                    return new WP_REST_Response(['error' => 'Invalid task planned_date format.'], 400);
+                }
+                if (isset($task['estimated_minutes'])) {
+                    $dur = (int) $task['estimated_minutes'];
+                    if ($dur < 15 || $dur > 360) {
+                        return new WP_REST_Response(['error' => 'Task duration must be between 15 and 360 minutes.'], 400);
+                    }
+                }
+            }
+        }
+
+        try {
+            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+            if ($service) {
+                $service->saveRawBlueprintState($targetStudentId, $stateData);
+                $updatedBp = $service->buildBlueprint($targetStudentId);
+                return new WP_REST_Response([
+                    'success'   => true,
+                    'message'   => 'Blueprint saved successfully.',
+                    'blueprint' => $updatedBp,
+                ], 200);
+            }
+            return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        } catch (\Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Publish next 7 days proposed tasks directly to Power Planner and Daily Missions.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function publishBlueprintToPlanner(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'blueprint', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $customTasks = isset($params['tasks']) && is_array($params['tasks']) ? $params['tasks'] : null;
+        if ($customTasks !== null) {
+            foreach ($customTasks as $t) {
+                if (empty($t['planned_date']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $t['planned_date'])) {
+                    return new WP_REST_Response(['error' => 'Invalid or missing task planned_date.'], 400);
+                }
+                $dur = isset($t['estimated_minutes']) ? (int) $t['estimated_minutes'] : 60;
+                if ($dur < 15 || $dur > 360) {
+                    return new WP_REST_Response(['error' => 'Task estimated duration must be between 15 and 360 minutes.'], 400);
+                }
+            }
+        }
+
+        try {
+            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+            if ($service) {
+                $options = [];
+                if (isset($params['base_revision'])) {
+                    $options['base_revision'] = (int) $params['base_revision'];
+                }
+                $publishResult = $service->publishToPlanner($targetStudentId, $customTasks, $options);
+                if (!$publishResult['success']) {
+                    return new WP_REST_Response($publishResult, 400);
+                }
+                $updatedBp = $service->buildBlueprint($targetStudentId);
+                $publishResult['blueprint'] = $updatedBp;
+                return new WP_REST_Response($publishResult, 200);
+            }
+            return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        } catch (\Exception $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * GET REST API: Retrieve Review Queue items partitioned into Overdue, Due Today, and Upcoming.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getReviewQueueItems(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+            $includeArchived = (bool) $request->get_param('include_archived');
+            $data = $repo->getItemsForStudent($targetStudentId, $includeArchived);
+            return new WP_REST_Response(array_merge(['success' => true], $data), 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Helper to reliably extract request params from JSON body, form body, or raw body.
+     */
+    protected function extractRequestParams(WP_REST_Request $request): array {
+        $params = $request->get_json_params();
+        if (empty($params)) {
+            $raw = $request->get_body();
+            if (!empty($raw)) {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $params = $decoded;
+                }
+            }
+        }
+        if (empty($params)) {
+            $params = $request->get_body_params();
+        }
+        return is_array($params) ? $params : [];
+    }
+
+    /**
+     * POST REST API: Create or update a Review Queue item.
+     * Enforces optimistic concurrency on edit via expected_version.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function saveReviewQueueItem(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $repo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+        $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
+
+        try {
+            if ($itemUid) {
+                // Update
+                if (!isset($params['expected_version'])) {
+                    return new WP_REST_Response([
+                        'error'   => 'Missing required expected_version for item edit.',
+                        'message' => 'Missing required expected_version for item edit.'
+                    ], 400);
+                }
+                $expectedVersion = (int) $params['expected_version'];
+                $result = $repo->updateItem($itemUid, $targetStudentId, $params, $expectedVersion);
+                if (!empty($result['conflict'])) {
+                    return new WP_REST_Response($result, 409);
+                }
+                return new WP_REST_Response($result, 200);
+            } else {
+                // Create
+                $item = $repo->createItem($targetStudentId, $params);
+                return new WP_REST_Response(['success' => true, 'item' => $item], 200);
+            }
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Archive or unarchive a Review Queue item.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function archiveReviewQueueItem(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
+        if (!$itemUid) {
+            return new WP_REST_Response(['error' => 'Missing item_uid.'], 400);
+        }
+        $isArchived = !empty($params['is_archived']);
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+            $success = $repo->archiveItem($itemUid, $targetStudentId, $isArchived);
+            return new WP_REST_Response(['success' => $success, 'is_archived' => $isArchived], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Record active recall review result with idempotency check.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function recordReviewRecall(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $submissionId = !empty($params['submission_id']) ? sanitize_text_field($params['submission_id']) : null;
+        $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
+        $recallResult = !empty($params['recall_result']) ? sanitize_text_field($params['recall_result']) : null;
+        $customNextDate = !empty($params['custom_next_date']) ? sanitize_text_field($params['custom_next_date']) : null;
+
+        if (!$submissionId || !$itemUid || !$recallResult) {
+            return new WP_REST_Response(['error' => 'Missing submission_id, item_uid, or recall_result.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+            $result = $repo->recordReview($submissionId, $itemUid, $targetStudentId, $recallResult, $customNextDate);
+            $statusCode = !empty($result['code']) ? (int) $result['code'] : 200;
+            return new WP_REST_Response($result, $statusCode);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            $status = in_array((int) $e->getCode(), [400, 403, 404, 409], true) ? (int) $e->getCode() : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $status);
+        }
+    }
+
+    /**
+     * POST REST API: Schedule an optional Revision Task into Power Planner.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function scheduleReviewPlannerTask(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
+        $date = !empty($params['date']) ? sanitize_text_field($params['date']) : null;
+        $slot = !empty($params['slot']) ? sanitize_text_field($params['slot']) : 'Morning';
+        $duration = !empty($params['duration']) ? (int) $params['duration'] : 60;
+        $notes = isset($params['notes']) ? sanitize_textarea_field($params['notes']) : null;
+        $clientTaskId = !empty($params['client_task_id']) ? sanitize_text_field($params['client_task_id']) : null;
+
+        if (!$itemUid || !$date) {
+            return new WP_REST_Response(['error' => 'Missing item_uid or date.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+            $result = $repo->schedulePlannerTask($itemUid, $targetStudentId, $date, $slot, $duration, $notes, $clientTaskId);
+            $statusCode = !empty($result['success']) ? 200 : (!empty($result['code']) ? $result['code'] : 400);
+            return new WP_REST_Response($result, $statusCode);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * GET REST API: Get all test score attempts for student (Mock Autopsy selector).
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getMockAutopsyTests(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $tests = $repo->getStudentTests($targetStudentId);
+            return new WP_REST_Response(['success' => true, 'tests' => $tests], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * GET REST API: Get full autopsy detail, metrics, marks breakdown, reconciliation & observations.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getMockAutopsyDetail(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'GET')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $scoreId = (int) $request->get_param('score_id');
+        if (!$scoreId) {
+            return new WP_REST_Response(['error' => 'Missing score_id parameter.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $detail = $repo->getAutopsyDetail($scoreId, $targetStudentId);
+            return new WP_REST_Response(array_merge(['success' => true], $detail), 200);
+        } catch (\Exception $e) {
+            $code = $e->getCode() === 403 ? 403 : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $code);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Save or update a question review mistake entry.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function saveMockAutopsyEntry(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $scoreId = (int) ($params['score_id'] ?? 0);
+        if (!$scoreId) {
+            return new WP_REST_Response(['error' => 'Missing score_id parameter.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $savedEntry = $repo->saveMistakeEntry($targetStudentId, $params);
+            $detail = $repo->getAutopsyDetail($scoreId, $targetStudentId);
+
+            return new WP_REST_Response([
+                'success'        => true,
+                'message'        => 'Question entry saved successfully.',
+                'entry'          => $savedEntry,
+                'metrics'        => $detail['metrics'],
+                'marks'          => $detail['marks'],
+                'reconciliation' => $detail['reconciliation'],
+                'observations'   => $detail['observations'],
+                'suggested'      => $detail['suggested']
+            ], 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (\Exception $e) {
+            $code = $e->getCode() === 403 ? 403 : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $code);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * DELETE REST API: Delete a question review mistake entry.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function deleteMockAutopsyEntry(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'DELETE')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $entryUid = !empty($params['entry_uid']) ? sanitize_text_field($params['entry_uid']) : null;
+        if (!$entryUid) {
+            return new WP_REST_Response(['error' => 'Missing entry_uid parameter.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $deleted = $repo->deleteMistakeEntry($entryUid, $targetStudentId);
+            return new WP_REST_Response(['success' => $deleted, 'entry_uid' => $entryUid], 200);
+        } catch (\Exception $e) {
+            $code = $e->getCode() === 403 ? 403 : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $code);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Update overall autopsy status ('in_progress', 'completed', 'archived').
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function updateMockAutopsyStatus(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $scoreId = (int) ($params['score_id'] ?? 0);
+        $status = sanitize_text_field($params['status'] ?? 'in_progress');
+        $notes = isset($params['notes']) ? sanitize_textarea_field($params['notes']) : null;
+
+        if (!$scoreId) {
+            return new WP_REST_Response(['error' => 'Missing score_id.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $autopsy = $repo->updateAutopsyStatus($scoreId, $targetStudentId, $status, $notes);
+            return new WP_REST_Response(['success' => true, 'autopsy' => $autopsy], 200);
+        } catch (\Exception $e) {
+            $code = $e->getCode() === 403 ? 403 : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $code);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Record follow-up practice attempt.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function saveMockAutopsyFollowup(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $followup = $repo->saveFollowup($targetStudentId, $params);
+            return new WP_REST_Response(['success' => true, 'followup' => $followup], 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (\Exception $e) {
+            $code = $e->getCode() === 403 ? 403 : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $code);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Schedule a corrective task into Weekly Power Planner.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function scheduleMockAutopsyPlannerTask(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $entryUid = !empty($params['entry_uid']) ? sanitize_text_field($params['entry_uid']) : null;
+        $date = !empty($params['date']) ? sanitize_text_field($params['date']) : null;
+        $slot = !empty($params['slot']) ? sanitize_text_field($params['slot']) : 'Morning';
+        $duration = !empty($params['duration']) ? (int) $params['duration'] : 45;
+        $objective = isset($params['objective']) ? sanitize_textarea_field($params['objective']) : null;
+        $clientTaskId = !empty($params['client_task_id']) ? sanitize_text_field($params['client_task_id']) : null;
+
+        if (!$entryUid || !$date) {
+            return new WP_REST_Response(['error' => 'Missing entry_uid or date parameter.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $result = $repo->schedulePlannerTask($entryUid, $targetStudentId, $date, $slot, $duration, $objective, $clientTaskId);
+            $statusCode = !empty($result['success']) ? 200 : (!empty($result['code']) ? $result['code'] : 400);
+            return new WP_REST_Response($result, $statusCode);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (\Exception $e) {
+            $code = $e->getCode() === 403 ? 403 : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $code);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: 1-Click Add to Review Queue.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function addMockAutopsyToReviewQueue(WP_REST_Request $request): WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'mock_autopsy', 'POST')) {
+            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $entryUid = !empty($params['entry_uid']) ? sanitize_text_field($params['entry_uid']) : null;
+        $customPrompt = !empty($params['custom_prompt']) ? sanitize_textarea_field($params['custom_prompt']) : null;
+        $customNote = !empty($params['custom_note']) ? sanitize_textarea_field($params['custom_note']) : null;
+
+        if (!$entryUid) {
+            return new WP_REST_Response(['error' => 'Missing entry_uid parameter.'], 400);
+        }
+
+        try {
+            $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
+            $options = [];
+            // Server-side bound on client-controlled lock timeout (1 to 3 seconds, default 2s)
+            $clientTimeout = isset($params['lock_timeout']) ? (int) $params['lock_timeout'] : 2;
+            $options['lock_timeout'] = min(max($clientTimeout, 1), 3);
+            $result = $repo->addToReviewQueue($entryUid, $targetStudentId, $customPrompt, $customNote, $options);
+            $statusCode = !empty($result['code']) ? (int) $result['code'] : 200;
+            return new WP_REST_Response($result, $statusCode);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            $code = in_array((int) $e->getCode(), [400, 403, 404, 409], true) ? (int) $e->getCode() : 500;
+            return new WP_REST_Response(['error' => $e->getMessage()], $code);
+        }
+    }
 }
+
+

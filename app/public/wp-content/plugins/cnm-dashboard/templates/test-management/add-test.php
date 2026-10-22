@@ -152,22 +152,22 @@
                                 <div id="wrapper-marks-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 16px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color);">
                                     <div>
                                         <label for="offline_physics_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Physics Marks</label>
-                                        <input type="number" step="0.01" id="offline_physics_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                        <input type="number" step="0.01" id="offline_physics_marks" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
                                     </div>
                                     <div>
                                         <label for="offline_chemistry_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Chemistry Marks</label>
-                                        <input type="number" step="0.01" id="offline_chemistry_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                        <input type="number" step="0.01" id="offline_chemistry_marks" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
                                     </div>
                                     <div id="field-math-bio-wrapper">
                                         <label for="offline_math_bio_marks" id="lbl-math-bio" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Mathematics Marks</label>
-                                        <input type="number" step="0.01" id="offline_math_bio_marks" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                        <input type="number" step="0.01" id="offline_math_bio_marks" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
                                     </div>
                                 </div>
 
                                 <!-- Generic Score Obtained (For Subject/Chapter Test) -->
                                 <div id="wrapper-score-obtained" style="display:none;">
                                     <label for="offline_score_obtained" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Score Obtained</label>
-                                    <input type="number" step="0.01" id="offline_score_obtained" min="0" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. 84">
+                                    <input type="number" step="0.01" id="offline_score_obtained" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. 84">
                                 </div>
 
                                 <!-- Maximum Marks -->
@@ -423,6 +423,25 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    // Action ID management: retain action_id across retries, reset on new logical submission
+    let currentActionId = null;
+    let currentLogicalKey = null;
+
+    function getOrCreateActionId(logicalKey) {
+        if (!currentActionId || currentLogicalKey !== logicalKey) {
+            currentActionId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+                ? 'act_' + crypto.randomUUID()
+                : 'act_' + Date.now() + '_' + Math.random().toString(36).substring(2, 11);
+            currentLogicalKey = logicalKey;
+        }
+        return currentActionId;
+    }
+
+    function resetActionId() {
+        currentActionId = null;
+        currentLogicalKey = null;
+    }
+
     // 4. Form Submit handler
     formOffline.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -445,6 +464,8 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
+        const logicalKey = `${name}|${scope}|${dateVal}|${source}|${maxMarks}`;
+
         let pMarks = 0;
         let cMarks = 0;
         let mbMarks = 0;
@@ -465,17 +486,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            pMarks = parseFloat(pVal) || 0;
-            cMarks = parseFloat(cVal) || 0;
-            mbMarks = parseFloat(mbVal) || 0;
-            scoreObtained = pMarks + cMarks + mbMarks;
+            pMarks = parseFloat(pVal);
+            cMarks = parseFloat(cVal);
+            mbMarks = parseFloat(mbVal);
 
-            if (pMarks < 0 || cMarks < 0 || mbMarks < 0) {
-                showAlert('Obtained marks cannot be negative.', 'red');
+            if (isNaN(pMarks) || isNaN(cMarks) || isNaN(mbMarks)) {
+                showAlert('Please provide valid numeric marks for all subjects.', 'red');
                 return;
             }
-            if (pMarks === 0 && cMarks === 0 && mbMarks === 0) {
-                showAlert('Accidental submission: All subject marks cannot be zero.', 'red');
+
+            scoreObtained = pMarks + cMarks + mbMarks;
+
+            if (pMarks > maxMarks || cMarks > maxMarks || mbMarks > maxMarks) {
+                showAlert(`Individual subject marks cannot exceed Maximum Score (${maxMarks}).`, 'red');
+                return;
+            }
+            if (pMarks < -maxMarks || cMarks < -maxMarks || mbMarks < -maxMarks) {
+                showAlert(`Individual subject marks cannot be below -${maxMarks}.`, 'red');
                 return;
             }
         } else {
@@ -484,14 +511,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 showAlert('Score obtained is required.', 'red');
                 return;
             }
-            scoreObtained = parseFloat(scoreVal) || 0;
-
-            if (scoreObtained < 0) {
-                showAlert('Score obtained cannot be negative.', 'red');
+            scoreObtained = parseFloat(scoreVal);
+            if (isNaN(scoreObtained)) {
+                showAlert('Score obtained must be a valid number.', 'red');
                 return;
             }
-            if (scoreObtained === 0) {
-                showAlert('Obtained score cannot be zero.', 'red');
+
+            if (scoreObtained < -maxMarks) {
+                showAlert(`Score obtained cannot be below -${maxMarks}.`, 'red');
                 return;
             }
 
@@ -515,6 +542,10 @@ document.addEventListener('DOMContentLoaded', function() {
             showAlert(`Score obtained (${scoreObtained}) cannot exceed Maximum Score (${maxMarks}).`, 'red');
             return;
         }
+        if (scoreObtained < -maxMarks) {
+            showAlert(`Score obtained (${scoreObtained}) cannot be below -${maxMarks}.`, 'red');
+            return;
+        }
 
         // Gather checked sub-topics checklist values
         let subTopicIds = [];
@@ -533,7 +564,10 @@ document.addEventListener('DOMContentLoaded', function() {
         btnSubmit.textContent = 'Saving Result...';
         btnSubmit.style.opacity = '0.6';
 
+        const actionId = getOrCreateActionId(logicalKey);
+
         const payload = {
+            action_id: actionId,
             test_name: name,
             attempt_date: dateVal,
             test_scope: scope,
@@ -567,6 +601,8 @@ document.addEventListener('DOMContentLoaded', function() {
             return data;
         }))
         .then(data => {
+            resetActionId();
+            isSubmitting = false;
             showAlert('Test result successfully logged! Redirecting back to Test History...', 'green');
             setTimeout(() => {
                 if (window.location.pathname.indexOf('/dashboard') !== -1) {

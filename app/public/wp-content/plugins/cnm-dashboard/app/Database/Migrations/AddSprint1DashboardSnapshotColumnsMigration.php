@@ -1,20 +1,37 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration adding REWIRE Sprint 1 dashboard snapshot intelligence columns
  * for tracking student intent, bugs, behavior stability, and recovery pathways.
  */
-class AddSprint1DashboardSnapshotColumnsMigration implements MigrationInterface {
+class AddSprint1DashboardSnapshotColumnsMigration extends AbstractMigration {
     public function getVersion(): string {
         return '6.7.0';
     }
 
+    /**
+     * Required columns postcondition.
+     */
+    protected array $requiredColumns = [
+        'cnm_dashboard_snapshot' => [
+            'todays_intent',
+            'current_mission',
+            'current_challenge',
+            'latest_bug',
+            'risk_level',
+            'behaviour_trend',
+            'suggested_recovery',
+            'behaviour_stability',
+        ],
+    ];
+
     public function up(): void {
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_dashboard_snapshot';
+        $table = 'cnm_dashboard_snapshot';
 
         $columns = [
             'todays_intent' => "TEXT DEFAULT NULL",
@@ -24,20 +41,16 @@ class AddSprint1DashboardSnapshotColumnsMigration implements MigrationInterface 
             'risk_level' => "VARCHAR(50) DEFAULT 'Low' NOT NULL",
             'behaviour_trend' => "TEXT DEFAULT NULL",
             'suggested_recovery' => "TEXT DEFAULT NULL",
-            'behaviour_stability' => "INT DEFAULT 100 NOT NULL"
+            'behaviour_stability' => "INT DEFAULT 100 NOT NULL",
         ];
 
         foreach ($columns as $name => $definition) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table} LIKE '{$name}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table} ADD COLUMN {$name} {$definition};");
-            }
+            $this->addColumnIfNotExists($table, $name, $definition);
         }
     }
 
     public function down(): void {
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_dashboard_snapshot';
+        $table = 'cnm_dashboard_snapshot';
 
         $columns = [
             'todays_intent',
@@ -47,14 +60,11 @@ class AddSprint1DashboardSnapshotColumnsMigration implements MigrationInterface 
             'risk_level',
             'behaviour_trend',
             'suggested_recovery',
-            'behaviour_stability'
+            'behaviour_stability',
         ];
 
         foreach ($columns as $name) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table} LIKE '{$name}'");
-            if ($row) {
-                $wpdb->query("ALTER TABLE {$table} DROP COLUMN {$name};");
-            }
+            $this->dropColumnIfExists($table, $name);
         }
     }
 }

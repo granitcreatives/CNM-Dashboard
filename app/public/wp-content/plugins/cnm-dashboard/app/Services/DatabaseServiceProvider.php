@@ -217,6 +217,9 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddV4AuthOnboardingMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddV5ShareTokenMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase6AManualDataEntryMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase6BStudySessionNotesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\ShiftSeedDataMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddDataConfidenceAndUnlockFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase7ManualTestFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddPhase8RefocusTimerFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMissionTraceabilityFieldsMigration());
@@ -227,6 +230,16 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddJourneyTimelineLedgerTableMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRuntimeAndSnapshotTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRuntimeHardeningTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint1DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint2DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddSprint3DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddBehaviourHistoryTableMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMissingSprint3DashboardSnapshotColumnsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddReviewQueueTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMockAutopsyTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddEntitlementsTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddTransactionalOutboxTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseAndLectureTablesMigration());
             return $migrator;
         });
 
@@ -259,6 +272,59 @@ class DatabaseServiceProvider extends ServiceProvider {
         // Journey Event Hooks bridge (Universal Tool → Journey pipeline)
         $this->container->singleton(\CNM\Dashboard\Journey\JourneyEventHooks::class, function() {
             return new \CNM\Dashboard\Journey\JourneyEventHooks();
+        });
+
+        // Outbox Worker Service singleton
+        $this->container->singleton(\CNM\Dashboard\Services\OutboxWorkerService::class, function() {
+            return new \CNM\Dashboard\Services\OutboxWorkerService();
+        });
+
+        // Media Provider Interface
+        $this->container->singleton(\CNM\Dashboard\Contracts\MediaProviderInterface::class, function() {
+            return new \CNM\Dashboard\Services\Media\LocalFixtureMediaProvider();
+        });
+
+        // Course Repository
+        $this->container->singleton(\CNM\Dashboard\Database\CourseRepository::class, function($container) {
+            return new \CNM\Dashboard\Database\CourseRepository(
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class)
+            );
+        });
+
+        // Lecture Progress Repository
+        $this->container->singleton(\CNM\Dashboard\Database\LectureProgressRepository::class, function($container) {
+            return new \CNM\Dashboard\Database\LectureProgressRepository(
+                $container->make(\CNM\Dashboard\Database\CourseRepository::class),
+                $container->make(\CNM\Dashboard\Services\OutboxWorkerService::class)
+            );
+        });
+
+        // WhatsApp Notification Service Interface (Replaceable Boundary)
+        $this->container->singleton(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class, function() {
+            return new \CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService();
+        });
+
+        // Course Admin Controller
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\CourseAdminController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\CourseAdminController(
+                $container->make(\CNM\Dashboard\Database\CourseRepository::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class),
+                $container->make(\CNM\Dashboard\App\AssetManager::class),
+                $container->make(\CNM\Dashboard\Database\LectureProgressRepository::class)
+            );
+        });
+
+        // Course Student Controller
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\CourseStudentController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\CourseStudentController(
+                $container->make(\CNM\Dashboard\Database\CourseRepository::class),
+                $container->make(\CNM\Dashboard\Database\LectureProgressRepository::class),
+                $container->make(\CNM\Dashboard\Contracts\MediaProviderInterface::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
         });
 
         // Journey REST Controller
@@ -330,6 +396,28 @@ class DatabaseServiceProvider extends ServiceProvider {
             $journeyHooks->registerHooks();
         } catch (\Throwable $e) {
             error_log('[CNM Journey Pipeline] Hooks boot failed: ' . $e->getMessage());
+        }
+
+        // Ensure database schema is upgraded to current target version before worker runs
+        try {
+            $versionManager = $this->container->make(\CNM\Dashboard\Database\VersionManager::class);
+            $targetVersion = \CNM\Dashboard\Database\TableInstaller::TARGET_SCHEMA_VERSION;
+            if ($versionManager->needsUpgrade($targetVersion)) {
+                \CNM\Dashboard\Database\TableInstaller::install();
+            }
+        } catch (\Throwable $e) {
+            error_log('[CNM DatabaseServiceProvider] Pre-worker schema upgrade check failed: ' . $e->getMessage());
+        }
+
+        // Register outbox processing worker hook and ensure cron schedule during plugin boot
+        try {
+            $worker = $this->container->make(\CNM\Dashboard\Services\OutboxWorkerService::class);
+            $worker->registerScheduleHook();
+            if (!$worker->isScheduled()) {
+                $worker->scheduleWorker();
+            }
+        } catch (\Throwable $e) {
+            error_log('[CNM DatabaseServiceProvider] Outbox worker boot failed: ' . $e->getMessage());
         }
 
         // 3. Register Journey v2 REST API routes.

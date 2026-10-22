@@ -1,28 +1,30 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
+
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * AddBetaOperationsTablesMigration — Database migration creating table schemas for
  * Beta Operations, Feedback collection, Error logging, and Cohort management.
  */
-class AddBetaOperationsTablesMigration {
-    protected \wpdb $wpdb;
+class AddBetaOperationsTablesMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_beta_feedback',
+        'cnm_error_logs'
+    ];
 
-    public function __construct() {
-        global $wpdb;
-        $this->wpdb = $wpdb;
+    public function getVersion(): string {
+        return '2.1.0-beta';
     }
 
-    /**
-     * Run the database migration.
-     *
-     * @return void
-     */
     public function up(): void {
-        $charsetCollate = $this->wpdb->get_charset_collate();
+        global $wpdb;
+        $charsetCollate = $wpdb->get_charset_collate();
 
         // 1. Beta Student Feedback Table
-        $feedbackTable = $this->wpdb->prefix . 'cnm_beta_feedback';
+        $feedbackTable = $this->prefix('cnm_beta_feedback');
         $sqlFeedback = "CREATE TABLE IF NOT EXISTS {$feedbackTable} (
             feedback_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             student_id BIGINT UNSIGNED NOT NULL,
@@ -37,7 +39,7 @@ class AddBetaOperationsTablesMigration {
         ) {$charsetCollate};";
 
         // 2. Beta System Diagnostics & Error Log Table
-        $errorTable = $this->wpdb->prefix . 'cnm_error_logs';
+        $errorTable = $this->prefix('cnm_error_logs');
         $sqlErrors = "CREATE TABLE IF NOT EXISTS {$errorTable} (
             error_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             student_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -50,8 +52,12 @@ class AddBetaOperationsTablesMigration {
             KEY idx_error_type (error_type)
         ) {$charsetCollate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sqlFeedback);
-        dbDelta($sqlErrors);
+        $this->executeDelta($sqlFeedback);
+        $this->executeDelta($sqlErrors);
+    }
+
+    public function down(): void {
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_beta_feedback')};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_error_logs')};");
     }
 }

@@ -233,7 +233,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-refocus-missions" style="display:none;">
-                <?php echo cnm_view('dashboard/refocus/daily-missions', ['dto' => $dto]); ?>
+                <!-- Alias container for #refocus-missions route -->
             </div>
 
             <div class="cnm-content-page" id="page-weakness-radar" style="display:none;">
@@ -270,7 +270,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-rewire-operator" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/operator-hq', ['dto' => $dto]); ?>
+                <?php echo cnm_view('dashboard/rewire/operator-profile', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-rewire-radar" style="display:none;">

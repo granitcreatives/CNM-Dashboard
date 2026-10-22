@@ -1,31 +1,30 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration V7: Add Phase 7 Manual Test Fields.
  * Appends subject_id, topic_id, sub_topic_id, test_scope, and test_source to cnm_test_scores.
  */
-class AddPhase7ManualTestFieldsMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddPhase7ManualTestFieldsMigration extends AbstractMigration {
+    protected array $requiredColumns = [
+        'cnm_test_scores' => [
+            'subject_id',
+            'topic_id',
+            'sub_topic_id',
+            'test_scope',
+            'test_source'
+        ]
+    ];
+
     public function getVersion(): string {
         return '5.4.0';
     }
 
-    /**
-     * Run migration.
-     *
-     * @return void
-     */
     public function up(): void {
-        global $wpdb;
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
-
         $columns_to_add = [
             'subject_id'   => "INT DEFAULT NULL",
             'topic_id'     => "INT DEFAULT NULL",
@@ -35,27 +34,14 @@ class AddPhase7ManualTestFieldsMigration implements MigrationInterface {
         ];
 
         foreach ($columns_to_add as $colName => $colDef) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_scores} LIKE '{$colName}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table_scores} ADD COLUMN {$colName} {$colDef};");
-            }
+            $this->addColumnIfNotExists('cnm_test_scores', $colName, $colDef);
         }
     }
 
-    /**
-     * Rollback migration.
-     *
-     * @return void
-     */
     public function down(): void {
-        global $wpdb;
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
-
-        $wpdb->query("ALTER TABLE {$table_scores} 
-            DROP COLUMN IF EXISTS subject_id,
-            DROP COLUMN IF EXISTS topic_id,
-            DROP COLUMN IF EXISTS sub_topic_id,
-            DROP COLUMN IF EXISTS test_scope,
-            DROP COLUMN IF EXISTS test_source;");
+        $columns = ['subject_id', 'topic_id', 'sub_topic_id', 'test_scope', 'test_source'];
+        foreach ($columns as $col) {
+            $this->dropColumnIfExists('cnm_test_scores', $col);
+        }
     }
 }

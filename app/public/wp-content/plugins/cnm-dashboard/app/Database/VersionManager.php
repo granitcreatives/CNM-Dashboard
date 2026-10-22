@@ -1,16 +1,61 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database;
 
+use wpdb;
+
 /**
- * Database Version Manager tracking plugin schema levels in wp_options.
+ * Database Version Manager tracking plugin schema levels in wp_options
+ * with verified raw database persistence.
  */
 class VersionManager {
     /**
-     * Option key for active DB schema version.
+     * Default option key for active DB schema version.
      *
      * @var string
      */
-    protected const OPTION_KEY = '_cnm_db_version';
+    public const DEFAULT_OPTION_KEY = '_cnm_db_version';
+
+    /**
+     * Option key used by this instance.
+     *
+     * @var string
+     */
+    protected string $optionKey;
+
+    /**
+     * WordPress database abstraction instance.
+     *
+     * @var wpdb
+     */
+    protected wpdb $wpdb;
+
+    /**
+     * Constructor.
+     *
+     * @param string    $optionKey Custom option key (useful for test isolation).
+     * @param wpdb|null $wpdb
+     */
+    public function __construct(string $optionKey = self::DEFAULT_OPTION_KEY, ?wpdb $wpdb = null) {
+        $this->optionKey = $optionKey;
+
+        if ($wpdb !== null) {
+            $this->wpdb = $wpdb;
+        } else {
+            global $wpdb;
+            $this->wpdb = $wpdb;
+        }
+    }
+
+    /**
+     * Get the option key being managed.
+     *
+     * @return string
+     */
+    public function getOptionKey(): string {
+        return $this->optionKey;
+    }
 
     /**
      * Get the currently active schema version from wp_options.
@@ -18,18 +63,42 @@ class VersionManager {
      * @return string
      */
     public function getCurrentVersion(): string {
-        $version = get_option(self::OPTION_KEY, '0.0.0');
+        $version = get_option($this->optionKey, '0.0.0');
         return is_string($version) ? $version : '0.0.0';
     }
 
     /**
-     * Update the active schema version in wp_options.
+     * Update the active schema version in wp_options and strictly verify direct database persistence.
+     * Evicts WordPress object cache and distinguishes an already-correct value from a failed write.
      *
      * @param string $version
-     * @return bool
+     * @return bool True if target version was verified persisted; false otherwise.
      */
     public function updateVersion(string $version): bool {
-        return update_option(self::OPTION_KEY, $version);
+        update_option($this->optionKey, $version);
+
+        // Evict from WordPress in-memory caches
+        wp_cache_delete($this->optionKey, 'options');
+        wp_cache_delete('alloptions', 'options');
+
+        // Query raw database to verify direct persistence
+        $persisted = $this->getRawPersistedVersion();
+
+        return ($persisted === $version);
+    }
+
+    /**
+     * Directly query the MySQL database for the persisted version, bypassing WordPress caches.
+     *
+     * @return string|null
+     */
+    public function getRawPersistedVersion(): ?string {
+        $table = $this->wpdb->options;
+        $val = $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT option_value FROM `{$table}` WHERE option_name = %s LIMIT 1",
+            $this->optionKey
+        ));
+        return is_string($val) ? $val : null;
     }
 
     /**

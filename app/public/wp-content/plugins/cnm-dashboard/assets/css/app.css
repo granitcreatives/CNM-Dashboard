@@ -136,11 +136,14 @@ h1, h2, h3, h4, h5, h6 {
     display: flex;
     flex-direction: column;
     height: 100vh;
+    max-height: 100vh;
     position: fixed;
     top: 0;
     left: 0;
     z-index: 100;
-    padding: 32px 16px;
+    padding: 20px 12px 16px 12px;
+    overflow: hidden;
+    box-sizing: border-box;
     transition: width var(--transition-fast), left var(--transition-fast);
 }
 
@@ -169,10 +172,11 @@ h1, h2, h3, h4, h5, h6 {
    ========================================== */
 /* Brand Logo area */
 .cnm-sidebar-brand {
-    padding: 0 12px 32px 12px;
+    padding: 0 8px 16px 8px;
     display: flex;
     flex-direction: column;
     gap: 4px;
+    flex-shrink: 0;
 }
 
 .cnm-brand-logo {
@@ -195,22 +199,38 @@ h1, h2, h3, h4, h5, h6 {
 .cnm-sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    flex: 1;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
     overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 0 2px 8px 2px;
+}
+
+.cnm-sidebar-nav::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
 }
 
 .cnm-nav-link {
     display: flex;
     align-items: center;
-    padding: 12px 16px;
+    padding: 8px 10px;
     color: var(--text-primary);
     text-decoration: none;
     font-size: 14px;
     font-weight: 500;
     border-radius: var(--button-radius);
     transition: transform var(--transition-fast), background-color var(--transition-fast);
-    gap: 12px;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
 }
 
 .cnm-nav-link svg {
@@ -219,12 +239,12 @@ h1, h2, h3, h4, h5, h6 {
     stroke: var(--text-muted);
     fill: none;
     stroke-width: 2px;
+    flex-shrink: 0;
     transition: stroke var(--transition-fast);
 }
 
 .cnm-nav-link:hover {
     background-color: var(--hover-bg);
-    transform: translateY(-2px);
 }
 
 .cnm-nav-link:hover svg {
@@ -240,12 +260,21 @@ h1, h2, h3, h4, h5, h6 {
     stroke: var(--primary-gold);
 }
 
+/* Focus Visible State */
+.cnm-nav-link:focus-visible,
+.cnm-nav-group-header:focus-visible {
+    outline: 2px solid var(--primary-gold, #D6AF36) !important;
+    outline-offset: -1px !important;
+    background-color: var(--hover-bg, #171717) !important;
+}
+
 /* Logout link special separation */
 .cnm-nav-link.cnm-logout-link {
-    margin-top: auto;
+    margin-top: 8px;
     border-top: 1px solid var(--border-color);
-    padding-top: 16px;
+    padding-top: 12px;
     border-radius: 0;
+    flex-shrink: 0;
 }
 
 /* Sidebar Bottom Card */
@@ -253,11 +282,14 @@ h1, h2, h3, h4, h5, h6 {
     background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: var(--card-radius);
-    padding: 20px;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
     margin-top: auto;
+    flex-shrink: 0;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .cnm-rank-engine-title {
@@ -1641,3 +1673,213 @@ select.cnm-input option {
 
 
 
+
+
+/* ==========================================================================
+   CNM LMS Sprint 1: Course Catalogue & Lecture Player Styles
+   ========================================================================== */
+.cnm-lms-catalogue-container, .cnm-lms-player-container {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.cnm-courses-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+}
+
+.cnm-course-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.cnm-course-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(99, 102, 241, 0.4);
+}
+
+.cnm-course-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.cnm-course-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin: 0 0 10px 0;
+}
+
+.cnm-course-description {
+    font-size: 0.875rem;
+    color: #94a3b8;
+    line-height: 1.5;
+    margin-bottom: 18px;
+    flex-grow: 1;
+}
+
+.cnm-course-progress-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.cnm-progress-track {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.cnm-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #38bdf8);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.cnm-progress-text {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.cnm-resume-hero-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(56, 189, 248, 0.08));
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    border-radius: 14px;
+    padding: 20px 24px;
+}
+
+.cnm-resume-icon {
+    font-size: 1.8rem;
+    color: #38bdf8;
+}
+
+.cnm-resume-details {
+    flex-grow: 1;
+}
+
+.cnm-resume-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin: 4px 0;
+}
+
+.cnm-player-viewport-card {
+    background: #0f172a;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.cnm-video-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #020617;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.cnm-video-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.cnm-play-overlay {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 28px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50px;
+    backdrop-filter: blur(8px);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cnm-play-overlay:hover {
+    transform: scale(1.05);
+    background: rgba(99, 102, 241, 0.9);
+}
+
+.cnm-player-media-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 6px 12px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 6px;
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.cnm-player-controls-bar {
+    position: relative;
+    z-index: 2;
+    background: rgba(15, 23, 42, 0.9);
+    padding: 10px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cnm-player-progress-track {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 2px;
+    cursor: pointer;
+    margin-bottom: 8px;
+}
+
+.cnm-player-progress-fill {
+    height: 100%;
+    background: #6366f1;
+    border-radius: 2px;
+}
+
+.cnm-player-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cnm-telemetry-notice {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 3px solid #6366f1;
+    border-radius: 0 6px 6px 0;
+    color: #94a3b8;
+}
+
+.cnm-lesson-nav-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+}

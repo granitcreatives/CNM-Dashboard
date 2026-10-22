@@ -1,82 +1,79 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration V6: Phase 6A Student Data Entry Foundation
  * Adds fields for manual test scores, REWIRE cognitive workout logging,
  * and RISE exam readiness tracking.
  */
-class AddPhase6AManualDataEntryMigration implements MigrationInterface {
-    /**
-     * Target database schema version.
-     *
-     * @return string
-     */
+class AddPhase6AManualDataEntryMigration extends AbstractMigration {
+    protected array $requiredTables = [
+        'cnm_rewire_logs',
+        'cnm_rise_logs'
+    ];
+
+    protected array $requiredColumns = [
+        'cnm_test_scores' => [
+            'is_manual',
+            'test_name_custom',
+            'test_type',
+            'subject_stream',
+            'physics_marks',
+            'chemistry_marks',
+            'math_bio_marks',
+            'max_marks'
+        ],
+        'cnm_focus_sessions' => [
+            'is_manual'
+        ],
+        'cnm_brain_dump_logs' => [
+            'energy_level',
+            'mood_level'
+        ]
+    ];
+
+    protected array $requiredIndexes = [
+        'cnm_test_scores' => [
+            'idx_is_manual'
+        ]
+    ];
+
     public function getVersion(): string {
         return '5.0.0';
     }
 
-    /**
-     * Run migration.
-     *
-     * @return void
-     */
     public function up(): void {
-        global $wpdb;
-        $charset_collate = $wpdb->get_charset_collate();
+        $charset_collate = $this->wpdb->get_charset_collate();
 
         // 1. Expand cnm_test_scores with manual entry fields
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
-        
         $columns_to_add = [
-            'is_manual' => "TINYINT(1) DEFAULT 0 NOT NULL",
+            'is_manual'        => "TINYINT(1) DEFAULT 0 NOT NULL",
             'test_name_custom' => "VARCHAR(255) DEFAULT NULL",
-            'test_type' => "VARCHAR(50) DEFAULT NULL",
-            'subject_stream' => "VARCHAR(20) DEFAULT NULL",
-            'physics_marks' => "DECIMAL(5,2) DEFAULT NULL",
-            'chemistry_marks' => "DECIMAL(5,2) DEFAULT NULL",
-            'math_bio_marks' => "DECIMAL(5,2) DEFAULT NULL",
-            'max_marks' => "DECIMAL(5,2) DEFAULT NULL"
+            'test_type'        => "VARCHAR(50) DEFAULT NULL",
+            'subject_stream'   => "VARCHAR(20) DEFAULT NULL",
+            'physics_marks'    => "DECIMAL(5,2) DEFAULT NULL",
+            'chemistry_marks'  => "DECIMAL(5,2) DEFAULT NULL",
+            'math_bio_marks'   => "DECIMAL(5,2) DEFAULT NULL",
+            'max_marks'        => "DECIMAL(5,2) DEFAULT NULL"
         ];
-
         foreach ($columns_to_add as $colName => $colDef) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_scores} LIKE '{$colName}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table_scores} ADD COLUMN {$colName} {$colDef};");
-            }
+            $this->addColumnIfNotExists('cnm_test_scores', $colName, $colDef);
         }
-
-        // Add index on is_manual if not exists
-        $index_row = $wpdb->get_row("SHOW INDEX FROM {$table_scores} WHERE Key_name = 'idx_is_manual'");
-        if (!$index_row) {
-            $wpdb->query("ALTER TABLE {$table_scores} ADD KEY idx_is_manual (is_manual);");
-        }
+        $this->addIndexIfNotExists('cnm_test_scores', 'idx_is_manual', 'INDEX', 'is_manual');
 
         // 2. Expand cnm_focus_sessions with manual flag
-        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
-        $row_focus = $wpdb->get_row("SHOW COLUMNS FROM {$table_focus} LIKE 'is_manual'");
-        if (!$row_focus) {
-            $wpdb->query("ALTER TABLE {$table_focus} ADD COLUMN is_manual TINYINT(1) DEFAULT 0 NOT NULL;");
-        }
+        $this->addColumnIfNotExists('cnm_focus_sessions', 'is_manual', 'TINYINT(1) DEFAULT 0 NOT NULL');
 
         // 3. Expand cnm_brain_dump_logs with mood and energy indicators
-        $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
-        $columns_dumps = [
-            'energy_level' => "TINYINT DEFAULT 3 NOT NULL",
-            'mood_level' => "TINYINT DEFAULT 3 NOT NULL"
-        ];
-
-        foreach ($columns_dumps as $colName => $colDef) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_dumps} LIKE '{$colName}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table_dumps} ADD COLUMN {$colName} {$colDef};");
-            }
-        }
+        $this->addColumnIfNotExists('cnm_brain_dump_logs', 'energy_level', 'TINYINT DEFAULT 3 NOT NULL');
+        $this->addColumnIfNotExists('cnm_brain_dump_logs', 'mood_level', 'TINYINT DEFAULT 3 NOT NULL');
 
         // 4. Create cnm_rewire_logs table
-        $table_rewire = $wpdb->prefix . 'cnm_rewire_logs';
+        $table_rewire = $this->prefix('cnm_rewire_logs');
         $sql_rewire = "CREATE TABLE {$table_rewire} (
             log_id int(11) NOT NULL AUTO_INCREMENT,
             student_id bigint(20) NOT NULL,
@@ -97,7 +94,7 @@ class AddPhase6AManualDataEntryMigration implements MigrationInterface {
         ) {$charset_collate};";
 
         // 5. Create cnm_rise_logs table
-        $table_rise = $wpdb->prefix . 'cnm_rise_logs';
+        $table_rise = $this->prefix('cnm_rise_logs');
         $sql_rise = "CREATE TABLE {$table_rise} (
             log_id int(11) NOT NULL AUTO_INCREMENT,
             student_id bigint(20) NOT NULL,
@@ -115,43 +112,23 @@ class AddPhase6AManualDataEntryMigration implements MigrationInterface {
             KEY idx_student_date (student_id, logged_date)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql_rewire);
-        dbDelta($sql_rise);
+        $this->executeDelta($sql_rewire);
+        $this->executeDelta($sql_rise);
     }
 
-    /**
-     * Rollback migration.
-     *
-     * @return void
-     */
     public function down(): void {
-        global $wpdb;
+        $this->dropIndexIfExists('cnm_test_scores', 'idx_is_manual');
 
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
-        $wpdb->query("ALTER TABLE {$table_scores} DROP INDEX IF EXISTS idx_is_manual;");
-        $wpdb->query("ALTER TABLE {$table_scores} 
-            DROP COLUMN IF EXISTS is_manual,
-            DROP COLUMN IF EXISTS test_name_custom,
-            DROP COLUMN IF EXISTS test_type,
-            DROP COLUMN IF EXISTS subject_stream,
-            DROP COLUMN IF EXISTS physics_marks,
-            DROP COLUMN IF EXISTS chemistry_marks,
-            DROP COLUMN IF EXISTS math_bio_marks,
-            DROP COLUMN IF EXISTS max_marks;");
+        $cols = ['is_manual', 'test_name_custom', 'test_type', 'subject_stream', 'physics_marks', 'chemistry_marks', 'math_bio_marks', 'max_marks'];
+        foreach ($cols as $col) {
+            $this->dropColumnIfExists('cnm_test_scores', $col);
+        }
 
-        $table_focus = $wpdb->prefix . 'cnm_focus_sessions';
-        $wpdb->query("ALTER TABLE {$table_focus} DROP COLUMN IF EXISTS is_manual;");
+        $this->dropColumnIfExists('cnm_focus_sessions', 'is_manual');
+        $this->dropColumnIfExists('cnm_brain_dump_logs', 'energy_level');
+        $this->dropColumnIfExists('cnm_brain_dump_logs', 'mood_level');
 
-        $table_dumps = $wpdb->prefix . 'cnm_brain_dump_logs';
-        $wpdb->query("ALTER TABLE {$table_dumps} 
-            DROP COLUMN IF EXISTS energy_level,
-            DROP COLUMN IF EXISTS mood_level;");
-
-        $table_rewire = $wpdb->prefix . 'cnm_rewire_logs';
-        $table_rise = $wpdb->prefix . 'cnm_rise_logs';
-
-        $wpdb->query("DROP TABLE IF EXISTS {$table_rewire};");
-        $wpdb->query("DROP TABLE IF EXISTS {$table_rise};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_rewire_logs')};");
+        $this->executeSql("DROP TABLE IF EXISTS {$this->prefix('cnm_rise_logs')};");
     }
 }

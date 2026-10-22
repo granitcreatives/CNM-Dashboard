@@ -166,32 +166,30 @@ class WeaknessRepository extends BaseRepository {
 
         foreach ($results as $row) {
             $match = false;
-            $testName = '';
+            $effectiveSubTopicId = !empty($row->online_sub_topic_id) 
+                ? (int) $row->online_sub_topic_id 
+                : (int) ($row->manual_sub_topic_id ?? 0);
+            $testName = !empty($row->online_test_name) 
+                ? (string) $row->online_test_name 
+                : (!empty($row->test_name_custom) ? (string) $row->test_name_custom : 'Test Attempt');
 
-            if ((int) ($row->is_manual ?? 0) === 1) {
-                $testName = $row->test_name_custom ?: 'Manual Test';
-                $scope = $row->test_scope ?? 'full_syllabus';
-                
-                if ($scope === 'chapter_test' && (int) ($row->manual_sub_topic_id ?? 0) === $subTopicId) {
-                    $match = true;
-                } else {
-                    $incorrectList = json_decode($row->incorrect_sub_topics ?? '[]', true) ?: [];
-                    if (in_array((int) $subTopicId, array_map('intval', $incorrectList), true)) {
-                        $match = true;
-                    }
-                }
+            if ($effectiveSubTopicId === $subTopicId) {
+                $match = true;
             } else {
-                $testName = $row->online_test_name ?: 'Online Test';
-                if ((int) ($row->online_sub_topic_id ?? 0) === $subTopicId) {
+                $incorrectList = json_decode($row->incorrect_sub_topics ?? '[]', true) ?: [];
+                if (isset($incorrectList['sub_topics']) && is_array($incorrectList['sub_topics'])) {
+                    $incorrectList = $incorrectList['sub_topics'];
+                }
+                if (in_array((int) $subTopicId, array_map('intval', (array) $incorrectList), true)) {
                     $match = true;
                 }
             }
 
             if ($match) {
                 $attempts[] = (object) [
-                    'score_percentage' => $row->score_percentage,
-                    'correct_count' => $row->correct_count,
-                    'incorrect_count' => $row->incorrect_count,
+                    'score_percentage' => (float) $row->score_percentage,
+                    'correct_count' => (int) $row->correct_count,
+                    'incorrect_count' => (int) $row->incorrect_count,
                     'attempt_date' => $row->attempt_date,
                     'test_name' => $testName
                 ];

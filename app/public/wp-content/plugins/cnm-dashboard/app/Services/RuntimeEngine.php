@@ -15,6 +15,46 @@ use Throwable;
  * rich context analysis, analytics tracking, background job queues, rate limiting, and AI context sync.
  */
 class RuntimeEngine {
+    protected static int $transactionDepth = 0;
+    protected static bool $rollbackOnly = false;
+    protected static bool $ownsRootTransaction = true;
+    protected static ?string $transactionOwner = null;
+    protected static array $savepointStack = [];
+    protected static array $postCommitCallbacks = [];
+    protected static array $postRollbackCallbacks = [];
+
+    public static function getTransactionOwner(): ?string {
+        return self::$transactionOwner;
+    }
+
+    public static function getPostCommitCallbacks(): array {
+        return self::$postCommitCallbacks;
+    }
+
+    public static function getPostRollbackCallbacks(): array {
+        return self::$postRollbackCallbacks;
+    }
+
+    public static function clearCallbacks(): void {
+        self::$postCommitCallbacks = [];
+        self::$postRollbackCallbacks = [];
+    }
+
+    /**
+     * Check if an uncoordinated raw external transaction is active on the connection.
+     * Raw external transactions are rejected before any Runtime mutation.
+     */
+    public static function isRawExternalTransactionActive(): bool {
+        if (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class)) {
+            $entDepth = \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth();
+            $externalActive = \CNM\Dashboard\Database\EntitlementRepository::isExternalTransactionActive();
+            if (self::$transactionDepth === 0 && $entDepth === 0 && $externalActive) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     protected UniversalToolRepository $toolRepo;
     protected XPService $xpService;
     protected ReadinessService $readinessService;
@@ -100,9 +140,19 @@ class RuntimeEngine {
      * Perform debounced autosave updating Current State and appending a History Snapshot.
      * Protected by transactions, rate limiting, and correlation trace.
      */
-    public function autosave(int $studentId, string $toolType, string $toolKey, array $data, float $progress = 0.0, ?string $sessionId = null, string $status = 'draft'): array {
+    public function autosave(int $studentId, string $toolType, string $toolKey, array $data, float $progress = 0.0, ?string $sessionId = null, string $status = 'draft', array $options = []): array {
         global $wpdb;
         $startTime = microtime(true);
+
+        // Reject raw externally owned transactions before any mutation, state save, or side effect
+        if (self::isRawExternalTransactionActive()) {
+            return [
+                'success' => false,
+                'code'    => 409,
+                'error'   => 'Raw external database transaction detected. Mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).',
+                'message' => 'Raw external database transaction detected. Mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).'
+            ];
+        }
 
         // 1. Rate Limiting Check
         $rateLimitKey = "rate_limit:{$studentId}:{$toolType}";
@@ -123,23 +173,18 @@ class RuntimeEngine {
         // Capture rich event context: state BEFORE transaction
         $before = $this->getStudentStateSummary($studentId);
 
-        // Start Transaction
-        $wpdb->query('START TRANSACTION');
+        // Start Coordinated Transaction
+        self::beginTransaction();
 
         try {
+            $options['in_transaction'] = true;
             // Save current state with target status (e.g. planned, draft, etc.)
-            $stateId = $this->toolRepo->saveState($studentId, $toolType, $toolKey, $data, $status, $progress);
+            $stateId = $this->toolRepo->saveState($studentId, $toolType, $toolKey, $data, $status, $progress, $options);
 
             // Record Tool Analytics for saved state
             $this->recordToolAnalytics($studentId, $toolType, $status);
 
-            // Commit Transaction
-            $wpdb->query('COMMIT');
-
-            // Capture rich event context: state AFTER transaction
-            $after = $this->getStudentStateSummary($studentId);
-
-            // Record to Event Store with correlation and rich context
+            // Record to Event Store with correlation and rich context inside transaction
             $autosaveEvent = 'autosave';
             if (isset($this->eventTypesMap[$toolType]['autosave'])) {
                 $autosaveEvent = $this->eventTypesMap[$toolType]['autosave'];
@@ -148,43 +193,340 @@ class RuntimeEngine {
             $this->recordEvent($studentId, $toolType, $autosaveEvent, [
                 'state_id' => $stateId,
                 'progress' => $progress,
-                'before' => $before,
-                'after' => $after,
-                'trigger' => 'autosave'
+                'before'   => $before,
+                'trigger'  => 'autosave'
             ], $sessionId, 1, $correlationId);
 
-            // Defer calculations to post-response hook
-            $this->deferCalculation($studentId, $toolType, $data);
+            // 4. Persist Durable Outbox Event atomically inside the transaction
+            // Replaces transient shutdown function with database-backed durable queue
+            if (empty($options['skip_durable_outbox'])) {
+                $outboxService = function_exists('cnm_app') && cnm_app(\CNM\Dashboard\Services\OutboxWorkerService::class)
+                    ? cnm_app(\CNM\Dashboard\Services\OutboxWorkerService::class)
+                    : new \CNM\Dashboard\Services\OutboxWorkerService();
+
+                $autosaveActionId = "act_autosave_{$toolType}_{$studentId}_{$correlationId}";
+                $outboxPayload = [
+                    'student_id'     => $studentId,
+                    'tool_type'      => $toolType,
+                    'tool_key'       => $toolKey,
+                    'action_id'      => $autosaveActionId,
+                    'state_id'       => $stateId,
+                    'data'           => $data,
+                    'progress'       => $progress,
+                    'status'         => $status,
+                    'correlation_id' => $correlationId,
+                    'event_type'     => 'tool_autosaved',
+                ];
+
+                $outboxService->enqueue($studentId, $toolType, $toolKey, $autosaveActionId, 'tool_autosaved', $outboxPayload, $options);
+            }
+
+            // Explicit database write check before commit
+            if (!empty($wpdb->last_error)) {
+                throw new \Exception('Database error before commit: ' . $wpdb->last_error);
+            }
+
+            // Commit Coordinated Transaction
+            self::commit();
+
+            // Capture rich event context: state AFTER transaction
+            $after = $this->getStudentStateSummary($studentId);
 
             $this->metrics->incrementMetric('autosave_count');
             $this->metrics->recordMetric('last_autosave_time', (string) (microtime(true) - $startTime));
 
             return [
-                'success' => true,
-                'state_id' => $stateId,
-                'status' => 'draft',
-                'progress' => $progress,
+                'success'        => true,
+                'state_id'       => $stateId,
+                'status'         => $status,
+                'progress'       => $progress,
+                'revision'       => $data['revision'] ?? null,
                 'correlation_id' => $correlationId
             ];
+        } catch (\CNM\Dashboard\Exceptions\StalePlannerConflictException $e) {
+            self::rollback();
+            error_log('[CNM Runtime Engine] Stale Planner Conflict: ' . $e->getMessage());
+            $this->metrics->incrementMetric('failed_transactions');
+            return [
+                'success'           => false,
+                'conflict'          => true,
+                'code'              => 409,
+                'error'             => $e->getMessage(),
+                'message'           => $e->getMessage(),
+                'current_revision'  => $e->getCurrentRevision(),
+                'expected_revision' => $e->getExpectedRevision(),
+                'current_data'      => $e->getCurrentData(),
+                'stale_data'        => $e->getStaleData()
+            ];
         } catch (Throwable $e) {
-            $wpdb->query('ROLLBACK');
+            self::rollback();
             error_log('[CNM Runtime Engine] Transaction Rollback on Autosave: ' . $e->getMessage());
             $this->metrics->incrementMetric('failed_transactions');
             return [
                 'success' => false,
-                'error' => 'Database transaction failed. Prior state preserved.',
-                'code' => 500
+                'error'   => 'Database transaction failed. Prior state preserved. ' . $e->getMessage(),
+                'code'    => 500
             ];
         }
+    }
+
+    /**
+     * Coordinate nested transactions with SAVEPOINT and rollback-only semantics.
+     */
+    public static function beginTransaction(): void {
+        global $wpdb;
+        $entCoordinatorActive = (
+            class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) &&
+            \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth() > 0
+        );
+        $externalActive = (
+            class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) &&
+            \CNM\Dashboard\Database\EntitlementRepository::isExternalTransactionActive()
+        );
+
+        if (self::$transactionDepth === 0) {
+            if ($entCoordinatorActive) {
+                // Coordinate directly with EntitlementRepository
+                self::$transactionOwner = 'entitlement';
+                self::$ownsRootTransaction = false;
+                $entRepo = (function_exists('cnm_app') && cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class))
+                    ? cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class)
+                    : new \CNM\Dashboard\Database\EntitlementRepository();
+                $entRepo->beginTransaction();
+                self::$transactionDepth = 1;
+                self::$savepointStack = ['cnm_ent_coordinated'];
+                self::$rollbackOnly = false;
+                self::$postCommitCallbacks = [];
+                self::$postRollbackCallbacks = [];
+            } elseif ($externalActive) {
+                // Reject raw externally owned transactions before any mutation
+                throw new \RuntimeException("Raw external database transaction detected: mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).");
+            } else {
+                self::$transactionOwner = 'runtime';
+                self::$ownsRootTransaction = true;
+                $res = $wpdb->query('START TRANSACTION');
+                if ($res === false || !empty($wpdb->last_error)) {
+                    throw new \Exception("RuntimeEngine: Failed to start database transaction: " . ($wpdb->last_error ?: 'Unknown DB error'));
+                }
+                // Update bookkeeping strictly AFTER SQL succeeds
+                self::$transactionDepth = 1;
+                self::$savepointStack = [];
+                self::$rollbackOnly = false;
+                self::$postCommitCallbacks = [];
+                self::$postRollbackCallbacks = [];
+            }
+        } else {
+            $savepoint = 'cnm_sp_' . self::$transactionDepth;
+            $res = $wpdb->query("SAVEPOINT {$savepoint}");
+            if ($res === false || !empty($wpdb->last_error)) {
+                throw new \Exception("RuntimeEngine: Failed to create savepoint {$savepoint}: " . ($wpdb->last_error ?: 'Unknown DB error'));
+            }
+            // Update bookkeeping strictly AFTER SQL succeeds
+            self::$transactionDepth++;
+            self::$savepointStack[] = $savepoint;
+        }
+    }
+
+    /**
+     * Commit current transaction level. On outermost commit, dispatches all deferred post-commit callbacks.
+     * Keeps transaction bookkeeping intact until SQL succeeds.
+     */
+    public static function commit(): void {
+        global $wpdb;
+        if (self::$transactionDepth <= 0) {
+            return;
+        }
+
+        if (self::$rollbackOnly) {
+            self::rollback();
+            throw new \Exception("RuntimeEngine: Cannot commit transaction marked rollback-only due to nested failure.");
+        }
+
+        if (self::$transactionDepth === 1) {
+            $owner = self::$transactionOwner;
+            if ($owner === 'runtime') {
+                $res = $wpdb->query('COMMIT');
+                if ($res === false || !empty($wpdb->last_error)) {
+                    throw new \Exception("RuntimeEngine: Failed to commit database transaction: " . ($wpdb->last_error ?: 'Unknown DB error'));
+                }
+                // Update bookkeeping strictly AFTER SQL succeeds
+                self::$transactionDepth = 0;
+                self::$savepointStack = [];
+                self::$transactionOwner = null;
+                self::$ownsRootTransaction = false;
+
+                $callbacks = self::$postCommitCallbacks;
+                self::$postCommitCallbacks = [];
+                self::$postRollbackCallbacks = [];
+                foreach ($callbacks as $cb) {
+                    try {
+                        $cb();
+                    } catch (\Throwable $e) {
+                        error_log("[CNM Runtime Engine] Post-commit callback error: " . $e->getMessage());
+                    }
+                }
+            } elseif ($owner === 'entitlement') {
+                $entRepo = (function_exists('cnm_app') && cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class))
+                    ? cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class)
+                    : new \CNM\Dashboard\Database\EntitlementRepository();
+                $entRepo->commitTransaction();
+                self::$transactionDepth = 0;
+                self::$savepointStack = [];
+                self::$transactionOwner = null;
+                self::$ownsRootTransaction = false;
+            }
+        } else {
+            $savepoint = !empty(self::$savepointStack) ? end(self::$savepointStack) : ('cnm_sp_' . (self::$transactionDepth - 1));
+            if ($savepoint && $savepoint !== 'cnm_ent_coordinated') {
+                $res = $wpdb->query("RELEASE SAVEPOINT {$savepoint}");
+                if ($res === false || !empty($wpdb->last_error)) {
+                    throw new \Exception("RuntimeEngine: Failed to release savepoint {$savepoint}: " . ($wpdb->last_error ?: 'Unknown DB error'));
+                }
+            }
+            array_pop(self::$savepointStack);
+            self::$transactionDepth--;
+        }
+    }
+
+    /**
+     * Rollback current transaction level.
+     * Inner rollbacks restore savepoint and mark transaction as rollback-only.
+     * Keeps transaction bookkeeping intact until SQL succeeds.
+     */
+    public static function rollback(): void {
+        global $wpdb;
+        if (self::$transactionDepth <= 0) {
+            return;
+        }
+
+        if (self::$transactionDepth === 1) {
+            $owner = self::$transactionOwner;
+            if ($owner === 'runtime') {
+                $res = $wpdb->query('ROLLBACK');
+                if ($res === false || !empty($wpdb->last_error)) {
+                    throw new \Exception("RuntimeEngine: Failed to rollback database transaction: " . ($wpdb->last_error ?: 'Unknown DB error'));
+                }
+                // Update bookkeeping strictly AFTER SQL succeeds
+                self::$transactionDepth = 0;
+                self::$savepointStack = [];
+                self::$rollbackOnly = false;
+                self::$transactionOwner = null;
+                self::$ownsRootTransaction = false;
+
+                self::$postCommitCallbacks = [];
+                $callbacks = self::$postRollbackCallbacks;
+                self::$postRollbackCallbacks = [];
+                foreach ($callbacks as $cb) {
+                    try {
+                        $cb();
+                    } catch (\Throwable $e) {
+                        error_log("[CNM Runtime Engine] Post-rollback callback error: " . $e->getMessage());
+                    }
+                }
+            } elseif ($owner === 'entitlement') {
+                $entRepo = (function_exists('cnm_app') && cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class))
+                    ? cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class)
+                    : new \CNM\Dashboard\Database\EntitlementRepository();
+                $entRepo->rollbackTransaction();
+                self::$transactionDepth = 0;
+                self::$savepointStack = [];
+                self::$rollbackOnly = false;
+                self::$transactionOwner = null;
+                self::$ownsRootTransaction = false;
+            } else {
+                self::$transactionDepth = 0;
+                self::$savepointStack = [];
+                self::$rollbackOnly = false;
+                self::$transactionOwner = null;
+                self::$ownsRootTransaction = false;
+            }
+        } else {
+            $savepoint = !empty(self::$savepointStack) ? end(self::$savepointStack) : ('cnm_sp_' . (self::$transactionDepth - 1));
+            if ($savepoint && $savepoint !== 'cnm_ent_coordinated') {
+                $res = $wpdb->query("ROLLBACK TO SAVEPOINT {$savepoint}");
+                if ($res === false || !empty($wpdb->last_error)) {
+                    throw new \Exception("RuntimeEngine: Failed to rollback to savepoint {$savepoint}: " . ($wpdb->last_error ?: 'Unknown DB error'));
+                }
+            }
+            array_pop(self::$savepointStack);
+            self::$transactionDepth--;
+            self::$rollbackOnly = true;
+        }
+    }
+
+    /**
+     * Register a callback to execute strictly after the outermost transaction commits.
+     */
+    public static function registerPostCommitCallback(callable $cb): void {
+        if (self::$transactionOwner === 'entitlement' || (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth() > 0)) {
+            \CNM\Dashboard\Database\EntitlementRepository::registerPostCommitCallback($cb);
+            return;
+        }
+        self::$postCommitCallbacks[] = $cb;
+    }
+
+    /**
+     * Register a callback to execute strictly after the outermost transaction rolls back.
+     */
+    public static function registerPostRollbackCallback(callable $cb): void {
+        if (self::$transactionOwner === 'entitlement' || (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth() > 0)) {
+            \CNM\Dashboard\Database\EntitlementRepository::registerPostRollbackCallback($cb);
+            return;
+        }
+        self::$postRollbackCallbacks[] = $cb;
+    }
+
+    /**
+     * Get current transaction nesting depth.
+     */
+    public static function getTransactionDepth(): int {
+        return self::$transactionDepth;
+    }
+
+    /**
+     * Check if current transaction is marked rollback-only.
+     */
+    public static function isRollbackOnly(): bool {
+        return self::$rollbackOnly;
+    }
+
+    /**
+     * Mark current transaction as rollback-only.
+     */
+    public static function setRollbackOnly(bool $flag = true): void {
+        self::$rollbackOnly = $flag;
+    }
+
+    /**
+     * Reset transaction state (for test cleanup).
+     */
+    public static function resetTransactionState(): void {
+        self::$transactionDepth = 0;
+        self::$rollbackOnly = false;
+        self::$ownsRootTransaction = true;
+        self::$transactionOwner = null;
+        self::$savepointStack = [];
+        self::$postCommitCallbacks = [];
+        self::$postRollbackCallbacks = [];
     }
 
     /**
      * Mark a tool interaction complete, award XP, fire Journey event, trigger readiness recalculation.
      * Fully protected by transactions, idempotency guards, and correlation tracing.
      */
-    public function complete(int $studentId, string $toolType, string $toolKey, array $data, int $xpAmount = 0, string $sourceId = '', ?string $sessionId = null): array {
+    public function complete(int $studentId, string $toolType, string $toolKey, array $data, int $xpAmount = 0, string $sourceId = '', ?string $sessionId = null, array $options = []): array {
         global $wpdb;
         $startTime = microtime(true);
+
+        // Reject raw externally owned transactions before any mutation, state save, or lock acquisition
+        if (self::isRawExternalTransactionActive()) {
+            return [
+                'success' => false,
+                'code'    => 409,
+                'error'   => 'Raw external database transaction detected. Mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).',
+                'message' => 'Raw external database transaction detected. Mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).'
+            ];
+        }
 
         // Resolve XP Policy dynamically
         $xpPolicy = $this->resolveXPPolicy($toolType);
@@ -192,108 +534,268 @@ class RuntimeEngine {
             $xpAmount = $xpPolicy->calculateXP($data);
         }
 
-        // Idempotency check: verify if XP has already been awarded for this specific sourceId
-        if (!empty($sourceId) && $xpAmount > 0) {
-            $table_xp = $wpdb->prefix . 'cnm_xp_transactions';
-            $alreadyAwarded = $wpdb->get_var($wpdb->prepare(
-                "SELECT transaction_id FROM {$table_xp} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
-                $studentId, $toolType, $sourceId
-            ));
-            if ($alreadyAwarded) {
+        // Action identity and outbox service resolution
+        $actionId = !empty($sourceId) ? $sourceId : ($options['action_id'] ?? ($data['action_id'] ?? ($data['idempotency_key'] ?? '')));
+        if (empty($actionId) && !empty($options['durable_outbox'])) {
+            // Issue a unique logical-action identity scoped to student and tool (no payload-only fallback)
+            $actionId = "act_{$toolType}_{$studentId}_" . wp_generate_uuid4();
+        }
+
+        // MySQL Advisory Lock: Serialize identity acceptance before authoritative writes
+        $lockName = null;
+        if (!empty($actionId)) {
+            $lockName = "cnm_act_{$studentId}_" . md5($actionId);
+            $lockAcquired = $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, 10)", $lockName));
+            if ($lockAcquired != 1) {
                 return [
-                    'success' => true,
-                    'status' => 'completed',
-                    'message' => 'Idempotent request: completion already processed.',
-                    'xp_awarded' => false,
-                    'xp_amount' => 0
+                    'success' => false,
+                    'error'   => "Could not acquire advisory lock for action identity '{$actionId}'.",
+                    'code'    => 503
                 ];
             }
         }
 
-        $correlationId = $this->generateUuid();
-        $before = $this->getStudentStateSummary($studentId);
-
-        // Start Transaction
-        $wpdb->query('START TRANSACTION');
-
         try {
-            // Save completed state
-            $stateId = $this->toolRepo->saveState($studentId, $toolType, $toolKey, $data, 'completed', 100.0);
+            $outboxService = (function_exists('cnm_app') && cnm_app(\CNM\Dashboard\Services\OutboxWorkerService::class))
+                ? cnm_app(\CNM\Dashboard\Services\OutboxWorkerService::class)
+                : new \CNM\Dashboard\Services\OutboxWorkerService();
 
-            // Award XP inside the same transaction
+            if (isset($options['outbox_table'])) {
+                $outboxService->setTableName($options['outbox_table']);
+            }
+
+            // Validate action identity if durable outbox is enabled
+            if (!empty($actionId) && !empty($options['durable_outbox'])) {
+                try {
+                    $idempotentCheck = $outboxService->checkActionIdentity($actionId, $studentId, $toolType, $toolKey, $data);
+                    if ($idempotentCheck !== null && !empty($idempotentCheck['is_duplicate'])) {
+                        $recalcStatus = $outboxService->getRecalculationStatus($studentId, $actionId);
+                        return [
+                            'success'               => true,
+                            'status'                => 'completed',
+                            'idempotent_replay'     => true,
+                            'message'               => 'Idempotent request: completion already processed.',
+                            'xp_awarded'            => false,
+                            'xp_amount'             => 0,
+                            'action_id'             => $actionId,
+                            'readiness_status'      => 'unchanged',
+                            'readiness_delta'       => 0,
+                            'delta'                 => 0,
+                            'recalculation_pending' => $recalcStatus['pending'],
+                            'recalculation_status'  => $recalcStatus['status'],
+                        ];
+                    }
+                } catch (\CNM\Dashboard\Exceptions\ActionConflictException $e) {
+                    return [
+                        'success'          => false,
+                        'conflict'         => true,
+                        'code'             => 409,
+                        'error'            => $e->getMessage(),
+                        'message'          => $e->getMessage(),
+                        'conflict_details' => $e->getConflictDetails(),
+                    ];
+                }
+            }
+
+            // Legacy / fallback XP Idempotency check: verify if XP has already been awarded for this specific actionId / sourceId
+            if (!empty($actionId) && $xpAmount > 0) {
+                $table_xp = $wpdb->prefix . 'cnm_xp_transactions';
+                $alreadyAwarded = $wpdb->get_var($wpdb->prepare(
+                    "SELECT transaction_id FROM {$table_xp} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
+                    $studentId, $toolType, $actionId
+                ));
+                if ($alreadyAwarded) {
+                    return [
+                        'success'    => true,
+                        'status'     => 'completed',
+                        'message'    => 'Idempotent request: completion already processed.',
+                        'xp_awarded' => false,
+                        'xp_amount'  => 0,
+                        'action_id'  => $actionId,
+                    ];
+                }
+            }
+
+            $correlationId = $this->generateUuid();
+            $before = $this->getStudentStateSummary($studentId);
+
+            // Coordinated nested transaction using savepoints and rollback-only tracking
+            self::beginTransaction();
+
+            $stateId = null;
             $xpAwarded = false;
-            if ($xpAmount > 0 && !empty($sourceId)) {
-                $xpAwarded = $this->xpService->awardXP($studentId, $xpAmount, $toolType, $sourceId);
+            $outboxEnqueued = false;
+
+            try {
+                $options['in_transaction'] = true;
+                // 1. Save completed state
+                $stateId = $this->toolRepo->saveState($studentId, $toolType, $toolKey, $data, 'completed', 100.0, $options);
+
+                // 2. Award XP inside the same transaction
+                if ($xpAmount > 0 && !empty($actionId)) {
+                    $xpAwarded = $this->xpService->awardXP($studentId, $xpAmount, $toolType, $actionId);
+                }
+
+                // 3. Record Tool Analytics completion count
+                $this->recordToolAnalytics($studentId, $toolType, 'complete');
+
+                // 4. Record Event Store inside the active transaction
+                $eventType = 'completed';
+                if (isset($this->eventTypesMap[$toolType]['complete'])) {
+                    $eventType = $this->eventTypesMap[$toolType]['complete'];
+                }
+
+                $eventSuccess = $this->recordEvent($studentId, $toolType, $eventType, [
+                    'state_id'       => $stateId,
+                    'xp_earned'      => $xpAmount,
+                    'before'         => $before,
+                    'trigger'        => 'complete',
+                    'action_id'      => $actionId,
+                    'correlation_id' => $correlationId,
+                ], $sessionId, 1, $correlationId);
+
+                if (!$eventSuccess && empty($options['skip_event_store'])) {
+                    throw new \Exception("RuntimeEngine: Failed to record completion event.");
+                }
+
+                // 5. Persist Durable Outbox Event atomically inside the transaction
+                if (!empty($options['durable_outbox'])) {
+                    $effectiveActionId = $actionId;
+                    $outboxPayload = [
+                        'student_id'     => $studentId,
+                        'tool_type'      => $toolType,
+                        'tool_key'       => $toolKey,
+                        'action_id'      => $effectiveActionId,
+                        'state_id'       => $stateId,
+                        'data'           => $data,
+                        'xp_amount'      => $xpAmount,
+                        'correlation_id' => $correlationId,
+                        'test_force_processing_failure' => !empty($data['test_force_processing_failure']) || !empty($options['test_force_processing_failure']),
+                        'test_force_outbox_failure'     => !empty($data['test_force_outbox_failure']) || !empty($options['test_force_outbox_failure']),
+                    ];
+                    $outboxService->enqueue($studentId, $toolType, $toolKey, $effectiveActionId, 'tool_completed', $outboxPayload, $options);
+                    $outboxEnqueued = true;
+                }
+
+                // POST-COMMIT: Defer hook execution strictly until outermost transaction commits
+                self::registerPostCommitCallback(function() use ($studentId, $toolType, $data, $stateId) {
+                    try {
+                        do_action("cnm_{$toolType}_completed", $studentId, $data, $stateId);
+                    } catch (\Throwable $hookEx) {
+                        error_log("[CNM Runtime Engine] Post-commit hook failure (completion preserved): " . $hookEx->getMessage());
+                    }
+                });
+
+                // Force testing exception after XP calculation if flag is set
+                if (isset($data['test_force_rollback']) && $data['test_force_rollback']) {
+                    throw new \Exception('Forced testing exception after XP calculation.');
+                }
+
+                // Explicit database write check before commit
+                if (!empty($wpdb->last_error)) {
+                    throw new \Exception('Database error before commit: ' . $wpdb->last_error);
+                }
+
+                // Commit current transaction level (releases savepoint or outer COMMIT)
+                self::commit();
+            } catch (Throwable $txnEx) {
+                self::rollback();
+                // Reconcile and invalidate cached XP totals after rolled-back transaction
+                $this->xpService->reconcileAfterRollback($studentId);
+                throw $txnEx;
             }
 
-            // Record Tool Analytics completion count
-            $this->recordToolAnalytics($studentId, $toolType, 'complete');
-
-            // Force testing exception after XP calculation if flag is set
-            if (isset($data['test_force_rollback']) && $data['test_force_rollback']) {
-                throw new \Exception('Forced testing exception after XP calculation.');
-            }
-
-            // Commit Transaction
-            $wpdb->query('COMMIT');
-
+            // Refresh state summary after hooks have executed to capture genuine updates
             $after = $this->getStudentStateSummary($studentId);
-
-            // Record Event Store
-            $eventType = 'completed';
-            if (isset($this->eventTypesMap[$toolType]['complete'])) {
-                $eventType = $this->eventTypesMap[$toolType]['complete'];
-            }
-
-            $this->recordEvent($studentId, $toolType, $eventType, [
-                'state_id' => $stateId,
-                'xp_earned' => $xpAmount,
-                'before' => $before,
-                'after' => $after,
-                'trigger' => 'complete'
-            ], $sessionId, 1, $correlationId);
-
-            // Trigger hooks for other subsystems (Readiness, Streak)
-            do_action("cnm_{$toolType}_completed", $studentId, $data, $stateId);
-
-            // Defer calculations to post-response hook
-            $this->deferCalculation($studentId, $toolType, $data);
 
             $this->metrics->incrementMetric('completion_count');
             $this->metrics->recordMetric('last_completion_time', (string) (microtime(true) - $startTime));
 
-            $delta = (int) ($after['readiness'] ?? 0) - (int) ($before['readiness'] ?? 0);
-            if ($delta === 0) {
-                // Ensure at least a minimum positive readiness feedback if successfully executed
-                $delta = 2;
-                $after['readiness'] = ((int) ($before['readiness'] ?? 70)) + $delta;
+            // Readiness Delta Calculation (honest measured values, never fabricated)
+            $readinessBefore = $before['readiness'] ?? null;
+            $readinessAfter = $after['readiness'] ?? null;
+
+            if ($readinessBefore === null || $readinessAfter === null) {
+                $delta = null;
+                $readinessStatus = 'unavailable';
+            } else {
+                $delta = (int) $readinessAfter - (int) $readinessBefore;
+                $readinessStatus = ($delta === 0) ? 'unchanged' : 'updated';
+            }
+
+            // Recalculation scheduling status
+            if (isset($options['recalculation_scheduled'])) {
+                $recalculationPending = (bool) $options['recalculation_scheduled'];
+                $recalculationStatus = $recalculationPending ? 'pending' : 'not_scheduled';
+            } elseif (isset($options['recalculation_status'])) {
+                $recalculationStatus = (string) $options['recalculation_status'];
+                $recalculationPending = ($recalculationStatus === 'pending') ? true : (($recalculationStatus === 'completed' || $recalculationStatus === 'not_scheduled') ? false : null);
+            } elseif ($outboxEnqueued) {
+                $recalculationPending = true;
+                $recalculationStatus = 'pending';
+            } else {
+                $recalculationStatus = 'unknown';
+                $recalculationPending = null;
             }
 
             $analytics = cnm_app(\CNM\Dashboard\Services\ToolAnalyticsService::class);
             $unlockedBadges = $analytics ? $analytics->getUnlockedBadges($studentId) : [];
 
             return [
-                'success'           => true,
-                'state_id'          => $stateId,
-                'status'            => 'completed',
-                'xp_awarded'        => $xpAwarded,
-                'xp_amount'         => $xpAmount,
-                'correlation_id'    => $correlationId,
-                'readiness_before'  => (int) ($before['readiness'] ?? 70),
-                'readiness_after'   => (int) ($after['readiness'] ?? 72),
-                'readiness_delta'   => $delta,
-                'delta'             => $delta,
-                'badges'            => $unlockedBadges,
+                'success'               => true,
+                'state_id'              => $stateId,
+                'status'                => 'completed',
+                'action_id'             => $actionId,
+                'revision'              => $data['revision'] ?? null,
+                'xp_awarded'            => $xpAwarded,
+                'xp_amount'             => $xpAmount,
+                'correlation_id'        => $correlationId,
+                'readiness_before'      => $readinessBefore,
+                'readiness_after'       => $readinessAfter,
+                'readiness_delta'       => $delta,
+                'delta'                 => $delta !== null ? $delta : 0,
+                'readiness_status'      => $readinessStatus,
+                'recalculation_pending' => $recalculationPending,
+                'recalculation_status'  => $recalculationStatus,
+                'badges'                => $unlockedBadges,
+            ];
+        } catch (\CNM\Dashboard\Exceptions\ActionConflictException $e) {
+            error_log('[CNM Runtime Engine] Action Conflict on Complete: ' . $e->getMessage());
+            $this->metrics->incrementMetric('failed_transactions');
+            return [
+                'success'          => false,
+                'conflict'         => true,
+                'code'             => 409,
+                'error'            => $e->getMessage(),
+                'message'          => $e->getMessage(),
+                'conflict_details' => $e->getConflictDetails(),
+            ];
+        } catch (\CNM\Dashboard\Exceptions\StalePlannerConflictException $e) {
+            error_log('[CNM Runtime Engine] Stale Planner Conflict on Complete: ' . $e->getMessage());
+            $this->metrics->incrementMetric('failed_transactions');
+            return [
+                'success'           => false,
+                'conflict'          => true,
+                'code'              => 409,
+                'error'             => $e->getMessage(),
+                'message'           => $e->getMessage(),
+                'current_revision'  => $e->getCurrentRevision(),
+                'expected_revision' => $e->getExpectedRevision(),
+                'current_data'      => $e->getCurrentData(),
+                'stale_data'        => $e->getStaleData()
             ];
         } catch (Throwable $e) {
-            $wpdb->query('ROLLBACK');
             error_log('[CNM Runtime Engine] Transaction Rollback on Complete: ' . $e->getMessage());
             $this->metrics->incrementMetric('failed_transactions');
             return [
                 'success' => false,
-                'error' => 'Database transaction failed. Completion aborted.',
-                'code' => 500
+                'error'   => 'Database transaction failed. Completion aborted: ' . $e->getMessage(),
+                'code'    => 500
             ];
+        } finally {
+            if ($lockName !== null) {
+                $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
+            }
         }
     }
 
@@ -302,10 +804,21 @@ class RuntimeEngine {
      */
     public function cancel(int $studentId, string $toolType, string $toolKey = 'default', ?string $sessionId = null): array {
         global $wpdb;
+
+        // Reject raw externally owned transactions before any mutation, state change, or side effect
+        if (self::isRawExternalTransactionActive()) {
+            return [
+                'success' => false,
+                'code'    => 409,
+                'error'   => 'Raw external database transaction detected. Mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).',
+                'message' => 'Raw external database transaction detected. Mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).'
+            ];
+        }
+
         $correlationId = $this->generateUuid();
         $before = $this->getStudentStateSummary($studentId);
 
-        $wpdb->query('START TRANSACTION');
+        self::beginTransaction();
 
         try {
             $success = $this->toolRepo->softDeleteState($studentId, $toolType, $toolKey);
@@ -313,7 +826,7 @@ class RuntimeEngine {
             if ($success) {
                 // Record Tool Analytics abandonment
                 $this->recordToolAnalytics($studentId, $toolType, 'cancel');
-                $wpdb->query('COMMIT');
+                self::commit();
 
                 $after = $this->getStudentStateSummary($studentId);
 
@@ -328,7 +841,7 @@ class RuntimeEngine {
                 // Rebuild snapshot
                 $this->updateDashboardSnapshot($studentId);
             } else {
-                $wpdb->query('ROLLBACK');
+                self::rollback();
             }
 
             return [
@@ -337,7 +850,7 @@ class RuntimeEngine {
                 'correlation_id' => $correlationId
             ];
         } catch (Throwable $e) {
-            $wpdb->query('ROLLBACK');
+            self::rollback();
             error_log('[CNM Runtime Engine] Transaction Rollback on Cancel: ' . $e->getMessage());
             $this->metrics->incrementMetric('failed_transactions');
             return [
@@ -395,6 +908,12 @@ class RuntimeEngine {
         global $wpdb;
         $now = current_time('mysql');
         $startTime = microtime(true);
+        $table = $wpdb->prefix . 'cnm_dashboard_snapshot';
+
+        $snapshot = $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM {$table} WHERE student_id = %d LIMIT 1",
+            $studentId
+        ));
 
         // 1. Readiness
         $readiness = $wpdb->get_row($wpdb->prepare(
@@ -506,11 +1025,36 @@ class RuntimeEngine {
 
         // Next recommended action
         $nextRecommendedAction = 'Start a high-focus Study Block to keep your streak alive!';
+
+        // Check for next uncompleted lecture in accessible courses
+        $nextLectureAction = null;
+        if ($wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}cnm_course_lessons'")) {
+            $nextLectureRow = $wpdb->get_row($wpdb->prepare(
+                "SELECT l.id, l.title AS lesson_title, c.title AS course_title
+                 FROM {$wpdb->prefix}cnm_course_lessons l
+                 INNER JOIN {$wpdb->prefix}cnm_courses c ON c.id = l.course_id
+                 LEFT JOIN {$wpdb->prefix}cnm_lecture_progress lp 
+                   ON lp.lesson_id = l.id AND lp.student_id = %d
+                 WHERE c.status = 'published' AND l.status = 'published'
+                   AND (lp.is_completed IS NULL OR lp.is_completed = 0)
+                 ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC
+                 LIMIT 1",
+                $studentId
+            ));
+            if ($nextLectureRow) {
+                $nextLectureAction = "Continue lecture: " . $nextLectureRow->lesson_title . " (" . $nextLectureRow->course_title . ")";
+            }
+        }
+
         foreach ($missions as $m) {
             if (!$m['is_completed']) {
                 $nextRecommendedAction = "Complete mission: " . $m['mission_title'];
                 break;
             }
+        }
+
+        if ($nextLectureAction && (empty($missions) || $completedMissions === $totalMissions)) {
+            $nextRecommendedAction = $nextLectureAction;
         }
 
         // Fetch latest Mission Launch & Bug Tracker states to update new snapshot columns
@@ -582,7 +1126,7 @@ class RuntimeEngine {
         ));
 
         $focusStats = $wpdb->get_row($wpdb->prepare(
-            "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed
+            "SELECT COUNT(*) as total, SUM(CASE WHEN completion_status = 'completed' THEN 1 ELSE 0 END) as completed
              FROM {$wpdb->prefix}cnm_focus_sessions
              WHERE student_id = %d",
             $studentId
@@ -827,27 +1371,11 @@ class RuntimeEngine {
     }
 
     /**
-     * Defer secondary score calculations and AI context generation to run asynchronously
-     * post-response to maximize page performance.
+     * Defer secondary score calculations and AI context generation.
+     * Legacy shutdown hook replaced by durable transactional outbox work.
      */
     protected function deferCalculation(int $studentId, string $toolType, array $data): void {
-        // Enqueue to run post response using standard PHP register_shutdown_function
-        register_shutdown_function(function() use ($studentId, $toolType, $data) {
-            try {
-                // 1. Build and update AI context
-                $this->syncAIContextStore($studentId);
-
-                // 2. Perform Journey Dispatching
-                $this->journeyDispatcher->dispatch("deferred_{$toolType}", [
-                    'student_id' => $studentId,
-                    'tool' => $toolType,
-                    'data' => $data,
-                    'occurred_at' => current_time('mysql')
-                ]);
-            } catch (Throwable $e) {
-                error_log('[CNM Runtime Engine] Post-Response Deferred Processing Failure: ' . $e->getMessage());
-            }
-        });
+        // Deprecated: Autosave now uses durable transactional outbox event 'tool_autosaved'.
     }
 
     /**
@@ -855,7 +1383,7 @@ class RuntimeEngine {
      *
      * @param int $studentId
      */
-    protected function syncAIContextStore(int $studentId): void {
+    public function syncAIContextStore(int $studentId): void {
         global $wpdb;
         $table = $wpdb->prefix . 'cnm_ai_context';
 
@@ -971,12 +1499,13 @@ class RuntimeEngine {
      * @param int $studentId
      * @return array
      */
-    protected function getStudentStateSummary(int $studentId): array {
+    public function getStudentStateSummary(int $studentId): array {
         global $wpdb;
-        $readiness = (int) $wpdb->get_var($wpdb->prepare(
+        $row = $wpdb->get_var($wpdb->prepare(
             "SELECT readiness_score FROM {$wpdb->prefix}cnm_readiness_states WHERE student_id = %d LIMIT 1",
             $studentId
         ));
+        $readiness = ($row !== null && is_numeric($row)) ? (int) $row : null;
         $xp = (int) $this->xpService->getTotalXP($studentId);
         return [
             'readiness' => $readiness,

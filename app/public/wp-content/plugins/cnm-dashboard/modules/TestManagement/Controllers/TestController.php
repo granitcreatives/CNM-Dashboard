@@ -7,6 +7,8 @@ use CNM\Dashboard\Services\Auth\AuthorizationService;
 use CNM\Dashboard\Modules\Dashboard\Services\DashboardAggregatorService;
 use WP_REST_Request;
 use WP_REST_Response;
+use CNM\Dashboard\Exceptions\ActionConflictException;
+use InvalidArgumentException;
 use Exception;
 
 /**
@@ -77,6 +79,28 @@ class TestController {
     }
 
     /**
+     * GET REST API: Get a single test attempt details.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function getAttemptDetailRest(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        $scoreId = (int) $request->get_param('id');
+        $attempt = $this->service->getAttemptDetail($scoreId);
+
+        if (!$attempt) {
+            return new WP_REST_Response(['error' => 'Test attempt record not found.'], 404);
+        }
+
+        if (!$this->checkAccess($userId, $attempt->studentId, 'read')) {
+            return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        return new WP_REST_Response($attempt->toArray(), 200);
+    }
+
+    /**
      * POST REST API: Submit a test attempt score.
      *
      * @param WP_REST_Request $request
@@ -95,9 +119,22 @@ class TestController {
         if (empty($params)) {
             $params = $request->get_body_params();
         }
+        if (empty($params)) {
+            $params = $request->get_params();
+        }
+
+        // Require action_id / retry-stable ID
+        if (empty($params['action_id']) && empty($params['idempotency_key'])) {
+            return new WP_REST_Response(['error' => "Missing required field: [action_id]. Retry-stable action identity is required."], 400);
+        }
+
+        $isNative = !empty($params['is_native']) || (($params['entry_type'] ?? '') === 'native_server_marked' && isset($params['answers']));
 
         // Required parameters validation check
-        $required = ['test_id', 'correct_count', 'incorrect_count', 'unattempted_count', 'score_obtained'];
+        $required = $isNative 
+            ? ['test_id', 'answers'] 
+            : ['test_id', 'correct_count', 'incorrect_count', 'unattempted_count', 'score_obtained'];
+
         foreach ($required as $field) {
             if (!isset($params[$field])) {
                 return new WP_REST_Response(['error' => "Missing required field: [{$field}]."], 400);
@@ -112,6 +149,14 @@ class TestController {
             $cache->delete("dashboard:{$studentId}");
 
             return new WP_REST_Response($dto->toArray(), 201);
+        } catch (ActionConflictException $e) {
+            return new WP_REST_Response([
+                'error' => $e->getMessage(),
+                'action_id' => $e->getActionId(),
+                'conflict_details' => $e->getConflictDetails()
+            ], 409);
+        } catch (InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         }
@@ -131,7 +176,18 @@ class TestController {
             return new WP_REST_Response(['error' => 'Unauthorized action.'], 403);
         }
 
-        $params = $request->get_params();
+        $params = $request->get_json_params();
+        if (empty($params)) {
+            $params = $request->get_body_params();
+        }
+        if (empty($params)) {
+            $params = $request->get_params();
+        }
+
+        // Require action_id / retry-stable ID
+        if (empty($params['action_id']) && empty($params['idempotency_key'])) {
+            return new WP_REST_Response(['error' => "Missing required field: [action_id]. Retry-stable action identity is required."], 400);
+        }
 
         $testScope = $params['test_scope'] ?? 'full_syllabus';
         $required = ['test_name', 'max_marks', 'test_scope'];
@@ -160,6 +216,14 @@ class TestController {
             $cache->delete("dashboard:{$studentId}");
 
             return new WP_REST_Response($dto->toArray(), 201);
+        } catch (ActionConflictException $e) {
+            return new WP_REST_Response([
+                'error' => $e->getMessage(),
+                'action_id' => $e->getActionId(),
+                'conflict_details' => $e->getConflictDetails()
+            ], 409);
+        } catch (InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         }
@@ -345,23 +409,45 @@ class TestController {
      * @param string $action 'read' or 'write'
      * @return bool
      */
+    /**
+     * Check if user is authorized to perform action on student's behalf.
+     * Enforces authoritative student entitlement to readiness_meter or mock_autopsy.
+     *
+     * @param int    $userId
+     * @param int    $studentId
+     * @param string $action 'read' or 'write'
+     * @return bool
+     */
     protected function checkAccess(int $userId, int $studentId, string $action): bool {
+        if ($userId <= 0 || $studentId <= 0) {
+            return false;
+        }
+
         // Administrators have full access
-        if ($this->authz->hasRole('administrator')) {
+        if (user_can($userId, 'manage_options') || current_user_can('manage_options') || $this->authz->hasRole('administrator')) {
             return true;
         }
 
-        // Students can always read/write their own records
-        if ($userId === $studentId && $this->authz->hasRole('student')) {
-            return true;
+        $isSelf = ($userId === $studentId);
+        $isParent = false;
+
+        if (!$isSelf) {
+            if ($action === 'read' && ($this->authz->hasRole('parent') || current_user_can('cnm_view_parent_dashboard') || user_can($userId, 'parent'))) {
+                $isParent = $this->isParentOf($userId, $studentId);
+            }
+            if (!$isParent) {
+                return false;
+            }
         }
 
-        // Parents have read-only access if mapped
-        if ($action === 'read' && $this->authz->hasRole('parent')) {
-            return $this->isParentOf($userId, $studentId);
+        if ($isParent) {
+            if ($action !== 'read' || !\CNM\Dashboard\Services\Auth\AccessPolicy::isParentVisible('readiness_meter')) {
+                return false;
+            }
         }
 
-        return false;
+        // Target student must be entitled to readiness_meter (RISE) or mock_autopsy (REFOCUS)
+        return $this->authz->hasToolAccess($studentId, 'readiness_meter') || $this->authz->hasToolAccess($studentId, 'mock_autopsy');
     }
 
     /**

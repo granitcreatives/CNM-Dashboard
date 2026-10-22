@@ -1,10 +1,13 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Services;
 
 use CNM\Dashboard\Contracts\CacheInterface;
 
 /**
  * Service managing persistent student XP allocations, transaction auditing, and caching.
+ * Ensures concurrent distinct-action safety via atomic SQL increments and transaction-coordinated cache updates.
  */
 class XPService {
     protected $wpdb;
@@ -16,12 +19,15 @@ class XPService {
 
     /**
      * Idempotently award XP points to a student.
+     * Uses atomic SQL increment on usermeta to prevent lost updates under parallel concurrency,
+     * and coordinates with RuntimeEngine to defer cache publication until outer commit.
      *
      * @param int    $studentId
      * @param int    $amount
      * @param string $sourceType
      * @param string $sourceId
      * @return bool True if successfully awarded; false if already awarded (duplicate transaction)
+     * @throws \Exception
      */
     public function awardXP(int $studentId, int $amount, string $sourceType, string $sourceId): bool {
         if ($studentId <= 0 || $amount <= 0 || empty($sourceType) || empty($sourceId)) {
@@ -49,18 +55,112 @@ class XPService {
             'earned_at'   => current_time('mysql')
         ]);
 
-        if (!$inserted) {
-            return false;
+        if ($inserted === false || !empty($this->wpdb->last_error)) {
+            throw new \Exception("XP allocation database write failure: " . ($this->wpdb->last_error ?: 'Unknown DB error'));
         }
 
-        // Update the cached lifetime XP user meta
-        $current = $this->getTotalXP($studentId);
-        update_user_meta($studentId, 'cnm_total_xp', $current + $amount);
+        // 1. Attempt atomic SQL increment directly on MySQL row using CURRENT READ
+        $injectUnlocked = function_exists('apply_filters') ? apply_filters('cnm_test_inject_xp_update_failure', null, 'unlocked') : null;
+        if ($injectUnlocked instanceof \Throwable) {
+            throw $injectUnlocked;
+        }
 
-        // Invalidate the transient dashboard cache
-        $cache = cnm_app(CacheInterface::class);
-        if ($cache) {
-            $cache->delete("dashboard:{$studentId}");
+        $updRes = $this->wpdb->query($this->wpdb->prepare(
+            "UPDATE {$this->wpdb->usermeta} SET meta_value = CAST(meta_value AS UNSIGNED) + %d WHERE user_id = %d AND meta_key = 'cnm_total_xp'",
+            $amount,
+            $studentId
+        ));
+
+        // Distinguish SQL failure from zero affected rows
+        if ($updRes === false || !empty($this->wpdb->last_error)) {
+            throw new \Exception("XP allocation database UPDATE failure: " . ($this->wpdb->last_error ?: 'Unknown DB error'));
+        }
+
+        if ($updRes > 0) {
+            // Updated existing record successfully
+        } else {
+            // First-time allocation when cnm_total_xp is absent (zero affected rows):
+            // Serialize initialization via advisory lock so concurrent fresh allocations do not insert duplicate rows or lose updates.
+            $lockName = "cnm_xp_meta_init_{$studentId}";
+            $lockAcquired = (int) $this->wpdb->get_var($this->wpdb->prepare("SELECT GET_LOCK(%s, 10)", $lockName));
+            if ($lockAcquired !== 1) {
+                throw new \Exception("Timeout acquiring XP initialization lock for student {$studentId}.");
+            }
+
+            try {
+                // Re-attempt atomic UPDATE under lock (CURRENT READ will find row committed by concurrent worker):
+                $injectLocked = function_exists('apply_filters') ? apply_filters('cnm_test_inject_xp_update_failure', null, 'locked') : null;
+                if ($injectLocked instanceof \Throwable) {
+                    throw $injectLocked;
+                }
+
+                $updResLocked = $this->wpdb->query($this->wpdb->prepare(
+                    "UPDATE {$this->wpdb->usermeta} SET meta_value = CAST(meta_value AS UNSIGNED) + %d WHERE user_id = %d AND meta_key = 'cnm_total_xp'",
+                    $amount,
+                    $studentId
+                ));
+
+                // Distinguish SQL failure from zero affected rows under lock
+                if ($updResLocked === false || !empty($this->wpdb->last_error)) {
+                    throw new \Exception("XP allocation database locked UPDATE failure: " . ($this->wpdb->last_error ?: 'Unknown DB error'));
+                }
+
+                if ($updResLocked > 0) {
+                    // Row was committed by concurrent worker while waiting for lock; updated atomically!
+                } else {
+                    // Successful update reports absence (exactly 0 affected rows) under initialization lock: insert initial metadata
+                    $insertMetaRes = $this->wpdb->insert($this->wpdb->usermeta, [
+                        'user_id'    => $studentId,
+                        'meta_key'   => 'cnm_total_xp',
+                        'meta_value' => (string) $amount,
+                    ]);
+                    if ($insertMetaRes === false || !empty($this->wpdb->last_error)) {
+                        throw new \Exception("Failed to insert initial total XP in usermeta: " . ($this->wpdb->last_error ?: 'Unknown DB error'));
+                    }
+                }
+            } finally {
+                // If inside a coordinated transaction, defer lock release until commit/rollback
+                // to guarantee the newly inserted row is visible to waiting processes.
+                $hasCoordinatedTxn = false;
+                if (class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && \CNM\Dashboard\Services\RuntimeEngine::getTransactionDepth() > 0) {
+                    $hasCoordinatedTxn = true;
+                    \CNM\Dashboard\Services\RuntimeEngine::registerPostCommitCallback(function() use ($lockName) {
+                        global $wpdb;
+                        $wpdb->query($wpdb->prepare("DO RELEASE_LOCK(%s)", $lockName));
+                    });
+                    \CNM\Dashboard\Services\RuntimeEngine::registerPostRollbackCallback(function() use ($lockName) {
+                        global $wpdb;
+                        $wpdb->query($wpdb->prepare("DO RELEASE_LOCK(%s)", $lockName));
+                    });
+                } elseif (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth() > 0) {
+                    $hasCoordinatedTxn = true;
+                    \CNM\Dashboard\Database\EntitlementRepository::registerPostCommitCallback(function() use ($lockName) {
+                        global $wpdb;
+                        $wpdb->query($wpdb->prepare("DO RELEASE_LOCK(%s)", $lockName));
+                    });
+                    \CNM\Dashboard\Database\EntitlementRepository::registerPostRollbackCallback(function() use ($lockName) {
+                        global $wpdb;
+                        $wpdb->query($wpdb->prepare("DO RELEASE_LOCK(%s)", $lockName));
+                    });
+                }
+                if (!$hasCoordinatedTxn) {
+                    $this->wpdb->query($this->wpdb->prepare("DO RELEASE_LOCK(%s)", $lockName));
+                }
+            }
+        }
+
+        // Invalidate cache: defer to outer commit if inside coordinated transaction
+        $invalidateCb = function() use ($studentId) {
+            if (function_exists('clean_user_cache')) {
+                clean_user_cache($studentId);
+            }
+            $this->clearTransientCache($studentId);
+        };
+
+        if (class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && \CNM\Dashboard\Services\RuntimeEngine::getTransactionDepth() > 0) {
+            \CNM\Dashboard\Services\RuntimeEngine::registerPostCommitCallback($invalidateCb);
+        } else {
+            $invalidateCb();
         }
 
         return true;
@@ -68,6 +168,7 @@ class XPService {
 
     /**
      * Retrieve a student's total lifetime XP points.
+     * Synchronizes memory cache from database to guarantee accuracy under multi-process concurrency.
      *
      * @param int $studentId
      * @return int
@@ -76,7 +177,23 @@ class XPService {
         if ($studentId <= 0) {
             return 0;
         }
+        if (function_exists('clean_user_cache')) {
+            clean_user_cache($studentId);
+        }
         return (int) get_user_meta($studentId, 'cnm_total_xp', true);
+    }
+
+    /**
+     * Clear transient cache entries for a student.
+     *
+     * @param int $studentId
+     */
+    protected function clearTransientCache(int $studentId): void {
+        $cache = function_exists('cnm_app') ? cnm_app(CacheInterface::class) : null;
+        if ($cache) {
+            $cache->delete("dashboard:{$studentId}");
+            $cache->delete("xp:{$studentId}");
+        }
     }
 
     /**
@@ -91,11 +208,27 @@ class XPService {
         }
         $table = $this->wpdb->prefix . 'cnm_xp_transactions';
         $total = (int) $this->wpdb->get_var($this->wpdb->prepare(
-            "SELECT SUM(xp_amount) FROM {$table} WHERE student_id = %d",
+            "SELECT COALESCE(SUM(xp_amount), 0) FROM {$table} WHERE student_id = %d",
             $studentId
         ));
 
         update_user_meta($studentId, 'cnm_total_xp', $total);
+        if (function_exists('clean_user_cache')) {
+            clean_user_cache($studentId);
+        }
+        $this->clearTransientCache($studentId);
+
         return $total;
     }
+
+    /**
+     * Reconcile and invalidate cached XP totals after an aborted/rolled-back transaction.
+     *
+     * @param int $studentId
+     * @return int Authoritative database total
+     */
+    public function reconcileAfterRollback(int $studentId): int {
+        return $this->rebuildTotalXP($studentId);
+    }
 }
+

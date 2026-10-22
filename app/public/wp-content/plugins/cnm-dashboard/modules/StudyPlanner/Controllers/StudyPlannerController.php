@@ -39,27 +39,50 @@ class StudyPlannerController {
     }
 
     /**
-     * Helper to verify if the user has dashboard access.
+     * Helper to verify if the user has dashboard access and target student has authoritative entitlement.
      */
     protected function checkAccess(int $currentUserId, int $targetUserId): bool {
-        if ($currentUserId === $targetUserId) {
-            return $this->auth->hasRole('student');
+        if ($currentUserId <= 0 || $targetUserId <= 0) {
+            return false;
         }
-        if ($this->auth->hasRole('administrator')) {
+
+        // Administrators bypass entitlement checks for testing and management
+        if (user_can($currentUserId, 'manage_options') || current_user_can('manage_options') || $this->auth->hasRole('administrator')) {
             return true;
         }
-        $isGet = isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'GET';
-        if ($isGet && $this->auth->hasRole('parent')) {
-            global $wpdb;
-            $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-            $mapping = $wpdb->get_row($wpdb->prepare(
-                "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-                $currentUserId,
-                $targetUserId
-            ));
-            return !empty($mapping);
+
+        $isSelf = ($currentUserId === $targetUserId);
+        $isParent = false;
+
+        if (!$isSelf) {
+            $isGet = isset($_SERVER['REQUEST_METHOD']) && strtoupper($_SERVER['REQUEST_METHOD']) === 'GET';
+            if ($isGet && ($this->auth->hasRole('parent') || current_user_can('cnm_view_parent_dashboard') || user_can($currentUserId, 'parent'))) {
+                global $wpdb;
+                $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+                $mapping = $wpdb->get_row($wpdb->prepare(
+                    "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
+                    $currentUserId,
+                    $targetUserId
+                ));
+                if (!empty($mapping)) {
+                    $isParent = true;
+                }
+            }
+
+            if (!$isParent) {
+                return false;
+            }
         }
-        return false;
+
+        // Parent must only read and tool must be in allowlist
+        if ($isParent) {
+            if (!\CNM\Dashboard\Services\Auth\AccessPolicy::isParentVisible('study_planner')) {
+                return false;
+            }
+        }
+
+        // Target student must have active entitlement to study_planner (Refocus)
+        return $this->auth->hasToolAccess($targetUserId, 'study_planner');
     }
 
     /**

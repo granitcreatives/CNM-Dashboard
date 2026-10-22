@@ -76,6 +76,7 @@ class TestManagementModule extends AbstractModule {
         $router->post('/tests/manual', TestController::class . '@submitManualAttempt');
         $router->get('/tests/history', TestController::class . '@getHistory');
         $router->get('/tests/summary', TestController::class . '@getSummary');
+        $router->get('/tests/{id}', TestController::class . '@getAttemptDetailRest');
         $router->post('/tests/create', TestController::class . '@createTest');
     }
 }

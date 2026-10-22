@@ -1,12 +1,14 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration adding accuracy, severity, confidence, and date fields to cnm_weakness_nodes.
  */
-class AddWeaknessRadarFieldsMigration implements MigrationInterface {
+class AddWeaknessRadarFieldsMigration extends AbstractMigration {
     /**
      * Target database schema version.
      *
@@ -17,25 +19,33 @@ class AddWeaknessRadarFieldsMigration implements MigrationInterface {
     }
 
     /**
+     * Required columns postcondition.
+     */
+    protected array $requiredColumns = [
+        'cnm_weakness_nodes' => [
+            'accuracy',
+            'severity',
+            'confidence_score',
+            'last_seen_date',
+        ],
+    ];
+
+    /**
      * Run migrations.
      *
      * @return void
      */
     public function up(): void {
-        global $wpdb;
-        $table_nodes = $wpdb->prefix . 'cnm_weakness_nodes';
-        
+        $table = 'cnm_weakness_nodes';
         $columns = [
             'accuracy' => 'decimal(5,2) DEFAULT 0.00 NOT NULL',
             'severity' => "varchar(50) DEFAULT 'Medium' NOT NULL",
             'confidence_score' => 'decimal(5,2) DEFAULT 0.00 NOT NULL',
-            'last_seen_date' => 'date DEFAULT NULL'
+            'last_seen_date' => 'date DEFAULT NULL',
         ];
+
         foreach ($columns as $col => $def) {
-            $row = $wpdb->get_row("SHOW COLUMNS FROM {$table_nodes} LIKE '{$col}'");
-            if (!$row) {
-                $wpdb->query("ALTER TABLE {$table_nodes} ADD COLUMN {$col} {$def};");
-            }
+            $this->addColumnIfNotExists($table, $col, $def);
         }
     }
 
@@ -45,13 +55,11 @@ class AddWeaknessRadarFieldsMigration implements MigrationInterface {
      * @return void
      */
     public function down(): void {
-        global $wpdb;
-        $table_nodes = $wpdb->prefix . 'cnm_weakness_nodes';
-        
-        $wpdb->query("ALTER TABLE {$table_nodes} 
-            DROP COLUMN IF EXISTS accuracy,
-            DROP COLUMN IF EXISTS severity,
-            DROP COLUMN IF EXISTS confidence_score,
-            DROP COLUMN IF EXISTS last_seen_date;");
+        $table = 'cnm_weakness_nodes';
+        $columns = ['accuracy', 'severity', 'confidence_score', 'last_seen_date'];
+
+        foreach ($columns as $col) {
+            $this->dropColumnIfExists($table, $col);
+        }
     }
 }

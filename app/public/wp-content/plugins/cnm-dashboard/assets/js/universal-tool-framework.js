@@ -9,34 +9,48 @@ class UniversalToolManager {
      * 
      * @param {string} toolType Machine identifier for the specific tool (e.g. 'fear_deconstructor')
      * @param {string} toolKey Machine sub-key identifier (defaults to 'default')
+     * @param {number|null} studentId Target student ID
      */
-    constructor(toolType, toolKey = 'default') {
+    constructor(toolType, toolKey = 'default', studentId = null) {
         this.toolType = toolType;
         this.toolKey = toolKey;
+        this.studentId = studentId ? parseInt(studentId, 10) : null;
         this.restUrl = '/wp-json/cnm-dashboard/v1/tools';
+        this.loadedRevision = null;
         
         // Retrieve standard WordPress REST nonce if registered
         this.nonce = typeof wpApiSettings !== 'undefined' ? wpApiSettings.nonce : '';
 
         // Listen for online status to trigger automatic sync
         window.addEventListener('online', () => this.syncOfflineQueue());
-        // Periodic fallback sync check
+        // Periodic fallback sync check (every 30s)
         setInterval(() => this.syncOfflineQueue(), 30000);
     }
 
     /**
-     * Helper for HTTP calls with offline fallback queueing
+     * Helper for HTTP calls with resilient network execution and student-scoped offline fallback
      * 
      * @private
      */
     async _request(endpoint, method = 'GET', body = null) {
-        if (!navigator.onLine && method !== 'GET') {
-            this._enqueueOffline(endpoint, method, body);
-            this.showRestoredBanner('Offline Mode: Progress saved locally. Syncing when connection returns.');
-            return { success: true, status: 'offline', offline: true };
-        }
+        try {
+            return await this._rawRequest(endpoint, method, body);
+        } catch (err) {
+            // Only route to offline queue if mutating request and network is genuinely unreachable
+            const isNetworkError = (err.message && (
+                err.message.includes('Failed to fetch') ||
+                err.message.includes('NetworkError') ||
+                err.message.includes('net::ERR_') ||
+                err.message.includes('Network request failed')
+            )) || !navigator.onLine;
 
-        return await this._rawRequest(endpoint, method, body);
+            if (isNetworkError && method !== 'GET') {
+                this._enqueueOffline(endpoint, method, body);
+                this.showRestoredBanner('Offline Mode: Server unreachable. Progress saved locally and will sync when connection returns.');
+                return { success: true, status: 'offline', offline: true };
+            }
+            throw err;
+        }
     }
 
     /**
@@ -97,12 +111,13 @@ class UniversalToolManager {
     }
 
     /**
-     * Store operation in localstorage offline queue
+     * Store operation in localstorage offline queue (partitioned by student)
      * 
      * @private
      */
     _enqueueOffline(endpoint, method, body) {
-        const queueKey = 'cnm_offline_queue';
+        const sid = (body && body.student_id) ? body.student_id : (this.studentId || 'default');
+        const queueKey = 'cnm_offline_queue_' + sid;
         let queue = JSON.parse(localStorage.getItem(queueKey) || '[]');
         
         // Remove duplicate drafts for the same tool state from the queue to prevent bloated sync runs
@@ -110,10 +125,15 @@ class UniversalToolManager {
             queue = queue.filter(item => !(item.body && item.body.tool_type === body.tool_type && item.body.tool_key === body.tool_key && item.body.status === 'draft'));
         }
 
+        if (body && typeof body.expected_revision === 'undefined' && this.loadedRevision !== null) {
+            body.expected_revision = this.loadedRevision;
+        }
+
         queue.push({
             endpoint,
             method,
             body,
+            student_id: sid,
             timestamp: Date.now(),
             version: 1
         });
@@ -122,24 +142,36 @@ class UniversalToolManager {
 
     /**
      * Synchronize local offline queue items to the server
+     * 
+     * @param {number|null} targetStudentId
      */
-    async syncOfflineQueue() {
-        if (!navigator.onLine) return;
-        const queueKey = 'cnm_offline_queue';
+    async syncOfflineQueue(targetStudentId = null) {
+        const sid = targetStudentId || this.studentId || 'default';
+        const queueKey = 'cnm_offline_queue_' + sid;
         let queue = JSON.parse(localStorage.getItem(queueKey) || '[]');
         if (queue.length === 0) return;
 
-        console.log(`[CNM Offline Sync] Synchronizing ${queue.length} queued operations...`);
+        console.log(`[CNM Offline Sync] Synchronizing ${queue.length} queued operations for student ${sid}...`);
         let remaining = [];
 
         for (const item of queue) {
             try {
                 if (item.endpoint === '/state' && item.method === 'POST') {
                     // Check version/timestamp compatibility
-                    const serverState = await this.load();
+                    const serverState = await this.load(item.student_id || sid);
                     if (serverState && serverState.found) {
                         const serverTime = new Date(serverState.last_updated).getTime();
-                        if (serverTime > item.timestamp) {
+                        if (item.body && item.body.tool_type === 'power_planner') {
+                            const serverRev = serverState.revision || (serverState.data && serverState.data.revision) || 0;
+                            const itemExpected = item.body.expected_revision !== undefined ? item.body.expected_revision : (item.body.data ? item.body.data.expected_revision : null);
+                            if (itemExpected === null || serverRev !== itemExpected) {
+                                console.warn('[CNM Offline Sync] Planner conflict: server revision ' + serverRev + ' !== offline expected ' + itemExpected + '. Preserving offline payload to conflict recovery.');
+                                try {
+                                    localStorage.setItem('cnm_planner_offline_conflict_' + sid, JSON.stringify(item.body));
+                                } catch(e) {}
+                                continue;
+                            }
+                        } else if (serverTime > item.timestamp) {
                             console.warn('[CNM Offline Sync] Conflict resolved: newer server draft found. Discarding offline edit.');
                             continue;
                         }
@@ -155,7 +187,7 @@ class UniversalToolManager {
 
         localStorage.setItem(queueKey, JSON.stringify(remaining));
         if (remaining.length === 0) {
-            console.log('[CNM Offline Sync] Synchronized completed.');
+            console.log('[CNM Offline Sync] Synchronization completed for student ' + sid);
             this.showSavedIndicator();
             const banner = document.getElementById('cnm-restored-banner');
             if (banner) banner.remove();
@@ -174,7 +206,13 @@ class UniversalToolManager {
         };
         if (studentId) params.student_id = studentId;
 
-        return await this._request('/state', 'GET', params);
+        const res = await this._request('/state', 'GET', params);
+        if (res && typeof res.revision !== 'undefined') {
+            this.loadedRevision = res.revision;
+        } else if (res && res.data && typeof res.data.revision !== 'undefined') {
+            this.loadedRevision = res.data.revision;
+        }
+        return res;
     }
 
     /**
@@ -184,9 +222,19 @@ class UniversalToolManager {
      * @param {string} status Status identifier ('active', 'completed', 'paused', etc.)
      * @param {number} progress Current progress index from 0.0 to 100.0
      * @param {number|null} studentId Optional student ID override (for admin edits)
+     * @param {Object} options Optional options such as expected_revision, allow_merge, strict_revision
      */
-    async save(data, status = 'active', progress = 0.0, studentId = null) {
+    async save(data, status = 'active', progress = 0.0, studentId = null, options = {}) {
         const targetStudentId = studentId || this.studentId || (typeof wpApiSettings !== 'undefined' ? wpApiSettings.student_id : null);
+        const expectedRev = options.expected_revision !== undefined 
+            ? options.expected_revision 
+            : (data && data.expected_revision !== undefined ? data.expected_revision : this.loadedRevision);
+
+        if (this.toolType === 'power_planner' && expectedRev !== null && expectedRev !== undefined && data && typeof data === 'object') {
+            if (typeof data.expected_revision === 'undefined') data.expected_revision = expectedRev;
+            if (typeof data.revision === 'undefined') data.revision = expectedRev;
+        }
+
         const body = {
             tool_type: this.toolType,
             tool_key: this.toolKey,
@@ -194,9 +242,63 @@ class UniversalToolManager {
             status,
             progress
         };
+        if (expectedRev !== null && expectedRev !== undefined) {
+            body.expected_revision = expectedRev;
+        }
+        if (options.allow_merge !== undefined) {
+            body.allow_merge = options.allow_merge;
+        }
+        if (options.strict_revision !== undefined) {
+            body.strict_revision = options.strict_revision;
+        }
+        if (status === 'completed') {
+            if (options.action_id !== undefined) {
+                body.action_id = options.action_id;
+                this.currentActionId = options.action_id;
+            } else if (options.idempotency_key !== undefined) {
+                body.action_id = options.idempotency_key;
+                this.currentActionId = options.idempotency_key;
+            } else if (data && data.action_id !== undefined) {
+                body.action_id = data.action_id;
+                this.currentActionId = data.action_id;
+            } else if (data && data.idempotency_key !== undefined) {
+                body.action_id = data.idempotency_key;
+                this.currentActionId = data.idempotency_key;
+            } else {
+                if (!this.currentActionId) {
+                    this.currentActionId = this.toolType + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+                }
+                body.action_id = this.currentActionId;
+            }
+        }
         if (targetStudentId) body.student_id = targetStudentId;
 
-        return await this._request('/state', 'POST', body);
+        const res = await this._request('/state', 'POST', body);
+        if (res && typeof res.revision !== 'undefined') {
+            this.loadedRevision = res.revision;
+        }
+        if (res && res.success && status === 'completed') {
+            this.currentActionId = null;
+        }
+        return res;
+    }
+
+    startNewAction() {
+        this.currentActionId = null;
+    }
+
+    /**
+     * Determine if a tool completion response has a pending background recalculation.
+     * Safely and explicitly handles boolean and null states (never assumes truthy/falsy).
+     *
+     * @param {Object|null} response
+     * @return {boolean|null} true if scheduled, false if known not scheduled, null if unknown/unavailable
+     */
+    isRecalculationPending(response) {
+        if (!response || response.recalculation_pending === null || typeof response.recalculation_pending === 'undefined') {
+            return null;
+        }
+        return response.recalculation_pending === true;
     }
 
     /**
@@ -343,13 +445,16 @@ class UniversalToolManager {
     /**
      * Show premium micro-interaction success toast for completed actions.
      *
-     * @param {number} delta Readiness delta
+     * @param {number} delta Readiness delta (honest measured change)
      * @param {string} title Action title (e.g. 'Mission Recorded')
      * @param {string} subtitle Additional metric (e.g. 'Behaviour Stability +1')
      */
-    showSuccessToast(delta = 2, title = 'Action Saved', subtitle = 'Behaviour Stability +1') {
+    showSuccessToast(delta = 0, title = 'Action Saved', subtitle = 'Task Completed') {
         let toast = document.getElementById('cnm-action-success-toast');
         if (toast) toast.remove();
+
+        const numDelta = typeof delta === 'number' ? delta : parseInt(delta, 10);
+        const hasPositiveDelta = !isNaN(numDelta) && numDelta > 0;
 
         toast = document.createElement('div');
         toast.id = 'cnm-action-success-toast';
@@ -370,13 +475,16 @@ class UniversalToolManager {
         toast.style.transform = 'translateY(20px)';
         toast.style.opacity = '0';
 
+        const badgeContent = hasPositiveDelta ? `+${numDelta}` : `✓`;
+        const deltaLabel = hasPositiveDelta ? ` • Readiness +${numDelta}` : ``;
+
         toast.innerHTML = `
             <div style="background:rgba(255,255,255,0.2); border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px;">
-                +${delta}
+                ${badgeContent}
             </div>
             <div>
                 <div style="font-weight:700; font-size:14px; line-height:1.2;">${title}</div>
-                <div style="font-size:12px; opacity:0.9; margin-top:2px;">${subtitle} • Readiness +${delta}</div>
+                <div style="font-size:12px; opacity:0.9; margin-top:2px;">${subtitle}${deltaLabel}</div>
             </div>
         `;
 
@@ -649,7 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 missionBtn.disabled = true;
                 missionBtn.textContent = 'Saving Plan...';
                 const res = await mgr.save({ subject, topic, duration: parseInt(duration), mood, challenge }, 'planned', 25.0, studentId);
-                mgr.showSuccessToast(res.delta || 1, 'Study Plan Saved', `${subject} • ${duration} Mins`);
+                mgr.showSuccessToast(res.delta ?? 0, 'Study Plan Saved', `${subject} • ${duration} Mins`);
                 
                 const entryUuid = res.correlation_id || `${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
                 const planData = { subject, topic, duration: parseInt(duration), mood, challenge, entry_uuid: entryUuid };
@@ -819,7 +927,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
 
                 const res = await mgr.save(payload, 'completed', 100.0);
-                mgr.showSuccessToast(res.delta || 2, 'Distraction Saved', 'Your study pattern has been updated');
+                mgr.showSuccessToast(res.delta ?? 0, 'Distraction Saved', 'Your study pattern has been updated');
 
                 const nextRoute = res.next_route || 'rewire-power-zone';
 
@@ -908,7 +1016,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
 
                 const res = await mgr.save(payload, 'completed', 100.0);
-                mgr.showSuccessToast(res.delta || 4, 'Priority Saved', `${subject} • ${duration} Mins`);
+                mgr.showSuccessToast(res.delta ?? 0, 'Priority Saved', `${subject} • ${duration} Mins`);
 
                 const nextRoute = res.next_route || 'refocus';
                 setTimeout(() => {
@@ -1012,7 +1120,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
 
                 const res = await mgr.save(payload, 'in_progress', 50.0);
-                mgr.showSuccessToast(1, 'Recovery Reset Active', `Executing ${duration}-minute recovery protocol`);
+                mgr.showSuccessToast(res.delta ?? 0, 'Recovery Reset Active', `Executing ${duration}-minute recovery protocol`);
 
                 const wizardCard = document.getElementById('reset-wizard-card');
                 const activeCard = document.getElementById('reset-timer-active-card');
@@ -1022,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 startResetCountdown(duration * 60, async () => {
                     try {
                         const finishRes = await mgr.save(payload, 'completed', 100.0);
-                        mgr.showSuccessToast(finishRes.delta || 2, 'Recovery Complete', 'Mental state restored');
+                        mgr.showSuccessToast(finishRes.delta ?? 0, 'Recovery Complete', 'Mental state restored');
                     } catch(e) {}
                     if (activeCard) activeCard.style.display = 'none';
                     if (handleRecoveryCompletionRedirect()) return;
@@ -1051,7 +1159,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 completeTimerBtn.disabled = true;
                 const finishRes = await mgr.save({ emotion, behavior, duration_minutes: duration }, 'completed', 100.0);
-                mgr.showSuccessToast(finishRes.delta || 2, 'Recovery Complete', 'Mental state restored');
+                mgr.showSuccessToast(finishRes.delta ?? 0, 'Recovery Complete', 'Mental state restored');
             } catch(e) {}
 
             const activeCard = document.getElementById('reset-timer-active-card');

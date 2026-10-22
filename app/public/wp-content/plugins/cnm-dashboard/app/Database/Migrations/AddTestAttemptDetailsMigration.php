@@ -1,12 +1,14 @@
 <?php
+declare(strict_types=1);
+
 namespace CNM\Dashboard\Database\Migrations;
 
-use CNM\Dashboard\Contracts\MigrationInterface;
+use CNM\Dashboard\Database\AbstractMigration;
 
 /**
  * Migration appending attempt details to test records and scoreboards.
  */
-class AddTestAttemptDetailsMigration implements MigrationInterface {
+class AddTestAttemptDetailsMigration extends AbstractMigration {
     /**
      * Target database schema version.
      *
@@ -17,16 +19,37 @@ class AddTestAttemptDetailsMigration implements MigrationInterface {
     }
 
     /**
+     * Required columns postcondition.
+     */
+    protected array $requiredColumns = [
+        'cnm_test_records' => [
+            'test_type',
+            'exam_type',
+            'subject_id',
+            'topic_id',
+            'total_questions',
+        ],
+        'cnm_test_scores' => [
+            'correct_count',
+            'incorrect_count',
+            'unattempted_count',
+            'score_obtained',
+            'score_percentage',
+            'time_taken_seconds',
+            'attempt_date',
+        ],
+    ];
+
+    /**
      * Run the schema updates.
      *
      * @return void
      */
     public function up(): void {
-        global $wpdb;
-        $charset_collate = $wpdb->get_charset_collate();
+        $charset_collate = $this->wpdb->get_charset_collate();
 
         // 1. Updated cnm_test_records (adds test_type, exam_type, subject_id, topic_id, total_questions)
-        $table_records = $wpdb->prefix . 'cnm_test_records';
+        $table_records = $this->wpdb->prefix . 'cnm_test_records';
         $sql_records = "CREATE TABLE {$table_records} (
             test_id int(11) NOT NULL AUTO_INCREMENT,
             test_name varchar(255) NOT NULL,
@@ -41,7 +64,7 @@ class AddTestAttemptDetailsMigration implements MigrationInterface {
         ) {$charset_collate};";
 
         // 2. Updated cnm_test_scores (adds counts, obtained score, duration, date)
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
+        $table_scores = $this->wpdb->prefix . 'cnm_test_scores';
         $sql_scores = "CREATE TABLE {$table_scores} (
             score_id int(11) NOT NULL AUTO_INCREMENT,
             student_id bigint(20) NOT NULL,
@@ -58,9 +81,7 @@ class AddTestAttemptDetailsMigration implements MigrationInterface {
             PRIMARY KEY  (score_id)
         ) {$charset_collate};";
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta($sql_records);
-        dbDelta($sql_scores);
+        $this->executeDelta($sql_records, $sql_scores);
     }
 
     /**
@@ -69,25 +90,22 @@ class AddTestAttemptDetailsMigration implements MigrationInterface {
      * @return void
      */
     public function down(): void {
-        global $wpdb;
-        // Restores to v1.0.0 structure by dropping tables and recreating original schemas or running drop columns
-        $table_records = $wpdb->prefix . 'cnm_test_records';
-        $table_scores = $wpdb->prefix . 'cnm_test_scores';
+        $table_records = $this->wpdb->prefix . 'cnm_test_records';
+        $table_scores = $this->wpdb->prefix . 'cnm_test_scores';
 
-        // Direct ALTER DROP commands are safer for rollback without purging existing v1.0.0 rows
-        $wpdb->query("ALTER TABLE {$table_records} 
-            DROP COLUMN IF EXISTS test_type,
-            DROP COLUMN IF EXISTS exam_type,
-            DROP COLUMN IF EXISTS subject_id,
-            DROP COLUMN IF EXISTS topic_id,
-            DROP COLUMN IF EXISTS total_questions;");
+        $this->executeSql("ALTER TABLE `{$table_records}` 
+            DROP COLUMN IF EXISTS `test_type`,
+            DROP COLUMN IF EXISTS `exam_type`,
+            DROP COLUMN IF EXISTS `subject_id`,
+            DROP COLUMN IF EXISTS `topic_id`,
+            DROP COLUMN IF EXISTS `total_questions`;");
 
-        $wpdb->query("ALTER TABLE {$table_scores} 
-            DROP COLUMN IF EXISTS correct_count,
-            DROP COLUMN IF EXISTS incorrect_count,
-            DROP COLUMN IF EXISTS unattempted_count,
-            DROP COLUMN IF EXISTS score_obtained,
-            DROP COLUMN IF EXISTS time_taken_seconds,
-            DROP COLUMN IF EXISTS attempt_date;");
+        $this->executeSql("ALTER TABLE `{$table_scores}` 
+            DROP COLUMN IF EXISTS `correct_count`,
+            DROP COLUMN IF EXISTS `incorrect_count`,
+            DROP COLUMN IF EXISTS `unattempted_count`,
+            DROP COLUMN IF EXISTS `score_obtained`,
+            DROP COLUMN IF EXISTS `time_taken_seconds`,
+            DROP COLUMN IF EXISTS `attempt_date`;");
     }
 }
