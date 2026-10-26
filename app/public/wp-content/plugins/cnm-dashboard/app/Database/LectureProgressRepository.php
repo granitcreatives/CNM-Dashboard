@@ -72,14 +72,13 @@ class LectureProgressRepository {
         return $row ?: null;
     }
 
-    /**
-     * Maximum playback rate credited by the coverage validator. Faster claimed advancement
-     * than (server-elapsed time x rate + tolerance) is treated as a jump, not as watching.
+    /** Maximum playback rate credited by the coverage validator. Faster claimed advancement
+     * than (server-elapsed time x rate + tolerance budget) is treated as a jump, not as watching.
      */
     public const MAX_CREDITED_PLAYBACK_RATE = 2.0;
 
-    /** Network / timer jitter allowance (seconds) applied to each validated segment. */
-    public const COVERAGE_ELAPSED_TOLERANCE_SECONDS = 1.5;
+    /** Bounded elapsed-time tolerance budget (seconds) allowed for network jitter/drift across a session. */
+    public const MAX_TOLERANCE_BUDGET_SECONDS = 1.0;
 
     /** Longest single segment credited between two accepted heartbeats (seconds). */
     public const MAX_CREDITED_SEGMENT_SECONDS = 60.0;
@@ -182,7 +181,14 @@ class LectureProgressRepository {
         }
         $sessionId = (string) ($telemetry['session_id'] ?? '');
         $sessionId = preg_match('/^[A-Za-z0-9_-]{8,64}$/', $sessionId) ? $sessionId : null;
-        $seq = (isset($telemetry['seq']) && is_numeric($telemetry['seq'])) ? max(0, (int) $telemetry['seq']) : null;
+
+        // Sequence number: strictly required positive integer for credit
+        $rawSeq = $telemetry['seq'] ?? null;
+        $hasValidIntegerSeq = ($rawSeq !== null)
+            && (is_int($rawSeq) || (is_string($rawSeq) && ctype_digit($rawSeq) && (string)(int)$rawSeq === $rawSeq))
+            && ((int) $rawSeq > 0);
+        $seq = $hasValidIntegerSeq ? (int) $rawSeq : null;
+
         $reportedRate = (isset($telemetry['playback_rate']) && is_numeric($telemetry['playback_rate'])) ? (float) $telemetry['playback_rate'] : 1.0;
         $allowRate = min(self::MAX_CREDITED_PLAYBACK_RATE, max(1.0, $reportedRate));
 
@@ -194,6 +200,21 @@ class LectureProgressRepository {
             return ['stale' => true, 'intervals' => $intervals, 'credited' => null, 'reason' => 'stale_sequence'];
         }
 
+        // Bounded elapsed-time budget: carried over across requests, bounded at MAX_TOLERANCE_BUDGET_SECONDS.
+        // It cannot accumulate extra credit through rapid requests or repeated session resets.
+        $prevTelemetry = ($existing && !empty($existing->client_telemetry)) ? json_decode($existing->client_telemetry, true) : null;
+        $prevBudget = isset($prevTelemetry['server_eval']['budget_seconds'])
+            ? (float) $prevTelemetry['server_eval']['budget_seconds']
+            : self::MAX_TOLERANCE_BUDGET_SECONDS;
+        $prevBudget = max(0.0, min(self::MAX_TOLERANCE_BUDGET_SECONDS, $prevBudget));
+        $lastEvalAtMs = isset($prevTelemetry['server_eval']['last_eval_at_ms'])
+            ? (int) $prevTelemetry['server_eval']['last_eval_at_ms']
+            : ($existing && $existing->coverage_anchor_at_ms !== null ? (int) $existing->coverage_anchor_at_ms : $nowMs);
+
+        // Replenish budget only as real wall-clock time passes between evaluations, capped at MAX_TOLERANCE_BUDGET_SECONDS.
+        $wallElapsed = max(0.0, ($nowMs - $lastEvalAtMs) / 1000);
+        $budget = min(self::MAX_TOLERANCE_BUDGET_SECONDS, $prevBudget + ($wallElapsed * 0.25));
+
         $credited = null;
         $reason = null;
 
@@ -204,6 +225,9 @@ class LectureProgressRepository {
             $anchorAt  = $existing && $existing->coverage_anchor_at_ms !== null ? (int) $existing->coverage_anchor_at_ms : null;
             if ($sessionId === null) {
                 $reason = 'missing_session';
+            } elseif (!$hasValidIntegerSeq) {
+                // Sequence number is strictly required for credit
+                $reason = 'invalid_or_missing_sequence';
             } elseif (!$sameSession) {
                 $reason = 'new_session_anchor';
             } elseif ($anchorPos === null || $anchorAt === null) {
@@ -211,22 +235,30 @@ class LectureProgressRepository {
             } else {
                 $delta = $pos - $anchorPos;
                 $elapsed = max(0.0, ($nowMs - $anchorAt) / 1000);
-                $allowed = $elapsed * $allowRate + self::COVERAGE_ELAPSED_TOLERANCE_SECONDS;
+                $baseAllowed = $elapsed * $allowRate;
                 if ($delta <= 0) {
                     $reason = 'no_forward_progress';
                 } elseif ($delta > self::MAX_CREDITED_SEGMENT_SECONDS) {
                     $reason = 'segment_too_long';
-                } elseif ($delta > $allowed) {
-                    $reason = 'advance_exceeds_elapsed_time';
                 } else {
-                    $s = max(0.0, $anchorPos);
-                    $e = min((float) $authDur, $pos);
-                    if ($e > $s) {
-                        $credited = [round($s, 2), round($e, 2)];
-                        $intervals[] = $credited;
-                        $intervals = $this->mergeIntervals($intervals);
+                    $excess = $delta - $baseAllowed;
+                    if ($excess > $budget + 0.001) {
+                        $reason = 'advance_exceeds_elapsed_time';
                     } else {
-                        $reason = 'outside_lesson_duration';
+                        if ($excess > 0) {
+                            $budget = max(0.0, round($budget - $excess, 4));
+                        } else {
+                            $budget = min(self::MAX_TOLERANCE_BUDGET_SECONDS, round($budget + abs($excess) * 0.25, 4));
+                        }
+                        $s = max(0.0, $anchorPos);
+                        $e = min((float) $authDur, $pos);
+                        if ($e > $s) {
+                            $credited = [round($s, 2), round($e, 2)];
+                            $intervals[] = $credited;
+                            $intervals = $this->mergeIntervals($intervals);
+                        } else {
+                            $reason = 'outside_lesson_duration';
+                        }
                     }
                 }
             }
@@ -246,6 +278,7 @@ class LectureProgressRepository {
             'event'      => $event,
             'session_id' => $sessionId,
             'seq'        => $seq,
+            'budget'     => $budget,
         ];
     }
 
@@ -316,10 +349,12 @@ class LectureProgressRepository {
             $intervals = $eval['intervals'];
             $watched = $this->sumIntervals($intervals);
             $coveragePct = $authDur > 0 ? min(100.0, round(($watched / $authDur) * 100, 2)) : 0.0;
-            $furthest = empty($intervals) ? 0 : (int) floor(max(array_column($intervals, 1)));
+            $furthestFromIntervals = empty($intervals) ? 0 : (int) floor(max(array_column($intervals, 1)));
+            $furthest = max((int) ($existing->furthest_position_seconds ?? 0), $furthestFromIntervals);
             $isCompleted = $existing && (int) $existing->is_completed === 1;
-            // Completed lessons never visually regress; otherwise progress is exactly validated coverage.
-            $progressPct = $isCompleted ? max((float) $existing->progress_percent, $coveragePct) : $coveragePct;
+            // Completed lessons never visually regress; otherwise progress preserves legacy progress or validated coverage.
+            $legacyProgressPct = (float) ($existing->progress_percent ?? 0.0);
+            $progressPct = max($legacyProgressPct, $coveragePct);
 
             $telemetryJson = json_encode([
                 'type'        => 'client_reported_heartbeat',
@@ -328,14 +363,16 @@ class LectureProgressRepository {
                 'server_eval' => [
                     'credited_segment' => $eval['credited'],
                     'rejected_reason'  => $eval['reason'],
+                    'budget_seconds'   => $eval['budget'] ?? self::MAX_TOLERANCE_BUDGET_SECONDS,
+                    'last_eval_at_ms'  => $nowMs,
                 ],
             ]);
 
             $coverageFields = [
                 'watched_intervals'        => json_encode($intervals),
                 'watched_seconds'          => $watched,
-                'coverage_session_id'      => $eval['session_id'],
-                'coverage_seq'             => $eval['seq'],
+                'coverage_session_id'      => $eval['session_id'] ?? ($existing ? $existing->coverage_session_id : null),
+                'coverage_seq'             => $eval['seq'] ?? ($existing ? $existing->coverage_seq : null),
                 'coverage_anchor_position' => round($pos, 2),
                 'coverage_anchor_at_ms'    => $nowMs,
             ];

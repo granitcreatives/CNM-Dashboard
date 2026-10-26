@@ -196,6 +196,45 @@ try {
     $p = $repo->recordHeartbeat($A, $L, 12, 20, ['event' => 'playback', 'session_id' => 'other_session_x1', 'seq' => 99]);
     check($p['coverage']['rejected_reason'] === 'new_session_anchor' && approx($p['watched_seconds'], 14), 'NEGATIVE: first heartbeat of a different session only anchors');
 
+    // Missing, invalid and non-increasing sequence numbers
+    $pNoSeq = $repo->recordHeartbeat($A, $L, 7, 20, ['event' => 'playback', 'session_id' => $sess]);
+    check($pNoSeq['coverage']['rejected_reason'] === 'invalid_or_missing_sequence' && approx($pNoSeq['watched_seconds'], 14), 'NEGATIVE: missing sequence number earns no credit');
+    $pBadSeq = $repo->recordHeartbeat($A, $L, 7, 20, ['event' => 'playback', 'session_id' => $sess, 'seq' => 'invalid_str']);
+    check($pBadSeq['coverage']['rejected_reason'] === 'invalid_or_missing_sequence' && approx($pBadSeq['watched_seconds'], 14), 'NEGATIVE: non-integer sequence earns no credit');
+    $pZeroSeq = $repo->recordHeartbeat($A, $L, 7, 20, ['event' => 'playback', 'session_id' => $sess, 'seq' => 0]);
+    check($pZeroSeq['coverage']['rejected_reason'] === 'invalid_or_missing_sequence' && approx($pZeroSeq['watched_seconds'], 14), 'NEGATIVE: non-positive sequence earns no credit');
+
+    // Rapid small increments attack
+    $rapidSess = 'rapid_' . $fixture->suffix;
+    $t += 100; $repo->recordHeartbeat($A, $L, 6, 20, ['event' => 'play', 'session_id' => $rapidSess, 'seq' => 1]);
+    $rapidRejected = false;
+    $rapidPos = 6.0;
+    for ($i = 2; $i <= 6; $i++) {
+        $t += 100; // 0.1s elapsed per request
+        $rapidPos += 0.8; // claims 0.8s advancement in 0.1s
+        $rHb = $repo->recordHeartbeat($A, $L, $rapidPos, 20, ['event' => 'playback', 'session_id' => $rapidSess, 'seq' => $i]);
+        if (($rHb['coverage']['rejected_reason'] ?? '') === 'advance_exceeds_elapsed_time') {
+            $rapidRejected = true;
+        }
+    }
+    check($rapidRejected, 'NEGATIVE: rapid small increments are rejected once tolerance budget is exhausted');
+
+    // Repeated session reset attempts
+    $resetBlocked = true;
+    $watchedBeforeReset = (float) $repo->getProgress($A, $L)->watched_seconds;
+    for ($k = 1; $k <= 4; $k++) {
+        $cycleSess = "cycle_{$k}_" . $fixture->suffix;
+        $t += 50;
+        $repo->recordHeartbeat($A, $L, 6, 20, ['event' => 'play', 'session_id' => $cycleSess, 'seq' => 1]);
+        $t += 50; // 0.05s elapsed
+        $resHb = $repo->recordHeartbeat($A, $L, 7.5, 20, ['event' => 'playback', 'session_id' => $cycleSess, 'seq' => 2]);
+        if (($resHb['coverage']['rejected_reason'] ?? '') !== 'advance_exceeds_elapsed_time') {
+            $resetBlocked = false;
+        }
+    }
+    $watchedAfterReset = (float) $repo->getProgress($A, $L)->watched_seconds;
+    check($resetBlocked && approx($watchedAfterReset, $watchedBeforeReset), 'NEGATIVE: repeated session resets cannot bypass elapsed-time budget to gain coverage');
+
     // -------------------------------------------------------------------------
     section('Section 6: Completion eligibility uses persisted coverage only');
     $c = $repo->recordCompletion($A, $L, 'comp_' . $fixture->suffix . '_early', 20, 20, ['event' => 'ended']);

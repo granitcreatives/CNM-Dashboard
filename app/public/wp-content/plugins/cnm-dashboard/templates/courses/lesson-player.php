@@ -489,8 +489,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 setCompleteEnabled(covPct >= threshold);
                 if (playbackStatus && playbackStatus.getAttribute('data-state') === 'save-failed') setStatus('');
             }).catch(function() {
-                // No optimistic update: the badge keeps the last value the server confirmed.
-                setStatus('Progress could not be saved. Watched time since the last save is not recorded yet; it will be retried while you keep watching.', 'warning');
+                // No optimistic update: the badge keeps the last value the server confirmed. Unsaved outage coverage is not credited.
+                setStatus('Progress could not be saved. Watched time during connection loss is not credited. Please check your connection before continuing.', 'warning');
                 if (playbackStatus) playbackStatus.setAttribute('data-state', 'save-failed');
             });
         });
