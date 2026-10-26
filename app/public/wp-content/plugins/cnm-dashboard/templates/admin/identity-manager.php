@@ -232,6 +232,10 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
     </style>
 </head>
 <body>
+<?php
+$activeTab = 'identities';
+include __DIR__ . '/nav-header.php';
+?>
 <div class="container">
     <div class="header">
         <div class="header-left">

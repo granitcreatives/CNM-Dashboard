@@ -23,6 +23,14 @@ class AdminController {
      * GET /admin
      */
     public function index(): void {
+        if (!current_user_can('manage_options')) {
+            wp_die(
+                'Access Denied. Administrator privileges required to access Admin Overview.',
+                'Unauthorized Access',
+                ['response' => 403]
+            );
+        }
+
         global $wpdb;
 
         // Fetch students with pagination

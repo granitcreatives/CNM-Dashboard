@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Admin Console: Live Sessions & Webinars Management
  */
@@ -6,6 +6,8 @@ if (!defined('ABSPATH')) exit;
 
 $tutors = get_users(['role__in' => ['administrator', 'editor', 'author']]);
 $restNonce = wp_create_nonce('wp_rest');
+$activeTab = 'live-sessions';
+include __DIR__ . '/nav-header.php';
 ?>
 <div class="wrap cnm-live-admin-wrap" style="max-width: 1200px; margin: 20px auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px;">

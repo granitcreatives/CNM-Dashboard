@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Admin Commerce Orders & Admission Management Template
  *
@@ -140,6 +140,10 @@ foreach ($orders as $o) {
     </style>
 </head>
 <body>
+<?php
+$activeTab = 'orders';
+include __DIR__ . '/nav-header.php';
+?>
     <div class="container">
         <div class="header">
             <div>

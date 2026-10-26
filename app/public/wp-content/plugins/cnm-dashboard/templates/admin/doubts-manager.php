@@ -251,6 +251,10 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'editor']]);
     </style>
 </head>
 <body>
+<?php
+$activeTab = 'doubts';
+include __DIR__ . '/nav-header.php';
+?>
 <div class="container">
     <div class="header">
         <div class="header-left">

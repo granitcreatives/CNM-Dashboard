@@ -7,6 +7,8 @@
  */
 $betaApiUrl = esc_url(get_rest_url(null, 'cnm-dashboard/v2/admin/beta-stats'));
 $betaNonce  = wp_create_nonce('wp_rest');
+$activeTab  = 'beta';
+include __DIR__ . '/nav-header.php';
 ?>
 <div class="cnm-beta-admin-wrapper" style="padding: 24px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">

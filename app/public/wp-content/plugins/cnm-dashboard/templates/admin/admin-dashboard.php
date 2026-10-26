@@ -1,14 +1,60 @@
-<div style="min-height: 100vh; background: radial-gradient(circle at top right, rgba(123, 97, 255, 0.05), transparent), radial-gradient(circle at bottom left, rgba(0, 242, 254, 0.03), transparent); padding: 40px 20px;">
+<?php
+$activeTab = 'overview';
+include __DIR__ . '/nav-header.php';
+?>
+<div style="min-height: 100vh; background: radial-gradient(circle at top right, rgba(123, 97, 255, 0.05), transparent), radial-gradient(circle at bottom left, rgba(0, 242, 254, 0.03), transparent); padding: 20px 20px 40px;">
     <div style="max-width: 1100px; margin: 0 auto;">
         
         <!-- Header -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-bottom: 1px solid var(--border-color); padding-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px;">
             <div>
-                <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 36px; margin-bottom: 8px;">Administration Workspace</h1>
+                <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 6px;">Administration Overview</h1>
                 <p class="cnm-text-body" style="color: var(--text-secondary); margin-bottom: 0;">Search students, audit parent mappings, and switch active profiles.</p>
             </div>
             <div>
                 <a href="<?php echo esc_url(home_url('/logout')); ?>" class="cnm-btn cnm-btn-secondary" style="height: 38px; border-color: var(--color-danger); color: var(--color-danger);">Sign Out</a>
+            </div>
+        </div>
+
+        <!-- Administrative Consoles Quick Launch -->
+        <div style="margin-bottom: 32px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h3 style="font-size: 16px; font-weight: 700; color: #f1f0e9; margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <span style="color: #dfc182;">&#9638;</span> Verified Management Consoles
+                </h3>
+                <span style="font-size: 12px; color: #a3aaa1;">Direct Switchboard Access</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px;">
+                <a href="<?php echo esc_url(home_url('/admin/courses')); ?>" class="cnm-console-card" id="adminCardCurriculum" style="background: #191c1a; border: 1px solid #2c302c; border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; transition: all 0.18s ease; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="font-size: 20px;">&#128218;</span>
+                    <strong style="font-size: 14px; color: #f1f0e9;">Curriculum</strong>
+                    <span style="font-size: 11px; color: #a3aaa1;">Courses, sections & PDF notes</span>
+                </a>
+                <a href="<?php echo esc_url(home_url('/admin/identities')); ?>" class="cnm-console-card" id="adminCardIdentities" style="background: #191c1a; border: 1px solid #2c302c; border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; transition: all 0.18s ease; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="font-size: 20px;">&#128101;</span>
+                    <strong style="font-size: 14px; color: #f1f0e9;">Identities & Import</strong>
+                    <span style="font-size: 11px; color: #a3aaa1;">Unified IDs & lead workbooks</span>
+                </a>
+                <a href="<?php echo esc_url(home_url('/admin/orders')); ?>" class="cnm-console-card" id="adminCardOrders" style="background: #191c1a; border: 1px solid #2c302c; border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; transition: all 0.18s ease; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="font-size: 20px;">&#128179;</span>
+                    <strong style="font-size: 14px; color: #f1f0e9;">Orders & Admissions</strong>
+                    <span style="font-size: 11px; color: #a3aaa1;">Commerce lifecycle & retries</span>
+                </a>
+                <a href="<?php echo esc_url(home_url('/admin/doubts')); ?>" class="cnm-console-card" id="adminCardDoubts" style="background: #191c1a; border: 1px solid #2c302c; border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; transition: all 0.18s ease; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="font-size: 20px;">&#128172;</span>
+                    <strong style="font-size: 14px; color: #f1f0e9;">Doubt Desk</strong>
+                    <span style="font-size: 11px; color: #a3aaa1;">Student Q&A & tutor replies</span>
+                </a>
+                <a href="<?php echo esc_url(home_url('/admin/live-sessions')); ?>" class="cnm-console-card" id="adminCardLiveSessions" style="background: #191c1a; border: 1px solid #2c302c; border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; transition: all 0.18s ease; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="font-size: 20px;">&#127916;</span>
+                    <strong style="font-size: 14px; color: #f1f0e9;">Live Sessions</strong>
+                    <span style="font-size: 11px; color: #a3aaa1;">Webinars & attendance roster</span>
+                </a>
+                <a href="<?php echo esc_url(home_url('/admin/beta')); ?>" class="cnm-console-card" id="adminCardBeta" style="background: #191c1a; border: 1px solid #2c302c; border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; transition: all 0.18s ease; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="font-size: 20px;">&#9881;</span>
+                    <strong style="font-size: 14px; color: #f1f0e9;">Beta Operations</strong>
+                    <span style="font-size: 11px; color: #a3aaa1;">Outbox telemetry & diagnostics</span>
+                </a>
             </div>
         </div>
 

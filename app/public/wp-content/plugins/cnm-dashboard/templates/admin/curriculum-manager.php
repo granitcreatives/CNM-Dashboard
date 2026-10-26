@@ -26,6 +26,9 @@ $taxonomy = $taxonomy ?? [
     'subtopics' => []
 ];
 $publishedLessons = $publishedLessons ?? [];
+
+$activeTab = 'curriculum';
+include __DIR__ . '/nav-header.php';
 ?>
 <div class="cnm-curriculum-admin-container" style="max-width: 1320px; margin: 0 auto; padding: 24px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f1f5f9;">
     <!-- Header -->
