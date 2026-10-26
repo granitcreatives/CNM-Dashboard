@@ -92,6 +92,20 @@ class DashboardDTO {
     public \CNM\Dashboard\DTOs\CalibrationStatusDTO $calibrationStatus;
     public array $courseProgress = [];
 
+    // Phase 1: Shared Shell + Today Authoritative Properties
+    public array $entitledPrograms = [];
+    public int $entitledCount = 0;
+    public string $configuredDate = '';
+    public string $configuredDateFormatted = '';
+    public array $dueReviewItems = [];
+    public ?array $savedLessonProgress = null;
+    public ?array $nextLiveSession = null;
+    public array $todayPlannedTasks = [];
+    public ?string $targetExam = null;
+    public ?string $academicClass = null;
+    public ?string $mentorName = null;
+    public ?array $recentReviewedItem = null;
+
     /**
      * Constructor.
      *
@@ -129,6 +143,19 @@ class DashboardDTO {
         $this->availability = (array) ($data['availability'] ?? []);
         
         $this->courseProgress = (array) ($data['course_progress'] ?? []);
+
+        // Phase 1 Initializations
+        $this->entitledPrograms = (array) ($data['entitled_programs'] ?? []);
+        $this->entitledCount = (int) ($data['entitled_count'] ?? 0);
+        $this->configuredDate = (string) ($data['configured_date'] ?? '');
+        $this->configuredDateFormatted = (string) ($data['configured_date_formatted'] ?? '');
+        $this->dueReviewItems = (array) ($data['due_review_items'] ?? []);
+        $this->savedLessonProgress = $data['saved_lesson_progress'] ?? null;
+        $this->nextLiveSession = $data['next_live_session'] ?? null;
+        $this->todayPlannedTasks = (array) ($data['today_planned_tasks'] ?? []);
+        $this->targetExam = $data['target_exam'] ?? null;
+        $this->academicClass = isset($data['academic_class']) ? (string)$data['academic_class'] : null;
+        $this->mentorName = isset($data['mentor_name']) ? (string)$data['mentor_name'] : null;
         $this->readinessScore = array_key_exists('readiness_score', $data) && $data['readiness_score'] !== null ? (int)$data['readiness_score'] : null;
         $this->readinessTier = (string) ($data['readiness_tier'] ?? 'Building');
         $this->stressLevel = (string) ($data['stress_level'] ?? 'Unknown');
@@ -183,6 +210,20 @@ class DashboardDTO {
         $this->potentialRankUnlocked = (bool) ($data['potential_rank_unlocked'] ?? false);
         $this->activeStudyDays = (int) ($data['active_study_days'] ?? 0);
         $this->totalXp = (int) ($data['total_xp'] ?? 0);
+        $this->courseProgress = (array) ($data['course_progress'] ?? []);
+
+        // Phase 1 Initializations
+        $this->entitledPrograms = (array) ($data['entitled_programs'] ?? []);
+        $this->entitledCount = (int) ($data['entitled_count'] ?? 0);
+        $this->configuredDate = (string) ($data['configured_date'] ?? '');
+        $this->configuredDateFormatted = (string) ($data['configured_date_formatted'] ?? '');
+        $this->dueReviewItems = (array) ($data['due_review_items'] ?? []);
+        $this->savedLessonProgress = $data['saved_lesson_progress'] ?? null;
+        $this->nextLiveSession = $data['next_live_session'] ?? null;
+        $this->todayPlannedTasks = (array) ($data['today_planned_tasks'] ?? []);
+        $this->targetExam = $data['target_exam'] ?? null;
+        $this->academicClass = isset($data['academic_class']) ? (string)$data['academic_class'] : null;
+        $this->mentorName = isset($data['mentor_name']) ? (string)$data['mentor_name'] : null;
         
         $this->calibrationStatus = $data['calibration_status'] ?? new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
             'confidenceScore' => $this->confidenceScore,

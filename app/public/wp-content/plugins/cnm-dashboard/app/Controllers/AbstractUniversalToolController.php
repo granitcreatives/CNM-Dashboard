@@ -40,9 +40,14 @@ abstract class AbstractUniversalToolController {
     protected function resolveTargetStudentId(WP_REST_Request $request, int $currentUserId): int {
         $target = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
         if (!$target) {
+            $target = $request->get_param('target_student_id') ? (int) $request->get_param('target_student_id') : 0;
+        }
+        if (!$target) {
             $bodyParams = $this->extractRequestParams($request);
             if (isset($bodyParams['student_id']) && (int)$bodyParams['student_id'] > 0) {
                 $target = (int)$bodyParams['student_id'];
+            } elseif (isset($bodyParams['target_student_id']) && (int)$bodyParams['target_student_id'] > 0) {
+                $target = (int)$bodyParams['target_student_id'];
             }
         }
 
@@ -943,7 +948,7 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
-        $submissionId = !empty($params['submission_id']) ? sanitize_text_field($params['submission_id']) : null;
+        $submissionId = !empty($params['submission_id']) ? substr(sanitize_text_field($params['submission_id']), 0, 64) : null;
         $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
         $recallResult = !empty($params['recall_result']) ? sanitize_text_field($params['recall_result']) : null;
         $customNextDate = !empty($params['custom_next_date']) ? sanitize_text_field($params['custom_next_date']) : null;
@@ -1303,6 +1308,237 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         }
     }
+
+    /**
+     * POST REST API: Toggle completion status of a task on the Today view.
+     * Supports tasks from Power Planner, Daily Missions, or Review Queue.
+     */
+    public function toggleTodayTask(\WP_REST_Request $request): \WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'dashboard', 'POST')) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $taskId = !empty($params['task_id']) ? sanitize_text_field((string)$params['task_id']) : null;
+        $source = !empty($params['source']) ? sanitize_text_field((string)$params['source']) : 'planner';
+        $done = !empty($params['done']);
+
+        if (!$taskId) {
+            return new \WP_REST_Response(['error' => 'Missing task_id parameter.'], 400);
+        }
+
+        global $wpdb;
+        $todayStr = wp_date('Y-m-d');
+
+        try {
+            if ($source === 'review_queue') {
+                if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
+                    return new \WP_REST_Response(['error' => 'Permission denied: REFOCUS entitlement required for review queue.'], 403);
+                }
+                $itemUid = !empty($params['item_uid']) ? sanitize_text_field((string)$params['item_uid']) : str_replace('due_rev_', '', $taskId);
+                $defaultSubId = 'sub_' . substr(md5($itemUid . '_' . microtime(true)), 0, 32);
+                $submissionId = !empty($params['submission_id']) ? substr(sanitize_text_field((string)$params['submission_id']), 0, 64) : $defaultSubId;
+                $rqRepo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+                $result = $rqRepo->recordReview($submissionId, $itemUid, $targetStudentId, $done ? 'recalled_independently' : 'could_not_recall');
+                return new \WP_REST_Response([
+                    'success' => true,
+                    'task_id' => $taskId,
+                    'done'    => $done,
+                    'message' => 'Review state updated successfully.'
+                ], 200);
+            } elseif ($source === 'mission') {
+                $slot = isset($params['slot']) ? (int)$params['slot'] : (int)str_replace('mission_', '', $taskId);
+                $wpdb->update(
+                    $wpdb->prefix . 'cnm_daily_missions',
+                    [
+                        'is_completed'   => $done ? 1 : 0,
+                        'mission_status' => $done ? 'Completed' : 'Pending'
+                    ],
+                    [
+                        'student_id'    => $targetStudentId,
+                        'mission_slot'  => $slot,
+                        'assigned_date' => $todayStr
+                    ],
+                    ['%d', '%s'],
+                    ['%d', '%d', '%s']
+                );
+                return new \WP_REST_Response([
+                    'success' => true,
+                    'task_id' => $taskId,
+                    'done'    => $done,
+                    'message' => 'Mission state updated successfully.'
+                ], 200);
+            } else {
+                $toolRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+                $state = $toolRepo->getState($targetStudentId, 'power_planner', 'default');
+                if (!$state || empty($state['data']['planner'][$todayStr]['blocks'])) {
+                    return new \WP_REST_Response(['error' => 'No active planner blocks found for today.'], 404);
+                }
+
+                $data = $state['data'];
+                $found = false;
+                foreach ($data['planner'][$todayStr]['blocks'] as &$blk) {
+                    if (($blk['id'] ?? '') === $taskId) {
+                        $blk['status'] = $done ? 'Completed' : 'Not Started';
+                        $blk['is_completed'] = $done;
+                        $found = true;
+                        break;
+                    }
+                }
+                unset($blk);
+
+                if (!$found) {
+                    return new \WP_REST_Response(['error' => 'Task not found in today\'s planner.'], 404);
+                }
+
+                $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0);
+                return new \WP_REST_Response([
+                    'success' => true,
+                    'task_id' => $taskId,
+                    'done'    => $done,
+                    'message' => 'Planner task updated successfully.'
+                ], 200);
+            }
+        } catch (\Throwable $e) {
+            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST REST API: Reschedule an uncompleted task from today to an explicit future date.
+     * Preserves completed work and updates power_planner.
+     */
+    public function rescheduleTodayTask(\WP_REST_Request $request): \WP_REST_Response {
+        $studentId = get_current_user_id();
+        if (!$studentId) {
+            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+        }
+
+        $params = $this->extractRequestParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
+        if (!$this->checkAccess($studentId, $targetStudentId, 'dashboard', 'POST')) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        $taskId = !empty($params['task_id']) ? sanitize_text_field((string)$params['task_id']) : null;
+        $targetDate = !empty($params['target_date']) ? sanitize_text_field((string)$params['target_date']) : null;
+
+        if (!$taskId || !$targetDate) {
+            return new \WP_REST_Response(['error' => 'Missing task_id or target_date parameter.'], 400);
+        }
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $targetDate)) {
+            return new \WP_REST_Response(['error' => 'Invalid target_date format. Expected YYYY-MM-DD.'], 400);
+        }
+
+        $todayStr = wp_date('Y-m-d');
+        if ($targetDate < $todayStr) {
+            return new \WP_REST_Response(['error' => 'Cannot reschedule task to a past date.'], 400);
+        }
+
+        try {
+            $toolRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+            $state = $toolRepo->getState($targetStudentId, 'power_planner', 'default');
+            if (!$state || empty($state['data']['planner'][$todayStr]['blocks'])) {
+                return new \WP_REST_Response(['error' => 'No active planner blocks found for today.'], 404);
+            }
+
+            $data = $state['data'];
+            
+            // Support batch rescheduling of all uncompleted tasks
+            if ($taskId === 'all_uncompleted') {
+                $uncompletedBlocks = [];
+                $remainingTodayBlocks = [];
+                foreach ($data['planner'][$todayStr]['blocks'] as $blk) {
+                    $isCompleted = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
+                    if (!$isCompleted) {
+                        $uncompletedBlocks[] = $blk;
+                    } else {
+                        $remainingTodayBlocks[] = $blk;
+                    }
+                }
+                if (empty($uncompletedBlocks)) {
+                    return new \WP_REST_Response(['error' => 'No uncompleted tasks found to reschedule.'], 400);
+                }
+                $data['planner'][$todayStr]['blocks'] = $remainingTodayBlocks;
+                if (!isset($data['planner'][$targetDate])) {
+                    $targetTs = strtotime($targetDate);
+                    $data['planner'][$targetDate] = [
+                        'blocks' => [],
+                        'day'    => date('l', $targetTs)
+                    ];
+                }
+                if (!isset($data['planner'][$targetDate]['blocks']) || !is_array($data['planner'][$targetDate]['blocks'])) {
+                    $data['planner'][$targetDate]['blocks'] = [];
+                }
+                foreach ($uncompletedBlocks as $blk) {
+                    $blk['day'] = date('l', strtotime($targetDate));
+                    $data['planner'][$targetDate]['blocks'][] = $blk;
+                }
+                $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0);
+                return new \WP_REST_Response([
+                    'success'     => true,
+                    'message'     => count($uncompletedBlocks) . " tasks successfully rescheduled to {$targetDate}. Completed work preserved.",
+                    'count'       => count($uncompletedBlocks),
+                    'new_date'    => $targetDate
+                ], 200);
+            }
+
+            $targetBlock = null;
+            $remainingTodayBlocks = [];
+
+            foreach ($data['planner'][$todayStr]['blocks'] as $blk) {
+                if (($blk['id'] ?? '') === $taskId) {
+                    $isCompleted = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
+                    if ($isCompleted) {
+                        return new \WP_REST_Response(['error' => 'Completed work must be preserved and cannot be rescheduled.'], 400);
+                    }
+                    $targetBlock = $blk;
+                } else {
+                    $remainingTodayBlocks[] = $blk;
+                }
+            }
+
+            if (!$targetBlock) {
+                return new \WP_REST_Response(['error' => 'Task not found in today\'s plan.'], 404);
+            }
+
+            // Update blocks for today
+            $data['planner'][$todayStr]['blocks'] = $remainingTodayBlocks;
+
+            // Ensure destination day structure exists
+            if (!isset($data['planner'][$targetDate])) {
+                $targetTs = strtotime($targetDate);
+                $data['planner'][$targetDate] = [
+                    'blocks' => [],
+                    'day'    => date('l', $targetTs)
+                ];
+            }
+            if (!isset($data['planner'][$targetDate]['blocks']) || !is_array($data['planner'][$targetDate]['blocks'])) {
+                $data['planner'][$targetDate]['blocks'] = [];
+            }
+
+            // Append moved block to target date
+            $targetBlock['day'] = date('l', strtotime($targetDate));
+            $data['planner'][$targetDate]['blocks'][] = $targetBlock;
+
+            // Persist through power_planner state
+            $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0);
+
+            return new \WP_REST_Response([
+                'success'     => true,
+                'message'     => "Task successfully rescheduled to {$targetDate}.",
+                'task_id'     => $taskId,
+                'new_date'    => $targetDate
+            ], 200);
+        } catch (\Throwable $e) {
+            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+    }
 }
-
-

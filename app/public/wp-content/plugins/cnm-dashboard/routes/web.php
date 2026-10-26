@@ -65,6 +65,8 @@ $router->web('/admin/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseAdminCon
 ]);
 
 // 6. Universal Tool API endpoints (RISE, REWIRE, REFOCUS tools)
+$router->post('/today/task-toggle', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@toggleTodayTask');
+$router->post('/today/reschedule-task', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@rescheduleTodayTask');
 $router->get('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@loadState');
 $router->post('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@saveState');
 $router->delete('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@softDeleteState');
@@ -99,6 +101,8 @@ $router->post('/mock-autopsy/add-to-review-queue', \CNM\Dashboard\App\Controller
 // 9. LMS Course Admin API Endpoints
 $router->get('/courses/admin/all', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@listAll');
 $router->get('/courses/admin/student-progress/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getStudentProgress');
+$router->get('/courses/admin/taxonomy', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getAcademicTaxonomy');
+$router->get('/courses/admin/published-lessons', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getPublishedLessons');
 $router->get('/courses/admin/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getCourseTree');
 $router->post('/courses', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@createCourse');
 $router->post('/courses/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@updateCourse');
@@ -112,15 +116,27 @@ $router->post('/courses/{id}/lessons', \CNM\Dashboard\App\Controllers\CourseAdmi
 $router->post('/courses/lessons/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@updateLesson');
 $router->put('/courses/lessons/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@updateLesson');
 $router->delete('/courses/lessons/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLesson');
+$router->post('/courses/lessons/{id}/resource', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@uploadLessonResource');
+$router->delete('/courses/lessons/{id}/resource', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLessonResource');
+$router->get('/courses/lessons/{id}/checkpoint', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getLessonCheckpoint');
+$router->post('/courses/lessons/{id}/checkpoint', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@saveLessonCheckpoint');
+$router->post('/courses/checkpoints/{id}/publish', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@publishCheckpoint');
+$router->post('/courses/checkpoints/{id}/unpublish', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@unpublishCheckpoint');
 
 // 10. LMS Student Learning API Endpoints
 $router->get('/courses/catalogue', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@catalogue');
 $router->get('/courses/{id}', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@courseDetail');
 $router->get('/courses/lessons/{id}', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@lessonView');
+$router->get('/courses/lessons/{id}/resource', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonResource');
 $router->post('/courses/lessons/{id}/session', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@requestPlaybackSession');
 $router->get('/courses/lessons/{id}/media', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@mediaStream');
 $router->post('/courses/lessons/{id}/progress', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveProgress');
 $router->post('/courses/lessons/{id}/complete', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@completeLesson');
+$router->get('/courses/lessons/{id}/checkpoint/student', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonCheckpoint');
+$router->post('/courses/checkpoints/{id}/save', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveCheckpointProgress');
+$router->post('/courses/checkpoints/{id}/submit', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@submitCheckpoint');
+$router->post('/courses/checkpoints/{id}/retake', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@retakeCheckpoint');
+$router->post('/courses/checkpoints/mistake/add-to-revision', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@addCheckpointMistakeToRevision');
 
 // 11. LMS Student Web Page Routes
 $router->web('/dashboard/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showCatalogueWeb', [
@@ -128,6 +144,104 @@ $router->web('/dashboard/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseStud
     StudentRoleMiddleware::class
 ]);
 $router->web('/dashboard/courses/lesson/{id}', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showLessonWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/dashboard/courses/lesson/{id}/resource', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@streamLessonResourceWeb', [
+    LoginMiddleware::class
+]);
+$router->web('/dashboard/courses/{id}', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showCourseOutlineWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+
+
+// 12. Commerce & Admission REST API Endpoints
+$router->get('/commerce/offers', \CNM\Dashboard\App\Controllers\CommerceController::class . '@getOffers');
+$router->post('/commerce/orders', \CNM\Dashboard\App\Controllers\CommerceController::class . '@createOrder');
+$router->post('/commerce/orders/{id}/verify-browser-callback', \CNM\Dashboard\App\Controllers\CommerceController::class . '@verifyBrowserCallback');
+$router->post('/commerce/webhook', \CNM\Dashboard\App\Controllers\CommerceController::class . '@handleWebhook');
+$router->get('/commerce/admin/orders', \CNM\Dashboard\App\Controllers\CommerceController::class . '@adminListOrders');
+$router->post('/commerce/admin/orders/{id}/retry-admission', \CNM\Dashboard\App\Controllers\CommerceController::class . '@adminRetryAdmission');
+$router->post('/commerce/admin/orders/{id}/retry-post-processing', \CNM\Dashboard\App\Controllers\CommerceController::class . '@adminRetryPostProcessing');
+
+// 13. Commerce Web Page Routes
+$router->web('/checkout', 'CNM\\Dashboard\\App\\Controllers\\CommerceController@showCheckoutWeb');
+$router->web('/checkout/result/{order_number}', 'CNM\\Dashboard\\App\\Controllers\\CommerceController@showOrderResultWeb', [
+    LoginMiddleware::class,
+]);
+$router->web('/admin/orders', 'CNM\\Dashboard\\App\\Controllers\\CommerceController@showAdminOrdersWeb', [
+    LoginMiddleware::class,
+    AdminRoleMiddleware::class,
+]);
+
+
+// 14. Learning Ledger & Journey REST API Endpoints
+$router->get('/journey', \CNM\Dashboard\Journey\JourneyController::class . '@getTimeline');
+$router->get('/journey/recent', \CNM\Dashboard\Journey\JourneyController::class . '@getRecentEvents');
+$router->get('/journey/summary', \CNM\Dashboard\Journey\JourneyController::class . '@getSummary');
+$router->get('/journey/{id}', \CNM\Dashboard\Journey\JourneyController::class . '@getCorrelation');
+
+
+// 15. Doubt Resolution REST API & Web Routes
+$router->post('/courses/doubts/submit', \CNM\Dashboard\App\Controllers\DoubtController::class . '@submitDoubt');
+$router->get('/courses/doubts/my', \CNM\Dashboard\App\Controllers\DoubtController::class . '@myDoubts');
+$router->get('/courses/doubts/lesson/{id}', \CNM\Dashboard\App\Controllers\DoubtController::class . '@getDoubtsForLesson');
+$router->get('/courses/doubts/{id}', \CNM\Dashboard\App\Controllers\DoubtController::class . '@getDoubt');
+$router->post('/courses/doubts/{id}/reply', \CNM\Dashboard\App\Controllers\DoubtController::class . '@replyDoubt');
+$router->post('/courses/doubts/{id}/resolve', \CNM\Dashboard\App\Controllers\DoubtController::class . '@resolveDoubt');
+$router->post('/courses/doubts/{id}/reopen', \CNM\Dashboard\App\Controllers\DoubtController::class . '@reopenDoubt');
+$router->get('/courses/admin/doubts/inbox', \CNM\Dashboard\App\Controllers\DoubtController::class . '@adminInbox');
+$router->post('/courses/admin/doubts/{id}/assign', \CNM\Dashboard\App\Controllers\DoubtController::class . '@adminAssign');
+
+$router->web('/admin/doubts', 'CNM\\Dashboard\\App\\Controllers\\DoubtController@showAdminDoubtsWeb', [
+    AdminRoleMiddleware::class
+]);
+
+// 16. CRM Unified Identity & Workbook Import REST API & Web Routes
+$router->get('/courses/admin/identities', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminListIdentities');
+$router->get('/courses/admin/identities/crm/sync-status', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminGetCrmSyncStatus');
+$router->post('/courses/admin/identities/crm/retry-sync', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminRetryCrmSync');
+$router->post('/courses/admin/identities/{id}/resolve-ambiguous-lead', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminResolveAmbiguousLead');
+$router->post('/courses/admin/identities/{id}/assign-mentor', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminAssignMentor');
+$router->get('/courses/admin/identities/{id}', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminGetIdentity');
+$router->get('/courses/admin/staff-tasks', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminListStaffTasks');
+$router->post('/courses/admin/staff-tasks/{id}/complete', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminCompleteStaffTask');
+$router->post('/courses/admin/staff-tasks/{id}/assign-owner', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminAssignTaskOwner');
+$router->get('/onboarding/checklist', \CNM\Dashboard\App\Controllers\OnboardingController::class . '@getChecklist');
+$router->post('/courses/admin/identities/link-student', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminLinkStudent');
+$router->post('/courses/admin/identities/import/preview', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminImportPreview');
+$router->post('/courses/admin/identities/import/resolve', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminImportResolve');
+$router->post('/courses/admin/identities/import/commit', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminImportCommit');
+$router->get('/courses/admin/identities/import/batches', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminListImportBatches');
+$router->get('/courses/admin/identities/import/batches/{id}', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminGetImportBatch');
+
+$router->web('/admin/identities', 'CNM\\Dashboard\\App\\Controllers\\IdentityController@showAdminIdentitiesWeb', [
+    AdminRoleMiddleware::class
+]);
+
+// 17. Live Sessions & Webinars REST API & Web Routes
+$router->post('/live-sessions/admin', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@createSession');
+$router->get('/live-sessions/admin', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@listSessions');
+$router->get('/live-sessions/admin/{id}', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@getSession');
+$router->put('/live-sessions/admin/{id}', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@updateSession');
+$router->post('/live-sessions/admin/{id}/cancel', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@cancelSession');
+$router->get('/live-sessions/admin/{id}/registrations', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@listRegistrations');
+$router->post('/live-sessions/admin/{id}/attendance', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@markAttendance');
+$router->get('/live-sessions/admin/{id}/attendance', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@listAttendance');
+$router->post('/live-sessions/admin/{id}/recording', \CNM\Dashboard\App\Controllers\LiveSessionAdminController::class . '@updateRecording');
+
+$router->get('/live-sessions/upcoming', \CNM\Dashboard\App\Controllers\LiveSessionStudentController::class . '@listUpcoming');
+$router->get('/live-sessions/{id}', \CNM\Dashboard\App\Controllers\LiveSessionStudentController::class . '@getSessionDetail');
+$router->post('/live-sessions/{id}/register', \CNM\Dashboard\App\Controllers\LiveSessionStudentController::class . '@register');
+$router->post('/live-sessions/{id}/cancel-registration', \CNM\Dashboard\App\Controllers\LiveSessionStudentController::class . '@cancelRegistration');
+$router->get('/live-sessions/{id}/join', \CNM\Dashboard\App\Controllers\LiveSessionStudentController::class . '@getJoinLink');
+$router->get('/live-sessions/{id}/recording', \CNM\Dashboard\App\Controllers\LiveSessionStudentController::class . '@getRecording');
+
+$router->web('/admin/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSessionAdminController@showAdminLiveSessionsWeb', [
+    AdminRoleMiddleware::class
+]);
+$router->web('/dashboard/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSessionStudentController@showStudentLiveSessionsWeb', [
     LoginMiddleware::class,
     StudentRoleMiddleware::class
 ]);

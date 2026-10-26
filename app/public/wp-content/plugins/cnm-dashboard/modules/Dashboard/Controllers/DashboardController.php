@@ -124,6 +124,174 @@ class DashboardController {
         $dto->userName = $studentName;
         $dto->userRoleLabel = $studentRoleLabel;
 
+        // Authoritative Phase 1: Shared Shell + Today Properties
+        $dto->configuredDate = wp_date('Y-m-d');
+        $dto->configuredDateFormatted = wp_date('l, j F');
+        $dto->targetExam = get_user_meta($studentId, 'cnm_target_exam', true) ?: null;
+        $dto->academicClass = get_user_meta($studentId, 'cnm_academic_class', true) ?: null;
+        $dto->mentorName = get_user_meta($studentId, 'cnm_mentor_name', true) ?: null;
+
+        // Authoritative Entitlements (5 Canonical Programs)
+        $dto->entitledPrograms = [
+            'reconnect' => $this->authz->hasStudentProductAccess($studentId, 'reconnect'),
+            'reinforce' => $this->authz->hasStudentProductAccess($studentId, 'reinforce'),
+            'refocus'   => $this->authz->hasStudentProductAccess($studentId, 'refocus'),
+            'rewire'    => $this->authz->hasStudentProductAccess($studentId, 'rewire'),
+            'rise'      => $this->authz->hasStudentProductAccess($studentId, 'rise'),
+        ];
+        $dto->entitledCount = count(array_filter($dto->entitledPrograms));
+
+        // Authoritative Due Review Items (Mistake-linked revision queue)
+        try {
+            $rqRepo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+            if ($rqRepo) {
+                $rqData = $rqRepo->getItemsForStudent($studentId);
+                $dto->dueReviewItems = array_values(array_merge($rqData['overdue'] ?? [], $rqData['today'] ?? []));
+            }
+        } catch (\Throwable $e) {
+            error_log("CNM Review Queue fetch error: " . $e->getMessage());
+            $dto->dueReviewItems = [];
+        }
+
+        // Authoritative recent review history for student (to display "One gap closed" when completed today)
+        try {
+            global $wpdb;
+            $recentReview = $wpdb->get_row($wpdb->prepare("
+                SELECT h.item_uid, h.recall_result, h.scheduled_next_date, h.reviewed_at,
+                       i.concept_title, i.subject
+                FROM {$wpdb->prefix}cnm_review_history h
+                JOIN {$wpdb->prefix}cnm_review_items i ON h.item_uid = i.item_uid
+                WHERE h.student_id = %d AND (h.actual_review_date = %s OR DATE(h.reviewed_at) = %s)
+                ORDER BY h.reviewed_at DESC
+                LIMIT 1
+            ", $studentId, $dto->configuredDate, $dto->configuredDate), ARRAY_A);
+            $dto->recentReviewedItem = $recentReview ?: null;
+        } catch (\Throwable $e) {
+            $dto->recentReviewedItem = null;
+        }
+
+        // Authoritative Saved Lesson Progress (Only when genuine playback exists)
+        try {
+            global $wpdb;
+            $progressRow = $wpdb->get_row($wpdb->prepare("
+                SELECT p.lesson_id, p.course_id, p.last_position_seconds, p.furthest_position_seconds, p.duration_seconds, p.progress_percent, p.is_completed, p.last_played_at,
+                       l.title as lesson_title, l.sort_order as lesson_index,
+                       c.title as course_title,
+                       (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_course_lessons WHERE course_id = l.course_id) as total_lessons
+                FROM {$wpdb->prefix}cnm_lecture_progress p
+                JOIN {$wpdb->prefix}cnm_course_lessons l ON p.lesson_id = l.id
+                JOIN {$wpdb->prefix}cnm_courses c ON l.course_id = c.id
+                WHERE p.student_id = %d
+                ORDER BY p.last_played_at DESC, p.updated_at DESC
+                LIMIT 1
+            ", $studentId), ARRAY_A);
+            $dto->savedLessonProgress = $progressRow ?: null;
+        } catch (\Throwable $e) {
+            $dto->savedLessonProgress = null;
+        }
+
+        // Authoritative Next Eligible Published Live Session
+        try {
+            $liveService = new \CNM\Dashboard\Services\LiveSession\LiveSessionService();
+            $upcomingSessions = $liveService->getUpcomingSessionsForStudent($studentId);
+            $dto->nextLiveSession = !empty($upcomingSessions) ? $upcomingSessions[0] : null;
+        } catch (\Throwable $e) {
+            $dto->nextLiveSession = null;
+        }
+
+        // Authoritative Today Planned Tasks (Power Planner, Daily Missions, Due Revision)
+        try {
+            $plannedTasks = [];
+            $stateRow = $wpdb->get_row($wpdb->prepare("
+                SELECT data FROM {$wpdb->prefix}cnm_universal_tool_states
+                WHERE student_id = %d AND tool_type = 'power_planner' AND status = 'active'
+                LIMIT 1
+            ", $studentId));
+            if ($stateRow && !empty($stateRow->data)) {
+                $pData = json_decode($stateRow->data, true);
+                if (isset($pData['planner'][$dto->configuredDate]['blocks'])) {
+                    foreach ($pData['planner'][$dto->configuredDate]['blocks'] as $blk) {
+                        $isDone = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
+                        $plannedTasks[] = [
+                            'id'       => $blk['id'] ?? ('task_' . uniqid()),
+                            'title'    => !empty($blk['chapter']) ? $blk['chapter'] : (!empty($blk['title']) ? $blk['title'] : 'Study block'),
+                            'sub'      => (!empty($blk['subject']) ? $blk['subject'] : 'General') . ' · ' . (!empty($blk['task_type']) ? $blk['task_type'] : 'Study'),
+                            'time'     => (!empty($blk['duration']) ? (int)$blk['duration'] : 25) . ' min',
+                            'route'    => strtolower($blk['task_type'] ?? '') === 'revision' ? 'revision' : (strtolower($blk['task_type'] ?? '') === 'theory' ? 'learn' : 'practice'),
+                            'done'     => $isDone,
+                            'source'   => 'planner'
+                        ];
+                    }
+                }
+            }
+            if (empty($plannedTasks) && !empty($dto->dailyMissions)) {
+                foreach ($dto->dailyMissions as $m) {
+                    $mTitle = is_object($m) ? $m->missionTitle : ($m['mission_title'] ?? 'Daily Mission');
+                    $mCat = is_object($m) ? $m->missionCategory : ($m['mission_category'] ?? 'General');
+                    $mDone = is_object($m) ? (bool)$m->isCompleted : !empty($m['is_completed']);
+                    $mDesc = is_object($m) ? ($m->description ?? '') : ($m['description'] ?? '');
+                    $mSlot = is_object($m) ? $m->missionSlot : ($m['mission_slot'] ?? 1);
+                    $plannedTasks[] = [
+                        'id'       => 'mission_' . $mSlot,
+                        'title'    => $mTitle,
+                        'sub'      => $mCat . ($mDesc ? ' · ' . $mDesc : ''),
+                        'time'     => '20 min',
+                        'route'    => strtolower($mCat) === 'remediation' ? 'practice' : 'learn',
+                        'done'     => $mDone,
+                        'source'   => 'mission',
+                        'slot'     => $mSlot
+                    ];
+                }
+            }
+            if (!empty($dto->dueReviewItems)) {
+                $firstDue = $dto->dueReviewItems[0];
+                $alreadyInTasks = false;
+                foreach ($plannedTasks as $pt) {
+                    if ($pt['route'] === 'revision' || stripos($pt['title'], $firstDue['concept_title']) !== false) {
+                        $alreadyInTasks = true;
+                        break;
+                    }
+                }
+                if (!$alreadyInTasks) {
+                    array_unshift($plannedTasks, [
+                        'id'       => 'due_rev_' . $firstDue['item_uid'],
+                        'title'    => 'Revise ' . $firstDue['concept_title'],
+                        'sub'      => $firstDue['subject'] . ' · From your practice review',
+                        'time'     => '15 min',
+                        'route'    => 'revision',
+                        'done'     => !empty($firstDue['latest_recall_result']),
+                        'source'   => 'review_queue',
+                        'item_uid' => $firstDue['item_uid']
+                    ]);
+                }
+            } elseif (!empty($dto->recentReviewedItem)) {
+                $recentRev = $dto->recentReviewedItem;
+                $alreadyInTasks = false;
+                foreach ($plannedTasks as $pt) {
+                    if ($pt['route'] === 'revision' || stripos($pt['title'], $recentRev['concept_title']) !== false) {
+                        $alreadyInTasks = true;
+                        break;
+                    }
+                }
+                if (!$alreadyInTasks) {
+                    array_unshift($plannedTasks, [
+                        'id'       => 'due_rev_' . $recentRev['item_uid'],
+                        'title'    => 'Revise ' . $recentRev['concept_title'],
+                        'sub'      => $recentRev['subject'] . ' · From your practice review',
+                        'time'     => '15 min',
+                        'route'    => 'revision',
+                        'done'     => true,
+                        'source'   => 'review_queue',
+                        'item_uid' => $recentRev['item_uid']
+                    ]);
+                }
+            }
+            $dto->todayPlannedTasks = $plannedTasks;
+        } catch (\Throwable $e) {
+            error_log("CNM Today planned tasks error: " . $e->getMessage());
+            $dto->todayPlannedTasks = [];
+        }
+
         // 7. Get asset path details
         $assets = cnm_app(AssetManager::class);
 

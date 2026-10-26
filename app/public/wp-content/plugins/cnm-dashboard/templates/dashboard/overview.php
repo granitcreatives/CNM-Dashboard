@@ -7,9 +7,10 @@
 <div class="cnm-app-wrapper">
 <?php
 $authz = cnm_app(\CNM\Dashboard\Services\Auth\AuthorizationService::class);
-$showRise = $authz->hasStudentProductAccess($dto->studentId, 'rise');
-$showRewire = $authz->hasStudentProductAccess($dto->studentId, 'rewire');
-$showRefocus = $authz->hasStudentProductAccess($dto->studentId, 'refocus');
+$targetStudentId = (int) ($dto->studentId ?? $dto->userId ?? get_current_user_id());
+$showRise = $authz ? $authz->hasStudentProductAccess($targetStudentId, 'rise') : false;
+$showRewire = $authz ? $authz->hasStudentProductAccess($targetStudentId, 'rewire') : false;
+$showRefocus = $authz ? $authz->hasStudentProductAccess($targetStudentId, 'refocus') : false;
 
 $switchedStudentId = isset($_COOKIE['cnm_admin_switched_student_id']) ? (int) $_COOKIE['cnm_admin_switched_student_id'] : 0;
 if (current_user_can('manage_options') && $switchedStudentId):
@@ -34,48 +35,625 @@ if (current_user_can('manage_options') && $switchedStudentId):
     <!-- Workspace Panel -->
     <div class="cnm-workspace">
         <!-- Top Navbar -->
-        <header class="cnm-navbar">
-            <div class="cnm-navbar-left">
-                <button class="cnm-mobile-toggle" id="mobileToggle" aria-label="Toggle navigation">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="4" y1="12" x2="20" y2="12"></line>
-                        <line x1="4" y1="6" x2="20" y2="6"></line>
-                        <line x1="4" y1="18" x2="20" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-            <div class="cnm-navbar-right">
-                <!-- Search Box -->
-                <div class="cnm-search-wrapper">
-                    <span class="cnm-search-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    </span>
-                    <input type="text" class="cnm-search-input" placeholder="Search keys...">
-                </div>
-
-                <!-- Profile Pill -->
-                <div class="cnm-profile-pill">
-                    <div class="cnm-profile-avatar">
-                        <?php echo esc_html(strtoupper(substr($dto->userName, 0, 1))); ?>
-                    </div>
-                    <div class="cnm-profile-info">
-                        <span class="cnm-profile-name"><?php echo esc_html($dto->userName); ?></span>
-                        <?php
-                        $targetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true);
-                        $level = (int) floor(sqrt($dto->totalXp) / 10) + 1;
-                        if ($targetExam):
-                        ?>
-                        <span class="cnm-profile-exam">Target: <?php echo esc_html($targetExam); ?> | Lvl <?php echo $level; ?></span>
-                        <?php else: ?>
-                        <span class="cnm-profile-exam" style="color: var(--primary-gold); font-weight: bold;">Lvl <?php echo $level; ?> | <?php echo number_format($dto->totalXp); ?> XP</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
+        <header>
+            <button id="menu" aria-label="Toggle navigation">☰</button>
+            <span id="breadcrumb">Workspace / Today</span>
+            <div class="header-right">
+                <?php if (!empty($switchedStudentId)): ?>
+                    <span class="sample" style="color: var(--gold);">ADMIN PREVIEW · <?php echo esc_html($dto->userName); ?></span>
+                <?php else: ?>
+                    <span class="sample">STUDENT OS · ACTIVE WORKSPACE</span>
+                <?php endif; ?>
+                <a href="#profile-settings" class="btn text" style="font-size: 11px;">Account ↗</a>
             </div>
         </header>
 
         <!-- Dynamic Content Body -->
         <main class="cnm-main-content">
+            <!-- ==========================================
+                 PHASE 1: APPROVED PROTOTYPE STUDENT VIEWS
+                 ========================================== -->
+
+            <!-- 1. TODAY SCREEN -->
+            <div class="cnm-content-page active" id="page-today">
+                <?php
+                $isFirstUse = (
+                    empty($dto->dueReviewItems) &&
+                    empty($dto->recentReviewedItem) &&
+                    empty($dto->savedLessonProgress) &&
+                    ($dto->testsCount === 0) &&
+                    ($dto->todayMissionsAssigned === 0 && empty($dto->todayPlannedTasks))
+                );
+
+                if ($isFirstUse):
+                ?>
+                    <div class="title-row">
+                        <div>
+                            <div class="eyebrow">YOUR FIRST STEP</div>
+                            <h1>Welcome to CNM, <?php echo esc_html($dto->userName); ?>.</h1>
+                            <p>You don’t need a perfect plan to begin.</p>
+                        </div>
+                        <div class="date">
+                            <?php echo esc_html($dto->configuredDateFormatted); ?><br>
+                            <span class="tag">Your pace. Your progress.</span>
+                        </div>
+                    </div>
+
+                    <div class="grid">
+                        <div class="card hero">
+                            <div class="eyebrow">RECONNECT · START HERE</div>
+                            <h2>Start with one concept.<br>Build from there.</h2>
+                            <p>Your first lesson introduces core foundations. Explore the explanation, then try a short checkpoint.</p>
+                            <a class="btn primary" href="/dashboard/courses">Explore your first lesson →</a>
+                            <div class="orbit"></div>
+                        </div>
+
+                        <div class="card">
+                            <h2>You’re ready to begin</h2>
+                            <div class="listrow">
+                                <span>Account and program access</span>
+                                <span class="tag">Ready</span>
+                            </div>
+                            <div class="listrow">
+                                <span>Exam details</span>
+                                <span><?php echo esc_html($dto->targetExam ?? 'JEE Main 2027'); ?></span>
+                            </div>
+                            <div class="listrow">
+                                <span>Mentor introduction</span>
+                                <span class="tag gold">Pending</span>
+                            </div>
+                            <p class="section-note">We’ll arrange your introduction. You can start learning now.</p>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <?php
+                    $dueReview = !empty($dto->dueReviewItems) ? $dto->dueReviewItems[0] : null;
+                    $recentReview = $dto->recentReviewedItem ?? null;
+                    $isDueReviewDone = ($dueReview && !empty($dueReview['latest_recall_result'])) || !empty($recentReview);
+                    $completedTasks = count(array_filter($dto->todayPlannedTasks, fn($t) => !empty($t['done'])));
+                    $totalTasks = count($dto->todayPlannedTasks);
+                    $activeDays = max(1, (int)$dto->activeStudyDays);
+                    $plannedDays = 6;
+                    $activePercent = min(100, round(($activeDays / $plannedDays) * 100, 1));
+                    ?>
+                    <div class="title-row">
+                        <div>
+                            <div class="eyebrow">MAKE ROOM FOR WHAT MATTERS</div>
+                            <h1>A clear next step, <?php echo esc_html($dto->userName); ?>.</h1>
+                            <p>A little revision, one new concept. That’s enough to move forward.</p>
+                        </div>
+                        <div class="date">
+                            <?php echo esc_html($dto->configuredDateFormatted); ?><br>
+                            <span class="tag">Your pace. Your progress.</span>
+                        </div>
+                    </div>
+
+                    <div class="grid">
+                        <div class="stack">
+                            <!-- Hero Card: Suggested Next Action with Evidence -->
+                            <section class="card hero">
+                                <?php
+                                $isYesterdayMistake = false;
+                                if ($dueReview && !empty($dueReview['created_at'])) {
+                                    $createdAtDate = date('Y-m-d', strtotime($dueReview['created_at']));
+                                    $yesterdayDate = date('Y-m-d', strtotime('-1 day', strtotime($dto->configuredDate)));
+                                    $isYesterdayMistake = ($createdAtDate === $yesterdayDate);
+                                }
+                                ?>
+                                <?php if ($dueReview && empty($dueReview['latest_recall_result'])): ?>
+                                    <div class="eyebrow">YOUR NEXT STEP · REFOCUS</div>
+                                    <?php if ($recentReview): ?>
+                                        <div style="margin-bottom: 8px;"><span class="tag">Review recorded</span></div>
+                                    <?php endif; ?>
+                                    <h2><?php echo $isYesterdayMistake ? 'Turn yesterday’s mistake<br>into today’s understanding.' : 'Turn your practice mistake<br>into today’s understanding.'; ?></h2>
+                                    <p>You missed a practice question<?php echo $isYesterdayMistake ? ' yesterday' : ''; ?> in <?php echo esc_html($dueReview['subject']); ?> (<?php echo esc_html($dueReview['concept_title']); ?>). A short review will help you test the idea again.</p>
+                                    <a class="btn primary" href="#revision">Review <?php echo esc_html($dueReview['subject']); ?> limits →</a>
+                                <?php elseif ($recentReview || ($dueReview && !empty($dueReview['latest_recall_result']))): 
+                                    $revDisplay = $recentReview ?: $dueReview;
+                                ?>
+                                    <div class="eyebrow">YOUR NEXT STEP · REFOCUS</div>
+                                    <h2>Review recorded.<br>Keep the learning going.</h2>
+                                    <p>You reviewed <?php echo esc_html($revDisplay['concept_title']); ?>. Your next review is scheduled for <?php echo esc_html($revDisplay['scheduled_next_date'] ?? $revDisplay['next_review_date'] ?? '3 days'); ?>. Continue your learning when you’re ready.</p>
+                                    <a class="btn primary" href="<?php echo !empty($dto->savedLessonProgress) ? '/dashboard/courses/lesson/' . (int)$dto->savedLessonProgress['lesson_id'] : '/dashboard/courses'; ?>">Continue learning →</a>
+                                <?php elseif (!empty($dto->savedLessonProgress)): ?>
+                                    <div class="eyebrow">YOUR NEXT STEP · RECONNECT</div>
+                                    <h2>Continue <?php echo esc_html($dto->savedLessonProgress['lesson_title']); ?></h2>
+                                    <p>Resume where you left off in <?php echo esc_html($dto->savedLessonProgress['course_title']); ?>.</p>
+                                    <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$dto->savedLessonProgress['lesson_id']; ?>">Continue lesson →</a>
+                                <?php else: ?>
+                                    <div class="eyebrow">YOUR NEXT STEP · RECONNECT</div>
+                                    <h2>Start with one concept.<br>Build from there.</h2>
+                                    <p>Explore your course outline, then try a short checkpoint.</p>
+                                    <a class="btn primary" href="/dashboard/courses">Explore outline →</a>
+                                <?php endif; ?>
+                                <div class="orbit"></div>
+                            </section>
+
+                            <!-- Today's Plan -->
+                            <section class="card">
+                                <div class="section-head">
+                                    <h2>Your plan for today</h2>
+                                    <button type="button" class="btn text" data-action="adjust">Adjust today</button>
+                                </div>
+                                <div class="cnm-task-list" id="todayTaskList">
+                                    <?php if (!empty($dto->todayPlannedTasks)): ?>
+                                        <?php foreach ($dto->todayPlannedTasks as $idx => $t): ?>
+                                            <div class="task" data-task-wrapper="<?php echo esc_attr($t['id']); ?>">
+                                                <button type="button" 
+                                                        class="check <?php echo !empty($t['done']) ? 'done' : ''; ?>" 
+                                                        data-task-id="<?php echo esc_attr($t['id']); ?>" 
+                                                        data-task-source="<?php echo esc_attr($t['source'] ?? 'planner'); ?>"
+                                                        <?php if (!empty($t['item_uid'])): ?>data-item-uid="<?php echo esc_attr($t['item_uid']); ?>"<?php endif; ?>
+                                                        <?php if (isset($t['slot'])): ?>data-slot="<?php echo esc_attr($t['slot']); ?>"<?php endif; ?>
+                                                        aria-label="<?php echo !empty($t['done']) ? 'Reopen' : 'Complete'; ?> <?php echo esc_attr($t['title']); ?>">
+                                                    <?php echo !empty($t['done']) ? '✓' : ''; ?>
+                                                </button>
+                                                <div class="detail">
+                                                    <a href="#<?php echo esc_attr($t['route'] ?? 'today'); ?>">
+                                                        <?php echo esc_html($t['title']); ?>
+                                                    </a>
+                                                    <small><?php echo esc_html($t['sub'] ?? ''); ?></small>
+                                                </div>
+                                                <span class="task-time"><?php echo esc_html($t['time'] ?? '25 min'); ?></span>
+                                                <a class="btn text" href="#<?php echo esc_attr($t['route'] ?? 'today'); ?>" aria-label="Open <?php echo esc_attr($t['title']); ?>">↗</a>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <div class="empty" style="padding: 24px 0;">
+                                            <p class="mini">No tasks scheduled for today. Use Adjust Today or Weekly Planner to add tasks.</p>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="section-note" id="todayTaskSummary">
+                                    <span id="taskCompletedCount"><?php echo (int)$completedTasks; ?></span> of <span id="taskTotalCount"><?php echo (int)$totalTasks; ?></span> tasks completed · Plans can change. Your progress stays.
+                                </div>
+                            </section>
+                        </div>
+
+                        <div class="stack">
+                            <!-- This week, so far -->
+                            <section class="card">
+                                <div class="section-head">
+                                    <h3>This week, so far</h3>
+                                    <a class="btn text" href="#progress">Details ↗</a>
+                                </div>
+                                <div class="metric"><?php echo (int)$activeDays; ?> <span>of <?php echo (int)$plannedDays; ?> planned sessions</span></div>
+                                <div class="bar"><i style="width: <?php echo esc_attr($activePercent); ?>%"></i></div>
+                                <p class="mini">You returned to practice on <?php echo (int)$activeDays; ?> days.<br>That’s recorded activity, not a mastery score.</p>
+                                <span class="tag"><?php echo count($dto->dueReviewItems); ?> revision items in queue</span>
+                            </section>
+
+                            <!-- Next Live Session -->
+                            <section class="card">
+                                <div class="eyebrow">YOUR NEXT LIVE SESSION</div>
+                                <?php if (!empty($dto->nextLiveSession)): 
+                                    $sess = $dto->nextLiveSession;
+                                    $startTs = strtotime($sess['start_time_utc'] ?? 'now');
+                                    $monthShort = strtoupper(date('M', $startTs));
+                                    $dayNum = date('j', $startTs);
+                                ?>
+                                    <div class="session-date">
+                                        <div class="daytile">
+                                            <small><?php echo esc_html($monthShort); ?></small>
+                                            <?php echo esc_html($dayNum); ?>
+                                        </div>
+                                        <div>
+                                            <h3><?php echo esc_html($sess['title']); ?></h3>
+                                            <small><?php echo esc_html($sess['formatted_session_time'] ?? date('l, g:i A', $startTs)); ?></small>
+                                            <small>With <?php echo esc_html($sess['tutor_name'] ?? 'Faculty'); ?></small>
+                                        </div>
+                                    </div>
+                                    <a class="btn text" href="/dashboard/live-sessions">View session →</a>
+                                <?php else: ?>
+                                    <p class="mini" style="margin: 20px 0;">No upcoming live sessions scheduled.</p>
+                                    <a class="btn text" href="/dashboard/live-sessions">Browse schedule →</a>
+                                <?php endif; ?>
+                            </section>
+
+                            <!-- Support Link -->
+                            <div class="support-link">
+                                <h3>Not the day you planned?</h3>
+                                <div class="mini">Make it lighter, or find a way to get unstuck.</div>
+                                <a class="btn text" href="#support">Find support →</a>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- 2. REVISION SCREEN (Mistake-Linked Recall Journey) -->
+            <div class="cnm-content-page" id="page-revision">
+                <?php
+                $revItem = null;
+                if (!empty($dto->dueReviewItems)) {
+                    foreach ($dto->dueReviewItems as $di) {
+                        if (empty($di['latest_recall_result'])) {
+                            $revItem = $di;
+                            break;
+                        }
+                    }
+                    if (!$revItem) {
+                        $revItem = $dto->dueReviewItems[0];
+                    }
+                }
+                if (!$revItem && !empty($dto->recentReviewedItem)) {
+                    $revItem = [
+                        'item_uid'             => $dto->recentReviewedItem['item_uid'],
+                        'concept_title'        => $dto->recentReviewedItem['concept_title'],
+                        'subject'              => $dto->recentReviewedItem['subject'],
+                        'recall_prompt'        => 'Static friction limits and applied forces.',
+                        'short_note'           => 'Static friction adjusts to oppose slipping, up to its maximum μₛN.',
+                        'latest_recall_result' => $dto->recentReviewedItem['recall_result'],
+                        'next_review_date'     => $dto->recentReviewedItem['scheduled_next_date']
+                    ];
+                }
+                $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
+                ?>
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">REFOCUS / REVISION</div>
+                        <h1>Bring it back to mind.</h1>
+                        <p>One focused review. Then move on.</p>
+                    </div>
+                    <div class="date">
+                        <?php echo esc_html($dto->configuredDateFormatted); ?><br>
+                        <span class="tag">Active Recall</span>
+                    </div>
+                </div>
+
+                <?php if ($revItem): ?>
+                    <div class="grid">
+                        <div class="card" id="revisionCard">
+                            <span class="tag gold">DUE TODAY · <?php echo esc_html(strtoupper($revItem['subject'])); ?></span>
+                            <h2 style="margin-top: 24px;"><?php echo esc_html($revItem['concept_title']); ?></h2>
+                            <p style="margin: 16px 0 24px; font-size: 15px; color: var(--text);">
+                                Before looking at the explanation: <?php echo esc_html($revItem['recall_prompt']); ?>
+                            </p>
+
+                            <div id="revisionRevealContainer">
+                                <?php if ($isAlreadyReviewed): ?>
+                                    <div class="feedback">
+                                        Review recorded as self-reported recall. Next review date: <strong><?php echo esc_html($revItem['next_review_date']); ?></strong>.
+                                    </div>
+                                    <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
+                                <?php else: ?>
+                                    <button type="button" class="btn primary" id="btnRevealExplanation" data-action="reveal">Reveal explanation</button>
+                                    <div id="revealedExplanation" style="display: none; margin-top: 20px;">
+                                        <div class="feedback">
+                                            <?php echo esc_html($revItem['short_note'] ?: 'Static friction adjusts to oppose slipping, up to its maximum μₛN. If the force needed for equilibrium is smaller, friction is smaller too.'); ?>
+                                        </div>
+                                        <p class="mini" style="margin-top: 16px;">How did your recall go? This is your own assessment.</p>
+                                        <div class="cnm-recall-actions">
+                                            <button type="button" class="btn primary" data-action="record-recall" data-result="recalled_independently" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>">I recalled it</button>
+                                            <button type="button" class="btn" data-action="record-recall" data-result="partly_recalled" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>">Partly recalled</button>
+                                            <button type="button" class="btn" data-action="record-recall" data-result="could_not_recall" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>">Needed the explanation</button>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>Why this is here</h3>
+                            <p class="mini">
+                                Created from practice question review. Scheduled using transparent spaced repetition intervals [1, 3, 7, 14, 30] calendar days.
+                            </p>
+                            <?php if (!empty($revItem['chapter_link'])): ?>
+                                <a class="btn text" href="<?php echo esc_url($revItem['chapter_link']); ?>" target="_blank" rel="noopener">See original lesson / question ↗</a>
+                            <?php endif; ?>
+                            <details style="margin-top: 20px;">
+                                <summary>About this review</summary>
+                                Recall ratings are self-reported. They guide review scheduling and are not a verified mastery score.
+                            </details>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <div class="card empty">
+                        <div class="eyebrow">REVISION QUEUE</div>
+                        <h2>No items due for review right now.</h2>
+                        <p>When you complete practice sets or identify questions to revisit, they will appear here automatically.</p>
+                        <a class="btn primary" href="#today">Back to Today →</a>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- 3. LEARN SCREEN (RECONNECT Hub) -->
+            <div class="cnm-content-page" id="page-learn">
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">RECONNECT</div>
+                        <h1>Understand the idea.</h1>
+                        <p>Pick up where you left off, or explore a chapter.</p>
+                    </div>
+                    <div class="date">
+                        <a class="btn primary" href="/dashboard/courses">Browse full catalogue →</a>
+                    </div>
+                </div>
+
+                <div class="courses">
+                    <article class="card course">
+                        <div class="course-art">V = kQ / r</div>
+                        <small>Physics · Electrostatics</small>
+                        <h3>Electric potential</h3>
+                        <p class="mini"><?php echo !empty($dto->savedLessonProgress) ? 'Lesson in progress' : 'Ready when you are'; ?></p>
+                        <div class="bar"><i style="width: <?php echo !empty($dto->savedLessonProgress) ? 40 : 0; ?>%"></i></div>
+                        <a class="btn primary" href="<?php echo !empty($dto->savedLessonProgress) ? '/dashboard/courses/lesson/' . (int)$dto->savedLessonProgress['lesson_id'] : '/dashboard/courses'; ?>">
+                            <?php echo !empty($dto->savedLessonProgress) ? 'Continue lesson →' : 'Explore lessons →'; ?>
+                        </a>
+                    </article>
+                    <article class="card course">
+                        <div class="course-art">σ + π</div>
+                        <small>Chemistry · Class XII</small>
+                        <h3>Chemical bonding</h3>
+                        <p class="mini">Ready when you are</p>
+                        <div class="bar"><i style="width: 0%"></i></div>
+                        <a class="btn" href="/dashboard/courses">Explore outline →</a>
+                    </article>
+                    <article class="card course">
+                        <div class="course-art">∫ f(x) dx</div>
+                        <small>Mathematics · Calculus</small>
+                        <h3>Integration essentials</h3>
+                        <p class="mini">Ready when you are</p>
+                        <div class="bar"><i style="width: 0%"></i></div>
+                        <a class="btn" href="/dashboard/courses">Explore outline →</a>
+                    </article>
+                </div>
+            </div>
+
+            <!-- 4. PRACTICE & TESTS SCREEN (REINFORCE Hub) -->
+            <div class="cnm-content-page" id="page-practice">
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">REINFORCE</div>
+                        <h1>Practise. Notice. Improve.</h1>
+                        <p>Your results are useful when they lead to a better next attempt.</p>
+                    </div>
+                    <div class="date">
+                        <a class="btn primary" href="/tests/add">+ Log test result</a>
+                    </div>
+                </div>
+
+                <div class="tabs">
+                    <button type="button" class="active" onclick="window.cnmNavigateTo('practice')">Overview</button>
+                    <button type="button" onclick="window.cnmNavigateTo('smart-practice')">Smart Practice</button>
+                    <button type="button" onclick="window.cnmNavigateTo('question-lab')">Question Lab</button>
+                    <button type="button" onclick="window.cnmNavigateTo('test-analysis')">Test Analysis</button>
+                    <a class="btn text" href="/tests/history" style="margin-left: auto;">Test History ↗</a>
+                </div>
+
+                <div class="grid">
+                    <section class="card hero">
+                        <div class="eyebrow">YOUR LATEST PRACTICE</div>
+                        <h2>Independent problem solving</h2>
+                        <p><?php echo (int)$dto->testsCount; ?> tests recorded · Real performance baseline</p>
+                        <a class="btn primary" href="#test-analysis">Review test analysis →</a>
+                    </section>
+                    <section class="card">
+                        <div class="eyebrow">QUESTION LAB</div>
+                        <h2 style="margin-top: 20px;">Targeted question sets</h2>
+                        <p class="mini">Curated practice problems across Physics, Chemistry, and Mathematics.</p>
+                        <a class="btn primary" href="#question-lab">Open Question Lab →</a>
+                    </section>
+                </div>
+            </div>
+
+            <!-- 5. PLAN & REVISE SCREEN (REFOCUS Hub) -->
+            <div class="cnm-content-page" id="page-plan">
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">REFOCUS</div>
+                        <h1>A plan that fits your week.</h1>
+                        <p>Make room for learning—and for the rest of your day.</p>
+                    </div>
+                    <div class="date">
+                        <button type="button" class="btn primary" data-action="adjust">+ Adjust today</button>
+                    </div>
+                </div>
+
+                <div class="tabs">
+                    <button type="button" class="active" onclick="window.cnmNavigateTo('plan')">Today</button>
+                    <button type="button" onclick="window.cnmNavigateTo('power-planner')">Weekly Power Planner</button>
+                    <button type="button" onclick="window.cnmNavigateTo('refocus-rank-snapshot')">Rank Snapshot</button>
+                    <button type="button" onclick="window.cnmNavigateTo('revision')">Review Queue (<?php echo count($dto->dueReviewItems); ?>)</button>
+                </div>
+
+                <div class="grid">
+                    <div class="card">
+                        <div class="section-head">
+                            <h2>Today's Execution Queue</h2>
+                            <span class="tag"><?php echo count($dto->todayPlannedTasks); ?> tasks</span>
+                        </div>
+                        <?php if (!empty($dto->todayPlannedTasks)): ?>
+                            <?php foreach ($dto->todayPlannedTasks as $t): ?>
+                                <div class="task">
+                                    <span class="check <?php echo !empty($t['done']) ? 'done' : ''; ?>"><?php echo !empty($t['done']) ? '✓' : ''; ?></span>
+                                    <div class="detail">
+                                        <strong><?php echo esc_html($t['title']); ?></strong>
+                                        <small><?php echo esc_html($t['sub'] ?? ''); ?></small>
+                                    </div>
+                                    <span class="task-time"><?php echo esc_html($t['time'] ?? '25 min'); ?></span>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p class="mini">No tasks scheduled for today.</p>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="card">
+                        <div class="eyebrow">REVIEW QUEUE</div>
+                        <h2 style="margin-top: 16px;">Due for review</h2>
+                        <p class="mini"><?php echo count($dto->dueReviewItems); ?> items due today or overdue.</p>
+                        <a class="btn primary" href="#revision">Open Review Queue →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. PROGRESS SCREEN -->
+            <div class="cnm-content-page" id="page-progress">
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">YOUR LEARNING, IN CONTEXT</div>
+                        <h1>Progress you can understand.</h1>
+                        <p>A weekly view of what happened—and where to go next.</p>
+                    </div>
+                </div>
+
+                <div class="tabs">
+                    <button type="button" class="active" onclick="window.cnmNavigateTo('progress')">Overview</button>
+                    <button type="button" onclick="window.cnmNavigateTo('journey')">Learning Ledger</button>
+                    <button type="button" onclick="window.cnmNavigateTo('readiness-index')">Readiness Index</button>
+                    <button type="button" onclick="window.cnmNavigateTo('weakness-radar')">Weakness Radar</button>
+                </div>
+
+                <div class="stats">
+                    <div class="card">
+                        <div class="mini">Active study days</div>
+                        <div class="metric"><?php echo (int)$dto->activeStudyDays; ?></div>
+                        <div class="mini">Recorded study activity</div>
+                    </div>
+                    <div class="card">
+                        <div class="mini">Tests completed</div>
+                        <div class="metric"><?php echo (int)$dto->testsCount; ?></div>
+                        <div class="mini">Verified attempts</div>
+                    </div>
+                    <div class="card">
+                        <div class="mini">Revision items</div>
+                        <div class="metric"><?php echo count($dto->dueReviewItems); ?></div>
+                        <div class="mini">Due in review queue</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. SUPPORT SCREEN (REWIRE + RISE Hub) -->
+            <div class="cnm-content-page" id="page-support">
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">REWIRE + RISE</div>
+                        <h1>What would help right now?</h1>
+                        <p>Choose what you need. These tools are optional, and private reflection stays private.</p>
+                    </div>
+                </div>
+
+                <div class="support-grid">
+                    <div class="card support-card">
+                        <div class="support-number">01 · REWIRE</div>
+                        <h2>Getting started feels difficult</h2>
+                        <p>Choose one small action without rebuilding your entire day.</p>
+                        <button type="button" class="btn text" data-action="adjust">Make today lighter →</button>
+                        <a class="btn text" href="#friction-tracker" style="margin-left: 12px;">Friction tracker ↗</a>
+                    </div>
+                    <div class="card support-card">
+                        <div class="support-number">02 · REWIRE</div>
+                        <h2>Something keeps getting in the way</h2>
+                        <p>Name a recurring obstacle and choose an experiment to try.</p>
+                        <button type="button" class="btn text" data-action="barrier">Explore the barrier →</button>
+                        <a class="btn text" href="#cognitive-reframing" style="margin-left: 12px;">Cognitive reframing ↗</a>
+                    </div>
+                    <div class="card support-card">
+                        <div class="support-number">03 · REWIRE</div>
+                        <h2>I need a moment to reset</h2>
+                        <p>A quiet pause, a short note, or time away from the screen.</p>
+                        <button type="button" class="btn text" data-action="reset">Take a pause →</button>
+                        <a class="btn text" href="#brain-dump" style="margin-left: 12px;">Brain dump ↗</a>
+                    </div>
+                    <div class="card support-card">
+                        <div class="support-number">04 · RISE</div>
+                        <h2>I want to feel prepared for my next test</h2>
+                        <p>Review your exam strategy and rehearse it during a mock.</p>
+                        <a class="btn text" href="#strategy-designer">Strategy designer →</a>
+                        <a class="btn text" href="#mock-autopsy" style="margin-left: 12px;">Mock autopsy ↗</a>
+                    </div>
+                </div>
+
+                <div class="notice" style="margin-top: 24px;">
+                    Your personal reflections aren’t included in the parent academic view. You decide whether to share a specific concern with your mentor.
+                </div>
+            </div>
+
+            <!-- 8. DOUBTS SCREEN -->
+            <div class="cnm-content-page" id="page-doubts">
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">YOUR QUESTIONS MATTER</div>
+                        <h1>Clarity starts with a question.</h1>
+                        <p>Ask from a lesson or practice question to include the context.</p>
+                    </div>
+                    <div class="date">
+                        <button type="button" class="btn primary" data-action="ask">+ Ask a question</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="section-head">
+                        <h2>Your doubts</h2>
+                        <span class="tag">Academic Support</span>
+                    </div>
+                    <div class="empty" style="padding: 40px 20px; text-align: center;">
+                        <div class="eyebrow">A CLEAR START</div>
+                        <h2>No open questions.</h2>
+                        <p>When something is unclear, ask from the lesson or question you’re working on so faculty has full context.</p>
+                        <a class="btn primary" href="#learn">Continue learning →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 9. PROGRAMS SCREEN (5 Canonical Programs) -->
+            <div class="cnm-content-page" id="page-programs">
+                <div class="title-row">
+                    <div>
+                        <div class="eyebrow">FIVE PROGRAMS. ONE WORKSPACE.</div>
+                        <h1>Your CNM programs.</h1>
+                        <p>Each program has a distinct job. Your learning stays connected.</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="program">
+                        <strong>RECONNECT</strong>
+                        <span class="mini">Understand concepts through lessons and checkpoints.</span>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <?php echo !empty($dto->entitledPrograms['reconnect']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            <a class="btn text" href="#learn">Explore →</a>
+                        </div>
+                    </div>
+                    <div class="program">
+                        <strong>REINFORCE</strong>
+                        <span class="mini">Practise independently and learn from mistakes.</span>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <?php echo !empty($dto->entitledPrograms['reinforce']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            <a class="btn text" href="#practice">Explore →</a>
+                        </div>
+                    </div>
+                    <div class="program">
+                        <strong>REFOCUS</strong>
+                        <span class="mini">Plan, execute and revisit what matters.</span>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <?php echo !empty($dto->entitledPrograms['refocus']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            <a class="btn text" href="#plan">Explore →</a>
+                        </div>
+                    </div>
+                    <div class="program">
+                        <strong>REWIRE</strong>
+                        <span class="mini">Work through recurring barriers to studying.</span>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <?php echo !empty($dto->entitledPrograms['rewire']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            <a class="btn text" href="#support">Explore →</a>
+                        </div>
+                    </div>
+                    <div class="program">
+                        <strong>RISE</strong>
+                        <span class="mini">Prepare and rehearse for exam conditions.</span>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <?php echo !empty($dto->entitledPrograms['rise']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            <a class="btn text" href="#support">Explore →</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="section-note" style="margin-top: 16px;">
+                    <?php echo (int)($dto->entitledCount ?? 5); ?> of 5 canonical programs active for this student account.
+                </div>
+            </div>
+
             <h1 class="cnm-title-dashboard" id="pageTitle">Dashboard</h1>
 
             <!-- Dashboard Page View -->
@@ -191,6 +769,25 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <a id="mentorActionLink" href="<?php echo esc_url($dto->next_best_action['action_url'] ?? '#'); ?>" class="cnm-btn-theme-gold" style="display: inline-block; padding: 8px 16px; font-size: 12px; text-decoration: none; border-radius: 6px; font-weight: 700; white-space: nowrap;"><?php echo esc_html($dto->next_best_action['action_label'] ?? 'Take Action'); ?></a>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Section A2. Student Onboarding & Activation Checklist -->
+                    <?php echo cnm_view('dashboard/onboarding-checklist-card', ['dto' => $dto]); ?>
+
+                    <!-- Section A3. Upcoming Live Sessions & Masterclasses Widget -->
+                    <div id="dashboardLiveSessionsWidget" class="cnm-card cnm-glass-card" style="grid-column: span 2; width: 100%; border: 1px solid rgba(59, 130, 246, 0.3); background: linear-gradient(135deg, rgba(30, 58, 138, 0.1) 0%, rgba(15, 23, 42, 0.4) 100%);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 18px;">📡</span>
+                                <h3 class="cnm-title-section" style="margin: 0; font-size: 15px; color: #60a5fa;">Upcoming Live Sessions & Webinars</h3>
+                            </div>
+                            <a href="<?php echo esc_url(site_url('/dashboard/live-sessions')); ?>" style="font-size: 12px; color: var(--primary-gold, #f59e0b); text-decoration: none; font-weight: 700;">
+                                View All Sessions →
+                            </a>
+                        </div>
+                        <div id="overviewLiveSessionSummary" style="font-size: 12px; color: #94a3b8;">
+                            Check upcoming cohort webinars, live doubt workshops, and interactive mentoring check-ins.
                         </div>
                     </div>
 
@@ -557,6 +1154,45 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                     <?php endif; ?>
 
+
+                    <!-- Academic Progress & Course Lectures Card -->
+                    <div class="cnm-card cnm-course-progress-card" id="cnm-student-course-progress-card" style="grid-column: span 2; width: 100%; background: var(--card-bg, #161c24); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: var(--card-radius, 10px); padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                              <span style="font-size: 18px;">🎆</span>
+                             <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #fff;">Academic Progress & Course Lectures</h3>
+                        </div>
+                        <span id="cnm-student-completed-lectures-badge" style="font-size: 12px; color: var(--primary-gold, #D6AF36); font-weight: 600;">
+                            <?php echo (int)(($dto->courseProgress['completed_lectures_count'] ?? 0)); ?> Lectures Completed
+                        </span>
+                    </div>
+                    <?php 
+                    $rcL = $dto->courseProgress['recent_lesson'] ?? null;
+                    if ($rcL): 
+                    ?>
+                    <div style="background: var(--sidebar-bg, #0f141a); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 6px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                           <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Recent Lesson</div>
+                            <div id="cnm-student-recent-lesson-title" style="color: #fff; font-weight: 600; font-size: 13.5px;"><?php echo esc_html($rcL['title'] ??  'Lesson'); ?></div>
+                            <div style="color: #64748b; font-size: 12px;"><?php echo esc_html($rcL['course_title'] ?? 'Course'); ?></div>
+                        </div>
+                        <a id="cnm-btn-resume-recent-lesson" href="<?php echo esc_url($rcL['player_url'] ?? site_url('/dashboard/courses/lesson/' . ($rcL['id'] ?? ''))); ?>" style="background: var(--primary-gold, #D6AF36); color: #000; text-decoration: none; padding: 7px 16px; border-radius: 4px; font-size: 12.5px; font-weight: 700;">
+                            Resume &rarr;
+                        </a>
+                    </div>
+                    <?php else: ?>
+                    <div style="color: #94a3b8; font-size: 13px;">No recent lesson in progress. Explore syllabus to begin.</div>
+                   <?php endif; ?>
+                    </div>
+
+
+                  <!-- Journey Timeline Widget -->
+                  <div style="grid-column: span 2; width: 100%;">
+                        <?php echo cnm_view('dashboard/journey-widget', ['dto' => $dto]); ?>
+                    </div>
+
+
+
                 </div>
             </div>
 
@@ -621,7 +1257,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <?php echo cnm_view('dashboard/refocus/win-vault', ['dto' => $dto]); ?>
             </div>
 
-            <?php if ($showRise): ?>
+
+                    <?php if ($showRise): ?>
             <!-- RISE Score Page -->
             <div class="cnm-content-page" id="page-rise-score" style="display:none;">
                 <?php echo cnm_view('dashboard/rise/exam-readiness', ['dto' => $dto]); ?>
@@ -786,6 +1423,12 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <?php echo cnm_view('dashboard/rewire/mission-launch', ['dto' => $dto]); ?>
             </div>
 
+            <!-- REWIRE Page: Win Vault -->
+            <div class="cnm-content-page" id="page-win-vault" style="display:none;">
+                <?php echo cnm_view('dashboard/rewire/win-vault', ['dto' => $dto]); ?>
+            </div>
+
+
             <!-- REWIRE Page: Identity Audit™ -->
             <div class="cnm-content-page" id="page-identity-audit" style="display:none;">
                 <?php echo cnm_view('dashboard/rewire/identity-audit', ['dto' => $dto]); ?>
@@ -821,7 +1464,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <?php echo cnm_view('dashboard/rewire/emergency-mode', ['dto' => $dto]); ?>
             </div>
 
-            <?php if ($showRise): ?>
+
+                    <?php if ($showRise): ?>
             <!-- RISE Page -->
             <div class="cnm-content-page" id="page-rise" style="display:none;">
                 <?php
@@ -2115,7 +2759,20 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
                 </main>
-            </div>
+            
+        <!-- Reusable Modal Dialog -->
+        <dialog id="dialog"></dialog>
+
+        <!-- Live Feedback Toast Notification -->
+        <div id="toast" role="status" aria-live="polite"></div>
+
+        <!-- Student Workspace Footer -->
+        <footer>
+            <span>CNM SYSTEM LABS</span>
+            <span>A little clearer. A step forward.</span>
+            <span>Student OS · Connected Active Workspace</span>
+        </footer>
+</div>
         </div>
 
 <!-- Beta Student Feedback Modal -->

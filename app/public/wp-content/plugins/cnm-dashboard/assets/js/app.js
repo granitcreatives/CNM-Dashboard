@@ -1,21 +1,52 @@
-﻿/**
+/**
  * CNM Student Dashboard - Modern Vanilla JS Frontend App Shell Controller
+ * Implements CNM Student Experience — Phase 1: Shared Shell + Today
  */
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Navigation Panel Switches
-    const navLinks = document.querySelectorAll('.cnm-nav-link');
+    const navLinks = document.querySelectorAll('.cnm-nav-link, .cnm-nav-item');
     const pages = document.querySelectorAll('.cnm-content-page');
     const pageTitleHeader = document.getElementById('pageTitle');
+    const breadcrumb = document.getElementById('breadcrumb');
 
     const isSPAPage = pages.length > 0;
     
-    // Explicit white-list of enabled Phase 1 tools
+    // Explicit white-list of enabled Phase 1 tools and primary sections
     const ALLOWED_ROUTES = [
+        'today',
+        'learn',
+        'practice',
+        'plan',
+        'progress',
+        'support',
+        'doubts',
+        'programs',
+        'revision',
+        'exam',
+        'result',
+        'lesson',
         'dashboard',
+        'rewire',
+        'mission-launch',
+        'mission',
+        'refocus-ledger',
+        'journey',
+        'refocus-streak',
+        'streak-engine',
+        'streak',
+        'refocus-confidence',
+        'confidence',
+        'refocus-xp',
+        'rank-xp',
+        'xp',
+        'courses',
+        'live-sessions',
+        'sessions',
         'refocus-rank-snapshot',
         'refocus-power-planner',
         'refocus-planner',
+        'power-planner',
         'daily-missions',
         'refocus-missions',
         'focus-block',
@@ -41,7 +72,6 @@ document.addEventListener('DOMContentLoaded', () => {
         'rewire-radar',
         'progress-radar',
         'radar',
-        'progress',
         'brain-dump',
         'rise-score',
         'rise-fear',
@@ -55,33 +85,67 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     function normalizeTargetId(targetId) {
-        if (!targetId) return 'dashboard';
+        if (!targetId || targetId === 'dashboard') {
+            const todayEl = document.getElementById('page-today');
+            if (todayEl) return 'today';
+            return 'dashboard';
+        }
         try { targetId = decodeURIComponent(targetId); } catch(e) {}
         targetId = targetId.trim().toLowerCase().replace(/[\s_]+/g, '-');
-        if (targetId === 'blueprint' || targetId === '90-day-blueprint' || targetId === 'refocus-blueprint') targetId = 'refocus-blueprint';
-        if (targetId === 'autopsy' || targetId === 'mock-autopsy' || targetId === 'refocus-autopsy') targetId = 'refocus-autopsy';
-        if (targetId === 'focus' || targetId === 'refocus') targetId = 'focus-block';
-        if (targetId === 'win-vault' || targetId === 'refocus-win') targetId = 'refocus-win-vault';
-        if (targetId === 'missions' || targetId === 'refocus-missions') targetId = 'daily-missions';
-        if (targetId === 'power-planner' || targetId === 'planner' || targetId === 'refocus-planner') targetId = 'refocus-power-planner';
-        if (targetId === 'rank-snapshot' || targetId === 'snapshot') targetId = 'refocus-rank-snapshot';
-        if (targetId === 'identity' || targetId === 'identity-audit' || targetId === 'rewire-identity' || targetId === 'rewire-identity-audit') targetId = 'identity-audit';
-        if (targetId === 'bugs' || targetId === 'bug-tracker' || targetId === 'rewire-bug-tracker') targetId = 'rewire-bugs';
-        if (targetId === 'power-zone' || targetId === 'rewire-power') targetId = 'rewire-power-zone';
-        if (targetId === 'reset' || targetId === 'reset-engine' || targetId === 'rewire-reset-engine') targetId = 'rewire-reset';
-        if (targetId === 'emergency' || targetId === 'emergency-mode' || targetId === 'rewire-emergency-mode') targetId = 'rewire-emergency';
-        if (targetId === 'operator' || targetId === 'operator-profile' || targetId === 'rewire-operator') targetId = 'rewire-operator';
-        if (targetId === 'radar' || targetId === 'progress-radar' || targetId === 'rewire-radar' || targetId === 'progress') targetId = 'rewire-radar';
+        if (targetId.startsWith('#')) targetId = targetId.substring(1);
+
+        // Phase 1 Canonical Destinations
+        if (targetId === 'today') return 'today';
+        if (targetId === 'learn') return 'learn';
+        if (targetId === 'practice' || targetId === 'practice-tests') return 'practice';
+        if (targetId === 'plan' || targetId === 'plan-revise') return 'plan';
+        if (targetId === 'progress') return 'progress';
+        if (targetId === 'support') return 'support';
+        if (targetId === 'doubts' || targetId === 'my-doubts') return 'doubts';
+        if (targetId === 'programs' || targetId === 'my-programs') return 'programs';
+        if (targetId === 'revision' || targetId === 'review-queue') return 'revision';
+
+        // Secondary & Legacy Destinations
+        if (targetId === 'rewire' || targetId === 'mission-launch' || targetId === 'mission') return 'rewire';
+        if (targetId === 'refocus-ledger' || targetId === 'ledger' || targetId === 'journey') return 'refocus-ledger';
+        if (targetId === 'refocus-streak' || targetId === 'streak-engine' || targetId === 'streak') return 'refocus-streak';
+        if (targetId === 'refocus-confidence' || targetId === 'confidence-dashboard' || targetId === 'confidence') return 'refocus-confidence';
+        if (targetId === 'refocus-xp' || targetId === 'rank-xp' || targetId === 'xp') return 'refocus-xp';
+        if (targetId === 'blueprint' || targetId === '90-day-blueprint' || targetId === 'refocus-blueprint') return 'refocus-blueprint';
+        if (targetId === 'autopsy' || targetId === 'mock-autopsy' || targetId === 'refocus-autopsy') return 'refocus-autopsy';
+        if (targetId === 'focus' || targetId === 'refocus') return 'focus-block';
+        if (targetId === 'win-vault' || targetId === 'refocus-win') return 'refocus-win-vault';
+        if (targetId === 'missions' || targetId === 'refocus-missions') return 'daily-missions';
+        if (targetId === 'power-planner' || targetId === 'planner' || targetId === 'refocus-planner') return 'refocus-power-planner';
+        if (targetId === 'rank-snapshot' || targetId === 'snapshot') return 'refocus-rank-snapshot';
+        if (targetId === 'identity' || targetId === 'identity-audit' || targetId === 'rewire-identity' || targetId === 'rewire-identity-audit') return 'identity-audit';
+        if (targetId === 'bugs' || targetId === 'bug-tracker' || targetId === 'rewire-bug-tracker') return 'rewire-bugs';
+        if (targetId === 'power-zone' || targetId === 'rewire-power') return 'rewire-power-zone';
+        if (targetId === 'reset' || targetId === 'reset-engine' || targetId === 'rewire-reset-engine') return 'rewire-reset';
+        if (targetId === 'emergency' || targetId === 'emergency-mode' || targetId === 'rewire-emergency-mode') return 'rewire-emergency';
+        if (targetId === 'operator' || targetId === 'operator-profile' || targetId === 'rewire-operator') return 'rewire-operator';
+        if (targetId === 'radar' || targetId === 'progress-radar' || targetId === 'rewire-radar') return 'rewire-radar';
+        
         return targetId;
     }
 
     function navigateTo(targetId) {
         targetId = normalizeTargetId(targetId);
 
+        // Standalone page routes: if targeted via hash, direct call, or back/forward, route cleanly
+        if (targetId === 'courses') {
+            window.location.href = '/dashboard/courses';
+            return;
+        }
+        if (targetId === 'live-sessions' || targetId === 'sessions') {
+            window.location.href = '/dashboard/live-sessions';
+            return;
+        }
+
         // Enforce route restriction for disabled tools
         if (targetId && !ALLOWED_ROUTES.includes(targetId)) {
-            console.warn(`[CNM OS] Blocked access to disabled route: #${targetId}. Redirecting to Rank Snapshot.`);
-            targetId = 'refocus-rank-snapshot';
+            console.warn(`[CNM OS] Blocked access to disabled route: #${targetId}. Redirecting to Today.`);
+            targetId = document.getElementById('page-today') ? 'today' : 'refocus-rank-snapshot';
         }
 
         let devPlaceholder = document.getElementById('cnm-dev-placeholder');
@@ -91,13 +155,15 @@ document.addEventListener('DOMContentLoaded', () => {
         pages.forEach(page => {
             if (page.id === `page-${targetId}`) {
                 page.style.display = 'block';
+                page.classList.add('active');
                 found = true;
             } else {
                 page.style.display = 'none';
+                page.classList.remove('active');
             }
         });
 
-        // Always scroll to top so the student lands at the top of the page (e.g. Focus Block timer centerpiece)
+        // Always scroll to top
         window.scrollTo({ top: 0, behavior: 'instant' });
 
         if (!found) {
@@ -121,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             devPlaceholder.innerHTML = `
-                <span style="font-size: 48px; display: block; margin-bottom: 16px;">âš ï¸</span>
+                <span style="font-size: 48px; display: block; margin-bottom: 16px;">⚠️</span>
                 <h3 style="color: #ff4d4f; font-size: 20px; font-weight: 700; margin: 0; font-family: inherit;">Developer Notice: Missing Page Container</h3>
                 <p style="color: var(--text-secondary); font-size: 14px; margin-top: 12px; max-width: 500px; margin-left: auto; margin-right: auto; line-height: 1.5;">
                     The active route hash is <strong>#${targetId}</strong>, but the container element <code>&lt;div id="page-${targetId}"&gt;</code> was not found in the DOM.
@@ -137,10 +203,37 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // Update breadcrumb
+        if (breadcrumb) {
+            const breadcrumbLabels = {
+                'today': 'Workspace / Today',
+                'learn': 'Workspace / Learn',
+                'practice': 'Workspace / Practice & tests',
+                'plan': 'Workspace / Plan & revise',
+                'progress': 'Workspace / Progress',
+                'support': 'Workspace / Support',
+                'doubts': 'Workspace / My doubts',
+                'programs': 'Workspace / My programs',
+                'revision': 'Workspace / Plan & revise'
+            };
+            breadcrumb.textContent = breadcrumbLabels[targetId] || ('Workspace / ' + targetId.replace(/-/g, ' '));
+        }
+
+        // Parent mapping for sub-routes
+        const parentMap = {
+            'revision': 'plan',
+            'lesson': 'learn',
+            'result': 'practice',
+            'exam': 'support'
+        };
+        const parentTarget = parentMap[targetId] || targetId;
+
         // Toggle active menu indicators
         navLinks.forEach(link => {
-            if (link.getAttribute('data-target') === targetId) {
+            const lTarget = link.getAttribute('data-target') || link.getAttribute('data-nav') || (link.getAttribute('href') || '').replace(/^#/, '');
+            if (lTarget === targetId || lTarget === parentTarget) {
                 link.classList.add('active');
+                link.setAttribute('aria-current', 'page');
                 
                 // Update header title based on active menu label
                 if (pageTitleHeader) {
@@ -149,8 +242,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else {
                 link.classList.remove('active');
+                link.removeAttribute('aria-current');
             }
         });
+
+        // Close mobile drawer on navigation
+        document.body.classList.remove('menu-open');
+        const sidebar = document.getElementById('cnmSidebar');
+        if (sidebar && sidebar.classList.contains('sidebar-open')) {
+            sidebar.classList.remove('sidebar-open');
+        }
 
         // Sync browser hash tag
         window.location.hash = targetId;
@@ -169,26 +270,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 return false;
             }
 
-            const targetId = link.getAttribute('data-target');
-            if (targetId === 'logout') {
-                return; // Allow standard href redirection for logout links
-            }
-            
-            if (!isSPAPage) {
-                return; // Allow normal link redirection on non-SPA views
+            const targetId = link.getAttribute('data-target') || link.getAttribute('data-nav') || (link.getAttribute('href') || '').replace(/^#/, '');
+            const href = link.getAttribute('href') || '';
+            const isStandalone = targetId === 'logout' || 
+                                 targetId === 'courses' || 
+                                 targetId === 'live-sessions' || 
+                                 targetId === 'sessions' ||
+                                 (href && !href.includes('#') && !href.startsWith('#'));
+
+            if (isStandalone || !isSPAPage) {
+                return; // Allow standard full-page navigation
             }
             
             e.preventDefault();
             navigateTo(targetId);
-            
-            if (sidebar && sidebar.classList.contains('sidebar-open')) {
-                sidebar.classList.remove('sidebar-open');
-            }
         });
     });
 
-    // 2. Mobile Responsive Toggle
+    // 2. Mobile Responsive Toggles
     const mobileToggleBtn = document.getElementById('mobileToggle');
+    const menuBtn = document.getElementById('menu');
     const sidebar = document.getElementById('cnmSidebar');
 
     if (mobileToggleBtn && sidebar) {
@@ -196,30 +297,406 @@ document.addEventListener('DOMContentLoaded', () => {
             e.stopPropagation();
             sidebar.classList.toggle('sidebar-open');
         });
+    }
 
-        // Close sidebar if user clicks outside of it on mobile views
-        document.addEventListener('click', (e) => {
-            if (sidebar.classList.contains('sidebar-open') && !sidebar.contains(e.target) && !mobileToggleBtn.contains(e.target)) {
-                sidebar.classList.remove('sidebar-open');
-            }
+    if (menuBtn) {
+        menuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.body.classList.toggle('menu-open');
         });
     }
 
-    // 3. Initial Load & Hash Change URL Router
+    // Close sidebar if user clicks outside of it on mobile views
+    document.addEventListener('click', (e) => {
+        if (document.body.classList.contains('menu-open') && sidebar && !sidebar.contains(e.target) && (!menuBtn || !menuBtn.contains(e.target))) {
+            document.body.classList.remove('menu-open');
+        }
+        if (sidebar && sidebar.classList.contains('sidebar-open') && !sidebar.contains(e.target) && (!mobileToggleBtn || !mobileToggleBtn.contains(e.target))) {
+            sidebar.classList.remove('sidebar-open');
+        }
+    });
+
+    // 3. Reusable Toast Notification Helper
+    function showToast(text) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = text;
+        toast.style.display = 'block';
+        clearTimeout(window.__cnmToastTimer);
+        window.__cnmToastTimer = setTimeout(() => {
+            toast.style.display = 'none';
+        }, 3200);
+    }
+    window.cnmShowToast = showToast;
+
+    // 4. Task Completed Count Updater
+    function updateTaskSummary() {
+        const taskList = document.getElementById('todayTaskList');
+        if (!taskList) return;
+        const checks = taskList.querySelectorAll('button.check');
+        const total = checks.length;
+        let completed = 0;
+        checks.forEach(c => {
+            if (c.classList.contains('done')) completed++;
+        });
+        const completedEl = document.getElementById('taskCompletedCount');
+        const totalEl = document.getElementById('taskTotalCount');
+        if (completedEl) completedEl.textContent = completed;
+        if (totalEl) totalEl.textContent = total;
+    }
+
+    // 5. Today Screen Task Checkbox Toggle Handler
+    document.addEventListener('click', (e) => {
+        const checkBtn = e.target.closest('button.check[data-task-id]');
+        if (!checkBtn) return;
+        
+        e.preventDefault();
+        const taskId = checkBtn.getAttribute('data-task-id');
+        const source = checkBtn.getAttribute('data-task-source') || 'planner';
+        const itemUid = checkBtn.getAttribute('data-item-uid') || '';
+        const slot = checkBtn.getAttribute('data-slot') || '';
+        const willBeDone = !checkBtn.classList.contains('done');
+
+        // Optimistic UI toggle
+        checkBtn.classList.toggle('done', willBeDone);
+        checkBtn.textContent = willBeDone ? '✓' : '';
+        const currentAria = checkBtn.getAttribute('aria-label') || '';
+        checkBtn.setAttribute('aria-label', (willBeDone ? 'Reopen ' : 'Complete ') + currentAria.replace(/^(Reopen|Complete)\s*/, ''));
+        updateTaskSummary();
+
+        fetch('/wp-json/cnm-dashboard/v1/today/task-toggle', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
+            },
+            body: JSON.stringify({
+                task_id: taskId,
+                source: source,
+                done: willBeDone,
+                item_uid: itemUid,
+                slot: slot
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(willBeDone ? 'Task completed · Plans can change. Your progress stays.' : 'Task reopened');
+            } else {
+                // Revert optimistic change on failure
+                checkBtn.classList.toggle('done', !willBeDone);
+                checkBtn.textContent = !willBeDone ? '✓' : '';
+                updateTaskSummary();
+                showToast(data.error || 'Failed to update task.');
+            }
+        })
+        .catch(err => {
+            checkBtn.classList.toggle('done', !willBeDone);
+            checkBtn.textContent = !willBeDone ? '✓' : '';
+            updateTaskSummary();
+            showToast('Network error updating task.');
+        });
+    });
+
+    // 6. Real Journey: Revision Recall Flow
+    // A. Reveal Explanation
+    document.addEventListener('click', (e) => {
+        const revealBtn = e.target.closest('#btnRevealExplanation, [data-action="reveal"]');
+        if (!revealBtn) return;
+
+        const explanationEl = document.getElementById('revealedExplanation');
+        if (explanationEl) {
+            explanationEl.style.display = 'block';
+        }
+        revealBtn.style.display = 'none';
+    });
+
+    // B. Record Recall Rating & Spaced Repetition Scheduling
+    document.addEventListener('click', (e) => {
+        const recallBtn = e.target.closest('button[data-action="record-recall"]');
+        if (!recallBtn) return;
+
+        const recallResult = recallBtn.getAttribute('data-result');
+        const itemUid = recallBtn.getAttribute('data-uid');
+        if (!itemUid || !recallResult) return;
+
+        // Generate stable submission ID for idempotency:
+        const submissionKey = 'cnm_sub_' + itemUid;
+        let submissionId = sessionStorage.getItem(submissionKey);
+        if (!submissionId) {
+            submissionId = 'sub_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now();
+            sessionStorage.setItem(submissionKey, submissionId);
+        }
+
+        recallBtn.disabled = true;
+
+        fetch('/wp-json/cnm-dashboard/v1/review-queue/review', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
+            },
+            body: JSON.stringify({
+                submission_id: submissionId,
+                item_uid: itemUid,
+                recall_result: recallResult,
+                target_student_id: (window.wpApiSettings && window.wpApiSettings.student_id) || 0
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            recallBtn.disabled = false;
+            if (data.code === 200 || data.latest_recall_result || data.message || data.success !== false) {
+                const nextDate = data.next_review_date || 'in spaced interval';
+                
+                // Update revision container feedback state
+                const container = document.getElementById('revisionRevealContainer');
+                if (container) {
+                    container.innerHTML = `
+                        <div class="feedback">
+                            Review recorded as self-reported recall. Next review date: <strong>${nextDate}</strong>.
+                        </div>
+                        <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
+                    `;
+                }
+
+                // Update task checkbox in Today plan strictly for this specific review queue item
+                const todayTaskBtn = document.querySelector(`button.check[data-task-source="review_queue"][data-item-uid="${itemUid}"], .task[data-task-wrapper="due_rev_${itemUid}"] button.check`);
+                if (todayTaskBtn) {
+                    todayTaskBtn.classList.add('done');
+                    todayTaskBtn.textContent = '✓';
+                    updateTaskSummary();
+                }
+
+                // Update Hero card in Today screen to "Review recorded."
+                const heroCard = document.querySelector('#page-today .card.hero');
+                if (heroCard) {
+                    const h2 = heroCard.querySelector('h2');
+                    const p = heroCard.querySelector('p');
+                    const cta = heroCard.querySelector('a.btn.primary');
+                    if (h2) h2.innerHTML = 'Review recorded.<br>Keep the learning going.';
+                    if (p) p.textContent = `You reviewed this concept. Your next review is scheduled for ${nextDate}. Continue your learning when you’re ready.`;
+                    if (cta) {
+                        cta.textContent = 'Continue learning →';
+                        cta.href = '/dashboard/courses';
+                    }
+                }
+
+                showToast('Review saved · Next review ' + nextDate);
+            } else {
+                showToast(data.error || 'Failed to record review.');
+            }
+        })
+        .catch(err => {
+            recallBtn.disabled = false;
+            showToast('Network error recording review.');
+        });
+    });
+
+    // 7. Adjust Today Modal Dialog (Rescheduling uncompleted work with explicit date)
+    const dialog = document.getElementById('dialog');
+    document.addEventListener('click', (e) => {
+        const adjustBtn = e.target.closest('[data-action="adjust"]');
+        if (!adjustBtn || !dialog) return;
+
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+        dialog.innerHTML = `
+            <div class="eyebrow">REFOCUS · ADJUST TODAY</div>
+            <h2 style="margin-top: 12px;">Make today fit your energy.</h2>
+            <p>Keep your essential review. Move uncompleted tasks to a new date when ready. Completed work always stays recorded.</p>
+            <div style="margin: 16px 0;">
+                <label for="reschedule-target-date" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Choose a new date:</label>
+                <input type="date" id="reschedule-target-date" min="${new Date().toISOString().split('T')[0]}" value="${tomorrowStr}" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px;">
+            </div>
+            <div class="actions">
+                <button type="button" class="btn" id="btnCloseAdjustDialog">Cancel</button>
+                <button type="button" class="btn primary" id="btnConfirmAdjust">Reschedule uncompleted tasks</button>
+            </div>
+        `;
+        dialog.showModal();
+
+        document.getElementById('btnCloseAdjustDialog')?.addEventListener('click', () => dialog.close());
+        document.getElementById('btnConfirmAdjust')?.addEventListener('click', () => {
+            const targetDate = document.getElementById('reschedule-target-date').value;
+            if (!targetDate) {
+                showToast('Please select a valid date.');
+                return;
+            }
+
+            fetch('/wp-json/cnm-dashboard/v1/today/reschedule-task', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
+                },
+                body: JSON.stringify({
+                    task_id: 'all_uncompleted',
+                    target_date: targetDate
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                dialog.close();
+                if (data.success) {
+                    showToast(data.message || `Tasks rescheduled to ${targetDate}. Completed work preserved.`);
+                    setTimeout(() => window.location.reload(), 1200);
+                } else {
+                    showToast(data.error || 'Failed to reschedule tasks.');
+                }
+            })
+            .catch(err => {
+                dialog.close();
+                showToast('Network error rescheduling tasks.');
+            });
+        });
+    });
+
+    // 8. Interactive Modals: Mentor, Barrier, Reset, Ask Doubt
+    let timerInterval = null;
+    document.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-action="mentor"], [data-action="barrier"], [data-action="reset"], [data-action="ask"]');
+        if (!actionBtn || !dialog) return;
+
+        const action = actionBtn.getAttribute('data-action');
+        if (action === 'mentor') {
+            dialog.innerHTML = `
+                <div class="eyebrow">ACADEMIC MENTOR</div>
+                <h2 style="margin-top: 12px;">Your mentor is Nikhil Sir</h2>
+                <p>Discuss your weekly study plan, clarify syllabus pacing, or request personal guidance.</p>
+                <p class="mini">In this connected workspace, mentor messages are scoped to your enrolled programs.</p>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="btnDialogClose">Close</button>
+                </div>
+            `;
+            dialog.showModal();
+            document.getElementById('btnDialogClose')?.addEventListener('click', () => dialog.close());
+        } else if (action === 'barrier') {
+            dialog.innerHTML = `
+                <div class="eyebrow">REWIRE · STUDY BARRIERS</div>
+                <h2 style="margin-top: 12px;">What is getting in the way?</h2>
+                <p>Choose one situation to explore. You don’t need to diagnose yourself.</p>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin: 16px 0;">
+                    <button type="button" class="btn" id="btnBarrierProcrastinate">I keep postponing a difficult task</button>
+                    <button type="button" class="btn" id="btnBarrierDifficult">The topic feels too complex</button>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" id="btnDialogClose">Close</button>
+                </div>
+            `;
+            dialog.showModal();
+            document.getElementById('btnDialogClose')?.addEventListener('click', () => dialog.close());
+            document.getElementById('btnBarrierProcrastinate')?.addEventListener('click', () => {
+                dialog.innerHTML = `
+                    <div class="eyebrow">REWIRE · ONE EXPERIMENT</div>
+                    <h2 style="margin-top: 12px;">Start with 5 minutes</h2>
+                    <p>Choose only the first question, rather than the whole chapter. Give yourself permission to stop after five minutes.</p>
+                    <p class="mini">Afterward, decide whether it helped. This is an experiment, not a rule.</p>
+                    <div class="actions">
+                        <button type="button" class="btn primary" id="btnDialogClose">Got it</button>
+                    </div>
+                `;
+                document.getElementById('btnDialogClose')?.addEventListener('click', () => dialog.close());
+            });
+            document.getElementById('btnBarrierDifficult')?.addEventListener('click', () => {
+                dialog.innerHTML = `
+                    <div class="eyebrow">REWIRE · ONE EXPERIMENT</div>
+                    <h2 style="margin-top: 12px;">Identify the first gap</h2>
+                    <p>Open one worked example and identify the first line you don’t understand. Ask a doubt at that exact point.</p>
+                    <div class="actions">
+                        <button type="button" class="btn primary" id="btnDialogClose">Got it</button>
+                    </div>
+                `;
+                document.getElementById('btnDialogClose')?.addEventListener('click', () => dialog.close());
+            });
+        } else if (action === 'reset') {
+            clearInterval(timerInterval);
+            let secs = 60;
+            dialog.innerHTML = `
+                <div class="eyebrow">REWIRE · RESET ENGINE</div>
+                <h2 style="margin-top: 12px;">A moment with no score.</h2>
+                <p>Take a comfortable pause. You can leave the screen, breathe normally, or simply sit quietly.</p>
+                <div class="timer" id="timerCount" style="font-size: 52px; text-align: center; color: var(--gold); margin: 24px 0; font-family: monospace;">01:00</div>
+                <p class="mini">No streak, points or recovery percentage. Stop whenever you want.</p>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="btnStopTimer">Finish pause</button>
+                </div>
+            `;
+            dialog.showModal();
+            timerInterval = setInterval(() => {
+                secs--;
+                const timerEl = document.getElementById('timerCount');
+                if (timerEl) {
+                    timerEl.textContent = '00:' + String(secs).padStart(2, '0');
+                }
+                if (secs <= 0) {
+                    clearInterval(timerInterval);
+                    if (timerEl) timerEl.textContent = 'Take your time.';
+                }
+            }, 1000);
+            document.getElementById('btnStopTimer')?.addEventListener('click', () => {
+                clearInterval(timerInterval);
+                dialog.close();
+            });
+        } else if (action === 'ask') {
+            dialog.innerHTML = `
+                <div class="eyebrow">ACADEMIC DOUBTS</div>
+                <h2 style="margin-top: 12px;">What would you like to clarify?</h2>
+                <p class="mini">Faculty answers with full academic context from your active courses.</p>
+                <div style="margin: 16px 0;">
+                    <label for="doubtQuery" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Your question or doubt:</label>
+                    <textarea id="doubtQuery" rows="4" placeholder="Describe the specific step, equation, or concept that is unclear..." style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px;"></textarea>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" id="btnDialogClose">Cancel</button>
+                    <button type="button" class="btn primary" id="btnSubmitDoubt">Submit doubt</button>
+                </div>
+            `;
+            dialog.showModal();
+            document.getElementById('btnDialogClose')?.addEventListener('click', () => dialog.close());
+            document.getElementById('btnSubmitDoubt')?.addEventListener('click', () => {
+                const text = document.getElementById('doubtQuery')?.value.trim();
+                if (!text) {
+                    showToast('Please enter your doubt before submitting.');
+                    return;
+                }
+                dialog.close();
+                showToast('Doubt submitted to faculty queue.');
+            });
+        }
+    });
+
+    if (dialog) {
+        dialog.addEventListener('close', () => {
+            clearInterval(timerInterval);
+        });
+    }
+
+    // 9. Initial Load & Hash Change URL Router
     if (isSPAPage) {
-        const initialTarget = window.location.hash.substring(1) || 'dashboard';
+        const initialTarget = window.location.hash.substring(1) || 'today';
         navigateTo(initialTarget);
     }
 
     window.addEventListener('hashchange', () => {
         if (isSPAPage) {
-            const target = window.location.hash.substring(1) || 'dashboard';
+            const target = window.location.hash.substring(1) || 'today';
             navigateTo(target);
         }
     });
 
     // Expose navigateTo globally
     window.cnmNavigateTo = function(targetId) {
+        if (targetId === 'courses') {
+            window.location.href = '/dashboard/courses';
+            return;
+        }
+        if (targetId === 'live-sessions' || targetId === 'sessions') {
+            window.location.href = '/dashboard/live-sessions';
+            return;
+        }
         if (isSPAPage) {
             navigateTo(targetId);
         } else {
@@ -267,5 +744,3 @@ window.cnmRenderPagination = function(containerId, currentPage, totalPages, onPa
 
     container.innerHTML = html;
 };
-
-

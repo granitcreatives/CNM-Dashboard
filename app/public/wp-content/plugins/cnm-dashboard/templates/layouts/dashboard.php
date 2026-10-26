@@ -30,7 +30,15 @@ if (empty($version)) {
     <!-- Inter Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        window.wpApiSettings = window.wpApiSettings || {};
+        window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
+        window.wpApiSettings.nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
+        <?php if (!empty($dto->studentId)): ?>
+        window.wpApiSettings.student_id = <?php echo (int) $dto->studentId; ?>;
+        <?php endif; ?>
+    </script>
 </head>
 <body class="cnm-dashboard-theme">
     <div id="cnm-dashboard-root">
