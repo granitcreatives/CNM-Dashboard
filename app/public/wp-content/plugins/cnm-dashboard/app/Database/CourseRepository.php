@@ -970,12 +970,33 @@ class CourseRepository {
         $res['effective_completion_threshold_pct'] = $effectiveThreshold;
         $res['previous_lesson'] = $prevLesson;
         $res['next_lesson'] = $nextLesson;
+        $progWatchedSec = $prog ? (float) ($prog->watched_seconds ?? 0) : 0.0;
+        $progDur = $prog ? (int) $prog->duration_seconds : (int) $lesson->duration_seconds;
+        $coveragePct = ($progDur > 0) ? min(100.0, round(($progWatchedSec / $progDur) * 100, 2)) : 0.0;
+        $legacyPct = $prog ? (float) $prog->progress_percent : 0.00;
+        $isComp = $prog ? (bool) $prog->is_completed : false;
+        $hasIntervals = ($prog && $prog->watched_intervals !== null && $prog->watched_intervals !== '' && $prog->watched_intervals !== '[]');
+
+        if ($isComp) {
+            $provenance = $hasIntervals ? 'validated_completed' : 'legacy_completed';
+        } elseif ($hasIntervals && $progWatchedSec > 0) {
+            $provenance = ($legacyPct > 0) ? 'migrated_validated' : 'server_validated';
+        } elseif ($legacyPct > 0) {
+            $provenance = 'legacy_unvalidated';
+        } else {
+            $provenance = 'not_started';
+        }
+
         $res['progress'] = [
             'last_position_seconds'     => $prog ? (int) $prog->last_position_seconds : 0,
             'furthest_position_seconds' => $prog ? (int) $prog->furthest_position_seconds : 0,
-            'duration_seconds'          => $prog ? (int) $prog->duration_seconds : (int) $lesson->duration_seconds,
-            'progress_percent'          => $prog ? (float) $prog->progress_percent : 0.00,
-            'is_completed'              => $prog ? (bool) $prog->is_completed : false,
+            'duration_seconds'          => $progDur,
+            'watched_seconds'           => $progWatchedSec,
+            'coverage_percent'          => $coveragePct,
+            'legacy_progress_percent'   => $legacyPct,
+            'progress_percent'          => $coveragePct,
+            'provenance'                => $provenance,
+            'is_completed'              => $isComp,
             'completed_at'              => $prog ? $prog->completed_at : null,
             'play_count'                => $prog ? (int) $prog->play_count : 0,
             'last_played_at'            => $prog ? $prog->last_played_at : null,

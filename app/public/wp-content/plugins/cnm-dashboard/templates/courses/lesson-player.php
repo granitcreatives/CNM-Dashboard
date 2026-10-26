@@ -18,7 +18,9 @@
 $progress = $lesson['progress'] ?? [];
 $isCompleted = !empty($progress['is_completed']);
 $lastPosition = (int) ($progress['last_position_seconds'] ?? 0);
-$progressPercent = (float) ($progress['progress_percent'] ?? 0.0);
+$coveragePercent = (float) ($progress['coverage_percent'] ?? 0.0);
+$legacyProgress = (float) ($progress['legacy_progress_percent'] ?? 0.0);
+$provenance = (string) ($progress['provenance'] ?? '');
 $threshold = (int) ($lesson['effective_completion_threshold_pct'] ?? 85);
 $duration = (int) ($lesson['duration_seconds'] ?? 0);
 // No invented fallback: an unconfigured duration is shown as unknown and earns no coverage server-side.
@@ -49,7 +51,7 @@ if (empty($allCourseLessons)) {
     $allCourseLessons = [$lesson];
 }
 ?>
-<div class="cnm-lms-player-container" data-lesson-id="<?php echo esc_attr($lesson['id']); ?>" data-student-id="<?php echo esc_attr($studentId); ?>" data-threshold="<?php echo esc_attr($threshold); ?>" data-saved-position="<?php echo esc_attr($lastPosition); ?>" data-is-completed="<?php echo $isCompleted ? '1' : '0'; ?>">
+<div class="cnm-lms-player-container" data-lesson-id="<?php echo esc_attr($lesson['id']); ?>" data-student-id="<?php echo esc_attr($studentId); ?>" data-threshold="<?php echo esc_attr($threshold); ?>" data-saved-position="<?php echo esc_attr($lastPosition); ?>" data-is-completed="<?php echo $isCompleted ? '1' : '0'; ?>" data-coverage-percent="<?php echo esc_attr($coveragePercent); ?>">
     <!-- Top Header -->
     <div class="title-row">
         <div>
@@ -94,8 +96,13 @@ if (empty($allCourseLessons)) {
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <span id="cnm-completion-badge" class="tag <?php echo $isCompleted ? 'gold' : ''; ?>">
-                                    <?php echo $isCompleted ? '✓ Completed' : round($progressPercent) . '% watched (Req: ' . $threshold . '%)'; ?>
+                                    <?php echo $isCompleted ? '✓ Completed' : round($coveragePercent) . '% watched (Req: ' . $threshold . '%)'; ?>
                                 </span>
+                                <?php if (!$isCompleted && $provenance === 'legacy_unvalidated' && $legacyProgress > 0): ?>
+                                    <span id="cnm-legacy-provenance-badge" class="tag" style="background: rgba(255,255,255,0.06); color: var(--muted);" title="Historical unvalidated progress: <?php echo esc_attr(round($legacyProgress)); ?>%">
+                                        Legacy: <?php echo esc_html(round($legacyProgress)); ?>% (Unvalidated)
+                                    </span>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div id="cnm-playback-status" role="status" aria-live="polite" class="mini" style="display: none; margin-top: 8px; color: #f0b36b;"></div>
@@ -146,7 +153,7 @@ if (empty($allCourseLessons)) {
                             <?php if ($isCompleted): ?>
                                 <span class="tag gold" style="font-size: 12px; padding: 6px 14px;">✓ Lesson Completed</span>
                             <?php else: ?>
-                                <button type="button" id="cnm-btn-complete-lesson" class="btn primary" style="opacity: <?php echo ($progressPercent >= $threshold) ? '1' : '0.5'; ?>;" <?php echo ($progressPercent < $threshold) ? 'disabled' : ''; ?>>
+                                <button type="button" id="cnm-btn-complete-lesson" class="btn primary" style="opacity: <?php echo ($coveragePercent >= $threshold) ? '1' : '0.5'; ?>;" <?php echo ($coveragePercent < $threshold) ? 'disabled' : ''; ?>>
                                     Mark Lesson Completed
                                 </button>
                             <?php endif; ?>
@@ -482,7 +489,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }).then(function(data) {
                 if (!data) return;
                 if (!data.success || !data.progress) throw new Error('Progress was not acknowledged');
-                var covPct = parseFloat(data.progress.progress_percent) || 0;
+                var covPct = parseFloat(data.progress.coverage_percent !== undefined ? data.progress.coverage_percent : data.progress.progress_percent) || 0;
                 if (!isCompleted && completionBadge) {
                     completionBadge.textContent = Math.round(covPct) + '% watched (Req: ' + threshold + '%)';
                 }

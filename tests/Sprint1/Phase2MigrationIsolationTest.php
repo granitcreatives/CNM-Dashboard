@@ -56,11 +56,16 @@ echo "====================================================================\n";
 $rowScore = $wpdb->get_row("SELECT score_obtained FROM {$wpdb->prefix}cnm_test_scores WHERE score_id = 167 AND student_id = 96");
 check($rowScore && (float) $rowScore->score_obtained === 175.00, 'Student 96 score row 167 is 175.00 before test');
 
-$tableName = $wpdb->prefix . 'cnm_test_isolated_legacy_progress';
-$wpdb->query("DROP TABLE IF EXISTS {$tableName}");
+$origPrefix = $wpdb->prefix;
+$suffix = dechex(time()) . '_' . mt_rand(1000, 9999);
+$isolatedPrefix = 'cnm_iso_' . $suffix . '_';
+$wpdb->set_prefix($isolatedPrefix);
+$tableName = $isolatedPrefix . 'cnm_lecture_progress';
+
+$wpdb->query("DROP TABLE IF EXISTS `{$tableName}`");
 
 // 1. Create table matching exact 8.12.0 schema (before 8.13.0 columns existed)
-$wpdb->query("CREATE TABLE {$tableName} (
+$wpdb->query("CREATE TABLE `{$tableName}` (
     id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
     student_id bigint(20) unsigned NOT NULL,
     course_id bigint(20) unsigned NOT NULL,
@@ -83,7 +88,7 @@ $wpdb->query("CREATE TABLE {$tableName} (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
 // Verify columns in 8.12.0 table
-$colsBefore = $wpdb->get_col("DESCRIBE {$tableName}", 0);
+$colsBefore = $wpdb->get_col("DESCRIBE `{$tableName}`", 0);
 check(!in_array('watched_intervals', $colsBefore, true), '8.12.0 isolated table does NOT have watched_intervals');
 check(!in_array('watched_seconds', $colsBefore, true), '8.12.0 isolated table does NOT have watched_seconds');
 check(!in_array('coverage_session_id', $colsBefore, true), '8.12.0 isolated table does NOT have coverage_session_id');
@@ -131,30 +136,9 @@ $completedId = $wpdb->insert_id;
 
 check($incompleteId > 0 && $completedId > 0, 'Populated 8.12.0 fixtures inserted');
 
-// 3. Run migration on isolated table using the actual migration implementation logic
-$isolatedMigration = new class($tableName) extends AbstractMigration {
-    protected string $targetTable;
-    public function __construct(string $targetTable) {
-        parent::__construct();
-        $this->targetTable = $targetTable;
-    }
-    public function getVersion(): string {
-        return '8.13.0';
-    }
-    protected array $requiredColumns = [];
-    public function up(): void {
-        $shortName = str_replace($this->wpdb->prefix, '', $this->targetTable);
-        $this->addColumnIfNotExists($shortName, 'watched_intervals', 'longtext NULL');
-        $this->addColumnIfNotExists($shortName, 'watched_seconds', 'decimal(10,2) NOT NULL DEFAULT 0.00');
-        $this->addColumnIfNotExists($shortName, 'coverage_session_id', 'varchar(64) NULL');
-        $this->addColumnIfNotExists($shortName, 'coverage_seq', 'int(10) unsigned NULL');
-        $this->addColumnIfNotExists($shortName, 'coverage_anchor_position', 'decimal(10,2) NULL');
-        $this->addColumnIfNotExists($shortName, 'coverage_anchor_at_ms', 'bigint(20) unsigned NULL');
-    }
-    public function down(): void {}
-};
-
-$isolatedMigration->up();
+// 3. Run migration on isolated prefix using the ACTUAL AddLectureWatchedCoverageMigration instance (no duplicate anonymous class)
+$actualMigration = new AddLectureWatchedCoverageMigration($wpdb);
+$actualMigration->up();
 
 // 4. Assert all 6 new columns exist
 $colsAfter = $wpdb->get_col("DESCRIBE {$tableName}", 0);
@@ -200,11 +184,11 @@ check(approx((float) $row2->watched_seconds, 0.00), 'Completed legacy watched_se
 // 5. Test migration rerun safety (idempotence)
 $errorOccurred = false;
 try {
-    $isolatedMigration->up();
+    $actualMigration->up();
 } catch (\Throwable $e) {
     $errorOccurred = true;
 }
-check(!$errorOccurred, 'Migration rerun safe: calling up() again executes without errors');
+check(!$errorOccurred, 'Migration rerun safe: calling actual migration up() again executes without errors');
 
 $colsRerun = $wpdb->get_col("DESCRIBE {$tableName}", 0);
 check(count($colsAfter) === count($colsRerun), 'Migration rerun preserves exact column count (no duplication)');
@@ -282,8 +266,12 @@ check($row2Hb->completion_action_id === 'comp_legacy_action_99982', 'Original co
 check(approx((float) $row2Hb->progress_percent, 100.00), 'Completed lesson keeps 100% progress');
 
 // 7. Teardown isolated test table
-$wpdb->query("DROP TABLE IF EXISTS {$tableName}");
+$wpdb->query("DROP TABLE IF EXISTS `{$tableName}`");
 check($wpdb->get_var("SHOW TABLES LIKE '{$tableName}'") === null, 'Isolated test table cleaned up');
+
+// Restore original table prefix
+$wpdb->set_prefix($origPrefix);
+check($wpdb->prefix === $origPrefix, 'Global database prefix restored to original (' . $origPrefix . ')');
 
 // Post-test invariants
 $rowScoreAfter = $wpdb->get_row("SELECT score_obtained FROM {$wpdb->prefix}cnm_test_scores WHERE score_id = 167 AND student_id = 96");

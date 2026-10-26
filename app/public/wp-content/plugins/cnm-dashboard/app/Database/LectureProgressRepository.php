@@ -200,20 +200,23 @@ class LectureProgressRepository {
             return ['stale' => true, 'intervals' => $intervals, 'credited' => null, 'reason' => 'stale_sequence'];
         }
 
-        // Bounded elapsed-time budget: carried over across requests, bounded at MAX_TOLERANCE_BUDGET_SECONDS.
-        // It cannot accumulate extra credit through rapid requests or repeated session resets.
+        // Jitter debt & cumulative rate tracking:
+        // Tolerance is a finite jitter allowance (MAX_TOLERANCE_BUDGET_SECONDS = 1.0 s) for network latency.
+        // It does NOT replenish per second to grant sustained credit above MAX_CREDITED_PLAYBACK_RATE.
+        // Any advance exceeding (elapsed * allowRate) incurs jitter_debt.
+        // Jitter debt carries over across requests and session resets, preventing rapid-request or session-reset exploits.
         $prevTelemetry = ($existing && !empty($existing->client_telemetry)) ? json_decode($existing->client_telemetry, true) : null;
-        $prevBudget = isset($prevTelemetry['server_eval']['budget_seconds'])
-            ? (float) $prevTelemetry['server_eval']['budget_seconds']
-            : self::MAX_TOLERANCE_BUDGET_SECONDS;
-        $prevBudget = max(0.0, min(self::MAX_TOLERANCE_BUDGET_SECONDS, $prevBudget));
-        $lastEvalAtMs = isset($prevTelemetry['server_eval']['last_eval_at_ms'])
-            ? (int) $prevTelemetry['server_eval']['last_eval_at_ms']
+        $prevEval = is_array($prevTelemetry) && isset($prevTelemetry['server_eval']) ? $prevTelemetry['server_eval'] : [];
+        $prevSessionId = (string) ($existing->coverage_session_id ?? ($prevEval['session_id'] ?? ''));
+        $prevJitterDebt = isset($prevEval['jitter_debt']) ? (float) $prevEval['jitter_debt'] : 0.0;
+        $prevJitterDebt = max(0.0, min(self::MAX_TOLERANCE_BUDGET_SECONDS, $prevJitterDebt));
+
+        $lastEvalAtMs = isset($prevEval['last_eval_at_ms'])
+            ? (int) $prevEval['last_eval_at_ms']
             : ($existing && $existing->coverage_anchor_at_ms !== null ? (int) $existing->coverage_anchor_at_ms : $nowMs);
 
-        // Replenish budget only as real wall-clock time passes between evaluations, capped at MAX_TOLERANCE_BUDGET_SECONDS.
-        $wallElapsed = max(0.0, ($nowMs - $lastEvalAtMs) / 1000);
-        $budget = min(self::MAX_TOLERANCE_BUDGET_SECONDS, $prevBudget + ($wallElapsed * 0.25));
+        $jitterDebt = $prevJitterDebt;
+        $availableJitter = max(0.0, round(self::MAX_TOLERANCE_BUDGET_SECONDS - $jitterDebt, 4));
 
         $credited = null;
         $reason = null;
@@ -234,7 +237,7 @@ class LectureProgressRepository {
                 $reason = 'no_anchor';
             } else {
                 $delta = $pos - $anchorPos;
-                $elapsed = max(0.0, ($nowMs - $anchorAt) / 1000);
+                $elapsed = max(0.0, ($nowMs - $anchorAt) / 1000.0);
                 $baseAllowed = $elapsed * $allowRate;
                 if ($delta <= 0) {
                     $reason = 'no_forward_progress';
@@ -242,14 +245,17 @@ class LectureProgressRepository {
                     $reason = 'segment_too_long';
                 } else {
                     $excess = $delta - $baseAllowed;
-                    if ($excess > $budget + 0.001) {
+                    if ($excess > $availableJitter + 0.001) {
                         $reason = 'advance_exceeds_elapsed_time';
                     } else {
                         if ($excess > 0) {
-                            $budget = max(0.0, round($budget - $excess, 4));
+                            $jitterDebt = min(self::MAX_TOLERANCE_BUDGET_SECONDS, round($jitterDebt + $excess, 4));
                         } else {
-                            $budget = min(self::MAX_TOLERANCE_BUDGET_SECONDS, round($budget + abs($excess) * 0.25, 4));
+                            // Surplus time (playing <= allowRate) repays jitter debt
+                            $jitterDebt = max(0.0, round($jitterDebt - abs($excess), 4));
                         }
+                        $availableJitter = max(0.0, round(self::MAX_TOLERANCE_BUDGET_SECONDS - $jitterDebt, 4));
+
                         $s = max(0.0, $anchorPos);
                         $e = min((float) $authDur, $pos);
                         if ($e > $s) {
@@ -271,14 +277,16 @@ class LectureProgressRepository {
         }
 
         return [
-            'stale'      => false,
-            'intervals'  => $intervals,
-            'credited'   => $credited,
-            'reason'     => $reason,
-            'event'      => $event,
-            'session_id' => $sessionId,
-            'seq'        => $seq,
-            'budget'     => $budget,
+            'stale'            => false,
+            'intervals'        => $intervals,
+            'credited'         => $credited,
+            'reason'           => $reason,
+            'event'            => $event,
+            'session_id'       => $sessionId,
+            'seq'              => $seq,
+            'jitter_debt'      => $jitterDebt,
+            'available_jitter' => $availableJitter,
+            'budget'           => $availableJitter,
         ];
     }
 
@@ -314,6 +322,7 @@ class LectureProgressRepository {
         }
 
         $courseId = (int) $lesson->course_id;
+        $authDur = (int) $lesson->duration_seconds;
         $now = current_time('mysql');
 
         // Advisory lock per student-lesson to serialize concurrent heartbeats/playback tabs
@@ -363,6 +372,8 @@ class LectureProgressRepository {
                 'server_eval' => [
                     'credited_segment' => $eval['credited'],
                     'rejected_reason'  => $eval['reason'],
+                    'jitter_debt'      => $eval['jitter_debt'] ?? 0.0,
+                    'available_jitter' => $eval['available_jitter'] ?? self::MAX_TOLERANCE_BUDGET_SECONDS,
                     'budget_seconds'   => $eval['budget'] ?? self::MAX_TOLERANCE_BUDGET_SECONDS,
                     'last_eval_at_ms'  => $nowMs,
                 ],
@@ -429,17 +440,37 @@ class LectureProgressRepository {
      * Shape a progress row for API consumers.
      */
     protected function formatProgress(int $studentId, int $courseId, int $lessonId, object $row, array $coverage): array {
+        $watchedSec = (float) ($row->watched_seconds ?? 0);
+        $durSec = (int) ($row->duration_seconds ?? 0);
+        $coveragePct = ($durSec > 0) ? min(100.0, round(($watchedSec / $durSec) * 100, 2)) : 0.0;
+        $legacyProgPct = (float) ($row->progress_percent ?? 0.0);
+        $isCompleted = (bool) $row->is_completed;
+        $hasIntervals = ($row->watched_intervals !== null && $row->watched_intervals !== '' && $row->watched_intervals !== '[]');
+
+        if ($isCompleted) {
+            $provenance = $hasIntervals ? 'validated_completed' : 'legacy_completed';
+        } elseif ($hasIntervals && $watchedSec > 0) {
+            $provenance = ($legacyProgPct > 0) ? 'migrated_validated' : 'server_validated';
+        } elseif ($legacyProgPct > 0) {
+            $provenance = 'legacy_unvalidated';
+        } else {
+            $provenance = 'not_started';
+        }
+
         return [
             'student_id'                => $studentId,
             'course_id'                 => $courseId,
             'lesson_id'                 => $lessonId,
             'last_position_seconds'     => (int) $row->last_position_seconds,
             'furthest_position_seconds' => (int) $row->furthest_position_seconds,
-            'duration_seconds'          => (int) $row->duration_seconds,
-            'watched_seconds'           => (float) ($row->watched_seconds ?? 0),
+            'duration_seconds'          => $durSec,
+            'watched_seconds'           => $watchedSec,
             'watched_intervals'         => $this->decodeIntervals($row->watched_intervals ?? null),
-            'progress_percent'          => (float) $row->progress_percent,
-            'is_completed'              => (bool) $row->is_completed,
+            'coverage_percent'          => $coveragePct,
+            'legacy_progress_percent'   => $legacyProgPct,
+            'progress_percent'          => $coveragePct,
+            'provenance'                => $provenance,
+            'is_completed'              => $isCompleted,
             'completed_at'              => $row->completed_at,
             'last_played_at'            => $row->last_played_at,
             'coverage'                  => $coverage,
@@ -488,6 +519,7 @@ class LectureProgressRepository {
         }
 
         $courseId = (int) $lesson->course_id;
+        $authDur = (int) $lesson->duration_seconds;
         $now = current_time('mysql');
 
         // Advisory lock per student-lesson to serialize concurrent completions
@@ -508,6 +540,10 @@ class LectureProgressRepository {
             // 1. Idempotency Check: Already completed
             if ($existing && (int) $existing->is_completed === 1) {
                 // Already completed! Return existing record without re-emitting events
+                $hasIntervals = ($existing->watched_intervals !== null && $existing->watched_intervals !== '' && $existing->watched_intervals !== '[]');
+                $watchedSec = (float) ($existing->watched_seconds ?? 0);
+                $covPct = ($authDur > 0) ? min(100.0, round(($watchedSec / $authDur) * 100, 2)) : 0.0;
+
                 return [
                     'success'                   => true,
                     'idempotent'                => true,
@@ -516,6 +552,9 @@ class LectureProgressRepository {
                     'lesson_id'                 => $lessonId,
                     'last_position_seconds'     => (int) $existing->last_position_seconds,
                     'progress_percent'          => (float) $existing->progress_percent,
+                    'coverage_percent'          => $covPct,
+                    'legacy_progress_percent'   => (float) $existing->progress_percent,
+                    'provenance'                => $hasIntervals ? 'validated_completed' : 'legacy_completed',
                     'is_completed'              => true,
                     'completed_at'              => $existing->completed_at,
                     'completion_action_id'      => $existing->completion_action_id,
@@ -547,12 +586,15 @@ class LectureProgressRepository {
 
             if ($progressPct < $effectiveThreshold) {
                 return [
-                    'success'                 => false,
-                    'error'                   => 'threshold_not_met',
-                    'message'                 => "Watched coverage {$progressPct}% is below the {$effectiveThreshold}% completion threshold.",
-                    'progress_percent'        => $progressPct,
-                    'watched_seconds'         => $watchedSeconds,
-                    'effective_threshold_pct' => $effectiveThreshold,
+                    'success'                   => false,
+                    'error'                     => 'threshold_not_met',
+                    'message'                   => "Watched coverage {$progressPct}% is below the {$effectiveThreshold}% completion threshold.",
+                    'progress_percent'          => $progressPct,
+                    'coverage_percent'          => $progressPct,
+                    'legacy_progress_percent'   => (float) ($existing->progress_percent ?? 0.0),
+                    'provenance'                => ($existing && (float)($existing->progress_percent ?? 0) > 0) ? 'legacy_unvalidated' : 'not_started',
+                    'watched_seconds'           => $watchedSeconds,
+                    'effective_threshold_pct'   => $effectiveThreshold,
                 ];
             }
 

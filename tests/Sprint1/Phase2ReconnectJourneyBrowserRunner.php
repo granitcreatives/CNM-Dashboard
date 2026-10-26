@@ -68,14 +68,41 @@ try {
     $E = $fixture->createStudent('expiring', ['is_unlimited' => false, 'starts_at' => $nowUtc->modify('-1 hour'), 'expires_at' => $expiresAt]);
     $fixture->createCourseTree();
     $L = $fixture->lessonId;
-    echo "  [INFO] A={$A} B={$B} E={$E} (E access expires {$expiresAt->format('H:i:s')} UTC); course={$fixture->courseId} lesson={$L} checkpoint={$fixture->checkpointId}" . PHP_EOL;
+
+    // Student M: Migrated legacy student with 90% unvalidated progress and 0% validated coverage
+    $M = $fixture->createStudent('migrated');
+    $wpdb->insert($wpdb->prefix . 'cnm_lecture_progress', [
+        'student_id'                => $M,
+        'course_id'                 => $fixture->courseId,
+        'lesson_id'                 => $L,
+        'last_position_seconds'     => 18,
+        'furthest_position_seconds' => 18,
+        'duration_seconds'          => 20,
+        'progress_percent'          => 90.00,
+        'is_completed'              => 0,
+        'completed_at'              => null,
+        'completion_action_id'      => null,
+        'play_count'                => 1,
+        'last_played_at'            => '2026-10-20 10:00:00',
+        'client_telemetry'          => null,
+        'watched_intervals'         => null,
+        'watched_seconds'           => 0.00,
+        'coverage_session_id'       => null,
+        'coverage_seq'              => null,
+        'coverage_anchor_position'  => null,
+        'coverage_anchor_at_ms'     => null,
+        'created_at'                => '2026-10-20 10:00:00',
+        'updated_at'                => '2026-10-20 10:00:00',
+    ]);
+
+    echo "  [INFO] A={$A} B={$B} E={$E} M={$M} (E access expires {$expiresAt->format('H:i:s')} UTC); course={$fixture->courseId} lesson={$L} checkpoint={$fixture->checkpointId}" . PHP_EOL;
 
     $cookie = fn(int $id) => LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($id, time() + 3600, 'logged_in');
     $cmd = sprintf(
-        'node %s --cookie-a %s --cookie-b %s --cookie-e %s --student-a %d --student-b %d --student-e %d --course-id %d --lesson-id %d --lesson-title %s --course-title %s --expires-ms %d --evidence-dir %s --port 9276',
+        'node %s --cookie-a %s --cookie-b %s --cookie-e %s --cookie-m %s --student-a %d --student-b %d --student-e %d --student-m %d --course-id %d --lesson-id %d --lesson-title %s --course-title %s --expires-ms %d --evidence-dir %s --port 9276',
         escapeshellarg(__DIR__ . '/Phase2ReconnectJourneyBrowserTest.js'),
-        escapeshellarg($cookie($A)), escapeshellarg($cookie($B)), escapeshellarg($cookie($E)),
-        $A, $B, $E, $fixture->courseId, $L,
+        escapeshellarg($cookie($A)), escapeshellarg($cookie($B)), escapeshellarg($cookie($E)), escapeshellarg($cookie($M)),
+        $A, $B, $E, $M, $fixture->courseId, $L,
         escapeshellarg("[TEST FIXTURE] 20-second playback clip {$fixture->suffix}"),
         escapeshellarg("[TEST FIXTURE] Playback Coverage Clip {$fixture->suffix}"),
         $expiresAt->getTimestamp() * 1000,
@@ -111,6 +138,12 @@ try {
     bcheck($pe && isset($result['expiredWatchedBefore']) && abs((float) $pe->watched_seconds - (float) $result['expiredWatchedBefore']) < 0.01, 'Expiring student: no coverage recorded after expiry', $pe ? "db {$pe->watched_seconds} vs before {$result['expiredWatchedBefore']}" : 'no row');
     bcheck(get_user_meta($A, 'cnm_lesson_note_' . $L, true) === 'ALPHA saved note', "Student A's persisted note is A's text");
     bcheck(get_user_meta($B, 'cnm_lesson_note_' . $L, true) === 'BRAVO note', "Student B's persisted note is B's text (no cross-account leakage)");
+
+    // Student M: Migrated 90% legacy progress remained incomplete with zero validated coverage
+    $pm = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}cnm_lecture_progress WHERE student_id = %d AND lesson_id = %d", $M, $L));
+    bcheck($pm && (int) $pm->is_completed === 0, 'Migrated 90%-legacy student M remains is_completed = 0 after browser journey');
+    bcheck($pm && (float) $pm->watched_seconds === 0.00, 'Migrated 90%-legacy student M watched_seconds remains 0.00');
+    bcheck($pm && (float) $pm->progress_percent === 90.00, 'Migrated 90%-legacy student M historical progress_percent preserved at 90.00%');
 } catch (Throwable $e) {
     bcheck(false, 'Runner aborted with exception', $e->getMessage());
 } finally {

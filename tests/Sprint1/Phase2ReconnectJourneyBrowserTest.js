@@ -18,8 +18,8 @@ const path = require('path');
 const argv = process.argv.slice(2);
 const arg = (name, def = '') => { const i = argv.indexOf('--' + name); return i >= 0 ? argv[i + 1] : def; };
 const cfg = {
-    cookieA: arg('cookie-a'), cookieB: arg('cookie-b'), cookieE: arg('cookie-e'),
-    A: parseInt(arg('student-a'), 10), B: parseInt(arg('student-b'), 10), E: parseInt(arg('student-e'), 10),
+    cookieA: arg('cookie-a'), cookieB: arg('cookie-b'), cookieE: arg('cookie-e'), cookieM: arg('cookie-m'),
+    A: parseInt(arg('student-a'), 10), B: parseInt(arg('student-b'), 10), E: parseInt(arg('student-e'), 10), M: parseInt(arg('student-m'), 10),
     courseId: parseInt(arg('course-id'), 10), lessonId: parseInt(arg('lesson-id'), 10),
     lessonTitle: arg('lesson-title'), courseTitle: arg('course-title'),
     expiresMs: parseInt(arg('expires-ms'), 10),
@@ -428,6 +428,31 @@ const step = (t) => console.log(`\n=== ${t} ===`);
         await click('#cnm-btn-save-note');
         await waitFor(`document.getElementById('cnm-note-status').textContent.includes('saved to your account')`, 8000, 'B note saved');
         check(true, 'Student B saved own note');
+
+        // =====================================================================
+        step('A14. Migrated incomplete 90%-legacy / 0%-validated lesson controls');
+        if (cfg.cookieM) {
+            await setCookie(cfg.cookieM);
+            await go(lessonUrl);
+            await waitFor(`document.getElementById('cnm-completion-badge')`, 8000, 'completion badge rendered');
+            const badgeText = await evaluate(`document.getElementById('cnm-completion-badge').textContent.trim()`);
+            check(!badgeText.includes('90% watched'), 'Badge does NOT say "90% watched" on migrated incomplete lesson', badgeText);
+            check(badgeText.includes('0% watched'), 'Badge displays server-validated coverage "0% watched"', badgeText);
+
+            const provBadge = await evaluate(`(() => { const el = document.getElementById('cnm-legacy-provenance-badge'); return el ? el.textContent.trim() : null; })()`);
+            check(provBadge && provBadge.includes('Legacy: 90% (Unvalidated)'), 'Separate legacy provenance badge indicates 90% unvalidated historical progress', provBadge);
+
+            const btnState = await evaluate(`(() => { const b = document.getElementById('cnm-btn-complete-lesson'); return { exists: !!b, disabled: b ? b.disabled : null, opacity: b ? b.style.opacity : null }; })()`);
+            check(btnState.exists && btnState.disabled === true, 'Complete button is disabled for 90%-legacy / 0%-validated lesson', btnState);
+            check(btnState.opacity === '0.5', 'Complete button opacity is 0.5 (disabled visual state)', btnState);
+
+            // Click the complete button through rendered controls - must NOT complete the lesson
+            await click('#cnm-btn-complete-lesson');
+            await sleep(500);
+            const stillIncomplete = await evaluate(`document.querySelector('.cnm-lms-player-container').getAttribute('data-is-completed') === '0'`);
+            check(stillIncomplete, 'Lesson remains incomplete after clicking disabled complete button');
+            await shot('phase2_14_migrated_legacy_player.png');
+        }
 
         console.log(`\nRESULT ${JSON.stringify(result)}`);
         console.log(`\nBROWSER ASSERTIONS: ${passed}/${total} passed`);

@@ -235,6 +235,28 @@ try {
     $watchedAfterReset = (float) $repo->getProgress($A, $L)->watched_seconds;
     check($resetBlocked && approx($watchedAfterReset, $watchedBeforeReset), 'NEGATIVE: repeated session resets cannot bypass elapsed-time budget to gain coverage');
 
+    // Sustained sequence attempting 2.5x rate over 9 steps (rate 2.5x > MAX_RATE 2.0x)
+    $S = $fixture->createStudent('sustained');
+    $sustainedSess = 'sustained_' . $fixture->suffix;
+    $t += 1000;
+    $repo->recordHeartbeat($S, $L, 0, 20, ['event' => 'play', 'session_id' => $sustainedSess, 'seq' => 1]);
+    $sustainedPos = 0.0;
+    $sustainedRejectedCount = 0;
+    for ($step = 2; $step <= 9; $step++) {
+        $t += 1000; // 1.0s elapsed per step
+        $sustainedPos += 2.5; // claiming 2.5s advance in 1.0s
+        $sHb = $repo->recordHeartbeat($S, $L, min(20.0, $sustainedPos), 20, [
+            'event' => 'playback',
+            'session_id' => $sustainedSess,
+            'seq' => $step,
+            'playback_rate' => 2.0
+        ]);
+        if (($sHb['coverage']['rejected_reason'] ?? '') === 'advance_exceeds_elapsed_time') {
+            $sustainedRejectedCount++;
+        }
+    }
+    check($sustainedRejectedCount >= 5, 'NEGATIVE: sustained sequence attempting rate > 2.0x is rejected once jitter budget is exhausted (' . $sustainedRejectedCount . '/8 rejected)');
+
     // -------------------------------------------------------------------------
     section('Section 6: Completion eligibility uses persisted coverage only');
     $c = $repo->recordCompletion($A, $L, 'comp_' . $fixture->suffix . '_early', 20, 20, ['event' => 'ended']);
@@ -254,6 +276,42 @@ try {
     $t += 100; $hb(3, 'seek');
     $p = $repo->getProgress($A, $L);
     check((int) $p->is_completed === 1 && approx((float) $p->progress_percent, 85.0), 'Later heartbeats keep completion and do not reduce progress');
+
+    // Migrated incomplete 90%-legacy / 0%-validated fixture case
+    $M_id = $fixture->createStudent('legacy90');
+    $wpdb->insert($wpdb->prefix . 'cnm_lecture_progress', [
+        'student_id'                => $M_id,
+        'course_id'                 => $fixture->courseId,
+        'lesson_id'                 => $L,
+        'last_position_seconds'     => 18,
+        'furthest_position_seconds' => 18,
+        'duration_seconds'          => 20,
+        'progress_percent'          => 90.00,
+        'is_completed'              => 0,
+        'completed_at'              => null,
+        'completion_action_id'      => null,
+        'play_count'                => 1,
+        'last_played_at'            => '2026-10-20 10:00:00',
+        'client_telemetry'          => null,
+        'watched_intervals'         => null,
+        'watched_seconds'           => 0.00,
+        'created_at'                => '2026-10-20 10:00:00',
+        'updated_at'                => '2026-10-20 10:00:00',
+    ]);
+    $cRepo = cnm_app(\CNM\Dashboard\Database\CourseRepository::class);
+    $mLesson = $cRepo->getLessonForStudent($L, $M_id);
+    check($mLesson !== null, 'Entitled student M can access migrated lesson');
+    check(approx((float) ($mLesson['progress']['coverage_percent'] ?? 0.0), 0.00), 'Migrated incomplete lesson has coverage_percent = 0.00%');
+    check(approx((float) ($mLesson['progress']['legacy_progress_percent'] ?? 0.0), 90.00), 'Migrated incomplete lesson preserves legacy_progress_percent = 90.00%');
+    check(($mLesson['progress']['provenance'] ?? '') === 'legacy_unvalidated', 'Migrated incomplete lesson has provenance = legacy_unvalidated');
+    check(empty($mLesson['progress']['is_completed']), 'Migrated incomplete lesson is not completed');
+
+    // Attempting completion on migrated incomplete 90%-legacy / 0%-validated lesson MUST fail
+    $mComp = $repo->recordCompletion($M_id, $L, 'comp_m_migrated_legacy_fail', 18, 20, []);
+    check($mComp['success'] === false && $mComp['error'] === 'threshold_not_met', 'Completion refused for 90%-legacy / 0%-validated lesson');
+    $mRowAfter = $repo->getProgress($M_id, $L);
+    check((int) $mRowAfter->is_completed === 0, 'Lesson remains incomplete in database after refused completion');
+
     $repo->setClockForTesting(null);
 
     // -------------------------------------------------------------------------
