@@ -188,12 +188,25 @@ class DashboardController {
         $dto = $this->dashboard->getStudentDashboardDTO($studentId, $studentName, 'Parent Sponsor');
 
         $testService = cnm_app(\CNM\Dashboard\Modules\TestManagement\Services\TestService::class);
-        $testHistory = $testService->getStudentHistory($studentId);
+        $testHistory = $testService ? $testService->getStudentHistory($studentId) : [];
+
+        // 6. Retrieve permitted Academic Progress & Learning Ledger events (sensitive fields redacted)
+        $ledgerRepo = cnm_app(\CNM\Dashboard\Database\LearningLedgerRepository::class);
+        $academicJourney = [];
+        if ($ledgerRepo) {
+            $rawEvents = $ledgerRepo->getTimelineForStudent($studentId, [
+                'category'        => 'academic',
+                'visibility_mask' => \CNM\Dashboard\Journey\JourneyEventNormalizer::VIS_PARENT,
+            ], 20);
+            $formatter = cnm_app(\CNM\Dashboard\Journey\JourneyEventFormatter::class);
+            $academicJourney = $formatter ? $formatter->formatMany($rawEvents) : $rawEvents;
+        }
 
         echo $this->view->render('dashboard/parent-shell', [
             'title' => 'CNM Parent OS',
             'dto' => $dto,
             'test_history' => $testHistory,
+            'academic_journey' => $academicJourney,
             'app_css_url' => $assets->getStyleUrl('css/app.css'),
             'app_js_url' => $assets->getScriptUrl('js/app.js'),
             'version' => cnm_config('app.version', '1.0.0'),

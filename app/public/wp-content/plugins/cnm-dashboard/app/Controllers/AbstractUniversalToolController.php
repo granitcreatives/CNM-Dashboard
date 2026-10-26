@@ -1444,12 +1444,11 @@ abstract class AbstractUniversalToolController {
 
         try {
             $toolRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
-            $state = $toolRepo->getState($targetStudentId, 'power_planner', 'default');
-            if (!$state || empty($state['data']['planner'][$todayStr]['blocks'])) {
+            $stateObj = $toolRepo->getCurrentState($targetStudentId, 'power_planner', 'default');
+            $data = $stateObj ? ($stateObj->data_decoded ?? json_decode($stateObj->data ?? '', true)) : null;
+            if (!$data || empty($data['planner'][$todayStr]['blocks'])) {
                 return new \WP_REST_Response(['error' => 'No active planner blocks found for today.'], 404);
             }
-
-            $data = $state['data'];
             
             // Support batch rescheduling of all uncompleted tasks
             if ($taskId === 'all_uncompleted') {
@@ -1481,7 +1480,11 @@ abstract class AbstractUniversalToolController {
                     $blk['day'] = date('l', strtotime($targetDate));
                     $data['planner'][$targetDate]['blocks'][] = $blk;
                 }
-                $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0);
+                $currentRev = (int)($data['revision'] ?? 0);
+                $data['revision'] = $currentRev + 1;
+                $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0, [
+                    'expected_revision' => $currentRev
+                ]);
                 return new \WP_REST_Response([
                     'success'     => true,
                     'message'     => count($uncompletedBlocks) . " tasks successfully rescheduled to {$targetDate}. Completed work preserved.",
@@ -1528,8 +1531,12 @@ abstract class AbstractUniversalToolController {
             $targetBlock['day'] = date('l', strtotime($targetDate));
             $data['planner'][$targetDate]['blocks'][] = $targetBlock;
 
-            // Persist through power_planner state
-            $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0);
+            // Persist through power_planner state with atomic expected_revision
+            $currentRev = (int)($data['revision'] ?? 0);
+            $data['revision'] = $currentRev + 1;
+            $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0, [
+                'expected_revision' => $currentRev
+            ]);
 
             return new \WP_REST_Response([
                 'success'     => true,

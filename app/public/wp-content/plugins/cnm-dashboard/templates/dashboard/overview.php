@@ -112,9 +112,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     $isDueReviewDone = ($dueReview && !empty($dueReview['latest_recall_result'])) || !empty($recentReview);
                     $completedTasks = count(array_filter($dto->todayPlannedTasks, fn($t) => !empty($t['done'])));
                     $totalTasks = count($dto->todayPlannedTasks);
-                    $activeDays = max(1, (int)$dto->activeStudyDays);
-                    $plannedDays = 6;
-                    $activePercent = min(100, round(($activeDays / $plannedDays) * 100, 1));
+                    $hasPlannedSessions = !empty($dto->weeklyPlannedSessions) && $dto->weeklyPlannedSessions > 0;
+                    if ($hasPlannedSessions) {
+                        $weeklyCompleted = (int)$dto->weeklyCompletedSessions;
+                        $weeklyPlanned   = (int)$dto->weeklyPlannedSessions;
+                        $weeklyPercent   = min(100, round(($weeklyCompleted / $weeklyPlanned) * 100, 1));
+                    } else {
+                        $weeklyCompleted = (int)($dto->weeklyPracticeDays ?? 0);
+                        $weeklyPlanned   = 7;
+                        $weeklyPercent   = min(100, round(($weeklyCompleted / 7) * 100, 1));
+                    }
                     ?>
                     <div class="title-row">
                         <div>
@@ -133,12 +140,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <!-- Hero Card: Suggested Next Action with Evidence -->
                             <section class="card hero">
                                 <?php
-                                $isYesterdayMistake = false;
-                                if ($dueReview && !empty($dueReview['created_at'])) {
-                                    $createdAtDate = date('Y-m-d', strtotime($dueReview['created_at']));
-                                    $yesterdayDate = date('Y-m-d', strtotime('-1 day', strtotime($dto->configuredDate)));
-                                    $isYesterdayMistake = ($createdAtDate === $yesterdayDate);
-                                }
+                                $isYesterdayMistake = !empty($dueReview['is_yesterday_attempt']);
                                 ?>
                                 <?php if ($dueReview && empty($dueReview['latest_recall_result'])): ?>
                                     <div class="eyebrow">YOUR NEXT STEP · REFOCUS</div>
@@ -217,10 +219,26 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <h3>This week, so far</h3>
                                     <a class="btn text" href="#progress">Details ↗</a>
                                 </div>
-                                <div class="metric"><?php echo (int)$activeDays; ?> <span>of <?php echo (int)$plannedDays; ?> planned sessions</span></div>
-                                <div class="bar"><i style="width: <?php echo esc_attr($activePercent); ?>%"></i></div>
-                                <p class="mini">You returned to practice on <?php echo (int)$activeDays; ?> days.<br>That’s recorded activity, not a mastery score.</p>
-                                <span class="tag"><?php echo count($dto->dueReviewItems); ?> revision items in queue</span>
+                                <?php if ($hasPlannedSessions): ?>
+                                    <div class="metric"><?php echo $weeklyCompleted; ?> <span>of <?php echo $weeklyPlanned; ?> planned <?php echo $weeklyPlanned === 1 ? 'session' : 'sessions'; ?></span></div>
+                                    <div class="bar"><i style="width: <?php echo esc_attr($weeklyPercent); ?>%"></i></div>
+                                    <p class="mini">You completed <?php echo $weeklyCompleted; ?> of <?php echo $weeklyPlanned; ?> planned <?php echo $weeklyPlanned === 1 ? 'session' : 'sessions'; ?> across <?php echo (int)$dto->weeklyPracticeDays; ?> practice <?php echo $dto->weeklyPracticeDays === 1 ? 'day' : 'days'; ?> this week.<br>That’s recorded activity, not a mastery score.</p>
+                                <?php else: ?>
+                                    <div class="metric"><?php echo $weeklyCompleted; ?> <span>of 7 practice <?php echo $weeklyCompleted === 1 ? 'day' : 'days'; ?></span></div>
+                                    <div class="bar"><i style="width: <?php echo esc_attr($weeklyPercent); ?>%"></i></div>
+                                    <p class="mini">You returned to practice on <?php echo $weeklyCompleted; ?> <?php echo $weeklyCompleted === 1 ? 'day' : 'days'; ?> this week.<br>That’s recorded activity, not a mastery score.</p>
+                                <?php endif; ?>
+                                <?php
+                                $revCount = count($dto->dueReviewItems);
+                                if ($revCount === 0) {
+                                    $revTagLabel = 'No revision items in queue';
+                                } elseif ($revCount === 1) {
+                                    $revTagLabel = '1 revision item in queue';
+                                } else {
+                                    $revTagLabel = "{$revCount} revision items in queue";
+                                }
+                                ?>
+                                <span class="tag"><?php echo esc_html($revTagLabel); ?></span>
                             </section>
 
                             <!-- Next Live Session -->
@@ -228,9 +246,9 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <div class="eyebrow">YOUR NEXT LIVE SESSION</div>
                                 <?php if (!empty($dto->nextLiveSession)): 
                                     $sess = $dto->nextLiveSession;
-                                    $startTs = strtotime($sess['start_time_utc'] ?? 'now');
-                                    $monthShort = strtoupper(date('M', $startTs));
-                                    $dayNum = date('j', $startTs);
+                                    $monthShort = !empty($sess['presentation_month']) ? strtoupper($sess['presentation_month']) : strtoupper(date('M', strtotime($sess['start_time_utc'] ?? 'now')));
+                                    $dayNum = !empty($sess['presentation_day']) ? $sess['presentation_day'] : date('j', strtotime($sess['start_time_utc'] ?? 'now'));
+                                    $formattedTime = !empty($sess['presentation_formatted_time']) ? $sess['presentation_formatted_time'] : ($sess['formatted_session_time'] ?? date('l, g:i A', strtotime($sess['start_time_utc'] ?? 'now')));
                                 ?>
                                     <div class="session-date">
                                         <div class="daytile">
@@ -239,7 +257,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         </div>
                                         <div>
                                             <h3><?php echo esc_html($sess['title']); ?></h3>
-                                            <small><?php echo esc_html($sess['formatted_session_time'] ?? date('l, g:i A', $startTs)); ?></small>
+                                            <small><?php echo esc_html($formattedTime); ?></small>
                                             <small>With <?php echo esc_html($sess['tutor_name'] ?? 'Faculty'); ?></small>
                                         </div>
                                     </div>
@@ -313,7 +331,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div id="revisionRevealContainer">
                                 <?php if ($isAlreadyReviewed): ?>
                                     <div class="feedback">
-                                        Review recorded as self-reported recall. Next review date: <strong><?php echo esc_html($revItem['next_review_date']); ?></strong>.
+                                        <?php
+                                        $readableNextDate = !empty($revItem['next_review_date']) ? wp_date('j F', strtotime($revItem['next_review_date'])) : 'in spaced interval';
+                                        ?>
+                                        Review recorded as self-reported recall. Next review date: <strong><?php echo esc_html($readableNextDate); ?></strong>.
                                     </div>
                                     <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
                                 <?php else: ?>
@@ -371,32 +392,34 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </div>
 
                 <div class="courses">
-                    <article class="card course">
-                        <div class="course-art">V = kQ / r</div>
-                        <small>Physics · Electrostatics</small>
-                        <h3>Electric potential</h3>
-                        <p class="mini"><?php echo !empty($dto->savedLessonProgress) ? 'Lesson in progress' : 'Ready when you are'; ?></p>
-                        <div class="bar"><i style="width: <?php echo !empty($dto->savedLessonProgress) ? 40 : 0; ?>%"></i></div>
-                        <a class="btn primary" href="<?php echo !empty($dto->savedLessonProgress) ? '/dashboard/courses/lesson/' . (int)$dto->savedLessonProgress['lesson_id'] : '/dashboard/courses'; ?>">
-                            <?php echo !empty($dto->savedLessonProgress) ? 'Continue lesson →' : 'Explore lessons →'; ?>
-                        </a>
-                    </article>
-                    <article class="card course">
-                        <div class="course-art">σ + π</div>
-                        <small>Chemistry · Class XII</small>
-                        <h3>Chemical bonding</h3>
-                        <p class="mini">Ready when you are</p>
-                        <div class="bar"><i style="width: 0%"></i></div>
-                        <a class="btn" href="/dashboard/courses">Explore outline →</a>
-                    </article>
-                    <article class="card course">
-                        <div class="course-art">∫ f(x) dx</div>
-                        <small>Mathematics · Calculus</small>
-                        <h3>Integration essentials</h3>
-                        <p class="mini">Ready when you are</p>
-                        <div class="bar"><i style="width: 0%"></i></div>
-                        <a class="btn" href="/dashboard/courses">Explore outline →</a>
-                    </article>
+                    <?php if (!empty($dto->accessibleCourses)): ?>
+                        <?php foreach (array_slice($dto->accessibleCourses, 0, 6) as $crs): 
+                            $crsId = (int)$crs['id'];
+                            $crsTitle = $crs['title'];
+                            $subj = !empty($crs['subject_name']) ? $crs['subject_name'] : 'Academic Course';
+                            $subText = !empty($crs['class_level']) ? "{$subj} · Class {$crs['class_level']}" : $subj;
+                            $prog = isset($crs['progress_percent']) ? min(100, max(0, (float)$crs['progress_percent'])) : 0;
+                            $initials = mb_substr($crsTitle, 0, 3);
+                        ?>
+                            <article class="card course">
+                                <div class="course-art"><?php echo esc_html($initials); ?></div>
+                                <small><?php echo esc_html($subText); ?></small>
+                                <h3><?php echo esc_html($crsTitle); ?></h3>
+                                <p class="mini"><?php echo $prog > 0 ? esc_html(round($prog) . '% completed') : 'Ready when you are'; ?></p>
+                                <div class="bar"><i style="width: <?php echo esc_attr($prog); ?>%"></i></div>
+                                <a class="btn <?php echo $prog > 0 ? 'primary' : ''; ?>" href="/dashboard/courses/<?php echo esc_attr($crs['slug'] ?? $crsId); ?>">
+                                    <?php echo $prog > 0 ? 'Continue course →' : 'Explore outline →'; ?>
+                                </a>
+                            </article>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <div class="card empty" style="grid-column: 1 / -1; padding: 32px; text-align: center;">
+                            <div class="eyebrow" style="margin-bottom: 8px;">COURSE CATALOGUE</div>
+                            <h3>No courses are currently assigned or published for your enrolled programs.</h3>
+                            <p class="mini" style="max-width: 500px; margin: 8px auto 20px auto;">When courses are published in RECONNECT, they will appear here with your real lesson progress.</p>
+                            <a class="btn primary" href="/dashboard/courses">Browse full catalogue →</a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 

@@ -50,10 +50,10 @@ foreach (['reconnect', 'reinforce', 'refocus', 'rewire', 'rise'] as $prog) {
     $entRepo->grantEntitlement($journeyStudentId, $prog, ['source' => 'admin_grant', 'is_unlimited' => true]);
 }
 
-// Create dedicated disposable review item for Journey Student
-$itemUid = 'rq_disp_' . $uidSuffix;
+// Create dedicated disposable review items for Journey Student: Item A and Item B
+$itemUidA = 'rq_disp_a_' . $uidSuffix;
 $reviewRepo->createItem($journeyStudentId, [
-    'item_uid' => $itemUid,
+    'item_uid' => $itemUidA,
     'concept_title' => "Newton's Laws Applied Problem Solving: Friction Limits",
     'subject' => 'Physics',
     'recall_prompt' => "What is the condition for a block to remain static on an inclined plane with friction coefficient mu?",
@@ -61,12 +61,96 @@ $reviewRepo->createItem($journeyStudentId, [
     'next_review_date' => date('Y-m-d'),
 ]);
 
-// Set created_at to yesterday so Today view accurately evaluates and displays "yesterday"
-$wpdb->update(
-    $wpdb->prefix . 'cnm_review_items',
-    ['created_at' => date('Y-m-d H:i:s', strtotime('-1 day'))],
-    ['item_uid' => $itemUid]
-);
+// Authoritative learning ledger entry occurred yesterday for Item A
+$yesterdayDtUtc = gmdate('Y-m-d H:i:s', strtotime('-1 day'));
+$wpdb->insert($wpdb->prefix . 'cnm_learning_ledger', [
+    'student_id'     => $journeyStudentId,
+    'event_type'     => 'test_question_attempt',
+    'correlation_id' => $itemUidA,
+    'occurred_at'    => $yesterdayDtUtc,
+    'payload_json'   => json_encode(['result' => 'incorrect', 'subject' => 'Physics']),
+]);
+
+// Item B: Due today, but mistake attempt was 3 days ago (not yesterday)
+$itemUidB = 'rq_disp_b_' . $uidSuffix;
+$reviewRepo->createItem($journeyStudentId, [
+    'item_uid' => $itemUidB,
+    'concept_title' => "Wave Optics: Interference & Fringe Width",
+    'subject' => 'Physics',
+    'recall_prompt' => "State the expression for fringe width beta in Young's double slit experiment.",
+    'short_note' => "beta = lambda * D / d. Fringe width increases with wavelength and screen distance.",
+    'next_review_date' => date('Y-m-d'),
+]);
+$oldDtUtc = gmdate('Y-m-d H:i:s', strtotime('-3 days'));
+$wpdb->insert($wpdb->prefix . 'cnm_learning_ledger', [
+    'student_id'     => $journeyStudentId,
+    'event_type'     => 'test_question_attempt',
+    'correlation_id' => $itemUidB,
+    'occurred_at'    => $oldDtUtc,
+    'payload_json'   => json_encode(['result' => 'incorrect', 'subject' => 'Physics']),
+]);
+
+// Seed independent planner task in universal tool states for Journey Student
+$toolRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+$todayYmd = wp_date('Y-m-d');
+$plannerTaskId = 'task_plan_mech_' . $uidSuffix;
+$plannerData = [
+    'revision' => 1,
+    'planner' => [
+        $todayYmd => [
+            'day' => wp_date('l'),
+            'blocks' => [
+                [
+                    'id' => $plannerTaskId,
+                    'title' => 'Physics Mechanics Problem Set',
+                    'subject' => 'Physics',
+                    'time' => '30 min',
+                    'status' => 'pending',
+                    'is_completed' => false,
+                    'source' => 'planner'
+                ]
+            ]
+        ]
+    ]
+];
+$toolRepo->saveState($journeyStudentId, 'power_planner', 'default', $plannerData, 'active', 0.0);
+
+// Seed past session (25 October / 2 days ago) and future session (+1 day)
+$liveRepo = new \CNM\Dashboard\Database\LiveSessionRepository($wpdb);
+
+$pastStartUtc = gmdate('Y-m-d H:i:s', strtotime('-2 days 10:00:00'));
+$pastEndUtc = gmdate('Y-m-d H:i:s', strtotime('-2 days 11:30:00'));
+$pastSession = $liveRepo->createSession([
+    'title' => 'Past Physics Problem Solving (25 Oct)',
+    'description' => 'Past review session',
+    'program_slug' => 'reconnect',
+    'tutor_id' => 1,
+    'start_time' => $pastStartUtc,
+    'end_time' => $pastEndUtc,
+    'timezone' => 'Asia/Kolkata',
+    'meeting_provider' => 'zoom',
+    'meeting_link' => 'https://zoom.us/j/123456789',
+    'capacity' => 100,
+    'created_by' => 1,
+]);
+$pastSessionId = (int)$pastSession['id'];
+
+$futStartUtc = gmdate('Y-m-d H:i:s', strtotime('+1 day 14:30:00'));
+$futEndUtc = gmdate('Y-m-d H:i:s', strtotime('+1 day 16:00:00'));
+$futSession = $liveRepo->createSession([
+    'title' => 'Mastering Electromagnetism Live',
+    'description' => 'Core concepts review',
+    'program_slug' => 'reconnect',
+    'tutor_id' => 1,
+    'start_time' => $futStartUtc,
+    'end_time' => $futEndUtc,
+    'timezone' => 'Asia/Kolkata',
+    'meeting_provider' => 'zoom',
+    'meeting_link' => 'https://zoom.us/j/987654321',
+    'capacity' => 100,
+    'created_by' => 1,
+]);
+$futureSessionId = (int)$futSession['id'];
 
 // B. Disposable First-Use Student (Zero academic history, no assigned mentor)
 $fuUname = 'stu_fu_' . $uidSuffix;
@@ -100,7 +184,9 @@ $entRepo->grantEntitlement($foreignStudentId, 'reconnect', ['source' => 'admin_g
 $entRepo->grantEntitlement($foreignStudentId, 'refocus', ['source' => 'admin_grant', 'is_unlimited' => true]);
 
 echo "  [PASS] Disposable Fixtures prepared:" . PHP_EOL;
-echo "         - Journey Student: #{$journeyStudentId} ({$jrnUname}) with item {$itemUid}" . PHP_EOL;
+echo "         - Journey Student: #{$journeyStudentId} ({$jrnUname}) with items {$itemUidA} and {$itemUidB}" . PHP_EOL;
+echo "         - Planner Task: {$plannerTaskId}" . PHP_EOL;
+echo "         - Past Session: {$pastSessionId}, Future Session: {$futureSessionId}" . PHP_EOL;
 echo "         - First-Use Student: #{$firstUseStudentId} ({$fuUname})" . PHP_EOL;
 echo "         - Restricted Student: #{$restrictedStudentId} ({$resUname})" . PHP_EOL;
 echo "         - Foreign Student: #{$foreignStudentId} ({$frnUname})" . PHP_EOL;
@@ -116,7 +202,7 @@ $jsScript = __DIR__ . '/Phase1SharedShellTodayTest.js';
 $evidenceDir = 'C:/Users/Preoator/.gemini/antigravity/brain/96e37fc0-d16f-4998-8979-94943f45cac9/phase1_evidence';
 
 $cmd = sprintf(
-    'node %s --journey-cookie %s --firstuse-cookie %s --restricted-cookie %s --foreign-cookie %s --journey-student-id %d --firstuse-student-id %d --restricted-student-id %d --foreign-student-id %d --item-uid %s --evidence-dir %s --port 9270',
+    'node %s --journey-cookie %s --firstuse-cookie %s --restricted-cookie %s --foreign-cookie %s --journey-student-id %d --firstuse-student-id %d --restricted-student-id %d --foreign-student-id %d --item-uid-a %s --item-uid-b %s --planner-task-id %s --past-session-id %s --future-session-id %s --evidence-dir %s --port 9270',
     escapeshellarg($jsScript),
     escapeshellarg($journeyCookie),
     escapeshellarg($firstUseCookie),
@@ -126,7 +212,11 @@ $cmd = sprintf(
     $firstUseStudentId,
     $restrictedStudentId,
     $foreignStudentId,
-    escapeshellarg($itemUid),
+    escapeshellarg($itemUidA),
+    escapeshellarg($itemUidB),
+    escapeshellarg($plannerTaskId),
+    escapeshellarg((string)$pastSessionId),
+    escapeshellarg((string)$futureSessionId),
     escapeshellarg($evidenceDir)
 );
 
@@ -171,8 +261,13 @@ if (empty($s96ScorePost) || (float)$s96ScorePost['score_obtained'] !== 175.00 ||
 echo "  [PASS] Post-test Invariants verified (Student 96 score 167 at 175.00, 17 tool states; Student 95 row 24 intact)" . PHP_EOL;
 
 // 6. Cleanup Dedicated Disposable Fixtures
-$wpdb->delete($wpdb->prefix . 'cnm_review_history', ['item_uid' => $itemUid]);
-$wpdb->delete($wpdb->prefix . 'cnm_review_items', ['item_uid' => $itemUid]);
+$wpdb->delete($wpdb->prefix . 'cnm_review_history', ['item_uid' => $itemUidA]);
+$wpdb->delete($wpdb->prefix . 'cnm_review_history', ['item_uid' => $itemUidB]);
+$wpdb->delete($wpdb->prefix . 'cnm_review_items', ['item_uid' => $itemUidA]);
+$wpdb->delete($wpdb->prefix . 'cnm_review_items', ['item_uid' => $itemUidB]);
+$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_learning_ledger WHERE correlation_id IN (%s, %s)", $itemUidA, $itemUidB));
+$wpdb->delete($wpdb->prefix . 'cnm_live_sessions', ['id' => $pastSessionId]);
+$wpdb->delete($wpdb->prefix . 'cnm_live_sessions', ['id' => $futureSessionId]);
 
 foreach ([$journeyStudentId, $firstUseStudentId, $restrictedStudentId, $foreignStudentId] as $dispId) {
     $wpdb->delete($wpdb->prefix . 'cnm_entitlements', ['student_id' => $dispId]);

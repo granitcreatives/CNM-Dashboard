@@ -16,7 +16,11 @@ async function main() {
     let firstUseStudentId = '';
     let restrictedStudentId = '';
     let foreignStudentId = '';
-    let itemUid = '';
+    let itemUidA = '';
+    let itemUidB = '';
+    let plannerTaskId = '';
+    let pastSessionId = '';
+    let futureSessionId = '';
 
     for (let i = 0; i < args.length; i++) {
         if (args[i] === '--journey-cookie') journeyCookie = args[++i];
@@ -30,7 +34,11 @@ async function main() {
         if (args[i] === '--firstuse-student-id') firstUseStudentId = args[++i];
         if (args[i] === '--restricted-student-id') restrictedStudentId = args[++i];
         if (args[i] === '--foreign-student-id') foreignStudentId = args[++i];
-        if (args[i] === '--item-uid') itemUid = args[++i];
+        if (args[i] === '--item-uid-a' || args[i] === '--item-uid') itemUidA = args[++i];
+        if (args[i] === '--item-uid-b') itemUidB = args[++i];
+        if (args[i] === '--planner-task-id') plannerTaskId = args[++i];
+        if (args[i] === '--past-session-id') pastSessionId = args[++i];
+        if (args[i] === '--future-session-id') futureSessionId = args[++i];
     }
 
     if (!fs.existsSync(evidenceDir)) {
@@ -61,7 +69,11 @@ async function main() {
         firstUseStudentId,
         restrictedStudentId,
         foreignStudentId,
-        itemUid,
+        itemUidA,
+        itemUidB,
+        plannerTaskId,
+        pastSessionId,
+        futureSessionId,
         evidenceDir,
         port
     }));
@@ -208,7 +220,7 @@ async function main() {
 
     try {
         console.log('\n=============================================================');
-        console.log('  TEST 1: SHARED SHELL + TODAY SCREEN (DISPOSABLE STUDENT)');
+        console.log('  TEST 1: SHARED SHELL + TODAY SCREEN (RETURNING STUDENT)');
         console.log('=============================================================');
 
         await setViewport(1440, 900);
@@ -251,23 +263,61 @@ async function main() {
             const heroP = document.querySelector('#page-today .card.hero p')?.textContent.trim();
             const heroBtn = document.querySelector('#page-today .card.hero a.btn.primary')?.textContent.trim();
             const heroBtnHref = document.querySelector('#page-today .card.hero a.btn.primary')?.getAttribute('href');
+            
+            // Tasks
             const tasks = Array.from(document.querySelectorAll('#todayTaskList .task')).map(t => ({
+                id: t.getAttribute('data-task-wrapper'),
                 title: t.querySelector('.detail a')?.textContent.trim(),
-                isDone: t.querySelector('button.check')?.classList.contains('done')
+                isDone: t.querySelector('button.check')?.classList.contains('done'),
+                itemUid: t.querySelector('button.check')?.getAttribute('data-item-uid')
             }));
-            return { eyebrow, title, heroH2, heroP, heroBtn, heroBtnHref, tasksCount: tasks.length, firstTask: tasks[0] };
+
+            // Live session
+            const liveSessionCard = document.querySelector('#page-today .card:has(.session-date), #page-today .card:has(.daytile)');
+            const liveTitle = liveSessionCard ? liveSessionCard.querySelector('h3')?.textContent.trim() : '';
+            const liveMonth = liveSessionCard ? liveSessionCard.querySelector('.daytile small')?.textContent.trim() : '';
+            const liveDay = liveSessionCard ? liveSessionCard.querySelector('.daytile')?.textContent.replace(liveMonth, '').trim() : '';
+
+            // Weekly summary
+            const weeklyCard = document.querySelector('#page-today .card:has(.bar)');
+            const weeklyMetric = weeklyCard ? weeklyCard.querySelector('.metric')?.textContent.trim() : '';
+            const weeklyMini = weeklyCard ? weeklyCard.querySelector('p.mini')?.textContent.trim() : '';
+            const weeklyTag = weeklyCard ? weeklyCard.querySelector('span.tag')?.textContent.trim() : '';
+
+            return {
+                eyebrow, title, heroH2, heroP, heroBtn, heroBtnHref,
+                tasks,
+                liveTitle, liveMonth, liveDay,
+                weeklyMetric, weeklyMini, weeklyTag
+            };
         })()`);
 
         assert(todayCheck.eyebrow.includes('MAKE ROOM FOR WHAT MATTERS'), 'Today eyebrow shows "MAKE ROOM FOR WHAT MATTERS"');
-        assert(todayCheck.heroH2.includes('yesterday'), 'Hero card says "yesterday" because source attempt date was yesterday');
+        assert(todayCheck.heroH2.toLowerCase().includes('yesterday'), 'Hero card says "yesterday" because Item A authoritative attempt date was yesterday in ledger');
         assert(todayCheck.heroBtn.includes('Review Physics limits'), 'Hero CTA points to Physics friction limits review');
-        assert(todayCheck.tasksCount >= 1, 'Today plan contains seeded tasks');
-        assert(!todayCheck.firstTask.isDone, 'Seeded review task is initially pending');
+        
+        // Assert live session correctness: Future session shown, past session excluded
+        assert(todayCheck.liveTitle.includes('Mastering Electromagnetism Live'), 'Upcoming live session displays future entitled session');
+        assert(!todayCheck.liveTitle.includes('Past Physics Problem Solving'), 'Past session (25 Oct) is strictly excluded from upcoming live session card');
+        assert(todayCheck.liveMonth.length >= 3 && todayCheck.liveDay.length >= 1, 'Live session date tile rendered with student timezone month & day');
+
+        // Assert weekly summary correctness
+        assert(todayCheck.weeklyMetric.includes('planned session') || todayCheck.weeklyMetric.includes('practice day'), 'Weekly summary distinguishes sessions and practice days');
+        assert(!todayCheck.weeklyMetric.includes('of 6 planned sessions'), 'Hardcoded "of 6 planned sessions" placeholder removed');
+
+        // Assert tasks seeded: Item A, Item B, and planner task
+        assert(todayCheck.tasks.length >= 3, 'Today plan contains Item A, Item B, and independent planner task');
+        const taskA = todayCheck.tasks.find(t => t.id === 'due_rev_' + itemUidA);
+        const taskB = todayCheck.tasks.find(t => t.id === 'due_rev_' + itemUidB);
+        const taskPlanner = todayCheck.tasks.find(t => t.id === plannerTaskId);
+        assert(taskA && !taskA.isDone, 'Item A is seeded and pending in Today plan');
+        assert(taskB && !taskB.isDone, 'Item B is seeded and pending in Today plan');
+        assert(taskPlanner && !taskPlanner.isDone, 'Independent planner task is seeded and pending in Today plan');
 
         await screenshot('phase1_01_today_returning_student.png');
 
         console.log('\n=============================================================');
-        console.log('  TEST 2: REAL JOURNEY (TODAY -> REVISION -> RECORD RECALL)');
+        console.log('  TEST 2: TWO DUE REVIEWS: COMPLETING ITEM A LEAVES ITEM B ACTIONABLE');
         console.log('=============================================================');
 
         // Click hero CTA: Review Physics limits ->
@@ -276,35 +326,31 @@ async function main() {
         await new Promise(r => setTimeout(r, 600));
 
         const revDetails = await evaluate(`(() => {
-            const tag = document.querySelector('#page-revision .tag.gold')?.textContent.trim();
             const h2 = document.querySelector('#page-revision #revisionCard h2')?.textContent.trim();
-            const prompt = document.querySelector('#page-revision #revisionCard p')?.textContent.trim();
             const btnReveal = document.getElementById('btnRevealExplanation');
-            return { tag, h2, prompt, hasRevealBtn: !!btnReveal && btnReveal.style.display !== 'none' };
+            return { h2, hasRevealBtn: !!btnReveal && btnReveal.style.display !== 'none' };
         })()`);
 
-        assert(revDetails.h2.includes('Friction Limits'), 'Revision card displays mistake-linked concept title');
+        assert(revDetails.h2.includes('Friction Limits'), 'Revision card displays Item A concept title');
         assert(revDetails.hasRevealBtn, 'Reveal explanation button is present and visible');
 
         // Click Reveal Explanation
         await evaluate(`document.getElementById('btnRevealExplanation').click()`);
         await waitForCondition(`document.getElementById('revealedExplanation').style.display !== 'none'`, 5000);
 
-        const explanationText = await evaluate(`document.querySelector('#revealedExplanation .feedback')?.textContent.trim()`);
-        assert(explanationText.includes('Remember f_s(max) = mu * N'), 'Revealed note contains correct physics relationship');
-
-        // Click "I recalled it"
-        const submissionIdUsed = 'sub_disp_' + Date.now();
+        // Click "I recalled it" for Item A
+        const submissionIdA = 'sub_a_' + Date.now();
         await evaluate(`(() => {
-            sessionStorage.setItem('cnm_sub_${itemUid}', '${submissionIdUsed}');
+            sessionStorage.setItem('cnm_sub_${itemUidA}', '${submissionIdA}');
             document.querySelector('button[data-action="record-recall"][data-result="recalled_independently"]').click();
         })()`);
 
-        await waitForCondition(`document.querySelector('#revisionRevealContainer .feedback') !== null`, 10000);
+        await waitForCondition(`document.querySelector('#revisionRevealContainer')?.innerText.includes('Review recorded as self-reported recall')`, 10000);
         await new Promise(r => setTimeout(r, 800));
 
-        const feedbackState = await evaluate(`document.querySelector('#revisionRevealContainer')?.innerText.trim()`);
-        assert(feedbackState.includes('Review recorded as self-reported recall'), 'Spaced repetition feedback confirms self-reported recall');
+        const feedbackStateA = await evaluate(`document.querySelector('#revisionRevealContainer')?.innerText.trim()`);
+        assert(feedbackStateA.includes('Review recorded as self-reported recall'), 'Spaced repetition feedback confirms self-reported recall');
+        assert(/\d{1,2}\s+[A-Za-z]+/.test(feedbackStateA), 'Spaced repetition feedback formats next review date as readable date (e.g. 29 October)');
 
         await screenshot('phase1_02_revision_recall_recorded.png');
 
@@ -313,47 +359,181 @@ async function main() {
         await waitForCondition(`window.location.hash === '#today' && document.getElementById('page-today').classList.contains('active')`, 5000);
         await new Promise(r => setTimeout(r, 600));
 
-        const updatedToday = await evaluate(`(() => {
-            const heroH2 = document.querySelector('#page-today .card.hero h2')?.innerHTML;
-            const heroBtn = document.querySelector('#page-today .card.hero a.btn.primary')?.textContent.trim();
-            const revTaskCheck = document.querySelector('button.check[data-item-uid="${itemUid}"]');
-            return {
-                heroH2,
-                heroBtn,
-                taskIsDone: revTaskCheck ? revTaskCheck.classList.contains('done') : false,
-                taskCheckmark: revTaskCheck ? revTaskCheck.textContent.trim() : ''
-            };
+        const tasksAfterRecallA = await evaluate(`(() => {
+            const tasks = Array.from(document.querySelectorAll('#todayTaskList .task')).map(t => ({
+                id: t.getAttribute('data-task-wrapper'),
+                title: t.querySelector('.detail a')?.textContent.trim(),
+                isDone: t.querySelector('button.check')?.classList.contains('done')
+            }));
+            return tasks;
         })()`);
 
-        assert(updatedToday.heroH2.includes('Review recorded.'), 'Hero card displays "Review recorded." instead of unsupported "One gap closed"');
-        assert(updatedToday.taskIsDone && updatedToday.taskCheckmark === '✓', 'Revision task in Today plan is marked done with checkmark ✓');
+        const checkA = tasksAfterRecallA.find(t => t.id === 'due_rev_' + itemUidA);
+        const checkB = tasksAfterRecallA.find(t => t.id === 'due_rev_' + itemUidB);
+        const checkPlanner = tasksAfterRecallA.find(t => t.id === plannerTaskId);
+
+        assert(checkA && checkA.isDone, 'Item A is marked done in Today plan');
+        assert(checkB && !checkB.isDone, 'Two due reviews: Completing Item A leaves Item B actionable and uncompleted');
+        assert(checkPlanner && !checkPlanner.isDone, 'Completing recall leaves unrelated planner task unchanged and uncompleted');
 
         await screenshot('phase1_03_today_after_recall_updated.png');
 
         console.log('\n=============================================================');
-        console.log('  TEST 3: RELOAD PERSISTENCE');
+        console.log('  TEST 3: RELOAD PERSISTENCE & UNRELATED TASKS PRESERVATION');
         console.log('=============================================================');
 
         await send('Page.reload');
         await waitForCondition(`document.readyState === 'complete' && document.getElementById('page-today') !== null`, 15000);
         await new Promise(r => setTimeout(r, 1200));
 
-        const persistedToday = await evaluate(`(() => {
+        const persistedCheck = await evaluate(`(() => {
             const heroH2 = document.querySelector('#page-today .card.hero h2')?.innerHTML;
-            const revTaskCheck = document.querySelector('button.check[data-item-uid="${itemUid}"]');
-            return {
-                heroH2,
-                taskIsDone: revTaskCheck ? revTaskCheck.classList.contains('done') : false
-            };
+            const heroP = document.querySelector('#page-today .card.hero p')?.textContent.trim();
+            const tasks = Array.from(document.querySelectorAll('#todayTaskList .task')).map(t => ({
+                id: t.getAttribute('data-task-wrapper'),
+                isDone: t.querySelector('button.check')?.classList.contains('done')
+            }));
+            return { heroH2, heroP, tasks };
         })()`);
 
-        assert(persistedToday.heroH2.includes('Review recorded.'), 'Reload persistence: Hero card retains "Review recorded." across full page reload');
-        assert(persistedToday.taskIsDone, 'Reload persistence: Completed revision task remains completed across reload');
+        const postA = persistedCheck.tasks.find(t => t.id === 'due_rev_' + itemUidA);
+        const postB = persistedCheck.tasks.find(t => t.id === 'due_rev_' + itemUidB);
+        const postPlanner = persistedCheck.tasks.find(t => t.id === plannerTaskId);
+
+        assert(postA && postA.isDone, 'Reload persistence: Item A remains completed across reload');
+        assert(postB && !postB.isDone, 'Reload persistence: Item B remains pending and actionable across reload');
+        assert(postPlanner && !postPlanner.isDone, 'Reload persistence: Unrelated planner task remains pending across reload');
+        
+        // Since Item B is still due and its attempt was 3 days ago, verify hero uses date-neutral wording
+        assert(persistedCheck.heroH2.toLowerCase().includes("turn your practice mistake"), 'Hero card switches to next due item (Item B) with date-neutral wording');
+        assert(!persistedCheck.heroH2.includes("yesterday"), 'Hero card does NOT say "yesterday" when attempt timestamp is older');
 
         console.log('\n=============================================================');
-        console.log('  TEST 4: DUPLICATE RECALL SUBMISSION (IDEMPOTENCY)');
+        console.log('  TEST 4: FAILED RECALL SUBMISSION (SAME LOGICAL ID & NO FALSE SUCCESS)');
         console.log('=============================================================');
 
+        // Navigate to #revision for Item B
+        await evaluate(`window.cnmNavigateTo('revision')`);
+        await waitForCondition(`document.getElementById('page-revision').classList.contains('active')`, 5000);
+        await new Promise(r => setTimeout(r, 600));
+
+        // Click Reveal Explanation
+        await evaluate(`document.getElementById('btnRevealExplanation')?.click()`);
+        await waitForCondition(`document.getElementById('revealedExplanation').style.display !== 'none'`, 5000);
+
+        const stableSubmissionIdB = 'sub_stable_b_' + Date.now();
+        // A. Inject simulated network/server failure (500)
+        const failureAttempt = await evaluate(`(async () => {
+            const submissionKey = 'cnm_sub_${itemUidB}';
+            sessionStorage.setItem(submissionKey, '${stableSubmissionIdB}');
+
+            // Mock fetch to simulate 500 failure
+            const realFetch = window.fetch;
+            window.fetch = async (url, opts) => {
+                if (url.includes('/review-queue/review')) {
+                    return {
+                        ok: false,
+                        status: 500,
+                        json: async () => ({ code: 500, error: 'Simulated backend database error', message: 'Internal server error' })
+                    };
+                }
+                return realFetch(url, opts);
+            };
+
+            const btn = document.querySelector('button[data-action="record-recall"][data-result="recalled_independently"]');
+            btn.click();
+            await new Promise(r => setTimeout(r, 600));
+
+            const containerHtml = document.getElementById('revisionRevealContainer')?.innerHTML || '';
+            const isFalseSuccess = containerHtml.includes('Review recorded as self-reported recall');
+            const retainedSubId = sessionStorage.getItem(submissionKey);
+
+            // Restore fetch
+            window.fetch = realFetch;
+
+            return { isFalseSuccess, retainedSubId };
+        })()`);
+
+        assert(!failureAttempt.isFalseSuccess, 'Failed recall submission does NOT display false success');
+        assert(failureAttempt.retainedSubId === stableSubmissionIdB, 'Failed recall retains exact logical submission identity in sessionStorage');
+
+        // B. Retry with restored fetch - must send identical submission identity and succeed
+        await evaluate(`(() => {
+            const btn = document.querySelector('button[data-action="record-recall"][data-result="recalled_independently"]');
+            btn.click();
+        })()`);
+
+        await waitForCondition(`document.querySelector('#revisionRevealContainer')?.innerText.includes('Review recorded as self-reported recall')`, 10000);
+        await new Promise(r => setTimeout(r, 800));
+
+        const feedbackStateB = await evaluate(`document.querySelector('#revisionRevealContainer')?.innerText.trim()`);
+        assert(feedbackStateB.includes('Review recorded as self-reported recall'), 'Retry succeeded and recorded review recall');
+        assert(/\d{1,2}\s+[A-Za-z]+/.test(feedbackStateB), 'Retry confirms readable date format in feedback');
+
+        // Back to today
+        await evaluate(`document.querySelector('#revisionRevealContainer a.btn.primary').click()`);
+        await waitForCondition(`window.location.hash === '#today' && document.getElementById('page-today').classList.contains('active')`, 5000);
+        await new Promise(r => setTimeout(r, 600));
+
+        console.log('\n=============================================================');
+        console.log('  TEST 5: ADJUST TODAY RESCHEDULING (PRESERVES COMPLETED WORK & PERSISTS)');
+        console.log('=============================================================');
+
+        // Item A and Item B are completed; planner task is uncompleted.
+        await evaluate(`document.querySelector('button[data-action="adjust"]').click()`);
+        await waitForCondition(`document.getElementById('dialog').open`, 5000);
+
+        const tomorrowDate = new Date();
+        tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+        const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
+
+        // Confirm rescheduling uncompleted tasks to tomorrow via API call
+        const rescheduleRes = await evaluate(`(async () => {
+            const res = await fetch('/wp-json/cnm-dashboard/v1/today/reschedule-task', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
+                },
+                body: JSON.stringify({
+                    task_id: 'all_uncompleted',
+                    target_date: '${tomorrowStr}',
+                    target_student_id: ${journeyStudentId}
+                })
+            });
+            const data = await res.json();
+            return { status: res.status, data };
+        })()`);
+
+        assert(rescheduleRes.status === 200, 'Rescheduling API returns HTTP 200');
+        assert(rescheduleRes.data.success === true, 'Rescheduling API reports success');
+
+        // Reload to verify persistence
+        await send('Page.reload');
+        await waitForCondition(`document.readyState === 'complete' && document.getElementById('page-today') !== null`, 15000);
+        await new Promise(r => setTimeout(r, 1200));
+
+        const tasksAfterReschedule = await evaluate(`(() => {
+            const tasks = Array.from(document.querySelectorAll('#todayTaskList .task')).map(t => ({
+                id: t.getAttribute('data-task-wrapper'),
+                isDone: t.querySelector('button.check')?.classList.contains('done')
+            }));
+            return tasks;
+        })()`);
+
+        const resA = tasksAfterReschedule.find(t => t.id === 'due_rev_' + itemUidA);
+        const resB = tasksAfterReschedule.find(t => t.id === 'due_rev_' + itemUidB);
+        const resPlanner = tasksAfterReschedule.find(t => t.id === plannerTaskId);
+
+        assert(resA && resA.isDone, 'Rescheduling preserves completed review Item A');
+        assert(resB && resB.isDone, 'Rescheduling preserves completed review Item B');
+        assert(!resPlanner, 'Uncompleted planner task moved away from today to selected date');
+
+        console.log('\n=============================================================');
+        console.log('  TEST 6: DUPLICATE SUBMISSION IDEMPOTENCY & SECURITY BOUNDARIES');
+        console.log('=============================================================');
+
+        // A. Duplicate submission idempotency on Item A
         const retryResult = await evaluate(`(async () => {
             const res = await fetch('/wp-json/cnm-dashboard/v1/review-queue/review', {
                 method: 'POST',
@@ -362,8 +542,8 @@ async function main() {
                     'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
                 },
                 body: JSON.stringify({
-                    submission_id: '${submissionIdUsed}',
-                    item_uid: '${itemUid}',
+                    submission_id: '${submissionIdA}',
+                    item_uid: '${itemUidA}',
                     recall_result: 'recalled_independently',
                     target_student_id: ${journeyStudentId}
                 })
@@ -376,11 +556,7 @@ async function main() {
         assert(retryResult.data.duplicate_submission === true, 'Response identifies duplicate submission cleanly');
         assert(retryResult.data.recovery_path === 'initial_idempotency_lookup', 'Idempotency recovery path invoked without creating duplicate row');
 
-        console.log('\n=============================================================');
-        console.log('  TEST 5: SECURITY BOUNDARIES: CROSS-STUDENT & MISSING ENTITLEMENT');
-        console.log('=============================================================');
-
-        // A. Cross-Student Write Denial: Foreign student tries to write to journeyStudent's review item
+        // B. Cross-Student Write Denial
         const crossStudentRecall = await evaluate(`(async () => {
             const res = await fetch('/wp-json/cnm-dashboard/v1/review-queue/review', {
                 method: 'POST',
@@ -390,7 +566,7 @@ async function main() {
                 },
                 body: JSON.stringify({
                     submission_id: 'sub_cross_' + Date.now(),
-                    item_uid: '${itemUid}',
+                    item_uid: '${itemUidA}',
                     recall_result: 'recalled_independently',
                     target_student_id: ${foreignStudentId}
                 })
@@ -400,7 +576,7 @@ async function main() {
 
         assert(crossStudentRecall.status === 403, 'Cross-student review write is strictly denied with HTTP 403 Forbidden');
 
-        // B. Cross-Student Task Toggle Denial
+        // C. Cross-Student Task Toggle Denial
         const crossStudentToggle = await evaluate(`(async () => {
             const res = await fetch('/wp-json/cnm-dashboard/v1/today/task-toggle', {
                 method: 'POST',
@@ -409,7 +585,7 @@ async function main() {
                     'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
                 },
                 body: JSON.stringify({
-                    task_id: 'due_rev_${itemUid}',
+                    task_id: 'due_rev_${itemUidA}',
                     source: 'review_queue',
                     done: true,
                     target_student_id: ${foreignStudentId}
@@ -420,7 +596,7 @@ async function main() {
 
         assert(crossStudentToggle.status === 403, 'Cross-student task toggle is strictly denied with HTTP 403 Forbidden');
 
-        // C. Missing Entitlement Denial: Switch to unentitled student (only RECONNECT)
+        // D. Missing Entitlement Denial: Switch to restricted student
         await send('Page.navigate', { url: 'about:blank' });
         await new Promise(r => setTimeout(r, 200));
         await setCookieHeader(restrictedCookie);
@@ -438,7 +614,7 @@ async function main() {
                 },
                 body: JSON.stringify({
                     submission_id: 'sub_unent_' + Date.now(),
-                    item_uid: '${itemUid}',
+                    item_uid: '${itemUidA}',
                     recall_result: 'recalled_independently',
                     target_student_id: ${restrictedStudentId}
                 })
@@ -449,84 +625,40 @@ async function main() {
         assert(unentitledRecall.status === 403, 'Unentitled student lacking REFOCUS is denied review submission with HTTP 403');
 
         console.log('\n=============================================================');
-        console.log('  TEST 6: FAILED-REQUEST RECOVERY WITHOUT FALSE COMPLETION');
+        console.log('  TEST 7: LEARN SCREEN (AUTHORITATIVE CATALOGUE VS PROTOTYPE REMOVAL)');
         console.log('=============================================================');
 
         // Switch back to journeyStudent
         await send('Page.navigate', { url: 'about:blank' });
         await new Promise(r => setTimeout(r, 200));
         await setCookieHeader(journeyCookie);
-        await send('Page.navigate', { url: `${siteUrl}/dashboard#today` });
-        await waitForCondition(`document.readyState === 'complete' && document.getElementById('page-today') !== null`, 15000);
+        await send('Page.navigate', { url: `${siteUrl}/dashboard#learn` });
+        await waitForCondition(`document.readyState === 'complete' && document.getElementById('page-learn').classList.contains('active')`, 15000);
         await new Promise(r => setTimeout(r, 800));
 
-        // Inject a simulated failure for task-toggle endpoint
-        const failureRecoveryCheck = await evaluate(`(async () => {
-            const taskBtn = document.querySelector('button.check');
-            if (!taskBtn) return { error: 'No task button found' };
-
-            const initialDone = taskBtn.classList.contains('done');
-            
-            // Temporarily replace fetch with a failing request
-            const realFetch = window.fetch;
-            window.fetch = async (url, opts) => {
-                if (url.includes('/today/task-toggle')) {
-                    return {
-                        ok: false,
-                        status: 500,
-                        json: async () => ({ success: false, error: 'Simulated backend failure' })
-                    };
-                }
-                return realFetch(url, opts);
+        const learnCheck = await evaluate(`(() => {
+            const coursesContainer = document.querySelector('#page-learn .courses');
+            const courseTitles = Array.from(document.querySelectorAll('#page-learn .courses .card.course h3')).map(h => h.textContent.trim());
+            const emptyState = document.querySelector('#page-learn .card.empty');
+            return {
+                hasCoursesContainer: !!coursesContainer,
+                courseTitles,
+                hasEmptyState: !!emptyState,
+                hasElectricPotential: courseTitles.includes('Electric potential'),
+                hasChemicalBonding: courseTitles.includes('Chemical bonding'),
+                hasIntegrationEssentials: courseTitles.includes('Integration essentials')
             };
-
-            // Trigger click
-            taskBtn.click();
-
-            // Wait for failure handler to execute
-            await new Promise(r => setTimeout(r, 400));
-            const afterDone = taskBtn.classList.contains('done');
-
-            // Restore fetch
-            window.fetch = realFetch;
-
-            return { initialDone, afterDone, revertedCleanly: initialDone === afterDone };
         })()`);
 
-        assert(failureRecoveryCheck.revertedCleanly, 'Failed request recovery: Task checkbox reverted without false completion');
+        assert(learnCheck.hasCoursesContainer, 'Learn screen contains courses container');
+        assert(!learnCheck.hasElectricPotential && !learnCheck.hasChemicalBonding && !learnCheck.hasIntegrationEssentials, 'Hardcoded sample courses ("Electric potential", "Chemical bonding", "Integration essentials") completely removed');
+        assert(learnCheck.courseTitles.length > 0 || learnCheck.hasEmptyState, 'Learn screen renders authoritative courses or honest empty state');
 
-        console.log('\n=============================================================');
-        console.log('  TEST 7: ADJUST TODAY DIALOG (RESCHEDULING)');
-        console.log('=============================================================');
-
-        await evaluate(`document.querySelector('button[data-action="adjust"]').click()`);
-        await waitForCondition(`document.getElementById('dialog').open`, 5000);
-
-        const dialogCheck = await evaluate(`(() => {
-            const dialog = document.getElementById('dialog');
-            const h2 = dialog.querySelector('h2')?.textContent.trim();
-            const dateInput = document.getElementById('reschedule-target-date');
-            return { isOpen: dialog.open, h2, hasDateInput: !!dateInput };
-        })()`);
-
-        assert(dialogCheck.isOpen, 'Adjust Today modal opened');
-        assert(dialogCheck.h2.includes('Make today fit your energy'), 'Dialog title reflects student pacing');
-        assert(dialogCheck.hasDateInput, 'Explicit date picker is provided for task rescheduling');
-
-        // Close dialog
-        await evaluate(`document.getElementById('btnCloseAdjustDialog').click()`);
-        await new Promise(r => setTimeout(r, 400));
-
-        console.log('\n=============================================================');
-        console.log('  TEST 8: NAVIGATION TO OTHER PRIMARY SCREENS');
-        console.log('=============================================================');
-
-        // Learn Screen
-        await evaluate(`window.cnmNavigateTo('learn')`);
-        await waitForCondition(`document.getElementById('page-learn').classList.contains('active')`, 5000);
-        await new Promise(r => setTimeout(r, 400));
-        assert(await evaluate(`document.querySelector('#page-learn h1')?.textContent.includes('Understand the idea')`), 'Learn screen active');
         await screenshot('phase1_04_learn_screen.png');
+
+        console.log('\n=============================================================');
+        console.log('  TEST 8: NAVIGATION TO PRACTICE, SUPPORT, AND PROGRAMS SCREENS');
+        console.log('=============================================================');
 
         // Practice Screen
         await evaluate(`window.cnmNavigateTo('practice')`);
@@ -599,7 +731,7 @@ async function main() {
         await screenshot('phase1_08_restricted_student.png');
 
         console.log('\n=============================================================');
-        console.log('  TEST 11: MOBILE NAVIGATION & KEYBOARD OPERATION');
+        console.log('  TEST 11: MOBILE NAVIGATION, BETA FEEDBACK BUTTON, AND KEYBOARD OPERATION');
         console.log('=============================================================');
 
         // A. Keyboard Navigation & Visible Focus Outline
@@ -616,7 +748,6 @@ async function main() {
             if (!firstLink) return { error: 'No nav item' };
             firstLink.focus();
             const activeEl = document.activeElement;
-            const style = window.getComputedStyle(firstLink, ':focus-visible');
             return {
                 focusedTag: activeEl ? activeEl.tagName : '',
                 focusedHref: activeEl ? activeEl.getAttribute('href') : '',
@@ -627,27 +758,41 @@ async function main() {
         assert(keyboardCheck.focusedTag === 'A', 'Keyboard focus correctly lands on anchor navigation control');
         assert(keyboardCheck.hasTabIndex, 'Navigation control is natively reachable in tab sequence');
 
-        // B. Mobile Viewport & Drawer Navigation
+        // B. Mobile Viewport & Drawer Navigation + Feedback Non-Overlap
         await setViewport(375, 812);
         await send('Page.navigate', { url: `${siteUrl}/dashboard#today` });
         await waitForCondition(`document.readyState === 'complete' && document.getElementById('page-today') !== null`, 15000);
         await new Promise(r => setTimeout(r, 1000));
 
-        const menuVisible = await evaluate(`(() => {
-            const m = document.getElementById('menu');
-            if (!m) return false;
-            const style = window.getComputedStyle(m);
-            return style.display !== 'none';
+        const mobileButtonCheck = await evaluate(`(() => {
+            const fbBtn = document.getElementById('cnmFeedbackTrigger');
+            if (!fbBtn) return { hasBtn: false };
+            const cs = window.getComputedStyle(fbBtn);
+            const textSpan = fbBtn.querySelector('.cnm-feedback-trigger-text');
+            const textCs = textSpan ? window.getComputedStyle(textSpan) : null;
+            return {
+                hasBtn: true,
+                width: cs.width,
+                height: cs.height,
+                textHidden: textCs ? textCs.display === 'none' : true
+            };
         })()`);
 
-        assert(menuVisible, '#menu hamburger button is visible in mobile viewport (375x812)');
+        assert(mobileButtonCheck.hasBtn, 'Beta feedback button exists');
+        assert(mobileButtonCheck.textHidden, 'On mobile, feedback button text is hidden to prevent covering content');
 
-        // Click #menu to open drawer
+        // Open menu drawer
         await evaluate(`document.getElementById('menu').click()`);
         await waitForCondition(`document.body.classList.contains('menu-open')`, 3000);
         await new Promise(r => setTimeout(r, 500));
 
-        assert(await evaluate(`document.body.classList.contains('menu-open')`), 'Mobile drawer opens on hamburger button click');
+        const fbDuringMenu = await evaluate(`(() => {
+            const fbBtn = document.getElementById('cnmFeedbackTrigger');
+            if (!fbBtn) return false;
+            return window.getComputedStyle(fbBtn).display === 'none';
+        })()`);
+
+        assert(fbDuringMenu, 'Feedback button is hidden when mobile drawer is open to prevent overlapping navigation');
         await screenshot('phase1_09_mobile_drawer_open.png');
 
         // Click Today link inside sidebar

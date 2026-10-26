@@ -105,6 +105,11 @@ class DashboardDTO {
     public ?string $academicClass = null;
     public ?string $mentorName = null;
     public ?array $recentReviewedItem = null;
+    public array $accessibleCourses = [];
+    public int $weeklyPracticeDays = 0;
+    public int $weeklyTotalDays = 7;
+    public int $weeklyPlannedSessions = 0;
+    public int $weeklyCompletedSessions = 0;
 
     /**
      * Constructor.

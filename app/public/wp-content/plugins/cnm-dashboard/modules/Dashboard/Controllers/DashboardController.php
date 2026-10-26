@@ -146,28 +146,58 @@ class DashboardController {
             $rqRepo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
             if ($rqRepo) {
                 $rqData = $rqRepo->getItemsForStudent($studentId);
-                $dto->dueReviewItems = array_values(array_merge($rqData['overdue'] ?? [], $rqData['today'] ?? []));
+                $rawDue = array_values(array_merge($rqData['overdue'] ?? [], $rqData['today'] ?? []));
+                
+                // Authoritative linkage to attempt timestamp converted to student timezone
+                global $wpdb;
+                $tzKolkata = new \DateTimeZone('Asia/Kolkata');
+                $yesterdayDate = (new \DateTimeImmutable($dto->configuredDate, $tzKolkata))->modify('-1 day')->format('Y-m-d');
+                
+                foreach ($rawDue as &$item) {
+                    $itemUid = $item['item_uid'] ?? '';
+                    $item['attempt_timestamp_utc'] = null;
+                    $item['is_yesterday_attempt'] = false;
+                    
+                    if (!empty($itemUid)) {
+                        $ledgerRow = $wpdb->get_row($wpdb->prepare("
+                            SELECT occurred_at, payload_json FROM {$wpdb->prefix}cnm_learning_ledger
+                            WHERE student_id = %d AND correlation_id = %s
+                            ORDER BY occurred_at DESC LIMIT 1
+                        ", $studentId, $itemUid), ARRAY_A);
+                        
+                        if ($ledgerRow && !empty($ledgerRow['occurred_at'])) {
+                            $item['attempt_timestamp_utc'] = $ledgerRow['occurred_at'];
+                            $attemptDt = (new \DateTimeImmutable($ledgerRow['occurred_at'], new \DateTimeZone('UTC')))->setTimezone($tzKolkata);
+                            if ($attemptDt->format('Y-m-d') === $yesterdayDate) {
+                                $item['is_yesterday_attempt'] = true;
+                            }
+                        }
+                    }
+                }
+                unset($item);
+                $dto->dueReviewItems = $rawDue;
             }
         } catch (\Throwable $e) {
             error_log("CNM Review Queue fetch error: " . $e->getMessage());
             $dto->dueReviewItems = [];
         }
 
-        // Authoritative recent review history for student (to display "One gap closed" when completed today)
+        // Authoritative recent review history for student (to display "Review recorded." when completed today)
+        $reviewedTodayRows = [];
         try {
             global $wpdb;
-            $recentReview = $wpdb->get_row($wpdb->prepare("
+            $reviewedTodayRows = $wpdb->get_results($wpdb->prepare("
                 SELECT h.item_uid, h.recall_result, h.scheduled_next_date, h.reviewed_at,
                        i.concept_title, i.subject
                 FROM {$wpdb->prefix}cnm_review_history h
                 JOIN {$wpdb->prefix}cnm_review_items i ON h.item_uid = i.item_uid
                 WHERE h.student_id = %d AND (h.actual_review_date = %s OR DATE(h.reviewed_at) = %s)
                 ORDER BY h.reviewed_at DESC
-                LIMIT 1
-            ", $studentId, $dto->configuredDate, $dto->configuredDate), ARRAY_A);
-            $dto->recentReviewedItem = $recentReview ?: null;
+            ", $studentId, $dto->configuredDate, $dto->configuredDate), ARRAY_A) ?: [];
+            $dto->recentReviewedItem = !empty($reviewedTodayRows) ? $reviewedTodayRows[0] : null;
         } catch (\Throwable $e) {
             $dto->recentReviewedItem = null;
+            $reviewedTodayRows = [];
         }
 
         // Authoritative Saved Lesson Progress (Only when genuine playback exists)
@@ -191,12 +221,58 @@ class DashboardController {
         }
 
         // Authoritative Next Eligible Published Live Session
+        // Enforce: future eligibility, published/scheduled status, student access, and student timezone presentation
         try {
             $liveService = new \CNM\Dashboard\Services\LiveSession\LiveSessionService();
-            $upcomingSessions = $liveService->getUpcomingSessionsForStudent($studentId);
-            $dto->nextLiveSession = !empty($upcomingSessions) ? $upcomingSessions[0] : null;
+            $sessions = $liveService->getUpcomingSessionsForStudent($studentId, [
+                'status' => ['scheduled', 'live'],
+            ]);
+            
+            $nowUtcTs = time();
+            $tzKolkata = new \DateTimeZone('Asia/Kolkata');
+            $eligibleFuture = [];
+            
+            foreach ($sessions as $s) {
+                if (empty($s['is_entitled'])) {
+                    continue;
+                }
+                if (!in_array($s['status'], ['scheduled', 'live'], true)) {
+                    continue;
+                }
+                $endUtc = strtotime($s['end_time_utc'] ?? $s['start_time_utc']);
+                if ($endUtc < $nowUtcTs) {
+                    continue; // Past sessions strictly excluded
+                }
+                
+                // Presentation in student timezone
+                $sTz = !empty($s['timezone']) ? new \DateTimeZone($s['timezone']) : $tzKolkata;
+                $startDt = (new \DateTimeImmutable($s['start_time_utc']))->setTimezone($sTz);
+                $endDt   = (new \DateTimeImmutable($s['end_time_utc']))->setTimezone($sTz);
+                
+                $s['presentation_month'] = strtoupper($startDt->format('M'));
+                $s['presentation_day']   = $startDt->format('j');
+                $s['presentation_formatted_time'] = $startDt->format('d M Y, h:i A') . ' - ' . $endDt->format('h:i A T');
+                
+                $eligibleFuture[] = $s;
+            }
+            
+            usort($eligibleFuture, function($a, $b) {
+                return strtotime($a['start_time_utc']) <=> strtotime($b['start_time_utc']);
+            });
+            
+            $dto->nextLiveSession = !empty($eligibleFuture) ? $eligibleFuture[0] : null;
         } catch (\Throwable $e) {
             $dto->nextLiveSession = null;
+        }
+
+        // Authoritative Published, Entitled Courses (Learn Screen)
+        try {
+            $courseRepo = cnm_app(\CNM\Dashboard\Database\CourseRepository::class);
+            $accessibleCourses = $courseRepo ? $courseRepo->getAccessibleCourses($studentId) : [];
+            $reconnectCourses = array_values(array_filter($accessibleCourses, fn($c) => ($c['product_code'] ?? '') === 'reconnect'));
+            $dto->accessibleCourses = !empty($reconnectCourses) ? $reconnectCourses : $accessibleCourses;
+        } catch (\Throwable $e) {
+            $dto->accessibleCourses = [];
         }
 
         // Authoritative Today Planned Tasks (Power Planner, Daily Missions, Due Revision)
@@ -243,53 +319,118 @@ class DashboardController {
                     ];
                 }
             }
+            // 1. Add completed review items reviewed today
+            if (!empty($reviewedTodayRows)) {
+                foreach (array_reverse($reviewedTodayRows) as $revRow) {
+                    $alreadyInTasks = false;
+                    foreach ($plannedTasks as $pt) {
+                        if (($pt['id'] ?? '') === 'due_rev_' . $revRow['item_uid']) {
+                            $alreadyInTasks = true;
+                            break;
+                        }
+                    }
+                    if (!$alreadyInTasks) {
+                        array_unshift($plannedTasks, [
+                            'id'       => 'due_rev_' . $revRow['item_uid'],
+                            'title'    => 'Revise ' . $revRow['concept_title'],
+                            'sub'      => $revRow['subject'] . ' · From your practice review',
+                            'time'     => '15 min',
+                            'route'    => 'revision',
+                            'done'     => true,
+                            'source'   => 'review_queue',
+                            'item_uid' => $revRow['item_uid']
+                        ]);
+                    }
+                }
+            }
+
+            // 2. Add due review items that are still pending
             if (!empty($dto->dueReviewItems)) {
-                $firstDue = $dto->dueReviewItems[0];
-                $alreadyInTasks = false;
-                foreach ($plannedTasks as $pt) {
-                    if ($pt['route'] === 'revision' || stripos($pt['title'], $firstDue['concept_title']) !== false) {
-                        $alreadyInTasks = true;
-                        break;
+                foreach (array_reverse($dto->dueReviewItems) as $dueIt) {
+                    $alreadyInTasks = false;
+                    foreach ($plannedTasks as $pt) {
+                        if (($pt['id'] ?? '') === 'due_rev_' . $dueIt['item_uid']) {
+                            $alreadyInTasks = true;
+                            break;
+                        }
                     }
-                }
-                if (!$alreadyInTasks) {
-                    array_unshift($plannedTasks, [
-                        'id'       => 'due_rev_' . $firstDue['item_uid'],
-                        'title'    => 'Revise ' . $firstDue['concept_title'],
-                        'sub'      => $firstDue['subject'] . ' · From your practice review',
-                        'time'     => '15 min',
-                        'route'    => 'revision',
-                        'done'     => !empty($firstDue['latest_recall_result']),
-                        'source'   => 'review_queue',
-                        'item_uid' => $firstDue['item_uid']
-                    ]);
-                }
-            } elseif (!empty($dto->recentReviewedItem)) {
-                $recentRev = $dto->recentReviewedItem;
-                $alreadyInTasks = false;
-                foreach ($plannedTasks as $pt) {
-                    if ($pt['route'] === 'revision' || stripos($pt['title'], $recentRev['concept_title']) !== false) {
-                        $alreadyInTasks = true;
-                        break;
+                    if (!$alreadyInTasks) {
+                        array_unshift($plannedTasks, [
+                            'id'       => 'due_rev_' . $dueIt['item_uid'],
+                            'title'    => 'Revise ' . $dueIt['concept_title'],
+                            'sub'      => $dueIt['subject'] . ' · From your practice review',
+                            'time'     => '15 min',
+                            'route'    => 'revision',
+                            'done'     => !empty($dueIt['latest_recall_result']),
+                            'source'   => 'review_queue',
+                            'item_uid' => $dueIt['item_uid']
+                        ]);
                     }
-                }
-                if (!$alreadyInTasks) {
-                    array_unshift($plannedTasks, [
-                        'id'       => 'due_rev_' . $recentRev['item_uid'],
-                        'title'    => 'Revise ' . $recentRev['concept_title'],
-                        'sub'      => $recentRev['subject'] . ' · From your practice review',
-                        'time'     => '15 min',
-                        'route'    => 'revision',
-                        'done'     => true,
-                        'source'   => 'review_queue',
-                        'item_uid' => $recentRev['item_uid']
-                    ]);
                 }
             }
             $dto->todayPlannedTasks = $plannedTasks;
         } catch (\Throwable $e) {
             error_log("CNM Today planned tasks error: " . $e->getMessage());
             $dto->todayPlannedTasks = [];
+        }
+
+        // Authoritative Weekly Summary: Distinguish practice days from completed/planned sessions
+        try {
+            global $wpdb;
+            $tzKolkata = new \DateTimeZone('Asia/Kolkata');
+            $currentDateDt = new \DateTimeImmutable($dto->configuredDate, $tzKolkata);
+            $monday = $currentDateDt->modify('this week monday')->format('Y-m-d');
+            $sunday = $currentDateDt->modify('this week sunday')->format('Y-m-d');
+            
+            $activeDaysMap = [];
+            
+            $testDays = $wpdb->get_col($wpdb->prepare("
+                SELECT DISTINCT DATE(attempt_date) FROM {$wpdb->prefix}cnm_test_scores
+                WHERE student_id = %d AND attempt_date BETWEEN %s AND %s
+            ", $studentId, $monday . ' 00:00:00', $sunday . ' 23:59:59')) ?: [];
+            foreach ($testDays as $d) $activeDaysMap[$d] = true;
+            
+            $revDays = $wpdb->get_col($wpdb->prepare("
+                SELECT DISTINCT actual_review_date FROM {$wpdb->prefix}cnm_review_history
+                WHERE student_id = %d AND actual_review_date BETWEEN %s AND %s
+            ", $studentId, $monday, $sunday)) ?: [];
+            foreach ($revDays as $d) $activeDaysMap[$d] = true;
+            
+            $lecDays = $wpdb->get_col($wpdb->prepare("
+                SELECT DISTINCT DATE(last_played_at) FROM {$wpdb->prefix}cnm_lecture_progress
+                WHERE student_id = %d AND last_played_at BETWEEN %s AND %s
+            ", $studentId, $monday . ' 00:00:00', $sunday . ' 23:59:59')) ?: [];
+            foreach ($lecDays as $d) $activeDaysMap[$d] = true;
+            
+            $weeklyPlannedSessions = 0;
+            $weeklyCompletedSessions = 0;
+            if (!empty($stateRow) && !empty($stateRow->data)) {
+                $pData = json_decode($stateRow->data, true);
+                if (!empty($pData['planner']) && is_array($pData['planner'])) {
+                    foreach ($pData['planner'] as $pDate => $pDay) {
+                        if ($pDate >= $monday && $pDate <= $sunday && !empty($pDay['blocks'])) {
+                            foreach ($pDay['blocks'] as $blk) {
+                                $weeklyPlannedSessions++;
+                                $isCompleted = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
+                                if ($isCompleted) {
+                                    $weeklyCompletedSessions++;
+                                    $activeDaysMap[$pDate] = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            $dto->weeklyPracticeDays = count($activeDaysMap);
+            $dto->weeklyTotalDays = 7;
+            $dto->weeklyPlannedSessions = $weeklyPlannedSessions;
+            $dto->weeklyCompletedSessions = $weeklyCompletedSessions;
+        } catch (\Throwable $e) {
+            $dto->weeklyPracticeDays = 0;
+            $dto->weeklyTotalDays = 7;
+            $dto->weeklyPlannedSessions = 0;
+            $dto->weeklyCompletedSessions = 0;
         }
 
         // 7. Get asset path details

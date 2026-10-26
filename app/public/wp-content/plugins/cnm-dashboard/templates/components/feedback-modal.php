@@ -71,7 +71,7 @@ $feedbackNonce = wp_create_nonce('wp_rest');
     position: fixed;
     bottom: 24px;
     right: 24px;
-    z-index: 9990;
+    z-index: 1000;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -93,6 +93,31 @@ $feedbackNonce = wp_create_nonce('wp_rest');
     transform: translateY(-2px);
     background: var(--primary-gold);
     color: #000;
+}
+
+/* Mobile & Overlay Suppression to prevent covering tasks, buttons or dialogs */
+@media (max-width: 768px) {
+    .cnm-feedback-trigger-btn {
+        bottom: 12px;
+        right: 12px;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+        opacity: 0.9;
+    }
+    .cnm-feedback-trigger-btn .cnm-feedback-trigger-text {
+        display: none;
+    }
+}
+
+body.menu-open .cnm-feedback-trigger-btn,
+dialog[open] ~ .cnm-feedback-trigger-btn,
+body:has(dialog[open]) .cnm-feedback-trigger-btn,
+body:has(.cnm-modal-overlay[style*="display: flex"]) .cnm-feedback-trigger-btn,
+body:has(#cnmFeedbackModal[style*="display: flex"]) .cnm-feedback-trigger-btn {
+    display: none !important;
 }
 
 /* Modal Styling */

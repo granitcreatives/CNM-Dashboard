@@ -443,49 +443,70 @@ document.addEventListener('DOMContentLoaded', () => {
                 target_student_id: (window.wpApiSettings && window.wpApiSettings.student_id) || 0
             })
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(async (res) => {
             recallBtn.disabled = false;
-            if (data.code === 200 || data.latest_recall_result || data.message || data.success !== false) {
-                const nextDate = data.next_review_date || 'in spaced interval';
-                
-                // Update revision container feedback state
-                const container = document.getElementById('revisionRevealContainer');
-                if (container) {
-                    container.innerHTML = `
-                        <div class="feedback">
-                            Review recorded as self-reported recall. Next review date: <strong>${nextDate}</strong>.
-                        </div>
-                        <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
-                    `;
-                }
-
-                // Update task checkbox in Today plan strictly for this specific review queue item
-                const todayTaskBtn = document.querySelector(`button.check[data-task-source="review_queue"][data-item-uid="${itemUid}"], .task[data-task-wrapper="due_rev_${itemUid}"] button.check`);
-                if (todayTaskBtn) {
-                    todayTaskBtn.classList.add('done');
-                    todayTaskBtn.textContent = '✓';
-                    updateTaskSummary();
-                }
-
-                // Update Hero card in Today screen to "Review recorded."
-                const heroCard = document.querySelector('#page-today .card.hero');
-                if (heroCard) {
-                    const h2 = heroCard.querySelector('h2');
-                    const p = heroCard.querySelector('p');
-                    const cta = heroCard.querySelector('a.btn.primary');
-                    if (h2) h2.innerHTML = 'Review recorded.<br>Keep the learning going.';
-                    if (p) p.textContent = `You reviewed this concept. Your next review is scheduled for ${nextDate}. Continue your learning when you’re ready.`;
-                    if (cta) {
-                        cta.textContent = 'Continue learning →';
-                        cta.href = '/dashboard/courses';
-                    }
-                }
-
-                showToast('Review saved · Next review ' + nextDate);
-            } else {
-                showToast(data.error || 'Failed to record review.');
+            let data = {};
+            try {
+                data = await res.json();
+            } catch (err) {
+                data = { error: 'Failed to parse response' };
             }
+
+            // Strictly require res.ok and successful payload. Error responses must fail closed.
+            const isSuccess = res.ok && (data.success === true || data.code === 200) && !data.error;
+
+            if (!isSuccess) {
+                // Keep the exact same submissionId in sessionStorage so retry sends the identical logical submission identity
+                const errorMsg = data.message || data.error || ('Submission failed (HTTP ' + res.status + ')');
+                showToast(errorMsg);
+                return;
+            }
+
+            // Format nextDate as readable date e.g. "29 October"
+            let nextDate = data.next_review_date || 'in spaced interval';
+            if (data.next_review_date && /^\d{4}-\d{2}-\d{2}$/.test(data.next_review_date)) {
+                try {
+                    const [y, m, d] = data.next_review_date.split('-');
+                    const dateObj = new Date(parseInt(y, 10), parseInt(m, 10) - 1, parseInt(d, 10));
+                    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                    nextDate = `${parseInt(d, 10)} ${monthNames[dateObj.getMonth()]}`;
+                } catch(e) {}
+            }
+                
+            // Update revision container feedback state
+            const container = document.getElementById('revisionRevealContainer');
+            if (container) {
+                container.innerHTML = `
+                    <div class="feedback">
+                        Review recorded as self-reported recall. Next review date: <strong>${nextDate}</strong>.
+                    </div>
+                    <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
+                `;
+            }
+
+            // Update task checkbox in Today plan strictly for this specific review queue item
+            const todayTaskBtn = document.querySelector(`button.check[data-task-source="review_queue"][data-item-uid="${itemUid}"], .task[data-task-wrapper="due_rev_${itemUid}"] button.check`);
+            if (todayTaskBtn) {
+                todayTaskBtn.classList.add('done');
+                todayTaskBtn.textContent = '✓';
+                updateTaskSummary();
+            }
+
+            // Update Hero card in Today screen to "Review recorded."
+            const heroCard = document.querySelector('#page-today .card.hero');
+            if (heroCard) {
+                const h2 = heroCard.querySelector('h2');
+                const p = heroCard.querySelector('p');
+                const cta = heroCard.querySelector('a.btn.primary');
+                if (h2) h2.innerHTML = 'Review recorded.<br>Keep the learning going.';
+                if (p) p.textContent = `You reviewed this concept. Your next review is scheduled for ${nextDate}. Continue your learning when you’re ready.`;
+                if (cta) {
+                    cta.textContent = 'Continue learning →';
+                    cta.href = '/dashboard/courses';
+                }
+            }
+
+            showToast('Review saved · Next review ' + nextDate);
         })
         .catch(err => {
             recallBtn.disabled = false;
@@ -534,7 +555,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 body: JSON.stringify({
                     task_id: 'all_uncompleted',
-                    target_date: targetDate
+                    target_date: targetDate,
+                    target_student_id: (window.wpApiSettings && window.wpApiSettings.student_id) || 0
                 })
             })
             .then(res => res.json())

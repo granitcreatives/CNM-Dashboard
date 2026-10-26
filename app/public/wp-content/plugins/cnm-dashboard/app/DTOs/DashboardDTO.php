@@ -5,6 +5,8 @@ namespace CNM\Dashboard\DTOs;
  * View Model mapping compiled and formatted values directly for presentation templates.
  */
 class DashboardDTO {
+    public int $studentId = 0;
+    public ?array $courseProgress = [];
     public string $userName;
     public string $userRoleLabel;
     public string $greeting;
@@ -54,6 +56,8 @@ class DashboardDTO {
     public CalibrationStatusDTO $calibrationStatus;
 
     public function __construct(array $data) {
+        $this->studentId = (int) ($data['studentId'] ?? $data['userId'] ?? get_current_user_id());
+        $this->courseProgress = $data['courseProgress'] ?? [];
         $this->userName = $data['userName'] ?? '';
         $this->userRoleLabel = $data['userRoleLabel'] ?? '';
         $this->greeting = $data['greeting'] ?? '';
