@@ -101,6 +101,17 @@ $wpdb->insert($wpdb->prefix . 'cnm_learning_ledger', [
     'payload_json'   => json_encode(['result' => 'incorrect', 'subject' => 'Physics']),
 ]);
 
+// Item B: Review-added event occurred yesterday linked to older attempt (3 days ago).
+// Since REVISION_ITEM_ADDED is strictly excluded from attempt date resolution,
+// Item B provenance MUST resolve the 3-day-old test_question_attempt, NOT yesterday.
+$wpdb->insert($wpdb->prefix . 'cnm_learning_ledger', [
+    'student_id'     => $journeyStudentId,
+    'event_type'     => 'REVISION_ITEM_ADDED',
+    'correlation_id' => $itemUidB,
+    'occurred_at'    => $yesterdayDtUtc,
+    'payload_json'   => json_encode(['source' => 'system_queue']),
+]);
+
 // Seed independent planner task in universal tool states for Journey Student
 $toolRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
 $todayYmd = wp_date('Y-m-d');
@@ -203,9 +214,12 @@ echo "         - Restricted Student: #{$restrictedStudentId} ({$resUname})" . PH
 echo "         - Foreign Student: #{$foreignStudentId} ({$frnUname})" . PHP_EOL;
 
 // 2.5 Backend Check: Authoritative Attempt Provenance
-$allowedAttemptTypes = ['test_question_attempt', 'practice_question_attempt', 'checkpoint_attempt', 'checkpoint_question_attempt', 'question_attempt', 'REVISION_ITEM_ADDED'];
+// Excludes REVISION_ITEM_ADDED and non-attempt events; only verifiably linked question attempts establish attempt date.
+$allowedAttemptTypes = ['test_question_attempt', 'practice_question_attempt', 'checkpoint_attempt', 'checkpoint_question_attempt', 'question_attempt'];
 $placeholders = "'" . implode("','", array_map('esc_sql', $allowedAttemptTypes)) . "'";
-$provenanceRow = $wpdb->get_row($wpdb->prepare("
+
+// Check Item A: Newer non-attempt event ignored; yesterday's test_question_attempt resolved.
+$provenanceRowA = $wpdb->get_row($wpdb->prepare("
     SELECT occurred_at, payload_json, event_type FROM {$wpdb->prefix}cnm_learning_ledger
     WHERE student_id = %d AND correlation_id = %s
       AND event_type IN ($placeholders)
@@ -213,10 +227,24 @@ $provenanceRow = $wpdb->get_row($wpdb->prepare("
     ORDER BY occurred_at DESC LIMIT 1
 ", $journeyStudentId, $itemUidA), ARRAY_A);
 
-if (!$provenanceRow || $provenanceRow['event_type'] !== 'test_question_attempt' || $provenanceRow['occurred_at'] !== $yesterdayDtUtc) {
-    die("FATAL: Attempt provenance test failed! Ledger query resolved wrong event: " . print_r($provenanceRow, true) . PHP_EOL);
+if (!$provenanceRowA || $provenanceRowA['event_type'] !== 'test_question_attempt' || $provenanceRowA['occurred_at'] !== $yesterdayDtUtc) {
+    die("FATAL: Attempt provenance test failed for Item A! Ledger query resolved wrong event: " . print_r($provenanceRowA, true) . PHP_EOL);
 }
-echo "  [PASS] Backend Attempt Provenance Verified: Newer non-attempt event did not change mistake date (resolved test_question_attempt from yesterday: {$yesterdayDtUtc})." . PHP_EOL;
+echo "  [PASS] Backend Attempt Provenance Item A Verified: Newer non-attempt event did not change mistake date (resolved test_question_attempt from yesterday: {$yesterdayDtUtc})." . PHP_EOL;
+
+// Check Item B: REVISION_ITEM_ADDED from yesterday ignored; 3-day-old test_question_attempt resolved.
+$provenanceRowB = $wpdb->get_row($wpdb->prepare("
+    SELECT occurred_at, payload_json, event_type FROM {$wpdb->prefix}cnm_learning_ledger
+    WHERE student_id = %d AND correlation_id = %s
+      AND event_type IN ($placeholders)
+      AND (is_deleted IS NULL OR is_deleted = 0)
+    ORDER BY occurred_at DESC LIMIT 1
+", $journeyStudentId, $itemUidB), ARRAY_A);
+
+if (!$provenanceRowB || $provenanceRowB['event_type'] !== 'test_question_attempt' || $provenanceRowB['occurred_at'] !== $oldDtUtc) {
+    die("FATAL: Attempt provenance test failed for Item B! Ledger query resolved REVISION_ITEM_ADDED instead of older attempt: " . print_r($provenanceRowB, true) . PHP_EOL);
+}
+echo "  [PASS] Backend Attempt Provenance Item B Verified: REVISION_ITEM_ADDED from yesterday was ignored; resolved 3-day-old attempt ({$oldDtUtc})." . PHP_EOL;
 
 // 3. Generate Auth Cookies
 $journeyCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($journeyStudentId, time() + 3600, 'logged_in');

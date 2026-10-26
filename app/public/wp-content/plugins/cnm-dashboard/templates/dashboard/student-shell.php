@@ -146,6 +146,33 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         ]); 
                     ?>
 
+                    <!-- 5B. Academic Progress & Course Lectures Card -->
+                    <?php if (!empty($dto->courseProgress['recent_lesson'])): 
+                        $recL = $dto->courseProgress['recent_lesson'];
+                    ?>
+                        <div class="cnm-card cnm-course-progress-card" id="cnm-student-course-progress-card" style="grid-column: span 2; background: var(--card-bg, #161c24); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: var(--card-radius, 10px); padding: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="font-size: 18px;">🎓</span>
+                                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #fff;">Academic Progress &amp; Course Lectures</h3>
+                                </div>
+                                <span id="cnm-student-completed-lectures-badge" style="font-size: 12px; color: var(--primary-gold, #D6AF36); font-weight: 600;">
+                                    <?php echo (int)($dto->courseProgress['completed_lectures_count'] ?? 0); ?> Lectures Completed
+                                </span>
+                            </div>
+                            <div style="background: var(--sidebar-bg, #0f141a); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 6px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                                <div>
+                                    <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Recent Lesson</div>
+                                    <div id="cnm-student-recent-lesson-title" style="color: #fff; font-weight: 600; font-size: 13.5px;"><?php echo esc_html($recL['title'] ?? 'Lesson'); ?></div>
+                                    <div style="color: #64748b; font-size: 12px;"><?php echo esc_html($recL['course_title'] ?? 'Course'); ?></div>
+                                </div>
+                                <a id="cnm-btn-resume-recent-lesson" href="<?php echo esc_url($recL['player_url'] ?? site_url('/dashboard/courses/lesson/' . ($recL['id'] ?? ''))); ?>" style="background: var(--primary-gold, #D6AF36); color: #000; text-decoration: none; padding: 7px 16px; border-radius: 4px; font-size: 12.5px; font-weight: 700;">
+                                    Resume &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
                     <!-- 6. My Journey Widget (Version 2 Timeline Stream) -->
                     <?php echo cnm_view('dashboard/journey-widget', ['dto' => $dto]); ?>
 
@@ -299,6 +326,30 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <div class="cnm-content-page" id="page-focus-block" style="display:none;">
                 <?php echo cnm_view('dashboard/refocus/focus-block', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-blueprint" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/blueprint', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-autopsy" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/mock-autopsy', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-streak" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/streak-engine', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-confidence" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/confidence-dashboard', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-xp" style="display:none;">
+                <?php echo cnm_view('dashboard/refocus/rank-xp', ['dto' => $dto]); ?>
+            </div>
+
+            <div class="cnm-content-page" id="page-refocus-ledger" style="display:none;">
+                <?php echo cnm_view('dashboard/journey-page', ['dto' => $dto]); ?>
             </div>
 
             <div class="cnm-content-page" id="page-rise-card" style="display:none;">

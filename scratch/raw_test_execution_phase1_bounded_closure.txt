@@ -1,0 +1,153 @@
+
+Warning: PHP Startup: Unable to load dynamic library 'php_imagick.dll' (tried: C:/Users/Preoator/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win64/ext\php_imagick.dll (The specified module could not be found), C:/Users/Preoator/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win64/ext\php_php_imagick.dll.dll (The specified module could not be found)) in Unknown on line 0
+====================================================================
+  CNM STUDENT EXPERIENCE — PHASE 1: SHARED SHELL + TODAY RUNNER     
+====================================================================
+  [PASS] Pre-test Invariants verified (Student 96 score 167 at 175.00, 17 tool states; Student 95 row 24 intact)
+  [PASS] Disposable Fixtures prepared:
+         - Journey Student: #4726 (stu_jrn_e04a7879) with items rq_disp_a_e04a7879 and rq_disp_b_e04a7879
+         - Planner Task: task_plan_mech_e04a7879
+         - Past Session: 198, Future Session: 199
+         - First-Use Student: #4727 (stu_fu_e04a7879)
+         - Restricted Student: #4728 (stu_res_e04a7879)
+         - Foreign Student: #4729 (stu_frn_e04a7879)
+  [PASS] Backend Attempt Provenance Item A Verified: Newer non-attempt event did not change mistake date (resolved test_question_attempt from yesterday: 2026-10-25 05:44:19).
+  [PASS] Backend Attempt Provenance Item B Verified: REVISION_ITEM_ADDED from yesterday was ignored; resolved 3-day-old attempt (2026-10-23 05:44:19).
+  [INFO] Executing headless browser test script...
+{"step":"init","siteUrl":"http://cnm-student-dashboard.local","hasJourneyCookie":true,"hasFirstUseCookie":true,"hasRestrictedCookie":true,"hasForeignCookie":true,"journeyStudentId":"4726","firstUseStudentId":"4727","restrictedStudentId":"4728","foreignStudentId":"4729","itemUidA":"rq_disp_a_e04a7879","itemUidB":"rq_disp_b_e04a7879","plannerTaskId":"task_plan_mech_e04a7879","pastSessionId":"198","futureSessionId":"199","evidenceDir":"C:/Users/Preoator/.gemini/antigravity/brain/96e37fc0-d16f-4998-8979-94943f45cac9/phase1_evidence","port":"9270"}
+
+=============================================================
+  TEST 1: SHARED SHELL + TODAY SCREEN (RETURNING STUDENT)
+=============================================================
+  [PASS #1] Brand header present in sidebar
+  [PASS #2] Monogram "C" displayed correctly
+  [PASS #3] Workspace subtitle shows "STUDENT WORKSPACE"
+  [PASS #4] Active nav is "Today"
+  [PASS #5] Authoritative mentor "Nikhil Sir" displayed from student metadata
+  [PASS #6] Today eyebrow shows "MAKE ROOM FOR WHAT MATTERS"
+  [PASS #7] Hero card says "yesterday" because Item A authoritative attempt date was yesterday in ledger
+  [PASS #8] Hero CTA points to Physics friction limits review
+  [PASS #9] Upcoming live session displays future entitled session
+  [PASS #10] Past session (25 Oct) is strictly excluded from upcoming live session card
+  [PASS #11] Live session date tile rendered with student timezone month & day
+  [PASS #12] Weekly summary distinguishes sessions and practice days
+  [PASS #13] Hardcoded "of 6 planned sessions" placeholder removed
+  [PASS #14] Today plan contains Item A, Item B, and independent planner task
+  [PASS #15] Item A is seeded and pending in Today plan
+  [PASS #16] Item B is seeded and pending in Today plan
+  [PASS #17] Independent planner task is seeded and pending in Today plan
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_01_today_returning_student.png
+
+=============================================================
+  TEST 2: TWO DUE REVIEWS: COMPLETING ITEM A LEAVES ITEM B ACTIONABLE
+=============================================================
+  [PASS #18] Revision card displays Item A concept title
+  [PASS #19] Reveal explanation button is present and visible
+  [PASS #20] Spaced repetition feedback confirms self-reported recall
+  [PASS #21] Spaced repetition feedback formats next review date as readable date (e.g. 29 October)
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_02_revision_recall_recorded.png
+  [PASS #22] Item A is marked done in Today plan
+  [PASS #23] Two due reviews: Completing Item A leaves Item B actionable and uncompleted
+  [PASS #24] Completing recall leaves unrelated planner task unchanged and uncompleted
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_03_today_after_recall_updated.png
+
+=============================================================
+  TEST 3: RELOAD PERSISTENCE & UNRELATED TASKS PRESERVATION
+=============================================================
+  [PASS #25] Reload persistence: Item A remains completed across reload
+  [PASS #26] Reload persistence: Item B remains pending and actionable across reload
+  [PASS #27] Reload persistence: Unrelated planner task remains pending across reload
+  [PASS #28] Hero card switches to next due item (Item B) with date-neutral wording
+  [PASS #29] Hero card does NOT say "yesterday" when attempt timestamp is older
+
+=============================================================
+  TEST 4: FAILED RECALL SUBMISSION (SAME LOGICAL ID & NO FALSE SUCCESS)
+=============================================================
+  [PASS #30] Failed recall submission does NOT display false success
+  [PASS #31] Failed recall retains exact logical submission identity in sessionStorage
+  [PASS #32] Retry succeeded and recorded review recall
+  [PASS #33] Retry confirms readable date format in feedback
+  [PASS #34] Post-review hero displays "Review recorded" header
+  [PASS #35] Post-review Today hero formats date as "29 October" consistent with revision feedback
+
+=============================================================
+  TEST 5: ADJUST TODAY RESCHEDULING (RENDERED DIALOG, DATE VALIDATION, PERSISTENCE & IDEMPOTENCY)
+=============================================================
+  [PASS #36] Adjust Today modal dialog opened via rendered UI button
+  [PASS #37] Impossible calendar date rejected by application control with HTTP 400
+  [PASS #38] Backend checkdate validator rejects impossible date 2026-02-30 with HTTP 400
+  [PASS #39] Backend error explicitly reports impossible calendar date
+  [PASS #40] Submitting valid date via rendered dialog returns HTTP 200
+  [PASS #41] Rescheduling via rendered dialog reports success
+  [PASS #42] Rescheduling preserves completed review Item A
+  [PASS #43] Rescheduling preserves completed review Item B
+  [PASS #44] Task is absent from its original date in today's plan
+  [PASS #45] Same task ID exists exactly once on chosen destination date
+  [PASS #46] Retry submission returns HTTP 200
+  [PASS #47] Retry reports success (idempotent)
+  [PASS #48] Retry idempotency: task is neither duplicated nor lost on destination date
+
+=============================================================
+  TEST 6: DUPLICATE SUBMISSION IDEMPOTENCY & SECURITY BOUNDARIES
+=============================================================
+  [PASS #49] Duplicate submission returns HTTP 200
+  [PASS #50] Response identifies duplicate submission cleanly
+  [PASS #51] Idempotency recovery path invoked without creating duplicate row
+  [PASS #52] Cross-student review write is strictly denied with HTTP 403 Forbidden
+  [PASS #53] Cross-student task toggle is strictly denied with HTTP 403 Forbidden
+  [PASS #54] Unentitled student lacking REFOCUS is denied review submission with HTTP 403
+
+=============================================================
+  TEST 7: LEARN SCREEN (AUTHORITATIVE CATALOGUE VS PROTOTYPE REMOVAL)
+=============================================================
+  [PASS #55] Learn screen contains courses container
+  [PASS #56] Hardcoded sample courses ("Electric potential", "Chemical bonding", "Integration essentials") completely removed
+  [PASS #57] Learn screen renders authoritative courses or honest empty state
+  [PASS #58] Ad-hoc playback test fixtures kept out of student-facing catalogue via publication lifecycle
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_04_learn_screen.png
+
+=============================================================
+  TEST 8: NAVIGATION TO PRACTICE, SUPPORT, AND PROGRAMS SCREENS
+=============================================================
+  [PASS #59] Practice screen active
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_05_practice_screen.png
+  [PASS #60] Support screen active
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_06_support_screen.png
+  [PASS #61] Programs screen lists all 5 canonical programs
+
+=============================================================
+  TEST 9: FIRST-USE STUDENT CLEAN EMPTY STATE
+=============================================================
+  [PASS #62] First-use eyebrow is "YOUR FIRST STEP"
+  [PASS #63] First-use hero is "Start with one concept. Build from there."
+  [PASS #64] First-use student without assigned mentor omits mentor card from sidebar
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_07_today_first_use_student.png
+
+=============================================================
+  TEST 10: RESTRICTED STUDENT ACCESS BOUNDARY
+=============================================================
+  [PASS #65] RECONNECT is active for restricted student
+  [PASS #66] REINFORCE is restricted for restricted student
+  [PASS #67] REFOCUS is restricted for restricted student
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_08_restricted_student.png
+
+=============================================================
+  TEST 11: MOBILE NAVIGATION, BETA FEEDBACK BUTTON, AND KEYBOARD OPERATION
+=============================================================
+  [PASS #68] Keyboard focus correctly lands on anchor navigation control
+  [PASS #69] Navigation control is natively reachable in tab sequence
+  [PASS #70] Beta feedback button exists
+  [PASS #71] On mobile, feedback button text is hidden to prevent covering content
+  [PASS #72] Feedback button is hidden when mobile drawer is open to prevent overlapping navigation
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_09_mobile_drawer_open.png
+  [PASS #73] Mobile drawer closes cleanly after link navigation
+  [SCREENSHOT] Saved to C:\Users\Preoator\.gemini\antigravity\brain\96e37fc0-d16f-4998-8979-94943f45cac9\phase1_evidence\phase1_10_mobile_today_view.png
+
+=============================================================
+  ALL ASSERTIONS PASSED! Total: 73/73
+=============================================================
+  [INFO] Browser test process completed with exit code: 0
+  [PASS] Post-test Invariants verified (Student 96 score 167 at 175.00, 17 tool states; Student 95 row 24 intact)
+  [PASS] All dedicated disposable test users and items cleaned up (Pre-existing records like student 4657 untouched).
+
+>>> PHASE 1: SHARED SHELL + TODAY ACCEPTANCE JOURNEY: SUCCESS (EXIT 0) <<<

@@ -1,0 +1,14 @@
+# CNM STUDENT EXPERIENCE — PHASE 1: SHARED SHELL + TODAY BOUNDED CLOSURE MANIFEST
+# Generated: 2026-10-26 05:45:47 UTC
+# Target Canonical Repo: C:\Users\Preoator\Local Sites\cnm-student-dashboard
+
+cc06e090b4229b3efa95d0967d961da7e2aa9ea2bc3bebff690fe0abffacd47d  app/public/wp-content/plugins/cnm-dashboard/modules/Dashboard/Controllers/DashboardController.php (347011 bytes)
+a87df2412a952485039a5567d7bca36ef0eee3d7d7610f9c92def69f64e5df4f  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/overview.php (210955 bytes)
+d10f1802e623eef8f59436357b35145dedf809dc228ac3bb472b21cc195fdcae  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/student-shell.php (24079 bytes)
+d7c2eec359a001cbf686e748d1e88d591726d31eed6e9137ef6343ee384ce1aa  tests/Sprint1/Phase1SharedShellTodayRunner.php (17007 bytes)
+744dfceebe0801e1ac21f41b053b3b8344a6a3837e26a3f81050d890ccbb8502  tests/Sprint1/Phase1SharedShellTodayTest.js (48163 bytes)
+127e20c7149614f993496658b8f4707db486596779bef9f1ad351aacc45ca646  tests/Sprint1/PhaseACloseVerificationTest.php (34546 bytes)
+1dc0e907ddb0e012050c00c31550ad3ff6d5ca02936e280bf681e358b2876388  scratch/raw_test_execution_phase1_bounded_closure.txt (11376 bytes)
+
+# ZIP ARCHIVE SHA-256
+5f9e896a614caabe494018baa652c2ed644f82594efab50992d0624aa3c37ac4  cnm_phase1_shared_shell_today_bounded_closure.zip (132796 bytes)

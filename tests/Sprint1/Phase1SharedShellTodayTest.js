@@ -475,6 +475,17 @@ async function main() {
         await waitForCondition(`window.location.hash === '#today' && document.getElementById('page-today').classList.contains('active')`, 5000);
         await new Promise(r => setTimeout(r, 600));
 
+        // Verify post-review Today hero displays formatted date (e.g. "29 October")
+        const postReviewHeroText = await evaluate(`(() => {
+            const hero = document.querySelector('#page-today .card.hero');
+            return {
+                h2: hero?.querySelector('h2')?.innerText.trim() || '',
+                p: hero?.querySelector('p')?.innerText.trim() || ''
+            };
+        })()`);
+        assert(postReviewHeroText.h2.includes('Review recorded'), 'Post-review hero displays "Review recorded" header');
+        assert(postReviewHeroText.p.includes('29 October'), 'Post-review Today hero formats date as "29 October" consistent with revision feedback');
+
         console.log('\n=============================================================');
         console.log('  TEST 5: ADJUST TODAY RESCHEDULING (RENDERED DIALOG, DATE VALIDATION, PERSISTENCE & IDEMPOTENCY)');
         console.log('=============================================================');

@@ -152,10 +152,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <a class="btn primary" href="#revision">Review <?php echo esc_html($dueReview['subject']); ?> limits →</a>
                                 <?php elseif ($recentReview || ($dueReview && !empty($dueReview['latest_recall_result']))): 
                                     $revDisplay = $recentReview ?: $dueReview;
+                                    $rawNextDate = $revDisplay['scheduled_next_date'] ?? $revDisplay['next_review_date'] ?? '';
+                                    $formattedNextDate = '3 days';
+                                    if (!empty($rawNextDate)) {
+                                        $nextTs = strtotime($rawNextDate);
+                                        $formattedNextDate = ($nextTs !== false) ? wp_date('j F', $nextTs) : $rawNextDate;
+                                    }
                                 ?>
                                     <div class="eyebrow">YOUR NEXT STEP · REFOCUS</div>
                                     <h2>Review recorded.<br>Keep the learning going.</h2>
-                                    <p>You reviewed <?php echo esc_html($revDisplay['concept_title']); ?>. Your next review is scheduled for <?php echo esc_html($revDisplay['scheduled_next_date'] ?? $revDisplay['next_review_date'] ?? '3 days'); ?>. Continue your learning when you’re ready.</p>
+                                    <p>You reviewed <?php echo esc_html($revDisplay['concept_title']); ?>. Your next review is scheduled for <?php echo esc_html($formattedNextDate); ?>. Continue your learning when you’re ready.</p>
                                     <a class="btn primary" href="<?php echo !empty($dto->savedLessonProgress) ? '/dashboard/courses/lesson/' . (int)$dto->savedLessonProgress['lesson_id'] : '/dashboard/courses'; ?>">Continue learning →</a>
                                 <?php elseif (!empty($dto->savedLessonProgress)): ?>
                                     <div class="eyebrow">YOUR NEXT STEP · RECONNECT</div>

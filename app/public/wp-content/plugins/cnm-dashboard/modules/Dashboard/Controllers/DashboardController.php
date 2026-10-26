@@ -158,7 +158,6 @@ class DashboardController {
                     'checkpoint_attempt',
                     'checkpoint_question_attempt',
                     'question_attempt',
-                    'REVISION_ITEM_ADDED',
                 ];
                 $placeholders = "'" . implode("','", array_map('esc_sql', $allowedAttemptTypes)) . "'";
                 
