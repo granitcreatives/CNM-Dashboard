@@ -973,20 +973,39 @@ class CourseRepository {
         $progWatchedSec = $prog ? (float) ($prog->watched_seconds ?? 0) : 0.0;
         $progDur = $prog ? (int) $prog->duration_seconds : (int) $lesson->duration_seconds;
         $coveragePct = ($progDur > 0) ? min(100.0, round(($progWatchedSec / $progDur) * 100, 2)) : 0.0;
-        $legacyPct = ($prog && isset($prog->legacy_progress_percent) && $prog->legacy_progress_percent !== null)
-            ? (float) $prog->legacy_progress_percent
-            : null;
-        $completionOrigin = $prog ? ($prog->completion_origin ?? null) : null;
+        $hasLegacyCol = ($prog && isset($prog->legacy_progress_percent) && $prog->legacy_progress_percent !== null);
+        $completionOrigin = !empty($prog->completion_origin) ? $prog->completion_origin : null;
         $isComp = $prog ? (bool) $prog->is_completed : false;
+        $dbProgPct = $prog ? (float) ($prog->progress_percent ?? 0.0) : 0.0;
 
         if ($isComp) {
-            $provenance = ($completionOrigin === 'legacy') ? 'legacy_completed' : 'validated_completed';
-        } elseif ($legacyPct !== null && $legacyPct > 0) {
-            $provenance = ($progWatchedSec > 0) ? 'migrated_validated' : 'legacy_unvalidated';
-        } elseif ($progWatchedSec > 0) {
-            $provenance = 'server_validated';
+            if ($completionOrigin === 'legacy') {
+                $origin = 'legacy';
+                $provenance = 'legacy_completed';
+            } elseif ($completionOrigin === 'server_validated') {
+                $origin = 'server_validated';
+                $provenance = 'validated_completed';
+            } else {
+                $origin = 'unknown';
+                $provenance = 'unknown';
+            }
+            $legacyPct = $hasLegacyCol ? (float) $prog->legacy_progress_percent : null;
         } else {
-            $provenance = 'not_started';
+            $origin = null;
+            if ($hasLegacyCol && (float) $prog->legacy_progress_percent > 0) {
+                $legacyPct = (float) $prog->legacy_progress_percent;
+                $provenance = ($progWatchedSec > 0) ? 'migrated_validated' : 'legacy_unvalidated';
+            } elseif (!$hasLegacyCol && $dbProgPct > $coveragePct) {
+                // Historical baseline cannot be recovered: progress_percent exceeds coverage but no legacy baseline recorded
+                $legacyPct = 'unknown';
+                $provenance = 'unknown';
+            } elseif ($progWatchedSec > 0) {
+                $legacyPct = null;
+                $provenance = 'server_validated';
+            } else {
+                $legacyPct = null;
+                $provenance = 'not_started';
+            }
         }
 
         $res['progress'] = [
@@ -996,11 +1015,12 @@ class CourseRepository {
             'watched_seconds'           => $progWatchedSec,
             'coverage_percent'          => $coveragePct,
             'legacy_progress_percent'   => $legacyPct,
-            'completion_origin'         => $completionOrigin,
+            'completion_origin'         => $origin,
             'progress_percent'          => $coveragePct,
             'provenance'                => $provenance,
             'is_completed'              => $isComp,
             'completed_at'              => $prog ? $prog->completed_at : null,
+            'completion_action_id'      => $prog ? ($prog->completion_action_id ?? null) : null,
             'play_count'                => $prog ? (int) $prog->play_count : 0,
             'last_played_at'            => $prog ? $prog->last_played_at : null,
         ];

@@ -447,20 +447,39 @@ class LectureProgressRepository {
         $watchedSec = (float) ($row->watched_seconds ?? 0);
         $durSec = (int) ($row->duration_seconds ?? 0);
         $coveragePct = ($durSec > 0) ? min(100.0, round(($watchedSec / $durSec) * 100, 2)) : 0.0;
-        $legacyProgPct = (isset($row->legacy_progress_percent) && $row->legacy_progress_percent !== null)
-            ? (float) $row->legacy_progress_percent
-            : null;
-        $completionOrigin = $row->completion_origin ?? null;
+        $hasLegacyCol = isset($row->legacy_progress_percent) && $row->legacy_progress_percent !== null;
+        $completionOrigin = !empty($row->completion_origin) ? $row->completion_origin : null;
         $isCompleted = (bool) $row->is_completed;
+        $dbProgPct = (float) ($row->progress_percent ?? 0.0);
 
         if ($isCompleted) {
-            $provenance = ($completionOrigin === 'legacy') ? 'legacy_completed' : 'validated_completed';
-        } elseif ($legacyProgPct !== null && $legacyProgPct > 0) {
-            $provenance = ($watchedSec > 0) ? 'migrated_validated' : 'legacy_unvalidated';
-        } elseif ($watchedSec > 0) {
-            $provenance = 'server_validated';
+            if ($completionOrigin === 'legacy') {
+                $origin = 'legacy';
+                $provenance = 'legacy_completed';
+            } elseif ($completionOrigin === 'server_validated') {
+                $origin = 'server_validated';
+                $provenance = 'validated_completed';
+            } else {
+                $origin = 'unknown';
+                $provenance = 'unknown';
+            }
+            $legacyProgPct = $hasLegacyCol ? (float) $row->legacy_progress_percent : null;
         } else {
-            $provenance = 'not_started';
+            $origin = null;
+            if ($hasLegacyCol && (float) $row->legacy_progress_percent > 0) {
+                $legacyProgPct = (float) $row->legacy_progress_percent;
+                $provenance = ($watchedSec > 0) ? 'migrated_validated' : 'legacy_unvalidated';
+            } elseif (!$hasLegacyCol && $dbProgPct > $coveragePct) {
+                // Historical baseline cannot be recovered: progress_percent exceeds coverage but no legacy baseline recorded
+                $legacyProgPct = 'unknown';
+                $provenance = 'unknown';
+            } elseif ($watchedSec > 0) {
+                $legacyProgPct = null;
+                $provenance = 'server_validated';
+            } else {
+                $legacyProgPct = null;
+                $provenance = 'not_started';
+            }
         }
 
         return [
@@ -474,11 +493,12 @@ class LectureProgressRepository {
             'watched_intervals'         => $this->decodeIntervals($row->watched_intervals ?? null),
             'coverage_percent'          => $coveragePct,
             'legacy_progress_percent'   => $legacyProgPct,
-            'completion_origin'         => $completionOrigin,
+            'completion_origin'         => $origin,
             'progress_percent'          => $coveragePct,
             'provenance'                => $provenance,
             'is_completed'              => $isCompleted,
             'completed_at'              => $row->completed_at,
+            'completion_action_id'      => $row->completion_action_id ?? null,
             'last_played_at'            => $row->last_played_at,
             'coverage'                  => $coverage,
         ];
@@ -549,10 +569,16 @@ class LectureProgressRepository {
                 // Already completed! Return existing record without re-emitting events
                 $watchedSec = (float) ($existing->watched_seconds ?? 0);
                 $covPct = ($authDur > 0) ? min(100.0, round(($watchedSec / $authDur) * 100, 2)) : 0.0;
-                $origin = !empty($existing->completion_origin) ? $existing->completion_origin : 'legacy';
-                $legacyProgPct = (isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null)
-                    ? (float) $existing->legacy_progress_percent
-                    : null;
+                $hasLegacyCol = isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null;
+                $legacyProgPct = $hasLegacyCol ? (float) $existing->legacy_progress_percent : null;
+
+                if (!empty($existing->completion_origin)) {
+                    $origin = $existing->completion_origin;
+                    $provenance = ($origin === 'legacy') ? 'legacy_completed' : ($origin === 'server_validated' ? 'validated_completed' : 'unknown');
+                } else {
+                    $origin = 'unknown';
+                    $provenance = 'unknown';
+                }
 
                 return [
                     'success'                   => true,
@@ -565,7 +591,7 @@ class LectureProgressRepository {
                     'coverage_percent'          => $covPct,
                     'legacy_progress_percent'   => $legacyProgPct,
                     'completion_origin'         => $origin,
-                    'provenance'                => ($origin === 'legacy') ? 'legacy_completed' : 'validated_completed',
+                    'provenance'                => $provenance,
                     'is_completed'              => true,
                     'completed_at'              => $existing->completed_at,
                     'completion_action_id'      => $existing->completion_action_id,
@@ -596,12 +622,18 @@ class LectureProgressRepository {
             $progressPct = min(100.0, round(($watchedSeconds / $dur) * 100, 2));
 
             if ($progressPct < $effectiveThreshold) {
-                $legacyProgPct = ($existing && isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null)
-                    ? (float) $existing->legacy_progress_percent
-                    : null;
-                $provenance = ($legacyProgPct !== null && $legacyProgPct > 0)
-                    ? ($watchedSeconds > 0 ? 'migrated_validated' : 'legacy_unvalidated')
-                    : ($watchedSeconds > 0 ? 'server_validated' : 'not_started');
+                $hasLegacyCol = ($existing && isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null);
+                $dbProgPct = $existing ? (float) ($existing->progress_percent ?? 0.0) : 0.0;
+                if ($hasLegacyCol && (float) $existing->legacy_progress_percent > 0) {
+                    $legacyProgPct = (float) $existing->legacy_progress_percent;
+                    $provenance = ($watchedSeconds > 0 ? 'migrated_validated' : 'legacy_unvalidated');
+                } elseif (!$hasLegacyCol && $existing && $dbProgPct > $progressPct) {
+                    $legacyProgPct = 'unknown';
+                    $provenance = 'unknown';
+                } else {
+                    $legacyProgPct = null;
+                    $provenance = ($watchedSeconds > 0 ? 'server_validated' : 'not_started');
+                }
 
                 return [
                     'success'                   => false,
