@@ -1,0 +1,33 @@
+CNM LMS: REWIRE & RISE STUDENT JOURNEYS INTEGRATION & USABILITY MANIFEST
+Generated: 2026-10-26 20:53:25 UTC
+Base Commit SHA: ea55e14df6490cec6852232a0ceec36b02469d9d
+Repository: C:\Users\Preoator\Local Sites\cnm-student-dashboard
+Branch: checkpoint/sprint-1-execution-reset-20261023
+================================================================================
+SHA256 CHECKSUM                                                   RELATIVE PATH
+--------------------------------------------------------------------------------
+996df857533d1d01659ef9869111a9de746e6d72e3d8f533d4c5c2226652f9c0  diffs/rewire_rise_journeys_commit_ea55e14.diff
+f3c24b1fe76840a8b46fa009375ac51ac46b82aafad95268bce6cff591de4faf  diffs/rewire_rise_usability_verification.diff
+1b06f8c0fd8b7d6e4352adf2c63774827b9748dfd5016b8de495a6e4726aa6df  raw_logs/raw_test_rewire_rise_usability.txt
+bba3a7cf47209ca507b0b94901b0a192b0123f5015996ba075e00d9c668333ba  screenshots/rr_01_support_hub.png
+4ecc47bc502c0e72e5f69714f9da3044e4daab133099b07817d8efb28837fe60  screenshots/rr_02_bug_tracker.png
+e14ac14657d9e60687aafeb004bbb8bf4e7ec1ae01435d4ead2da9cc126a062a  screenshots/rr_03_rise_card.png
+5fc0f44c0a86bfaa2246c1c07c1135f609e0ad78da65202286976bdb39e76b5d  screenshots/rr_04_exam_readiness.png
+81d5afb0a7181572d238127cefd5a67eddd1a1fba0db5253f331285cc0a9af88  screenshots/rr_05_progress_radar.png
+fdaaac03f17872a3929bf59e5a3a0e237739af1307a578f9cc7ac7a853f10c3d  screenshots/rr_06_my_programs.png
+be0f853b759bfb7d647a9218c275a264cd101619241c48323f5c2f1d188393cf  screenshots/rr_07_unentitled_banner.png
+7e12007bb97d68f72edb992e5fdf92fb3999d1afdd1cd95539a3325a5e9f92c9  screenshots/rr_08_mobile_support.png
+40d9d946d44f0773ab911b01984e0581b9d87a6c800bc9ffc300681663e50398  screenshots/rr_09_mobile_bug_tracker.png
+a5c37ed1eafbb3152ecdebed3842c3cae4dffec796abba76ef5c16346e0f84c0  screenshots/rr_10_mobile_rise_card.png
+e82e28cf72a4d5e85e7e82935b097f84f92cbc5299775276f7712cc99e6a77e5  source/app.js
+1762aaa6e24ad58f8cc8e84d71056d8359fee12a8f478e3eb4411a7e55872fba  source/brain-dump.php
+b7f53d89e90144e49772c8723f75063894bf56a36ea46307498081a04194eb40  source/card-generator.php
+db980b367bbc4d4d83aea58069cf67bcf5d1aa56240beaca8fe53e9a3a039417  source/CNM_SYSTEM_COMPLETION_REGISTER.md
+63f38b8f145af28aac83449c0aa51747c628803ee6528b19c78bf3e4336ea709  source/DashboardController.php
+be16eb9a7f6d0c20959bc169d438055276730f3b3e9d9f0ec394e8e2ce530305  source/exam-readiness.php
+994030e4a5f8efa9ecdb0c3a785c70f43faa0fa6a1fd02bde0fedc498b655750  source/fear-deconstructor.php
+cbd803e8e206cb59826bdaddbf1f3736d8f70b18ab6fb6359c48f4cb45af9651  source/overview.php
+5dc3b712dced74a1b6d27674c473e715dfe31beb2ad2949b08ac132c311e9f62  source/reset-engine.php
+c607aad5a748f4c6ef07ec52881caace32bc94bea0eee438661919563086f4e2  source/RewireRiseJourneysBrowserTest.js
+3f2375bd87d32fcfe11c79a85e4adffd276b4eedb246c4bde27258fd812ce371  source/RewireRiseJourneysWorkflowTest.php
+84411b3d1f0128bea200f18c66394dc59f418f67b3ec32e07b4084d3ea7b0295  source/_rewire-shared.php

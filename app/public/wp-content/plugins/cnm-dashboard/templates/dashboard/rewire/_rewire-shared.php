@@ -37,7 +37,181 @@ if (typeof wpApiSettings === 'undefined') {
     padding: 24px;
     font-family: Inter, system-ui, -apple-system, sans-serif;
     color: #e2e8f0;
-    animation: cnmFadeIn 0.3s ease-in-out;
+    opacity: 1 !important;
+}
+
+/* Operator & Progress Radar Shared Design System */
+.cnm-operator-v1-layout {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+    color: #FFFFFF;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    opacity: 1 !important;
+}
+.cnm-op-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #1A1A1A;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.cnm-op-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #D6AF36;
+    text-transform: uppercase;
+}
+.cnm-op-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin: 4px 0 6px 0;
+    color: #FFFFFF;
+}
+.cnm-op-subtitle {
+    font-size: 14px;
+    color: #A1A1AA;
+    margin: 0;
+    max-width: 650px;
+    line-height: 1.5;
+}
+.cnm-op-header-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.cnm-op-meta-pill {
+    background: #101010;
+    border: 1px solid #1A1A1A;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: #A1A1AA;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.cnm-op-meta-pill strong, .cnm-op-pill-val {
+    color: #FFFFFF;
+    font-weight: 600;
+}
+.cnm-op-pill-gold {
+    border-color: rgba(214, 175, 54, 0.4);
+    background: rgba(214, 175, 54, 0.08);
+}
+.cnm-op-pill-gold .cnm-op-pill-val {
+    color: #D6AF36;
+}
+.cnm-op-card {
+    background: #101010;
+    border: 1px solid #1A1A1A;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+.cnm-op-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.cnm-op-card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.cnm-op-icon-tag {
+    font-size: 20px;
+}
+.cnm-op-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 0;
+}
+.cnm-op-badge-subtle {
+    font-size: 12px;
+    color: #71717A;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+.cnm-op-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+.cnm-op-stat-box {
+    background: #0A0A0A;
+    border: 1px solid #1A1A1A;
+    border-radius: 12px;
+    padding: 16px;
+}
+.cnm-op-stat-label {
+    font-size: 12px;
+    color: #71717A;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 6px;
+}
+.cnm-op-stat-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin-bottom: 4px;
+}
+.cnm-op-stat-unit {
+    font-size: 16px;
+    font-weight: 600;
+    color: #D6AF36;
+    margin-left: 2px;
+}
+.cnm-op-stat-subtext {
+    font-size: 11px;
+    color: #71717A;
+    margin-top: 4px;
+}
+.cnm-radar-period-switch {
+    display: inline-flex;
+    background: #0A0A0A;
+    border: 1px solid #1A1A1A;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+}
+.cnm-radar-period-btn {
+    background: transparent;
+    border: none;
+    color: #71717A;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.cnm-radar-period-btn.active {
+    background: #1A1A1A;
+    color: #D6AF36;
+    font-weight: 700;
+}
+.cnm-radar-trend-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-top: 4px;
 }
 
 @keyframes cnmFadeIn {

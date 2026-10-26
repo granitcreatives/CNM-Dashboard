@@ -515,10 +515,25 @@ class DashboardController {
      */
     public function submitBrainDump(\WP_REST_Request $request): \WP_REST_Response {
         $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
+        if (!$userId) {
+            return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
+        }
 
-        if (!$this->checkAccess($userId, $studentId)) {
+        // Parent privacy: reflections are private to the student
+        if ($this->authz->hasRole('parent')) {
+            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
+        }
+
+        $body = $request->get_json_params() ?: $request->get_body_params() ?: [];
+        $paramStudentId = isset($body['student_id']) ? (int) $body['student_id'] : ($request->get_param('student_id') ? (int) $request->get_param('student_id') : 0);
+        $studentId = $paramStudentId > 0 ? $paramStudentId : $userId;
+
+        if ($userId !== $studentId && !$this->authz->hasRole('administrator')) {
             return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
+            return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
         }
 
         $content = sanitize_textarea_field($request->get_param('content') ?: $request->get_param('reflection'));
@@ -1038,8 +1053,16 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
         }
 
-        if (!$this->checkAccess($userId, (int) $dump->student_id)) {
+        if ($this->authz->hasRole('parent')) {
+            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
+        }
+
+        if ($userId !== (int) $dump->student_id && !$this->authz->hasRole('administrator')) {
             return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        }
+
+        if (!$this->authz->hasStudentProductAccess((int) $dump->student_id, 'rise')) {
+            return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
         }
 
         // Encrypt the edited content before writing to db
@@ -1095,6 +1118,19 @@ class DashboardController {
 
         if (!$dumpId) {
             return new \WP_REST_Response(['error' => 'Missing dump_id.'], 400);
+        }
+
+        if ($this->authz->hasRole('parent')) {
+            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
+        }
+
+        $dump = $this->brainDumpRepository->find($dumpId);
+        if (!$dump) {
+            return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
+        }
+
+        if ($userId !== (int) $dump->student_id && !$this->authz->hasRole('administrator')) {
+            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
         global $wpdb;
@@ -1290,7 +1326,26 @@ class DashboardController {
      * @return \WP_REST_Response
      */
     public function getBrainDumpHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = self::resolveStudentId($request->get_param('student_id'));
+        $currentUserId = get_current_user_id();
+        if (!$currentUserId) {
+            return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
+        }
+
+        // Parent privacy: reflections are private to the student
+        if ($this->authz->hasRole('parent')) {
+            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
+        }
+
+        $paramStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
+        $userId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
+
+        if ($currentUserId !== $userId && !$this->authz->hasRole('administrator')) {
+            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+        }
+
+        if (!$this->authz->hasStudentProductAccess($userId, 'rise')) {
+            return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+        }
 
         $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
         if ($page < 1) $page = 1;
@@ -4009,10 +4064,27 @@ class DashboardController {
      */
     public function getRiseCardData(\WP_REST_Request $request): \WP_REST_Response {
         try {
-            $user = wp_get_current_user();
-            $studentId = (int)($user->ID ?? 0);
-            if (!$studentId) {
-                $studentId = get_current_user_id() ?: 1;
+            $currentUserId = get_current_user_id();
+            if (!$currentUserId) {
+                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
+            }
+
+            // Student psychological privacy: Parents cannot inspect student RISE card drafts
+            if ($this->authz->hasRole('parent')) {
+                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
+            }
+
+            $paramStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
+            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
+
+            // Cross-student access rejection (unless administrator)
+            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
+                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
+            }
+
+            // Entitlement check: student must be entitled to RISE
+            if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
+                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
             }
 
             global $wpdb;
@@ -4135,15 +4207,32 @@ class DashboardController {
      */
     public function saveRiseCardDraft(\WP_REST_Request $request): \WP_REST_Response {
         try {
-            $user = wp_get_current_user();
-            $studentId = (int)($user->ID ?? 0);
-            if (!$studentId) {
-                $studentId = get_current_user_id() ?: 1;
+            $currentUserId = get_current_user_id();
+            if (!$currentUserId) {
+                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
+            }
+
+            // Student psychological privacy: Parents cannot write or alter student RISE card drafts
+            if ($this->authz->hasRole('parent')) {
+                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
+            }
+
+            $body = $request->get_json_params() ?: [];
+            $paramStudentId = isset($body['student_id']) ? (int)$body['student_id'] : ($request->get_param('student_id') ? (int)$request->get_param('student_id') : 0);
+            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
+
+            // Cross-student access rejection (unless administrator)
+            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
+                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
+            }
+
+            // Entitlement check: student must be entitled to RISE
+            if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
+                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
             }
 
             global $wpdb;
             $tableCard = self::ensureRiseCardTableSchema($wpdb);
-            $body = $request->get_json_params() ?: [];
 
             $clientRevision = isset($body['draft_revision']) ? (int)$body['draft_revision'] : 1;
 
@@ -4237,13 +4326,29 @@ class DashboardController {
         $tableCard = self::ensureRiseCardTableSchema($wpdb);
 
         try {
-            $user = wp_get_current_user();
-            $studentId = (int)($user->ID ?? 0);
-            if (!$studentId) {
-                $studentId = get_current_user_id() ?: 1;
+            $currentUserId = get_current_user_id();
+            if (!$currentUserId) {
+                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
+            }
+
+            // Student psychological privacy: Parents cannot finalize student RISE cards
+            if ($this->authz->hasRole('parent')) {
+                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
             }
 
             $body = $request->get_json_params() ?: [];
+            $paramStudentId = isset($body['student_id']) ? (int)$body['student_id'] : ($request->get_param('student_id') ? (int)$request->get_param('student_id') : 0);
+            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
+
+            // Cross-student access rejection (unless administrator)
+            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
+                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
+            }
+
+            // Entitlement check: student must be entitled to RISE
+            if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
+                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+            }
 
             // Begin atomic transaction
             $wpdb->query('START TRANSACTION');
@@ -4384,10 +4489,27 @@ class DashboardController {
      */
     public function getRiseCardHistory(\WP_REST_Request $request): \WP_REST_Response {
         try {
-            $user = wp_get_current_user();
-            $studentId = (int)($user->ID ?? 0);
-            if (!$studentId) {
-                $studentId = get_current_user_id() ?: 1;
+            $currentUserId = get_current_user_id();
+            if (!$currentUserId) {
+                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
+            }
+
+            // Student psychological privacy: Parents cannot inspect RISE card history
+            if ($this->authz->hasRole('parent')) {
+                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
+            }
+
+            $paramStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
+            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
+
+            // Cross-student access rejection (unless administrator)
+            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
+                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
+            }
+
+            // Entitlement check: student must be entitled to RISE
+            if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
+                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
             }
 
             global $wpdb;

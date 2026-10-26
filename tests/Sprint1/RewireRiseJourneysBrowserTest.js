@@ -162,6 +162,8 @@ async function main() {
     }
 
     async function captureScreenshot(filePath) {
+        // Explicit 400ms stabilization before snapping screenshot to ensure complete rendering & opacity
+        await new Promise(r => setTimeout(r, 400));
         const shot = await send('Page.captureScreenshot', { format: 'png' });
         fs.writeFileSync(filePath, Buffer.from(shot.data, 'base64'));
         console.log(`Saved screenshot: ${filePath}`);
@@ -302,52 +304,190 @@ async function main() {
         if (programCardsCount < 5) throw new Error(`Expected at least 5 program cards in My Programs, found ${programCardsCount}`);
         await captureScreenshot(path.join(evidenceDir, 'rr_06_my_programs.png'));
 
-        // Click Mission Launch under REWIRE
-        console.log('  Opening Mission Launch from My Programs ...');
-        await evaluate(`(document.querySelector('#page-programs a[href="#mission-launch"]') || document.querySelector('#page-programs a[href="#rewire"]')).click()`);
-        await waitForCondition(`document.getElementById('page-rewire') !== null && document.getElementById('page-rewire').style.display !== 'none'`);
-        console.log('    [PASS] Mission Launch (page-rewire) active and visible.');
+        // 5. Real Student Persistence Verification: Bug Tracker (Mistake Log Save)
+        console.log('\n====================================================================');
+        console.log('  SECTION 2: REAL STUDENT PERSISTENCE (BUG TRACKER & RISE CARD)      ');
+        console.log('====================================================================\n');
 
-        // Click Daily Preparation Tracker under RISE
-        await evaluate(`window.cnmNavigateTo('programs')`);
-        await waitForCondition(`document.getElementById('page-programs').style.display !== 'none'`);
-        console.log('  Opening Daily Preparation Tracker from My Programs ...');
-        await evaluate(`document.querySelector('#page-programs a[href="#rise"]').click()`);
-        await waitForCondition(`document.getElementById('page-rise') !== null && document.getElementById('page-rise').style.display !== 'none'`);
-        console.log('    [PASS] Daily Preparation Tracker (page-rise) active and visible.');
+        console.log('5. Testing Bug Tracker UI Form Save & Persistence ...');
+        await evaluate(`window.cnmNavigateTo('support')`);
+        await waitForCondition(`document.getElementById('page-support').style.display !== 'none'`);
+        await evaluate(`document.querySelector('#page-support a[href="#bug-tracker"]').click()`);
+        await waitForCondition(`document.getElementById('page-rewire-bugs').style.display !== 'none'`);
 
-        // 5. Direct Cold Load & Browser Back/Forward
-        console.log('\n5. Testing Direct Cold Load & Browser History ...');
-        console.log('  Cold loading /dashboard#brain-dump directly ...');
-        await send('Page.navigate', { url: `${siteUrl}/dashboard#brain-dump` });
-        await waitForCondition(`document.getElementById('page-brain-dump') !== null && document.getElementById('page-brain-dump').style.display !== 'none'`);
-        const hashOnColdLoad = await evaluate(`window.location.hash`);
-        console.log(`  [PASS] Cold load successful. Current hash: '${hashOnColdLoad}'`);
-        if (hashOnColdLoad !== '#brain-dump') throw new Error(`Expected hash '#brain-dump', got '${hashOnColdLoad}'`);
+        // Click Log New Bug button to open modal
+        console.log('  Clicking #btnLogNewBug to open modal ...');
+        await evaluate(`document.getElementById('btnLogNewBug').click()`);
+        await waitForCondition(`document.getElementById('cnmBugModal') && document.getElementById('cnmBugModal').style.display === 'flex'`);
+        console.log('    [PASS] Log New Bug modal opened.');
 
-        // Navigate in-app to #bug-tracker then use Back button
-        console.log('  In-app navigating to #bug-tracker ...');
+        // Fill form fields
+        const testBugTitle = 'Kinematics Relative Velocity Sign Inversion';
+        const testBugTopic = 'Relative Motion in 2D';
+        const testBugQuestion = 'Rain problem with wind blowing north-east at 30 deg';
+        const testBugNextAction = 'Always sketch velocity vector triangle before calculating components';
+
+        console.log('  Filling Bug Tracker form fields ...');
+        await evaluate(`
+            document.getElementById('bugModalTitle').value = ${JSON.stringify(testBugTitle)};
+            document.getElementById('bugModalTopic').value = ${JSON.stringify(testBugTopic)};
+            document.getElementById('bugModalQuestion').value = ${JSON.stringify(testBugQuestion)};
+            document.getElementById('bugModalSubject').value = 'Physics';
+            document.getElementById('bugModalType').value = 'Concept Gap';
+            document.getElementById('bugModalRootCauseSelect').value = 'Concept Gap';
+            document.getElementById('bugModalNextActionNote').value = ${JSON.stringify(testBugNextAction)};
+            document.getElementById('bugModalSeverity').value = 'High';
+        `);
+
+        // Save form through UI
+        console.log('  Submitting form via #cnmBugModalSave ...');
+        await evaluate(`
+            const form = document.getElementById('cnmBugForm');
+            form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        `);
+
+        // Wait for save operation and page reload to complete
+        await new Promise(r => setTimeout(r, 1200));
+        await send('Page.navigate', { url: `${siteUrl}/dashboard#bug-tracker` });
+        await waitForCondition(`document.getElementById('page-rewire-bugs') !== null && document.getElementById('page-rewire-bugs').style.display !== 'none'`);
+        await new Promise(r => setTimeout(r, 600));
+
+        // Verify exact values in rendered table
+        const bugsTableHtml = await evaluate(`document.getElementById('page-rewire-bugs').innerHTML`);
+        const hasPersistedTitle = bugsTableHtml.includes(testBugTitle);
+        const hasPersistedTopic = bugsTableHtml.includes(testBugTopic);
+        console.log(`  [PASS] Bug Tracker reload verification: title present=${hasPersistedTitle}, topic present=${hasPersistedTopic}`);
+        if (!hasPersistedTitle || !hasPersistedTopic) {
+            throw new Error(`Persisted bug title '${testBugTitle}' or topic '${testBugTopic}' not found after reload!`);
+        }
+
+        // Test Bug Tracker Save Semantics Note:
+        // Bug Tracker saves discrete completed mistake logs to cnm_universal_tool_history via UniversalToolManager
+        console.log('  [SEMANTICS] Bug Tracker save semantics: saves complete actionable mistake log (completed/100%) to cnm_universal_tool_history.');
+
+        // Navigate away and back again; verify initialization does not clear data or multiply listeners
+        console.log('  Navigating away to #support and back to #bug-tracker ...');
+        await evaluate(`window.cnmNavigateTo('support')`);
+        await waitForCondition(`document.getElementById('page-support').style.display !== 'none'`);
         await evaluate(`window.cnmNavigateTo('bug-tracker')`);
         await waitForCondition(`document.getElementById('page-rewire-bugs').style.display !== 'none'`);
-        console.log('  Triggering history.back() ...');
-        await evaluate(`window.history.back()`);
-        await waitForCondition(`document.getElementById('page-brain-dump').style.display !== 'none'`);
-        console.log('  [PASS] history.back() restored #brain-dump page successfully.');
 
+        const bugsAfterReturn = await evaluate(`document.getElementById('page-rewire-bugs').innerHTML.includes(${JSON.stringify(testBugTitle)})`);
+        console.log(`  [PASS] Bug Tracker data preserved after return navigation: ${bugsAfterReturn}`);
+        if (!bugsAfterReturn) throw new Error('Bug Tracker data cleared on return navigation!');
+
+        // 6. Real Student Persistence Verification: RISE Card (Draft Save & Concurrency)
+        console.log('\n6. Testing RISE Card UI Draft Save & Persistence ...');
+        await evaluate(`window.cnmNavigateTo('practice')`);
+        await waitForCondition(`document.getElementById('page-practice').style.display !== 'none'`);
+        await evaluate(`document.querySelector('#page-practice [onclick*="rise-card"]').click()`);
+        await waitForCondition(`document.getElementById('page-rise-card').style.display !== 'none'`);
+
+        const testMantra = 'Calm mind, razor sharp execution under pressure';
+        const testTrigger = 'Panicking on unfamiliar Question 1';
+        const testBreath = '4-4-4 Box Breathing';
+        const testRecovery = 'Put pen down for 30s -> 3 box breath cycles -> Skip to question 5';
+
+        console.log('  Editing RISE Card draft fields ...');
+        await evaluate(`
+            const mantraInput = document.getElementById('riseCardMantraInput');
+            if (mantraInput) {
+                mantraInput.value = ${JSON.stringify(testMantra)};
+                mantraInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            const triggerInput = document.getElementById('riseCardTriggerInput');
+            if (triggerInput) {
+                triggerInput.value = ${JSON.stringify(testTrigger)};
+                triggerInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            const breathInput = document.getElementById('riseCardBreathInput');
+            if (breathInput) {
+                breathInput.value = ${JSON.stringify(testBreath)};
+                breathInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            const recoveryInput = document.getElementById('riseCardRecoveryInput');
+            if (recoveryInput) {
+                recoveryInput.value = ${JSON.stringify(testRecovery)};
+                recoveryInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (typeof window.saveDraftToServer === 'function') {
+                window.saveDraftToServer();
+            }
+        `);
+
+        // Wait for draft auto-save confirmation
+        await new Promise(r => setTimeout(r, 1500));
+        const draftStatus = await evaluate(`document.getElementById('riseCardDraftStatusText')?.textContent`);
+        console.log(`  [PASS] RISE Card draft status: '${draftStatus}'`);
+
+        // Reload page at /dashboard#rise-card and verify exact values
+        console.log('  Reloading page at /dashboard#rise-card to assert persistence ...');
+        await send('Page.navigate', { url: `${siteUrl}/dashboard#rise-card` });
+        await waitForCondition(`document.getElementById('page-rise-card') !== null && document.getElementById('page-rise-card').style.display !== 'none'`);
+        await new Promise(r => setTimeout(r, 600));
+
+        const loadedMantra = await evaluate(`document.getElementById('riseCardMantraInput')?.value`);
+        const loadedTrigger = await evaluate(`document.getElementById('riseCardTriggerInput')?.value`);
+        console.log(`  [PASS] Reloaded RISE Card values: Mantra='${loadedMantra}', Trigger='${loadedTrigger}'`);
+        if (loadedMantra !== testMantra) {
+            throw new Error(`Expected reloaded mantra '${testMantra}', got '${loadedMantra}'`);
+        }
+        if (loadedTrigger !== testTrigger) {
+            throw new Error(`Expected reloaded trigger '${testTrigger}', got '${loadedTrigger}'`);
+        }
+
+        // Navigate away to #practice and back to #rise-card; verify draft remains intact
+        console.log('  Navigating away to #practice and back to #rise-card ...');
+        await evaluate(`window.cnmNavigateTo('practice')`);
+        await waitForCondition(`document.getElementById('page-practice').style.display !== 'none'`);
+        await evaluate(`window.cnmNavigateTo('rise-card')`);
+        await waitForCondition(`document.getElementById('page-rise-card').style.display !== 'none'`);
+
+        const mantraAfterReturn = await evaluate(`document.getElementById('riseCardMantraInput')?.value`);
+        console.log(`  [PASS] RISE Card draft preserved after return navigation: '${mantraAfterReturn}'`);
+        if (mantraAfterReturn !== testMantra) {
+            throw new Error('RISE Card draft cleared on return navigation!');
+        }
+
+        // 7. Browser History Navigation: Back AND Forward
         console.log('\n====================================================================');
-        console.log('  SECTION 2: UNENTITLED STUDENT (B) - RESTRICTED ACCESS GATES       ');
+        console.log('  SECTION 3: BROWSER HISTORY NAVIGATION (BACK AND FORWARD)          ');
+        console.log('====================================================================\n');
+
+        console.log('7. Testing Back AND Forward history navigation ...');
+        await send('Page.navigate', { url: `${siteUrl}/dashboard#support` });
+        await waitForCondition(`document.getElementById('page-support').style.display !== 'none'`);
+
+        await evaluate(`window.cnmNavigateTo('bug-tracker')`);
+        await waitForCondition(`document.getElementById('page-rewire-bugs').style.display !== 'none'`);
+
+        // Back button
+        console.log('  Triggering window.history.back() ...');
+        await evaluate(`window.history.back()`);
+        await waitForCondition(`document.getElementById('page-support').style.display !== 'none'`);
+        console.log('  [PASS] history.back() restored #support page.');
+
+        // Forward button
+        console.log('  Triggering window.history.forward() ...');
+        await evaluate(`window.history.forward()`);
+        await waitForCondition(`document.getElementById('page-rewire-bugs').style.display !== 'none'`);
+        console.log('  [PASS] history.forward() restored #bug-tracker page.');
+
+        // 8. Restricted Access Gates for Unentitled Student B
+        console.log('\n====================================================================');
+        console.log('  SECTION 4: UNENTITLED STUDENT (B) - RESTRICTED ACCESS GATES       ');
         console.log('====================================================================\n');
 
         await setCookieHeader(studentBCookie);
 
-        // Load dashboard with Student B cookie (force fresh document load)
+        // Load dashboard as Student B
         console.log('Loading /dashboard as Student B (unentitled) ...');
         await send('Page.navigate', { url: `${siteUrl}/dashboard?user=b#bug-tracker` });
         await waitForCondition(`document.getElementById('page-rewire-bugs') !== null && document.getElementById('page-rewire-bugs').style.display !== 'none'`);
         await new Promise(r => setTimeout(r, 400));
 
         const bugGateText = await evaluate(`document.getElementById('page-rewire-bugs').innerText`);
-        console.log(`  Bug Tracker content sample: ${bugGateText.substring(0, 120)} ...`);
+        console.log(`  Bug Tracker gate text sample: ${bugGateText.substring(0, 100)} ...`);
         if (!bugGateText.includes('PROGRAM ACCESS REQUIRED') || !bugGateText.includes('REWIRE enrollment')) {
             throw new Error('Unentitled student must see PROGRAM ACCESS REQUIRED banner for Bug Tracker');
         }
@@ -364,8 +504,9 @@ async function main() {
         console.log('  [PASS] PROGRAM ACCESS REQUIRED banner rendered for unentitled student on RISE Card.');
         await captureScreenshot(path.join(evidenceDir, 'rr_07_unentitled_banner.png'));
 
+        // 9. Mobile Viewport (375x667) & Keyboard Interaction
         console.log('\n====================================================================');
-        console.log('  SECTION 3: MOBILE VIEWPORT & KEYBOARD INTERACTION (375x667)       ');
+        console.log('  SECTION 5: MOBILE VIEWPORT & KEYBOARD INTERACTION (375x667)       ');
         console.log('====================================================================\n');
 
         await setViewport(375, 667);
@@ -374,7 +515,6 @@ async function main() {
         console.log('Loading mobile dashboard #support ...');
         await send('Page.navigate', { url: `${siteUrl}/dashboard?user=a#support` });
         await waitForCondition(`document.getElementById('page-support') !== null && document.getElementById('page-support').style.display !== 'none'`);
-        await new Promise(r => setTimeout(r, 400));
         await captureScreenshot(path.join(evidenceDir, 'rr_08_mobile_support.png'));
 
         // Navigate to Bug Tracker on mobile
@@ -386,10 +526,28 @@ async function main() {
         if (!mobileReturnBtn) throw new Error('Return button missing on mobile Bug Tracker');
         await captureScreenshot(path.join(evidenceDir, 'rr_09_mobile_bug_tracker.png'));
 
-        // Mobile navigate to RISE Card
+        // Mobile navigate to RISE Card and verify NO horizontal page overflow
         console.log('Mobile navigating to RISE Card ...');
         await evaluate(`window.cnmNavigateTo('rise-card')`);
         await waitForCondition(`document.getElementById('page-rise-card').style.display !== 'none'`);
+        await new Promise(r => setTimeout(r, 400));
+
+        const scrollWidth = await evaluate(`document.documentElement.scrollWidth`);
+        const innerWidth = await evaluate(`window.innerWidth`);
+        console.log(`  Mobile viewport check: scrollWidth=${scrollWidth}, innerWidth=${innerWidth}`);
+        if (scrollWidth > innerWidth + 5) {
+            throw new Error(`Mobile horizontal overflow detected! scrollWidth (${scrollWidth}) exceeds innerWidth (${innerWidth})`);
+        }
+        console.log('  [PASS] Zero horizontal page overflow on mobile RISE Card.');
+
+        const mobileMantraVisible = await evaluate(`(() => {
+            const el = document.getElementById('riseCardMantraInput');
+            if (!el) return false;
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.left >= 0 && rect.right <= window.innerWidth;
+        })()`);
+        console.log(`  [PASS] Mobile form controls reachable within viewport: ${mobileMantraVisible}`);
+        if (!mobileMantraVisible) throw new Error('Mobile form controls clipped or out of viewport bounds!');
         await captureScreenshot(path.join(evidenceDir, 'rr_10_mobile_rise_card.png'));
 
         // Keyboard interaction on return link

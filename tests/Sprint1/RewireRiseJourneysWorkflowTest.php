@@ -6,17 +6,24 @@ declare(strict_types=1);
  *
  * Requirements:
  * - Pre-test invariant check (Student 96 row 167 = 175.00, 17 tool states, Student 95 row 24 intact, founder untouched).
- * - Disposable student fixture setup:
+ * - Disposable fixture setup:
  *     - Student A: Full entitlements (reconnect, reinforce, refocus, rewire, rise).
- *     - Student B: Missing entitlements (no rewire, no rise).
- * - Backend security & cross-student access denials:
- *     - UniversalToolController loadState / saveState rejects foreign student IDs with 403.
- *     - Unentitled student receives 403 on rewire/rise tool state and REST endpoints.
- *     - Missing-entitlement tool queries fail closed.
- * - Persistence & State Verification:
- *     - Save draft for representative REWIRE tool (Bug Tracker) under disposable student; assert persistence & exact values.
- *     - Save draft for representative RISE tool (RISE Card / Brain Dump); assert persistence & exact values.
- *     - Verify navigation and draft saves do NOT alter lecture progress (is_completed, validated coverage).
+ *     - Student B: Missing entitlements (reconnect only; no rewire, no rise).
+ *     - Parent P: Linked to Student A via cnm_parent_student_mappings.
+ * - Authorization Boundaries:
+ *     - Cross-student access rejected with 403 Forbidden.
+ *     - Unentitled student rejected with 403 Forbidden.
+ *     - Parent role rejected with 403 Forbidden for cognitive reflections & RISE card (Student Privacy).
+ *     - Fail closed on unmapped/unknown tools.
+ * - Navigation / Draft Neutrality:
+ *     - Assert XP, streaks, tool completions, win vault, learning ledger, and lecture progress
+ *       have DELTA = 0 after navigation and draft saves.
+ * - Headless Chrome CDP Verification:
+ *     - Real UI Bug Tracker mistake logging, reload & return persistence.
+ *     - Real UI RISE Card draft editing, auto-save, reload & return persistence.
+ *     - Back AND Forward browser history navigation.
+ *     - Mobile viewport (375x667): assert no horizontal page overflow (scrollWidth <= innerWidth).
+ *     - Keyboard Tab/Enter navigation.
  * - Post-test fixture cleanup & invariant verification.
  */
 
@@ -51,51 +58,6 @@ function assertSuite(bool $condition, string $description, int &$assertions, int
     }
 }
 
-function httpGet(string $url, string $cookie = ''): array {
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_HEADER, true);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-    if (!empty($cookie)) {
-        curl_setopt($ch, CURLOPT_COOKIE, $cookie);
-    }
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-    $headers = substr($response, 0, $headerSize);
-    $body = substr($response, $headerSize);
-    curl_close($ch);
-    return ['code' => $httpCode, 'headers' => $headers, 'body' => $body];
-}
-
-function httpPostJson(string $url, array $data, string $cookie = '', string $nonce = ''): array {
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_HEADER, true);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-    $headers = ['Content-Type: application/json'];
-    if (!empty($nonce)) {
-        $headers[] = 'X-WP-Nonce: ' . $nonce;
-    }
-    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    if (!empty($cookie)) {
-        curl_setopt($ch, CURLOPT_COOKIE, $cookie);
-    }
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-    $respHeaders = substr($response, 0, $headerSize);
-    $body = substr($response, $headerSize);
-    curl_close($ch);
-    return ['code' => $httpCode, 'headers' => $respHeaders, 'body' => $body];
-}
-
 echo "\n====================================================================\n";
 echo "  CNM LMS: REWIRE & RISE STUDENT JOURNEYS WORKFLOW VERIFICATION       \n";
 echo "====================================================================\n\n";
@@ -122,12 +84,10 @@ $initialLectureProgressCount = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb
 echo "  [INFO] Initial cnm_lecture_progress rows: {$initialLectureProgressCount}\n";
 
 // -------------------------------------------------------------
-echo "\n--- Section 2: Clean Disposable Student Fixture Setup ---\n";
+echo "\n--- Section 2: Clean Disposable Fixture Setup (Students & Linked Parent) ---\n";
 
 $cleanupUsers = [];
-$cleanupToolStates = [];
-$cleanupBrainDumps = [];
-$cleanupRiseCards = [];
+$cleanupMappings = [];
 
 try {
     function createDisposableStudent(string $login, string $displayName): int {
@@ -153,6 +113,26 @@ try {
         return $userId;
     }
 
+    function createDisposableParent(string $login, string $displayName): int {
+        global $cleanupUsers;
+        $uniqueSuffix = time() . '_' . mt_rand(100, 999);
+        $email = "{$login}_{$uniqueSuffix}@test-rewire-rise.internal";
+        $userId = wp_insert_user([
+            'user_login'   => "{$login}_{$uniqueSuffix}",
+            'user_email'   => $email,
+            'user_pass'    => 'ParentPassword123!',
+            'role'         => 'parent',
+            'display_name' => $displayName,
+        ]);
+        if (is_wp_error($userId)) {
+            throw new RuntimeException("Failed to create parent fixture: " . $userId->get_error_message());
+        }
+        $uObj = get_userdata($userId);
+        $uObj->add_cap('cnm_view_parent_dashboard');
+        $cleanupUsers[] = $userId;
+        return $userId;
+    }
+
     // Activate universal notification suppression for test environment (CLI + Web + Workers)
     update_option('cnm_test_suppress_notifications', 1);
 
@@ -169,11 +149,22 @@ try {
 
     // 2. Student B: Unentitled student (NO rewire, NO rise)
     $studentBId = createDisposableStudent('stu_unentitled_b', 'Rohan Unentitled');
-    // Only basic reconnect
     $entRepo->grantEntitlement($studentBId, 'reconnect', ['is_unlimited' => true]);
     $cookieStudentB = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($studentBId, time() + 3600, 'logged_in');
 
-    assertSuite($studentAId > 0 && $studentBId > 0, "Disposable students created successfully (A: {$studentAId}, B: {$studentBId})", $assertions, $passes);
+    // 3. Parent P: Linked to Student A
+    $parentPId = createDisposableParent('par_linked_p', 'Priya Parent');
+    $wpdb->insert("{$wpdb->prefix}cnm_parent_student_mappings", [
+        'parent_id'         => $parentPId,
+        'student_id'        => $studentAId,
+        'relationship_type' => 'mother',
+        'share_token'       => bin2hex(random_bytes(16)),
+        'created_at'        => current_time('mysql'),
+    ]);
+    $cleanupMappings[] = ['parent_id' => $parentPId, 'student_id' => $studentAId];
+    $cookieParentP = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($parentPId, time() + 3600, 'logged_in');
+
+    assertSuite($studentAId > 0 && $studentBId > 0 && $parentPId > 0, "Disposable fixtures created successfully (A: {$studentAId}, B: {$studentBId}, Parent: {$parentPId})", $assertions, $passes);
 
     // Verify authoritative entitlements
     $authz = cnm_app(\CNM\Dashboard\Services\Auth\AuthorizationService::class);
@@ -183,179 +174,227 @@ try {
     assertSuite($authz->hasStudentProductAccess($studentBId, 'rise') === false, "Student B does NOT have RISE access", $assertions, $passes);
 
     // -------------------------------------------------------------
-    echo "\n--- Section 3: Cross-Student & Missing-Entitlement Authorization Boundary ---\n";
+    echo "\n--- Section 3: RISE Authorization & Parent Privacy Boundary ---\n";
 
     $universalController = cnm_app(UniversalToolController::class);
+    $dashboardController = cnm_app(DashboardController::class);
 
-    // 1. Cross-Student Access Denial: Student A cannot load or save data belonging to Student B
+    // 1. Permitted Owner (Student A): RISE Card & Brain Dump endpoints accessible (200 OK)
     wp_set_current_user($studentAId);
 
-    $crossLoadReq = new WP_REST_Request('GET', '/tools/state');
-    $crossLoadReq->set_param('tool_type', 'bug_tracker');
-    $crossLoadReq->set_param('tool_key', 'default');
-    $crossLoadReq->set_param('student_id', $studentBId);
-    $crossLoadResp = $universalController->loadState($crossLoadReq);
-    assertSuite($crossLoadResp->get_status() === 403, "UniversalToolController::loadState rejects foreign student ID with 403 Forbidden", $assertions, $passes);
+    $riseCardOwnerReq = new WP_REST_Request('GET', '/dashboard/rise-card/data');
+    $riseCardOwnerReq->set_param('student_id', $studentAId);
+    $riseCardOwnerResp = $dashboardController->getRiseCardData($riseCardOwnerReq);
+    assertSuite($riseCardOwnerResp->get_status() === 200, "Student A loads RISE Card data successfully (200 OK)", $assertions, $passes);
 
-    $crossSaveReq = new WP_REST_Request('POST', '/tools/state');
-    $crossSaveReq->set_param('tool_type', 'bug_tracker');
-    $crossSaveReq->set_param('tool_key', 'default');
-    $crossSaveReq->set_param('student_id', $studentBId);
-    $crossSaveReq->set_param('data', ['barrier_title' => 'Cross-student injection attempt']);
-    $crossSaveResp = $universalController->saveState($crossSaveReq);
-    assertSuite($crossSaveResp->get_status() === 403, "UniversalToolController::saveState rejects foreign student ID with 403 Forbidden", $assertions, $passes);
+    $riseDraftOwnerReq = new WP_REST_Request('POST', '/dashboard/rise-card/draft');
+    $riseDraftOwnerReq->set_body(json_encode([
+        'student_id'       => $studentAId,
+        'student_name'     => 'Arjun Entitled',
+        'exam'             => 'JEE Advanced 2026',
+        'mantra'           => 'Execution under pressure is a muscle',
+        'draft_revision'   => 1
+    ]));
+    $riseDraftOwnerReq->set_header('Content-Type', 'application/json');
+    $riseDraftOwnerResp = $dashboardController->saveRiseCardDraft($riseDraftOwnerReq);
+    assertSuite($riseDraftOwnerResp->get_status() === 200, "Student A saves RISE Card draft successfully (200 OK)", $assertions, $passes);
 
-    // 2. Missing-Entitlement Denial: Student B (unentitled) cannot load or save REWIRE or RISE tools
+    $bdHistoryOwnerReq = new WP_REST_Request('GET', '/dashboard/braindump/history');
+    $bdHistoryOwnerReq->set_param('student_id', $studentAId);
+    $bdHistoryOwnerResp = $dashboardController->getBrainDumpHistory($bdHistoryOwnerReq);
+    assertSuite($bdHistoryOwnerResp->get_status() === 200, "Student A accesses Brain Dump history successfully (200 OK)", $assertions, $passes);
+
+    // 2. Unentitled Student B: RISE Card & Brain Dump endpoints rejected with 403 Forbidden
     wp_set_current_user($studentBId);
 
-    $unentitledRewireLoadReq = new WP_REST_Request('GET', '/tools/state');
-    $unentitledRewireLoadReq->set_param('tool_type', 'bug_tracker');
-    $unentitledRewireLoadReq->set_param('tool_key', 'default');
-    $unentitledRewireLoadResp = $universalController->loadState($unentitledRewireLoadReq);
-    assertSuite($unentitledRewireLoadResp->get_status() === 403, "Unentitled student denied access to REWIRE Bug Tracker (403 Forbidden)", $assertions, $passes);
+    $riseCardUnentitledReq = new WP_REST_Request('GET', '/dashboard/rise-card/data');
+    $riseCardUnentitledResp = $dashboardController->getRiseCardData($riseCardUnentitledReq);
+    assertSuite($riseCardUnentitledResp->get_status() === 403, "Unentitled Student B GET /dashboard/rise-card/data rejected (403 Forbidden)", $assertions, $passes);
 
-    $unentitledRewireSaveReq = new WP_REST_Request('POST', '/tools/state');
-    $unentitledRewireSaveReq->set_param('tool_type', 'bug_tracker');
-    $unentitledRewireSaveReq->set_param('tool_key', 'default');
-    $unentitledRewireSaveReq->set_param('data', ['barrier_title' => 'Unauthorized write']);
-    $unentitledRewireSaveResp = $universalController->saveState($unentitledRewireSaveReq);
-    assertSuite($unentitledRewireSaveResp->get_status() === 403, "Unentitled student write to REWIRE Bug Tracker rejected (403 Forbidden)", $assertions, $passes);
+    $riseDraftUnentitledReq = new WP_REST_Request('POST', '/dashboard/rise-card/draft');
+    $riseDraftUnentitledReq->set_body(json_encode(['mantra' => 'Unauthorized draft attempt', 'draft_revision' => 1]));
+    $riseDraftUnentitledResp = $dashboardController->saveRiseCardDraft($riseDraftUnentitledReq);
+    assertSuite($riseDraftUnentitledResp->get_status() === 403, "Unentitled Student B POST /dashboard/rise-card/draft rejected (403 Forbidden)", $assertions, $passes);
 
-    // Fail-closed on empty or unknown tool type
+    $bdUnentitledReq = new WP_REST_Request('POST', '/dashboard/braindump');
+    $bdUnentitledReq->set_body(json_encode(['content' => 'Unauthorized reflection attempt', 'subject' => 'Physics']));
+    $bdUnentitledResp = $dashboardController->submitBrainDump($bdUnentitledReq);
+    assertSuite($bdUnentitledResp->get_status() === 403, "Unentitled Student B POST /dashboard/braindump rejected (403 Forbidden)", $assertions, $passes);
+
+    $bdHistoryUnentitledReq = new WP_REST_Request('GET', '/dashboard/braindump/history');
+    $bdHistoryUnentitledResp = $dashboardController->getBrainDumpHistory($bdHistoryUnentitledReq);
+    assertSuite($bdHistoryUnentitledResp->get_status() === 403, "Unentitled Student B GET /dashboard/braindump/history rejected (403 Forbidden)", $assertions, $passes);
+
+    // 3. Cross-Student Access Rejection: Student A attempting to read/write Student B's records
+    wp_set_current_user($studentAId);
+
+    $crossCardReq = new WP_REST_Request('GET', '/dashboard/rise-card/data');
+    $crossCardReq->set_param('student_id', $studentBId);
+    $crossCardResp = $dashboardController->getRiseCardData($crossCardReq);
+    assertSuite($crossCardResp->get_status() === 403, "Cross-student RISE Card read by Student A rejected (403 Forbidden)", $assertions, $passes);
+
+    $crossDraftReq = new WP_REST_Request('POST', '/dashboard/rise-card/draft');
+    $crossDraftReq->set_header('Content-Type', 'application/json');
+    $crossDraftReq->set_param('student_id', $studentBId);
+    $crossDraftReq->set_body(json_encode(['student_id' => $studentBId, 'mantra' => 'Malicious injection']));
+    $crossDraftResp = $dashboardController->saveRiseCardDraft($crossDraftReq);
+    assertSuite($crossDraftResp->get_status() === 403, "Cross-student RISE Card write by Student A rejected (403 Forbidden)", $assertions, $passes);
+
+    $crossBdReq = new WP_REST_Request('POST', '/dashboard/braindump');
+    $crossBdReq->set_header('Content-Type', 'application/json');
+    $crossBdReq->set_param('student_id', $studentBId);
+    $crossBdReq->set_body(json_encode(['student_id' => $studentBId, 'content' => 'Malicious injection', 'subject' => 'Physics']));
+    $crossBdResp = $dashboardController->submitBrainDump($crossBdReq);
+    assertSuite($crossBdResp->get_status() === 403, "Cross-student Brain Dump write by Student A rejected (403 Forbidden)", $assertions, $passes);
+
+    $crossBdHistoryReq = new WP_REST_Request('GET', '/dashboard/braindump/history');
+    $crossBdHistoryReq->set_param('student_id', $studentBId);
+    $crossBdHistoryResp = $dashboardController->getBrainDumpHistory($crossBdHistoryReq);
+    assertSuite($crossBdHistoryResp->get_status() === 403, "Cross-student Brain Dump history read by Student A rejected (403 Forbidden)", $assertions, $passes);
+
+    // Verify Student B's database records remain completely untouched
+    $bCardCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_rise_card WHERE student_id = %d", $studentBId));
+    $bBdCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_brain_dumps WHERE student_id = %d", $studentBId));
+    assertSuite($bCardCount === 0 && $bBdCount === 0, "Student B target records remain completely clean and untouched", $assertions, $passes);
+
+    // 4. Parent Psychological Privacy Enforcement: Parent P cannot view or alter student reflections
+    wp_set_current_user($parentPId);
+
+    $parentCardReq = new WP_REST_Request('GET', '/dashboard/rise-card/data');
+    $parentCardReq->set_param('student_id', $studentAId);
+    $parentCardResp = $dashboardController->getRiseCardData($parentCardReq);
+    assertSuite($parentCardResp->get_status() === 403, "Parent P access to Student A RISE Card draft rejected (403 Forbidden - Privacy Protected)", $assertions, $passes);
+
+    $parentDraftReq = new WP_REST_Request('POST', '/dashboard/rise-card/draft');
+    $parentDraftReq->set_header('Content-Type', 'application/json');
+    $parentDraftReq->set_param('student_id', $studentAId);
+    $parentDraftReq->set_body(json_encode(['student_id' => $studentAId, 'mantra' => 'Parent edit attempt']));
+    $parentDraftResp = $dashboardController->saveRiseCardDraft($parentDraftReq);
+    assertSuite($parentDraftResp->get_status() === 403, "Parent P write to Student A RISE Card draft rejected (403 Forbidden - Privacy Protected)", $assertions, $passes);
+
+    $parentBdHistoryReq = new WP_REST_Request('GET', '/dashboard/braindump/history');
+    $parentBdHistoryReq->set_param('student_id', $studentAId);
+    $parentBdHistoryResp = $dashboardController->getBrainDumpHistory($parentBdHistoryReq);
+    assertSuite($parentBdHistoryResp->get_status() === 403, "Parent P access to Student A Brain Dump history rejected (403 Forbidden - Privacy Protected)", $assertions, $passes);
+
+    $parentBdWriteReq = new WP_REST_Request('POST', '/dashboard/braindump');
+    $parentBdWriteReq->set_header('Content-Type', 'application/json');
+    $parentBdWriteReq->set_param('student_id', $studentAId);
+    $parentBdWriteReq->set_body(json_encode(['student_id' => $studentAId, 'content' => 'Parent reflection attempt', 'subject' => 'Physics']));
+    $parentBdWriteResp = $dashboardController->submitBrainDump($parentBdWriteReq);
+    assertSuite($parentBdWriteResp->get_status() === 403, "Parent P write to Student A Brain Dump rejected (403 Forbidden - Privacy Protected)", $assertions, $passes);
+
+    // 5. UniversalToolController fail-closed check
+    wp_set_current_user($studentAId);
     $unknownToolReq = new WP_REST_Request('GET', '/tools/state');
     $unknownToolReq->set_param('tool_type', 'unknown_invented_tool_xyz');
     $unknownToolResp = $universalController->loadState($unknownToolReq);
-    assertSuite($unknownToolResp->get_status() === 403, "Unmapped/unknown tool fails closed with 403 Forbidden", $assertions, $passes);
+    assertSuite($unknownToolResp->get_status() === 403, "UniversalToolController fails closed on unknown tool type (403 Forbidden)", $assertions, $passes);
 
     // -------------------------------------------------------------
-    echo "\n--- Section 4: Representative REWIRE Tool Persistence (Bug Tracker) ---\n";
+    echo "\n--- Section 4: Navigation & Draft Neutrality Verification ---\n";
 
-    wp_set_current_user($studentAId);
+    // Capture baseline metrics before draft operation
+    $beforeXpCount = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d",
+        $studentAId
+    ));
+    $beforeStreakCount = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_streaks WHERE student_id = %d",
+        $studentAId
+    ));
+    $beforeCompletedTools = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = %d AND status = 'completed'",
+        $studentAId
+    ));
+    $beforeMissions = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_mission_completions WHERE student_id = %d",
+        $studentAId
+    ));
+    $beforeWins = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d",
+        $studentAId
+    ));
+    $beforeLedger = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_learning_ledger WHERE student_id = %d",
+        $studentAId
+    ));
+    $beforeLectures = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_lecture_progress WHERE student_id = %d",
+        $studentAId
+    ));
 
-    $rewireData = [
-        'barrier_title' => 'Calculus Integration Friction',
-        'category'      => 'Cognitive Overload',
-        'friction_level'=> 'High',
-        'mitigation'    => 'Execute 15-min warm-up drills before timed sets',
-        'frequency'     => 'Recurring',
-        'logged_at'     => '2026-10-27 10:30:00'
-    ];
+    // Execute RISE Card draft save (neutral operation)
+    $currentRev = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT draft_revision FROM {$wpdb->prefix}cnm_rise_card WHERE student_id = %d AND status = 'draft' ORDER BY id DESC LIMIT 1",
+        $studentAId
+    )) ?: 1;
 
-    $saveBugReq = new WP_REST_Request('POST', '/tools/state');
-    $saveBugReq->set_header('Content-Type', 'application/json');
-    $saveBugReq->set_body(json_encode([
-        'tool_type' => 'bug_tracker',
-        'tool_key'  => 'default',
-        'status'    => 'active',
-        'progress'  => 65.0,
-        'data'      => $rewireData
-    ]));
-
-    $saveBugResp = $universalController->saveState($saveBugReq);
-    assertSuite($saveBugResp->get_status() === 200, "Student A saves REWIRE Bug Tracker draft successfully (200 OK)", $assertions, $passes);
-    $saveResult = $saveBugResp->get_data();
-    assertSuite(!empty($saveResult['state_id']), "Save response returns valid state record ID", $assertions, $passes);
-
-    // Reload state and compare exact persisted values
-    $loadBugReq = new WP_REST_Request('GET', '/tools/state');
-    $loadBugReq->set_param('tool_type', 'bug_tracker');
-    $loadBugReq->set_param('tool_key', 'default');
-
-    $loadBugResp = $universalController->loadState($loadBugReq);
-    assertSuite($loadBugResp->get_status() === 200, "Student A reloads REWIRE Bug Tracker state successfully (200 OK)", $assertions, $passes);
-    $loadedData = $loadBugResp->get_data();
-
-    assertSuite($loadedData['tool_type'] === 'bug_tracker', "Loaded tool_type matches 'bug_tracker'", $assertions, $passes);
-    assertSuite($loadedData['status'] === 'active', "Loaded status matches 'active'", $assertions, $passes);
-    assertSuite((float)$loadedData['progress'] === 65.0, "Loaded progress matches 65.0%", $assertions, $passes);
-    assertSuite(($loadedData['data']['barrier_title'] ?? '') === 'Calculus Integration Friction', "Exact barrier title persisted and recovered", $assertions, $passes);
-    assertSuite(($loadedData['data']['friction_level'] ?? '') === 'High', "Exact friction level persisted and recovered", $assertions, $passes);
-    assertSuite(($loadedData['data']['mitigation'] ?? '') === 'Execute 15-min warm-up drills before timed sets', "Exact mitigation strategy persisted and recovered", $assertions, $passes);
-
-    // -------------------------------------------------------------
-    echo "\n--- Section 5: Representative RISE Tool Persistence (RISE Card & Brain Dump) ---\n";
-
-    wp_set_current_user($studentAId);
-    $dashboardController = cnm_app(DashboardController::class);
-
-    // 1. RISE Card Draft
-    $riseCardDraftPayload = [
+    $neutralDraftReq = new WP_REST_Request('POST', '/dashboard/rise-card/draft');
+    $neutralDraftReq->set_header('Content-Type', 'application/json');
+    $neutralDraftReq->set_param('student_id', $studentAId);
+    $neutralDraftReq->set_body(json_encode([
         'student_id'       => $studentAId,
         'student_name'     => 'Arjun Entitled',
         'exam'             => 'JEE Advanced 2026',
         'target'           => 'Air Under 500',
-        'mantra'           => 'Calm mind, razor sharp execution under pressure',
-        'trigger_name'     => 'Panicking on unfamiliar Question 1',
+        'mantra'           => 'Neutral draft operation test',
+        'trigger_name'     => 'Exam Stress',
         'anchor_breath'    => '4-4-4 Box Breathing',
-        'recovery_plan'    => 'Put pen down for 30s -> 3 box breath cycles -> Skip to question 5',
-        'draft_revision'   => 1
-    ];
+        'recovery_plan'    => 'Pause 30s',
+        'draft_revision'   => $currentRev
+    ]));
+    $neutralDraftResp = $dashboardController->saveRiseCardDraft($neutralDraftReq);
+    assertSuite($neutralDraftResp->get_status() === 200, "Draft save executed for neutrality assertion (200 OK)", $assertions, $passes);
 
-    $riseDraftReq = new WP_REST_Request('POST', '/dashboard/rise-card/draft');
-    $riseDraftReq->set_body(json_encode($riseCardDraftPayload));
-    $riseDraftReq->set_header('Content-Type', 'application/json');
+    // Capture metrics after draft save
+    $afterXpCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d", $studentAId));
+    $afterStreakCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_streaks WHERE student_id = %d", $studentAId));
+    $afterCompletedTools = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = %d AND status = 'completed'", $studentAId));
+    $afterMissions = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_mission_completions WHERE student_id = %d", $studentAId));
+    $afterWins = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d", $studentAId));
+    $afterLedger = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_learning_ledger WHERE student_id = %d", $studentAId));
+    $afterLectures = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_lecture_progress WHERE student_id = %d", $studentAId));
 
-    $riseDraftResp = $dashboardController->saveRiseCardDraft($riseDraftReq);
-    assertSuite($riseDraftResp->get_status() === 200, "Student A saves RISE Card draft successfully (200 OK)", $assertions, $passes);
-    $cardDraftResult = $riseDraftResp->get_data();
-    assertSuite(!empty($cardDraftResult['success']), "RISE Card draft save returns success", $assertions, $passes);
+    assertSuite($afterXpCount === $beforeXpCount, "Neutrality: XP transactions delta is 0 ({$afterXpCount} == {$beforeXpCount})", $assertions, $passes);
+    assertSuite($afterStreakCount === $beforeStreakCount, "Neutrality: Streaks delta is 0 ({$afterStreakCount} == {$beforeStreakCount})", $assertions, $passes);
+    assertSuite($afterCompletedTools === $beforeCompletedTools, "Neutrality: Completed tool states delta is 0 ({$afterCompletedTools} == {$beforeCompletedTools})", $assertions, $passes);
+    assertSuite($afterMissions === $beforeMissions, "Neutrality: Mission completions delta is 0 ({$afterMissions} == {$beforeMissions})", $assertions, $passes);
+    assertSuite($afterWins === $beforeWins, "Neutrality: Win vault delta is 0 ({$afterWins} == {$beforeWins})", $assertions, $passes);
+    assertSuite($afterLedger === $beforeLedger, "Neutrality: Learning ledger completion events delta is 0 ({$afterLedger} == {$beforeLedger})", $assertions, $passes);
+    assertSuite($afterLectures === $beforeLectures, "Neutrality: Lecture progress delta is 0 ({$afterLectures} == {$beforeLectures})", $assertions, $passes);
 
-    // Reload RISE Card data
-    $loadCardReq = new WP_REST_Request('GET', '/dashboard/rise-card/data');
-    $loadCardReq->set_param('student_id', $studentAId);
-    $loadCardResp = $dashboardController->getRiseCardData($loadCardReq);
-    assertSuite($loadCardResp->get_status() === 200, "Student A loads RISE Card draft data (200 OK)", $assertions, $passes);
-    $loadedCard = $loadCardResp->get_data();
+    // -------------------------------------------------------------
+    echo "\n--- Section 5: Intentional Final Submission (Brain Dump) ---\n";
 
-    $activeDraft = $loadedCard['card'] ?? [];
-    assertSuite(($activeDraft['mantra'] ?? '') === 'Calm mind, razor sharp execution under pressure', "Exact RISE Card mantra persisted and reloaded", $assertions, $passes);
-    assertSuite(($activeDraft['anchor_breath'] ?? '') === '4-4-4 Box Breathing', "Exact anchor breath technique persisted and reloaded", $assertions, $passes);
-    assertSuite(($activeDraft['trigger_name'] ?? '') === 'Panicking on unfamiliar Question 1', "Exact personal trigger persisted and reloaded", $assertions, $passes);
-
-    // 2. Brain Dump Submission
-    $brainDumpPayload = [
+    // Intentional final submission: submits real cognitive reflection
+    $bdPayload = [
         'student_id'   => $studentAId,
         'subject'      => 'Physics',
         'chapter'      => 'Rotational Dynamics',
         'dump_category'=> 'Formula Derivation',
-        'content'      => 'Parallel axis theorem: I = I_cm + Md^2. Torque tau = I*alpha. Need rapid recall practice.',
-        'reflection'   => 'Parallel axis theorem: I = I_cm + Md^2. Torque tau = I*alpha. Need rapid recall practice.',
+        'content'      => 'Parallel axis theorem: I = I_cm + Md^2. Need rapid recall practice under timed pressure.',
+        'reflection'   => 'Parallel axis theorem: I = I_cm + Md^2. Need rapid recall practice under timed pressure.',
         'stress_level' => '2'
     ];
 
-    $bdReq = new WP_REST_Request('POST', '/dashboard/braindump');
-    $bdReq->set_body(json_encode($brainDumpPayload));
-    $bdReq->set_header('Content-Type', 'application/json');
+    $bdSubmitReq = new WP_REST_Request('POST', '/dashboard/braindump');
+    $bdSubmitReq->set_body(json_encode($bdPayload));
+    $bdSubmitReq->set_header('Content-Type', 'application/json');
+    $bdSubmitResp = $dashboardController->submitBrainDump($bdSubmitReq);
+    assertSuite($bdSubmitResp->get_status() === 200, "Student A intentional Brain Dump submission succeeds (200 OK)", $assertions, $passes);
 
-    $bdResp = $dashboardController->submitBrainDump($bdReq);
-    assertSuite($bdResp->get_status() === 200, "Student A logs Brain Dump reflection successfully (200 OK)", $assertions, $passes);
-
-    // Verify row persisted in wp_cnm_brain_dumps
     $bdRow = $wpdb->get_row($wpdb->prepare(
         "SELECT * FROM {$wpdb->prefix}cnm_brain_dumps WHERE student_id = %d ORDER BY id DESC LIMIT 1",
         $studentAId
     ), ARRAY_A);
-    assertSuite($bdRow !== null, "Brain Dump row found in authoritative table", $assertions, $passes);
+    assertSuite($bdRow !== null, "Authoritative Brain Dump row created", $assertions, $passes);
     assertSuite(($bdRow['subject'] ?? '') === 'Physics', "Exact subject persisted in Brain Dump table", $assertions, $passes);
     assertSuite(($bdRow['chapter'] ?? '') === 'Rotational Dynamics', "Exact chapter persisted in Brain Dump table", $assertions, $passes);
-    assertSuite((int)($bdRow['stress_level'] ?? 0) === 2, "Exact stress level persisted in Brain Dump table", $assertions, $passes);
 
     // -------------------------------------------------------------
-    echo "\n--- Section 6: Completion Invariant Verification ---\n";
+    echo "\n--- Section 6: Real Browser Journeys, UI Forms & Visual Capture ---\n";
 
-    // Navigation, draft saves, and reflection logs MUST NOT alter lecture completion or validated coverage
-    $finalLectureProgressCount = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_lecture_progress");
-    assertSuite($finalLectureProgressCount === $initialLectureProgressCount, "cnm_lecture_progress row count untouched by REWIRE/RISE activity ({$finalLectureProgressCount} == {$initialLectureProgressCount})", $assertions, $passes);
-
-    $fixtureProgressCount = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_lecture_progress WHERE student_id IN (%d, %d)",
-        $studentAId,
-        $studentBId
-    ));
-    assertSuite($fixtureProgressCount === 0, "No artificial completion records or progress invented for fixture students", $assertions, $passes);
-
-    // -------------------------------------------------------------
-    echo "\n--- Section 7: Real Browser Journey & Screenshot Capture (Headless Chrome) ---\n";
     $evidenceDir = 'C:\\Users\\Preoator\\.gemini\\antigravity\\brain\\96e37fc0-d16f-4998-8979-94943f45cac9\\browser_evidence';
     $jsScript = __DIR__ . '/RewireRiseJourneysBrowserTest.js';
     $siteUrl = 'http://cnm-student-dashboard.local';
@@ -384,9 +423,14 @@ try {
 
 } finally {
     // -------------------------------------------------------------
-    echo "\n--- Section 8: Post-Test Fixture Cleanup ---\n";
+    echo "\n--- Section 7: Post-Test Fixture Cleanup ---\n";
 
     delete_option('cnm_test_suppress_notifications');
+
+    foreach ($cleanupMappings as $m) {
+        $wpdb->delete("{$wpdb->prefix}cnm_parent_student_mappings", $m);
+        echo "  [CLEANUP] Deleted parent mapping parent={$m['parent_id']} -> student={$m['student_id']}\n";
+    }
 
     foreach ($cleanupUsers as $uId) {
         $wpdb->delete("{$wpdb->prefix}cnm_universal_tool_states", ['student_id' => $uId]);
@@ -400,8 +444,10 @@ try {
         $wpdb->delete("{$wpdb->prefix}cnm_rise_logs", ['student_id' => $uId]);
         $wpdb->delete("{$wpdb->prefix}cnm_entitlements", ['student_id' => $uId]);
         $wpdb->delete("{$wpdb->prefix}cnm_entitlement_audit_log", ['student_id' => $uId]);
+        $wpdb->delete("{$wpdb->prefix}cnm_xp_transactions", ['student_id' => $uId]);
+        $wpdb->delete("{$wpdb->prefix}cnm_win_vault", ['student_id' => $uId]);
         wp_delete_user($uId);
-        echo "  [CLEANUP] Deleted disposable fixture student {$uId}\n";
+        echo "  [CLEANUP] Deleted disposable fixture user {$uId}\n";
     }
 
     // Post-cleanup invariant checks

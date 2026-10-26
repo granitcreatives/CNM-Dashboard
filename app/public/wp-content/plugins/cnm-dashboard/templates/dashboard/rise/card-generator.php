@@ -113,8 +113,8 @@ $restNonce   = wp_create_nonce('wp_rest');
             </button>
         </div>
 
-        <!-- FORM GRID (DESKTOP: 2 COLUMNS) -->
-        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:20px;">
+        <!-- FORM GRID (DESKTOP: 2 COLUMNS, MOBILE: 1 COLUMN) -->
+        <div class="cnm-rise-form-grid" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:20px;">
             
             <!-- ROW 1 -->
             <div class="cnm-form-group">
@@ -212,7 +212,7 @@ $restNonce   = wp_create_nonce('wp_rest');
                 <div style="font-size:11px; font-weight:800; color:#F59E0B; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">
                     FRONT OF CARD
                 </div>
-                <div id="pocketCardFrontContainer" class="cnm-pocket-card front" style="width:380px; min-height:230px; background:linear-gradient(145deg, #090E1A 0%, #151D2A 100%); border:1.5px solid rgba(245,158,11,0.6); border-radius:12px; padding:20px; box-shadow:0 12px 32px rgba(0,0,0,0.5); color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box;">
+                <div id="pocketCardFrontContainer" class="cnm-pocket-card front" style="width:380px; max-width:100%; min-height:230px; background:linear-gradient(145deg, #090E1A 0%, #151D2A 100%); border:1.5px solid rgba(245,158,11,0.6); border-radius:12px; padding:20px; box-shadow:0 12px 32px rgba(0,0,0,0.5); color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box;">
                     
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px; margin-bottom:14px;">
                         <span style="font-size:9.5px; font-weight:800; letter-spacing:1.5px; color:#F59E0B;">CNM STUDENT OS</span>
@@ -257,7 +257,7 @@ $restNonce   = wp_create_nonce('wp_rest');
                 <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.7); letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">
                     BACK OF CARD
                 </div>
-                <div id="pocketCardBackContainer" class="cnm-pocket-card back" style="width:380px; min-height:230px; background:linear-gradient(145deg, #090E1A 0%, #151D2A 100%); border:1.5px solid rgba(255,255,255,0.2); border-radius:12px; padding:18px; box-shadow:0 12px 32px rgba(0,0,0,0.5); color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box;">
+                <div id="pocketCardBackContainer" class="cnm-pocket-card back" style="width:380px; max-width:100%; min-height:230px; background:linear-gradient(145deg, #090E1A 0%, #151D2A 100%); border:1.5px solid rgba(255,255,255,0.2); border-radius:12px; padding:18px; box-shadow:0 12px 32px rgba(0,0,0,0.5); color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box;">
                     
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:6px; margin-bottom:10px;">
                         <span id="previewCardName" style="font-size:12px; font-weight:800; color:#F59E0B;"><?php echo $studentName; ?></span>
@@ -414,8 +414,30 @@ $restNonce   = wp_create_nonce('wp_rest');
     </div>
 </div>
 
-<!-- HIGH QUALITY PRINT STYLESHEET -->
+<!-- RESPONSIVE MOBILE & HIGH QUALITY PRINT STYLESHEET -->
 <style>
+.cnm-pocket-card {
+    width: 380px;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+@media (max-width: 768px) {
+    .cnm-rise-form-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+    }
+    .cnm-rise-steps-bar {
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+    }
+}
+@media (max-width: 480px) {
+    .cnm-pocket-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 14px !important;
+    }
+}
 @media print {
     @page {
         size: A4 portrait;
