@@ -244,6 +244,9 @@ try {
             return $res;
         };
 
+        // Clear relevant user-meta cache before reading values changed by another HTTP process
+        wp_cache_delete($studentId, 'user_meta');
+        clean_user_cache($studentId);
         $totalXpMeta = get_user_meta($studentId, 'cnm_total_xp', true);
         $xpTxRows = $runQuery("SELECT transaction_id, xp_amount, source_type FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d ORDER BY transaction_id ASC", [$studentId]);
         $streakRow = $runQuery("SELECT current_streak, freeze_tokens, is_frozen, last_active_date FROM {$wpdb->prefix}cnm_streaks WHERE student_id = %d", [$studentId]);
@@ -266,6 +269,80 @@ try {
             'lecture_progress'     => $lectureProgressRows,
         ];
     }
+
+    $isAffectedOnly = in_array('--affected-only', $argv ?? [], true);
+    if ($isAffectedOnly) {
+        echo "\n====================================================================\n";
+        echo "  AFFECTED CHECKS ONLY: ITEM 1 & ITEM 2 CLOSURE VERIFICATION         \n";
+        echo "====================================================================\n\n";
+
+        $evidenceDir = 'C:\\Users\\Preoator\\.gemini\\antigravity\\brain\\96e37fc0-d16f-4998-8979-94943f45cac9\\browser_evidence';
+        $jsScript = __DIR__ . '/RewireRiseJourneysBrowserTest.js';
+        $siteUrl = 'http://cnm-student-dashboard.local';
+
+        // Item 1: Tool Initializer Failure and Recovery Through Navigation (Browser)
+        echo "--- Item 1: Tool Initializer Failure & Navigation Retry (Browser) ---\n";
+        $cmdItem1 = 'node "' . $jsScript . '"'
+            . ' --test-initializer-failure'
+            . ' --student-a-cookie "' . $cookieStudentA . '"'
+            . ' --site-url "' . $siteUrl . '"'
+            . ' --evidence-dir "' . $evidenceDir . '"'
+            . ' --port 9255';
+
+        $proc1 = proc_open($cmdItem1, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes1);
+        $stdout1 = stream_get_contents($pipes1[1]);
+        $stderr1 = stream_get_contents($pipes1[2]);
+        fclose($pipes1[0]); fclose($pipes1[1]); fclose($pipes1[2]);
+        $exit1 = proc_close($proc1);
+        echo $stdout1;
+        if ($exit1 !== 0) {
+            echo "STDERR:\n" . $stderr1 . "\n";
+        }
+        assertSuite($exit1 === 0, "Item 1: Tool initializer failure and navigation retry passed (exit code 0)", $assertions, $passes);
+
+        // Item 2: Isolated Browser-Only Neutrality Sequence
+        echo "\n--- Item 2: Isolated Browser Neutrality Sequence with getStudentNeutralitySnapshot ---\n";
+        wp_cache_delete($studentAId, 'user_meta');
+        clean_user_cache($studentAId);
+        $snapBefore = getStudentNeutralitySnapshot($studentAId);
+
+        $cmdItem2 = 'node "' . $jsScript . '"'
+            . ' --isolated-neutrality'
+            . ' --student-a-cookie "' . $cookieStudentA . '"'
+            . ' --site-url "' . $siteUrl . '"'
+            . ' --evidence-dir "' . $evidenceDir . '"'
+            . ' --port 9255';
+
+        $proc2 = proc_open($cmdItem2, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes2);
+        $stdout2 = stream_get_contents($pipes2[1]);
+        $stderr2 = stream_get_contents($pipes2[2]);
+        fclose($pipes2[0]); fclose($pipes2[1]); fclose($pipes2[2]);
+        $exit2 = proc_close($proc2);
+        echo $stdout2;
+        if ($exit2 !== 0) {
+            echo "STDERR:\n" . $stderr2 . "\n";
+        }
+        assertSuite($exit2 === 0, "Item 2: Isolated browser neutrality journey passed (exit code 0)", $assertions, $passes);
+
+        // Clear user-meta cache before reading values changed by another HTTP process
+        wp_cache_delete($studentAId, 'user_meta');
+        clean_user_cache($studentAId);
+        $snapAfter = getStudentNeutralitySnapshot($studentAId);
+
+        // Neutrality comparisons
+        $xpDelta = $snapAfter['total_xp_meta'] - $snapBefore['total_xp_meta'];
+        $xpTxDelta = count($snapAfter['xp_transactions']) - count($snapBefore['xp_transactions']);
+        assertSuite($xpDelta === 0 && $xpTxDelta === 0, "Isolated Neutrality: Persisted total XP meta and XP transactions strictly identical (delta = 0)", $assertions, $passes);
+        assertSuite($snapBefore['streak_record'] === $snapAfter['streak_record'], "Isolated Neutrality: Persisted streaks record strictly identical (unchanged)", $assertions, $passes);
+        assertSuite($snapBefore['completed_tools'] === $snapAfter['completed_tools'], "Isolated Neutrality: Completed tool states records strictly identical (delta = 0)", $assertions, $passes);
+        assertSuite($snapBefore['mission_completions'] === $snapAfter['mission_completions'], "Isolated Neutrality: Mission completions records strictly identical (delta = 0)", $assertions, $passes);
+        assertSuite($snapBefore['win_vault'] === $snapAfter['win_vault'], "Isolated Neutrality: Win vault records strictly identical (delta = 0)", $assertions, $passes);
+        assertSuite($snapBefore['learning_ledger'] === $snapAfter['learning_ledger'], "Isolated Neutrality: Learning ledger events strictly identical (no completion events emitted)", $assertions, $passes);
+        assertSuite($snapBefore['outbox_events'] === $snapAfter['outbox_events'], "Isolated Neutrality: Outbox events strictly identical (no outbox messages emitted)", $assertions, $passes);
+        assertSuite($snapBefore['lecture_progress'] === $snapAfter['lecture_progress'], "Isolated Neutrality: Lecture progress records strictly identical (delta = 0)", $assertions, $passes);
+        assertSuite($snapBefore === $snapAfter, "Isolated Neutrality: Complete state snapshot strictly identical before and after isolated browser autosave", $assertions, $passes);
+
+    } else {
 
     echo "\n--- Section 3A: Registered REST Routes (Authenticated HTTP with Valid Session Nonces) ---\n";
 
@@ -623,6 +700,7 @@ try {
         echo "STDERR:\n" . $stderr . "\n";
     }
     assertSuite($exitCode === 0, "Headless Chrome browser journeys completed with exit code 0", $assertions, $passes);
+    }
 
 } finally {
     // -------------------------------------------------------------

@@ -331,26 +331,73 @@ document.addEventListener('DOMContentLoaded', () => {
         window.location.hash = targetId;
 
         // Tool-specific initialization triggers for immediate SPA rendering
+        function executeToolInitializer(toolId, toolName, initFn) {
+            const pageEl = document.getElementById(`page-${toolId}`);
+            if (pageEl) {
+                const existingBanner = pageEl.querySelector('.cnm-tool-init-error-banner');
+                if (existingBanner) existingBanner.remove();
+            }
+
+            const handleFailure = (err) => {
+                console.error(`[Tool Initialization Diagnostic Error] Failed to initialize ${toolName} (${toolId}):`, {
+                    toolId,
+                    toolName,
+                    error: err?.message || String(err),
+                    timestamp: new Date().toISOString()
+                });
+
+                if (pageEl) {
+                    let banner = pageEl.querySelector('.cnm-tool-init-error-banner');
+                    if (!banner) {
+                        banner = document.createElement('div');
+                        banner.className = 'cnm-tool-init-error-banner cnm-alert cnm-alert-danger';
+                        banner.style.cssText = 'display:flex; background:rgba(239,68,68,0.15); border:1px solid #EF4444; color:#FCA5A5; padding:12px 16px; border-radius:8px; margin-bottom:20px; font-size:13px; justify-content:space-between; align-items:center;';
+                        banner.innerHTML = `
+                            <div class="cnm-tool-init-error-msg" style="display:flex; align-items:center; gap:8px;">
+                                ⚠️ Unable to initialize ${toolName}: <span class="cnm-err-detail">${err?.message || 'Initialization error'}</span>.
+                            </div>
+                            <button type="button" class="cnm-btn cnm-btn-secondary cnm-tool-retry-btn" onclick="window.cnmNavigateTo('${toolId}')" style="padding:6px 12px; font-size:12px; border:1px solid #EF4444; background:transparent; color:#FFF; border-radius:4px; cursor:pointer;">Retry</button>
+                        `;
+                        pageEl.insertBefore(banner, pageEl.firstChild);
+                    }
+                }
+                if (typeof showToast === 'function') {
+                    showToast(`Error initializing ${toolName}. Click Retry or reload.`);
+                } else if (typeof window.cnmShowToast === 'function') {
+                    window.cnmShowToast(`Error initializing ${toolName}. Click Retry or reload.`);
+                }
+            };
+
+            try {
+                const result = initFn();
+                if (result && typeof result.then === 'function') {
+                    result.catch(handleFailure);
+                }
+            } catch (err) {
+                handleFailure(err);
+            }
+        }
+
         if (targetId === 'brain-dump' && typeof window.initBrainDump === 'function') {
-            try { window.initBrainDump(); } catch(e) {}
+            executeToolInitializer('brain-dump', 'Brain Dump', window.initBrainDump);
         }
         if (targetId === 'rise-score' && typeof window.initExamReadiness === 'function') {
-            try { window.initExamReadiness(); } catch(e) {}
+            executeToolInitializer('rise-score', 'Exam Readiness', window.initExamReadiness);
         }
         if (targetId === 'rise-fear' && typeof window.initFearDeconstructor === 'function') {
-            try { window.initFearDeconstructor(); } catch(e) {}
+            executeToolInitializer('rise-fear', 'Fear Deconstructor', window.initFearDeconstructor);
         }
         if (targetId === 'rise-card' && typeof window.syncCardPreview === 'function') {
-            try { window.syncCardPreview(); } catch(e) {}
+            executeToolInitializer('rise-card', 'RISE Card Preview', window.syncCardPreview);
         }
         if (targetId === 'rewire-reset' && typeof window.startResetEngineApp === 'function') {
-            try { window.startResetEngineApp(); } catch(e) {}
+            executeToolInitializer('rewire-reset', 'Reset Engine', window.startResetEngineApp);
         }
         if (targetId === 'rewire-operator' && typeof window.refreshOperatorProfileReadModel === 'function') {
-            try { window.refreshOperatorProfileReadModel(); } catch(e) {}
+            executeToolInitializer('rewire-operator', 'Operator Profile', window.refreshOperatorProfileReadModel);
         }
         if (targetId === 'rewire-radar' && typeof window.refreshProgressRadarReadModel === 'function') {
-            try { window.refreshProgressRadarReadModel(); } catch(e) {}
+            executeToolInitializer('rewire-radar', 'Progress Radar', window.refreshProgressRadarReadModel);
         }
 
         // Dispatch page changed event for dynamic SPA panel initialization

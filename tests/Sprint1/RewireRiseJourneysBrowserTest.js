@@ -10,6 +10,8 @@ async function main() {
     let siteUrl = 'http://cnm-student-dashboard.local';
     let evidenceDir = 'C:\\Users\\Preoator\\.gemini\\antigravity\\brain\\96e37fc0-d16f-4998-8979-94943f45cac9\\browser_evidence';
     let port = '9255';
+    const isIsolatedNeutrality = args.includes('--isolated-neutrality');
+    const isInitializerFailureTest = args.includes('--test-initializer-failure');
 
     for (let i = 0; i < args.length; i++) {
         if (args[i] === '--student-a-cookie') studentACookie = args[++i];
@@ -186,6 +188,111 @@ async function main() {
 
         await setViewport(1280, 800);
         await setCookieHeader(studentACookie);
+
+        // Targeted Run: Isolated Browser Neutrality Sequence (Item 2)
+        if (isIsolatedNeutrality) {
+            console.log('\n====================================================================');
+            console.log('  ISOLATED BROWSER NEUTRALITY SEQUENCE (NO BUG/BRAIN DUMP SUBMITS)  ');
+            console.log('====================================================================\n');
+            
+            console.log('1. Loading /dashboard#support ...');
+            await send('Page.navigate', { url: `${siteUrl}/dashboard#support` });
+            await waitForCondition(`typeof window.cnmNavigateTo === 'function'`);
+            await waitForCondition(`document.getElementById('page-support') !== null && document.getElementById('page-support').style.display !== 'none'`);
+
+            console.log('2. Navigating to #practice ...');
+            await evaluate(`window.cnmNavigateTo('practice')`);
+            await waitForCondition(`document.getElementById('page-practice') !== null && document.getElementById('page-practice').style.display !== 'none'`);
+
+            console.log('3. Navigating to #rise-card ...');
+            await evaluate(`window.cnmNavigateTo('rise-card')`);
+            await waitForCondition(`document.getElementById('page-rise-card') !== null && document.getElementById('page-rise-card').style.display !== 'none'`);
+
+            console.log('4. Editing RISE Card draft fields via input events alone ...');
+            const testMantra = 'Calm mind, razor sharp execution under pressure';
+            const testTrigger = 'Panicking on unfamiliar Question 1';
+            await evaluate(`
+                const mantraInput = document.getElementById('riseCardMantraInput');
+                if (mantraInput) {
+                    mantraInput.value = ${JSON.stringify(testMantra)};
+                    mantraInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                const triggerInput = document.getElementById('riseCardTriggerInput');
+                if (triggerInput) {
+                    triggerInput.value = ${JSON.stringify(testTrigger)};
+                    triggerInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            `);
+
+            console.log('5. Waiting for debounce auto-save to complete via input events ...');
+            await waitForCondition(`document.getElementById('riseCardDraftStatusText')?.textContent === 'Auto-Saved'`, 10000);
+            console.log('  [PASS] RISE Card draft status via input events alone: \'Auto-Saved\'');
+
+            console.log('6. Navigating away to #practice and back to #rise-card ...');
+            await evaluate(`window.cnmNavigateTo('practice')`);
+            await waitForCondition(`document.getElementById('page-practice').style.display !== 'none'`);
+            await evaluate(`window.cnmNavigateTo('rise-card')`);
+            await waitForCondition(`document.getElementById('page-rise-card').style.display !== 'none'`);
+
+            const restoredMantra = await evaluate(`document.getElementById('riseCardMantraInput')?.value`);
+            console.log(`  [PASS] RISE Card draft preserved after isolated return navigation: '${restoredMantra}'`);
+            if (restoredMantra !== testMantra) {
+                throw new Error(`Draft value not retained! Expected '${testMantra}', got '${restoredMantra}'`);
+            }
+
+            console.log('\n====================================================================');
+            console.log('  ISOLATED BROWSER NEUTRALITY SEQUENCE COMPLETED (0 ERRORS)         ');
+            console.log('====================================================================\n');
+            return;
+        }
+
+        // Targeted Run: Tool Initializer Failure & Navigation Retry (Item 1)
+        if (isInitializerFailureTest) {
+            console.log('\n====================================================================');
+            console.log('  TOOL INITIALIZER FAILURE & NAVIGATION RETRY VERIFICATION (ITEM 1)  ');
+            console.log('====================================================================\n');
+
+            console.log('1. Loading /dashboard#support ...');
+            await send('Page.navigate', { url: `${siteUrl}/dashboard#support` });
+            await waitForCondition(`typeof window.cnmNavigateTo === 'function'`);
+            await waitForCondition(`document.getElementById('page-support') !== null && document.getElementById('page-support').style.display !== 'none'`);
+
+            console.log('2. Injecting simulated initializer failure on Progress Radar ...');
+            await evaluate(`(() => {
+                window.__origRefreshProgressRadar = window.refreshProgressRadarReadModel;
+                window.refreshProgressRadarReadModel = function() {
+                    throw new Error('Simulated failure during Progress Radar read model refresh');
+                };
+            })()`);
+
+            console.log('3. Navigating to Progress Radar (#rewire-radar) ...');
+            await evaluate(`window.cnmNavigateTo('rewire-radar')`);
+            await waitForCondition(`document.getElementById('page-rewire-radar') !== null && document.getElementById('page-rewire-radar').style.display !== 'none'`);
+            await waitForCondition(`document.querySelector('#page-rewire-radar .cnm-tool-init-error-banner') !== null`, 5000);
+
+            const radarErrorMsg = await evaluate(`document.querySelector('#page-rewire-radar .cnm-tool-init-error-msg')?.textContent`);
+            const radarRetryBtn = await evaluate(`(() => {
+                const btn = document.querySelector('#page-rewire-radar .cnm-tool-retry-btn');
+                return !!(btn && btn.offsetParent !== null);
+            })()`);
+            console.log(`  [PASS] Initializer failure visible banner rendered: '${radarErrorMsg?.trim()}', Retry Button Visible=${radarRetryBtn}`);
+            if (!radarRetryBtn || !radarErrorMsg.includes('Progress Radar')) {
+                throw new Error('Expected tool initializer error banner with retry button on Progress Radar');
+            }
+
+            console.log('4. Restoring initializer and retrying through navigation ...');
+            await evaluate(`(() => {
+                window.refreshProgressRadarReadModel = window.__origRefreshProgressRadar;
+                document.querySelector('#page-rewire-radar .cnm-tool-retry-btn').click();
+            })()`);
+            await waitForCondition(`document.querySelector('#page-rewire-radar .cnm-tool-init-error-banner') === null`, 5000);
+            console.log('  [PASS] Initializer navigation retry succeeded: error banner dismissed and tool recovered.');
+
+            console.log('\n====================================================================');
+            console.log('  TOOL INITIALIZER FAILURE & NAVIGATION RETRY PASSED (0 ERRORS)     ');
+            console.log('====================================================================\n');
+            return;
+        }
 
         // 1. Practice & Tests -> RISE Entry Points
         console.log('1. Loading /dashboard#practice ...');
@@ -503,6 +610,43 @@ async function main() {
         `);
         await waitForCondition(`document.getElementById('riseCardErrorBanner').style.display === 'none'`, 5000);
         console.log('  [PASS] Controlled recovery succeeded: error banner dismissed and data reloaded.');
+
+        // 6C. Tool Initializer Failure and Navigation Retry Verification (Item 1 Closure)
+        console.log('\n6C. Testing Tool Initializer Failure and Navigation Retry Verification (Item 1) ...');
+        console.log('  Navigating to #support ...');
+        await evaluate(`window.cnmNavigateTo('support')`);
+        await waitForCondition(`document.getElementById('page-support').style.display !== 'none'`);
+
+        console.log('  Injecting simulated initializer failure on Progress Radar ...');
+        await evaluate(`(() => {
+            window.__origRefreshProgressRadar = window.refreshProgressRadarReadModel;
+            window.refreshProgressRadarReadModel = function() {
+                throw new Error('Simulated failure during Progress Radar read model refresh');
+            };
+        })()`);
+
+        console.log('  Navigating to Progress Radar (#rewire-radar) ...');
+        await evaluate(`window.cnmNavigateTo('rewire-radar')`);
+        await waitForCondition(`document.getElementById('page-rewire-radar') !== null && document.getElementById('page-rewire-radar').style.display !== 'none'`);
+        await waitForCondition(`document.querySelector('#page-rewire-radar .cnm-tool-init-error-banner') !== null`, 5000);
+
+        const radarErrorMsg = await evaluate(`document.querySelector('#page-rewire-radar .cnm-tool-init-error-msg')?.textContent`);
+        const radarRetryBtn = await evaluate(`(() => {
+            const btn = document.querySelector('#page-rewire-radar .cnm-tool-retry-btn');
+            return !!(btn && btn.offsetParent !== null);
+        })()`);
+        console.log(`  [PASS] Initializer failure visible banner rendered: '${radarErrorMsg?.trim()}', Retry Button Visible=${radarRetryBtn}`);
+        if (!radarRetryBtn || !radarErrorMsg.includes('Progress Radar')) {
+            throw new Error('Expected tool initializer error banner with retry button on Progress Radar');
+        }
+
+        console.log('  Restoring initializer and retrying through navigation ...');
+        await evaluate(`(() => {
+            window.refreshProgressRadarReadModel = window.__origRefreshProgressRadar;
+            document.querySelector('#page-rewire-radar .cnm-tool-retry-btn').click();
+        })()`);
+        await waitForCondition(`document.querySelector('#page-rewire-radar .cnm-tool-init-error-banner') === null`, 5000);
+        console.log('  [PASS] Initializer navigation retry succeeded: error banner dismissed and tool recovered.');
 
         // 7. Browser History Navigation: Back AND Forward
         console.log('\n====================================================================');
