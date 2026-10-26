@@ -10,6 +10,9 @@ async function main() {
     let siteUrl = 'http://cnm-student-dashboard.local';
     let evidenceDir = 'C:\\Users\\Preoator\\.gemini\\antigravity\\brain\\96e37fc0-d16f-4998-8979-94943f45cac9\\student_experience_evidence';
     let port = '9288';
+    let item1Uid = '';
+    let item2Uid = '';
+    let todayDate = '';
 
     for (let i = 0; i < args.length; i++) {
         if (args[i] === '--student-cookie') studentCookie = args[++i];
@@ -17,6 +20,9 @@ async function main() {
         if (args[i] === '--site-url') siteUrl = args[++i];
         if (args[i] === '--evidence-dir') evidenceDir = args[++i];
         if (args[i] === '--port') port = args[++i];
+        if (args[i] === '--item1-uid') item1Uid = args[++i];
+        if (args[i] === '--item2-uid') item2Uid = args[++i];
+        if (args[i] === '--today-date') todayDate = args[++i];
     }
 
     if (!fs.existsSync(evidenceDir)) {
@@ -116,6 +122,7 @@ async function main() {
     await send('Runtime.enable');
     await send('Page.enable');
     await send('Network.enable');
+    await send('Network.setCacheDisabled', { cacheDisabled: true });
     await send('DOM.enable');
 
     async function setCookies(cookieHeader) {
@@ -423,15 +430,21 @@ async function main() {
         const badge = document.getElementById('remainingQueueBadge');
         const activeCard = document.querySelector('#page-revision .card');
         const recallBtns = document.querySelectorAll('[data-action="record-recall"]');
+        const itemBInQueue = document.querySelector('.cnm-due-queue-item') || document.querySelector('#remainingQueueItemsList .task');
         return {
             queueBadgeText: badge ? badge.textContent.trim() : '',
             activeCardText: activeCard ? activeCard.textContent.trim() : '',
+            activeCardUid: activeCard ? (activeCard.getAttribute('data-item-uid') || '') : '',
+            itemBUid: itemBInQueue ? (itemBInQueue.getAttribute('data-item-uid') || '') : '',
+            itemBDueDate: itemBInQueue ? (itemBInQueue.getAttribute('data-due-date') || '') : '',
             recallBtnCount: recallBtns.length
         };
     })()`);
     assertTrue(revInitData.activeCardText.includes("Newton's Second Law & Momentum Impulse [SE Item A]"), 'Item A is active due item card');
     assertEqual(revInitData.queueBadgeText, '1 remaining', 'Remaining queue badge displays exact initial count (1 remaining)');
     assertEqual(revInitData.recallBtnCount, 3, 'Three recall assessment buttons are rendered');
+    if (item1Uid) assertEqual(revInitData.activeCardUid, item1Uid, 'Active card matches exact Item A UID');
+    if (item2Uid) assertEqual(revInitData.itemBUid, item2Uid, 'Queue item matches exact Item B UID initially');
     await screenshot('se_09_revision_due_item_desktop.png');
 
     // Record recall on Item A
@@ -444,13 +457,38 @@ async function main() {
     })()`);
     await new Promise(r => setTimeout(r, 1400));
 
-    const revAfterReview = await evaluate(`(() => {
+    // Verify Item B remains visible and actionable without reload
+    const revAfterReview = await evaluate(`((expectedItemBUid) => {
         const badge = document.getElementById('remainingQueueBadge');
+        const notice = document.getElementById('noRemainingQueueNotice');
+        const nextReviewBtn = document.getElementById('btnNextDueReview');
+        const queueItems = Array.from(document.querySelectorAll('.cnm-due-queue-item, #remainingQueueItemsList .task'));
+        const targetItemB = queueItems.find(el => {
+            const uid = el.getAttribute('data-item-uid');
+            return (expectedItemBUid && uid === expectedItemBUid) || el.textContent.includes('Thermodynamics');
+        });
+        const loadBtn = targetItemB ? targetItemB.querySelector('button[data-action="load-review"]') : null;
+
         return {
-            queueBadgeText: badge ? badge.textContent.trim() : ''
+            queueBadgeText: badge ? badge.textContent.trim() : '',
+            hasAllCompletedNotice: !!notice && notice.textContent.includes('All reviews completed'),
+            hasItemB: !!targetItemB,
+            itemBUid: targetItemB ? (targetItemB.getAttribute('data-item-uid') || '') : '',
+            itemBDueDate: targetItemB ? (targetItemB.getAttribute('data-due-date') || '') : '',
+            isActionable: !!nextReviewBtn || !!loadBtn
         };
-    })()`);
-    assertEqual(revAfterReview.queueBadgeText, '0 remaining', 'Remaining queue badge decrements to "0 remaining" after recording review');
+    })(${JSON.stringify(item2Uid)})`);
+
+    assertEqual(revAfterReview.queueBadgeText, '1 remaining', 'Badge consistently reflects 1 remaining due item in queue after recording Item A');
+    assertTrue(!revAfterReview.hasAllCompletedNotice, 'Never displays "All reviews completed" while Item B remains due');
+    assertTrue(revAfterReview.hasItemB, 'Item B remains visible in remaining queue without reload');
+    if (item2Uid) {
+        assertEqual(revAfterReview.itemBUid, item2Uid, 'Item B verified by exact item UID before reload');
+    }
+    if (todayDate) {
+        assertTrue(revAfterReview.itemBDueDate.includes(todayDate), `Item B due date verified as scheduled for today (${todayDate}) before reload`);
+    }
+    assertTrue(revAfterReview.isActionable, 'Item B remains actionable without reload via review control');
     await screenshot('se_10_revision_reviewed_remaining_desktop.png');
 
     // Reload page to verify Item B is now due
@@ -460,12 +498,23 @@ async function main() {
     await new Promise(r => setTimeout(r, 1200));
 
     const revReloadedData = await evaluate(`(() => {
-        const activeCard = document.querySelector('#page-revision .card');
+        const activeCard = document.getElementById('revisionCard') || document.querySelector('#page-revision .card');
+        const recallBtns = document.querySelectorAll('[data-action="record-recall"]');
         return {
-            activeCardText: activeCard ? activeCard.textContent.trim() : ''
+            activeCardText: activeCard ? activeCard.textContent.trim() : '',
+            activeCardUid: activeCard ? (activeCard.getAttribute('data-item-uid') || '') : '',
+            activeCardDueDate: activeCard ? (activeCard.getAttribute('data-due-date') || '') : '',
+            recallBtnCount: recallBtns.length
         };
     })()`);
     assertTrue(revReloadedData.activeCardText.includes('Thermodynamics & Carnot Efficiency [SE Item B]'), 'Item B is now the active due item after reload');
+    if (item2Uid) {
+        assertEqual(revReloadedData.activeCardUid, item2Uid, 'Item B verified by exact item UID after reload');
+    }
+    if (todayDate) {
+        assertTrue(revReloadedData.activeCardDueDate.includes(todayDate), `Item B due date verified as scheduled for today (${todayDate}) after reload`);
+    }
+    assertEqual(revReloadedData.recallBtnCount, 3, 'Three recall assessment buttons are rendered for Item B');
 
     // --- Journey 4: Live Sessions -> session details & shared shell ---
     console.log('\n--- Journey 4: Live Sessions Shell & Details Modal ---');
@@ -671,7 +720,10 @@ async function main() {
     // Open modal on mobile
     await evaluate(`(() => {
         const btn = document.getElementById('btnOpenAskDoubt') || document.querySelector('[data-action="ask"]');
-        if (btn) btn.click();
+        if (btn) {
+            btn.focus();
+            btn.click();
+        }
     })()`);
     await waitForSelector('dialog#dialog[open]');
     await new Promise(r => setTimeout(r, 500));
@@ -693,16 +745,40 @@ async function main() {
     assertTrue(mobileModalData.isTitleFocused, 'Mobile modal title input automatically received keyboard focus');
     await screenshot('se_22_mobile_ask_doubt_modal.png');
 
-    // Test mobile keyboard escape / dismiss control
-    console.log('Testing mobile modal dismissal control...');
-    await evaluate(`(() => {
-        const closeBtn = document.getElementById('btnDialogCloseX') || document.getElementById('btnDialogClose');
-        if (closeBtn) closeBtn.click();
-        else document.getElementById('dialog')?.close();
+    // Test mobile keyboard escape and focus return to opener (no dialog.close() fallback)
+    console.log('Testing mobile modal Escape key dismissal and focus return...');
+    await send('Input.dispatchKeyEvent', {
+        type: 'rawKeyDown',
+        key: 'Escape',
+        code: 'Escape',
+        windowsVirtualKeyCode: 27,
+        nativeVirtualKeyCode: 27
+    });
+    await send('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: 'Escape',
+        code: 'Escape',
+        windowsVirtualKeyCode: 27,
+        nativeVirtualKeyCode: 27
+    });
+    await new Promise(r => setTimeout(r, 500));
+
+    const postEscapeData = await evaluate(`(() => {
+        const dialog = document.getElementById('dialog');
+        const opener = document.getElementById('btnOpenAskDoubt') || document.querySelector('[data-action="ask"]');
+        return {
+            isDialogClosed: !dialog || !dialog.open,
+            isFocusReturnedToOpener: document.activeElement === opener,
+            activeTag: document.activeElement ? document.activeElement.tagName : 'null',
+            activeId: document.activeElement ? document.activeElement.id : 'null',
+            openerId: opener ? opener.id : 'null'
+        };
     })()`);
-    await new Promise(r => setTimeout(r, 400));
-    const isModalClosed = await evaluate(`!document.getElementById('dialog')?.open`);
-    assertTrue(isModalClosed, 'Mobile modal dialog was cleanly dismissed via control');
+    if (!postEscapeData.isFocusReturnedToOpener) {
+        console.log(`Focus debug: active=${postEscapeData.activeTag}#${postEscapeData.activeId}, opener=#${postEscapeData.openerId}`);
+    }
+    assertTrue(postEscapeData.isDialogClosed, 'Mobile modal dialog was cleanly dismissed via real keyboard Escape key');
+    assertTrue(postEscapeData.isFocusReturnedToOpener, 'Keyboard focus cleanly returned to opener button (#btnOpenAskDoubt)');
 
     console.log('\n======================================================');
     console.log('--- ALL STUDENT EXPERIENCE JOURNEYS & ASSERTIONS PASSED ---');

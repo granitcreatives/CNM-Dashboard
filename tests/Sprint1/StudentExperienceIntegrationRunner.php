@@ -115,6 +115,9 @@ if ($disposableUserObj) {
 update_user_meta($disposableStudentId, 'cnm_onboarding_completed', 1);
 update_user_meta($disposableStudentId, 'cnm_class', '12');
 
+// Activate universal notification suppression for test environment (CLI + Web + Workers)
+update_option('cnm_test_suppress_notifications', 1);
+
 $nowStr = current_time('mysql');
 $todayDate = current_time('Y-m-d');
 
@@ -196,6 +199,9 @@ try {
     $cmd = 'node "' . $jsScript . '"'
         . ' --student-cookie "' . $studentCookie . '"'
         . ' --student-id "' . $disposableStudentId . '"'
+        . ' --item1-uid "' . $item1Uid . '"'
+        . ' --item2-uid "' . $item2Uid . '"'
+        . ' --today-date "' . $todayDate . '"'
         . ' --site-url "http://cnm-student-dashboard.local"'
         . ' --evidence-dir "' . $evidenceDir . '"'
         . ' --port 9288';
@@ -285,20 +291,59 @@ try {
     if ($disposableStudentId > 1) {
         $delHistory = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_review_history WHERE student_id = %d", $disposableStudentId));
         $delItems = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_review_items WHERE student_id = %d", $disposableStudentId));
+        $delReceipts = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_doubt_action_receipts WHERE actor_id = %d", $disposableStudentId));
+        $delReplies = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_doubt_replies WHERE author_id = %d", $disposableStudentId));
         $delDoubts = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d", $disposableStudentId));
+        $delOutbox = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_outbox_events WHERE student_id = %d", $disposableStudentId));
+        $delNotifs = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_notifications WHERE recipient_id = %d", $disposableStudentId));
         $delLedger = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_learning_ledger WHERE student_id = %d", $disposableStudentId));
         $delStates = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = %d", $disposableStudentId));
+        $delToolHist = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_universal_tool_history WHERE student_id = %d", $disposableStudentId));
         $delEnt = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_entitlements WHERE student_id = %d", $disposableStudentId));
+        $delEntAudit = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}cnm_entitlement_audit_log WHERE student_id = %d", $disposableStudentId));
         $delUser = wp_delete_user($disposableStudentId);
+
+        delete_option('cnm_test_suppress_notifications');
 
         echo "  [TEARDOWN] Deleted disposable student records:\n";
         echo "    - Review History: {$delHistory}\n";
         echo "    - Review Items: {$delItems}\n";
+        echo "    - Doubt Receipts: {$delReceipts}\n";
+        echo "    - Doubt Replies: {$delReplies}\n";
         echo "    - Doubts: {$delDoubts}\n";
+        echo "    - Outbox Events: {$delOutbox}\n";
+        echo "    - Notifications: {$delNotifs}\n";
         echo "    - Learning Ledger: {$delLedger}\n";
         echo "    - Universal Tool States: {$delStates}\n";
+        echo "    - Universal Tool History: {$delToolHist}\n";
         echo "    - Entitlements: {$delEnt}\n";
+        echo "    - Entitlement Audit Log: {$delEntAudit}\n";
         echo "    - User {$disposableStudentId}: " . ($delUser ? 'DELETED' : 'FAILED') . "\n";
+
+        // Assert 0 remaining records for disposable student
+        $remainingRecords = (int)$wpdb->get_var($wpdb->prepare(
+            "SELECT (
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_review_history WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_review_items WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_doubt_action_receipts WHERE actor_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_doubt_replies WHERE author_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_outbox_events WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_notifications WHERE recipient_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_learning_ledger WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_universal_tool_history WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_entitlements WHERE student_id = %d) +
+                (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_entitlement_audit_log WHERE student_id = %d)
+            )",
+            $disposableStudentId, $disposableStudentId, $disposableStudentId, $disposableStudentId,
+            $disposableStudentId, $disposableStudentId, $disposableStudentId, $disposableStudentId,
+            $disposableStudentId, $disposableStudentId, $disposableStudentId, $disposableStudentId
+        ));
+        assertRunner($remainingRecords === 0, "All disposable student fixture records and downstream events cleanly wiped (0 remaining)", $assertions, $passes);
+
+        $pendingJobs = (int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_outbox_events WHERE status IN ('pending', 'processing')");
+        assertRunner($pendingJobs === 0, "No pending or processing outbox jobs remain across the system (0 remaining)", $assertions, $passes);
     }
 
     // -------------------------------------------------------------

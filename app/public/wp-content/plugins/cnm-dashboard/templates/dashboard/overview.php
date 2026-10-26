@@ -334,11 +334,14 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </div>
 
                 <?php if ($revItem): ?>
+                    <script>
+                        window.cnmInitialDueReviewItems = <?php echo json_encode(array_values($dto->dueReviewItems ?? [])); ?>;
+                    </script>
                     <div class="grid">
-                        <div class="card" id="revisionCard">
-                            <span class="tag gold">DUE TODAY · <?php echo esc_html(strtoupper($revItem['subject'])); ?></span>
-                            <h2 style="margin-top: 24px;"><?php echo esc_html($revItem['concept_title']); ?></h2>
-                            <p style="margin: 16px 0 24px; font-size: 15px; color: var(--text);">
+                        <div class="card" id="revisionCard" data-item-uid="<?php echo esc_attr($revItem['item_uid']); ?>" data-due-date="<?php echo esc_attr($revItem['next_review_date']); ?>">
+                            <span class="tag gold" id="revisionSubjectTag">DUE TODAY · <?php echo esc_html(strtoupper($revItem['subject'])); ?></span>
+                            <h2 id="revisionConceptTitle" style="margin-top: 24px;"><?php echo esc_html($revItem['concept_title']); ?></h2>
+                            <p id="revisionPrompt" style="margin: 16px 0 24px; font-size: 15px; color: var(--text);">
                                 Before looking at the explanation: <?php echo esc_html($revItem['recall_prompt']); ?>
                             </p>
 
@@ -354,7 +357,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <?php else: ?>
                                     <button type="button" class="btn primary" id="btnRevealExplanation" data-action="reveal">Reveal explanation</button>
                                     <div id="revealedExplanation" style="display: none; margin-top: 20px;">
-                                        <div class="feedback">
+                                        <div class="feedback" id="revisionShortNote">
                                             <?php echo esc_html($revItem['short_note'] ?: 'Static friction adjusts to oppose slipping, up to its maximum μₛN. If the force needed for equilibrium is smaller, friction is smaller too.'); ?>
                                         </div>
                                         <p class="mini" style="margin-top: 16px;">How did your recall go? This is your own assessment.</p>
@@ -394,14 +397,19 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                         <div id="remainingQueueItemsList">
                             <?php if (!empty($remainingItems)): ?>
-                                <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <div style="display: flex; flex-direction: column; gap: 10px;" id="remainingQueueItemsInnerWrap">
                                     <?php foreach ($remainingItems as $rem): ?>
-                                        <div class="task" style="padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;">
-                                            <span class="tag"><?php echo esc_html(strtoupper($rem['subject'])); ?></span>
-                                            <div class="detail" style="min-width: 0;">
-                                                <strong><?php echo esc_html($rem['concept_title']); ?></strong>
-                                                <small><?php echo esc_html($rem['recall_prompt'] ?? 'Concept review'); ?></small>
+                                        <div class="task cnm-due-queue-item" data-item-uid="<?php echo esc_attr($rem['item_uid']); ?>" data-due-date="<?php echo esc_attr($rem['next_review_date']); ?>" style="padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                                            <div style="display: flex; gap: 10px; align-items: center; min-width: 0;">
+                                                <span class="tag"><?php echo esc_html(strtoupper($rem['subject'])); ?></span>
+                                                <div class="detail" style="min-width: 0;">
+                                                    <strong><?php echo esc_html($rem['concept_title']); ?></strong>
+                                                    <small style="display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px;">
+                                                        Due: <?php echo esc_html($rem['next_review_date']); ?> · <?php echo esc_html($rem['recall_prompt'] ?? 'Concept review'); ?>
+                                                    </small>
+                                                </div>
                                             </div>
+                                            <button type="button" class="btn primary cnm-btn-load-review" data-action="load-review" data-uid="<?php echo esc_attr($rem['item_uid']); ?>" style="font-size: 12px; padding: 6px 12px; white-space: nowrap;">Review now →</button>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
@@ -682,7 +690,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <h1>Clarity starts with a question.</h1>
                         <p>Faculty answers with full academic context from your active courses.</p>
                     </div>
-                    <div class="date">
+                    <div class="cnm-title-action">
                         <button type="button" class="btn primary" id="btnOpenAskDoubt" data-action="ask">+ Ask a question</button>
                     </div>
                 </div>

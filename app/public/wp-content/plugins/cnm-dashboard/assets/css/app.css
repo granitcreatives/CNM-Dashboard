@@ -2051,3 +2051,24 @@ dialog select:focus-visible {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+/* Header Action Buttons & Mobile Layout */
+.cnm-title-action {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+    #page-doubts .title-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+    .cnm-title-action {
+        width: 100%;
+    }
+    .cnm-title-action .btn {
+        width: 100%;
+    }
+}

@@ -430,7 +430,91 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // B. Record Recall Rating & Spaced Repetition Scheduling
+    if (!window._cnmDueReviewItems && Array.isArray(window.cnmInitialDueReviewItems)) {
+        window._cnmDueReviewItems = JSON.parse(JSON.stringify(window.cnmInitialDueReviewItems));
+    }
+
+    function renderActiveReviewCard(targetItem) {
+        const card = document.getElementById('revisionCard');
+        if (!card || !targetItem) return;
+
+        card.setAttribute('data-item-uid', targetItem.item_uid);
+        card.setAttribute('data-due-date', targetItem.next_review_date || '');
+
+        const subjTag = document.getElementById('revisionSubjectTag') || card.querySelector('.tag.gold');
+        if (subjTag) subjTag.textContent = 'DUE TODAY · ' + (targetItem.subject || '').toUpperCase();
+
+        const titleEl = document.getElementById('revisionConceptTitle') || card.querySelector('h2');
+        if (titleEl) titleEl.textContent = targetItem.concept_title || '';
+
+        const promptEl = document.getElementById('revisionPrompt') || card.querySelector('p');
+        if (promptEl) promptEl.textContent = 'Before looking at the explanation: ' + (targetItem.recall_prompt || '');
+
+        const container = document.getElementById('revisionRevealContainer');
+        if (container) {
+            container.innerHTML = `
+                <button type="button" class="btn primary" id="btnRevealExplanation" data-action="reveal">Reveal explanation</button>
+                <div id="revealedExplanation" style="display: none; margin-top: 20px;">
+                    <div class="feedback" id="revisionShortNote">
+                        ${escapeHtml(targetItem.short_note || 'Concept explanation and key points.')}
+                    </div>
+                    <p class="mini" style="margin-top: 16px;">How did your recall go? This is your own assessment.</p>
+                    <div class="cnm-recall-actions">
+                        <button type="button" class="btn primary" data-action="record-recall" data-result="recalled_independently" data-uid="${escapeHtml(targetItem.item_uid)}">I recalled it</button>
+                        <button type="button" class="btn" data-action="record-recall" data-result="partly_recalled" data-uid="${escapeHtml(targetItem.item_uid)}">Partly recalled</button>
+                        <button type="button" class="btn" data-action="record-recall" data-result="could_not_recall" data-uid="${escapeHtml(targetItem.item_uid)}">Needed the explanation</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Update remaining queue list
+        const queueBadge = document.getElementById('remainingQueueBadge');
+        const queueList = document.getElementById('remainingQueueItemsList');
+        if (window._cnmDueReviewItems) {
+            const others = window._cnmDueReviewItems.filter(it => it.item_uid !== targetItem.item_uid && !it.latest_recall_result);
+            if (queueBadge) queueBadge.textContent = `${others.length} remaining`;
+            if (queueList) {
+                if (others.length === 0) {
+                    queueList.innerHTML = '<p class="mini" id="noRemainingQueueNotice" style="margin: 0; color: var(--muted);">No other review items due today. You are reviewing the last item in queue!</p>';
+                } else {
+                    queueList.innerHTML = `
+                        <div style="display: flex; flex-direction: column; gap: 10px;" id="remainingQueueItemsInnerWrap">
+                            ${others.map(rem => `
+                                <div class="task cnm-due-queue-item" data-item-uid="${escapeHtml(rem.item_uid)}" data-due-date="${escapeHtml(rem.next_review_date || '')}" style="padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                                    <div style="display: flex; gap: 10px; align-items: center; min-width: 0;">
+                                        <span class="tag">${escapeHtml((rem.subject || '').toUpperCase())}</span>
+                                        <div class="detail" style="min-width: 0;">
+                                            <strong>${escapeHtml(rem.concept_title)}</strong>
+                                            <small style="display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px;">
+                                                Due: ${escapeHtml(rem.next_review_date || '')} · ${escapeHtml(rem.recall_prompt || 'Concept review')}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn primary cnm-btn-load-review" data-action="load-review" data-uid="${escapeHtml(rem.item_uid)}" style="font-size: 12px; padding: 6px 12px; white-space: nowrap;">Review now →</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            }
+        }
+    }
+
     document.addEventListener('click', (e) => {
+        // Handle loading review item into active card
+        const loadBtn = e.target.closest('button[data-action="load-review"]');
+        if (loadBtn) {
+            const uid = loadBtn.getAttribute('data-uid');
+            if (uid && window._cnmDueReviewItems) {
+                const target = window._cnmDueReviewItems.find(it => it.item_uid === uid);
+                if (target) {
+                    renderActiveReviewCard(target);
+                    return;
+                }
+            }
+        }
+
         const recallBtn = e.target.closest('button[data-action="record-recall"]');
         if (!recallBtn) return;
 
@@ -490,26 +574,74 @@ document.addEventListener('DOMContentLoaded', () => {
                     nextDate = `${parseInt(d, 10)} ${monthNames[dateObj.getMonth()]}`;
                 } catch(e) {}
             }
+
+            // Update in-memory item state
+            if (!window._cnmDueReviewItems && Array.isArray(window.cnmInitialDueReviewItems)) {
+                window._cnmDueReviewItems = JSON.parse(JSON.stringify(window.cnmInitialDueReviewItems));
+            }
+            if (window._cnmDueReviewItems) {
+                const reviewedItem = window._cnmDueReviewItems.find(it => it.item_uid === itemUid);
+                if (reviewedItem) {
+                    reviewedItem.latest_recall_result = recallResult;
+                }
+            }
+
+            const unreviewed = (window._cnmDueReviewItems || []).filter(it => it.item_uid !== itemUid && !it.latest_recall_result);
                 
             // Update revision container feedback state
             const container = document.getElementById('revisionRevealContainer');
             if (container) {
-                container.innerHTML = `
-                    <div class="feedback">
-                        Review recorded as self-reported recall. Next review date: <strong>${nextDate}</strong>.
-                    </div>
-                    <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
-                `;
+                if (unreviewed.length > 0) {
+                    const nextItem = unreviewed[0];
+                    container.innerHTML = `
+                        <div class="feedback">
+                            Review recorded as self-reported recall. Next review date: <strong>${nextDate}</strong>.
+                        </div>
+                        <div style="display: flex; gap: 12px; margin-top: 14px; align-items: center; flex-wrap: wrap;">
+                            <button type="button" class="btn primary cnm-btn-load-review" id="btnNextDueReview" data-action="load-review" data-uid="${escapeHtml(nextItem.item_uid)}">
+                                Review next concept (${escapeHtml(nextItem.concept_title)}) →
+                            </button>
+                            <a class="btn text" href="#today">Back to your day →</a>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="feedback">
+                            Review recorded as self-reported recall. Next review date: <strong>${nextDate}</strong>.
+                        </div>
+                        <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
+                    `;
+                }
             }
 
             // Update remaining queue display
             const queueBadge = document.getElementById('remainingQueueBadge');
             const queueList = document.getElementById('remainingQueueItemsList');
             if (queueBadge) {
-                const count = Math.max(0, parseInt(queueBadge.textContent || '1', 10) - 1);
-                queueBadge.textContent = `${count} remaining`;
-                if (count === 0 && queueList) {
+                queueBadge.textContent = `${unreviewed.length} remaining`;
+            }
+            if (queueList) {
+                if (unreviewed.length === 0) {
                     queueList.innerHTML = '<p class="mini" id="noRemainingQueueNotice" style="margin: 0; color: var(--muted);">All reviews completed for today! (0 items remaining in queue)</p>';
+                } else {
+                    queueList.innerHTML = `
+                        <div style="display: flex; flex-direction: column; gap: 10px;" id="remainingQueueItemsInnerWrap">
+                            ${unreviewed.map(rem => `
+                                <div class="task cnm-due-queue-item" data-item-uid="${escapeHtml(rem.item_uid)}" data-due-date="${escapeHtml(rem.next_review_date || '')}" style="padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                                    <div style="display: flex; gap: 10px; align-items: center; min-width: 0;">
+                                        <span class="tag">${escapeHtml((rem.subject || '').toUpperCase())}</span>
+                                        <div class="detail" style="min-width: 0;">
+                                            <strong>${escapeHtml(rem.concept_title)}</strong>
+                                            <small style="display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px;">
+                                                Due: ${escapeHtml(rem.next_review_date || '')} · ${escapeHtml(rem.recall_prompt || 'Concept review')}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn primary cnm-btn-load-review" data-action="load-review" data-uid="${escapeHtml(rem.item_uid)}" style="font-size: 12px; padding: 6px 12px; white-space: nowrap;">Review now →</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
                 }
             }
 
@@ -698,7 +830,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 dialog.close();
             });
         } else if (action === 'ask') {
-            openAskDoubtDialog();
+            openAskDoubtDialog(actionBtn);
         }
     });
 
@@ -814,11 +946,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.loadStudentDoubts = loadStudentDoubts;
 
-    function openAskDoubtDialog() {
+    function openAskDoubtDialog(openerEl) {
         const dialog = document.getElementById('dialog');
         if (!dialog) return;
 
-        const lastFocused = document.activeElement;
+        let lastFocused = openerEl || document.activeElement;
+        if (!lastFocused || lastFocused === document.body) {
+            lastFocused = document.getElementById('btnOpenAskDoubt') || document.querySelector('[data-action="ask"]');
+        }
 
         const coursesList = window.cnmCoursesWithLessons || [];
         let optionsHtml = '';
@@ -904,18 +1039,30 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        const returnFocus = () => {
+            document.body.style.overflow = '';
+            setTimeout(() => {
+                const target = lastFocused || document.getElementById('btnOpenAskDoubt') || document.querySelector('[data-action="ask"]');
+                if (target && typeof target.focus === 'function') {
+                    target.focus();
+                }
+            }, 50);
+        };
+
         const closeHandler = () => {
             dialog.close();
-            document.body.style.overflow = '';
-            lastFocused?.focus();
+            returnFocus();
         };
 
         document.getElementById('btnDialogClose')?.addEventListener('click', closeHandler);
         document.getElementById('btnDialogCloseX')?.addEventListener('click', closeHandler);
 
         dialog.addEventListener('cancel', () => {
-            document.body.style.overflow = '';
-            lastFocused?.focus();
+            returnFocus();
+        }, { once: true });
+
+        dialog.addEventListener('close', () => {
+            returnFocus();
         }, { once: true });
 
         const form = document.getElementById('formSubmitDoubt');

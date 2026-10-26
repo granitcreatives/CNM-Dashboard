@@ -129,6 +129,21 @@ add_action( 'deleted_user', function( $userId ) {
 });
 
 // Global email settings and custom sender attributes
+// Universal test notification suppression: covers web requests, REST API, workers, and CLI
+add_filter('pre_wp_mail', function($null, $atts = []) {
+    if (get_option('cnm_test_suppress_notifications', false)) {
+        return false;
+    }
+    $to = $atts['to'] ?? '';
+    if (is_array($to)) {
+        $to = implode(',', $to);
+    }
+    if (str_contains((string)$to, '@cnm-local-test.internal') || str_contains((string)$to, 'test_se_stud_')) {
+        return false;
+    }
+    return $null;
+}, 10, 2);
+
 add_filter( 'wp_mail_from', function( $email ) {
     return 'noreply@cnmlearning.com';
 });
