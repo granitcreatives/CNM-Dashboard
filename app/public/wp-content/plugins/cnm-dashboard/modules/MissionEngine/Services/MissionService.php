@@ -292,6 +292,45 @@ class MissionService {
                 'completed_at' => date('Y-m-d H:i:s')
             ]);
 
+            // Check if this is the student's first mission completion
+            $totalMissionsCompleted = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_mission_completions WHERE student_id = %d",
+                $studentId
+            ));
+            if ($totalMissionsCompleted <= 1) {
+                $now = current_time('mysql');
+                $actionId = "first_mission_{$studentId}_{$slot}";
+                $outboxPayload = [
+                    'student_id'    => $studentId,
+                    'mission_slot'  => $slot,
+                    'mission_title' => $existing['mission_title'] ?? "Mission Slot {$slot}",
+                    'completed_at'  => $now,
+                ];
+                $payloadJson = wp_json_encode($outboxPayload);
+                $payloadHash = hash('sha256', $payloadJson);
+
+                $wpdb->insert($wpdb->prefix . 'cnm_outbox_events', [
+                    'event_uuid'   => wp_generate_uuid4(),
+                    'action_id'    => $actionId,
+                    'student_id'   => $studentId,
+                    'tool_type'    => 'mission',
+                    'tool_key'     => 'daily_mission',
+                    'event_type'   => 'first_mission_completed',
+                    'payload'      => $payloadJson,
+                    'payload_hash' => $payloadHash,
+                    'status'       => 'pending',
+                    'attempts'     => 0,
+                    'max_attempts' => 5,
+                    'created_at'   => $now,
+                    'updated_at'   => $now,
+                ]);
+
+                try {
+                    $journeyService = new \CNM\Dashboard\Services\Onboarding\OnboardingJourneyService();
+                    $journeyService->syncStaffTasks($studentId);
+                } catch (\Throwable $e) {}
+            }
+
             // Award persistent XP
             $xpService = cnm_app(\CNM\Dashboard\Services\XPService::class);
             if ($xpService) {

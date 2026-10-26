@@ -186,7 +186,7 @@ class ReviewQueueRepository extends BaseRepository {
             }
         }
 
-        $itemUid = 'rq_item_' . wp_generate_uuid4();
+        $itemUid = !empty($data['item_uid']) ? trim(sanitize_text_field((string)$data['item_uid'])) : ('rq_item_' . wp_generate_uuid4());
 
         $table = $this->getTableName();
         $insertData = [

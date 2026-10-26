@@ -66,10 +66,25 @@
                                 <div style="background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); padding: 20px; border-radius: 12px; display: flex; flex-direction: column; gap: 16px; transition: background 0.2s;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
                                         <div>
-                                            <h4 style="font-size: 16px; font-weight:700; color: var(--text-primary); margin: 0;">
+                                            <?php
+                                            $isDemoOrTest = (
+                                                str_starts_with($student->user_login, 'demo_') || 
+                                                str_starts_with($student->user_login, 'test_') || 
+                                                str_contains(strtolower($student->user_login), 'demo') || 
+                                                str_contains(strtolower($student->user_login), 'test') ||
+                                                str_contains(strtolower($student->user_email), 'example.com') ||
+                                                str_contains(strtolower($student->user_email), '@test.')
+                                            );
+                                            ?>
+                                            <h4 style="font-size: 16px; font-weight:700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                                 <?php echo esc_html($student->display_name); ?>
+                                                <?php if ($isDemoOrTest): ?>
+                                                    <span style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.4); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">DEMO / TEST</span>
+                                                <?php else: ?>
+                                                    <span style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">STUDENT</span>
+                                                <?php endif; ?>
                                                 <?php if ($isDisabled): ?>
-                                                    <span style="background: var(--color-danger); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">Disabled</span>
+                                                    <span style="background: var(--color-danger); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 4px;">Disabled</span>
                                                 <?php endif; ?>
                                             </h4>
                                             <p class="cnm-text-body" style="font-size:12px; color: var(--text-secondary); margin-top: 4px; margin-bottom: 0;">Email: <?php echo esc_html($student->user_email); ?> | Username: <?php echo esc_html($student->user_login); ?> | Class: <?php echo esc_html($class); ?> | Exam: <?php echo esc_html($exam); ?></p>
@@ -88,19 +103,25 @@
                                         <?php wp_nonce_field('cnm_admin_permissions_action', 'cnm_admin_permissions_nonce'); ?>
                                         <input type="hidden" name="student_id" value="<?php echo (int) $student->ID; ?>">
                                         
-                                        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+                                        <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">
                                             <span style="font-weight: 600; color: var(--text-secondary);">Access Matrix:</span>
-                                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-primary);">
-                                                <input type="checkbox" name="access_rise" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_rise', true), 1); ?> style="accent-color: var(--primary-gold);"> RISE
-                                            </label>
-                                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-primary);">
+                                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-primary);">
                                                 <input type="checkbox" name="access_rewire" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_rewire', true), 1); ?> style="accent-color: var(--primary-gold);"> REWIRE
                                             </label>
-                                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-primary);">
+                                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-primary);">
                                                 <input type="checkbox" name="access_refocus" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_refocus', true), 1); ?> style="accent-color: var(--primary-gold);"> REFOCUS
                                             </label>
-                                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--primary-gold); font-weight: 700;">
-                                                <input type="checkbox" name="access_full_cnm" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_full_cnm', true), 1); ?> style="accent-color: var(--primary-gold);"> FULL CNM
+                                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-primary);">
+                                                <input type="checkbox" name="access_rise" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_rise', true), 1); ?> style="accent-color: var(--primary-gold);"> RISE
+                                            </label>
+                                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-primary);">
+                                                <input type="checkbox" name="access_reconnect" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_reconnect', true), 1); ?> style="accent-color: var(--primary-gold);"> RECONNECT
+                                            </label>
+                                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-primary);">
+                                                <input type="checkbox" name="access_reinforce" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_reinforce', true), 1); ?> style="accent-color: var(--primary-gold);"> REINFORCE
+                                            </label>
+                                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--primary-gold); font-weight: 700;">
+                                                <input type="checkbox" name="access_full_cnm" value="1" <?php checked(get_user_meta($student->ID, 'cnm_access_full_cnm', true), 1); ?> style="accent-color: var(--primary-gold);"> FULL CNM (All 5)
                                             </label>
                                         </div>
 
@@ -134,6 +155,23 @@
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </div>
+
+                    <!-- Pagination Controls -->
+                    <?php if (isset($totalPages) && $totalPages > 1): ?>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid var(--border-color); margin-top: 16px; flex-wrap: wrap; gap: 8px;">
+                            <span style="font-size: 12px; color: var(--text-secondary);">
+                                Page <?php echo (int) $page; ?> of <?php echo (int) $totalPages; ?> (<?php echo (int) $totalStudents; ?> total accounts)
+                            </span>
+                            <div style="display: flex; gap: 8px;">
+                                <?php if ($page > 1): ?>
+                                    <a href="<?php echo esc_url(add_query_arg(['page' => $page - 1, 'search' => $search], home_url('/admin'))); ?>" class="cnm-btn cnm-btn-secondary" style="height: 30px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; border-color: var(--border-color);">&larr; Previous</a>
+                                <?php endif; ?>
+                                <?php if ($page < $totalPages): ?>
+                                    <a href="<?php echo esc_url(add_query_arg(['page' => $page + 1, 'search' => $search], home_url('/admin'))); ?>" class="cnm-btn cnm-btn-secondary" style="height: 30px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; border-color: var(--border-color);">Next &rarr;</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -176,10 +214,12 @@
                         <div>
                             <label class="cnm-label-small" style="display: block; margin-bottom: 6px;">Initial Access Level</label>
                             <select name="access_level" class="cnm-input" style="width: 100%; height: 38px; background: #000; color: #fff; border: 1px solid var(--border-color);">
-                                <option value="rise">RISE Only</option>
                                 <option value="rewire">REWIRE Only</option>
                                 <option value="refocus">REFOCUS Only</option>
-                                <option value="full">FULL CNM (All Access)</option>
+                                <option value="rise">RISE Only</option>
+                                <option value="reconnect">RECONNECT Only</option>
+                                <option value="reinforce">REINFORCE Only</option>
+                                <option value="full">FULL CNM (All 5 Programs)</option>
                             </select>
                         </div>
                         <div>
@@ -218,6 +258,23 @@
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </div>
+
+                    <!-- Pagination Controls -->
+                    <?php if (isset($totalPages) && $totalPages > 1): ?>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid var(--border-color); margin-top: 16px; flex-wrap: wrap; gap: 8px;">
+                            <span style="font-size: 12px; color: var(--text-secondary);">
+                                Page <?php echo (int) $page; ?> of <?php echo (int) $totalPages; ?> (<?php echo (int) $totalStudents; ?> total accounts)
+                            </span>
+                            <div style="display: flex; gap: 8px;">
+                                <?php if ($page > 1): ?>
+                                    <a href="<?php echo esc_url(add_query_arg(['page' => $page - 1, 'search' => $search], home_url('/admin'))); ?>" class="cnm-btn cnm-btn-secondary" style="height: 30px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; border-color: var(--border-color);">&larr; Previous</a>
+                                <?php endif; ?>
+                                <?php if ($page < $totalPages): ?>
+                                    <a href="<?php echo esc_url(add_query_arg(['page' => $page + 1, 'search' => $search], home_url('/admin'))); ?>" class="cnm-btn cnm-btn-secondary" style="height: 30px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; border-color: var(--border-color);">Next &rarr;</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 

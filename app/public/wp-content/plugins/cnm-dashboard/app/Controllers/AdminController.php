@@ -25,9 +25,30 @@ class AdminController {
     public function index(): void {
         global $wpdb;
 
-        // Fetch students
+        // Fetch students with pagination
         $search = isset($_GET['search']) ? sanitize_text_field($_GET['search']) : '';
-        $query_args = ['role' => 'student', 'number' => 50];
+        $page = max(1, (int) ($_GET['paged'] ?? $_GET['page'] ?? 1));
+        $perPage = 15;
+
+        $countArgs = ['role' => 'student', 'count_total' => true, 'fields' => 'ID'];
+        if (!empty($search)) {
+            $countArgs['search'] = '*' . $search . '*';
+            $countArgs['search_columns'] = ['user_login', 'user_nicename', 'user_email', 'display_name'];
+        }
+        $userQuery = new \WP_User_Query($countArgs);
+        $totalStudents = (int) $userQuery->get_total();
+        $totalPages = max(1, (int) ceil($totalStudents / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+
+        $query_args = [
+            'role' => 'student',
+            'number' => $perPage,
+            'offset' => ($page - 1) * $perPage,
+            'orderby' => 'ID',
+            'order' => 'DESC',
+        ];
         if (!empty($search)) {
             $query_args['search'] = '*' . $search . '*';
             $query_args['search_columns'] = ['user_login', 'user_nicename', 'user_email', 'display_name'];
@@ -57,6 +78,10 @@ class AdminController {
             'students' => $students,
             'mappings' => $mappings,
             'search' => $search,
+            'page' => $page,
+            'perPage' => $perPage,
+            'totalPages' => $totalPages,
+            'totalStudents' => $totalStudents,
             'switchedStudentId' => $switchedStudentId,
             'switchedStudentName' => $switchedStudentName,
             'success_msg' => isset($_GET['success_msg']) ? sanitize_text_field($_GET['success_msg']) : '',
@@ -199,9 +224,11 @@ class AdminController {
         $entitlementRepo = cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class) ?: new \CNM\Dashboard\Database\EntitlementRepository();
         $actorId = get_current_user_id();
 
-        $rise = ($access_level === 'rise' || $access_level === 'full') ? 1 : 0;
         $rewire = ($access_level === 'rewire' || $access_level === 'full') ? 1 : 0;
         $refocus = ($access_level === 'refocus' || $access_level === 'full') ? 1 : 0;
+        $rise = ($access_level === 'rise' || $access_level === 'full') ? 1 : 0;
+        $reconnect = ($access_level === 'reconnect' || $access_level === 'full') ? 1 : 0;
+        $reinforce = ($access_level === 'reinforce' || $access_level === 'full') ? 1 : 0;
         $full = ($access_level === 'full') ? 1 : 0;
 
         $grantOpts = [
@@ -220,14 +247,20 @@ class AdminController {
             if ($full) {
                 $entitlementRepo->grantEntitlement($userId, 'full_cnm', $grantOpts);
             }
-            if ($rise) {
-                $entitlementRepo->grantEntitlement($userId, 'rise', $grantOpts);
-            }
             if ($rewire) {
                 $entitlementRepo->grantEntitlement($userId, 'rewire', $grantOpts);
             }
             if ($refocus) {
                 $entitlementRepo->grantEntitlement($userId, 'refocus', $grantOpts);
+            }
+            if ($rise) {
+                $entitlementRepo->grantEntitlement($userId, 'rise', $grantOpts);
+            }
+            if ($reconnect) {
+                $entitlementRepo->grantEntitlement($userId, 'reconnect', $grantOpts);
+            }
+            if ($reinforce) {
+                $entitlementRepo->grantEntitlement($userId, 'reinforce', $grantOpts);
             }
             $entitlementRepo->commitTransaction();
         } catch (\Throwable $e) {
@@ -238,9 +271,11 @@ class AdminController {
             $entitlementRepo->releaseLock($acquiredLock);
         }
 
-        update_user_meta($userId, 'cnm_access_rise', $rise);
         update_user_meta($userId, 'cnm_access_rewire', $rewire);
         update_user_meta($userId, 'cnm_access_refocus', $refocus);
+        update_user_meta($userId, 'cnm_access_rise', $rise);
+        update_user_meta($userId, 'cnm_access_reconnect', $reconnect);
+        update_user_meta($userId, 'cnm_access_reinforce', $reinforce);
         update_user_meta($userId, 'cnm_access_full_cnm', $full);
 
         wp_redirect(home_url('/admin?success_msg=' . urlencode("Student account for {$name} successfully provisioned!")));
@@ -279,7 +314,7 @@ class AdminController {
         $defaultDuration = isset($_POST['default_duration_type']) ? sanitize_text_field($_POST['default_duration_type']) : '';
         $defaultExpires  = !empty($_POST['default_expires_at']) ? sanitize_text_field($_POST['default_expires_at']) : '';
 
-        foreach (['rise', 'rewire', 'refocus', 'full_cnm'] as $prod) {
+        foreach (['rewire', 'refocus', 'rise', 'reconnect', 'reinforce', 'full_cnm'] as $prod) {
             $prodDuration = isset($_POST["access_{$prod}_duration_type"]) ? sanitize_text_field($_POST["access_{$prod}_duration_type"]) : $defaultDuration;
             $prodExpires  = !empty($_POST["access_{$prod}_expires_at"]) ? sanitize_text_field($_POST["access_{$prod}_expires_at"]) : $defaultExpires;
 
@@ -298,10 +333,12 @@ class AdminController {
 
         try {
             $this->syncStudentPermissions($studentId, [
-                'rise'     => isset($_POST['access_rise']) ? 1 : 0,
-                'rewire'   => isset($_POST['access_rewire']) ? 1 : 0,
-                'refocus'  => isset($_POST['access_refocus']) ? 1 : 0,
-                'full_cnm' => isset($_POST['access_full_cnm']) ? 1 : 0,
+                'rewire'    => isset($_POST['access_rewire']) ? 1 : 0,
+                'refocus'   => isset($_POST['access_refocus']) ? 1 : 0,
+                'rise'      => isset($_POST['access_rise']) ? 1 : 0,
+                'reconnect' => isset($_POST['access_reconnect']) ? 1 : 0,
+                'reinforce' => isset($_POST['access_reinforce']) ? 1 : 0,
+                'full_cnm'  => isset($_POST['access_full_cnm']) ? 1 : 0,
             ], $actorId, $options);
 
             // Toggle account status (active/disabled)
@@ -344,60 +381,66 @@ class AdminController {
 
         $entitlementRepo = cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class) ?: new \CNM\Dashboard\Database\EntitlementRepository();
 
-        $rise = !empty($permissions['rise']) ? 1 : 0;
         $rewire = !empty($permissions['rewire']) ? 1 : 0;
         $refocus = !empty($permissions['refocus']) ? 1 : 0;
+        $rise = !empty($permissions['rise']) ? 1 : 0;
+        $reconnect = !empty($permissions['reconnect']) ? 1 : 0;
+        $reinforce = !empty($permissions['reinforce']) ? 1 : 0;
         $full = !empty($permissions['full_cnm']) ? 1 : 0;
 
-        // If any core pillar is removed, full_cnm package cannot remain active
-        if (!$rise || !$rewire || !$refocus) {
+        // All 5 canonical programs required for full_cnm package
+        if (!$rewire || !$refocus || !$rise || !$reconnect || !$reinforce) {
             $full = 0;
         }
 
         $targetMap = [
-            'full_cnm' => $full,
-            'rise'     => $rise,
-            'rewire'   => $rewire,
-            'refocus'  => $refocus,
+            'rewire'    => $rewire,
+            'refocus'   => $refocus,
+            'rise'      => $rise,
+            'reconnect' => $reconnect,
+            'reinforce' => $reinforce,
+            'full_cnm'  => $full,
         ];
 
         // Hold student mutation lock through the actual outer transaction commit/rollback
         $acquiredLock = $entitlementRepo->acquireLock($studentId, 5);
         $entitlementRepo->beginTransaction();
         try {
-            foreach ($targetMap as $product => $targetActive) {
-                $currentHasAccess = $entitlementRepo->hasAccess($studentId, $product);
+            $existingEntitlements = $entitlementRepo->getEntitlements($studentId);
 
-                if ($targetActive && !$currentHasAccess) {
-                    $existingEntitlements = $entitlementRepo->getEntitlements($studentId);
-                    $revokedOrSuspended = null;
-                    foreach ($existingEntitlements as $ent) {
-                        if ($ent['product_code'] === $product && in_array($ent['status'], ['revoked', 'suspended'], true)) {
-                            $revokedOrSuspended = $ent;
-                            break;
+            foreach ($targetMap as $product => $targetActive) {
+                // Find direct entitlement records for this specific product
+                $directActive = null;
+                $directRevoked = null;
+                foreach ($existingEntitlements as $ent) {
+                    if ($ent['product_code'] === $product) {
+                        if ($ent['status'] === 'active') {
+                            $directActive = $ent;
+                        } elseif (in_array($ent['status'], ['revoked', 'suspended'], true)) {
+                            $directRevoked = $ent;
                         }
                     }
+                }
 
-                    $productOpts = $options[$product] ?? $options ?? [];
-                    $durationType = $productOpts['duration_type'] ?? '';
+                $productOpts = $options[$product] ?? $options ?? [];
+                $durationType = $productOpts['duration_type'] ?? '';
+                $hasDeliberateChange = ($durationType === 'unlimited' || $durationType === 'finite');
+                if (!$hasDeliberateChange && (isset($productOpts['is_unlimited']) || !empty($productOpts['expires_at']))) {
+                    if ($durationType !== 'preserve') {
+                        $hasDeliberateChange = true;
+                    }
+                }
 
-                    if ($revokedOrSuspended) {
+                if ($targetActive && !$directActive) {
+                    if ($directRevoked) {
                         // Re-enabling revoked/suspended access must use an intentional, authorised, audited reinstatement operation
                         $entitlementRepo->reinstateEntitlement(
                             $studentId,
                             $product,
                             $actorId,
                             "Admin reinstated {$product} via switchboard",
-                            ['source' => $revokedOrSuspended['source'] ?? 'admin_grant']
+                            ['source' => $directRevoked['source'] ?? 'admin_grant']
                         );
-
-                        // Reinstatement must preserve previous terms unless the administrator deliberately requests a duration change
-                        $hasDeliberateChange = ($durationType === 'unlimited' || $durationType === 'finite');
-                        if (!$hasDeliberateChange && (isset($productOpts['is_unlimited']) || !empty($productOpts['expires_at']))) {
-                            if ($durationType !== 'preserve') {
-                                $hasDeliberateChange = true;
-                            }
-                        }
 
                         if ($hasDeliberateChange) {
                             $amendTerms = [];
@@ -443,12 +486,31 @@ class AdminController {
 
                         $entitlementRepo->grantEntitlement($studentId, $product, $grantData);
                     }
-                } elseif (!$targetActive && $currentHasAccess) {
+                } elseif (!$targetActive && $directActive) {
                     // Deliberate revocation: audited operation with explicit reason
                     $entitlementRepo->revokeEntitlement($studentId, $product, $actorId, "Admin revoked {$product} via switchboard");
+                } elseif ($targetActive && $directActive) {
+                    // Active direct entitlement: preserve terms by default unless deliberate duration change requested
+                    if ($hasDeliberateChange) {
+                        $amendTerms = [];
+                        if (isset($productOpts['is_unlimited']) && $productOpts['is_unlimited']) {
+                            $amendTerms['is_unlimited'] = true;
+                            $amendTerms['expires_at'] = null;
+                        } elseif (!empty($productOpts['expires_at'])) {
+                            $amendTerms['is_unlimited'] = false;
+                            $amendTerms['expires_at'] = $productOpts['expires_at'];
+                        }
+                        if (!empty($amendTerms)) {
+                            $entitlementRepo->amendEntitlement(
+                                $studentId,
+                                $product,
+                                $amendTerms,
+                                $actorId,
+                                "Admin updated terms via switchboard"
+                            );
+                        }
+                    }
                 }
-                // If ($targetActive && $currentHasAccess): unchanged! Do not touch or create new admin grants! Preserve terms on unchanged saves!
-                // If (!$targetActive && !$currentHasAccess): unchanged!
 
                 // Keep legacy metadata consistent with successfully persisted access
                 update_user_meta($studentId, 'cnm_access_' . $product, $entitlementRepo->hasAccess($studentId, $product) ? 1 : 0);
@@ -463,11 +525,12 @@ class AdminController {
         }
 
         return [
-            'rise'     => $entitlementRepo->hasAccess($studentId, 'rise') ? 1 : 0,
-            'rewire'   => $entitlementRepo->hasAccess($studentId, 'rewire') ? 1 : 0,
-            'refocus'  => $entitlementRepo->hasAccess($studentId, 'refocus') ? 1 : 0,
-            'full_cnm' => $entitlementRepo->hasAccess($studentId, 'full_cnm') ? 1 : 0,
+            'rewire'    => $entitlementRepo->hasAccess($studentId, 'rewire') ? 1 : 0,
+            'refocus'   => $entitlementRepo->hasAccess($studentId, 'refocus') ? 1 : 0,
+            'rise'      => $entitlementRepo->hasAccess($studentId, 'rise') ? 1 : 0,
+            'reconnect' => $entitlementRepo->hasAccess($studentId, 'reconnect') ? 1 : 0,
+            'reinforce' => $entitlementRepo->hasAccess($studentId, 'reinforce') ? 1 : 0,
+            'full_cnm'  => $entitlementRepo->hasAccess($studentId, 'full_cnm') ? 1 : 0,
         ];
     }
 }
-

@@ -111,16 +111,18 @@ class TestController {
         $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
 
         // Verify write capabilities
-        if (!$this->checkAccess($userId, $studentId, 'write')) {
-            return new WP_REST_Response(['error' => 'Unauthorized action.'], 403);
-        }
-
         $params = $request->get_json_params();
         if (empty($params)) {
             $params = $request->get_body_params();
         }
         if (empty($params)) {
             $params = $request->get_params();
+        }
+        $testType = $params['test_type'] ?? $request->get_param('test_type');
+
+        // General/native test attempts do NOT receive the manual onboarding diagnostic exception
+        if (!$this->checkAccess($userId, $studentId, 'write', $testType, false)) {
+            return new WP_REST_Response(['error' => 'Unauthorized action.'], 403);
         }
 
         // Require action_id / retry-stable ID
@@ -172,16 +174,18 @@ class TestController {
         $userId = get_current_user_id();
         $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
 
-        if (!$this->checkAccess($userId, $studentId, 'write')) {
-            return new WP_REST_Response(['error' => 'Unauthorized action.'], 403);
-        }
-
         $params = $request->get_json_params();
         if (empty($params)) {
             $params = $request->get_body_params();
         }
         if (empty($params)) {
             $params = $request->get_params();
+        }
+        $testType = $params['test_type'] ?? $request->get_param('test_type');
+
+        // Confine the onboarding baseline diagnostic exception strictly to manual/external diagnostic operations
+        if (!$this->checkAccess($userId, $studentId, 'write', $testType, true)) {
+            return new WP_REST_Response(['error' => 'Unauthorized action.'], 403);
         }
 
         // Require action_id / retry-stable ID
@@ -418,7 +422,7 @@ class TestController {
      * @param string $action 'read' or 'write'
      * @return bool
      */
-    protected function checkAccess(int $userId, int $studentId, string $action): bool {
+    protected function checkAccess(int $userId, int $studentId, string $action, ?string $testType = null, bool $isManualDiagnostic = false): bool {
         if ($userId <= 0 || $studentId <= 0) {
             return false;
         }
@@ -447,7 +451,24 @@ class TestController {
         }
 
         // Target student must be entitled to readiness_meter (RISE) or mock_autopsy (REFOCUS)
-        return $this->authz->hasToolAccess($studentId, 'readiness_meter') || $this->authz->hasToolAccess($studentId, 'mock_autopsy');
+        if ($this->authz->hasToolAccess($studentId, 'readiness_meter') || $this->authz->hasToolAccess($studentId, 'mock_autopsy')) {
+            return true;
+        }
+
+        // Restrict onboarding baseline exception strictly to manual/external diagnostic operation.
+        // General or native test attempts, ordinary restricted tests, and cross-student writes
+        // are strictly prohibited from this exception and require readiness_meter or mock_autopsy.
+        if ($isSelf && $action === 'write' && $isManualDiagnostic && $testType === 'diagnostic') {
+            $entRepo = $this->authz->getEntitlementRepository();
+            $canonicalPrograms = ['reconnect', 'reinforce', 'rewire', 'refocus', 'rise'];
+            foreach ($canonicalPrograms as $prog) {
+                if ($entRepo->hasAccess($studentId, $prog)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

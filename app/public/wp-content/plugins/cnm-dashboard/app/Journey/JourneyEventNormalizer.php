@@ -39,7 +39,10 @@ class JourneyEventNormalizer {
      */
     protected const CATEGORY_MAP = [
         'LECTURE_COMPLETED'    => 'academic',
+        'ADMISSION_COMPLETED'  => 'academic',
         'TEST_COMPLETED'       => 'academic',
+        'CHECKPOINT_COMPLETED' => 'academic',
+        'REVISION_ITEM_ADDED'  => 'academic',
         'FOCUS_SESSION_COMPLETED' => 'routine',
         'MISSION_COMPLETED'    => 'routine',
         'MISSION_STARTED'      => 'routine',
@@ -56,6 +59,10 @@ class JourneyEventNormalizer {
         'STREAK_INCREMENTED'   => 'growth',
         'SYSTEM_RECOMMENDATION'=> 'recommendation',
         'STATE_SAVED'          => 'routine',
+        'DOUBT_SUBMITTED'      => 'academic',
+        'DOUBT_ANSWERED'       => 'academic',
+        'DOUBT_RESOLVED'       => 'academic',
+        'DOUBT_REOPENED'       => 'academic',
     ];
 
     /**
@@ -65,7 +72,10 @@ class JourneyEventNormalizer {
      */
     protected const IMPORTANCE_MAP = [
         'LECTURE_COMPLETED'      => 'medium',
+        'ADMISSION_COMPLETED'    => 'high',
         'TEST_COMPLETED'         => 'high',
+        'CHECKPOINT_COMPLETED'   => 'medium',
+        'REVISION_ITEM_ADDED'    => 'medium',
         'FOCUS_SESSION_COMPLETED'=> 'medium',
         'MISSION_COMPLETED'      => 'medium',
         'MISSION_STARTED'        => 'low',
@@ -82,6 +92,10 @@ class JourneyEventNormalizer {
         'STREAK_INCREMENTED'     => 'medium',
         'SYSTEM_RECOMMENDATION'  => 'high',
         'STATE_SAVED'            => 'low',
+        'DOUBT_SUBMITTED'        => 'medium',
+        'DOUBT_ANSWERED'         => 'medium',
+        'DOUBT_RESOLVED'         => 'medium',
+        'DOUBT_REOPENED'         => 'medium',
     ];
 
     /**
@@ -92,6 +106,13 @@ class JourneyEventNormalizer {
      */
     protected const VISIBILITY_MAP = [
         'LECTURE_COMPLETED'     => self::VIS_ALL,               // 31
+        'ADMISSION_COMPLETED'   => self::VIS_ALL,               // 31
+        'CHECKPOINT_COMPLETED'  => self::VIS_ALL,               // 31
+        'REVISION_ITEM_ADDED'   => self::VIS_ALL,               // 31
+        'DOUBT_SUBMITTED'       => self::VIS_ALL,               // 31
+        'DOUBT_ANSWERED'        => self::VIS_ALL,               // 31
+        'DOUBT_RESOLVED'        => self::VIS_ALL,               // 31
+        'DOUBT_REOPENED'        => self::VIS_ALL,               // 31
         'BRAIN_DUMP_WRITTEN'    => self::VIS_STUDENT_AI_ONLY,  // 17
         'REWIRE_SESSION_LOGGED' => self::VIS_STUDENT_AI_ONLY,  // 17
         'STATE_SAVED'           => self::VIS_STUDENT_AI_ONLY,  // 17
@@ -231,8 +252,8 @@ class JourneyEventNormalizer {
             'correlation_id' => $correlationId,
             'category'       => $category,
             'importance'     => $importance,
-            'title'          => null,
-            'subtitle'       => null,
+            'title'          => !empty($data['title']) ? sanitize_text_field($data['title']) : (!empty($data['lesson_title']) ? 'Lecture: ' . sanitize_text_field($data['lesson_title']) : null),
+            'subtitle'       => !empty($data['subtitle']) ? sanitize_text_field($data['subtitle']) : (!empty($data['course_title']) ? 'Course: ' . sanitize_text_field($data['course_title']) : null),
             'score'          => $score,
             'xp_earned'      => $xpEarned,
             'visibility'     => $visibility,

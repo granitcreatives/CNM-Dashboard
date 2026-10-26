@@ -454,6 +454,14 @@ class RuntimeEngine {
         }
     }
 
+    public static function commitTransaction(): void {
+        self::commit();
+    }
+
+    public static function rollbackTransaction(): void {
+        self::rollback();
+    }
+
     /**
      * Register a callback to execute strictly after the outermost transaction commits.
      */
@@ -1026,23 +1034,36 @@ class RuntimeEngine {
         // Next recommended action
         $nextRecommendedAction = 'Start a high-focus Study Block to keep your streak alive!';
 
-        // Check for next uncompleted lecture in accessible courses
+        // Check for next uncompleted lecture in student's actively entitled courses
         $nextLectureAction = null;
         if ($wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}cnm_course_lessons'")) {
-            $nextLectureRow = $wpdb->get_row($wpdb->prepare(
-                "SELECT l.id, l.title AS lesson_title, c.title AS course_title
-                 FROM {$wpdb->prefix}cnm_course_lessons l
-                 INNER JOIN {$wpdb->prefix}cnm_courses c ON c.id = l.course_id
-                 LEFT JOIN {$wpdb->prefix}cnm_lecture_progress lp 
-                   ON lp.lesson_id = l.id AND lp.student_id = %d
-                 WHERE c.status = 'published' AND l.status = 'published'
-                   AND (lp.is_completed IS NULL OR lp.is_completed = 0)
-                 ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC
-                 LIMIT 1",
-                $studentId
-            ));
-            if ($nextLectureRow) {
-                $nextLectureAction = "Continue lecture: " . $nextLectureRow->lesson_title . " (" . $nextLectureRow->course_title . ")";
+            $entRepo = (function_exists('cnm_app') && cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class))
+                ? cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class)
+                : new \CNM\Dashboard\Database\EntitlementRepository();
+            $courseRepo = new \CNM\Dashboard\Database\CourseRepository($entRepo, $wpdb);
+            $accessibleCourses = $courseRepo->getAccessibleCourses($studentId);
+
+            if (!empty($accessibleCourses)) {
+                $accessibleCourseIds = array_map('intval', array_column($accessibleCourses, 'id'));
+                $placeholders = implode(',', array_fill(0, count($accessibleCourseIds), '%d'));
+
+                $nextLectureRow = $wpdb->get_row($wpdb->prepare(
+                    "SELECT l.id, l.title AS lesson_title, c.title AS course_title
+                     FROM {$wpdb->prefix}cnm_course_lessons l
+                     INNER JOIN {$wpdb->prefix}cnm_courses c ON c.id = l.course_id
+                     LEFT JOIN {$wpdb->prefix}cnm_lecture_progress lp 
+                       ON lp.lesson_id = l.id AND lp.student_id = %d
+                     WHERE c.status = 'published' AND l.status = 'published'
+                       AND c.id IN ({$placeholders})
+                       AND (lp.is_completed IS NULL OR lp.is_completed = 0)
+                     ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC
+                     LIMIT 1",
+                    $studentId,
+                    ...$accessibleCourseIds
+                ));
+                if ($nextLectureRow) {
+                    $nextLectureAction = "Continue lecture: " . $nextLectureRow->lesson_title . " (" . $nextLectureRow->course_title . ")";
+                }
             }
         }
 

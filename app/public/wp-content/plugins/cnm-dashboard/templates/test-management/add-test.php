@@ -205,8 +205,8 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const allTopics = <?php echo json_encode($topics); ?>;
-    const allSubTopics = <?php echo json_encode($sub_topics); ?>;
+    const allTopics = <?php echo json_encode($topics ?? []); ?>;
+    const allSubTopics = <?php echo json_encode($sub_topics ?? []); ?>;
 
     const scopeSelect = document.getElementById('test_scope');
     const streamSelect = document.getElementById('offline_subject_stream');

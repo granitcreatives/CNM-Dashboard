@@ -83,6 +83,16 @@ class Container {
     }
 
     /**
+     * Check if a binding exists (alias of has).
+     *
+     * @param string $abstract
+     * @return bool
+     */
+    public function bound(string $abstract): bool {
+        return $this->has($abstract);
+    }
+
+    /**
      * Remove a registered binding and any resolved instance.
      *
      * @param string $abstract
@@ -199,7 +209,14 @@ class Container {
                     throw new Exception("Unresolvable dependency resolved for [{$parameter->getName()}].");
                 }
             } else {
-                $dependencies[] = $this->make($dependency->getName());
+                $depName = $dependency->getName();
+                if ($this->bound($depName)) {
+                    $dependencies[] = $this->make($depName);
+                } elseif ($parameter->isDefaultValueAvailable()) {
+                    $dependencies[] = $parameter->getDefaultValue();
+                } else {
+                    $dependencies[] = $this->make($depName);
+                }
             }
         }
 

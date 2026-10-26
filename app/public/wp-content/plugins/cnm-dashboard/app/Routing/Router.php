@@ -134,6 +134,15 @@ class Router {
                 'callback' => $this->createCallback($route['action']),
                 'permission_callback' => [$this, 'checkPermissions'],
             ]);
+
+            // Also register under cnm-dashboard/v2 for frontend widgets calling v2/journey
+            if (str_starts_with($uri, '/journey')) {
+                register_rest_route('cnm-dashboard/v2', $wpUri, [
+                    'methods' => $route['method'],
+                    'callback' => $this->createCallback($route['action']),
+                    'permission_callback' => [$this, 'checkPermissions'],
+                ]);
+            }
         }
     }
 
@@ -273,6 +282,29 @@ class Router {
             }
 
             return true;
+        }
+
+        $ns = preg_quote(trim($this->namespace, '/'), '#');
+
+        // Asynchronous Gateway Webhook: Authenticated via cryptographic HMAC signature header
+        if (preg_match('#^/' . $ns . '/commerce/webhook$#', $request->get_route())) {
+            return true;
+        }
+
+        // Public Commercial Offer Catalog
+        if (preg_match('#^/' . $ns . '/commerce/offers$#', $request->get_route())) {
+            return true;
+        }
+
+        // Commercial Checkout & Verification (Supports guest checkout or logged-in student)
+        if (preg_match('#^/' . $ns . '/commerce/orders$#', $request->get_route()) ||
+            preg_match('#^/' . $ns . '/commerce/orders/\d+/verify-browser-callback$#', $request->get_route())) {
+            return true;
+        }
+
+        // Commerce Admin Endpoints: Require manage_options
+        if (preg_match('#^/' . $ns . '/commerce/admin/#', $request->get_route())) {
+            return current_user_can('manage_options');
         }
 
         // All other REST routes require active WordPress user authentication

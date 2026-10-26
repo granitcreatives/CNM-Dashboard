@@ -5,6 +5,7 @@ namespace CNM\Dashboard\Modules\MissionEngine\DTOs;
  * Data Transfer Object representing a Daily Mission.
  */
 class MissionDTO {
+    public int $missionId;
     public int $studentId;
     public int $missionSlot;
     public string $missionTitle;
@@ -24,6 +25,7 @@ class MissionDTO {
      * @param array $data Raw database row.
      */
     public function __construct(array $data) {
+        $this->missionId = (int) ($data['id'] ?? $data['mission_id'] ?? $data['mission_slot'] ?? 0);
         $this->studentId = (int) ($data['student_id'] ?? 0);
         $this->missionSlot = (int) ($data['mission_slot'] ?? 0);
         $this->missionTitle = (string) ($data['mission_title'] ?? '');
@@ -45,6 +47,8 @@ class MissionDTO {
      */
     public function toArray(): array {
         return [
+            'id' => $this->missionId,
+            'mission_id' => $this->missionId,
             'student_id' => $this->studentId,
             'mission_slot' => $this->missionSlot,
             'mission_title' => $this->missionTitle,

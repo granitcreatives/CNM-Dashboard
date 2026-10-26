@@ -4,9 +4,13 @@ namespace CNM\Dashboard\App\Controllers;
 use CNM\Dashboard\App\View;
 use CNM\Dashboard\App\AssetManager;
 use CNM\Dashboard\Services\Auth\AuthenticationManager;
+use CNM\Dashboard\Services\Onboarding\OnboardingJourneyService;
+use CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService;
+use WP_REST_Request;
+use WP_REST_Response;
 
 /**
- * Controller orchestrating the 5-step student onboarding wizard.
+ * Controller orchestrating the 5-step student onboarding wizard and operational checklist.
  */
 class OnboardingController {
     protected View $view;
@@ -53,60 +57,23 @@ class OnboardingController {
                     if (!empty($existing_phone)) {
                         $error = 'A user is already registered with this mobile number.';
                     } else {
-                // Update student user metas
-                update_user_meta($userId, 'cnm_mobile_number', $mobile);
-                update_user_meta($userId, 'cnm_target_exam', $exam);
-                update_user_meta($userId, 'cnm_class', $class);
-                update_user_meta($userId, 'cnm_target_rank', $rank);
+                        try {
+                            global $wpdb;
+                            $journeyService = new OnboardingJourneyService($wpdb);
+                            $actionId = "onboarding_sub_{$userId}";
+                            $journeyService->submitOnboarding($userId, [
+                                'exam'   => $exam,
+                                'class'  => $class,
+                                'rank'   => $rank,
+                                'mobile' => $mobile,
+                            ], $actionId);
 
-                global $wpdb;
-                $today = date('Y-m-d');
-                $now = current_time('mysql');
-
-                // Write to cnm_readiness_snapshots (Initial readiness is 0 / Collecting Data)
-                $wpdb->replace($wpdb->prefix . 'cnm_readiness_snapshots', [
-                    'student_id' => $userId,
-                    'readiness_score' => 0,
-                    'snapshot_date' => $today
-                ]);
-
-                // Write to cnm_readiness_states (initial current state: Collecting Data, Locked)
-                $wpdb->replace($wpdb->prefix . 'cnm_readiness_states', [
-                    'student_id' => $userId,
-                    'readiness_score' => 0,
-                    'readiness_state' => 'Collecting Data',
-                    'driving_factors' => json_encode([]),
-                    'test_score_component' => 0,
-                    'mission_component' => 0,
-                    'weakness_component' => 100,
-                    'focus_component' => 0,
-                    'consistency_component' => 0,
-                    'rise_habits_component' => 0,
-                    'confidence_score' => 0,
-                    'confidence_status' => 'Collecting Data',
-                    'is_unlocked' => 0,
-                    'stress_level' => 'N/A',
-                    'biggest_strength' => '',
-                    'biggest_risk' => 'Insufficient evidence',
-                    'readiness_explanation' => 'Your Readiness Score is locked. Complete the minimum required activity to unlock analysis.',
-                    'last_calculated_at' => $now
-                ]);
-
-                // Also initialize a baseline streak record
-                $wpdb->replace($wpdb->prefix . 'cnm_streaks', [
-                    'student_id' => $userId,
-                    'current_streak' => 0,
-                    'freeze_tokens' => 2,
-                    'is_frozen' => 0,
-                    'last_active_date' => '1970-01-01'
-                ]);
-
-                // Mark onboarding as completed
-                update_user_meta($userId, 'cnm_onboarding_completed', 1);
-
-                // Redirect to the dashboard
-                wp_redirect(home_url('/dashboard'));
-                exit;
+                            // Redirect to the dashboard
+                            wp_redirect(home_url('/dashboard'));
+                            exit;
+                        } catch (\Throwable $e) {
+                            $error = $e->getMessage();
+                        }
                     }
                 }
             }
@@ -128,5 +95,32 @@ class OnboardingController {
             'app_js_url' => $this->assets->getScriptUrl('js/app.js'),
             'version' => cnm_config('app.version', '1.0.0'),
         ], 'layouts/dashboard');
+    }
+
+    /**
+     * REST GET /cnm-dashboard/v1/onboarding/checklist
+     *
+     * Returns the 6-milestone onboarding checklist for the authenticated student or specified student (admin).
+     */
+    public function getChecklist(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response(['error' => 'Authentication required.'], 401);
+        }
+
+        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $currentUserId;
+
+        // Authorization check: students can only view their own checklist unless admin
+        if ($studentId !== $currentUserId && !current_user_can('manage_options') && !current_user_can('manage_cnm_crm')) {
+            return new WP_REST_Response(['error' => 'Unauthorized access to student checklist.'], 403);
+        }
+
+        try {
+            $journeyService = new OnboardingJourneyService();
+            $checklist = $journeyService->getStudentChecklist($studentId);
+            return new WP_REST_Response($checklist, 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
     }
 }

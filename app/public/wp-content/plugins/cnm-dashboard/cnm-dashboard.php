@@ -12,6 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! defined( 'CNM_DASHBOARD_DIR' ) ) {
+	define( 'CNM_DASHBOARD_DIR', plugin_dir_path( __FILE__ ) );
+}
+
 // 1. Load Autoloader & Helpers
 require_once plugin_dir_path( __FILE__ ) . 'app/Autoloader.php';
 require_once plugin_dir_path( __FILE__ ) . 'app/helpers.php';
@@ -29,6 +33,7 @@ require_once plugin_dir_path( __FILE__ ) . 'app/helpers.php';
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\DTOs\\', plugin_dir_path( __FILE__ ) . 'app/DTOs' );
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Journey\\', plugin_dir_path( __FILE__ ) . 'app/Journey' );
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Exceptions\\', plugin_dir_path( __FILE__ ) . 'app/Exceptions' );
+\CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Commerce\\', plugin_dir_path( __FILE__ ) . 'app/Commerce' );
 
 // 3. Initialize the Application Kernel
 add_action( 'plugins_loaded', function() {
@@ -66,6 +71,23 @@ add_action( 'plugins_loaded', function() {
     }
 }, 5 );
 
+// 4b. Track first and latest login for student operational journey
+add_action( 'wp_login', function( $user_login, $user ) {
+    if ( $user && isset( $user->ID ) ) {
+        $now = current_time( 'mysql' );
+        if ( ! get_user_meta( $user->ID, 'cnm_first_login_at', true ) ) {
+            update_user_meta( $user->ID, 'cnm_first_login_at', $now );
+        }
+        update_user_meta( $user->ID, 'cnm_last_login', $now );
+        try {
+            $journeyService = new \CNM\Dashboard\Services\Onboarding\OnboardingJourneyService();
+            $journeyService->syncStaffTasks( (int) $user->ID );
+        } catch ( \Throwable $e ) {
+            error_log( 'CNM Login Journey Sync Error: ' . $e->getMessage() );
+        }
+    }
+}, 10, 2 );
+
 // 5. Cleanup student telemetry upon user deletion
 add_action( 'deleted_user', function( $userId ) {
     global $wpdb;
@@ -94,6 +116,8 @@ add_action( 'deleted_user', function( $userId ) {
         'cnm_learning_ledger',
         'cnm_entitlements',
         'cnm_entitlement_audit_log',
+        'cnm_live_session_registrations',
+        'cnm_live_session_attendance',
     ];
     foreach ( $tables as $table ) {
         $col = ( $table === 'cnm_notifications' ) ? 'recipient_id' : 'student_id';

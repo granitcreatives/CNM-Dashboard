@@ -441,31 +441,44 @@ try {
     assertCheck($router->checkPermissions($completeReq) === false, "Router checkPermissions denies /complete to unauthenticated caller");
 
     // -------------------------------------------------------------------------
-    // Section 7: Accurate Statement of Current Completion Rule
+    // Section 7: Validated Coverage Model & Completion Threshold
     // -------------------------------------------------------------------------
-    echo PHP_EOL . "--- Section 7: Current Completion Rule Statement ---" . PHP_EOL;
+    echo PHP_EOL . "--- Section 7: Validated Coverage Model & Completion Threshold ---" . PHP_EOL;
 
     wp_set_current_user($studentAId);
 
-    // Initial heartbeat at 10 seconds (11.36% of 88s)
+    // Initial heartbeat at 10 seconds (resume position 10s)
     $progressRepo->recordHeartbeat($studentAId, $lessonId, 10, 88);
     $prog1 = $progressRepo->getProgress($studentAId, $lessonId);
-    assertCheck((int) $prog1->furthest_position_seconds === 10, "Heartbeat recorded furthest position 10s");
+    assertCheck((int) $prog1->last_position_seconds === 10, "Heartbeat recorded resume position 10s");
 
     // Premature completion attempt at 10 seconds fails threshold check (80%)
     $prematureRes = $progressRepo->recordCompletion($studentAId, $lessonId, 'act_premature_' . time(), 10, 88);
     assertCheck($prematureRes['success'] === false && $prematureRes['error'] === 'threshold_not_met', "Premature completion rejected (threshold not met at 11.36%)");
 
-    // Single jump/seek heartbeat to 75 seconds (85.23% of 88s)
-    $progressRepo->recordHeartbeat($studentAId, $lessonId, 75, 88);
+    // Seeking forward to 75s (85.23% of 88s) records resume position but NOT watched coverage
+    $progressRepo->recordHeartbeat($studentAId, $lessonId, 75, 88, ['event' => 'seek', 'session_id' => 'sess_sec_seek', 'seq' => 1]);
     $prog2 = $progressRepo->getProgress($studentAId, $lessonId);
-    assertCheck((int) $prog2->furthest_position_seconds === 75, "Furthest position updated to 75s after seek");
+    assertCheck((int) $prog2->last_position_seconds === 75, "Resume position updated to 75s after seek");
+    assertCheck((float) $prog2->watched_seconds < 70.4, "Seeking to 75s does not count as watched coverage");
 
-    // In current implementation: completion evaluates (furthest_position_seconds / duration_seconds) * 100
-    // Furthest 75s >= 80% threshold (70.4s), so completion succeeds because furthest position reached >= 80%.
-    $completionRes = $progressRepo->recordCompletion($studentAId, $lessonId, 'act_valid_' . time(), 75, 88);
-    assertCheck($completionRes['success'] === true && $completionRes['is_completed'] === true, "Current completion rule: furthest position reached (75s / 88s = 85.23%) fulfills threshold");
-    echo "  [INFO] Verified current rule: furthest position reached (not accumulated watched time). True accumulated watch-time correction remains outstanding." . PHP_EOL;
+    // Seeking alone CANNOT fulfill completion threshold
+    $seekCompRes = $progressRepo->recordCompletion($studentAId, $lessonId, 'act_seek_' . time(), 75, 88);
+    assertCheck($seekCompRes['success'] === false && $seekCompRes['error'] === 'threshold_not_met', "Seeking alone cannot fulfill completion threshold without validated coverage");
+
+    // Legitimate validated playback to reach coverage threshold (72s / 88s = 81.82% >= 80%)
+    $testSecClock = 1700000000000;
+    $progressRepo->setClockForTesting(function () use (&$testSecClock) { return $testSecClock; });
+    $playSess = 'sess_sec_play_' . wp_generate_password(6, false);
+    $progressRepo->recordHeartbeat($studentAId, $lessonId, 0, 88, ['event' => 'play', 'session_id' => $playSess, 'seq' => 1]);
+    $testSecClock += 60000;
+    $progressRepo->recordHeartbeat($studentAId, $lessonId, 60, 88, ['event' => 'playback', 'session_id' => $playSess, 'seq' => 2]);
+    $testSecClock += 12000;
+    $progressRepo->recordHeartbeat($studentAId, $lessonId, 72, 88, ['event' => 'playback', 'session_id' => $playSess, 'seq' => 3]);
+
+    $completionRes = $progressRepo->recordCompletion($studentAId, $lessonId, 'act_valid_' . time(), 72, 88);
+    assertCheck($completionRes['success'] === true && $completionRes['is_completed'] === true, "Completion succeeds once validated watched coverage (72s / 88s = 81.82%) fulfills threshold");
+    $progressRepo->setClockForTesting(null);
 
 } finally {
     // -------------------------------------------------------------------------

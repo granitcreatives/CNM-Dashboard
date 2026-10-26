@@ -117,7 +117,7 @@
                     </div>
                     <div class="cnm-profile-info">
                         <span class="cnm-profile-name"><?php echo esc_html($dto->userName); ?></span>
-                        <span class="cnm-profile-exam">Target: MCAT / SAT Monitoring</span>
+                        <?php $targetExam = get_user_meta($dto->studentId, "cnm_target_exam", true); ?><span class="cnm-profile-exam">Target: <?php echo esc_html($targetExam ?: "General Curriculum"); ?></span>
                     </div>
                 </div>
             </div>
@@ -143,24 +143,111 @@
                     <?php
                     $missionLabels = [];
                     $missionData = [];
+                    $hasMissionData = false;
                     for ($i = 6; $i >= 0; $i--) {
                         $dateStr = date('Y-m-d', strtotime("-{$i} days"));
                         $missionLabels[] = date('D', strtotime("-{$i} days"));
-                        $missionData[] = $dto->weeklyMissionsHistory[$dateStr] ?? 0;
+                        $val = $dto->weeklyMissionsHistory[$dateStr] ?? 0;
+                        if ($val > 0) $hasMissionData = true;
+                        $missionData[] = $val;
                     }
-                    echo cnm_view('components/chart-card', [
-                        'title' => 'Missions Progression',
-                        'chart_id' => 'parent_missions_progression',
-                        'chart_type' => 'bar',
-                        'labels' => $missionLabels,
-                        'datasets' => [
-                            [
-                                'label' => 'Completed Missions',
-                                'data' => $missionData
-                            ]
-                        ],
-                        'footer_text' => 'Weekly overview of completed student daily missions.'
-                    ]); ?>
+                    if ($hasMissionData) {
+                        echo cnm_view('components/chart-card', [
+                            'title' => 'Missions Progression',
+                            'chart_id' => 'parent_missions_progression',
+                            'chart_type' => 'bar',
+                            'labels' => $missionLabels,
+                            'datasets' => [
+                                [
+                                    'label' => 'Completed Missions',
+                                    'data' => $missionData
+                                ]
+                            ],
+                            'footer_text' => 'Weekly overview of completed student daily missions.'
+                        ]);
+                    } else {
+                        echo cnm_view('components/empty-state', [
+                            'title' => 'No Missions Completed Yet',
+                            'description' => 'Completed daily study missions will appear here once student begins daily habit routines.',
+                            'icon' => '🎯'
+                        ]);
+                    } ?>
+                </div>
+
+                <!-- 3. Academic Progress & Learning Ledger Card -->
+                <div class="cnm-card" style="margin-top: 24px; padding: 0; overflow: hidden; width: 100%;">
+                    <div style="padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <span class="cnm-title-section">ACADEMIC PROGRESS & LEARNING LEDGER</span>
+                            <p class="cnm-text-body" style="margin-top: 4px; font-size: 12px; color: var(--text-muted);">Verified concept lessons, learning checkpoints, and problem-solving completions.</p>
+                        </div>
+                        <span style="font-size: 11px; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 4px 10px; border-radius: 12px; font-weight: 700;">
+                            Academic Scope (Confidential reflections redacted)
+                        </span>
+                    </div>
+
+                    <?php if (empty($academic_journey)) : ?>
+                        <div style="padding: 48px; text-align: center; color: var(--text-muted);">
+                            <span style="font-size: 32px; display: block; margin-bottom: 8px;">📚</span>
+                            No academic activity or checkpoint submissions logged for this student yet.
+                        </div>
+                    <?php else : ?>
+                        <div style="overflow-x: auto; width: 100%;">
+                            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                                <thead style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color);">
+                                    <tr>
+                                        <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Date</th>
+                                        <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Activity</th>
+                                        <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Subject / Topic</th>
+                                        <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px;">Score / Status</th>
+                                        <th style="padding: 14px 20px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; text-align: right;">Category</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($academic_journey as $ev) : ?>
+                                        <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.005);">
+                                            <td style="padding: 16px 20px; color: #fff; font-weight: 600;">
+                                                <?php echo esc_html($ev['formatted_date'] ?? ($ev['occurred_at'] ?? '')); ?>
+                                            </td>
+                                            <td style="padding: 16px 20px;">
+                                                <span style="color: #fff; font-weight: 700; display: block; font-size: 14px;">
+                                                    <?php echo esc_html($ev['title'] ?? ($ev['event_type'] ?? '')); ?>
+                                                </span>
+                                                <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px;">
+                                                    <?php echo esc_html($ev['subtitle'] ?? ''); ?>
+                                                </span>
+                                            </td>
+                                            <td style="padding: 16px 20px;">
+                                                <?php
+                                                $p = is_array($ev['payload'] ?? null) ? $ev['payload'] : (json_decode($ev['payload_json'] ?? '{}', true) ?: []);
+                                                $taxParts = array_filter([$p['subject_name'] ?? null, $p['topic_name'] ?? null, $p['sub_topic_name'] ?? null]);
+                                                if (!empty($taxParts)) :
+                                                ?>
+                                                    <span style="font-size: 12px; color: var(--text-secondary);"><?php echo esc_html(implode(' • ', $taxParts)); ?></span>
+                                                <?php else : ?>
+                                                    <span style="font-size: 12px; color: var(--text-muted);">Curriculum Core</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td style="padding: 16px 20px;">
+                                                <?php if (isset($ev['formatted_score']) && $ev['formatted_score'] !== '') : ?>
+                                                    <span style="color: #fff; font-weight: 700; display: block; font-size: 14px;"><?php echo esc_html($ev['formatted_score']); ?></span>
+                                                <?php elseif (isset($ev['score']) && (float)$ev['score'] > 0) : ?>
+                                                    <span style="color: #fff; font-weight: 700; display: block; font-size: 14px;"><?php echo esc_html(round((float)$ev['score'], 1)); ?>%</span>
+                                                <?php else : ?>
+                                                    <span style="color: #34d399; font-weight: 600; font-size: 12px;">Completed</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td style="padding: 16px 20px; text-align: right;">
+                                                <span style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.25); color: #60a5fa; font-size: 11px; padding: 4px 10px; border-radius: 12px; font-weight: 700; display: inline-block;">
+                                                    <?php echo esc_html(ucfirst($ev['category'] ?? 'Academic')); ?>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 

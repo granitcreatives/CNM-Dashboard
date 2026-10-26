@@ -77,6 +77,15 @@ class Application {
             return new Router();
         });
 
+        $this->container->singleton('wpdb', function() {
+            global $wpdb;
+            return $wpdb;
+        });
+        $this->container->singleton(\wpdb::class, function() {
+            global $wpdb;
+            return $wpdb;
+        });
+
         $this->container->singleton(ModuleManager::class, function($container) {
             return new ModuleManager($container, $container->make(Config::class));
         });

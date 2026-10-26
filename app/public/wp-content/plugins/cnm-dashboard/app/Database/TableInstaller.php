@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.0.0';
+    public const TARGET_SCHEMA_VERSION = '8.13.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -79,6 +79,19 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddEntitlementsTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddTransactionalOutboxTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseAndLectureTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLearningCheckpointTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCheckpointAttemptUniquenessMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCommerceOrdersTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCommerceOrderCheckoutActionUniquenessMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWidenLearningLedgerCorrelationIdMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddDoubtResolutionTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddDoubtLifecycleCycleAndActionFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCrmIdentityTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddParentResolutionFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddStaffActionQueueMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLiveSessionsTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLiveSessionRevisionsAndGenerationsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureWatchedCoverageMigration());
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;

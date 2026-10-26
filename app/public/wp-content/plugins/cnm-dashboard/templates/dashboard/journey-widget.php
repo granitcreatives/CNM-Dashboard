@@ -9,7 +9,7 @@
  *  - $dto: DashboardDTO
  */
 $studentId = $dto->studentId ?? 0;
-$journeyApiUrl = esc_url(get_rest_url(null, 'cnm-dashboard/v2/journey/recent'));
+$journeyApiUrl = esc_url(get_rest_url(null, 'cnm-dashboard/v1/journey/recent'));
 $journeyNonce  = wp_create_nonce('wp_rest');
 ?>
 <div class="cnm-card cnm-journey-widget" id="journeyWidget" aria-label="My Journey Timeline">
@@ -408,7 +408,7 @@ $journeyNonce  = wp_create_nonce('wp_rest');
     var currentPage     = 1;
     var isLoading       = false;
     var nonce           = <?php echo wp_json_encode($journeyNonce); ?>;
-    var apiBase         = <?php echo wp_json_encode(get_rest_url(null, 'cnm-dashboard/v2')); ?>;
+    var apiBase         = <?php echo wp_json_encode(get_rest_url(null, 'cnm-dashboard/v1')); ?>;
 
     // ─── DOM helpers ──────────────────────────────────────────────────────────
     function el(id) { return document.getElementById(id); }

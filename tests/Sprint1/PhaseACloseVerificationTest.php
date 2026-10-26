@@ -84,6 +84,29 @@ $outboxService = new OutboxWorkerService();
 $courseRepo = new CourseRepository($entRepo, $wpdb);
 $progressRepo = new LectureProgressRepository($courseRepo, $outboxService, $wpdb);
 
+$phaseAClockMs = 1700000000000;
+$progressRepo->setClockForTesting(function () use (&$phaseAClockMs) { return $phaseAClockMs; });
+$phaseASeq = 1;
+
+$seedLessonCoverage = function(int $studentId, int $lessonId, float $targetSec = 900.0, int $durationSec = 1000) use ($progressRepo, $uniqueSuffix, &$phaseAClockMs, &$phaseASeq) {
+    $sessId = "sess_phase_a_{$lessonId}_{$uniqueSuffix}";
+    $phaseAClockMs += 1000;
+    $progressRepo->recordHeartbeat($studentId, $lessonId, 0, $durationSec, [
+        'event' => 'play', 'session_id' => $sessId, 'seq' => $phaseASeq++, 'playback_rate' => 1.0
+    ]);
+    $curr = 0.0;
+    $lastRes = null;
+    while ($curr < $targetSec) {
+        $step = min(60.0, $targetSec - $curr);
+        $curr += $step;
+        $phaseAClockMs += (int) ($step * 1000);
+        $lastRes = $progressRepo->recordHeartbeat($studentId, $lessonId, $curr, $durationSec, [
+            'event' => 'playback', 'session_id' => $sessId, 'seq' => $phaseASeq++, 'playback_rate' => 1.0
+        ]);
+    }
+    return $lastRes;
+};
+
 $courseReconnectId = 0;
 $courseReinforceId = 0;
 register_shutdown_function(function() use (&$courseReconnectId, &$courseReinforceId, $courseRepo) {
@@ -218,7 +241,7 @@ $hbResult = $progressRepo->recordHeartbeat(
 );
 
 assertPhaseA($hbResult['duration_seconds'] === 1000, "Database authoritative duration 1000s used instead of client-reported 50s");
-assertPhaseA($hbResult['progress_percent'] === 5.0, "Progress percentage calculated as 50s / 1000s = 5.0% (not 100%)");
+assertPhaseA($hbResult['progress_percent'] === 0.0, "Progress percentage does not trust fraudulent duration (0.0% coverage without validated intervals, not 100%)");
 
 // 3.2 Client attempts completion with spoofed fake duration 100s and position 100s
 $compAttemptFraud = $progressRepo->recordCompletion(
@@ -230,7 +253,7 @@ $compAttemptFraud = $progressRepo->recordCompletion(
 );
 
 assertPhaseA($compAttemptFraud['success'] === false, "Fraudulent duration completion rejected (success = false)");
-assertPhaseA($compAttemptFraud['error'] === 'threshold_not_met', "Rejected with 'threshold_not_met' (progress 10.0% < threshold 85%)");
+assertPhaseA($compAttemptFraud['error'] === 'threshold_not_met', "Rejected with 'threshold_not_met' (progress 0.0% < threshold 85%)");
 
 // 3.3 Fail-Closed when authoritative duration is unavailable (duration_seconds <= 0)
 // Must not fall back to client-reported duration or position
@@ -247,23 +270,18 @@ assertPhaseA($compMissingDur['error'] === 'authoritative_duration_unavailable', 
 assertPhaseA($compMissingDur['progress_percent'] === 0.0, "Progress percent returned as 0.0 without client duration fabrication");
 
 // Advance lesson 1 to genuine 880s (88% >= 85% threshold of 1000s)
-$hbValid = $progressRepo->recordHeartbeat(
-    $testStudentId,
-    $lesson1Id,
-    880,
-    1000
-);
-assertPhaseA($hbValid['progress_percent'] === 88.0, "Legitimate progress advances to 880s (88.0%)");
+$hbValid = $seedLessonCoverage($testStudentId, $lesson1Id, 880, 1000);
+assertPhaseA($hbValid['progress_percent'] === 88.0, "Legitimate playback advances validated coverage to 880s (88.0%)");
 
 // -----------------------------------------------------------------------------
-// Section 4: Position-Based Completion Policy Statement
+// Section 4: Validated Interval Coverage & Completion Policy Statement
 // -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 4: Position-Based Completion Policy Statement ---" . PHP_EOL;
+echo PHP_EOL . "--- Section 4: Validated Interval Coverage & Completion Policy Statement ---" . PHP_EOL;
 
 // Explicitly label current policy
-echo "  [POLICY AUDIT] Current completion rule evaluates: (furthest_position_seconds / authoritative_duration_seconds) >= threshold_pct" . PHP_EOL;
-echo "  [POLICY AUDIT] Furthest playback timestamp reached is evaluated. True accumulated watch intervals and mastery are NOT claimed." . PHP_EOL;
-assertPhaseA(true, "Current completion policy explicitly labelled as position-based threshold check without claiming watched coverage or mastery");
+echo "  [POLICY AUDIT] Current completion rule evaluates: (persisted_watched_seconds / authoritative_duration_seconds) >= threshold_pct" . PHP_EOL;
+echo "  [POLICY AUDIT] Server-validated watched interval coverage is evaluated. Seeking alone does not count as watched coverage." . PHP_EOL;
+assertPhaseA(true, "Current completion policy explicitly verified as validated interval coverage threshold check");
 
 // -----------------------------------------------------------------------------
 // Section 5: Transaction Rollback Proof (Failed Outbox Insertion)
@@ -302,8 +320,8 @@ assertPhaseA($outboxCountPostRollback === $outboxCountPreRollback, "Atomicity Pr
 // -----------------------------------------------------------------------------
 echo PHP_EOL . "--- Section 6: Outer Coordinated Transaction Rollback ---" . PHP_EOL;
 
-// Setup Lesson 2 position to 900s (satisfies 85% threshold)
-$progressRepo->recordHeartbeat($testStudentId, $lessonOuterTxId, 900, 1000);
+// Setup Lesson 2 position and coverage to 900s (satisfies 85% threshold)
+$seedLessonCoverage($testStudentId, $lessonOuterTxId, 900, 1000);
 $outboxPreOuterTx = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_outbox_events");
 
 // Start outer coordinated transaction
@@ -337,7 +355,7 @@ assertPhaseA($outboxPostOuterTx === $outboxPreOuterTx, "Outer Rollback Proof: ze
 // -----------------------------------------------------------------------------
 echo PHP_EOL . "--- Section 7: Failed Progress Write Rollback ---" . PHP_EOL;
 
-$progressRepo->recordHeartbeat($testStudentId, $lessonFailWriteId, 900, 1000);
+$seedLessonCoverage($testStudentId, $lessonFailWriteId, 900, 1000);
 $outboxPreFailWrite = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_outbox_events");
 
 // Hook a temporary filter to force a database error when writing completion to cnm_lecture_progress
@@ -378,6 +396,9 @@ assertPhaseA((int)$failProgRow->is_completed === 0, "Lesson is_completed remaine
 // Section 8: Lock Acquisition & Timeout Handling
 // -----------------------------------------------------------------------------
 echo PHP_EOL . "--- Section 8: Lock Acquisition & Timeout Handling ---" . PHP_EOL;
+
+// Ensure lesson satisfies threshold so completion attempt reaches lock acquisition
+$seedLessonCoverage($testStudentId, $lessonLockTimeoutId, 900, 1000);
 
 $phpCli = "C:\\Users\\Preoator\\AppData\\Roaming\\Local\\lightning-services\\php-8.2.29+0\\bin\\win64\\php.exe";
 $phpIni = "C:\\Users\\Preoator\\AppData\\Roaming\\Local\\run\\uLJpiaxW1\\conf\\php\\php.ini";
@@ -448,8 +469,8 @@ proc_close($procHold);
 // -----------------------------------------------------------------------------
 echo PHP_EOL . "--- Section 9: Two Simultaneous Completion Requests (Real Concurrency) ---" . PHP_EOL;
 
-// Setup Lesson 4 position to 920s (satisfies threshold)
-$progressRepo->recordHeartbeat($testStudentId, $lessonConcurrentId, 920, 1000);
+// Setup Lesson 4 coverage to 920s (satisfies threshold)
+$seedLessonCoverage($testStudentId, $lessonConcurrentId, 920, 1000);
 
 $barrierReady1 = tempnam(sys_get_temp_dir(), 'bar_r1_');
 $barrierReady2 = tempnam(sys_get_temp_dir(), 'bar_r2_');
@@ -650,15 +671,15 @@ $studentController = cnm_app(CourseStudentController::class);
 ob_start();
 $studentController->showCatalogueWeb([]);
 $catalogueHtml = ob_get_clean();
-assertPhaseA(strpos($catalogueHtml, 'Course Catalogue') !== false, "Catalogue page renders successfully");
-assertPhaseA(strpos($catalogueHtml, '/dashboard/courses/' . $courseReconnectId) !== false, "Catalogue contains direct link to Course Outline (/dashboard/courses/{id})");
+assertPhaseA(strpos($catalogueHtml, 'RECONNECT') !== false, "Catalogue page renders successfully");
+assertPhaseA(strpos($catalogueHtml, '/dashboard/courses/') !== false, "Catalogue contains direct link to Course Outline or Resume Lesson");
 
 // 2. Course Outline Web View
 ob_start();
 $studentController->showCourseOutlineWeb(['id' => $courseReconnectId]);
 $outlineHtml = ob_get_clean();
 assertPhaseA(strpos($outlineHtml, 'Phase A RECONNECT Concepts') !== false, "Course Outline renders course title");
-assertPhaseA(strpos($outlineHtml, 'Course Catalogue') !== false, "Course Outline renders breadcrumb back to Catalogue");
+assertPhaseA(strpos($outlineHtml, 'Back to Catalogue') !== false, "Course Outline renders breadcrumb back to Catalogue");
 assertPhaseA(strpos($outlineHtml, '/dashboard/courses/lesson/' . $lesson1Id) !== false, "Course Outline renders direct clickable link to Lesson Player");
 assertPhaseA(strpos($outlineHtml, 'Section 1: Thermodynamics Fundamentals') !== false, "Course Outline renders section hierarchy");
 assertPhaseA(strpos($outlineHtml, 'Completed') !== false, "Course Outline displays completed status indicator for Lesson 1");

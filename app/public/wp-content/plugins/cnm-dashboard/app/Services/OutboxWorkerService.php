@@ -19,6 +19,26 @@ class OutboxWorkerService {
     protected $wpdb;
     protected string $tableName;
 
+    /**
+     * Callbacks executed after consumer transaction commits.
+     * @var array<callable>
+     */
+    protected array $consumerPostCommitCallbacks = [];
+
+    /**
+     * Callbacks executed after consumer transaction rolls back.
+     * @var array<callable>
+     */
+    protected array $consumerPostRollbackCallbacks = [];
+
+    public function registerConsumerPostCommitCallback(callable $callback): void {
+        $this->consumerPostCommitCallbacks[] = $callback;
+    }
+
+    public function registerConsumerPostRollbackCallback(callable $callback): void {
+        $this->consumerPostRollbackCallbacks[] = $callback;
+    }
+
     public function __construct() {
         global $wpdb;
         $this->wpdb = $wpdb;
@@ -259,7 +279,7 @@ class OutboxWorkerService {
             'claimed_by'       => null,
             'claimed_at'       => null,
             'lease_expires_at' => null,
-            'scheduled_at'     => $now,
+            'scheduled_at'     => !empty($options['scheduled_at']) ? $options['scheduled_at'] : $now,
             'processed_at'     => null,
             'last_error'       => null,
             'created_at'       => $now,
@@ -534,6 +554,7 @@ class OutboxWorkerService {
                 }
                 $marked = $this->markJobCompleted((int) $job->id, $token);
                 if ($marked) {
+                    $this->notifyJobOutcome($job, 'completed', null);
                     $succeeded++;
                     $processedJobs[] = ['id' => (int) $job->id, 'status' => 'completed'];
                 } else {
@@ -542,6 +563,7 @@ class OutboxWorkerService {
                 }
             } catch (Throwable $e) {
                 $result = $this->handleJobFailure($job, $e, $token);
+                $this->notifyJobOutcome($job, $result['status'], $e->getMessage());
                 if ($result['status'] === 'failed') {
                     $failed++;
                 } else {
@@ -648,6 +670,16 @@ class OutboxWorkerService {
         $isAutosave = ($job && (($job->event_type ?? '') === 'tool_autosaved' || ($job->event_name ?? '') === 'tool_autosaved'));
         $isTestAttempt = ($job && (($job->event_type ?? '') === 'test_attempt_submitted' || ($job->event_name ?? '') === 'test_attempt_submitted'));
         $isLectureCompleted = ($job && (($job->event_type ?? '') === 'lecture_completed' || ($job->event_name ?? '') === 'lecture_completed'));
+        $isCheckpointCompleted = ($job && (($job->event_type ?? '') === 'checkpoint_completed' || ($job->event_name ?? '') === 'checkpoint_completed'));
+        $isAdmissionCompleted = ($job && (($job->event_type ?? '') === 'admission_completed' || ($job->event_name ?? '') === 'admission_completed'));
+        $isDoubtLifecycle = ($job && in_array($job->event_type ?? '', ['doubt_submitted', 'doubt_answered', 'doubt_resolved', 'doubt_reopened'], true));
+        $isOnboardingJourney = ($job && in_array($job->event_type ?? '', ['onboarding_completed', 'diagnostic_completed', 'mentor_assigned', 'first_mission_completed'], true));
+        $isLiveSessionLifecycle = ($job && in_array($job->event_type ?? '', [
+            'live_session_registered',
+            'live_session_reminder',
+            'live_session_rescheduled',
+            'live_session_cancelled'
+        ], true));
 
         if ($isTestAttempt) {
             // Test attempt submitted: atomic consumers for XP, analysis, domain events, readiness, AI context, and snapshot
@@ -692,6 +724,247 @@ class OutboxWorkerService {
                     $this->stageWhatsAppNotificationContract($studentId, $payload);
                 },
                 'updateDashboardSnapshot'      => function() use ($studentId) {
+                    $this->updateDashboardSnapshot($studentId);
+                },
+            ];
+        } elseif ($isCheckpointCompleted) {
+            // Checkpoint completion: update AI context, dispatch to Journey ledger, and update dashboard snapshot.
+            // Explicitly excludes XP awarding, readiness recalculation, predicted rank changes, and WhatsApp dispatch per Phase C specification.
+            $consumers = [
+                'syncAIContextStore'      => function() use ($studentId) {
+                    $this->syncAIContextStore($studentId);
+                },
+                'dispatchJourney'         => function() use ($studentId, $payload, $job) {
+                    $this->dispatchJourney($studentId, 'checkpoint', $payload, $job);
+                },
+                'updateDashboardSnapshot' => function() use ($studentId) {
+                    $this->updateDashboardSnapshot($studentId);
+                },
+                'syncOnboardingDiagnostic' => function() use ($studentId) {
+                    $journeyService = new \CNM\Dashboard\Services\Onboarding\OnboardingJourneyService();
+                    $checklist = $journeyService->getStudentChecklist($studentId);
+                    if (!empty($checklist['milestones']['diagnostic_completed']['completed'])) {
+                        $journeyService->syncStaffTasks($studentId);
+                        $container = \CNM\Dashboard\App\Container::getInstance();
+                        $waService = null;
+                        if ($container->has(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class)) {
+                            $waService = $container->make(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class);
+                        } else {
+                            $waService = new \CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService();
+                        }
+                        $diagScore = $checklist['milestones']['diagnostic_completed']['evidence']['score_percentage'] ?? 0;
+                        $waService->stageNotificationContract('diagnostic_completed', $studentId, [
+                            'score_percentage' => $diagScore,
+                        ]);
+                    }
+                },
+            ];
+        } elseif ($isAdmissionCompleted) {
+            // Admission completion: seed onboarding journey, stage admission notification, dispatch Journey ledger, and update dashboard snapshot.
+            // Explicitly isolates post-processing and never marks student onboarding completed prematurely.
+            $consumers = [
+                'seedOnboardingJourney'      => function() use ($studentId) {
+                    $container = \CNM\Dashboard\App\Container::getInstance();
+                    if ($container->has(\CNM\Dashboard\Services\OnboardingJourneySeeder::class)) {
+                        $seeder = $container->make(\CNM\Dashboard\Services\OnboardingJourneySeeder::class);
+                        $seeder->seedIfNewStudent($studentId);
+                    }
+                },
+                'stageAdmissionNotification' => function() use ($studentId, $payload) {
+                    $container = \CNM\Dashboard\App\Container::getInstance();
+                    $waService = null;
+                    if ($container->has(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class)) {
+                        $waService = $container->make(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class);
+                    } elseif ($container->has(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class)) {
+                        $waService = $container->make(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class);
+                    }
+                    if (!$waService) {
+                        throw new RuntimeException("Missing required notification service dependency for admission notification.");
+                    }
+                    $contract = $waService->stageNotificationContract('admission_confirmed', $studentId, [
+                        'order_number' => $payload['order_number'] ?? '',
+                        'product_code' => strtoupper($payload['product_code'] ?? ''),
+                        'amount'       => (int) ($payload['amount'] ?? 0),
+                    ]);
+                    if (empty($contract)) {
+                        throw new RuntimeException("Failed to persist staged WhatsApp admission notification.");
+                    }
+                },
+                'syncCrmIdentity'            => function() use ($studentId, $payload, $job) {
+                    $this->syncCrmIdentityOnAdmission($studentId, $payload, $job);
+                },
+                'dispatchJourney'            => function() use ($studentId, $payload, $job) {
+                    $this->dispatchJourney($studentId, 'admission', $payload, $job);
+                },
+                'updateDashboardSnapshot'     => function() use ($studentId) {
+                    $this->updateDashboardSnapshot($studentId);
+                },
+                'syncStaffTasks'              => function() use ($studentId) {
+                    $journeyService = new \CNM\Dashboard\Services\Onboarding\OnboardingJourneyService();
+                    $journeyService->syncStaffTasks($studentId);
+                },
+            ];
+        } elseif ($isOnboardingJourney) {
+            $eventType = $job->event_type ?? '';
+            $consumers = [
+                'syncStaffTasks'              => function() use ($studentId) {
+                    $journeyService = new \CNM\Dashboard\Services\Onboarding\OnboardingJourneyService();
+                    $journeyService->syncStaffTasks($studentId);
+                },
+                'stageWhatsAppNotification'   => function() use ($studentId, $eventType, $payload) {
+                    $container = \CNM\Dashboard\App\Container::getInstance();
+                    $waService = null;
+                    if ($container->has(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class)) {
+                        $waService = $container->make(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class);
+                    } elseif ($container->has(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class)) {
+                        $waService = $container->make(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class);
+                    } else {
+                        $waService = new \CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService();
+                    }
+                    $cleanPayload = (array)$payload;
+                    unset($cleanPayload['notes'], $cleanPayload['internal_notes']);
+                    $waService->stageNotificationContract($eventType, $studentId, $cleanPayload);
+                },
+                'updateDashboardSnapshot'     => function() use ($studentId) {
+                    $this->updateDashboardSnapshot($studentId);
+                },
+            ];
+        } elseif ($isLiveSessionLifecycle) {
+            // Live session lifecycle: stage WhatsApp notification contract, update dashboard snapshot.
+            // Explicitly excludes XP awarding, readiness recalculation, predicted rank changes (no inferred attendance or mastery).
+            $eventType = $job->event_type ?? '';
+            $consumers = [
+                'stageWhatsAppNotification'   => function() use ($studentId, $eventType, $payload, $job) {
+                    $sessionId = (int)($payload['session_id'] ?? 0);
+                    if ($sessionId > 0) {
+                        global $wpdb;
+                        $tSessions = $wpdb->prefix . 'cnm_live_sessions';
+                        $tRegistrations = $wpdb->prefix . 'cnm_live_session_registrations';
+                        $lockKey = "cnm_live_session_{$sessionId}";
+
+                        // Require GET_LOCK success; timeout/failure must throw and leave the job retryable without a success receipt
+                        $timeout = isset($payload['test_lock_timeout']) ? (int)$payload['test_lock_timeout'] : 15;
+                        $lockAcquired = (int)$wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, %d)", $lockKey, $timeout));
+                        if ($lockAcquired !== 1) {
+                            throw new \RuntimeException("Could not acquire lock for live session #{$sessionId}: concurrency timeout.");
+                        }
+
+                        // Register lock release on consumer transaction commit or rollback:
+                        // Guarantees lock is held through validation, staging, and through transaction commit/rollback
+                        $this->registerConsumerPostCommitCallback(function() use ($wpdb, $lockKey) {
+                            $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
+                        });
+                        $this->registerConsumerPostRollbackCallback(function() use ($wpdb, $lockKey) {
+                            $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
+                        });
+
+                        // Fresh authoritative read under shared session lock
+                        $session = $wpdb->get_row($wpdb->prepare(
+                            "SELECT * FROM {$tSessions} WHERE id = %d LIMIT 1",
+                            $sessionId
+                        ), ARRAY_A);
+
+                        // If session does not exist, suppress
+                        if (!$session) {
+                            return;
+                        }
+
+                        if ($eventType === 'live_session_reminder') {
+                            // If session was cancelled, suppress reminder delivery
+                            if (($session['status'] ?? '') === 'cancelled') {
+                                return;
+                            }
+
+                            // Check session revision: suppress obsolete reminders from earlier revisions
+                            $jobRev = (int)($payload['session_revision'] ?? 0);
+                            $currRev = (int)($session['revision'] ?? 1);
+                            if ($jobRev > 0 && $jobRev !== $currRev) {
+                                return;
+                            }
+
+                            // Check if session start time was changed (rescheduled)
+                            $currentStartUtc = gmdate('Y-m-d H:i:s', strtotime($session['start_time']));
+                            $payloadStartUtc = !empty($payload['start_time_utc'])
+                                ? gmdate('Y-m-d H:i:s', strtotime($payload['start_time_utc']))
+                                : (!empty($payload['start_time']) ? gmdate('Y-m-d H:i:s', strtotime($payload['start_time'])) : null);
+
+                            if ($payloadStartUtc !== null && $payloadStartUtc !== $currentStartUtc) {
+                                // Obsolete / stale reminder due to rescheduling: suppress!
+                                return;
+                            }
+
+                            // Recheck registration status
+                            $reg = $wpdb->get_row($wpdb->prepare(
+                                "SELECT * FROM {$tRegistrations} WHERE session_id = %d AND student_id = %d LIMIT 1",
+                                $sessionId,
+                                $studentId
+                            ), ARRAY_A);
+
+                            if (!$reg || ($reg['status'] ?? '') !== 'registered') {
+                                // Student no longer registered: suppress!
+                                return;
+                            }
+
+                            // Check registration generation: suppress obsolete reminders from earlier generations
+                            $jobGen = (int)($payload['registration_generation'] ?? 0);
+                            $currGen = (int)($reg['generation'] ?? 1);
+                            if ($jobGen > 0 && $jobGen !== $currGen) {
+                                return;
+                            }
+
+                            // Recheck audience / program entitlement
+                            $liveSessionService = new \CNM\Dashboard\Services\LiveSession\LiveSessionService();
+                            if (!$liveSessionService->isStudentEntitled($studentId, $session)) {
+                                // Student no longer entitled: suppress!
+                                return;
+                            }
+                        }
+
+                        // Deterministic test hook: pause worker after validation while holding lock
+                        if (!empty($payload['test_pause_file'])) {
+                            $readySignal = (string)$payload['test_pause_file'] . '.ready';
+                            file_put_contents($readySignal, 'ready');
+                            $releaseSignal = (string)$payload['test_pause_file'] . '.proceed';
+                            $maxWait = isset($payload['test_pause_timeout']) ? (int)$payload['test_pause_timeout'] : 5;
+                            $startWait = microtime(true);
+                            while (!file_exists($releaseSignal) && (microtime(true) - $startWait) < $maxWait) {
+                                usleep(20000); // 20ms
+                            }
+                        }
+                    }
+
+                    // Staging durable notification: DO NOT release lock between validation and staging!
+                    $container = \CNM\Dashboard\App\Container::getInstance();
+                    $waService = null;
+                    if ($container->has(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class)) {
+                        $waService = $container->make(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class);
+                    } elseif ($container->has(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class)) {
+                        $waService = $container->make(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class);
+                    } else {
+                        $waService = new \CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService();
+                    }
+                    $cleanPayload = (array)$payload;
+                    unset($cleanPayload['notes'], $cleanPayload['internal_notes']);
+                    $waService->stageNotificationContract($eventType, $studentId, $cleanPayload);
+                },
+                'updateDashboardSnapshot'     => function() use ($studentId) {
+                    $this->updateDashboardSnapshot($studentId);
+                },
+            ];
+        } elseif ($isDoubtLifecycle) {
+            // Doubt lifecycle: sync AI context, dispatch to Journey ledger, stage notification, update dashboard snapshot.
+            // Explicitly excludes XP awarding, readiness recalculation, predicted rank changes (no fabricated mastery).
+            $consumers = [
+                'syncAIContextStore'          => function() use ($studentId) {
+                    $this->syncAIContextStore($studentId);
+                },
+                'dispatchJourney'             => function() use ($studentId, $payload, $job) {
+                    $this->dispatchDoubtJourney($studentId, $payload, $job);
+                },
+                'stageWhatsAppNotification'   => function() use ($studentId, $payload, $job) {
+                    $this->stageDoubtWhatsAppNotificationContract($studentId, $payload, $job);
+                },
+                'updateDashboardSnapshot'     => function() use ($studentId) {
                     $this->updateDashboardSnapshot($studentId);
                 },
             ];
@@ -772,9 +1045,19 @@ class OutboxWorkerService {
                     if ($resCommit === false || !empty($this->wpdb->last_error)) {
                         throw new Exception("Failed to commit consumer effect transaction for {$consumerName}: " . ($this->wpdb->last_error ?: 'Unknown DB error'));
                     }
+
+                    foreach ($this->consumerPostCommitCallbacks as $cb) {
+                        try { $cb(); } catch (\Throwable $ignore) {}
+                    }
                 } catch (Throwable $e) {
                     $this->wpdb->query('ROLLBACK');
+                    foreach ($this->consumerPostRollbackCallbacks as $cb) {
+                        try { $cb(); } catch (\Throwable $ignore) {}
+                    }
                     throw $e;
+                } finally {
+                    $this->consumerPostCommitCallbacks = [];
+                    $this->consumerPostRollbackCallbacks = [];
                 }
 
                 // === FAULT INJECTION POINT: After consumer commit (e.g. after recalculateReadiness before snapshot refresh) ===
@@ -1025,6 +1308,9 @@ class OutboxWorkerService {
             'daily_missions' => 'MISSION_COMPLETED',
             'power_planner'  => 'PLANNER_TASK_COMPLETED',
             'test_attempt'   => 'TEST_COMPLETED',
+            'checkpoint'     => 'CHECKPOINT_COMPLETED',
+            'admission'      => 'ADMISSION_COMPLETED',
+            'commerce'       => 'ADMISSION_COMPLETED',
             'brain_dump'     => 'BRAIN_DUMP_WRITTEN',
             'rewire'         => 'REWIRE_SESSION_LOGGED',
             'rise_routine'   => 'RISE_ROUTINE_LOGGED',
@@ -1041,6 +1327,9 @@ class OutboxWorkerService {
                 'daily_missions' => 'MISSION_STARTED',
                 'power_planner'  => 'PLANNER_TASK_COMPLETED',
                 'test_attempt'   => 'TEST_COMPLETED',
+            'checkpoint'     => 'CHECKPOINT_COMPLETED',
+            'admission'      => 'ADMISSION_COMPLETED',
+            'commerce'       => 'ADMISSION_COMPLETED',
                 'brain_dump'     => 'BRAIN_DUMP_WRITTEN',
                 'rewire'         => 'REWIRE_SESSION_LOGGED',
                 'rise_routine'   => 'RISE_ROUTINE_LOGGED',
@@ -1308,5 +1597,227 @@ class OutboxWorkerService {
      */
     protected function tableExists(string $table): bool {
         return (bool) $this->wpdb->get_var($this->wpdb->prepare("SHOW TABLES LIKE %s", $table));
+    }
+
+    /**
+     * Dispatch doubt lifecycle event to Learning Ledger atomically.
+     * Sole consumer ownership: throws on missing dependencies, false returns or write failures.
+     */
+    protected function dispatchDoubtJourney(int $studentId, array $payload, ?object $job = null): void {
+        // Test hook for failure injection
+        if (!empty($payload['test_force_worker_failure'])) {
+            throw new \RuntimeException("Simulated worker failure for recovery testing.");
+        }
+
+        $container = function_exists('cnm_app') ? \CNM\Dashboard\App\Container::getInstance() : null;
+        $ledgerRepo = null;
+        if ($container && $container->has(\CNM\Dashboard\Database\LearningLedgerRepository::class)) {
+            $ledgerRepo = $container->make(\CNM\Dashboard\Database\LearningLedgerRepository::class);
+        } elseif (function_exists('cnm_app')) {
+            $ledgerRepo = cnm_app(\CNM\Dashboard\Database\LearningLedgerRepository::class);
+        }
+
+        if (!$ledgerRepo) {
+            throw new \RuntimeException("dispatchDoubtJourney failed: Required dependency LearningLedgerRepository could not be resolved.");
+        }
+
+        $eventType = strtoupper((string) ($job->event_type ?? ($payload['event_type'] ?? 'DOUBT_SUBMITTED')));
+        $doubtUid = (string) ($payload['doubt_uid'] ?? ($job->action_id ?? ''));
+
+        $eventSuffix = match($eventType) {
+            'DOUBT_SUBMITTED' => ':sub',
+            'DOUBT_ANSWERED'  => ':ans',
+            'DOUBT_RESOLVED'  => ':res',
+            'DOUBT_REOPENED'  => ':reop',
+            default           => '',
+        };
+
+        // For cycle-based transitions (resolve, reopen), append cycle count to distinguish repeated cycles
+        $cycleSuffix = '';
+        if ($eventType === 'DOUBT_RESOLVED') {
+            $cycle = (int) ($payload['cycle'] ?? ($payload['resolution_count'] ?? 1));
+            if ($cycle > 1) {
+                $cycleSuffix = ":c{$cycle}";
+            }
+        } elseif ($eventType === 'DOUBT_REOPENED') {
+            $cycle = (int) ($payload['cycle'] ?? ($payload['reopen_count'] ?? 1));
+            if ($cycle > 1) {
+                $cycleSuffix = ":c{$cycle}";
+            }
+        } elseif ($eventType === 'DOUBT_ANSWERED') {
+            $replyId = (int) ($payload['reply_id'] ?? 0);
+            if ($replyId > 1) {
+                $cycleSuffix = ":r{$replyId}";
+            }
+        }
+
+        $correlationId = $doubtUid . $eventSuffix . $cycleSuffix;
+
+        // Prevent duplicate ledger events for the same doubt lifecycle action
+        if (!empty($correlationId)) {
+            $existing = $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT event_id FROM {$this->wpdb->prefix}cnm_learning_ledger WHERE student_id = %d AND correlation_id = %s LIMIT 1",
+                $studentId,
+                $correlationId
+            ));
+            if ($existing) {
+                return;
+            }
+        }
+
+        $subjectName = sanitize_text_field((string) ($payload['subject_name'] ?? 'Academic'));
+        $topicName = sanitize_text_field((string) ($payload['topic_name'] ?? 'Lesson'));
+        $lessonTitle = sanitize_text_field((string) ($payload['lesson_title'] ?? ''));
+
+        $titles = [
+            'DOUBT_SUBMITTED' => "Doubt Raised: {$subjectName}",
+            'DOUBT_ANSWERED'  => "Doubt Answered: {$subjectName}",
+            'DOUBT_RESOLVED'  => "Doubt Resolved: {$subjectName}",
+            'DOUBT_REOPENED'  => "Doubt Reopened: {$subjectName}",
+        ];
+
+        $title = $titles[$eventType] ?? "Doubt Activity: {$subjectName}";
+        $subtitle = "Academic discussion on {$topicName}" . ($lessonTitle ? " in {$lessonTitle}" : "") . ".";
+
+        $safePayload = [
+            'doubt_uid'    => $doubtUid,
+            'lesson_id'    => (int) ($payload['lesson_id'] ?? 0),
+            'course_id'    => (int) ($payload['course_id'] ?? 0),
+            'subject_name' => $subjectName,
+            'topic_name'   => $topicName,
+            'lesson_title' => $lessonTitle,
+            'status'       => (string) ($payload['status'] ?? 'open'),
+        ];
+
+        $now = current_time('mysql');
+        $saved = $ledgerRepo->recordEvent([
+            'student_id'     => $studentId,
+            'event_type'     => $eventType,
+            'event_version'  => 1,
+            'correlation_id' => $correlationId,
+            'category'       => 'academic',
+            'importance'     => 'medium',
+            'title'          => $title,
+            'subtitle'       => $subtitle,
+            'score'          => 0,
+            'xp_earned'      => 0,
+            'visibility'     => \CNM\Dashboard\Journey\JourneyEventNormalizer::VIS_ALL,
+            'payload_json'   => wp_json_encode($safePayload),
+            'occurred_at'    => $now,
+        ]);
+
+        if ($saved === false || !empty($this->wpdb->last_error)) {
+            throw new \RuntimeException("dispatchDoubtJourney failed to persist ledger event: " . ($this->wpdb->last_error ?: 'Unknown database error'));
+        }
+    }
+
+    /**
+     * Stage WhatsApp notification for doubt lifecycle event (strictly non-sensitive).
+     */
+    protected function stageDoubtWhatsAppNotificationContract(int $studentId, array $payload, ?object $job = null): void {
+        $eventType = (string) ($job->event_type ?? ($payload['event_type'] ?? 'doubt_submitted'));
+        $safeParams = [
+            'subject_name'    => sanitize_text_field((string) ($payload['subject_name'] ?? 'Academic')),
+            'topic_name'      => sanitize_text_field((string) ($payload['topic_name'] ?? 'Lesson')),
+            'status'          => sanitize_text_field((string) ($payload['status'] ?? 'open')),
+            'lesson_title'    => sanitize_text_field((string) ($payload['lesson_title'] ?? '')),
+            'delivery_status' => 'unconfigured',
+        ];
+
+        $container = function_exists('cnm_app') ? \CNM\Dashboard\App\Container::getInstance() : null;
+        $waService = null;
+        if ($container && $container->has(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class)) {
+            $waService = $container->make(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class);
+        } elseif ($container && $container->has(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class)) {
+            $waService = $container->make(\CNM\Dashboard\Services\Notification\StagedWhatsAppNotificationService::class);
+        } elseif (function_exists('cnm_app')) {
+            $waService = cnm_app(\CNM\Dashboard\Contracts\WhatsAppNotificationServiceInterface::class);
+        }
+
+        if (!$waService) {
+            throw new \RuntimeException("stageDoubtWhatsAppNotificationContract failed: Required notification service dependency could not be resolved.");
+        }
+
+        $contract = $waService->stageNotificationContract($eventType, $studentId, $safeParams);
+        if (empty($contract)) {
+            throw new \RuntimeException("stageDoubtWhatsAppNotificationContract failed: Notification contract could not be staged.");
+        }
+    }
+
+    /**
+     * Persist worker execution outcome (success/failure) directly onto order post-processing metadata.
+     *
+     * @param object $job
+     * @param string $status
+     * @param string|null $error
+     */
+    protected function notifyJobOutcome(object $job, string $status, ?string $error = null): void {
+        $eventType = $job->event_type ?? ($job->event_name ?? '');
+        if ($eventType !== 'admission_completed') {
+            return;
+        }
+
+        $payload = !empty($job->payload) ? (is_array($job->payload) ? $job->payload : json_decode((string)$job->payload, true)) : [];
+        $orderId = (int)($payload['order_id'] ?? 0);
+        if ($orderId <= 0) {
+            return;
+        }
+
+        $orderRow = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT metadata_json FROM {$this->wpdb->prefix}cnm_orders WHERE id = %d LIMIT 1",
+            $orderId
+        ));
+
+        if (!$orderRow) {
+            return;
+        }
+
+        $meta = !empty($orderRow->metadata_json) ? json_decode((string)$orderRow->metadata_json, true) : [];
+        $now = current_time('mysql');
+
+        if ($status === 'completed') {
+            $meta['post_processing'] = [
+                'status'       => 'completed',
+                'error'        => null,
+                'completed_at' => $now,
+            ];
+        } else {
+            $meta['post_processing'] = [
+                'status'    => 'failed',
+                'error'     => $error,
+                'failed_at' => $now,
+            ];
+        }
+
+        $this->wpdb->update(
+            "{$this->wpdb->prefix}cnm_orders",
+            [
+                'metadata_json' => wp_json_encode($meta),
+                'updated_at'    => $now,
+            ],
+            ['id' => $orderId]
+        );
+    }
+
+    /**
+     * Synchronize student identity and CRM operational status on verified admission.
+     * Durable consumer: CRM failure never undoes verified admission.
+     *
+     * @param int $studentId
+     * @param array $payload
+     * @param object|null $job
+     * @return array
+     */
+    public function syncCrmIdentityOnAdmission(int $studentId, array $payload, ?object $job = null): array {
+        if (!empty($payload['test_force_crm_failure']) || get_transient('cnm_test_force_crm_failure')) {
+            throw new \RuntimeException("Simulated external CRM sync failure.");
+        }
+
+        $container = function_exists('cnm_app') ? \CNM\Dashboard\App\Container::getInstance() : null;
+        $identityRepo = ($container && $container->has(\CNM\Dashboard\App\Database\IdentityRepository::class))
+            ? $container->make(\CNM\Dashboard\App\Database\IdentityRepository::class)
+            : new \CNM\Dashboard\App\Database\IdentityRepository($this->wpdb);
+
+        return $identityRepo->syncIdentityOnAdmission($studentId, $payload);
     }
 }

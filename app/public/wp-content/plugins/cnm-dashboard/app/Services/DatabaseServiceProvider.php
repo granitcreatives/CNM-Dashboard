@@ -240,6 +240,15 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddEntitlementsTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddTransactionalOutboxTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseAndLectureTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLearningCheckpointTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCheckpointAttemptUniquenessMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCommerceOrdersTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCommerceOrderCheckoutActionUniquenessMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWidenLearningLedgerCorrelationIdMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddDoubtResolutionTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddDoubtLifecycleCycleAndActionFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCrmIdentityTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddParentResolutionFieldsMigration());
             return $migrator;
         });
 
@@ -288,6 +297,21 @@ class DatabaseServiceProvider extends ServiceProvider {
         $this->container->singleton(\CNM\Dashboard\Database\CourseRepository::class, function($container) {
             return new \CNM\Dashboard\Database\CourseRepository(
                 $container->make(\CNM\Dashboard\Database\EntitlementRepository::class)
+            );
+        });
+
+        // Lecture Progress Repository
+                // Checkpoint Repository
+        
+        // Doubt Repository
+        $this->container->singleton(\CNM\Dashboard\Database\DoubtRepository::class, function($container) {
+            return new \CNM\Dashboard\Database\DoubtRepository();
+        });
+        $this->container->singleton(\CNM\Dashboard\Database\CheckpointRepository::class, function($container) {
+            return new \CNM\Dashboard\Database\CheckpointRepository(
+                $container->make(\CNM\Dashboard\Database\CourseRepository::class),
+                $container->make(\CNM\Dashboard\Services\OutboxWorkerService::class),
+                $container->make(\CNM\Dashboard\Database\LearningLedgerRepository::class)
             );
         });
 
@@ -345,6 +369,41 @@ class DatabaseServiceProvider extends ServiceProvider {
             );
         });
 
+        // ── Commerce & Admission Domain ──────────────────────────────────────────
+        $this->container->singleton(\CNM\Dashboard\Database\CommerceOrderRepository::class, function() {
+            return new \CNM\Dashboard\Database\CommerceOrderRepository();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Commerce\Gateway\PaymentGatewayInterface::class, function() {
+            $mode = defined('CNM_COMMERCE_GATEWAY_MODE') ? (string)constant('CNM_COMMERCE_GATEWAY_MODE') : (getenv('CNM_COMMERCE_GATEWAY_MODE') ?: 'actual');
+            $isSimulated = ($mode === 'simulation' || $mode === 'local_simulated_harness');
+
+            $keyId = defined('CNM_COMMERCE_KEY_ID') ? (string)constant('CNM_COMMERCE_KEY_ID') : (getenv('CNM_COMMERCE_KEY_ID') ?: null);
+            $keySecret = defined('CNM_COMMERCE_KEY_SECRET') ? (string)constant('CNM_COMMERCE_KEY_SECRET') : (getenv('CNM_COMMERCE_KEY_SECRET') ?: null);
+            $whSecret = defined('CNM_COMMERCE_WEBHOOK_SECRET') ? (string)constant('CNM_COMMERCE_WEBHOOK_SECRET') : (getenv('CNM_COMMERCE_WEBHOOK_SECRET') ?: null);
+
+            if ($isSimulated) {
+                return new \CNM\Dashboard\Commerce\Gateway\RazorpayTestGateway($keyId, $keySecret, $whSecret);
+            }
+
+            return new \CNM\Dashboard\Commerce\Gateway\RazorpayGateway($keyId, $keySecret, $whSecret, false);
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Commerce\AdmissionService::class, function($container) {
+            return new \CNM\Dashboard\Commerce\AdmissionService(
+                $container->make(\CNM\Dashboard\Database\CommerceOrderRepository::class),
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\CommerceController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\CommerceController(
+                $container->make(\CNM\Dashboard\Database\CommerceOrderRepository::class),
+                $container->make(\CNM\Dashboard\Commerce\AdmissionService::class),
+                $container->make(\CNM\Dashboard\Commerce\Gateway\PaymentGatewayInterface::class)
+            );
+        });
+
         // Onboarding Journey Seeder
         $this->container->singleton(\CNM\Dashboard\Services\OnboardingJourneySeeder::class, function($container) {
             return new \CNM\Dashboard\Services\OnboardingJourneySeeder(
@@ -367,10 +426,57 @@ class DatabaseServiceProvider extends ServiceProvider {
         });
 
         // Beta Admin Controller
+        
+        // Doubt Controller
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\DoubtController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\DoubtController(
+                $container->make(\CNM\Dashboard\Database\DoubtRepository::class),
+                $container->make(\CNM\Dashboard\Database\CourseRepository::class),
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class),
+                $container->make(\CNM\Dashboard\Database\CheckpointRepository::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class),
+                $container->make(\CNM\Dashboard\Services\OutboxWorkerService::class),
+                $container->make(\CNM\Dashboard\Database\LearningLedgerRepository::class)
+            );
+        });
         $this->container->singleton(\CNM\Dashboard\App\Controllers\BetaAdminController::class, function($container) {
             return new \CNM\Dashboard\App\Controllers\BetaAdminController(
                 $container->make(\CNM\Dashboard\Services\BetaOperationsService::class),
                 $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
+        // CRM Identity Integration & Import Services
+        $this->container->singleton(\CNM\Dashboard\App\Database\IdentityRepository::class, function($container) {
+            global $wpdb;
+            return new \CNM\Dashboard\App\Database\IdentityRepository($wpdb);
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Services\CRM\CrmWorkbookParser::class, function($container) {
+            return new \CNM\Dashboard\App\Services\CRM\CrmWorkbookParser();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Services\CRM\CrmImportMatcher::class, function($container) {
+            return new \CNM\Dashboard\App\Services\CRM\CrmImportMatcher(
+                $container->make(\CNM\Dashboard\App\Database\IdentityRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Services\CRM\CrmImportService::class, function($container) {
+            global $wpdb;
+            return new \CNM\Dashboard\App\Services\CRM\CrmImportService(
+                $container->make(\CNM\Dashboard\App\Database\IdentityRepository::class),
+                $container->make(\CNM\Dashboard\App\Services\CRM\CrmWorkbookParser::class),
+                $container->make(\CNM\Dashboard\App\Services\CRM\CrmImportMatcher::class),
+                $wpdb
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\IdentityController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\IdentityController(
+                $container->make(\CNM\Dashboard\App\Database\IdentityRepository::class),
+                $container->make(\CNM\Dashboard\App\Services\CRM\CrmImportService::class),
                 $container->make(\CNM\Dashboard\App\View::class)
             );
         });

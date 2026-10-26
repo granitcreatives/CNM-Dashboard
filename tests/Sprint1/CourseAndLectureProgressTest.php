@@ -79,7 +79,7 @@ assertLms($preS96ToolStatesCount === 17, "Student 96 has exactly 17 universal to
 echo PHP_EOL . "--- Section 2: Schema & Migration 8.0.0 Verification ---" . PHP_EOL;
 
 $activeDbVersion = get_option('_cnm_db_version');
-assertLms($activeDbVersion === '8.0.0', "Active database schema version is 8.0.0", "Found: '{$activeDbVersion}'");
+assertLms(version_compare((string) $activeDbVersion, '8.0.0', '>='), "Active database schema version is >= 8.0.0", "Found: '{$activeDbVersion}'");
 
 $tables = [
     'cnm_courses',
@@ -389,16 +389,51 @@ echo PHP_EOL . "--- Section 7: Playback Progress & Resume Tracking ---" . PHP_EO
 
 wp_set_current_user($entitledStudentId);
 
-// 7.1 Initial Heartbeat (Position 180s of 600s = 30%)
-$reqHeartbeat1 = new WP_REST_Request('POST', "/courses/lessons/{$lesson1Id}/progress");
-$reqHeartbeat1->set_body_params([
+// Inject deterministic clock for validated interval coverage
+$progRepo = $container->make(\CNM\Dashboard\Database\LectureProgressRepository::class);
+$testClockMs = 1700000000000;
+$progRepo->setClockForTesting(function () use (&$testClockMs) { return $testClockMs; });
+$sessId = 'sprint1_sess_' . wp_generate_password(8, false);
+$sessSeq = 1;
+
+// Session start anchor at 0s
+$reqStart = new WP_REST_Request('POST', "/courses/lessons/{$lesson1Id}/progress");
+$reqStart->set_body_params([
     'id'               => $lesson1Id,
     'student_id'       => $entitledStudentId,
-    'position_seconds' => 180,
+    'position_seconds' => 0,
     'duration_seconds' => 600,
-    'telemetry'        => ['client_timestamp' => time(), 'playback_rate' => 1.0],
+    'telemetry'        => ['event' => 'play', 'session_id' => $sessId, 'seq' => $sessSeq, 'playback_rate' => 1.0],
 ]);
-$resHeartbeat1 = $studentController->saveProgress($reqHeartbeat1);
+$studentController->saveProgress($reqStart);
+
+$advancePlayback = function(float $targetPos) use ($studentController, $lesson1Id, $entitledStudentId, &$testClockMs, $sessId, &$sessSeq, $wpdb) {
+    $currentPos = (float) ($wpdb->get_var($wpdb->prepare(
+        "SELECT last_position_seconds FROM {$wpdb->prefix}cnm_lecture_progress WHERE student_id = %d AND lesson_id = %d",
+        $entitledStudentId,
+        $lesson1Id
+    )) ?: 0.0);
+    $lastRes = null;
+    while ($currentPos < $targetPos) {
+        $step = min(60.0, $targetPos - $currentPos);
+        $currentPos += $step;
+        $testClockMs += (int) ($step * 1000);
+        $sessSeq++;
+        $req = new WP_REST_Request('POST', "/courses/lessons/{$lesson1Id}/progress");
+        $req->set_body_params([
+            'id'               => $lesson1Id,
+            'student_id'       => $entitledStudentId,
+            'position_seconds' => $currentPos,
+            'duration_seconds' => 600,
+            'telemetry'        => ['event' => 'playback', 'session_id' => $sessId, 'seq' => $sessSeq, 'playback_rate' => 1.0],
+        ]);
+        $lastRes = $studentController->saveProgress($req);
+    }
+    return $lastRes;
+};
+
+// 7.1 Initial Heartbeat (Position 180s of 600s = 30%)
+$resHeartbeat1 = $advancePlayback(180);
 $hbData1 = $resHeartbeat1->get_data()['progress'] ?? [];
 assertLms($resHeartbeat1->get_status() === 200, "First playback heartbeat recorded successfully");
 assertLms(($hbData1['last_position_seconds'] ?? 0) === 180, "Resume position persisted: last_position_seconds = 180");
@@ -415,14 +450,7 @@ $decodedTelem = json_decode((string) $rawProgRow->client_telemetry, true);
 assertLms(($decodedTelem['type'] ?? '') === 'client_reported_heartbeat', "Telemetry explicitly tagged as client_reported_heartbeat");
 
 // 7.2 Second Heartbeat (Position 360s of 600s = 60%)
-$reqHeartbeat2 = new WP_REST_Request('POST', "/courses/lessons/{$lesson1Id}/progress");
-$reqHeartbeat2->set_body_params([
-    'id'               => $lesson1Id,
-    'student_id'       => $entitledStudentId,
-    'position_seconds' => 360,
-    'duration_seconds' => 600,
-]);
-$resHeartbeat2 = $studentController->saveProgress($reqHeartbeat2);
+$resHeartbeat2 = $advancePlayback(360);
 $hbData2 = $resHeartbeat2->get_data()['progress'] ?? [];
 assertLms(($hbData2['last_position_seconds'] ?? 0) === 360, "Resume position updated: last_position_seconds = 360");
 assertLms(($hbData2['furthest_position_seconds'] ?? 0) === 360, "Furthest position updated: furthest_position_seconds = 360");
@@ -458,14 +486,7 @@ assertLms($resPrematureComp->get_status() === 400, "Premature completion below t
 assertLms(($resPrematureComp->get_data()['error'] ?? '') === 'threshold_not_met', "Specific error 'threshold_not_met' returned");
 
 // 8.2 Advance progress to meet threshold (510s of 600s = 85% >= 80% threshold)
-$reqAdvance = new WP_REST_Request('POST', "/courses/lessons/{$lesson1Id}/progress");
-$reqAdvance->set_body_params([
-    'id'               => $lesson1Id,
-    'student_id'       => $entitledStudentId,
-    'position_seconds' => 510,
-    'duration_seconds' => 600,
-]);
-$studentController->saveProgress($reqAdvance);
+$advancePlayback(510);
 
 // Count outbox events before completion
 $outboxCountBefore = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_outbox_events");
@@ -586,6 +607,7 @@ assertLms(($dashboardDto->courseProgress['recent_lesson']['lesson_id'] ?? 0) ===
 echo PHP_EOL . "--- Section 11: Fixture Teardown & Invariant Verification ---" . PHP_EOL;
 
 // Teardown created course hierarchy and progress
+$progRepo->setClockForTesting(null);
 $courseRepo->deleteCourse($courseId);
 $wpdb->delete($wpdb->prefix . 'cnm_outbox_events', ['action_id' => $actionId1], ['%s']);
 $wpdb->delete($wpdb->prefix . 'cnm_entitlements', ['student_id' => $entitledStudentId], ['%d']);

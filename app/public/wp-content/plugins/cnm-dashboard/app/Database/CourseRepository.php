@@ -74,7 +74,7 @@ class CourseRepository {
             throw new InvalidArgumentException("Invalid course product code: '{$productCode}'.");
         }
 
-        $status = in_array($data['status'] ?? 'draft', ['draft', 'published', 'archived'], true)
+        $status = (isset($data['status']) && in_array($data['status'], ['draft', 'published', 'archived'], true))
             ? (string) $data['status']
             : 'draft';
 
@@ -208,6 +208,11 @@ class CourseRepository {
             throw new InvalidArgumentException("Section requires a valid course ID.");
         }
 
+        $course = $this->getCourseById($courseId);
+        if (!$course) {
+            throw new InvalidArgumentException("Course #{$courseId} does not exist.");
+        }
+
         $title = sanitize_text_field($data['title'] ?? '');
         if ($title === '') {
             throw new InvalidArgumentException("Section title cannot be empty.");
@@ -239,6 +244,16 @@ class CourseRepository {
 
         $fields = [];
         $formats = [];
+
+        if (isset($data['course_id'])) {
+            $courseId = (int) $data['course_id'];
+            $course = $this->getCourseById($courseId);
+            if (!$course) {
+                throw new InvalidArgumentException("Course #{$courseId} does not exist.");
+            }
+            $fields['course_id'] = $courseId;
+            $formats[] = '%d';
+        }
 
         if (isset($data['title'])) {
             $fields['title'] = sanitize_text_field($data['title']);
@@ -305,6 +320,12 @@ class CourseRepository {
             throw new InvalidArgumentException("Lesson requires a valid course ID.");
         }
 
+        $course = $this->getCourseById($courseId);
+        if (!$course) {
+            throw new InvalidArgumentException("Course #{$courseId} does not exist.");
+        }
+        $courseProduct = strtolower($course->product_code ?? '');
+
         $title = sanitize_text_field($data['title'] ?? '');
         if ($title === '') {
             throw new InvalidArgumentException("Lesson title cannot be empty.");
@@ -326,6 +347,19 @@ class CourseRepository {
         }
 
         $sectionId = isset($data['section_id']) ? (int) $data['section_id'] : 0;
+        if ($sectionId > 0) {
+            $sec = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT id, course_id FROM {$this->tableSections} WHERE id = %d LIMIT 1",
+                $sectionId
+            ));
+            if (!$sec) {
+                throw new InvalidArgumentException("Section #{$sectionId} does not exist.");
+            }
+            if ((int) $sec->course_id !== $courseId) {
+                throw new InvalidArgumentException("Section #{$sectionId} belongs to course #{$sec->course_id}, not course #{$courseId}.");
+            }
+        }
+
         $mediaProvider = sanitize_text_field($data['media_provider'] ?? 'local_fixture');
         $mediaReference = sanitize_text_field($data['media_reference'] ?? '');
         if ($mediaReference === '') {
@@ -334,12 +368,49 @@ class CourseRepository {
 
         $durationSeconds = isset($data['duration_seconds']) ? max(0, (int) $data['duration_seconds']) : 0;
         $sortOrder = isset($data['sort_order']) ? (int) $data['sort_order'] : 0;
-        $status = in_array($data['status'] ?? 'draft', ['draft', 'published', 'archived'], true)
+        $status = (isset($data['status']) && in_array($data['status'], ['draft', 'published', 'archived'], true))
             ? (string) $data['status']
             : 'draft';
         $completionThreshold = isset($data['completion_threshold_pct'])
             ? max(0, min(100, (int) $data['completion_threshold_pct']))
             : 0;
+
+        $subTopicId = isset($data['sub_topic_id']) ? (int) $data['sub_topic_id'] : null;
+        $topicId    = isset($data['topic_id']) ? (int) $data['topic_id'] : null;
+        $subjectId  = isset($data['subject_id']) ? (int) $data['subject_id'] : null;
+
+        if ($subTopicId || $topicId || $subjectId) {
+            if (!$this->validateAcademicTaxonomy($subjectId, $topicId, $subTopicId)) {
+                throw new \InvalidArgumentException("Invalid academic taxonomy hierarchy selected.");
+            }
+        }
+
+        // Validate linked concept / practice program compatibility on create
+        $linkedPracticeId = !empty($data['linked_practice_lesson_id']) ? (int) $data['linked_practice_lesson_id'] : null;
+        if ($linkedPracticeId) {
+            $targetLesson = $this->getLessonById($linkedPracticeId);
+            if (!$targetLesson) {
+                throw new InvalidArgumentException("Linked practice lesson #{$linkedPracticeId} does not exist.");
+            }
+            $targetCourse = $this->getCourseById((int) $targetLesson->course_id);
+            $targetProduct = strtolower($targetCourse->product_code ?? '');
+            if ($courseProduct === 'reconnect' && $targetProduct !== 'reinforce') {
+                throw new InvalidArgumentException("RECONNECT concept lesson can only link to a REINFORCE practice lesson. Target #{$linkedPracticeId} belongs to '{$targetProduct}'.");
+            }
+        }
+
+        $linkedConceptId = !empty($data['linked_concept_lesson_id']) ? (int) $data['linked_concept_lesson_id'] : null;
+        if ($linkedConceptId) {
+            $targetLesson = $this->getLessonById($linkedConceptId);
+            if (!$targetLesson) {
+                throw new InvalidArgumentException("Linked concept lesson #{$linkedConceptId} does not exist.");
+            }
+            $targetCourse = $this->getCourseById((int) $targetLesson->course_id);
+            $targetProduct = strtolower($targetCourse->product_code ?? '');
+            if ($courseProduct === 'reinforce' && $targetProduct !== 'reconnect') {
+                throw new InvalidArgumentException("REINFORCE practice lesson can only link to a RECONNECT concept lesson. Target #{$linkedConceptId} belongs to '{$targetProduct}'.");
+            }
+        }
 
         $now = current_time('mysql');
 
@@ -365,11 +436,16 @@ class CourseRepository {
 
         $lessonId = (int) $this->wpdb->insert_id;
         $meta = [];
-        if (isset($data['subject_id'])) $meta['subject_id'] = (int) $data['subject_id'];
-        if (isset($data['topic_id'])) $meta['topic_id'] = (int) $data['topic_id'];
-        if (isset($data['sub_topic_id'])) $meta['sub_topic_id'] = (int) $data['sub_topic_id'];
-        if (isset($data['linked_practice_lesson_id'])) $meta['linked_practice_lesson_id'] = (int) $data['linked_practice_lesson_id'];
-        if (isset($data['linked_concept_lesson_id'])) $meta['linked_concept_lesson_id'] = (int) $data['linked_concept_lesson_id'];
+        if ($subjectId) $meta['subject_id'] = $subjectId;
+        if ($topicId) $meta['topic_id'] = $topicId;
+        if ($subTopicId) $meta['sub_topic_id'] = $subTopicId;
+        if ($linkedPracticeId) $meta['linked_practice_lesson_id'] = $linkedPracticeId;
+        if ($linkedConceptId) $meta['linked_concept_lesson_id'] = $linkedConceptId;
+        if (isset($data['resource_title'])) $meta['resource_title'] = sanitize_text_field($data['resource_title']);
+        if (isset($data['resource_filename'])) $meta['resource_filename'] = sanitize_file_name($data['resource_filename']);
+        if (isset($data['resource_original_name'])) $meta['resource_original_name'] = sanitize_text_field($data['resource_original_name']);
+        if (isset($data['resource_filesize'])) $meta['resource_filesize'] = (int) $data['resource_filesize'];
+        if (isset($data['resource_mime'])) $meta['resource_mime'] = sanitize_text_field($data['resource_mime']);
         if (!empty($meta)) {
             $this->saveLessonMeta($lessonId, $meta);
         }
@@ -382,8 +458,25 @@ class CourseRepository {
             return false;
         }
 
+        $currentLesson = $this->getLessonById($id);
+        if (!$currentLesson) {
+            return false;
+        }
+
+        $targetCourseId = isset($data['course_id']) ? (int) $data['course_id'] : (int) $currentLesson->course_id;
+        $targetCourse = $this->getCourseById($targetCourseId);
+        if (!$targetCourse) {
+            throw new InvalidArgumentException("Course #{$targetCourseId} does not exist.");
+        }
+        $courseProduct = strtolower($targetCourse->product_code ?? '');
+
         $fields = [];
         $formats = [];
+
+        if (isset($data['course_id'])) {
+            $fields['course_id'] = $targetCourseId;
+            $formats[] = '%d';
+        }
 
         if (isset($data['title'])) {
             $fields['title'] = sanitize_text_field($data['title']);
@@ -394,7 +487,20 @@ class CourseRepository {
             $formats[] = '%s';
         }
         if (array_key_exists('section_id', $data)) {
-            $fields['section_id'] = (int) $data['section_id'];
+            $newSectionId = (int) $data['section_id'];
+            if ($newSectionId > 0) {
+                $sec = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT id, course_id FROM {$this->tableSections} WHERE id = %d LIMIT 1",
+                    $newSectionId
+                ));
+                if (!$sec) {
+                    throw new InvalidArgumentException("Section #{$newSectionId} does not exist.");
+                }
+                if ((int) $sec->course_id !== $targetCourseId) {
+                    throw new InvalidArgumentException("Section #{$newSectionId} belongs to course #{$sec->course_id}, not course #{$targetCourseId}.");
+                }
+            }
+            $fields['section_id'] = $newSectionId;
             $formats[] = '%d';
         }
         if (array_key_exists('description', $data)) {
@@ -427,14 +533,81 @@ class CourseRepository {
             $formats[] = '%d';
         }
 
+        if (isset($data['subject_id']) || isset($data['topic_id']) || isset($data['sub_topic_id'])) {
+            $existingForTax = $this->getLessonMeta($id);
+            $subId  = isset($data['sub_topic_id']) ? (int) $data['sub_topic_id'] : ($existingForTax['sub_topic_id'] ?? null);
+            $topId  = isset($data['topic_id']) ? (int) $data['topic_id'] : ($existingForTax['topic_id'] ?? null);
+            $subJId = isset($data['subject_id']) ? (int) $data['subject_id'] : ($existingForTax['subject_id'] ?? null);
+            if (!$this->validateAcademicTaxonomy($subJId, $topId, $subId)) {
+                throw new \InvalidArgumentException("Invalid academic taxonomy hierarchy selected.");
+            }
+        }
+
+        // Validate linked concept / practice program compatibility on update
+        if (array_key_exists('linked_practice_lesson_id', $data)) {
+            $targetPracticeId = !empty($data['linked_practice_lesson_id']) ? (int) $data['linked_practice_lesson_id'] : null;
+            if ($targetPracticeId) {
+                if ($targetPracticeId === $id) {
+                    throw new InvalidArgumentException("A lesson cannot link to itself.");
+                }
+                $targetLesson = $this->getLessonById($targetPracticeId);
+                if (!$targetLesson) {
+                    throw new InvalidArgumentException("Linked practice lesson #{$targetPracticeId} does not exist.");
+                }
+                $targetCourse = $this->getCourseById((int) $targetLesson->course_id);
+                $targetProduct = strtolower($targetCourse->product_code ?? '');
+                if ($courseProduct === 'reconnect' && $targetProduct !== 'reinforce') {
+                    throw new InvalidArgumentException("RECONNECT concept lesson can only link to a REINFORCE practice lesson. Target #{$targetPracticeId} belongs to '{$targetProduct}'.");
+                }
+            }
+        }
+
+        if (array_key_exists('linked_concept_lesson_id', $data)) {
+            $targetConceptId = !empty($data['linked_concept_lesson_id']) ? (int) $data['linked_concept_lesson_id'] : null;
+            if ($targetConceptId) {
+                if ($targetConceptId === $id) {
+                    throw new InvalidArgumentException("A lesson cannot link to itself.");
+                }
+                $targetLesson = $this->getLessonById($targetConceptId);
+                if (!$targetLesson) {
+                    throw new InvalidArgumentException("Linked concept lesson #{$targetConceptId} does not exist.");
+                }
+                $targetCourse = $this->getCourseById((int) $targetLesson->course_id);
+                $targetProduct = strtolower($targetCourse->product_code ?? '');
+                if ($courseProduct === 'reinforce' && $targetProduct !== 'reconnect') {
+                    throw new InvalidArgumentException("REINFORCE practice lesson can only link to a RECONNECT concept lesson. Target #{$targetConceptId} belongs to '{$targetProduct}'.");
+                }
+            }
+        }
+
         $meta = [];
         if (isset($data['subject_id'])) $meta['subject_id'] = (int) $data['subject_id'];
         if (isset($data['topic_id'])) $meta['topic_id'] = (int) $data['topic_id'];
         if (isset($data['sub_topic_id'])) $meta['sub_topic_id'] = (int) $data['sub_topic_id'];
-        if (isset($data['linked_practice_lesson_id'])) $meta['linked_practice_lesson_id'] = (int) $data['linked_practice_lesson_id'];
-        if (isset($data['linked_concept_lesson_id'])) $meta['linked_concept_lesson_id'] = (int) $data['linked_concept_lesson_id'];
-        if (!empty($meta)) {
-            $existing = $this->getLessonMeta($id);
+
+        $existing = $this->getLessonMeta($id);
+        if (array_key_exists('linked_practice_lesson_id', $data)) {
+            if (!empty($data['linked_practice_lesson_id'])) {
+                $meta['linked_practice_lesson_id'] = (int) $data['linked_practice_lesson_id'];
+            } else {
+                unset($existing['linked_practice_lesson_id']);
+            }
+        }
+        if (array_key_exists('linked_concept_lesson_id', $data)) {
+            if (!empty($data['linked_concept_lesson_id'])) {
+                $meta['linked_concept_lesson_id'] = (int) $data['linked_concept_lesson_id'];
+            } else {
+                unset($existing['linked_concept_lesson_id']);
+            }
+        }
+
+        if (isset($data['resource_title'])) $meta['resource_title'] = sanitize_text_field($data['resource_title']);
+        if (isset($data['resource_filename'])) $meta['resource_filename'] = sanitize_file_name($data['resource_filename']);
+        if (isset($data['resource_original_name'])) $meta['resource_original_name'] = sanitize_text_field($data['resource_original_name']);
+        if (isset($data['resource_filesize'])) $meta['resource_filesize'] = (int) $data['resource_filesize'];
+        if (isset($data['resource_mime'])) $meta['resource_mime'] = sanitize_text_field($data['resource_mime']);
+
+        if (!empty($meta) || array_key_exists('linked_practice_lesson_id', $data) || array_key_exists('linked_concept_lesson_id', $data)) {
             $this->saveLessonMeta($id, array_merge($existing, $meta));
         }
 
@@ -452,6 +625,13 @@ class CourseRepository {
     public function deleteLesson(int $id): bool {
         if ($id <= 0) {
             return false;
+        }
+        // Clean up any attached protected resource files
+        $this->deleteLessonResource($id);
+
+        $existingMeta = $this->getLessonMeta($id);
+        if (!empty($existingMeta['sub_topic_id'])) {
+            $this->removeLessonFromTaxonomyMap($id, (int) $existingMeta['sub_topic_id']);
         }
         delete_option("cnm_lesson_meta_{$id}");
         $this->wpdb->delete($this->tableProgress, ['lesson_id' => $id], ['%d']);
@@ -503,6 +683,14 @@ class CourseRepository {
             ARRAY_A
         ) ?: [];
 
+        foreach ($courses as &$course) {
+            $courseId = (int) $course['id'];
+            $tree = $this->getCourseTreeForAdmin($courseId);
+            $course['sections'] = $tree ? $tree['sections'] : [];
+            $course['unsectioned_lessons'] = $tree ? $tree['unsectioned_lessons'] : [];
+        }
+        unset($course);
+
         return $courses;
     }
 
@@ -524,6 +712,27 @@ class CourseRepository {
         $unsectionedLessons = [];
         foreach ($lessons as $l) {
             $lArr = (array) $l;
+            $meta = $this->getLessonMeta((int) $l->id);
+            $lArr['meta'] = $meta;
+            $lArr['subject_id'] = $meta['subject_id'] ?? null;
+            $lArr['topic_id'] = $meta['topic_id'] ?? null;
+            $lArr['sub_topic_id'] = $meta['sub_topic_id'] ?? null;
+            $lArr['linked_practice_lesson_id'] = $meta['linked_practice_lesson_id'] ?? null;
+            $lArr['linked_concept_lesson_id'] = $meta['linked_concept_lesson_id'] ?? null;
+            $lArr['resource_title'] = $meta['resource_title'] ?? null;
+            $lArr['resource_filename'] = $meta['resource_filename'] ?? null;
+            $lArr['resource_original_name'] = $meta['resource_original_name'] ?? null;
+            $lArr['resource_filesize'] = $meta['resource_filesize'] ?? null;
+            $lArr['has_resource'] = !empty($meta['resource_filename']);
+            $tax = $this->resolveAcademicTaxonomy(
+                isset($meta['sub_topic_id']) ? (int) $meta['sub_topic_id'] : null,
+                isset($meta['topic_id']) ? (int) $meta['topic_id'] : null,
+                isset($meta['subject_id']) ? (int) $meta['subject_id'] : null
+            );
+            $lArr['subject_name'] = $tax['subject_name'] ?? null;
+            $lArr['topic_name'] = $tax['topic_name'] ?? null;
+            $lArr['sub_topic_name'] = $tax['sub_topic_name'] ?? null;
+
             if ($l->section_id > 0 && isset($sectionsMap[$l->section_id])) {
                 $sectionsMap[$l->section_id]['lessons'][] = $lArr;
             } else {
@@ -656,6 +865,10 @@ class CourseRepository {
             $lArr['last_position_seconds'] = $prog ? (int) $prog->last_position_seconds : 0;
             $lArr['progress_percent'] = $prog ? (float) $prog->progress_percent : 0.00;
 
+            $meta = $this->getLessonMeta((int) $l->id);
+            $lArr['has_resource'] = !empty($meta['resource_filename']);
+            $lArr['resource_title'] = $meta['resource_title'] ?? null;
+
             if ($lArr['is_completed']) {
                 $completedLessons++;
             }
@@ -787,11 +1000,18 @@ class CourseRepository {
         $res['linked_concept_lesson_id']  = $meta['linked_concept_lesson_id'] ?? null;
 
         if (!empty($res['linked_practice_lesson_id'])) {
-            $res['linked_practice_lesson'] = $this->getLessonSummaryById((int) $res['linked_practice_lesson_id']);
+            $res['linked_practice_lesson'] = $this->getLessonSummaryForStudent((int) $res['linked_practice_lesson_id'], $studentId);
         }
         if (!empty($res['linked_concept_lesson_id'])) {
-            $res['linked_concept_lesson'] = $this->getLessonSummaryById((int) $res['linked_concept_lesson_id']);
+            $res['linked_concept_lesson'] = $this->getLessonSummaryForStudent((int) $res['linked_concept_lesson_id'], $studentId);
         }
+
+        $res['resource_filename']     = $meta['resource_filename'] ?? null;
+        $res['resource_title']        = $meta['resource_title'] ?? null;
+        $res['resource_original_name']= $meta['resource_original_name'] ?? null;
+        $res['resource_filesize']     = $meta['resource_filesize'] ?? null;
+        $res['resource_url']          = !empty($meta['resource_filename']) ? site_url('/dashboard/courses/lesson/' . $lessonId . '/resource') : null;
+        $res['resource_download_url'] = !empty($meta['resource_filename']) ? site_url('/dashboard/courses/lesson/' . $lessonId . '/resource?download=1') : null;
 
         return $res;
     }
@@ -800,26 +1020,53 @@ class CourseRepository {
      * Shared Academic Taxonomy & Cross-Linking Capabilities
      * ---------------------------------------------------------------------- */
 
-    public function saveLessonMeta(int $lessonId, array $meta): void {
+    public function saveLessonMeta(int $lessonId, array $meta): bool {
         if ($lessonId <= 0) {
-            return;
+            return false;
         }
+
+        $oldMeta = $this->getLessonMeta($lessonId);
+        $oldSubTopicId = !empty($oldMeta['sub_topic_id']) ? (int) $oldMeta['sub_topic_id'] : null;
+        $newSubTopicId = !empty($meta['sub_topic_id']) ? (int) $meta['sub_topic_id'] : null;
+
+        if ($oldSubTopicId && $oldSubTopicId !== $newSubTopicId) {
+            $this->removeLessonFromTaxonomyMap($lessonId, $oldSubTopicId);
+        }
+
         update_option("cnm_lesson_meta_{$lessonId}", $meta, false);
 
+        // Verify metadata persistence
+        $persisted = get_option("cnm_lesson_meta_{$lessonId}");
+        if ($persisted !== $meta) {
+            return false;
+        }
+
         // Update taxonomy-to-lesson lookup map
-        if (!empty($meta['sub_topic_id'])) {
-            $subId = (int) $meta['sub_topic_id'];
+        if ($newSubTopicId) {
             $map = get_option('cnm_taxonomy_subtopic_lessons', []);
             if (!is_array($map)) {
                 $map = [];
             }
-            if (!isset($map[$subId]) || !is_array($map[$subId])) {
-                $map[$subId] = [];
+            if (!isset($map[$newSubTopicId]) || !is_array($map[$newSubTopicId])) {
+                $map[$newSubTopicId] = [];
             }
-            if (!in_array($lessonId, $map[$subId], true)) {
-                $map[$subId][] = $lessonId;
+            if (!in_array($lessonId, $map[$newSubTopicId], true)) {
+                $map[$newSubTopicId][] = $lessonId;
                 update_option('cnm_taxonomy_subtopic_lessons', $map, false);
             }
+        }
+
+        return true;
+    }
+
+    public function removeLessonFromTaxonomyMap(int $lessonId, int $subTopicId): void {
+        $map = get_option('cnm_taxonomy_subtopic_lessons', []);
+        if (is_array($map) && isset($map[$subTopicId]) && is_array($map[$subTopicId])) {
+            $map[$subTopicId] = array_values(array_filter($map[$subTopicId], fn($id) => (int)$id !== $lessonId));
+            if (empty($map[$subTopicId])) {
+                unset($map[$subTopicId]);
+            }
+            update_option('cnm_taxonomy_subtopic_lessons', $map, false);
         }
     }
 
@@ -874,6 +1121,30 @@ class CourseRepository {
         return [];
     }
 
+    public function getLessonSummaryForStudent(int $lessonId, int $studentId): ?array {
+        if ($lessonId <= 0 || $studentId <= 0) {
+            return null;
+        }
+        $l = $this->getLessonById($lessonId);
+        if (!$l || $l->status !== 'published') {
+            return null;
+        }
+        $course = $this->getCourseById((int) $l->course_id);
+        if (!$course || $course->status !== 'published') {
+            return null;
+        }
+        $hasAccess = $this->entitlementRepo->hasAccess($studentId, $course->product_code);
+        return [
+            'id'           => (int) $l->id,
+            'title'        => (string) $l->title,
+            'slug'         => (string) $l->slug,
+            'course_id'    => (int) $l->course_id,
+            'course_title' => (string) $course->title,
+            'product_code' => (string) $course->product_code,
+            'is_accessible'=> $hasAccess,
+        ];
+    }
+
     public function getLessonSummaryById(int $lessonId): ?array {
         if ($lessonId <= 0) {
             return null;
@@ -905,5 +1176,157 @@ class CourseRepository {
             "SELECT * FROM {$this->tableLessons} WHERE id IN ($placeholders) AND status = 'published'",
             ...$ids
         ), ARRAY_A) ?: [];
+    }
+
+    /**
+     * Get all academic taxonomy entities (subjects, topics, subtopics).
+     */
+    public function getAllAcademicTaxonomy(): array {
+        $subjects = $this->wpdb->get_results("SELECT subject_id, subject_name FROM {$this->wpdb->prefix}cnm_academic_subjects ORDER BY subject_name ASC", ARRAY_A) ?: [];
+        $topics = $this->wpdb->get_results("SELECT topic_id, subject_id, topic_name FROM {$this->wpdb->prefix}cnm_academic_topics ORDER BY topic_name ASC", ARRAY_A) ?: [];
+        $subtopics = $this->wpdb->get_results("SELECT sub_topic_id, topic_id, sub_topic_name FROM {$this->wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC", ARRAY_A) ?: [];
+        return [
+            'subjects'  => $subjects,
+            'topics'    => $topics,
+            'subtopics' => $subtopics,
+        ];
+    }
+
+    /**
+     * Validate an academic taxonomy combination.
+     * Ensures subtopic belongs to topic, and topic belongs to subject.
+     */
+    public function validateAcademicTaxonomy(?int $subjectId, ?int $topicId, ?int $subTopicId): bool {
+        if (!$subTopicId && !$topicId && !$subjectId) {
+            return true;
+        }
+
+        if ($subTopicId && $subTopicId > 0) {
+            $tax = $this->resolveAcademicTaxonomy($subTopicId);
+            if (empty($tax['subject_id'])) {
+                return false;
+            }
+            if ($topicId && (int)$tax['topic_id'] !== $topicId) {
+                return false;
+            }
+            if ($subjectId && (int)$tax['subject_id'] !== $subjectId) {
+                return false;
+            }
+            return true;
+        }
+
+        if ($topicId && $topicId > 0) {
+            $tax = $this->resolveAcademicTaxonomy(null, $topicId);
+            if (empty($tax['subject_id'])) {
+                return false;
+            }
+            if ($subjectId && (int)$tax['subject_id'] !== $subjectId) {
+                return false;
+            }
+            return true;
+        }
+
+        if ($subjectId && $subjectId > 0) {
+            $tax = $this->resolveAcademicTaxonomy(null, null, $subjectId);
+            return !empty($tax['subject_id']);
+        }
+
+        return true;
+    }
+
+    /**
+     * Attach a protected resource (e.g. PDF) to a lesson.
+     */
+    public function attachLessonResource(int $lessonId, array $resourceData): bool {
+        if ($lessonId <= 0 || empty($resourceData['filename'])) {
+            return false;
+        }
+
+        $lesson = $this->getLessonById($lessonId);
+        if (!$lesson) {
+            return false;
+        }
+
+        $existing = $this->getLessonMeta($lessonId);
+        $existing['resource_title']         = sanitize_text_field($resourceData['title'] ?? basename($resourceData['filename']));
+        $existing['resource_filename']      = sanitize_file_name($resourceData['filename']);
+        $existing['resource_original_name'] = sanitize_text_field($resourceData['original_name'] ?? $resourceData['filename']);
+        $existing['resource_filesize']      = (int) ($resourceData['filesize'] ?? 0);
+        $existing['resource_mime']          = 'application/pdf';
+        $existing['resource_uploaded_at']   = current_time('mysql');
+
+        $saved = $this->saveLessonMeta($lessonId, $existing);
+        if (!$saved) {
+            return false;
+        }
+
+        // Verify metadata persistence outcome
+        $check = $this->getLessonMeta($lessonId);
+        return !empty($check['resource_filename']) && $check['resource_filename'] === $existing['resource_filename'];
+    }
+
+    /**
+     * Delete an attached protected resource from a lesson.
+     * Never reports success if filesystem or metadata deletion fails.
+     */
+    public function deleteLessonResource(int $lessonId): bool {
+        if ($lessonId <= 0) {
+            return false;
+        }
+        $existing = $this->getLessonMeta($lessonId);
+        if (empty($existing['resource_filename'])) {
+            return false;
+        }
+
+        $filename = $existing['resource_filename'];
+        $storageDir = defined('ABSPATH')
+            ? dirname(untrailingslashit(ABSPATH)) . '/protected_resources'
+            : dirname(dirname(dirname(dirname(dirname(__DIR__))))) . '/app/protected_resources';
+        $fullPath = $storageDir . '/' . basename($filename);
+
+        if (file_exists($fullPath)) {
+            $unlinked = @unlink($fullPath);
+            if (!$unlinked && file_exists($fullPath)) {
+                // Filesystem deletion failed; NEVER report deletion success!
+                return false;
+            }
+        }
+
+        unset(
+            $existing['resource_title'],
+            $existing['resource_filename'],
+            $existing['resource_original_name'],
+            $existing['resource_filesize'],
+            $existing['resource_mime'],
+            $existing['resource_uploaded_at']
+        );
+
+        $saved = $this->saveLessonMeta($lessonId, $existing);
+        if (!$saved) {
+            return false;
+        }
+
+        // Verify metadata removal outcome
+        $after = $this->getLessonMeta($lessonId);
+        if (!empty($after['resource_filename'])) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Fetch all published lessons across courses for cross-program link selection.
+     */
+    public function getAllPublishedLessonsForSelect(?string $excludeProductCode = null): array {
+        $sql = "SELECT l.id, l.title, l.course_id, c.product_code, c.title as course_title
+                FROM {$this->tableLessons} l
+                JOIN {$this->tableCourses} c ON l.course_id = c.id
+                WHERE l.status = 'published' AND c.status = 'published'";
+        if ($excludeProductCode) {
+            $sql .= $this->wpdb->prepare(" AND LOWER(c.product_code) != %s", strtolower($excludeProductCode));
+        }
+        $sql .= " ORDER BY c.product_code ASC, c.title ASC, l.sort_order ASC, l.id ASC";
+        return $this->wpdb->get_results($sql, ARRAY_A) ?: [];
     }
 }

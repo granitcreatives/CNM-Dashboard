@@ -32,7 +32,10 @@ $options = getopt('', [
     'crash_at:',
     'consumer:',
     'claim_token:',
-    'outbox_table:'
+    'outbox_table:',
+    'lesson_id:',
+    'position:',
+    'duration:'
 ]);
 
 $action = $options['action'] ?? '';
@@ -54,12 +57,12 @@ $expiresAt = !empty($options['expires_at']) ? $options['expires_at'] : null;
 $holdSeconds = isset($options['hold_seconds']) ? (float)$options['hold_seconds'] : 3.0;
 
 // Signal worker readiness
-if (!empty($readyFile) && $action !== 'hold_lock') {
+if (!empty($readyFile) && $action !== 'hold_lock' && $action !== 'hold_lecture_lock') {
     touch($readyFile);
 }
 
 // Barrier synchronization: wait until release barrier file is created or timeout
-if (!empty($barrierFile) && $action !== 'hold_lock') {
+if (!empty($barrierFile) && $action !== 'hold_lock' && $action !== 'hold_lecture_lock') {
     $startWait = microtime(true);
     while (!file_exists($barrierFile)) {
         usleep(500); // 0.5ms poll
@@ -136,6 +139,59 @@ try {
         $wpdb->get_var($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
         $result['success'] = true;
         $result['data'] = ['lock' => $lockName];
+    } elseif ($action === 'hold_lecture_lock') {
+        global $wpdb;
+        $lessonId = (int) ($options['lesson_id'] ?? 0);
+        $lockName = "cnm_prog_{$studentId}_{$lessonId}";
+        $lockAcquired = $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, 5)", $lockName));
+
+        if ((int)$lockAcquired !== 1) {
+            throw new \RuntimeException("Worker failed to acquire advisory lock {$lockName}");
+        }
+
+        // Signal readiness that lock is held
+        if (!empty($readyFile)) {
+            touch($readyFile);
+        }
+
+        // Barrier synchronization: if barrier file is passed, wait until release
+        if (!empty($barrierFile)) {
+            $startWait = microtime(true);
+            while (!file_exists($barrierFile)) {
+                usleep(500);
+                if (microtime(true) - $startWait > 10.0) break;
+            }
+        } else {
+            usleep((int)($holdSeconds * 1000000));
+        }
+
+        $wpdb->get_var($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
+        $result['success'] = true;
+        $result['data'] = ['lock' => $lockName];
+    } elseif ($action === 'complete_lecture') {
+        if (!empty($readyFile)) {
+            touch($readyFile);
+        }
+        if (!empty($barrierFile)) {
+            $startWait = microtime(true);
+            while (!file_exists($barrierFile)) {
+                usleep(500);
+                if (microtime(true) - $startWait > 10.0) break;
+            }
+        }
+        $lessonId = (int) ($options['lesson_id'] ?? 0);
+        $actionId = (string) ($options['action_id'] ?? '');
+        $pos = (int) ($options['position'] ?? 0);
+        $dur = (int) ($options['duration'] ?? 0);
+
+        $entRepo = new \CNM\Dashboard\Database\EntitlementRepository();
+        $outboxService = new \CNM\Dashboard\Services\OutboxWorkerService();
+        $courseRepo = new \CNM\Dashboard\Database\CourseRepository($entRepo, $wpdb);
+        $progressRepo = new \CNM\Dashboard\Database\LectureProgressRepository($courseRepo, $outboxService, $wpdb);
+
+        $res = $progressRepo->recordCompletion($studentId, $lessonId, $actionId, $pos, $dur);
+        $result['success'] = !empty($res['success']);
+        $result['data'] = $res;
     } elseif ($action === 'runtime_complete') {
         if (!empty($readyFile)) {
             touch($readyFile);

@@ -95,6 +95,79 @@ class JourneyEventFormatter {
                 return [$title, $subtitle, $badge, $next];
             }
 
+            case 'CHECKPOINT_COMPLETED': {
+                $chkTitle = $payload['checkpoint_title'] ?? ($payload['title'] ?? 'Checkpoint');
+                $scorePct = isset($payload['score_percentage']) ? (float) $payload['score_percentage'] : $score;
+                $passed   = !empty($payload['is_passed']);
+                $correct  = (int) ($payload['correct_count'] ?? 0);
+                $total    = (int) ($payload['total_questions'] ?? 0);
+                $topicStr = !empty($payload['topic_name']) ? " in {$payload['topic_name']}" : "";
+
+                if ($passed) {
+                    $title    = "✅ Checkpoint Passed: {$chkTitle}";
+                    $subtitle = "Scored " . number_format($scorePct, 1) . "% ({$correct}/{$total} correct){$topicStr}. Ready for practice problems.";
+                    $badge    = 'Checkpoint Passed';
+                    $next     = "Proceed to the linked REINFORCE practice lesson to apply these concepts.";
+                } else {
+                    $title    = "📝 Checkpoint Completed: {$chkTitle}";
+                    $subtitle = "Scored " . number_format($scorePct, 1) . "% ({$correct}/{$total} correct){$topicStr}. Review recommended.";
+                    $badge    = 'Checkpoint Completed';
+                    $next     = "Review the concept lesson or add missed questions to your Revision Queue.";
+                }
+                return [$title, $subtitle, $badge, $next];
+            }
+
+            case 'REVISION_ITEM_ADDED': {
+                $concept = $payload['concept_title'] ?? ($payload['topic_name'] ?? 'Concept');
+                $subject = $payload['subject_name'] ?? ($payload['subject'] ?? '');
+                $title    = "📝 Added to Revision Queue: {$concept}";
+                $subtitle = "Checkpoint mistake queued for spaced active recall" . ($subject ? " in {$subject}" : "") . ".";
+                $badge    = 'Revision Queued';
+                $next     = "Review this concept in your Refocus Review Queue when due.";
+                return [$title, $subtitle, $badge, $next];
+            }
+
+            case 'DOUBT_SUBMITTED': {
+                $subj = $payload['subject_name'] ?? 'Academic';
+                $topic = $payload['topic_name'] ?? 'Lesson';
+                $lesson = $payload['lesson_title'] ?? '';
+                $title    = "❓ Academic Doubt Raised: {$subj}";
+                $subtitle = "Question submitted regarding {$topic}" . ($lesson ? " in {$lesson}" : "") . ". Pending tutor response.";
+                $badge    = 'Doubt Open';
+                $next     = "Our academic tutors will review and reply with conceptual explanations.";
+                return [$title, $subtitle, $badge, $next];
+            }
+
+            case 'DOUBT_ANSWERED': {
+                $subj = $payload['subject_name'] ?? 'Academic';
+                $topic = $payload['topic_name'] ?? 'Lesson';
+                $title    = "💬 Doubt Answered: {$subj}";
+                $subtitle = "Tutor provided an explanation for {$topic}. Review response in lesson player.";
+                $badge    = 'Doubt Answered';
+                $next     = "Check the tutor's reply and mark resolved if your question is answered.";
+                return [$title, $subtitle, $badge, $next];
+            }
+
+            case 'DOUBT_RESOLVED': {
+                $subj = $payload['subject_name'] ?? 'Academic';
+                $topic = $payload['topic_name'] ?? 'Lesson';
+                $title    = "✅ Doubt Resolved: {$subj}";
+                $subtitle = "Conceptual discussion resolved for {$topic}.";
+                $badge    = 'Doubt Resolved';
+                $next     = "Great work clarifying this concept! Continue with your next study milestone.";
+                return [$title, $subtitle, $badge, $next];
+            }
+
+            case 'DOUBT_REOPENED': {
+                $subj = $payload['subject_name'] ?? 'Academic';
+                $topic = $payload['topic_name'] ?? 'Lesson';
+                $title    = "🔄 Doubt Reopened: {$subj}";
+                $subtitle = "Follow-up question reopened on {$topic}.";
+                $badge    = 'Doubt Reopened';
+                $next     = "Tutor will provide further clarification on this concept.";
+                return [$title, $subtitle, $badge, $next];
+            }
+
             case 'TEST_COMPLETED': {
                 $testName = $payload['test_name'] ?? ($payload['name'] ?? 'Test');
                 $correct  = (int) ($payload['correct_count'] ?? 0);
