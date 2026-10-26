@@ -73,20 +73,200 @@ class LectureProgressRepository {
     }
 
     /**
-     * Record playback heartbeat / resume position.
-     * Note: Telemetry is explicitly treated as client-reported playback activity.
+     * Maximum playback rate credited by the coverage validator. Faster claimed advancement
+     * than (server-elapsed time x rate + tolerance) is treated as a jump, not as watching.
+     */
+    public const MAX_CREDITED_PLAYBACK_RATE = 2.0;
+
+    /** Network / timer jitter allowance (seconds) applied to each validated segment. */
+    public const COVERAGE_ELAPSED_TOLERANCE_SECONDS = 1.5;
+
+    /** Longest single segment credited between two accepted heartbeats (seconds). */
+    public const MAX_CREDITED_SEGMENT_SECONDS = 60.0;
+
+    /** Events that can close (and therefore credit) a played segment. */
+    protected const CREDIT_EVENTS = ['playback', 'pause', 'ended'];
+
+    /** Optional injected clock (milliseconds) used by deterministic tests. */
+    protected $clock = null;
+
+    /**
+     * Test seam: inject a millisecond clock. Pass null to restore the system clock.
+     */
+    public function setClockForTesting(?callable $clock): void {
+        $this->clock = $clock;
+    }
+
+    protected function nowMs(): int {
+        if ($this->clock !== null) {
+            return (int) call_user_func($this->clock);
+        }
+        return (int) round(microtime(true) * 1000);
+    }
+
+    /**
+     * Decode persisted watched intervals.
+     *
+     * @return array<int, array{0: float, 1: float}>
+     */
+    public function decodeIntervals(?string $json): array {
+        if ($json === null || $json === '') {
+            return [];
+        }
+        $raw = json_decode($json, true);
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $pair) {
+            if (is_array($pair) && count($pair) === 2 && is_numeric($pair[0]) && is_numeric($pair[1])) {
+                $s = (float) $pair[0];
+                $e = (float) $pair[1];
+                if ($e > $s) {
+                    $out[] = [$s, $e];
+                }
+            }
+        }
+        return $this->mergeIntervals($out);
+    }
+
+    /**
+     * Merge overlapping / touching intervals so repeated viewing is never double-counted.
+     *
+     * @param array<int, array{0: float, 1: float}> $intervals
+     * @return array<int, array{0: float, 1: float}>
+     */
+    public function mergeIntervals(array $intervals): array {
+        if (empty($intervals)) {
+            return [];
+        }
+        usort($intervals, fn($a, $b) => $a[0] <=> $b[0]);
+        $merged = [];
+        foreach ($intervals as [$s, $e]) {
+            $last = count($merged) - 1;
+            if ($last >= 0 && $s <= $merged[$last][1] + 0.01) {
+                $merged[$last][1] = max($merged[$last][1], $e);
+            } else {
+                $merged[] = [$s, $e];
+            }
+        }
+        return array_map(fn($p) => [round($p[0], 2), round($p[1], 2)], $merged);
+    }
+
+    public function sumIntervals(array $intervals): float {
+        $total = 0.0;
+        foreach ($intervals as [$s, $e]) {
+            $total += max(0.0, $e - $s);
+        }
+        return round($total, 2);
+    }
+
+    /**
+     * Evaluate one heartbeat against the persisted coverage anchor.
+     *
+     * A segment [anchor_position, position] is credited only when ALL of these hold:
+     *  - the heartbeat closes a segment (event playback | pause | ended);
+     *  - it belongs to the same client playback session as the anchor and has a newer sequence number;
+     *  - media advanced forwards, by no more than MAX_CREDITED_SEGMENT_SECONDS;
+     *  - the advance is explainable by server-observed elapsed time:
+     *      advance <= elapsed * min(max(reported_rate, 1), MAX_RATE) + tolerance.
+     * Seeks, play starts, new sessions and rejected heartbeats only move the anchor.
+     * Paused time adds nothing because credit is based on media advance, not wall time.
+     * The client's is_seeking/event flags can only withhold credit, never create it.
+     */
+    protected function evaluateCoverage(?object $existing, float $pos, int $authDur, ?array $telemetry, int $nowMs): array {
+        $telemetry = is_array($telemetry) ? $telemetry : [];
+        $event = strtolower(trim((string) ($telemetry['event'] ?? '')));
+        if (!empty($telemetry['is_seeking'])) {
+            $event = 'seek';
+        }
+        $sessionId = (string) ($telemetry['session_id'] ?? '');
+        $sessionId = preg_match('/^[A-Za-z0-9_-]{8,64}$/', $sessionId) ? $sessionId : null;
+        $seq = (isset($telemetry['seq']) && is_numeric($telemetry['seq'])) ? max(0, (int) $telemetry['seq']) : null;
+        $reportedRate = (isset($telemetry['playback_rate']) && is_numeric($telemetry['playback_rate'])) ? (float) $telemetry['playback_rate'] : 1.0;
+        $allowRate = min(self::MAX_CREDITED_PLAYBACK_RATE, max(1.0, $reportedRate));
+
+        $intervals = $existing ? $this->decodeIntervals($existing->watched_intervals ?? null) : [];
+        $sameSession = $existing && $sessionId !== null && (string) ($existing->coverage_session_id ?? '') === $sessionId;
+
+        // Out-of-order or replayed heartbeat for the current session: change nothing.
+        if ($sameSession && $seq !== null && $existing->coverage_seq !== null && $seq <= (int) $existing->coverage_seq) {
+            return ['stale' => true, 'intervals' => $intervals, 'credited' => null, 'reason' => 'stale_sequence'];
+        }
+
+        $credited = null;
+        $reason = null;
+
+        if ($authDur <= 0) {
+            $reason = 'authoritative_duration_unavailable';
+        } elseif (in_array($event, self::CREDIT_EVENTS, true)) {
+            $anchorPos = $existing && $existing->coverage_anchor_position !== null ? (float) $existing->coverage_anchor_position : null;
+            $anchorAt  = $existing && $existing->coverage_anchor_at_ms !== null ? (int) $existing->coverage_anchor_at_ms : null;
+            if ($sessionId === null) {
+                $reason = 'missing_session';
+            } elseif (!$sameSession) {
+                $reason = 'new_session_anchor';
+            } elseif ($anchorPos === null || $anchorAt === null) {
+                $reason = 'no_anchor';
+            } else {
+                $delta = $pos - $anchorPos;
+                $elapsed = max(0.0, ($nowMs - $anchorAt) / 1000);
+                $allowed = $elapsed * $allowRate + self::COVERAGE_ELAPSED_TOLERANCE_SECONDS;
+                if ($delta <= 0) {
+                    $reason = 'no_forward_progress';
+                } elseif ($delta > self::MAX_CREDITED_SEGMENT_SECONDS) {
+                    $reason = 'segment_too_long';
+                } elseif ($delta > $allowed) {
+                    $reason = 'advance_exceeds_elapsed_time';
+                } else {
+                    $s = max(0.0, $anchorPos);
+                    $e = min((float) $authDur, $pos);
+                    if ($e > $s) {
+                        $credited = [round($s, 2), round($e, 2)];
+                        $intervals[] = $credited;
+                        $intervals = $this->mergeIntervals($intervals);
+                    } else {
+                        $reason = 'outside_lesson_duration';
+                    }
+                }
+            }
+        } elseif ($event === 'seek') {
+            $reason = 'seek_anchor';
+        } elseif ($event === 'play') {
+            $reason = 'play_anchor';
+        } else {
+            $reason = 'anchor_only_event';
+        }
+
+        return [
+            'stale'      => false,
+            'intervals'  => $intervals,
+            'credited'   => $credited,
+            'reason'     => $reason,
+            'event'      => $event,
+            'session_id' => $sessionId,
+            'seq'        => $seq,
+        ];
+    }
+
+    /**
+     * Record playback heartbeat / resume position and server-validated watched coverage.
+     *
+     * Resume position (last_position_seconds) is always the reported position.
+     * Coverage (watched_intervals / watched_seconds / progress_percent) only grows from
+     * segments accepted by evaluateCoverage().
      *
      * @param int        $studentId
      * @param int        $lessonId
-     * @param int        $positionSeconds
-     * @param int        $durationSeconds
-     * @param array|null $clientTelemetry
+     * @param float      $positionSeconds
+     * @param int        $durationSeconds Client duration (recorded only; authoritative duration is used)
+     * @param array|null $clientTelemetry {event, session_id, seq, playback_rate}
      * @return array Updated progress data.
      */
     public function recordHeartbeat(
         int $studentId,
         int $lessonId,
-        int $positionSeconds,
+        float $positionSeconds,
         int $durationSeconds,
         ?array $clientTelemetry = null,
         int $lockTimeout = 5
@@ -112,44 +292,62 @@ class LectureProgressRepository {
 
         try {
             $existing = $this->getProgress($studentId, $lessonId);
+            $nowMs = $this->nowMs();
 
-            $pos = max(0, $positionSeconds);
             // Authoritative database lesson duration enforcement:
-            // Fail closed for progress percentage when authoritative duration is unavailable (<= 0).
-            // Do not fall back to client duration or position.
+            // Fail closed for coverage when authoritative duration is unavailable (<= 0).
             $authDur = (int) $lesson->duration_seconds;
-            $isSeeking = !empty($clientTelemetry['is_seeking']) || (($clientTelemetry['event'] ?? '') === 'seek');
-            if ($authDur <= 0) {
-                $dur = 0;
-                $progressPct = 0.0;
-                $furthest = $existing ? (int) $existing->furthest_position_seconds : 0;
-            } else {
-                $dur = $authDur;
-                if ($isSeeking) {
-                    // Seeking alone updates last_position_seconds for resume, but preserves watched coverage without advancing furthest position
-                    $furthest = $existing ? (int) $existing->furthest_position_seconds : 0;
-                } else {
-                    $furthest = $existing ? max((int) $existing->furthest_position_seconds, $pos) : $pos;
-                }
-                $progressPct = min(100.0, round(($furthest / $dur) * 100, 2));
+            $pos = max(0.0, $positionSeconds);
+            if ($authDur > 0) {
+                $pos = min($pos, (float) $authDur);
+            }
+            $resumePos = (int) floor($pos);
+
+            $eval = $this->evaluateCoverage($existing, $pos, $authDur, $clientTelemetry, $nowMs);
+
+            if (!empty($eval['stale']) && $existing) {
+                return $this->formatProgress($studentId, $courseId, $lessonId, $existing, [
+                    'credited_segment' => null,
+                    'rejected_reason'  => 'stale_sequence',
+                    'stale'            => true,
+                ]);
             }
 
-            // Format client telemetry payload with explicit attribution
-            $telemetryRecord = [
+            $intervals = $eval['intervals'];
+            $watched = $this->sumIntervals($intervals);
+            $coveragePct = $authDur > 0 ? min(100.0, round(($watched / $authDur) * 100, 2)) : 0.0;
+            $furthest = empty($intervals) ? 0 : (int) floor(max(array_column($intervals, 1)));
+            $isCompleted = $existing && (int) $existing->is_completed === 1;
+            // Completed lessons never visually regress; otherwise progress is exactly validated coverage.
+            $progressPct = $isCompleted ? max((float) $existing->progress_percent, $coveragePct) : $coveragePct;
+
+            $telemetryJson = json_encode([
                 'type'        => 'client_reported_heartbeat',
                 'reported_at' => $now,
                 'client_data' => $clientTelemetry ?: [],
+                'server_eval' => [
+                    'credited_segment' => $eval['credited'],
+                    'rejected_reason'  => $eval['reason'],
+                ],
+            ]);
+
+            $coverageFields = [
+                'watched_intervals'        => json_encode($intervals),
+                'watched_seconds'          => $watched,
+                'coverage_session_id'      => $eval['session_id'],
+                'coverage_seq'             => $eval['seq'],
+                'coverage_anchor_position' => round($pos, 2),
+                'coverage_anchor_at_ms'    => $nowMs,
             ];
-            $telemetryJson = json_encode($telemetryRecord);
 
             if (!$existing) {
-                $writeRes = $this->wpdb->insert($this->tableProgress, [
+                $writeRes = $this->wpdb->insert($this->tableProgress, array_merge([
                     'student_id'                => $studentId,
                     'course_id'                 => $courseId,
                     'lesson_id'                 => $lessonId,
-                    'last_position_seconds'     => $pos,
+                    'last_position_seconds'     => $resumePos,
                     'furthest_position_seconds' => $furthest,
-                    'duration_seconds'          => $dur,
+                    'duration_seconds'          => max(0, $authDur),
                     'progress_percent'          => $progressPct,
                     'is_completed'              => 0,
                     'completed_at'              => null,
@@ -159,19 +357,19 @@ class LectureProgressRepository {
                     'client_telemetry'          => $telemetryJson,
                     'created_at'                => $now,
                     'updated_at'                => $now,
-                ], ['%d', '%d', '%d', '%d', '%d', '%d', '%f', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s']);
+                ], $coverageFields));
             } else {
                 // Reopening / resuming: preserve existing completion status and completed_at
-                $writeRes = $this->wpdb->update($this->tableProgress, [
-                    'last_position_seconds'     => $pos,
+                $writeRes = $this->wpdb->update($this->tableProgress, array_merge([
+                    'last_position_seconds'     => $resumePos,
                     'furthest_position_seconds' => $furthest,
-                    'duration_seconds'          => $dur,
-                    'progress_percent'          => max((float) $existing->progress_percent, $progressPct),
+                    'duration_seconds'          => max(0, $authDur),
+                    'progress_percent'          => $progressPct,
                     'play_count'                => (int) $existing->play_count + 1,
                     'last_played_at'            => $now,
                     'client_telemetry'          => $telemetryJson,
                     'updated_at'                => $now,
-                ], ['id' => $existing->id], ['%d', '%d', '%d', '%f', '%d', '%s', '%s', '%s'], ['%d']);
+                ], $coverageFields), ['id' => $existing->id]);
             }
 
             if ($writeRes === false || !empty($this->wpdb->last_error)) {
@@ -180,21 +378,35 @@ class LectureProgressRepository {
 
             $updated = $this->getProgress($studentId, $lessonId);
 
-            return [
-                'student_id'                => $studentId,
-                'course_id'                 => $courseId,
-                'lesson_id'                 => $lessonId,
-                'last_position_seconds'     => (int) $updated->last_position_seconds,
-                'furthest_position_seconds' => (int) $updated->furthest_position_seconds,
-                'duration_seconds'          => (int) $updated->duration_seconds,
-                'progress_percent'          => (float) $updated->progress_percent,
-                'is_completed'              => (bool) $updated->is_completed,
-                'completed_at'              => $updated->completed_at,
-                'last_played_at'            => $updated->last_played_at,
-            ];
+            return $this->formatProgress($studentId, $courseId, $lessonId, $updated, [
+                'credited_segment' => $eval['credited'],
+                'rejected_reason'  => $eval['reason'],
+                'stale'            => false,
+            ]);
         } finally {
             $this->wpdb->query($this->wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
         }
+    }
+
+    /**
+     * Shape a progress row for API consumers.
+     */
+    protected function formatProgress(int $studentId, int $courseId, int $lessonId, object $row, array $coverage): array {
+        return [
+            'student_id'                => $studentId,
+            'course_id'                 => $courseId,
+            'lesson_id'                 => $lessonId,
+            'last_position_seconds'     => (int) $row->last_position_seconds,
+            'furthest_position_seconds' => (int) $row->furthest_position_seconds,
+            'duration_seconds'          => (int) $row->duration_seconds,
+            'watched_seconds'           => (float) ($row->watched_seconds ?? 0),
+            'watched_intervals'         => $this->decodeIntervals($row->watched_intervals ?? null),
+            'progress_percent'          => (float) $row->progress_percent,
+            'is_completed'              => (bool) $row->is_completed,
+            'completed_at'              => $row->completed_at,
+            'last_played_at'            => $row->last_played_at,
+            'coverage'                  => $coverage,
+        ];
     }
 
     /**
@@ -214,7 +426,7 @@ class LectureProgressRepository {
         int $studentId,
         int $lessonId,
         string $actionId,
-        int $positionSeconds,
+        float $positionSeconds,
         int $durationSeconds,
         ?array $clientTelemetry = null,
         int $lockTimeout = 5
@@ -288,23 +500,21 @@ class LectureProgressRepository {
                 ];
             }
 
-            $pos = max(0, $positionSeconds);
+            $pos = max(0, (int) floor($positionSeconds));
             $dur = $authDur;
-            $isSeeking = !empty($clientTelemetry['is_seeking']) || (($clientTelemetry['event'] ?? '') === 'seek');
-            if ($isSeeking) {
-                $furthest = $existing ? (int) $existing->furthest_position_seconds : 0;
-            } else {
-                $furthest = $existing ? max((int) $existing->furthest_position_seconds, $pos) : $pos;
-            }
-            $progressPct = min(100.0, round(($furthest / $dur) * 100, 2));
+            // 3. Threshold Check: eligibility uses ONLY persisted, server-validated watched coverage.
+            // The client-reported position updates the resume point but never adds coverage here.
+            $watchedSeconds = $existing ? (float) ($existing->watched_seconds ?? 0) : 0.0;
+            $furthest = $existing ? (int) $existing->furthest_position_seconds : 0;
+            $progressPct = min(100.0, round(($watchedSeconds / $dur) * 100, 2));
 
-            // 3. Threshold Check: Furthest playback position reached / authoritative duration
             if ($progressPct < $effectiveThreshold) {
                 return [
                     'success'                 => false,
                     'error'                   => 'threshold_not_met',
-                    'message'                 => "Completion threshold of {$effectiveThreshold}% not met (current: {$progressPct}%).",
+                    'message'                 => "Watched coverage {$progressPct}% is below the {$effectiveThreshold}% completion threshold.",
                     'progress_percent'        => $progressPct,
+                    'watched_seconds'         => $watchedSeconds,
                     'effective_threshold_pct' => $effectiveThreshold,
                 ];
             }

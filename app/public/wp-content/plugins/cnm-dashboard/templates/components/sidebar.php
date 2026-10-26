@@ -32,33 +32,34 @@ $mentorName = !empty($dto->mentorName) ? $dto->mentorName : (get_user_meta($targ
     <div class="workspace">STUDENT WORKSPACE</div>
     
     <nav id="nav" class="cnm-nav-container">
+        <?php $curNav = !empty($active_target) ? $active_target : 'today'; ?>
         <!-- Primary Navigation -->
-        <a href="#today" class="cnm-nav-item active" data-nav="today" aria-current="page">
+        <a href="/dashboard#today" class="cnm-nav-item <?php echo $curNav === 'today' ? 'active' : ''; ?>" data-nav="today" <?php echo $curNav === 'today' ? 'aria-current="page"' : ''; ?>>
             <span class="icon" aria-hidden="true">◷</span>Today
         </a>
-        <a href="#learn" class="cnm-nav-item" data-nav="learn">
+        <a href="/dashboard#learn" class="cnm-nav-item <?php echo $curNav === 'learn' ? 'active' : ''; ?>" data-nav="learn" <?php echo $curNav === 'learn' ? 'aria-current="page"' : ''; ?>>
             <span class="icon" aria-hidden="true">▤</span>Learn
         </a>
-        <a href="#practice" class="cnm-nav-item" data-nav="practice">
+        <a href="/dashboard#practice" class="cnm-nav-item <?php echo $curNav === 'practice' ? 'active' : ''; ?>" data-nav="practice" <?php echo $curNav === 'practice' ? 'aria-current="page"' : ''; ?>>
             <span class="icon" aria-hidden="true">◇</span>Practice &amp; tests
         </a>
-        <a href="#plan" class="cnm-nav-item" data-nav="plan">
+        <a href="/dashboard#plan" class="cnm-nav-item <?php echo $curNav === 'plan' ? 'active' : ''; ?>" data-nav="plan" <?php echo $curNav === 'plan' ? 'aria-current="page"' : ''; ?>>
             <span class="icon" aria-hidden="true">▦</span>Plan &amp; revise
         </a>
-        <a href="#progress" class="cnm-nav-item" data-nav="progress">
+        <a href="/dashboard#progress" class="cnm-nav-item <?php echo $curNav === 'progress' ? 'active' : ''; ?>" data-nav="progress" <?php echo $curNav === 'progress' ? 'aria-current="page"' : ''; ?>>
             <span class="icon" aria-hidden="true">↗</span>Progress
         </a>
-        <a href="#support" class="cnm-nav-item" data-nav="support">
+        <a href="/dashboard#support" class="cnm-nav-item <?php echo $curNav === 'support' ? 'active' : ''; ?>" data-nav="support" <?php echo $curNav === 'support' ? 'aria-current="page"' : ''; ?>>
             <span class="icon" aria-hidden="true">◎</span>Support
         </a>
         
         <div class="sep" role="separator"></div>
         
         <!-- Secondary Navigation -->
-        <a href="/dashboard/live-sessions" class="cnm-nav-item" data-nav="sessions">
+        <a href="/dashboard/live-sessions" class="cnm-nav-item <?php echo $curNav === 'sessions' ? 'active' : ''; ?>" data-nav="sessions">
             <span class="icon" aria-hidden="true">◫</span>Live sessions
         </a>
-        <a href="#doubts" class="cnm-nav-item" data-nav="doubts">
+        <a href="/dashboard#doubts" class="cnm-nav-item <?php echo $curNav === 'doubts' ? 'active' : ''; ?>" data-nav="doubts">
             <span class="icon" aria-hidden="true">◌</span>My doubts
         </a>
     </nav>

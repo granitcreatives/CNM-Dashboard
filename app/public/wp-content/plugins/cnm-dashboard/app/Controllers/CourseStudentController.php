@@ -505,7 +505,8 @@ class CourseStudentController {
 
         $params = $this->extractParams($request);
         $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
-        $position = (int) ($params['position_seconds'] ?? $params['position'] ?? 0);
+        // Fractional media positions are kept so validated coverage is not inflated by rounding.
+        $position = (float) ($params['position_seconds'] ?? $params['position'] ?? 0);
         $duration = (int) ($params['duration_seconds'] ?? $params['duration'] ?? 0);
         $telemetry = isset($params['telemetry']) && is_array($params['telemetry']) ? $params['telemetry'] : null;
 
@@ -522,7 +523,7 @@ class CourseStudentController {
         // Verify entitlement
         $course = $this->courseRepo->getCourseById((int) $lesson->course_id);
         if (!$course || !$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
-            return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+            return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.', 'error_code' => 'access_inactive'], 403);
         }
 
         try {
@@ -560,7 +561,7 @@ class CourseStudentController {
         $params = $this->extractParams($request);
         $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
         $actionId = sanitize_text_field((string) ($params['action_id'] ?? ''));
-        $position = (int) ($params['position_seconds'] ?? $params['position'] ?? 0);
+        $position = (float) ($params['position_seconds'] ?? $params['position'] ?? 0);
         $duration = (int) ($params['duration_seconds'] ?? $params['duration'] ?? 0);
         $telemetry = isset($params['telemetry']) && is_array($params['telemetry']) ? $params['telemetry'] : null;
 
@@ -581,7 +582,7 @@ class CourseStudentController {
         // Verify entitlement
         $course = $this->courseRepo->getCourseById((int) $lesson->course_id);
         if (!$course || !$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
-            return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+            return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.', 'error_code' => 'access_inactive'], 403);
         }
 
         try {
@@ -613,33 +614,60 @@ class CourseStudentController {
     }
 
     /**
-     * Get saved private note for a lesson.
+     * Resolve note access. Private notes belong only to the authenticated student:
+     * no parent, admin-switch or cross-student access; the lesson must be published
+     * and accessible to that student.
+     *
+     * @return array{0: int, 1: int, 2: ?WP_REST_Response} [studentId, lessonId, errorResponse]
      */
-    public function getLessonNote(WP_REST_Request $request): WP_REST_Response {
+    protected function resolveOwnNoteContext(WP_REST_Request $request): array {
         $currentUserId = get_current_user_id();
-        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
-        if (!$this->authorizeCaller($currentUserId, $targetStudentId, 'read')) {
-            return new WP_REST_Response(['error' => 'Forbidden: Unauthorized student access.'], 403);
+        if ($currentUserId <= 0) {
+            return [0, 0, new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401)];
+        }
+        $params = $this->extractParams($request);
+        $requested = isset($params['student_id']) ? (int) $params['student_id'] : $currentUserId;
+        if ($requested !== $currentUserId) {
+            return [0, 0, new WP_REST_Response(['error' => 'Forbidden: Private notes are only available to their owner.'], 403)];
         }
         $lessonId = (int) $request->get_param('id');
-        $note = (string) get_user_meta($targetStudentId, 'cnm_lesson_note_' . $lessonId, true);
-        return new WP_REST_Response(['success' => true, 'note' => $note], 200);
+        $lesson = $lessonId > 0 ? $this->courseRepo->getLessonById($lessonId) : null;
+        $course = $lesson ? $this->courseRepo->getCourseById((int) $lesson->course_id) : null;
+        if (!$lesson || !$course || $lesson->status !== 'published' || $course->status !== 'published'
+            || !$this->entitlementRepo->hasAccess($currentUserId, $course->product_code)) {
+            return [0, 0, new WP_REST_Response(['error' => 'Forbidden: Lesson not accessible.', 'error_code' => 'access_inactive'], 403)];
+        }
+        return [$currentUserId, $lessonId, null];
     }
 
     /**
-     * Save private note for a lesson.
+     * Get the authenticated student's private note for a lesson.
+     */
+    public function getLessonNote(WP_REST_Request $request): WP_REST_Response {
+        [$studentId, $lessonId, $error] = $this->resolveOwnNoteContext($request);
+        if ($error) {
+            return $error;
+        }
+        $note = (string) get_user_meta($studentId, 'cnm_lesson_note_' . $lessonId, true);
+        return new WP_REST_Response(['success' => true, 'student_id' => $studentId, 'note' => $note], 200);
+    }
+
+    /**
+     * Save the authenticated student's private note for a lesson.
      */
     public function saveLessonNote(WP_REST_Request $request): WP_REST_Response {
-        $currentUserId = get_current_user_id();
-        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
-        if (!$this->authorizeCaller($currentUserId, $targetStudentId, 'write')) {
-            return new WP_REST_Response(['error' => 'Forbidden: Unauthorized student write access.'], 403);
+        [$studentId, $lessonId, $error] = $this->resolveOwnNoteContext($request);
+        if ($error) {
+            return $error;
         }
-        $lessonId = (int) $request->get_param('id');
         $params = $this->extractParams($request);
         $note = sanitize_textarea_field((string)($params['note'] ?? ''));
-        update_user_meta($targetStudentId, 'cnm_lesson_note_' . $lessonId, $note);
-        return new WP_REST_Response(['success' => true, 'note' => $note], 200);
+        $ok = update_user_meta($studentId, 'cnm_lesson_note_' . $lessonId, $note);
+        $stored = (string) get_user_meta($studentId, 'cnm_lesson_note_' . $lessonId, true);
+        if ($ok === false && $stored !== $note) {
+            return new WP_REST_Response(['error' => 'Note could not be saved.'], 500);
+        }
+        return new WP_REST_Response(['success' => true, 'student_id' => $studentId, 'note' => $stored], 200);
     }
 
     /* -------------------------------------------------------------------------
@@ -706,11 +734,15 @@ class CourseStudentController {
             wp_die('Lesson not found or you lack active product entitlement.', 'Access Denied', ['response' => 403]);
         }
 
-        // Generate signed playback session for real video player
+        // Generate signed playback session for real video player.
+        // No silent fallback media: a lesson without a media reference renders no stream.
         $lessonObj = $this->courseRepo->getLessonById($lessonId);
-        $mediaRef = !empty($lessonObj->media_reference) ? $lessonObj->media_reference : 'sample_lecture.mp4';
-        $session = $this->mediaProvider->generatePlaybackSession($studentId, $lessonId, $mediaRef);
-        $streamUrl = $session['stream_url'] ?? '';
+        $mediaRef = !empty($lessonObj->media_reference) ? (string) $lessonObj->media_reference : '';
+        $streamUrl = '';
+        if ($mediaRef !== '') {
+            $session = $this->mediaProvider->generatePlaybackSession($studentId, $lessonId, $mediaRef);
+            $streamUrl = $session['stream_url'] ?? '';
+        }
         if (!empty($streamUrl)) {
             $streamUrl = add_query_arg('_wpnonce', wp_create_nonce('wp_rest'), $streamUrl);
         }

@@ -2,475 +2,307 @@
 declare(strict_types=1);
 
 /**
- * Sprint 1 / Phase 2: RECONNECT Learning Journey Automated Acceptance Runner
+ * Sprint 1 / Phase 2: RECONNECT playback-coverage backend runner (server-side checks).
  *
- * Verifies the end-to-end journey:
- * Learn → published course outline → actual lesson playback → saved position →
- * checkpoint → result → updated Today resume card.
+ * Uses a disposable "[TEST FIXTURE]" course whose lesson plays a 20 s labelled test clip
+ * (metadata 20 s). Founder course 292 / lesson 436 / checkpoint 99 are fingerprinted and
+ * must be byte-identical after the run.
  *
- * Requirements verified:
- * 1. Pre-test academic record invariants (Student 96 score row 167 & 17 tool states untouched).
- * 2. Course catalogue isolation: Entitled student sees published courses; unentitled student is denied.
- * 3. Draft isolation: Unpublished/draft courses are strictly excluded.
- * 4. Course outline: Hierarchy, sections, lessons, duration, and progress rendering.
- * 5. Media boundary: Signed time-limited tokens, tamper rejection, real media delivery.
- * 6. Seeking alone vs watched coverage: Seeking advances position for reload resume,
- *    but does NOT advance coverage or satisfy completion threshold.
- * 7. Genuine playback coverage: Advances furthest position, enables completion button at threshold.
- * 8. Completion enforcement & idempotency: Stable action IDs prevent duplicate completions/events.
- * 9. Server-side checkpoint evaluation: Evaluates strictly against configured answer key.
- *    Client-supplied scores are ignored. Replay idempotency enforced.
- * 10. Notes & contextual doubts: Notes persist across reload; doubts link to lesson & video timestamp.
- * 11. Updated Today card: Hero card reflects persisted RECONNECT lesson progress after reload.
- * 12. Clean teardown: Disposable fixtures cleaned up via shutdown hook; invariants re-verified.
+ * Sections
+ *  1. Pre-test invariants + founder-content fingerprint
+ *  2. Disposable fixture
+ *  3. Access boundaries (repository + REST controller)
+ *  4. Coverage model, deterministic clock (positive checks)
+ *  5. Coverage model, deterministic clock (NEGATIVE / API-tampering checks)
+ *  6. Completion eligibility uses persisted coverage only
+ *  7. REST heartbeat path with the real clock
+ *  8. Expired access (existing EntitlementRepository expiry) + expired media token
+ *  9. Checkpoint retry safety (existing CheckpointRepository idempotency)
+ * 10. Private-note ownership (REST)
+ * 11. Teardown, remnant check, invariants, founder fingerprint
+ *
+ * Exit code: 0 only if every assertion passed.
  */
 
 define('WP_USE_THEMES', false);
 require_once dirname(dirname(__DIR__)) . '/app/public/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
+require_once __DIR__ . '/support/Phase2PlaybackFixture.php';
 
 use CNM\Dashboard\Database\CourseRepository;
 use CNM\Dashboard\Database\LectureProgressRepository;
 use CNM\Dashboard\Database\CheckpointRepository;
 use CNM\Dashboard\Database\EntitlementRepository;
-use CNM\Dashboard\Database\DoubtRepository;
 use CNM\Dashboard\Contracts\MediaProviderInterface;
-use CNM\Dashboard\Services\Media\LocalFixtureMediaProvider;
-use CNM\Dashboard\App\Controllers\CourseStudentController;
-use CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController;
 
 echo "====================================================================" . PHP_EOL;
-echo "  CNM STUDENT EXPERIENCE - PHASE 2: RECONNECT LEARNING JOURNEY     " . PHP_EOL;
-echo "====================================================================" . PHP_EOL . PHP_EOL;
+echo "  PHASE 2 RECONNECT - PLAYBACK COVERAGE BACKEND RUNNER              " . PHP_EOL;
+echo "====================================================================" . PHP_EOL;
 
 global $wpdb;
-$passCount = 0;
-$failCount = 0;
-$totalAssertions = 0;
+$GLOBALS['p2_total'] = 0;
+$GLOBALS['p2_pass'] = 0;
+$GLOBALS['p2_fail'] = 0;
 
-function assertP2(bool $condition, string $title, string $details = ''): void {
-    global $passCount, $failCount, $totalAssertions;
-    $totalAssertions++;
-    if ($condition) {
-        $passCount++;
-        echo "  [PASS #{$totalAssertions}] {$title}" . PHP_EOL;
+function check(bool $cond, string $title, string $details = ''): void {
+    $GLOBALS['p2_total']++;
+    $n = $GLOBALS['p2_total'];
+    if ($cond) {
+        $GLOBALS['p2_pass']++;
+        echo "  [PASS #{$n}] {$title}" . PHP_EOL;
     } else {
-        $failCount++;
-        echo "X [FAIL #{$totalAssertions}] {$title}" . PHP_EOL;
-        if ($details) {
-            echo "         Details: {$details}" . PHP_EOL;
-        }
+        $GLOBALS['p2_fail']++;
+        echo "X [FAIL #{$n}] {$title}" . ($details !== '' ? " | {$details}" : '') . PHP_EOL;
     }
 }
 
-// -----------------------------------------------------------------------------
-// Section 1: Pre-Test Invariant Capture
-// -----------------------------------------------------------------------------
-echo "--- Section 1: Pre-Test Academic Invariant Capture ---" . PHP_EOL;
+function section(string $t): void {
+    echo PHP_EOL . "--- {$t} ---" . PHP_EOL;
+}
 
-$tableScores = $wpdb->prefix . 'cnm_test_scores';
-$s96Row167 = $wpdb->get_row("SELECT * FROM {$tableScores} WHERE score_id = 167 AND student_id = 96 LIMIT 1");
-assertP2($s96Row167 !== null, "Student 96 score row 167 exists before test");
-assertP2((float)($s96Row167->score_obtained ?? 0) === 175.00, "Student 96 score row 167 has score 175.00");
+function rest(string $method, string $route, array $params, int $asUser): WP_REST_Response {
+    wp_set_current_user($asUser);
+    $req = new WP_REST_Request($method, '/cnm-dashboard/v1' . $route);
+    if ($method === 'GET') {
+        $req->set_query_params($params);
+    } else {
+        $req->set_header('content-type', 'application/json');
+        $req->set_body(json_encode($params));
+    }
+    $res = rest_do_request($req);
+    return $res instanceof WP_REST_Response ? $res : rest_ensure_response($res);
+}
 
-$tableTools = $wpdb->prefix . 'cnm_universal_tool_states';
-$s96ToolsCount = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$tableTools} WHERE student_id = 96");
-assertP2($s96ToolsCount === 17, "Student 96 has exactly 17 universal tool state rows");
+function approx(float $a, float $b, float $tol = 0.01): bool {
+    return abs($a - $b) <= $tol;
+}
 
-// -----------------------------------------------------------------------------
-// Section 2: Disposable Test Fixture Setup
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 2: Disposable Test Fixture Setup ---" . PHP_EOL;
-
-$testTs = time();
-$entitledUsername = 'p2_journey_stu_' . $testTs . '_' . wp_rand(100, 999);
-$unentitledUsername = 'p2_unentitled_stu_' . $testTs . '_' . wp_rand(100, 999);
-
-$entitledStudentId = wp_create_user($entitledUsername, 'Password123!', $entitledUsername . '@cnm-journey.test');
-$unentitledStudentId = wp_create_user($unentitledUsername, 'Password123!', $unentitledUsername . '@cnm-journey.test');
-
-assertP2($entitledStudentId > 0 && !is_wp_error($entitledStudentId), "Created disposable entitled student ID: {$entitledStudentId}");
-assertP2($unentitledStudentId > 0 && !is_wp_error($unentitledStudentId), "Created disposable unentitled student ID: {$unentitledStudentId}");
-
-$entitledUser = new WP_User($entitledStudentId);
-$entitledUser->set_role('subscriber');
-$unentitledUser = new WP_User($unentitledStudentId);
-$unentitledUser->set_role('subscriber');
-
-// Authoritative services
-$courseRepo = cnm_app(CourseRepository::class);
-$progressRepo = cnm_app(LectureProgressRepository::class);
-$checkpointRepo = cnm_app(CheckpointRepository::class);
-$entitlementRepo = cnm_app(EntitlementRepository::class);
-$doubtRepo = cnm_app(DoubtRepository::class);
-$mediaProvider = cnm_app(MediaProviderInterface::class);
-
-// Grant RECONNECT product entitlement strictly to the entitled student
-$entitlementRepo->grantEntitlement($entitledStudentId, 'reconnect', [
-    'is_unlimited' => true,
-    'source'       => 'founder_demo_phase2',
-    'actor_id'     => 1,
-    'reason'       => 'Phase 2 automated testing',
-]);
-assertP2($entitlementRepo->hasAccess($entitledStudentId, 'reconnect'), "Entitled student granted active 'reconnect' entitlement");
-assertP2(!$entitlementRepo->hasAccess($unentitledStudentId, 'reconnect'), "Unentitled student lacks 'reconnect' entitlement");
-
-// Target known fixture: Course 292, Lesson 436, Checkpoint 99
-$targetCourseId = 292;
-$targetLessonId = 436;
-$targetCheckpointId = 99;
-
-$courseObj = $courseRepo->getCourseById($targetCourseId);
-$lessonObj = $courseRepo->getLessonById($targetLessonId);
-$checkpointObj = $checkpointRepo->getCheckpoint($targetCheckpointId);
-
-assertP2($courseObj && $courseObj->status === 'published', "Course 292 exists and is published ({$courseObj->title})");
-assertP2($lessonObj && $lessonObj->status === 'published', "Lesson 436 exists and is published ({$lessonObj->title})");
-assertP2($checkpointObj && $checkpointObj['status'] === 'published', "Checkpoint 99 exists and is published ({$checkpointObj['title']})");
-assertP2((int)$lessonObj->duration_seconds === 120, "Lesson 436 duration is 120 seconds (known duration, non-simulated)");
-
-// Register shutdown cleanup for disposable fixtures
-register_shutdown_function(function() use ($entitledStudentId, $unentitledStudentId, $targetLessonId, $targetCheckpointId, $tableScores, $tableTools, &$passCount, &$failCount, &$totalAssertions) {
+$fixture = new Phase2PlaybackFixture();
+$torn = false;
+$teardown = function () use (&$torn, $fixture, &$founderBefore) {
+    if ($torn) { return; }
+    $torn = true;
     global $wpdb;
-    echo PHP_EOL . "--- Section 12: Teardown & Post-Test Invariant Verification ---" . PHP_EOL;
-
-    // Delete student progress records for the disposable student
-    $wpdb->delete($wpdb->prefix . 'cnm_lecture_progress', ['student_id' => $entitledStudentId]);
-    $wpdb->delete($wpdb->prefix . 'cnm_checkpoint_attempts', ['student_id' => $entitledStudentId]);
-    $wpdb->delete($wpdb->prefix . 'cnm_doubts', ['student_id' => $entitledStudentId]);
-    delete_user_meta($entitledStudentId, 'cnm_lesson_note_' . $targetLessonId);
-
-    // Delete disposable users
-    wp_delete_user($entitledStudentId);
-    wp_delete_user($unentitledStudentId);
-
-    // Verify invariants
-    $postS96Row = $wpdb->get_row("SELECT * FROM {$tableScores} WHERE score_id = 167 AND student_id = 96 LIMIT 1");
-    $postS96Score = (float)($postS96Row->score_obtained ?? 0);
-    $postS96ToolsCount = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$tableTools} WHERE student_id = 96");
-
-    assertP2($postS96Row !== null && $postS96Score === 175.00, "Student 96 score row 167 remains 175.00 post-test");
-    assertP2($postS96ToolsCount === 17, "Student 96 universal tool states remain 17 rows post-test");
-
+    section('Section 11: Teardown, remnants, invariants, founder fingerprint');
+    $progressRepo = cnm_app(LectureProgressRepository::class);
+    $progressRepo->setClockForTesting(null);
+    $deleted = $fixture->cleanup();
+    echo "  [INFO] Deleted disposable rows: " . json_encode($deleted) . PHP_EOL;
+    $rem = $fixture->remnants();
+    check(array_sum($rem) === 0, 'No fixture course/lesson/progress/checkpoint/user remains', json_encode($rem));
+    $row = $wpdb->get_row("SELECT score_obtained FROM {$wpdb->prefix}cnm_test_scores WHERE score_id = 167 AND student_id = 96");
+    check($row && (float) $row->score_obtained === 175.00, 'Student 96 score row 167 remains 175.00');
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = 96") === 17, 'Student 96 still has 17 tool-state rows');
+    check(phase2_founder_fingerprint() === $founderBefore, 'Founder course 292 / lesson 436 / checkpoint 99 rows unchanged (sha256 fingerprint)');
     echo PHP_EOL . "====================================================================" . PHP_EOL;
-    echo "  PHASE 2 RECONNECT JOURNEY TOTAL ASSERTIONS: {$totalAssertions}" . PHP_EOL;
-    echo "  PASSED: {$passCount}" . PHP_EOL;
-    echo "  FAILED: {$failCount}" . PHP_EOL;
+    echo "  TOTAL: {$GLOBALS['p2_total']}  PASSED: {$GLOBALS['p2_pass']}  FAILED: {$GLOBALS['p2_fail']}" . PHP_EOL;
     echo "====================================================================" . PHP_EOL;
+};
+register_shutdown_function(function () use ($teardown) {
+    $teardown();
+    exit($GLOBALS['p2_fail'] > 0 ? 1 : 0);
 });
 
-// -----------------------------------------------------------------------------
-// Section 3: Catalogue & Access Boundaries
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 3: Catalogue & Access Boundaries ---" . PHP_EOL;
+try {
+    // -------------------------------------------------------------------------
+    section('Section 1: Pre-test invariants + founder fingerprint');
+    $row = $wpdb->get_row("SELECT score_obtained FROM {$wpdb->prefix}cnm_test_scores WHERE score_id = 167 AND student_id = 96");
+    check($row && (float) $row->score_obtained === 175.00, 'Student 96 score row 167 is 175.00 before test');
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = 96") === 17, 'Student 96 has 17 tool-state rows before test');
+    $founderBefore = phase2_founder_fingerprint();
+    echo "  [INFO] Founder content fingerprint: {$founderBefore}" . PHP_EOL;
 
-// 1. Entitled student accesses catalogue
-$entitledCourses = $courseRepo->getAccessibleCourses($entitledStudentId);
-$entitledCourseIds = array_column($entitledCourses, 'id');
-assertP2(in_array($targetCourseId, $entitledCourseIds, false), "Entitled student sees Course 292 in accessible courses");
+    // -------------------------------------------------------------------------
+    section('Section 2: Disposable fixture');
+    $A = $fixture->createStudent('alpha');
+    $B = $fixture->createStudent('bravo');
+    $U = $fixture->createStudent('unentitled', null);
+    $nowUtc = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $E = $fixture->createStudent('expiring', [
+        'is_unlimited' => false,
+        'starts_at'    => $nowUtc->modify('-1 hour'),
+        'expires_at'   => $nowUtc->modify('+1 hour'),
+    ]);
+    $fixture->createCourseTree();
+    $L = $fixture->lessonId;
+    echo "  [INFO] Students A={$A} B={$B} U={$U} E={$E}; course={$fixture->courseId} lesson={$L} checkpoint={$fixture->checkpointId}" . PHP_EOL;
+    $courseRepo = cnm_app(CourseRepository::class);
+    $lessonRow = $courseRepo->getLessonById($L);
+    check(is_file($fixture->clipPath()) && filesize($fixture->clipPath()) > 100000, 'Labelled test clip exists in protected_fixtures (' . basename($fixture->clipPath()) . ', ' . @filesize($fixture->clipPath()) . ' bytes)');
+    check((int) $lessonRow->duration_seconds === Phase2PlaybackFixture::CLIP_DURATION_SECONDS, 'Lesson metadata duration is 20 s (clip measured at 20.003 s by GeneratePlaybackTestClip.js; browser runner re-measures)');
+    check($lessonRow->media_reference === Phase2PlaybackFixture::CLIP_FILE, 'Lesson plays the test clip, not founder media');
+    check(str_starts_with($lessonRow->title, '[TEST FIXTURE]'), 'Fixture lesson is labelled [TEST FIXTURE]');
 
-// 2. Unentitled student accesses catalogue
-$unentitledCourses = $courseRepo->getAccessibleCourses($unentitledStudentId);
-$unentitledCourseIds = array_column($unentitledCourses, 'id');
-assertP2(!in_array($targetCourseId, $unentitledCourseIds, false), "Unentitled student cannot see Course 292 in catalogue");
+    // -------------------------------------------------------------------------
+    section('Section 3: Access boundaries');
+    $ids = array_map(fn($c) => (int) (is_array($c) ? $c['id'] : $c->id), $courseRepo->getAccessibleCourses($A));
+    check(in_array($fixture->courseId, $ids, true), 'Entitled student sees the published fixture course');
+    $idsU = array_map(fn($c) => (int) (is_array($c) ? $c['id'] : $c->id), $courseRepo->getAccessibleCourses($U));
+    check(!in_array($fixture->courseId, $idsU, true), 'Unentitled student does not see the fixture course');
+    check($courseRepo->getCourseForStudent($fixture->courseId, $U) === null, 'Unentitled student is denied the outline');
+    check($courseRepo->getLessonForStudent($L, $U) === null, 'Unentitled student is denied the lesson');
+    $r = rest('POST', "/courses/lessons/{$L}/progress", ['position_seconds' => 3, 'telemetry' => ['event' => 'playback']], $U);
+    check($r->get_status() === 403, 'REST heartbeat from unentitled student returns 403', 'status ' . $r->get_status());
+    $r = rest('POST', "/courses/lessons/{$L}/progress", ['position_seconds' => 3, 'student_id' => $A, 'telemetry' => ['event' => 'playback']], $B);
+    check($r->get_status() === 403, 'REST heartbeat written for another student returns 403', 'status ' . $r->get_status());
 
-// 3. Unentitled student direct outline access denied
-$unentitledOutline = $courseRepo->getCourseForStudent($targetCourseId, $unentitledStudentId);
-assertP2($unentitledOutline === null, "Unentitled student denied course outline access (returns null)");
+    // -------------------------------------------------------------------------
+    section('Section 4: Coverage model with deterministic clock (positive checks)');
+    $repo = cnm_app(LectureProgressRepository::class);
+    $t = 1700000000000;
+    $repo->setClockForTesting(function () use (&$t) { return $t; });
+    $sess = 'sessA_' . $fixture->suffix;
+    $seq = 0;
+    $hb = function (float $pos, string $event, array $extra = []) use ($repo, $A, $L, $sess, &$seq) {
+        $seq++;
+        return $repo->recordHeartbeat($A, $L, $pos, 20, array_merge(['event' => $event, 'session_id' => $sess, 'seq' => $seq], $extra));
+    };
 
-// 4. Unentitled student direct lesson access denied
-$unentitledLesson = $courseRepo->getLessonForStudent($targetLessonId, $unentitledStudentId);
-assertP2($unentitledLesson === null, "Unentitled student denied lesson access (returns null)");
+    $p = $hb(0, 'play');
+    check($p['coverage']['rejected_reason'] === 'play_anchor' && approx($p['watched_seconds'], 0), 'Play start only anchors; no coverage credited');
+    $t += 4000; $p = $hb(4, 'playback');
+    check($p['coverage']['credited_segment'] === [0.0, 4.0] && approx($p['watched_seconds'], 4), 'Ordinary playback 0->4 s over 4 s credits [0,4]');
+    $t += 4000; $p = $hb(8, 'playback');
+    check(approx($p['watched_seconds'], 8), 'Continued playback accumulates to 8 s', json_encode($p['watched_intervals']));
+    $t += 100; $p = $hb(8, 'pause');
+    check(approx($p['watched_seconds'], 8) && $p['coverage']['rejected_reason'] === 'no_forward_progress', 'Pause at same position adds nothing');
+    $t += 60000; $p = $hb(8, 'play');
+    $t += 4000; $p = $hb(12, 'playback');
+    check(approx($p['watched_seconds'], 12), 'After 60 s paused, 4 s more playback gives 12 s (paused time excluded)', 'watched ' . $p['watched_seconds']);
+    $t += 100; $p = $hb(15, 'seek');
+    check($p['coverage']['rejected_reason'] === 'seek_anchor' && approx($p['watched_seconds'], 12), 'Seek forward to 15 s credits nothing');
+    $t += 2000; $p = $hb(17, 'playback');
+    check(approx($p['watched_seconds'], 14) && $p['watched_intervals'] === [[0.0, 12.0], [15.0, 17.0]], 'Seek to 15 s + 2 s playback credits only [15,17]: 14 s watched, not 17 s', json_encode($p['watched_intervals']));
+    check((int) $p['last_position_seconds'] === 17 && (int) $p['furthest_position_seconds'] === 17, 'Resume position (17) is tracked separately from coverage (14 s)');
+    $t += 100; $hb(2, 'seek');
+    $t += 4000; $p = $hb(6, 'playback');
+    check(approx($p['watched_seconds'], 14) && $p['coverage']['credited_segment'] === [2.0, 6.0], 'Replaying 2->6 s is accepted but not double-counted (still 14 s)', 'watched ' . $p['watched_seconds']);
+    check((int) $repo->getProgress($A, $L)->last_position_seconds === 6, 'Persisted resume position is the last reported position (6 s)');
 
-// 5. Catalogue hygiene: ensure draft courses are not returned
-$allAccessible = $courseRepo->getAccessibleCourses($entitledStudentId);
-$hasDraftInCatalogue = false;
-foreach ($allAccessible as $accCourse) {
-    if (($accCourse['status'] ?? '') === 'draft') {
-        $hasDraftInCatalogue = true;
-        break;
-    }
+    // -------------------------------------------------------------------------
+    section('Section 5: NEGATIVE / API-tampering checks (direct repository calls, not UI behaviour)');
+    $t += 100; $p = $hb(20, 'playback');
+    check($p['coverage']['rejected_reason'] === 'advance_exceeds_elapsed_time' && approx($p['watched_seconds'], 14), 'NEGATIVE: "playback" claiming 6->20 s within 0.1 s is rejected (is_seeking:false is not proof of playback)');
+    $t += 100; $hb(6, 'seek');
+    $t += 2000; $p = $hb(14, 'playback', ['playback_rate' => 16]);
+    check($p['coverage']['rejected_reason'] === 'advance_exceeds_elapsed_time' && approx($p['watched_seconds'], 14), 'NEGATIVE: claimed playback_rate 16 is capped at 2x; 8 s advance in 2 s rejected');
+    $before = $repo->getProgress($A, $L);
+    $p = $repo->recordHeartbeat($A, $L, 19, 20, ['event' => 'playback', 'session_id' => $sess, 'seq' => 1]);
+    $after = $repo->getProgress($A, $L);
+    check(!empty($p['coverage']['stale']) && $after->watched_seconds === $before->watched_seconds && (int) $after->last_position_seconds === (int) $before->last_position_seconds, 'NEGATIVE: replayed/out-of-order sequence number changes nothing');
+    $t += 4000; $repo->recordHeartbeat($A, $L, 6, 20, ['event' => 'playback', 'is_seeking' => false]);
+    $t += 4000; $p = $repo->recordHeartbeat($A, $L, 10, 20, ['event' => 'playback', 'is_seeking' => false]);
+    check($p['coverage']['rejected_reason'] === 'missing_session' && approx($p['watched_seconds'], 14), 'NEGATIVE: legacy {event:playback,is_seeking:false} without a session earns no coverage');
+    $p = $repo->recordHeartbeat($A, $L, 12, 20, ['event' => 'playback', 'session_id' => 'other_session_x1', 'seq' => 99]);
+    check($p['coverage']['rejected_reason'] === 'new_session_anchor' && approx($p['watched_seconds'], 14), 'NEGATIVE: first heartbeat of a different session only anchors');
+
+    // -------------------------------------------------------------------------
+    section('Section 6: Completion eligibility uses persisted coverage only');
+    $c = $repo->recordCompletion($A, $L, 'comp_' . $fixture->suffix . '_early', 20, 20, ['event' => 'ended']);
+    check(empty($c['success']) && $c['error'] === 'threshold_not_met' && approx((float) $c['progress_percent'], 70.0), 'Completion with client position 20/20 is refused at 70% persisted coverage', json_encode($c));
+    check((int) $repo->getProgress($A, $L)->is_completed === 0, 'Lesson remains incomplete after refused completion');
+    $sess2 = 'sessA2_' . $fixture->suffix;
+    $t += 1000; $repo->recordHeartbeat($A, $L, 12, 20, ['event' => 'play', 'session_id' => $sess2, 'seq' => 1]);
+    $t += 3000; $p = $repo->recordHeartbeat($A, $L, 15, 20, ['event' => 'pause', 'session_id' => $sess2, 'seq' => 2]);
+    check(approx($p['watched_seconds'], 17) && $p['watched_intervals'] === [[0.0, 17.0]] && approx($p['progress_percent'], 85.0), 'New session (reload) playback 12->15 s fills the gap: [0,17] = 17 s = 85%', json_encode($p['watched_intervals']));
+    $actionId = 'comp_' . $fixture->suffix . '_ok';
+    $c = $repo->recordCompletion($A, $L, $actionId, 15, 20, []);
+    check(!empty($c['success']) && empty($c['idempotent']) && approx((float) $c['progress_percent'], 85.0), 'Completion succeeds at 85% validated coverage');
+    $c2 = $repo->recordCompletion($A, $L, $actionId, 15, 20, []);
+    check(!empty($c2['success']) && !empty($c2['idempotent']), 'Replayed completion is idempotent');
+    $ledgerCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_learning_ledger WHERE student_id = %d AND event_type = 'LECTURE_COMPLETED'", $A));
+    check($ledgerCount === 1, 'Exactly one LECTURE_COMPLETED ledger event', "count {$ledgerCount}");
+    $t += 100; $hb(3, 'seek');
+    $p = $repo->getProgress($A, $L);
+    check((int) $p->is_completed === 1 && approx((float) $p->progress_percent, 85.0), 'Later heartbeats keep completion and do not reduce progress');
+    $repo->setClockForTesting(null);
+
+    // -------------------------------------------------------------------------
+    section('Section 7: REST heartbeat path with the real clock');
+    $rs = 'rest_' . $fixture->suffix;
+    $r1 = rest('POST', "/courses/lessons/{$L}/progress", ['position_seconds' => 0.4, 'telemetry' => ['event' => 'play', 'session_id' => $rs, 'seq' => 1]], $B);
+    usleep(2200000);
+    $r2 = rest('POST', "/courses/lessons/{$L}/progress", ['position_seconds' => 2.55, 'telemetry' => ['event' => 'pause', 'session_id' => $rs, 'seq' => 2]], $B);
+    $d2 = $r2->get_data();
+    check($r1->get_status() === 200 && $r2->get_status() === 200, 'REST heartbeats accepted for entitled student');
+    check(($d2['progress']['coverage']['credited_segment'] ?? null) === [0.4, 2.55] && approx((float) $d2['progress']['watched_seconds'], 2.15), 'Fractional positions preserved: credited [0.4, 2.55] after 2.2 s real time', json_encode($d2['progress']['coverage'] ?? null));
+    $r3 = rest('POST', "/courses/lessons/{$L}/progress", ['position_seconds' => 18, 'telemetry' => ['event' => 'playback', 'session_id' => $rs, 'seq' => 3]], $B);
+    check(($r3->get_data()['progress']['coverage']['rejected_reason'] ?? '') === 'advance_exceeds_elapsed_time', 'NEGATIVE: REST jump 2.55->18 s immediately after is rejected');
+    $r4 = rest('POST', "/courses/lessons/{$L}/complete", ['action_id' => 'comp_rest_' . $fixture->suffix, 'position_seconds' => 20], $B);
+    check($r4->get_status() === 400 && ($r4->get_data()['error'] ?? '') === 'threshold_not_met', 'REST completion refused for student B (coverage ~11%)');
+
+    // -------------------------------------------------------------------------
+    section('Section 8: Expired access (existing entitlement expiry) and media tokens');
+    $entRepo = cnm_app(EntitlementRepository::class);
+    $entRepo->clearCache($E);
+    check($entRepo->hasAccess($E, 'reconnect'), 'Limited entitlement grants access before expiry');
+    check(!$entRepo->hasAccess($E, 'reconnect', $nowUtc->modify('+2 hours')), 'Same entitlement evaluated after expires_at denies access');
+    $es = 'exp_' . $fixture->suffix;
+    $rA = rest('POST', "/courses/lessons/{$L}/progress", ['position_seconds' => 1, 'telemetry' => ['event' => 'play', 'session_id' => $es, 'seq' => 1]], $E);
+    check($rA->get_status() === 200, 'Heartbeat accepted while access is active');
+    $entRepo->amendEntitlement($E, 'reconnect', ['expires_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+2 seconds')], 1, 'Phase 2 test: let disposable entitlement expire');
+    sleep(3);
+    $entRepo->clearCache($E); // CLI runs share one process; each web request starts with an empty cache
+    check(!$entRepo->hasAccess($E, 'reconnect'), 'Entitlement has now expired naturally');
+    $rB = rest('POST', "/courses/lessons/{$L}/progress", ['position_seconds' => 4, 'telemetry' => ['event' => 'playback', 'session_id' => $es, 'seq' => 2]], $E);
+    check($rB->get_status() === 403 && ($rB->get_data()['error_code'] ?? '') === 'access_inactive', 'Heartbeat after expiry returns 403 access_inactive');
+    $rowE = $repo->getProgress($E, $L);
+    check($rowE && approx((float) $rowE->watched_seconds, 0) && (int) $rowE->last_position_seconds === 1, 'Nothing was recorded after expiry');
+    $rC = rest('POST', "/courses/lessons/{$L}/complete", ['action_id' => 'comp_exp_' . $fixture->suffix], $E);
+    check($rC->get_status() === 403, 'Completion after expiry returns 403');
+    $rD = rest('GET', "/courses/lessons/{$L}/note", [], $E);
+    check($rD->get_status() === 403, 'Private note endpoint after expiry returns 403');
+    $rS = rest('POST', "/courses/checkpoints/{$fixture->checkpointId}/submit", ['action_id' => 'chk_exp_' . $fixture->suffix, 'answers' => []], $E);
+    check($rS->get_status() === 403, 'Checkpoint submission after expiry returns 403');
+    check($courseRepo->getLessonForStudent($L, $E) === null, 'Lesson page access after expiry is denied');
+    $media = cnm_app(MediaProviderInterface::class);
+    $sessE = $media->generatePlaybackSession($E, $L, Phase2PlaybackFixture::CLIP_FILE);
+    $rM = rest('GET', "/courses/lessons/{$L}/media", ['session_token' => $sessE['token'], 'student_id' => $E], $E);
+    check($rM->get_status() === 403, 'Media stream with a still-valid token is refused once entitlement expired', 'status ' . $rM->get_status());
+    $ref = new ReflectionMethod($media, 'getSecretKey');
+    $ref->setAccessible(true);
+    $payload = rtrim(strtr(base64_encode(json_encode(['sub' => $A, 'lesson_id' => $L, 'media_ref' => Phase2PlaybackFixture::CLIP_FILE, 'iat' => time() - 7200, 'exp' => time() - 3600, 'nonce' => 'x', 'prov' => 'local_fixture'])), '+/', '-_'), '=');
+    $expiredToken = $payload . '.' . hash_hmac('sha256', $payload, $ref->invoke($media));
+    check(!$media->validatePlaybackSession($expiredToken, $A, $L), 'Correctly signed but expired media token is rejected');
+
+    // -------------------------------------------------------------------------
+    section('Section 9: Checkpoint retry safety (existing CheckpointRepository)');
+    $chkRepo = cnm_app(CheckpointRepository::class);
+    $chkRepo->getStudentCheckpointPayload($fixture->checkpointId, $A);
+    $qs = $chkRepo->getQuestions($fixture->checkpointId);
+    $right = [(string) $qs[0]['id'] => 'B', (string) $qs[1]['id'] => 'C'];
+    $wrong = [(string) $qs[0]['id'] => 'A', (string) $qs[1]['id'] => 'A'];
+    $act = 'chk_retry_' . $fixture->suffix;
+    $s1 = rest('POST', "/courses/checkpoints/{$fixture->checkpointId}/submit", ['action_id' => $act, 'answers' => $right, 'attempt_number' => 1], $A);
+    $d1 = $s1->get_data();
+    check($s1->get_status() === 200 && (float) $d1['score_percentage'] === 100.0, 'First submission graded server-side: 100%');
+    $s2 = rest('POST', "/courses/checkpoints/{$fixture->checkpointId}/submit", ['action_id' => $act, 'answers' => $right, 'attempt_number' => 1], $A);
+    $d2 = $s2->get_data();
+    check($s2->get_status() === 200 && !empty($d2['idempotent_replay']) && (float) $d2['score_percentage'] === 100.0 && (int) ($d2['attempt']['attempt_number'] ?? 0) === 1, 'Retry with the same action_id and same answers replays the original result (no new attempt)', json_encode(['status' => $s2->get_status(), 'replay' => $d2['idempotent_replay'] ?? null, 'score' => $d2['score_percentage'] ?? null]));
+    $s2b = rest('POST', "/courses/checkpoints/{$fixture->checkpointId}/submit", ['action_id' => $act, 'answers' => $wrong, 'attempt_number' => 1], $A);
+    check($s2b->get_status() === 409, 'NEGATIVE: same action_id with changed answers is a 409 conflict, not a regrade', 'status ' . $s2b->get_status());
+    $attempts = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_checkpoint_attempts WHERE student_id = %d AND checkpoint_id = %d AND status = 'completed'", $A, $fixture->checkpointId));
+    check($attempts === 1, 'Exactly one completed attempt exists after retry', "count {$attempts}");
+    $s3 = rest('POST', "/courses/checkpoints/{$fixture->checkpointId}/submit", ['action_id' => $act . '_fake', 'answers' => $wrong, 'attempt_number' => 1, 'score_percentage' => 100, 'is_passed' => true], $A);
+    $d3 = $s3->get_data();
+    $overwritten = $s3->get_status() === 200 && !empty($d3['success']) && empty($d3['idempotent_replay']) && (float) ($d3['score_percentage'] ?? 0) === 100.0;
+    $attemptsAfter = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_checkpoint_attempts WHERE student_id = %d AND checkpoint_id = %d AND status = 'completed'", $A, $fixture->checkpointId));
+    check(!$overwritten && $attemptsAfter === 1, 'NEGATIVE: a new action_id with wrong answers + client score 100 cannot overwrite the completed attempt', 'status ' . $s3->get_status() . ' ' . json_encode(['error' => $d3['error'] ?? null, 'score' => $d3['score_percentage'] ?? null, 'attempts' => $attemptsAfter]));
+
+    // -------------------------------------------------------------------------
+    section('Section 10: Private-note ownership (REST)');
+    $n1 = rest('POST', "/courses/lessons/{$L}/note", ['note' => 'ALPHA-PRIVATE-NOTE'], $A);
+    check($n1->get_status() === 200 && (int) $n1->get_data()['student_id'] === $A, 'Student A saves own note');
+    $n2 = rest('GET', "/courses/lessons/{$L}/note", [], $B);
+    check($n2->get_status() === 200 && $n2->get_data()['note'] === '' && (int) $n2->get_data()['student_id'] === $B, "Student B reads only B's (empty) note");
+    $n3 = rest('GET', "/courses/lessons/{$L}/note", ['student_id' => $A], $B);
+    check($n3->get_status() === 403, "NEGATIVE: Student B requesting A's note gets 403");
+    $n4 = rest('POST', "/courses/lessons/{$L}/note", ['note' => 'overwrite', 'student_id' => $A], $B);
+    check($n4->get_status() === 403 && get_user_meta($A, 'cnm_lesson_note_' . $L, true) === 'ALPHA-PRIVATE-NOTE', "NEGATIVE: Student B cannot overwrite A's note");
+    $n5 = rest('GET', "/courses/lessons/{$L}/note", [], $U);
+    check($n5->get_status() === 403, 'Unentitled student cannot read or write notes on the lesson');
+} catch (Throwable $e) {
+    check(false, 'Runner aborted with exception', get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+} finally {
+    $teardown();
 }
-assertP2(!$hasDraftInCatalogue, "Catalogue hygiene: Zero draft courses returned to student");
-
-// -----------------------------------------------------------------------------
-// Section 4: Course Outline Hierarchy & Initial State
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 4: Course Outline Hierarchy & Initial State ---" . PHP_EOL;
-
-$courseOutline = $courseRepo->getCourseForStudent($targetCourseId, $entitledStudentId);
-assertP2(!empty($courseOutline), "Entitled student retrieves full course outline for Course 292");
-assertP2($courseOutline['title'] === "Physics Foundations: Mechanics [Founder Demo]", "Course title matches fixture");
-assertP2($courseOutline['product_code'] === 'reconnect', "Product code is RECONNECT");
-assertP2((float)$courseOutline['overall_progress_percent'] === 0.0, "Initial course progress is 0.0%");
-
-$foundLessonInOutline = false;
-foreach ($courseOutline['sections'] as $sec) {
-    foreach ($sec['lessons'] as $les) {
-        if ((int)$les['id'] === $targetLessonId) {
-            $foundLessonInOutline = true;
-            assertP2((int)$les['duration_seconds'] === 120, "Outline displays lesson duration 120s (02:00)");
-            assertP2(empty($les['is_completed']), "Outline reflects lesson initial completion is false");
-            assertP2((int)$les['last_position_seconds'] === 0, "Outline reflects initial resume position is 0s");
-            break 2;
-        }
-    }
-}
-assertP2($foundLessonInOutline, "Lesson 436 located in published course outline hierarchy");
-
-// -----------------------------------------------------------------------------
-// Section 5: Playback Session & Media Delivery Boundary
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 5: Playback Session & Media Delivery Boundary ---" . PHP_EOL;
-
-$session = $mediaProvider->generatePlaybackSession($entitledStudentId, $targetLessonId, 'sample_lecture.mp4');
-assertP2(!empty($session['token']), "Generated time-limited HMAC playback session token");
-assertP2(!empty($session['stream_url']), "Generated media stream URL with signed session token");
-
-// Verify valid session
-$sessionValid = $mediaProvider->validatePlaybackSession($session['token'], $entitledStudentId, $targetLessonId);
-assertP2($sessionValid, "Valid playback session token accepted by media provider");
-
-// Verify tampered token rejected
-$tamperedToken = $session['token'] . '_tampered';
-$tamperedValid = $mediaProvider->validatePlaybackSession($tamperedToken, $entitledStudentId, $targetLessonId);
-assertP2(!$tamperedValid, "Tampered session token rejected by media provider");
-
-// Verify unentitled student token rejection
-$foreignValid = $mediaProvider->validatePlaybackSession($session['token'], $unentitledStudentId, $targetLessonId);
-assertP2(!$foreignValid, "Playback session token is student-bound (unentitled student rejected)");
-
-// Verify media file existence on disk
-$fixturePath = dirname(dirname(__DIR__)) . '/app/protected_fixtures/sample_lecture.mp4';
-assertP2(file_exists($fixturePath) && filesize($fixturePath) > 1000000, "Actual playable media fixture sample_lecture.mp4 exists (" . round(filesize($fixturePath)/1024/1024, 2) . " MB)");
-
-// -----------------------------------------------------------------------------
-// Section 6: Seeking Alone vs Watched Coverage Enforcement
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 6: Seeking Alone vs Watched Coverage Enforcement ---" . PHP_EOL;
-
-// 1. Initial progress record
-$initialProg = $progressRepo->getProgress($entitledStudentId, $targetLessonId);
-assertP2($initialProg === null, "Initial lecture progress row does not exist before playback");
-
-// 2. Simulate seeking to 100 seconds without watching (telemetry event: seek / is_seeking: true)
-$seekTelemetry = ['event' => 'seek', 'is_seeking' => true, 'client_time' => time()];
-$seekProg = $progressRepo->recordHeartbeat(
-    $entitledStudentId,
-    $targetLessonId,
-    100, // Position seeked to
-    120, // Duration
-    $seekTelemetry
-);
-
-assertP2((int)$seekProg['last_position_seconds'] === 100, "Seeking alone updates last_position_seconds to 100 (for reload resume)");
-assertP2((int)$seekProg['furthest_position_seconds'] === 0, "Seeking alone preserves furthest_position_seconds at 0 (coverage not advanced)");
-assertP2((float)$seekProg['progress_percent'] === 0.0, "Seeking alone keeps progress_percent at 0.00%");
-assertP2(empty($seekProg['is_completed']), "Seeking alone does NOT complete the lesson");
-
-// 3. Attempt completion at seeked position without coverage
-$prematureActionId = 'comp_premature_' . $testTs;
-$prematureComp = $progressRepo->recordCompletion(
-    $entitledStudentId,
-    $targetLessonId,
-    $prematureActionId,
-    100,
-    120,
-    $seekTelemetry
-);
-
-assertP2(empty($prematureComp['success']), "Server rejects premature completion when watched coverage < threshold");
-assertP2(str_contains(strtolower($prematureComp['message'] ?? ''), 'coverage') || str_contains(strtolower($prematureComp['message'] ?? ''), 'threshold'), "Rejection message notes coverage/threshold requirement");
-
-// Reload progress from database to verify persistence of seek position but 0% coverage
-$reloadedProg = $progressRepo->getProgress($entitledStudentId, $targetLessonId);
-assertP2((int)$reloadedProg->last_position_seconds === 100, "Reload confirms resume position is persisted at 100s");
-assertP2((int)$reloadedProg->furthest_position_seconds === 0, "Reload confirms furthest watched coverage remains 0s");
-assertP2((int)$reloadedProg->is_completed === 0, "Reload confirms lesson is still not completed");
-
-// -----------------------------------------------------------------------------
-// Section 7: Genuine Playback Coverage & Threshold Fulfillment
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 7: Genuine Playback Coverage & Threshold Fulfillment ---" . PHP_EOL;
-
-// Genuine playback heartbeats advancing from 0 to 105 seconds (87.5% coverage >= 80% threshold)
-$playbackTelemetry = ['event' => 'playback', 'is_seeking' => false, 'client_time' => time()];
-$progressRepo->recordHeartbeat($entitledStudentId, $targetLessonId, 30, 120, $playbackTelemetry);
-$progressRepo->recordHeartbeat($entitledStudentId, $targetLessonId, 60, 120, $playbackTelemetry);
-$progressRepo->recordHeartbeat($entitledStudentId, $targetLessonId, 90, 120, $playbackTelemetry);
-$genuineProg = $progressRepo->recordHeartbeat($entitledStudentId, $targetLessonId, 105, 120, $playbackTelemetry);
-
-assertP2((int)$genuineProg['last_position_seconds'] === 105, "Playback heartbeat updates last_position_seconds to 105s");
-assertP2((int)$genuineProg['furthest_position_seconds'] === 105, "Genuine playback advances furthest_position_seconds to 105s");
-assertP2((float)$genuineProg['progress_percent'] === 87.50, "Watched coverage calculated at 87.50% (105 / 120)");
-assertP2((float)$genuineProg['progress_percent'] >= (float)($genuineProg['effective_completion_threshold_pct'] ?? 80), "Watched coverage satisfies 80% completion threshold");
-
-// -----------------------------------------------------------------------------
-// Section 8: Completion Recording & Replay Idempotency
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 8: Completion Recording & Replay Idempotency ---" . PHP_EOL;
-
-$validActionId = 'comp_action_' . $entitledStudentId . '_' . $testTs;
-$compResult = $progressRepo->recordCompletion(
-    $entitledStudentId,
-    $targetLessonId,
-    $validActionId,
-    105,
-    120,
-    $playbackTelemetry
-);
-
-assertP2(!empty($compResult['success']), "Lecture completion recorded successfully");
-assertP2(!empty($compResult['is_completed']), "Completion status flag is true");
-assertP2(!empty($compResult['completed_at']), "Completion timestamp recorded");
-
-// Replay with exact same action ID (idempotency check)
-$replayResult = $progressRepo->recordCompletion(
-    $entitledStudentId,
-    $targetLessonId,
-    $validActionId,
-    105,
-    120,
-    $playbackTelemetry
-);
-
-assertP2(!empty($replayResult['success']), "Replayed completion request with same action_id returns success");
-assertP2(!empty($replayResult['is_completed']), "Replayed completion preserves completed status");
-
-// Reload progress from database to verify persistence
-$finalProg = $progressRepo->getProgress($entitledStudentId, $targetLessonId);
-assertP2((int)$finalProg->is_completed === 1, "Reload confirms lecture is completed in database");
-assertP2((int)$finalProg->last_position_seconds === 105, "Reload confirms resume position is preserved");
-
-// -----------------------------------------------------------------------------
-// Section 9: Checkpoint Server-side Evaluation & Result
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 9: Checkpoint Server-side Evaluation & Result ---" . PHP_EOL;
-
-// 1. Initialize checkpoint attempt #1 via getStudentCheckpointPayload
-$initialChkPayload = $checkpointRepo->getStudentCheckpointPayload($targetCheckpointId, $entitledStudentId);
-assertP2(!empty($initialChkPayload['active_attempt']), "Initialized active checkpoint attempt #1");
-assertP2($initialChkPayload['active_attempt']['status'] === 'in_progress', "Initial attempt status is in_progress");
-
-// 2. Checkpoint save progress (draft persistence)
-$saveResult = $checkpointRepo->saveProgress($entitledStudentId, $targetCheckpointId, [224 => 'B'], 1);
-assertP2(!empty($saveResult['success']), "Saved intermediate checkpoint progress (Q224: B)");
-assertP2((int)$saveResult['saved_count'] === 1, "Saved answers count is 1");
-
-// Reload checkpoint payload to verify resume
-$resumedPayload = $checkpointRepo->getStudentCheckpointPayload($targetCheckpointId, $entitledStudentId, 1);
-assertP2(($resumedPayload['active_attempt']['saved_answers'][224] ?? '') === 'B', "Reload restores saved answer 'B' for Q224");
-
-// 3. Checkpoint submission with full answers (Q224: B, Q225: C - both correct)
-$chkActionId = 'chk_sub_' . $targetCheckpointId . '_s' . $entitledStudentId . '_' . $testTs;
-$submitResult = $checkpointRepo->submitAttempt(
-    $entitledStudentId,
-    $targetCheckpointId,
-    [224 => 'B', 225 => 'C'],
-    $chkActionId,
-    1,
-    ['source' => 'lesson_player_tab']
-);
-
-assertP2(!empty($submitResult['success']), "Checkpoint evaluation succeeded");
-assertP2((float)$submitResult['score_percentage'] === 100.0, "Server-side grading computed 100% score (2/2 correct)");
-assertP2((int)$submitResult['correct_count'] === 2, "Server confirmed 2 correct answers");
-assertP2(!empty($submitResult['is_passed']), "Server confirmed checkpoint passed (100% >= 80% passing threshold)");
-
-// Verify client scores are completely ignored (attempt to submit with fake score in telemetry)
-$fakeTelemetry = ['score_percentage' => 999, 'passed' => true, 'client_cheat' => true];
-// Next attempt (retake) with incorrect answer (Q224: A, Q225: C) to test honest grading
-$retakeAttemptNum = 2;
-$retakeAttempt = $checkpointRepo->getOrCreateAttempt($entitledStudentId, $targetCheckpointId, true, 'retake_action_' . $testTs);
-assertP2((int)$retakeAttempt['attempt_number'] === 2, "Allocated fresh in_progress attempt #2 for retake");
-
-$chkActionId2 = 'chk_sub2_' . $targetCheckpointId . '_s' . $entitledStudentId . '_' . $testTs;
-$submitResult2 = $checkpointRepo->submitAttempt(
-    $entitledStudentId,
-    $targetCheckpointId,
-    [224 => 'A', 225 => 'C'], // Q224: A is incorrect!
-    $chkActionId2,
-    $retakeAttemptNum,
-    $fakeTelemetry
-);
-
-assertP2((float)$submitResult2['score_percentage'] === 50.0, "Server strictly evaluated 50% score (1/2 correct) despite client fake telemetry");
-assertP2(empty($submitResult2['is_passed']), "Server confirmed 50% fails 80% passing threshold");
-
-// -----------------------------------------------------------------------------
-// Section 10: Notes & Contextual Doubts
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 10: Notes & Contextual Doubts ---" . PHP_EOL;
-
-// 1. Private note saving
-$testNote = "Mechanics concept note: Normal force reaction acts on the surface, not on the block itself.";
-update_user_meta($entitledStudentId, 'cnm_lesson_note_' . $targetLessonId, $testNote);
-
-$retrievedNote = get_user_meta($entitledStudentId, 'cnm_lesson_note_' . $targetLessonId, true);
-assertP2($retrievedNote === $testNote, "Student private lesson note persists and retrieves correctly");
-
-// 2. Contextual doubt creation with stable action_id
-$doubtData = $doubtRepo->createDoubt([
-    'action_id'               => 'doubt_act_' . $entitledStudentId . '_' . $testTs,
-    'student_id'              => $entitledStudentId,
-    'course_id'               => $targetCourseId,
-    'lesson_id'               => $targetLessonId,
-    'title'                   => "Clarification on apparent weight in accelerated lift",
-    'content'                 => "At what point does apparent weight become zero in freefall?",
-    'reference_type'          => 'video_timestamp',
-    'video_timestamp_seconds' => 45,
-]);
-
-$doubtId = (int) ($doubtData['id'] ?? 0);
-assertP2($doubtId > 0, "Created contextual doubt linked to Lesson 436 at timestamp 45s (Doubt ID: {$doubtId})");
-
-$lessonDoubts = $doubtRepo->getDoubtsForLesson($targetLessonId, $entitledStudentId);
-$foundDoubt = false;
-foreach ($lessonDoubts as $d) {
-    if ((int)$d['id'] === $doubtId) {
-        $foundDoubt = true;
-        assertP2($d['reference_type'] === 'video_timestamp', "Doubt reference type is video_timestamp");
-        assertP2((int)$d['video_timestamp_seconds'] === 45, "Doubt video timestamp preserved at 45s");
-        break;
-    }
-}
-assertP2($foundDoubt, "Contextual doubt appears in lesson doubt thread");
-
-// -----------------------------------------------------------------------------
-// Section 11: Updated Today Resume Card
-// -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 11: Updated Today Resume Card ---" . PHP_EOL;
-
-// Inquire Today read model for entitled student via DashboardController query
-$progressRow = $wpdb->get_row($wpdb->prepare("
-    SELECT p.lesson_id, p.course_id, p.last_position_seconds, p.furthest_position_seconds, p.duration_seconds, p.progress_percent, p.is_completed, p.last_played_at,
-           l.title as lesson_title, l.sort_order as lesson_index,
-           c.title as course_title,
-           (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_course_lessons WHERE course_id = l.course_id) as total_lessons
-    FROM {$wpdb->prefix}cnm_lecture_progress p
-    JOIN {$wpdb->prefix}cnm_course_lessons l ON p.lesson_id = l.id
-    JOIN {$wpdb->prefix}cnm_courses c ON l.course_id = c.id
-    WHERE p.student_id = %d
-    ORDER BY p.last_played_at DESC, p.updated_at DESC
-    LIMIT 1
-", $entitledStudentId), ARRAY_A);
-
-assertP2(!empty($progressRow), "Today query retrieves latest lecture progress record for student");
-assertP2((int)$progressRow['lesson_id'] === $targetLessonId, "Today query links to target Lesson 436");
-assertP2((int)$progressRow['course_id'] === $targetCourseId, "Today query links to Course 292");
-assertP2((int)$progressRow['is_completed'] === 1, "Today query reflects completed status from genuine playback");
-assertP2($progressRow['lesson_title'] === "Newton's Laws & Free Body Diagrams [Founder Demo]", "Lesson title matches in Today query");
-
-// Verify Today Hero read model derivation
-$isLessonCompleted = !empty($progressRow['is_completed']);
-$heroEyebrow = 'YOUR NEXT STEP · RECONNECT';
-$heroTitle = $isLessonCompleted
-    ? "Completed {$progressRow['lesson_title']}. Keep advancing."
-    : "Continue {$progressRow['lesson_title']}";
-$heroCtaUrl = "/dashboard/courses/lesson/{$progressRow['lesson_id']}";
-$heroCtaLabel = $isLessonCompleted ? "Review lesson →" : "Continue lesson →";
-
-assertP2($heroEyebrow === 'YOUR NEXT STEP · RECONNECT', "Today hero eyebrow is 'YOUR NEXT STEP · RECONNECT'");
-assertP2(str_contains($heroTitle, "Newton's Laws & Free Body Diagrams [Founder Demo]"), "Today hero title references completed lesson");
-assertP2($heroCtaUrl === '/dashboard/courses/lesson/436', "Today hero CTA links directly to lesson 436");
-assertP2($heroCtaLabel === 'Review lesson →', "Today hero CTA label is 'Review lesson →'");

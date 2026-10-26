@@ -21,15 +21,14 @@ $lastPosition = (int) ($progress['last_position_seconds'] ?? 0);
 $progressPercent = (float) ($progress['progress_percent'] ?? 0.0);
 $threshold = (int) ($lesson['effective_completion_threshold_pct'] ?? 85);
 $duration = (int) ($lesson['duration_seconds'] ?? 0);
-if ($duration <= 0) {
-    $duration = 120; // Fallback to standard duration
-}
+// No invented fallback: an unconfigured duration is shown as unknown and earns no coverage server-side.
+$durationLabel = $duration > 0 ? gmdate('i:s', $duration) : '--:--';
 
 $nextLesson = $lesson['next_lesson'] ?? null;
 $prevLesson = $lesson['previous_lesson'] ?? null;
 
 $productCode = strtoupper((string) ($lesson['product_code'] ?? 'RECONNECT'));
-$subjectName = strtoupper((string) ($lesson['subject_name'] ?? 'PHYSICS'));
+$subjectName = strtoupper((string) ($lesson['subject_name'] ?? '')); // no invented subject
 $courseTitle = $lesson['course_title'] ?? 'Course';
 
 // Flatten outline lessons for "In this chapter" sidebar navigation
@@ -54,7 +53,7 @@ if (empty($allCourseLessons)) {
     <!-- Top Header -->
     <div class="title-row">
         <div>
-            <div class="eyebrow"><?php echo esc_html($productCode); ?> / <?php echo esc_html($subjectName); ?></div>
+            <div class="eyebrow"><?php echo esc_html($productCode); ?><?php if ($subjectName !== ''): ?> / <?php echo esc_html($subjectName); ?><?php endif; ?></div>
             <h1><?php echo esc_html($lesson['title']); ?></h1>
             <p><?php echo esc_html($courseTitle); ?><?php if (!empty($lesson['topic_name'])): ?> · <?php echo esc_html($lesson['topic_name']); ?><?php endif; ?></p>
         </div>
@@ -81,7 +80,7 @@ if (empty($allCourseLessons)) {
                     <div class="cnm-player-controls-bar" style="background: #141715; border-top: 1px solid var(--line); padding: 10px 18px;">
                         <!-- Scrubber Track -->
                         <div id="cnm-scrubber-track" style="height: 6px; width: 100%; background: #2c302c; border-radius: 3px; position: relative; cursor: pointer; margin-bottom: 8px;">
-                            <div id="cnm-scrubber-fill" style="height: 100%; width: <?php echo esc_attr(min(100, max(0, $progressPercent))); ?>%; background: var(--gold); border-radius: 3px; transition: width 0.1s linear;"></div>
+                            <div id="cnm-scrubber-fill" style="height: 100%; width: <?php echo esc_attr($duration > 0 ? min(100, max(0, ($lastPosition / $duration) * 100)) : 0); ?>%; background: var(--gold); border-radius: 3px; transition: width 0.1s linear;"></div>
                         </div>
 
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
@@ -90,15 +89,19 @@ if (empty($allCourseLessons)) {
                                     <span>▶ Play</span>
                                 </button>
                                 <span id="cnm-time-readout" style="color: var(--muted); font-size: 12px; font-family: monospace;">
-                                    <?php echo esc_html(gmdate('i:s', $lastPosition)); ?> / <?php echo esc_html(gmdate('i:s', $duration)); ?>
+                                    <?php echo esc_html(gmdate('i:s', $lastPosition)); ?> / <?php echo esc_html($durationLabel); ?>
                                 </span>
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <span id="cnm-completion-badge" class="tag <?php echo $isCompleted ? 'gold' : ''; ?>">
-                                    <?php echo $isCompleted ? '✓ Completed' : round($progressPercent) . '% coverage (Req: ' . $threshold . '%)'; ?>
+                                    <?php echo $isCompleted ? '✓ Completed' : round($progressPercent) . '% watched (Req: ' . $threshold . '%)'; ?>
                                 </span>
                             </div>
                         </div>
+                        <div id="cnm-playback-status" role="status" aria-live="polite" class="mini" style="display: none; margin-top: 8px; color: #f0b36b;"></div>
+                        <?php if (empty($stream_url)): ?>
+                            <div class="mini" style="margin-top: 8px; color: #f0b36b;">No video is configured for this lesson yet. Progress cannot be recorded.</div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -136,7 +139,7 @@ if (empty($allCourseLessons)) {
 
                     <div style="border-top: 1px solid var(--line); padding-top: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                         <div class="mini">
-                            Duration: <strong style="color: var(--text);"><?php echo esc_html(gmdate('i:s', $duration)); ?></strong> · 
+                            Duration: <strong style="color: var(--text);"><?php echo esc_html($durationLabel); ?></strong> · 
                             Threshold: <strong style="color: var(--text);"><?php echo esc_html($threshold); ?>%</strong>
                         </div>
                         <div>
@@ -392,58 +395,106 @@ document.addEventListener('DOMContentLoaded', function() {
     var scrubberTrack = document.getElementById('cnm-scrubber-track');
     var timeReadout = document.getElementById('cnm-time-readout');
     var completionBadge = document.getElementById('cnm-completion-badge');
+    var playbackStatus = document.getElementById('cnm-playback-status');
 
     var lessonId = parseInt(playerWrapper.getAttribute('data-lesson-id'), 10);
     var studentId = parseInt(playerWrapper.getAttribute('data-student-id'), 10);
     var threshold = parseInt(playerWrapper.getAttribute('data-threshold'), 10);
     var savedPosition = parseInt(playerWrapper.getAttribute('data-saved-position') || '0', 10);
     var isCompleted = playerWrapper.getAttribute('data-is-completed') === '1';
+    var restNonce = (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '');
 
+    // ------------------------------------------------------------------
+    // Playback heartbeats
+    // Every heartbeat carries a per-page playback session id and an increasing
+    // sequence number. Requests are serialized so the server sees them in order.
+    // The server decides what counts as watched coverage; the client never
+    // reports coverage, only media position and the event that produced it.
+    // ------------------------------------------------------------------
+    var playbackSessionId = 'pb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    var heartbeatSeq = 0;
+    var heartbeatChain = Promise.resolve();
     var lastHeartbeatTime = 0;
-    var isSeeking = false;
+    var lastPlayPos = 0;
+    var segmentOpen = false;
+    var accessLost = false;
+    var mediaFailed = false;
 
     function formatTime(s) {
-        if (isNaN(s) || s < 0) s = 0;
+        if (isNaN(s) || s < 0 || !isFinite(s)) s = 0;
         var mins = Math.floor(s / 60);
         var secs = Math.floor(s % 60);
         return (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
     }
 
-    function sendHeartbeat(pos, dur, seekingFlag) {
-        if (!pos || isNaN(pos)) pos = 0;
-        if (!dur || isNaN(dur)) dur = 0;
-        lastHeartbeatTime = Date.now();
+    function setStatus(msg, tone) {
+        if (!playbackStatus) return;
+        if (!msg) { playbackStatus.style.display = 'none'; playbackStatus.textContent = ''; playbackStatus.removeAttribute('data-state'); return; }
+        playbackStatus.textContent = msg;
+        playbackStatus.setAttribute('data-state', tone || 'warning');
+        playbackStatus.style.color = tone === 'error' ? '#f87171' : '#f0b36b';
+        playbackStatus.style.display = 'block';
+    }
 
-        fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/progress', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
-            },
-            body: JSON.stringify({
-                position_seconds: Math.round(pos),
-                duration_seconds: Math.round(dur),
-                student_id: studentId,
-                telemetry: {
-                    event: seekingFlag ? 'seek' : 'playback',
-                    is_seeking: !!seekingFlag
-                }
-            })
-        }).then(function(res) {
-            return res.json();
-        }).then(function(data) {
-            if (data && data.success && data.progress) {
+    function setCompleteEnabled(enabled) {
+        if (!completeBtn || isCompleted) return;
+        completeBtn.disabled = !enabled;
+        completeBtn.style.opacity = enabled ? '1' : '0.5';
+        completeBtn.style.cursor = enabled ? 'pointer' : 'not-allowed';
+    }
+
+    function handleAccessLost() {
+        accessLost = true;
+        segmentOpen = false;
+        if (video && !video.paused) video.pause();
+        if (playBtn) playBtn.disabled = true;
+        setCompleteEnabled(false);
+        setStatus('Your access to this lesson is no longer active. Playback progress is not being saved.', 'error');
+    }
+
+    // fixedPos: position captured earlier (pre-seek flush); otherwise read when the request is actually sent.
+    function enqueueHeartbeat(eventName, fixedPos) {
+        if (accessLost || mediaFailed || !video) return heartbeatChain;
+        lastHeartbeatTime = Date.now();
+        heartbeatChain = heartbeatChain.then(function() {
+            if (accessLost) return;
+            var pos = (typeof fixedPos === 'number') ? fixedPos : video.currentTime;
+            var dur = video.duration;
+            heartbeatSeq += 1;
+            return fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/progress', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                body: JSON.stringify({
+                    position_seconds: Math.round((pos || 0) * 100) / 100,
+                    duration_seconds: (dur && isFinite(dur)) ? Math.round(dur) : 0,
+                    student_id: studentId,
+                    telemetry: {
+                        event: eventName,
+                        session_id: playbackSessionId,
+                        seq: heartbeatSeq,
+                        playback_rate: video.playbackRate || 1
+                    }
+                })
+            }).then(function(res) {
+                if (res.status === 401 || res.status === 403) { handleAccessLost(); return null; }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            }).then(function(data) {
+                if (!data) return;
+                if (!data.success || !data.progress) throw new Error('Progress was not acknowledged');
                 var covPct = parseFloat(data.progress.progress_percent) || 0;
                 if (!isCompleted && completionBadge) {
-                    completionBadge.textContent = Math.round(covPct) + '% coverage (Req: ' + threshold + '%)';
+                    completionBadge.textContent = Math.round(covPct) + '% watched (Req: ' + threshold + '%)';
                 }
-                if (covPct >= threshold && completeBtn && !isCompleted) {
-                    completeBtn.disabled = false;
-                    completeBtn.style.opacity = '1';
-                    completeBtn.style.cursor = 'pointer';
-                }
-            }
-        }).catch(function() {});
+                setCompleteEnabled(covPct >= threshold);
+                if (playbackStatus && playbackStatus.getAttribute('data-state') === 'save-failed') setStatus('');
+            }).catch(function() {
+                // No optimistic update: the badge keeps the last value the server confirmed.
+                setStatus('Progress could not be saved. Watched time since the last save is not recorded yet; it will be retried while you keep watching.', 'warning');
+                if (playbackStatus) playbackStatus.setAttribute('data-state', 'save-failed');
+            });
+        });
+        return heartbeatChain;
     }
 
     if (video) {
@@ -451,49 +502,60 @@ document.addEventListener('DOMContentLoaded', function() {
             var dur = video.duration || 0;
             if (savedPosition > 0 && savedPosition < dur) {
                 video.currentTime = savedPosition;
+                lastPlayPos = savedPosition;
             }
-            if (timeReadout) {
-                timeReadout.textContent = formatTime(video.currentTime) + ' / ' + formatTime(dur);
-            }
+            if (timeReadout) timeReadout.textContent = formatTime(video.currentTime) + ' / ' + formatTime(dur);
+        });
+
+        video.addEventListener('error', function() {
+            mediaFailed = true;
+            segmentOpen = false;
+            if (playBtn) playBtn.disabled = true;
+            setStatus('This video could not be loaded. No progress is being recorded. Please reload the page or try again later.', 'error');
         });
 
         video.addEventListener('play', function() {
             if (playBtn) playBtn.innerHTML = '<span>⏸ Pause</span>';
+            segmentOpen = true;
+            lastPlayPos = video.currentTime;
+            enqueueHeartbeat('play');
         });
 
         video.addEventListener('pause', function() {
             if (playBtn) playBtn.innerHTML = '<span>▶ Play</span>';
-            sendHeartbeat(video.currentTime, video.duration, false);
+            if (video.seeking) return; // seek handling below closes the segment
+            if (video.ended) return;   // the 'ended' handler closes the final segment
+            if (segmentOpen) enqueueHeartbeat('pause');
+            segmentOpen = false;
         });
 
         video.addEventListener('seeking', function() {
-            isSeeking = true;
+            // Close the segment actually played before the jump, at the last observed play position.
+            if (segmentOpen) enqueueHeartbeat('playback', lastPlayPos);
         });
 
         video.addEventListener('seeked', function() {
+            lastPlayPos = video.currentTime;
             if (timeReadout) timeReadout.textContent = formatTime(video.currentTime) + ' / ' + formatTime(video.duration);
-            sendHeartbeat(video.currentTime, video.duration, true);
-            isSeeking = false;
+            enqueueHeartbeat('seek');
+            segmentOpen = !video.paused;
         });
 
         video.addEventListener('timeupdate', function() {
             var cur = video.currentTime;
             var dur = video.duration;
             if (!dur || isNaN(dur) || dur <= 0) return;
-
-            var pct = Math.min(100, (cur / dur) * 100);
-            if (scrubberFill) scrubberFill.style.width = pct + '%';
+            if (scrubberFill) scrubberFill.style.width = Math.min(100, (cur / dur) * 100) + '%';
             if (timeReadout) timeReadout.textContent = formatTime(cur) + ' / ' + formatTime(dur);
-
-            // Periodic heartbeat every 4 seconds during genuine playback
-            if (!isSeeking && (Date.now() - lastHeartbeatTime > 4000)) {
-                sendHeartbeat(cur, dur, false);
-            }
+            if (video.seeking || video.paused) return;
+            lastPlayPos = cur;
+            if (segmentOpen && (Date.now() - lastHeartbeatTime > 4000)) enqueueHeartbeat('playback');
         });
 
         video.addEventListener('ended', function() {
             if (playBtn) playBtn.innerHTML = '<span>▶ Play</span>';
-            sendHeartbeat(video.duration, video.duration, false);
+            if (segmentOpen) enqueueHeartbeat('ended');
+            segmentOpen = false;
         });
 
         video.addEventListener('click', function() {
@@ -503,63 +565,70 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (playBtn && video) {
         playBtn.addEventListener('click', function() {
-            if (video.paused) { video.play(); } else { video.pause(); }
+            if (mediaFailed || accessLost) return;
+            if (video.paused) {
+                var p = video.play();
+                if (p && p.catch) p.catch(function() { setStatus('Playback could not start. Please try again.', 'error'); });
+            } else {
+                video.pause();
+            }
         });
     }
 
     if (scrubberTrack && video) {
         scrubberTrack.addEventListener('click', function(e) {
             var rect = scrubberTrack.getBoundingClientRect();
-            var clickX = e.clientX - rect.left;
-            var pct = Math.max(0, Math.min(1, clickX / rect.width));
+            var pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
             if (video.duration && !isNaN(video.duration)) {
                 video.currentTime = pct * video.duration;
             }
         });
     }
 
-    // Mark Lesson Completed button
+    // Mark Lesson Completed button (server re-checks persisted coverage)
     var pendingCompletionActionId = null;
     if (completeBtn) {
         completeBtn.addEventListener('click', function() {
+            if (completeBtn.disabled) return;
             completeBtn.disabled = true;
-            completeBtn.textContent = 'Recording Completion...';
-
-            var pos = video ? Math.round(video.currentTime) : 0;
-            var dur = video ? Math.round(video.duration) : 0;
+            completeBtn.textContent = 'Recording completion...';
 
             if (!pendingCompletionActionId) {
                 pendingCompletionActionId = 'comp_' + lessonId + '_' + studentId + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
             }
 
-            fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/complete', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
-                },
-                body: JSON.stringify({
-                    action_id: pendingCompletionActionId,
-                    position_seconds: pos,
-                    duration_seconds: dur,
-                    student_id: studentId
-                })
+            // Flush queued heartbeats first so the server evaluates the latest validated coverage.
+            heartbeatChain.then(function() {
+                return fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/complete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                    body: JSON.stringify({
+                        action_id: pendingCompletionActionId,
+                        position_seconds: video ? Math.round(video.currentTime * 100) / 100 : 0,
+                        duration_seconds: video && isFinite(video.duration) ? Math.round(video.duration) : 0,
+                        student_id: studentId
+                    })
+                });
             })
-            .then(function(res) { return res.json(); })
-            .then(function(data) {
-                if (data.success) {
+            .then(function(res) {
+                if (res.status === 401 || res.status === 403) { handleAccessLost(); return null; }
+                return res.json().then(function(data) { return { ok: res.ok, data: data }; });
+            })
+            .then(function(r) {
+                if (!r) { completeBtn.textContent = 'Mark Lesson Completed'; return; }
+                if (r.ok && r.data && r.data.success) {
                     pendingCompletionActionId = null;
                     window.location.reload();
-                } else {
-                    alert('Could not complete lesson: ' + (data.message || data.error));
-                    completeBtn.disabled = false;
-                    completeBtn.textContent = 'Retry Completion';
+                    return;
                 }
-            })
-            .catch(function(err) {
-                alert('Request failed: ' + err.message);
+                setStatus('Lesson not marked complete: ' + ((r.data && (r.data.message || r.data.error)) || 'the server did not confirm completion.'), 'warning');
+                completeBtn.textContent = 'Retry completion';
                 completeBtn.disabled = false;
-                completeBtn.textContent = 'Retry Completion';
+            })
+            .catch(function() {
+                setStatus('Lesson not marked complete: the request failed. Your watched progress is unchanged. Please retry.', 'error');
+                completeBtn.textContent = 'Retry completion';
+                completeBtn.disabled = false;
             });
         });
     }
@@ -582,57 +651,73 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Notes Persistence (sessionStorage + authoritative REST)
+    // ------------------------------------------------------------------
+    // Private notes
+    // Unsaved drafts live in sessionStorage under a key scoped to the authenticated
+    // student AND lesson. Drafts belonging to any other account (or the older
+    // unscoped key format) are purged on load, so switching accounts in the same
+    // tab can never surface another student's text.
+    // ------------------------------------------------------------------
     var noteInput = document.getElementById('cnm-student-note');
     var btnSaveNote = document.getElementById('cnm-btn-save-note');
     var noteStatus = document.getElementById('cnm-note-status');
+    var DRAFT_PREFIX = 'cnm-note-draft:';
+    var draftKey = DRAFT_PREFIX + studentId + ':' + lessonId;
+    var ownPrefix = DRAFT_PREFIX + studentId + ':';
+
+    try {
+        for (var i = sessionStorage.length - 1; i >= 0; i--) {
+            var k = sessionStorage.key(i);
+            if (!k) continue;
+            var legacy = /^cnm-note-\d+$/.test(k);
+            var foreign = k.indexOf(DRAFT_PREFIX) === 0 && k.indexOf(ownPrefix) !== 0;
+            if (legacy || foreign) sessionStorage.removeItem(k);
+        }
+    } catch (e) {}
+
+    function setNoteStatus(msg, color) {
+        if (!noteStatus) return;
+        noteStatus.textContent = msg;
+        noteStatus.style.color = color || '';
+    }
 
     if (noteInput) {
-        var localDraft = sessionStorage.getItem('cnm-note-' + lessonId);
-        if (!noteInput.value && localDraft) {
-            noteInput.value = localDraft;
+        var ownDraft = null;
+        try { ownDraft = sessionStorage.getItem(draftKey); } catch (e) {}
+        if (ownDraft !== null && ownDraft !== noteInput.value) {
+            noteInput.value = ownDraft;
+            setNoteStatus('Unsaved draft restored on this device.', 'var(--gold)');
         }
+        noteInput.addEventListener('input', function() {
+            try { sessionStorage.setItem(draftKey, noteInput.value); } catch (e) {}
+        });
     }
 
     if (btnSaveNote && noteInput) {
         btnSaveNote.addEventListener('click', function() {
             var noteVal = noteInput.value.trim();
-            sessionStorage.setItem('cnm-note-' + lessonId, noteVal);
+            try { sessionStorage.setItem(draftKey, noteVal); } catch (e) {}
             btnSaveNote.disabled = true;
-            if (noteStatus) noteStatus.textContent = 'Saving note...';
+            setNoteStatus('Saving note...');
 
             fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/note', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
-                },
-                body: JSON.stringify({
-                    student_id: studentId,
-                    note: noteVal
-                })
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                body: JSON.stringify({ note: noteVal })
             })
-            .then(function(res) { return res.json(); })
-            .then(function(data) {
+            .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, data: d }; }); })
+            .then(function(r) {
                 btnSaveNote.disabled = false;
-                if (data.success) {
-                    if (noteStatus) {
-                        noteStatus.textContent = '✓ Note saved across devices.';
-                        noteStatus.style.color = 'var(--green)';
-                    }
+                if (r.ok && r.data && r.data.success && parseInt(r.data.student_id, 10) === studentId) {
+                    try { sessionStorage.removeItem(draftKey); } catch (e) {}
+                    setNoteStatus('✓ Note saved to your account.', 'var(--green)');
                 } else {
-                    if (noteStatus) {
-                        noteStatus.textContent = 'Saved locally in this session.';
-                        noteStatus.style.color = 'var(--gold)';
-                    }
+                    setNoteStatus('Not saved to your account. Your draft is kept on this device for this account only.', '#f87171');
                 }
             })
             .catch(function() {
                 btnSaveNote.disabled = false;
-                if (noteStatus) {
-                    noteStatus.textContent = 'Saved locally in this session.';
-                    noteStatus.style.color = 'var(--gold)';
-                }
+                setNoteStatus('Not saved to your account. Your draft is kept on this device for this account only.', '#f87171');
             });
         });
     }
