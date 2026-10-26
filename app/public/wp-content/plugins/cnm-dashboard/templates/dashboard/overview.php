@@ -163,11 +163,19 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <h2>Review recorded.<br>Keep the learning going.</h2>
                                     <p>You reviewed <?php echo esc_html($revDisplay['concept_title']); ?>. Your next review is scheduled for <?php echo esc_html($formattedNextDate); ?>. Continue your learning when you’re ready.</p>
                                     <a class="btn primary" href="<?php echo !empty($dto->savedLessonProgress) ? '/dashboard/courses/lesson/' . (int)$dto->savedLessonProgress['lesson_id'] : '/dashboard/courses'; ?>">Continue learning →</a>
-                                <?php elseif (!empty($dto->savedLessonProgress)): ?>
+                                <?php elseif (!empty($dto->savedLessonProgress)): 
+                                    $isLessonCompleted = !empty($dto->savedLessonProgress['is_completed']);
+                                ?>
                                     <div class="eyebrow">YOUR NEXT STEP · RECONNECT</div>
-                                    <h2>Continue <?php echo esc_html($dto->savedLessonProgress['lesson_title']); ?></h2>
-                                    <p>Resume where you left off in <?php echo esc_html($dto->savedLessonProgress['course_title']); ?>.</p>
-                                    <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$dto->savedLessonProgress['lesson_id']; ?>">Continue lesson →</a>
+                                    <?php if ($isLessonCompleted): ?>
+                                        <h2>Completed <?php echo esc_html($dto->savedLessonProgress['lesson_title']); ?>.<br>Keep advancing.</h2>
+                                        <p>You completed this lecture in <?php echo esc_html($dto->savedLessonProgress['course_title']); ?>. Continue with your course or review the lesson.</p>
+                                        <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$dto->savedLessonProgress['lesson_id']; ?>">Review lesson →</a>
+                                    <?php else: ?>
+                                        <h2>Continue <?php echo esc_html($dto->savedLessonProgress['lesson_title']); ?></h2>
+                                        <p>Resume where you left off in <?php echo esc_html($dto->savedLessonProgress['course_title']); ?>.</p>
+                                        <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$dto->savedLessonProgress['lesson_id']; ?>">Continue lesson →</a>
+                                    <?php endif; ?>
                                 <?php else: ?>
                                     <div class="eyebrow">YOUR NEXT STEP · RECONNECT</div>
                                     <h2>Start with one concept.<br>Build from there.</h2>
@@ -400,19 +408,24 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <div class="courses">
                     <?php if (!empty($dto->accessibleCourses)): ?>
                         <?php 
-                        $titleCounts = array_count_values(array_map(fn($c) => trim($c['title'] ?? ''), $dto->accessibleCourses));
+                        $titleCounts = array_count_values(array_map(fn($c) => trim(is_array($c) ? ($c['title'] ?? '') : ($c->title ?? '')), $dto->accessibleCourses));
                         foreach (array_slice($dto->accessibleCourses, 0, 6) as $crs): 
-                            $crsId = (int)$crs['id'];
-                            $rawTitle = trim($crs['title'] ?? 'Course');
+                            $crsId = is_array($crs) ? (int)($crs['id'] ?? 0) : (int)($crs->id ?? 0);
+                            $rawTitle = trim(is_array($crs) ? ($crs['title'] ?? 'Course') : ($crs->title ?? 'Course'));
                             $hasCollision = ($titleCounts[$rawTitle] ?? 0) > 1;
                             $crsTitle = $hasCollision ? "{$rawTitle} (#{$crsId})" : $rawTitle;
-                            $prodName = strtoupper($crs['product_code'] ?? 'RECONNECT');
-                            $subj = !empty($crs['subject_name']) ? $crs['subject_name'] : $prodName;
-                            $subText = !empty($crs['class_level']) ? "{$subj} · Class {$crs['class_level']}" : $subj;
-                            if ($hasCollision && !empty($crs['slug'])) {
-                                $subText .= " · " . esc_html($crs['slug']);
+                            $prodCode = is_array($crs) ? ($crs['product_code'] ?? 'RECONNECT') : ($crs->product_code ?? 'RECONNECT');
+                            $prodName = strtoupper($prodCode);
+                            $subjName = is_array($crs) ? ($crs['subject_name'] ?? null) : ($crs->subject_name ?? null);
+                            $subj = !empty($subjName) ? $subjName : $prodName;
+                            $clsLvl = is_array($crs) ? ($crs['class_level'] ?? null) : ($crs->class_level ?? null);
+                            $subText = !empty($clsLvl) ? "{$subj} · Class {$clsLvl}" : $subj;
+                            $slug = is_array($crs) ? ($crs['slug'] ?? '') : ($crs->slug ?? '');
+                            if ($hasCollision && !empty($slug)) {
+                                $subText .= " · " . esc_html($slug);
                             }
-                            $prog = isset($crs['progress_percent']) ? min(100, max(0, (float)$crs['progress_percent'])) : 0;
+                            $rawProg = is_array($crs) ? ($crs['progress_percent'] ?? 0) : ($crs->progress_percent ?? 0);
+                            $prog = isset($rawProg) ? min(100, max(0, (float)$rawProg)) : 0;
                             $initials = mb_substr($rawTitle, 0, 3);
                         ?>
                             <article class="card course">
@@ -421,7 +434,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <h3><?php echo esc_html($crsTitle); ?></h3>
                                 <p class="mini"><?php echo $prog > 0 ? esc_html(round($prog) . '% completed') : 'Ready when you are'; ?></p>
                                 <div class="bar"><i style="width: <?php echo esc_attr($prog); ?>%"></i></div>
-                                <a class="btn <?php echo $prog > 0 ? 'primary' : ''; ?>" href="/dashboard/courses/<?php echo esc_attr($crs['slug'] ?? $crsId); ?>">
+                                <a class="btn <?php echo $prog > 0 ? 'primary' : ''; ?>" href="/dashboard/courses/<?php echo esc_attr($crsId); ?>">
                                     <?php echo $prog > 0 ? 'Continue course →' : 'Explore outline →'; ?>
                                 </a>
                             </article>

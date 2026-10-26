@@ -26,6 +26,8 @@ class CourseStudentController {
     protected AuthorizationService $auth;
     protected EntitlementRepository $entitlementRepo;
     protected View $view;
+    protected ?\CNM\Dashboard\Database\LearningLedgerRepository $ledgerRepo = null;
+    protected bool $ledgerRepoExplicitlySet = false;
 
     public function __construct(
         CourseRepository $courseRepo,
@@ -33,7 +35,8 @@ class CourseStudentController {
         MediaProviderInterface $mediaProvider,
         AuthorizationService $auth,
         EntitlementRepository $entitlementRepo,
-        View $view
+        View $view,
+        ?\CNM\Dashboard\Database\LearningLedgerRepository $ledgerRepo = null
     ) {
         $this->courseRepo = $courseRepo;
         $this->progressRepo = $progressRepo;
@@ -41,6 +44,42 @@ class CourseStudentController {
         $this->auth = $auth;
         $this->entitlementRepo = $entitlementRepo;
         $this->view = $view;
+        $this->ledgerRepo = $ledgerRepo;
+        if ($ledgerRepo !== null) {
+            $this->ledgerRepoExplicitlySet = true;
+        }
+    }
+
+    /**
+     * Explicitly set or clear the LearningLedgerRepository dependency (for dependency injection or test isolation).
+     */
+    public function setLedgerRepository(?\CNM\Dashboard\Database\LearningLedgerRepository $ledgerRepo): void {
+        $this->ledgerRepo = $ledgerRepo;
+        $this->ledgerRepoExplicitlySet = true;
+    }
+
+    /**
+     * Resolve the LearningLedgerRepository dependency.
+     */
+    protected function resolveLedgerRepository(): ?\CNM\Dashboard\Database\LearningLedgerRepository {
+        if ($this->ledgerRepoExplicitlySet) {
+            return $this->ledgerRepo;
+        }
+        if (function_exists('cnm_app')) {
+            try {
+                return cnm_app(\CNM\Dashboard\Database\LearningLedgerRepository::class);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+        if (class_exists(\CNM\Dashboard\App\Container::class)) {
+            try {
+                return \CNM\Dashboard\App\Container::getInstance()->make(\CNM\Dashboard\Database\LearningLedgerRepository::class);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     /**
@@ -573,6 +612,36 @@ class CourseStudentController {
         }
     }
 
+    /**
+     * Get saved private note for a lesson.
+     */
+    public function getLessonNote(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+        if (!$this->authorizeCaller($currentUserId, $targetStudentId, 'read')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Unauthorized student access.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        $note = (string) get_user_meta($targetStudentId, 'cnm_lesson_note_' . $lessonId, true);
+        return new WP_REST_Response(['success' => true, 'note' => $note], 200);
+    }
+
+    /**
+     * Save private note for a lesson.
+     */
+    public function saveLessonNote(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+        if (!$this->authorizeCaller($currentUserId, $targetStudentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Unauthorized student write access.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $note = sanitize_textarea_field((string)($params['note'] ?? ''));
+        update_user_meta($targetStudentId, 'cnm_lesson_note_' . $lessonId, $note);
+        return new WP_REST_Response(['success' => true, 'note' => $note], 200);
+    }
+
     /* -------------------------------------------------------------------------
      * Web Page Actions (Student Dashboard UI)
      * ---------------------------------------------------------------------- */
@@ -584,13 +653,48 @@ class CourseStudentController {
 
         $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
         echo $this->view->render('courses/catalogue', [
-            'title'       => 'Course Catalogue - CNM LMS',
-            'courses'     => $courses,
-            'summary'     => $summary,
-            'studentId'   => $studentId,
-            'app_css_url' => $assets ? $assets->getStyleUrl('css/app.css') : '',
-            'app_js_url'  => $assets ? $assets->getScriptUrl('js/app.js') : '',
-        ], 'layouts/dashboard');
+            'title'         => 'Course Catalogue - CNM LMS',
+            'breadcrumb'    => 'Workspace / Learn / Catalogue',
+            'active_target' => 'learn',
+            'courses'       => $courses,
+            'summary'       => $summary,
+            'studentId'     => $studentId,
+            'app_css_url'   => $assets ? $assets->getStyleUrl('css/app.css') : '',
+            'app_js_url'    => $assets ? $assets->getScriptUrl('js/app.js') : '',
+        ], 'layouts/student-shell');
+    }
+
+    public function showCourseOutlineWeb(array $params = []): void {
+        $studentId = get_current_user_id();
+        $rawId = $params['id'] ?? '';
+        $courseId = is_numeric($rawId) ? (int)$rawId : 0;
+        if ($courseId <= 0 && !empty($rawId)) {
+            $courseBySlug = $this->courseRepo->getCourseBySlug((string)$rawId);
+            if ($courseBySlug) {
+                $courseId = (int)$courseBySlug->id;
+            }
+        }
+
+        if ($courseId <= 0) {
+            wp_safe_redirect(site_url('/dashboard/courses'));
+            exit;
+        }
+
+        $course = $this->courseRepo->getCourseForStudent($courseId, $studentId);
+        if (!$course) {
+            wp_die('Course not found or you lack active product entitlement.', 'Access Denied', ['response' => 403]);
+        }
+
+        $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
+        echo $this->view->render('courses/outline', [
+            'title'         => esc_html($course['title']) . ' - Course Outline - CNM LMS',
+            'breadcrumb'    => 'Workspace / Learn / ' . $course['title'],
+            'active_target' => 'learn',
+            'course'        => $course,
+            'studentId'     => $studentId,
+            'app_css_url'   => $assets ? $assets->getStyleUrl('css/app.css') : '',
+            'app_js_url'    => $assets ? $assets->getScriptUrl('js/app.js') : '',
+        ], 'layouts/student-shell');
     }
 
     public function showLessonWeb(array $params = []): void {
@@ -611,15 +715,685 @@ class CourseStudentController {
             $streamUrl = add_query_arg('_wpnonce', wp_create_nonce('wp_rest'), $streamUrl);
         }
 
+        $checkpoint = $this->getCheckpointRepo()->getCheckpointByLesson($lessonId, true);
+        $checkpointPayload = null;
+        if ($checkpoint) {
+            $viewAttempt = isset($_GET['attempt']) ? (int) $_GET['attempt'] : null;
+            $checkpointPayload = $this->getCheckpointRepo()->getStudentCheckpointPayload((int) $checkpoint['id'], $studentId, $viewAttempt);
+        }
+
+        $existingReviewPrompts = [];
+        $existingReviewUids = [];
+        try {
+            $rqRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class) : null;
+            if ($rqRepo) {
+                $rqData = $rqRepo->getItemsForStudent($studentId, true);
+                foreach ($rqData['items'] ?? [] as $rIt) {
+                    if (!empty($rIt['item_uid'])) {
+                        $existingReviewUids[] = trim((string) $rIt['item_uid']);
+                    }
+                    if (!empty($rIt['recall_prompt'])) {
+                        $existingReviewPrompts[] = trim((string) $rIt['recall_prompt']);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        $doubts = [];
+        try {
+            $doubtRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\DoubtRepository::class) : null;
+            if ($doubtRepo) {
+                $doubts = $doubtRepo->getDoubtsForLesson($lessonId, $studentId);
+            }
+        } catch (\Throwable $e) {}
+
         $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
+        $courseTitle = $lesson['course_title'] ?? 'Course';
+        $courseOutline = $this->courseRepo->getCourseForStudent((int) $lesson['course_id'], $studentId);
+        $savedNote = (string) get_user_meta($studentId, 'cnm_lesson_note_' . $lessonId, true);
         echo $this->view->render('courses/lesson-player', [
-            'title'       => esc_html($lesson['title']) . ' - CNM LMS',
-            'lesson'      => $lesson,
-            'studentId'   => $studentId,
-            'stream_url'  => $streamUrl,
-            'rest_nonce'  => wp_create_nonce('wp_rest'),
-            'app_css_url' => $assets ? $assets->getStyleUrl('css/app.css') : '',
-            'app_js_url'  => $assets ? $assets->getScriptUrl('js/app.js') : '',
-        ], 'layouts/dashboard');
+            'title'                   => esc_html($lesson['title']) . ' - CNM LMS',
+            'breadcrumb'              => 'Workspace / Learn / ' . $courseTitle . ' / ' . $lesson['title'],
+            'active_target'           => 'learn',
+            'lesson'                  => $lesson,
+            'courseOutline'           => $courseOutline,
+            'savedNote'               => $savedNote,
+            'studentId'               => $studentId,
+            'stream_url'              => $streamUrl,
+            'rest_nonce'              => wp_create_nonce('wp_rest'),
+            'checkpoint'              => $checkpointPayload,
+            'existing_review_prompts' => $existingReviewPrompts,
+            'existing_review_uids'    => $existingReviewUids,
+            'doubts'                  => $doubts,
+            'app_css_url'             => $assets ? $assets->getStyleUrl('css/app.css') : '',
+            'app_js_url'              => $assets ? $assets->getScriptUrl('js/app.js') : '',
+        ], 'layouts/student-shell');
+    }
+
+    /**
+     * Web Page Route: View or download protected lesson PDF resource.
+     * Enforces active login, publication status, and product entitlement.
+     *
+     * @param array $params
+     */
+    public function streamLessonResourceWeb(array $params = []): void {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            wp_die('Unauthorized: Login required to access course resources.', 'Unauthorized', ['response' => 401]);
+        }
+
+        $lessonId = (int) ($params['id'] ?? 0);
+        if ($lessonId <= 0) {
+            wp_die('Invalid lesson ID.', 'Bad Request', ['response' => 400]);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        if (!$lesson) {
+            wp_die('Lesson not found.', 'Not Found', ['response' => 404]);
+        }
+
+        $course = $this->courseRepo->getCourseById((int) $lesson->course_id);
+        if (!$course) {
+            wp_die('Course not found.', 'Not Found', ['response' => 404]);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+
+        if (!$isAdmin) {
+            if ($lesson->status !== 'published' || $course->status !== 'published') {
+                wp_die('Resource is unavailable or in draft.', 'Access Denied', ['response' => 403]);
+            }
+
+            if (!$this->entitlementRepo->hasAccess($userId, $course->product_code)) {
+                wp_die('Active product entitlement required to access this resource.', 'Access Denied', ['response' => 403]);
+            }
+        }
+
+        $meta = $this->courseRepo->getLessonMeta($lessonId);
+        if (empty($meta['resource_filename'])) {
+            wp_die('No resource attached to this lesson.', 'Not Found', ['response' => 404]);
+        }
+
+        $storageDir = defined('ABSPATH')
+            ? dirname(untrailingslashit(ABSPATH)) . '/protected_resources'
+            : dirname(dirname(dirname(dirname(dirname(__DIR__))))) . '/app/protected_resources';
+
+        $filePath = $storageDir . '/' . basename($meta['resource_filename']);
+        if (!file_exists($filePath)) {
+            wp_die('Attached resource file is missing from protected storage.', 'Not Found', ['response' => 404]);
+        }
+
+        $origName = !empty($meta['resource_original_name']) ? $meta['resource_original_name'] : basename($filePath);
+        $download = isset($_GET['download']) && $_GET['download'] === '1';
+        $disposition = $download ? 'attachment' : 'inline';
+
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: ' . $disposition . '; filename="' . rawurlencode($origName) . '"');
+        header('Content-Length: ' . (string) filesize($filePath));
+        header('Cache-Control: private, no-transform, no-store');
+        header('X-Content-Type-Options: nosniff');
+
+        readfile($filePath);
+        exit;
+    }
+
+    /**
+     * REST Endpoint: Get details of or stream protected lesson PDF resource.
+     */
+    public function getLessonResource(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        if (!$lesson) {
+            return new WP_REST_Response(['error' => 'Lesson not found.'], 404);
+        }
+
+        $course = $this->courseRepo->getCourseById((int) $lesson->course_id);
+        if (!$course) {
+            return new WP_REST_Response(['error' => 'Course not found.'], 404);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+
+        if (!$isAdmin) {
+            if ($lesson->status !== 'published' || $course->status !== 'published') {
+                return new WP_REST_Response(['error' => 'Forbidden: Resource is in draft or unavailable.'], 403);
+            }
+
+            if (!$this->entitlementRepo->hasAccess($userId, $course->product_code)) {
+                return new WP_REST_Response(['error' => 'Forbidden: Active product entitlement required.'], 403);
+            }
+        }
+
+        $meta = $this->courseRepo->getLessonMeta($lessonId);
+        if (empty($meta['resource_filename'])) {
+            return new WP_REST_Response(['error' => 'No resource attached to this lesson.'], 404);
+        }
+
+        return new WP_REST_Response([
+            'success'  => true,
+            'resource' => [
+                'title'         => $meta['resource_title'] ?? '',
+                'original_name' => $meta['resource_original_name'] ?? '',
+                'filesize'      => (int) ($meta['resource_filesize'] ?? 0),
+                'url'           => site_url('/dashboard/courses/lesson/' . $lessonId . '/resource'),
+                'download_url'  => site_url('/dashboard/courses/lesson/' . $lessonId . '/resource?download=1'),
+            ],
+        ], 200);
+    }
+
+    protected ?\CNM\Dashboard\Database\CheckpointRepository $checkpointRepo = null;
+
+    public function getCheckpointRepo(): \CNM\Dashboard\Database\CheckpointRepository {
+        if (!$this->checkpointRepo) {
+            $this->checkpointRepo = \CNM\Dashboard\App\Container::getInstance()->make(\CNM\Dashboard\Database\CheckpointRepository::class);
+        }
+        return $this->checkpointRepo;
+    }
+
+    public function setCheckpointRepo(\CNM\Dashboard\Database\CheckpointRepository $repo): void {
+        $this->checkpointRepo = $repo;
+    }
+
+    /**
+     * Get student checkpoint payload for a lesson (Pre-submission: answer keys & explanations stripped).
+     */
+    public function getLessonCheckpoint(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $lessonId = (int) $request->get_param('id');
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        if (!$lesson) {
+            return new WP_REST_Response(['error' => 'Lesson not found.'], 404);
+        }
+
+        $course = $this->courseRepo->getCourseById((int) $lesson->course_id);
+        if (!$course) {
+            return new WP_REST_Response(['error' => 'Course not found.'], 404);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+        if (!$this->authorizeCaller($userId, $targetStudentId, 'read')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Caller not authorized for target student.'], 403);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+        if (!$isAdmin) {
+            if ($lesson->status !== 'published' || $course->status !== 'published') {
+                return new WP_REST_Response(['error' => 'Forbidden: Checkpoint content is not published.'], 403);
+            }
+
+            if (!$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
+                return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+            }
+        }
+
+        $checkpoint = $this->getCheckpointRepo()->getCheckpointByLesson($lessonId, true);
+        if (!$checkpoint) {
+            return new WP_REST_Response(['error' => 'No published checkpoint found for this lesson.'], 404);
+        }
+
+        $payload = $this->getCheckpointRepo()->getStudentCheckpointPayload((int) $checkpoint['id'], $targetStudentId);
+        return new WP_REST_Response([
+            'success'    => true,
+            'checkpoint' => $payload,
+        ], 200);
+    }
+
+    /**
+     * Save in-progress answers for resume (Parent rejected, student only).
+     */
+    public function saveCheckpointProgress(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $checkpointId = (int) $request->get_param('id');
+        if ($checkpointId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid checkpoint ID.'], 400);
+        }
+
+        $checkpoint = $this->getCheckpointRepo()->getCheckpoint($checkpointId);
+        if (!$checkpoint || $checkpoint['status'] !== 'published') {
+            return new WP_REST_Response(['error' => 'Checkpoint not found or not published.'], 404);
+        }
+
+        $lesson = $this->courseRepo->getLessonById((int) $checkpoint['lesson_id']);
+        $course = $lesson ? $this->courseRepo->getCourseById((int) $lesson->course_id) : null;
+        if (!$lesson || !$course) {
+            return new WP_REST_Response(['error' => 'Associated course/lesson not found.'], 404);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+        if (!$this->authorizeCaller($userId, $targetStudentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Caller not authorized to save progress.'], 403);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+        if (!$isAdmin && !$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $savedAnswers = is_array($params['saved_answers'] ?? null) ? $params['saved_answers'] : [];
+        $attemptNumber = isset($params['attempt_number']) ? (int) $params['attempt_number'] : 1;
+
+        try {
+            $result = $this->getCheckpointRepo()->saveProgress($targetStudentId, $checkpointId, $savedAnswers, $attemptNumber);
+            return new WP_REST_Response($result, 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        } catch (\RuntimeException $e) {
+            $isConflict = (strpos($e->getMessage(), 'conflict') !== false || strpos($e->getMessage(), 'completed') !== false);
+            return new WP_REST_Response(['error' => $isConflict ? 'conflict' : 'bad_request', 'message' => $e->getMessage()], $isConflict ? 409 : 400);
+        } catch (\RuntimeException $e) {
+            return new WP_REST_Response(['error' => 'bad_request', 'message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Submit checkpoint answers for server-side evaluation.
+     */
+    public function submitCheckpoint(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $checkpointId = (int) $request->get_param('id');
+        if ($checkpointId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid checkpoint ID.'], 400);
+        }
+
+        $checkpoint = $this->getCheckpointRepo()->getCheckpoint($checkpointId);
+        if (!$checkpoint || $checkpoint['status'] !== 'published') {
+            return new WP_REST_Response(['error' => 'Checkpoint not found or not published.'], 404);
+        }
+
+        $lesson = $this->courseRepo->getLessonById((int) $checkpoint['lesson_id']);
+        $course = $lesson ? $this->courseRepo->getCourseById((int) $lesson->course_id) : null;
+        if (!$lesson || !$course) {
+            return new WP_REST_Response(['error' => 'Associated course/lesson not found.'], 404);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+        if (!$this->authorizeCaller($userId, $targetStudentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Caller not authorized to submit checkpoint.'], 403);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+        if (!$isAdmin && !$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $actionId = trim((string) ($params['action_id'] ?? ''));
+        if ($actionId === '') {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => 'Submission requires action_id.'], 400);
+        }
+
+        $answers = is_array($params['answers'] ?? null) ? $params['answers'] : [];
+        $attemptNumber = isset($params['attempt_number']) ? (int) $params['attempt_number'] : 1;
+        $telemetry = is_array($params['telemetry'] ?? null) ? $params['telemetry'] : [];
+
+        try {
+            $result = $this->getCheckpointRepo()->submitAttempt(
+                $targetStudentId,
+                $checkpointId,
+                $answers,
+                $actionId,
+                $attemptNumber,
+                $telemetry
+            );
+            return new WP_REST_Response($result, 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        } catch (\RuntimeException $e) {
+            $isConflict = (strpos($e->getMessage(), 'conflict') !== false || strpos($e->getMessage(), 'completed') !== false);
+            return new WP_REST_Response(['error' => $isConflict ? 'conflict' : 'bad_request', 'message' => $e->getMessage()], $isConflict ? 409 : 400);
+        } catch (\RuntimeException $e) {
+            return new WP_REST_Response(['error' => 'bad_request', 'message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Start explicit retake (increments attempt_number).
+     */
+    public function retakeCheckpoint(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $checkpointId = (int) $request->get_param('id');
+        if ($checkpointId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid checkpoint ID.'], 400);
+        }
+
+        $checkpoint = $this->getCheckpointRepo()->getCheckpoint($checkpointId);
+        if (!$checkpoint || $checkpoint['status'] !== 'published') {
+            return new WP_REST_Response(['error' => 'Checkpoint not found or not published.'], 404);
+        }
+
+        $lesson = $this->courseRepo->getLessonById((int) $checkpoint['lesson_id']);
+        $course = $lesson ? $this->courseRepo->getCourseById((int) $lesson->course_id) : null;
+        if (!$lesson || !$course) {
+            return new WP_REST_Response(['error' => 'Associated course/lesson not found.'], 404);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+        if (!$this->authorizeCaller($userId, $targetStudentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Caller not authorized to retake checkpoint.'], 403);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+        if (!$isAdmin && !$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $actionId = isset($params['action_id']) ? trim((string) $params['action_id']) : null;
+
+        try {
+            $newAttempt = $this->getCheckpointRepo()->getOrCreateAttempt($targetStudentId, $checkpointId, true, $actionId);
+            return new WP_REST_Response([
+                'success' => true,
+                'attempt' => $this->getCheckpointRepo()->serializeAttemptForStudent($newAttempt),
+            ], 200);
+        } catch (\RuntimeException $e) {
+            return new WP_REST_Response(['error' => 'bad_request', 'message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+    /**
+     * Add a missed checkpoint question to the student's Revision Queue.
+     * Enforces:
+     * 1. Owned completed attempt: rejects pre-submission, foreign-student, and parent-write callers.
+     * 2. Current course entitlement: rejects unentitled callers.
+     * 3. Question eligibility: rejects correctly answered questions; reads prompt/explanation/taxonomy
+     *    strictly from the attempt's frozen snapshot.
+     * 4. Stable student/checkpoint/question-version identity: ensures questions in the same topic remain distinct.
+     * 5. Retry-safe atomic coordination: named lock, transactional write, and ledger coordination.
+     */
+    public function addCheckpointMistakeToRevision(\WP_REST_Request $request): \WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new \WP_REST_Response(['error' => 'unauthorized', 'message' => 'Unauthorized: Login required.'], 401);
+        }
+
+        // 1. Caller role authorization: reject parent-write callers
+        if (user_can($userId, 'parent')) {
+            return new \WP_REST_Response(['error' => 'forbidden', 'message' => 'Parents have read-only access and cannot modify student revision queues.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+
+        // Reject foreign students (students modifying other students' revision queues)
+        if ($userId !== $targetStudentId && !user_can($userId, 'manage_options')) {
+            return new \WP_REST_Response(['error' => 'forbidden', 'message' => 'Forbidden: Cannot modify revision queue for another student.'], 403);
+        }
+
+        $attemptId    = (int) ($params['attempt_id'] ?? $request->get_param('attempt_id') ?? 0);
+        $checkpointId = (int) ($params['checkpoint_id'] ?? $request->get_param('checkpoint_id') ?? 0);
+        $attemptNum   = (int) ($params['attempt_number'] ?? $request->get_param('attempt_number') ?? 0);
+        $questionId   = (int) ($params['question_id'] ?? $request->get_param('question_id') ?? 0);
+
+        if ($questionId <= 0) {
+            return new \WP_REST_Response(['error' => 'validation_error', 'message' => 'question_id is required.'], 400);
+        }
+
+        global $wpdb;
+        $tableAttempts = $wpdb->prefix . 'cnm_checkpoint_attempts';
+
+        // 2. Locate the specific attempt
+        $attempt = null;
+        if ($attemptId > 0) {
+            $attempt = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM {$tableAttempts} WHERE id = %d LIMIT 1",
+                $attemptId
+            ), ARRAY_A);
+        } elseif ($checkpointId > 0 && $attemptNum > 0) {
+            $attempt = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM {$tableAttempts} WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d LIMIT 1",
+                $targetStudentId,
+                $checkpointId,
+                $attemptNum
+            ), ARRAY_A);
+        } elseif ($checkpointId > 0) {
+            $attempt = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM {$tableAttempts} WHERE student_id = %d AND checkpoint_id = %d ORDER BY attempt_number DESC, id DESC LIMIT 1",
+                $targetStudentId,
+                $checkpointId
+            ), ARRAY_A);
+        }
+
+        if (!$attempt) {
+            return new \WP_REST_Response(['error' => 'not_found', 'message' => 'Checkpoint attempt not found.'], 404);
+        }
+
+        // Verify attempt ownership: reject foreign student attempt
+        if ((int) $attempt['student_id'] !== $targetStudentId) {
+            return new \WP_REST_Response(['error' => 'forbidden', 'message' => 'Forbidden: Attempt belongs to a different student.'], 403);
+        }
+
+        // Reject pre-submission calls: attempt must be completed
+        if ($attempt['status'] !== 'completed') {
+            return new \WP_REST_Response(['error' => 'pre_submission_denied', 'message' => 'Pre-submission revision denied: Attempt must be completed before adding mistakes to revision.'], 400);
+        }
+
+        // 3. Current course entitlement verification
+        $checkpointId = (int) $attempt['checkpoint_id'];
+        $checkpoint = $this->getCheckpointRepo()->getCheckpoint($checkpointId);
+        if (!$checkpoint || $checkpoint['status'] !== 'published') {
+            return new \WP_REST_Response(['error' => 'not_found', 'message' => 'Checkpoint not found or not published.'], 404);
+        }
+
+        $lesson = $this->courseRepo->getLessonById((int) $checkpoint['lesson_id']);
+        $course = $lesson ? $this->courseRepo->getCourseById((int) $lesson->course_id) : null;
+        if (!$lesson || !$course) {
+            return new \WP_REST_Response(['error' => 'not_found', 'message' => 'Associated course lesson not found.'], 404);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+        if (!$isAdmin && !$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
+            return new \WP_REST_Response(['error' => 'forbidden', 'message' => 'Forbidden: Active course entitlement required.'], 403);
+        }
+
+        // 4. Question eligibility from frozen results and snapshot
+        $formattedAttempt = $this->getCheckpointRepo()->formatAttemptRow($attempt);
+        $detailedResults = $formattedAttempt['detailed_results'] ?? [];
+        $questionResult = null;
+        foreach ($detailedResults as $res) {
+            if ((int) ($res['question_id'] ?? 0) === $questionId) {
+                $questionResult = $res;
+                break;
+            }
+        }
+
+        if (!$questionResult) {
+            return new \WP_REST_Response(['error' => 'not_found', 'message' => 'Question not found in attempt results.'], 404);
+        }
+
+        // Ineligible if question was answered correctly
+        if (!empty($questionResult['is_correct'])) {
+            return new \WP_REST_Response(['error' => 'ineligible', 'message' => 'Ineligible: Only missed or incorrect questions can be added to the revision queue.'], 400);
+        }
+
+        // Read question, prompt, explanation, and taxonomy strictly from frozen snapshot
+        $snapshot = $formattedAttempt['snapshot_data'] ?? [];
+        $snapshotQuestions = $snapshot['questions'] ?? [];
+        $snapshotQuestion = null;
+        foreach ($snapshotQuestions as $sq) {
+            if ((int) ($sq['id'] ?? 0) === $questionId) {
+                $snapshotQuestion = $sq;
+                break;
+            }
+        }
+
+        $prompt = $snapshotQuestion ? trim((string) ($snapshotQuestion['question_text'] ?? '')) : trim((string) ($questionResult['question_text'] ?? ''));
+        $explanation = $snapshotQuestion ? trim((string) ($snapshotQuestion['explanation'] ?? '')) : trim((string) ($questionResult['explanation'] ?? ''));
+        $subjectId = $snapshotQuestion ? ($snapshotQuestion['subject_id'] ?? null) : ($questionResult['subject_id'] ?? null);
+        $topicId = $snapshotQuestion ? ($snapshotQuestion['topic_id'] ?? null) : ($questionResult['topic_id'] ?? null);
+        $subTopicId = $snapshotQuestion ? ($snapshotQuestion['sub_topic_id'] ?? null) : ($questionResult['sub_topic_id'] ?? null);
+        $version = (int) ($snapshot['checkpoint_version'] ?? $attempt['checkpoint_version'] ?? $checkpoint['version'] ?? 1);
+
+        $tax = $this->courseRepo->resolveAcademicTaxonomy(
+            $subTopicId ? (int) $subTopicId : null,
+            $topicId ? (int) $topicId : null,
+            $subjectId ? (int) $subjectId : null
+        );
+
+        $conceptTitle = $tax['topic_name'] ?? ($tax['sub_topic_name'] ?? ($checkpoint['title'] . ' - Question #' . $questionId));
+        $subjectName  = $tax['subject_name'] ?? 'Physics';
+        $resolvedTopicId = $tax['topic_id'] ?? ($topicId ? (int) $topicId : null);
+        $chapterLink  = site_url("/dashboard/courses/lesson/{$checkpoint['lesson_id']}");
+        $shortNote    = "Mistake from Checkpoint: " . ($checkpoint['title'] ?? 'Checkpoint');
+        if (!empty($explanation)) {
+            $shortNote .= "\nExplanation: " . $explanation;
+        }
+
+        // 5. Stable identity scoped by student, checkpoint, question ID, and version
+        // Distinct for different questions in the same topic/lesson
+        $itemUid = "rq_chk_{$targetStudentId}_{$checkpointId}_q{$questionId}_v{$version}";
+        if (strlen($itemUid) > 64) {
+            $itemUid = substr($itemUid, 0, 64);
+        }
+
+        /** @var \CNM\Dashboard\Database\ReviewQueueRepository $reviewRepo */
+        $reviewRepo = function_exists('cnm_app') 
+            ? cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class) 
+            : \CNM\Dashboard\App\Container::getInstance()->make(\CNM\Dashboard\Database\ReviewQueueRepository::class);
+
+        // 6. Named Lock & Atomic Transaction Coordination
+        $lockName = "cnm_rq_{$targetStudentId}_{$checkpointId}_{$questionId}";
+        $lockAcquired = (int) $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, 5)", $lockName));
+        if ($lockAcquired !== 1) {
+            return new \WP_REST_Response(['error' => 'busy', 'message' => 'Revision queue is busy. Please retry.'], 409);
+        }
+
+        \CNM\Dashboard\Services\RuntimeEngine::beginTransaction();
+        try {
+            $itemsTable = $wpdb->prefix . 'cnm_review_items';
+            $existingItem = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM {$itemsTable} WHERE student_id = %d AND item_uid = %s LIMIT 1 FOR UPDATE",
+                $targetStudentId,
+                $itemUid
+            ), ARRAY_A);
+
+            if ($existingItem) {
+                // If archived, unarchive and reschedule for tomorrow
+                if (!empty($existingItem['is_archived'])) {
+                    $reviewRepo->archiveItem($itemUid, $targetStudentId, false);
+                    $tz = $reviewRepo->getTimezone();
+                    $tomorrowStr = (new \DateTimeImmutable('now', $tz))->modify('+1 day')->format('Y-m-d');
+                    $reviewRepo->updateItem($itemUid, $targetStudentId, [
+                        'next_review_date' => $tomorrowStr,
+                    ], (int) $existingItem['version']);
+                    $existingItem = $reviewRepo->getItemByUid($itemUid, $targetStudentId);
+                }
+
+                \CNM\Dashboard\Services\RuntimeEngine::commit();
+                $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
+
+                return new \WP_REST_Response([
+                    'success'        => true,
+                    'already_linked' => true,
+                    'message'        => 'Concept is already in your Revision Queue for active recall.',
+                    'review_item'    => $existingItem,
+                ], 200);
+            }
+
+            // Create new review item using stable item_uid
+            $createdItem = $reviewRepo->createItem($targetStudentId, [
+                'item_uid'            => $itemUid,
+                'concept_title'       => $conceptTitle,
+                'subject'             => $subjectName,
+                'curriculum_topic_id' => $resolvedTopicId,
+                'chapter_link'        => $chapterLink,
+                'recall_prompt'       => $prompt,
+                'short_note'          => $shortNote,
+            ]);
+
+            // Record into Learning Ledger atomically
+            $correlationId = $itemUid;
+            $ledgerRepo = $this->resolveLedgerRepository();
+
+            if (!$ledgerRepo) {
+                throw new \RuntimeException("Learning ledger repository dependency is unavailable.");
+            }
+
+            $now = current_time('mysql');
+            $ledgerRes = $ledgerRepo->recordEvent([
+                'student_id'     => $targetStudentId,
+                'event_type'     => 'REVISION_ITEM_ADDED',
+                'event_version'  => 1,
+                'correlation_id' => $correlationId,
+                'category'       => 'academic',
+                'importance'     => 'medium',
+                'title'          => "Added to Revision: " . $conceptTitle,
+                'subtitle'       => "Queued for spaced active recall in {$subjectName}.",
+                'score'          => 0,
+                'xp_earned'      => 0,
+                'visibility'     => \CNM\Dashboard\Journey\JourneyEventNormalizer::VIS_ALL,
+                'payload_json'   => json_encode([
+                    'checkpoint_id'   => $checkpointId,
+                    'question_id'     => $questionId,
+                    'attempt_number'  => (int) $attempt['attempt_number'],
+                    'concept_title'   => $conceptTitle,
+                    'subject_name'    => $subjectName,
+                    'topic_name'      => $conceptTitle,
+                    'lesson_id'       => (int) $checkpoint['lesson_id'],
+                    'review_item_uid' => $itemUid,
+                ]),
+                'occurred_at'    => $now,
+            ]);
+
+            if ($ledgerRes === false || empty($ledgerRes)) {
+                throw new \RuntimeException("Failed to record revision event in learning ledger.");
+            }
+
+            \CNM\Dashboard\Services\RuntimeEngine::commit();
+            $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
+
+            return new \WP_REST_Response([
+                'success'        => true,
+                'already_linked' => false,
+                'message'        => 'Question concept added to your Revision Queue.',
+                'review_item'    => $createdItem,
+            ], 200);
+
+        } catch (\Throwable $e) {
+            \CNM\Dashboard\Services\RuntimeEngine::rollback();
+            $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
+            return new \WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
     }
 }

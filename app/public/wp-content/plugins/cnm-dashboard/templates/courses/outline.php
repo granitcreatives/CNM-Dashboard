@@ -1,0 +1,138 @@
+<?php
+/**
+ * Student Course Outline / Syllabus Template
+ *
+ * Implements approved shared visual system for course outline.
+ *
+ * @var array $course    Course detail with sections, lessons, and student progress.
+ * @var int   $studentId Target student identifier.
+ */
+
+$productCode = strtoupper((string) ($course['product_code'] ?? 'RECONNECT'));
+$totalLessons = (int) ($course['total_lessons'] ?? 0);
+$completedLessons = (int) ($course['completed_lessons'] ?? 0);
+$progressPct = (float) ($course['overall_progress_percent'] ?? 0.0);
+$sections = $course['sections'] ?? [];
+$unsectioned = $course['unsectioned_lessons'] ?? [];
+?>
+<div class="cnm-lms-outline-container">
+    <div class="title-row">
+        <div>
+            <div class="eyebrow"><?php echo esc_html($productCode); ?> · COURSE OUTLINE</div>
+            <h1><?php echo esc_html($course['title']); ?></h1>
+            <?php if (!empty($course['description'])): ?>
+                <p><?php echo esc_html(wp_strip_all_tags($course['description'])); ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="date">
+            <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>">← Back to Catalogue</a>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- Left: Syllabus Sections & Lessons -->
+        <div class="stack">
+            <?php if (empty($sections) && empty($unsectioned)): ?>
+                <div class="card" style="text-align: center; padding: 40px 20px;">
+                    <h2>No Published Lessons Found</h2>
+                    <p class="mini">This course does not currently have published curriculum content available.</p>
+                </div>
+            <?php else: ?>
+                <?php
+                $lessonGlobalIndex = 1;
+
+                $renderLessonRow = function(array $lesson, int $index) {
+                    $isCompleted = !empty($lesson['is_completed']);
+                    $pos = (int) ($lesson['last_position_seconds'] ?? 0);
+                    $dur = (int) ($lesson['duration_seconds'] ?? 0);
+                    $pct = (float) ($lesson['progress_percent'] ?? 0.0);
+                    $lessonUrl = site_url('/dashboard/courses/lesson/' . $lesson['id']);
+                    ?>
+                    <div class="task" style="padding: 14px 0;">
+                        <span class="check <?php echo $isCompleted ? 'done' : ''; ?>" style="display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">
+                            <?php if ($isCompleted): ?>✓<?php else: ?><?php echo esc_html($index); ?><?php endif; ?>
+                        </span>
+                        <div class="detail" style="min-width: 0;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <a href="<?php echo esc_url($lessonUrl); ?>" style="font-weight: 600; color: var(--text);">
+                                    <?php echo esc_html($lesson['title']); ?>
+                                </a>
+                                <?php if (!empty($lesson['has_resource'])): ?>
+                                    <span class="tag blue" style="font-size: 9px; padding: 2px 6px;">PDF Notes</span>
+                                <?php endif; ?>
+                            </div>
+                            <small>
+                                <?php if ($dur > 0): ?>
+                                    <?php echo esc_html(gmdate('i:s', $dur)); ?> min · 
+                                <?php endif; ?>
+                                <?php if ($isCompleted): ?>
+                                    <span style="color: var(--green);">Completed</span>
+                                <?php elseif ($pos > 0): ?>
+                                    <span style="color: var(--gold);">In Progress (<?php echo esc_html(round($pct)); ?>%)</span>
+                                <?php else: ?>
+                                    <span>Not Started</span>
+                                <?php endif; ?>
+                            </small>
+                        </div>
+                        <a class="btn <?php echo (!$isCompleted && $pos > 0) ? 'primary' : ''; ?>" href="<?php echo esc_url($lessonUrl); ?>" style="padding: 7px 14px; font-size: 12px; white-space: nowrap;">
+                            <?php if ($isCompleted): ?>Review →<?php elseif ($pos > 0): ?>Resume →<?php else: ?>Start →<?php endif; ?>
+                        </a>
+                    </div>
+                    <?php
+                };
+                ?>
+
+                <!-- Render Sections -->
+                <?php foreach ($sections as $section): ?>
+                    <div class="card">
+                        <div class="section-head" style="margin-bottom: 12px;">
+                            <div>
+                                <h2><?php echo esc_html($section['title']); ?></h2>
+                                <?php if (!empty($section['description'])): ?>
+                                    <p class="mini" style="margin: 4px 0 0;"><?php echo esc_html(wp_strip_all_tags($section['description'])); ?></p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <div>
+                            <?php if (empty($section['lessons'])): ?>
+                                <p class="mini" style="font-style: italic;">No lessons in this section.</p>
+                            <?php else: ?>
+                                <?php foreach ($section['lessons'] as $sLesson): ?>
+                                    <?php $renderLessonRow($sLesson, $lessonGlobalIndex++); ?>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+
+                <!-- Render Unsectioned Lessons (if any) -->
+                <?php if (!empty($unsectioned)): ?>
+                    <div class="card">
+                        <?php if (!empty($sections)): ?>
+                            <div class="section-head" style="margin-bottom: 12px;">
+                                <h2>Additional Lessons</h2>
+                            </div>
+                        <?php endif; ?>
+                        <div>
+                            <?php foreach ($unsectioned as $uLesson): ?>
+                                <?php $renderLessonRow($uLesson, $lessonGlobalIndex++); ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+
+        <!-- Right: Progress Summary & Actions -->
+        <div class="stack">
+            <div class="card">
+                <div class="section-head">
+                    <h3>Course Progress</h3>
+                </div>
+                <div class="metric"><?php echo esc_html($completedLessons); ?> <span>of <?php echo esc_html($totalLessons); ?> lessons completed</span></div>
+                <div class="bar"><i style="width: <?php echo esc_attr(min(100, max(0, $progressPct))); ?>%;"></i></div>
+                <p class="mini"><?php echo round($progressPct); ?>% curriculum completed. Your progress stays across devices.</p>
+            </div>
+        </div>
+    </div>
+</div>

@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace CNM\Dashboard\Database;
 
 use CNM\Dashboard\Services\OutboxWorkerService;
+use CNM\Dashboard\Services\RuntimeEngine;
+use CNM\Dashboard\Database\LearningLedgerRepository;
+use CNM\Dashboard\Journey\JourneyEventNormalizer;
 use InvalidArgumentException;
 use RuntimeException;
 use wpdb;
@@ -19,6 +22,7 @@ class LectureProgressRepository {
     protected wpdb $wpdb;
     protected CourseRepository $courseRepo;
     protected OutboxWorkerService $outboxService;
+    protected ?LearningLedgerRepository $ledgerRepo;
 
     protected string $tableProgress;
     protected string $tableLessons;
@@ -27,7 +31,8 @@ class LectureProgressRepository {
     public function __construct(
         CourseRepository $courseRepo,
         OutboxWorkerService $outboxService,
-        ?wpdb $wpdb = null
+        ?wpdb $wpdb = null,
+        ?LearningLedgerRepository $ledgerRepo = null
     ) {
         $this->courseRepo = $courseRepo;
         $this->outboxService = $outboxService;
@@ -37,6 +42,12 @@ class LectureProgressRepository {
         } else {
             global $wpdb;
             $this->wpdb = $wpdb;
+        }
+
+        if ($ledgerRepo !== null) {
+            $this->ledgerRepo = $ledgerRepo;
+        } else {
+            $this->ledgerRepo = function_exists('cnm_app') ? cnm_app(LearningLedgerRepository::class) : null;
         }
 
         $this->tableProgress = $this->wpdb->prefix . 'cnm_lecture_progress';
@@ -77,7 +88,8 @@ class LectureProgressRepository {
         int $lessonId,
         int $positionSeconds,
         int $durationSeconds,
-        ?array $clientTelemetry = null
+        ?array $clientTelemetry = null,
+        int $lockTimeout = 5
     ): array {
         if ($studentId <= 0 || $lessonId <= 0) {
             throw new InvalidArgumentException("Heartbeat requires positive student ID and lesson ID.");
@@ -93,19 +105,34 @@ class LectureProgressRepository {
 
         // Advisory lock per student-lesson to serialize concurrent heartbeats/playback tabs
         $lockKey = "cnm_prog_{$studentId}_{$lessonId}";
-        $lockAcquired = (int) $this->wpdb->get_var($this->wpdb->prepare("SELECT GET_LOCK(%s, 5)", $lockKey));
+        $lockResult = $this->wpdb->get_var($this->wpdb->prepare("SELECT GET_LOCK(%s, %d)", $lockKey, max(1, $lockTimeout)));
+        if ($lockResult === null || (int)$lockResult !== 1) {
+            throw new RuntimeException("Could not acquire progress advisory lock for student {$studentId} lesson {$lessonId} (lock busy or DB error).");
+        }
 
         try {
             $existing = $this->getProgress($studentId, $lessonId);
 
             $pos = max(0, $positionSeconds);
-            $dur = ($durationSeconds > 0) ? $durationSeconds : (int) $lesson->duration_seconds;
-            if ($dur <= 0) {
-                $dur = max(1, $pos);
+            // Authoritative database lesson duration enforcement:
+            // Fail closed for progress percentage when authoritative duration is unavailable (<= 0).
+            // Do not fall back to client duration or position.
+            $authDur = (int) $lesson->duration_seconds;
+            $isSeeking = !empty($clientTelemetry['is_seeking']) || (($clientTelemetry['event'] ?? '') === 'seek');
+            if ($authDur <= 0) {
+                $dur = 0;
+                $progressPct = 0.0;
+                $furthest = $existing ? (int) $existing->furthest_position_seconds : 0;
+            } else {
+                $dur = $authDur;
+                if ($isSeeking) {
+                    // Seeking alone updates last_position_seconds for resume, but preserves watched coverage without advancing furthest position
+                    $furthest = $existing ? (int) $existing->furthest_position_seconds : 0;
+                } else {
+                    $furthest = $existing ? max((int) $existing->furthest_position_seconds, $pos) : $pos;
+                }
+                $progressPct = min(100.0, round(($furthest / $dur) * 100, 2));
             }
-
-            $furthest = $existing ? max((int) $existing->furthest_position_seconds, $pos) : $pos;
-            $progressPct = min(100.0, round(($furthest / $dur) * 100, 2));
 
             // Format client telemetry payload with explicit attribution
             $telemetryRecord = [
@@ -116,7 +143,7 @@ class LectureProgressRepository {
             $telemetryJson = json_encode($telemetryRecord);
 
             if (!$existing) {
-                $this->wpdb->insert($this->tableProgress, [
+                $writeRes = $this->wpdb->insert($this->tableProgress, [
                     'student_id'                => $studentId,
                     'course_id'                 => $courseId,
                     'lesson_id'                 => $lessonId,
@@ -135,7 +162,7 @@ class LectureProgressRepository {
                 ], ['%d', '%d', '%d', '%d', '%d', '%d', '%f', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s']);
             } else {
                 // Reopening / resuming: preserve existing completion status and completed_at
-                $this->wpdb->update($this->tableProgress, [
+                $writeRes = $this->wpdb->update($this->tableProgress, [
                     'last_position_seconds'     => $pos,
                     'furthest_position_seconds' => $furthest,
                     'duration_seconds'          => $dur,
@@ -145,6 +172,10 @@ class LectureProgressRepository {
                     'client_telemetry'          => $telemetryJson,
                     'updated_at'                => $now,
                 ], ['id' => $existing->id], ['%d', '%d', '%d', '%f', '%d', '%s', '%s', '%s'], ['%d']);
+            }
+
+            if ($writeRes === false || !empty($this->wpdb->last_error)) {
+                throw new RuntimeException("Failed to save lecture progress: " . ($this->wpdb->last_error ?: 'Unknown DB error'));
             }
 
             $updated = $this->getProgress($studentId, $lessonId);
@@ -162,9 +193,7 @@ class LectureProgressRepository {
                 'last_played_at'            => $updated->last_played_at,
             ];
         } finally {
-            if ($lockAcquired === 1) {
-                $this->wpdb->query($this->wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
-            }
+            $this->wpdb->query($this->wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
         }
     }
 
@@ -187,7 +216,8 @@ class LectureProgressRepository {
         string $actionId,
         int $positionSeconds,
         int $durationSeconds,
-        ?array $clientTelemetry = null
+        ?array $clientTelemetry = null,
+        int $lockTimeout = 5
     ): array {
         if ($studentId <= 0 || $lessonId <= 0) {
             throw new InvalidArgumentException("Completion requires positive student ID and lesson ID.");
@@ -213,7 +243,10 @@ class LectureProgressRepository {
 
         // Advisory lock per student-lesson to serialize concurrent completions
         $lockKey = "cnm_prog_{$studentId}_{$lessonId}";
-        $lockAcquired = (int) $this->wpdb->get_var($this->wpdb->prepare("SELECT GET_LOCK(%s, 5)", $lockKey));
+        $lockResult = $this->wpdb->get_var($this->wpdb->prepare("SELECT GET_LOCK(%s, %d)", $lockKey, max(1, $lockTimeout)));
+        if ($lockResult === null || (int)$lockResult !== 1) {
+            throw new RuntimeException("Could not acquire progress advisory lock for student {$studentId} lesson {$lessonId} (lock busy or DB error).");
+        }
 
         try {
             // Resolve effective completion threshold percentage
@@ -241,17 +274,31 @@ class LectureProgressRepository {
                 ];
             }
 
-            // 2. Calculate progress percent
-            $pos = max(0, $positionSeconds);
-            $dur = ($durationSeconds > 0) ? $durationSeconds : (int) $lesson->duration_seconds;
-            if ($dur <= 0) {
-                $dur = max(1, $pos);
+            // 2. Authoritative Database Lesson Duration Enforcement:
+            // Fail closed for percentage-based completion when authoritative duration is unavailable (<= 0).
+            // Do not fall back to client duration or position.
+            $authDur = (int) $lesson->duration_seconds;
+            if ($authDur <= 0) {
+                return [
+                    'success'                 => false,
+                    'error'                   => 'authoritative_duration_unavailable',
+                    'message'                 => "Authoritative lesson duration is unavailable or unconfigured (<= 0). Percentage-based completion fails closed without client fallback.",
+                    'progress_percent'        => 0.0,
+                    'effective_threshold_pct' => $effectiveThreshold,
+                ];
             }
 
-            $furthest = $existing ? max((int) $existing->furthest_position_seconds, $pos) : $pos;
+            $pos = max(0, $positionSeconds);
+            $dur = $authDur;
+            $isSeeking = !empty($clientTelemetry['is_seeking']) || (($clientTelemetry['event'] ?? '') === 'seek');
+            if ($isSeeking) {
+                $furthest = $existing ? (int) $existing->furthest_position_seconds : 0;
+            } else {
+                $furthest = $existing ? max((int) $existing->furthest_position_seconds, $pos) : $pos;
+            }
             $progressPct = min(100.0, round(($furthest / $dur) * 100, 2));
 
-            // 3. Threshold Check
+            // 3. Threshold Check: Furthest playback position reached / authoritative duration
             if ($progressPct < $effectiveThreshold) {
                 return [
                     'success'                 => false,
@@ -262,8 +309,8 @@ class LectureProgressRepository {
                 ];
             }
 
-            // 4. Mark Completed Authoritatively within Database Transaction
-            $this->wpdb->query('START TRANSACTION');
+            // 4. Mark Completed Authoritatively within Coordinated Database Transaction
+            RuntimeEngine::beginTransaction();
             try {
                 $telemetryRecord = [
                     'type'        => 'client_reported_completion',
@@ -274,7 +321,7 @@ class LectureProgressRepository {
                 $telemetryJson = json_encode($telemetryRecord);
 
                 if (!$existing) {
-                    $this->wpdb->insert($this->tableProgress, [
+                    $writeRes = $this->wpdb->insert($this->tableProgress, [
                         'student_id'                => $studentId,
                         'course_id'                 => $courseId,
                         'lesson_id'                 => $lessonId,
@@ -292,7 +339,7 @@ class LectureProgressRepository {
                         'updated_at'                => $now,
                     ], ['%d', '%d', '%d', '%d', '%d', '%d', '%f', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s']);
                 } else {
-                    $this->wpdb->update($this->tableProgress, [
+                    $writeRes = $this->wpdb->update($this->tableProgress, [
                         'last_position_seconds'     => $pos,
                         'furthest_position_seconds' => $furthest,
                         'duration_seconds'          => $dur,
@@ -306,18 +353,42 @@ class LectureProgressRepository {
                     ], ['id' => $existing->id], ['%d', '%d', '%d', '%f', '%d', '%s', '%s', '%s', '%s'], ['%d']);
                 }
 
-                // 5. Emit Downstream Event via Transactional Outbox
+                if ($writeRes === false || !empty($this->wpdb->last_error)) {
+                    throw new RuntimeException("Failed to save authoritative lesson completion: " . ($this->wpdb->last_error ?: 'Unknown DB error'));
+                }
+
+                // 5. Emit Downstream Event via Transactional Outbox and Learning Ledger (same atomic transaction boundary)
+                $lessonMeta = $this->courseRepo->getLessonMeta($lessonId);
+                $tax = $this->courseRepo->resolveAcademicTaxonomy(
+                    isset($lessonMeta['sub_topic_id']) ? (int) $lessonMeta['sub_topic_id'] : null,
+                    isset($lessonMeta['topic_id']) ? (int) $lessonMeta['topic_id'] : null,
+                    isset($lessonMeta['subject_id']) ? (int) $lessonMeta['subject_id'] : null
+                );
+
                 $outboxPayload = [
+                    'correlation_id'   => $actionId,
                     'student_id'       => $studentId,
                     'course_id'        => $courseId,
                     'lesson_id'        => $lessonId,
                     'course_title'     => $course->title,
                     'lesson_title'     => $lesson->title,
+                    'title'            => "Lecture: " . $lesson->title,
+                    'subtitle'         => "Finished lecture in {$course->title}.",
                     'progress_percent' => $progressPct,
+                    'score'            => $progressPct,
                     'position_seconds' => $pos,
                     'duration_seconds' => $dur,
+                    'subject_id'       => $tax['subject_id'] ?? ($lessonMeta['subject_id'] ?? null),
+                    'subject_name'     => $tax['subject_name'] ?? null,
+                    'topic_id'         => $tax['topic_id'] ?? ($lessonMeta['topic_id'] ?? null),
+                    'topic_name'       => $tax['topic_name'] ?? null,
+                    'sub_topic_id'     => $tax['sub_topic_id'] ?? ($lessonMeta['sub_topic_id'] ?? null),
+                    'sub_topic_name'   => $tax['sub_topic_name'] ?? null,
                     'completed_at'     => $now,
                 ];
+                if (isset($clientTelemetry['test_force_outbox_failure']) && $clientTelemetry['test_force_outbox_failure']) {
+                    $outboxPayload['test_force_outbox_failure'] = true;
+                }
 
                 $toolKey = "course_{$courseId}_lesson_{$lessonId}";
                 $this->outboxService->enqueue(
@@ -329,9 +400,29 @@ class LectureProgressRepository {
                     $outboxPayload
                 );
 
-                $this->wpdb->query('COMMIT');
+                // Record into Learning Ledger atomically
+                if ($this->ledgerRepo) {
+                    $ledgerEvent = [
+                        'student_id'     => $studentId,
+                        'event_type'     => 'LECTURE_COMPLETED',
+                        'event_version'  => 1,
+                        'correlation_id' => $actionId,
+                        'category'       => 'academic',
+                        'importance'     => 'medium',
+                        'title'          => "Lecture: " . $lesson->title,
+                        'subtitle'       => "Finished lecture in {$course->title}.",
+                        'score'          => $progressPct,
+                        'xp_earned'      => 0,
+                        'visibility'     => JourneyEventNormalizer::VIS_ALL,
+                        'payload_json'   => json_encode($outboxPayload),
+                        'occurred_at'    => $now,
+                    ];
+                    $this->ledgerRepo->recordEvent($ledgerEvent);
+                }
+
+                RuntimeEngine::commit();
             } catch (\Throwable $txEx) {
-                $this->wpdb->query('ROLLBACK');
+                RuntimeEngine::rollback();
                 throw $txEx;
             }
 
@@ -349,9 +440,7 @@ class LectureProgressRepository {
                 'effective_threshold_pct'   => $effectiveThreshold,
             ];
         } finally {
-            if ($lockAcquired === 1) {
-                $this->wpdb->query($this->wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
-            }
+            $this->wpdb->query($this->wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
         }
     }
 
@@ -407,11 +496,25 @@ class LectureProgressRepository {
 
         $accessibleCourses = $this->courseRepo->getAccessibleCourses($studentId);
 
+        if (empty($accessibleCourses)) {
+            return [
+                'enrolled_courses_count'   => 0,
+                'completed_lectures_count' => 0,
+                'active_courses'           => [],
+                'recent_lesson'            => null,
+            ];
+        }
+
+        $accessibleCourseIds = array_map('intval', array_column($accessibleCourses, 'id'));
+        $placeholders = implode(',', array_fill(0, count($accessibleCourseIds), '%d'));
+
         $completedLectures = (int) $this->wpdb->get_var($this->wpdb->prepare(
             "SELECT COUNT(*) FROM {$this->tableProgress} p
              JOIN {$this->tableLessons} l ON p.lesson_id = l.id
-             WHERE p.student_id = %d AND p.is_completed = 1 AND l.status = 'published'",
-            $studentId
+             WHERE p.student_id = %d AND p.is_completed = 1 AND l.status = 'published'
+               AND p.course_id IN ({$placeholders})",
+            $studentId,
+            ...$accessibleCourseIds
         ));
 
         $recentRow = $this->wpdb->get_row($this->wpdb->prepare(
@@ -421,8 +524,10 @@ class LectureProgressRepository {
              JOIN {$this->tableLessons} l ON p.lesson_id = l.id
              JOIN {$this->tableCourses} c ON p.course_id = c.id
              WHERE p.student_id = %d AND l.status = 'published' AND c.status = 'published'
+               AND p.course_id IN ({$placeholders})
              ORDER BY p.last_played_at DESC LIMIT 1",
-            $studentId
+            $studentId,
+            ...$accessibleCourseIds
         ));
 
         $recentLesson = null;
@@ -438,11 +543,62 @@ class LectureProgressRepository {
             ];
         }
 
+        $checkpointSummary = [
+            'total_attempts'        => 0,
+            'completed_checkpoints' => 0,
+            'average_score'         => 0.00,
+            'recent_checkpoint'     => null,
+        ];
+        $tblAttempts = $this->wpdb->prefix . 'cnm_checkpoint_attempts';
+        $tblCheckpoints = $this->wpdb->prefix . 'cnm_checkpoints';
+        $chkExists = $this->wpdb->get_var("SHOW TABLES LIKE '{$tblAttempts}'");
+        if ($chkExists) {
+            $chkStats = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT COUNT(*) as total_attempts,
+                        COUNT(DISTINCT checkpoint_id) as unique_checkpoints,
+                        AVG(score_percentage) as avg_score
+                 FROM {$tblAttempts}
+                 WHERE student_id = %d AND status = 'completed'",
+                $studentId
+            ), ARRAY_A);
+
+            $recentChk = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT a.checkpoint_id, a.lesson_id, a.score_percentage, a.submitted_at, a.snapshot_data, c.title as checkpoint_title, c.passing_percentage
+                 FROM {$tblAttempts} a
+                 JOIN {$tblCheckpoints} c ON a.checkpoint_id = c.id
+                 WHERE a.student_id = %d AND a.status = 'completed'
+                 ORDER BY a.submitted_at DESC, a.id DESC LIMIT 1",
+                $studentId
+            ), ARRAY_A);
+
+            $recentPayload = null;
+            if ($recentChk) {
+                $snapData = !empty($recentChk['snapshot_data']) ? json_decode($recentChk['snapshot_data'], true) : [];
+                $historicalThreshold = isset($snapData['passing_percentage']) ? (float) $snapData['passing_percentage'] : (float) $recentChk['passing_percentage'];
+                $recentPayload = [
+                    'checkpoint_id'    => (int) $recentChk['checkpoint_id'],
+                    'lesson_id'        => (int) $recentChk['lesson_id'],
+                    'checkpoint_title' => $recentChk['checkpoint_title'],
+                    'score_percentage' => (float) $recentChk['score_percentage'],
+                    'is_passed'        => (float) $recentChk['score_percentage'] >= $historicalThreshold,
+                    'submitted_at'     => $recentChk['submitted_at'],
+                ];
+            }
+
+            $checkpointSummary = [
+                'total_attempts'        => (int) ($chkStats['total_attempts'] ?? 0),
+                'completed_checkpoints' => (int) ($chkStats['unique_checkpoints'] ?? 0),
+                'average_score'         => round((float) ($chkStats['avg_score'] ?? 0.00), 2),
+                'recent_checkpoint'     => $recentPayload,
+            ];
+        }
+
         return [
             'enrolled_courses_count'   => count($accessibleCourses),
             'completed_lectures_count' => $completedLectures,
             'active_courses'           => array_slice($accessibleCourses, 0, 5),
             'recent_lesson'            => $recentLesson,
+            'checkpoints'              => $checkpointSummary,
         ];
     }
 }

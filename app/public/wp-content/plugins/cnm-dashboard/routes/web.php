@@ -132,6 +132,8 @@ $router->post('/courses/lessons/{id}/session', \CNM\Dashboard\App\Controllers\Co
 $router->get('/courses/lessons/{id}/media', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@mediaStream');
 $router->post('/courses/lessons/{id}/progress', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveProgress');
 $router->post('/courses/lessons/{id}/complete', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@completeLesson');
+$router->get('/courses/lessons/{id}/note', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonNote');
+$router->post('/courses/lessons/{id}/note', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveLessonNote');
 $router->get('/courses/lessons/{id}/checkpoint/student', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonCheckpoint');
 $router->post('/courses/checkpoints/{id}/save', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveCheckpointProgress');
 $router->post('/courses/checkpoints/{id}/submit', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@submitCheckpoint');
