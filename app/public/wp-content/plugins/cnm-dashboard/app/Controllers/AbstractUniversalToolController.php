@@ -1437,6 +1437,14 @@ abstract class AbstractUniversalToolController {
             return new \WP_REST_Response(['error' => 'Invalid target_date format. Expected YYYY-MM-DD.'], 400);
         }
 
+        $dateParts = explode('-', $targetDate);
+        $year = (int)$dateParts[0];
+        $month = (int)$dateParts[1];
+        $day = (int)$dateParts[2];
+        if (!checkdate($month, $day, $year)) {
+            return new \WP_REST_Response(['error' => 'Impossible calendar date. Date does not exist.'], 400);
+        }
+
         $todayStr = wp_date('Y-m-d');
         if ($targetDate < $todayStr) {
             return new \WP_REST_Response(['error' => 'Cannot reschedule task to a past date.'], 400);
@@ -1446,15 +1454,16 @@ abstract class AbstractUniversalToolController {
             $toolRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
             $stateObj = $toolRepo->getCurrentState($targetStudentId, 'power_planner', 'default');
             $data = $stateObj ? ($stateObj->data_decoded ?? json_decode($stateObj->data ?? '', true)) : null;
-            if (!$data || empty($data['planner'][$todayStr]['blocks'])) {
-                return new \WP_REST_Response(['error' => 'No active planner blocks found for today.'], 404);
+            if (!$data) {
+                return new \WP_REST_Response(['error' => 'No active planner found for student.'], 404);
             }
             
             // Support batch rescheduling of all uncompleted tasks
             if ($taskId === 'all_uncompleted') {
+                $todayBlocks = $data['planner'][$todayStr]['blocks'] ?? [];
                 $uncompletedBlocks = [];
                 $remainingTodayBlocks = [];
-                foreach ($data['planner'][$todayStr]['blocks'] as $blk) {
+                foreach ($todayBlocks as $blk) {
                     $isCompleted = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
                     if (!$isCompleted) {
                         $uncompletedBlocks[] = $blk;
@@ -1463,6 +1472,20 @@ abstract class AbstractUniversalToolController {
                     }
                 }
                 if (empty($uncompletedBlocks)) {
+                    // Check if tasks were already moved to target date (idempotent retry)
+                    $alreadyMovedCount = 0;
+                    if (!empty($data['planner'][$targetDate]['blocks']) && is_array($data['planner'][$targetDate]['blocks'])) {
+                        $alreadyMovedCount = count($data['planner'][$targetDate]['blocks']);
+                    }
+                    if ($alreadyMovedCount > 0) {
+                        return new \WP_REST_Response([
+                            'success'     => true,
+                            'message'     => "Tasks are already rescheduled for {$targetDate}. Completed work preserved.",
+                            'count'       => $alreadyMovedCount,
+                            'new_date'    => $targetDate,
+                            'idempotent'  => true
+                        ], 200);
+                    }
                     return new \WP_REST_Response(['error' => 'No uncompleted tasks found to reschedule.'], 400);
                 }
                 $data['planner'][$todayStr]['blocks'] = $remainingTodayBlocks;
@@ -1476,9 +1499,22 @@ abstract class AbstractUniversalToolController {
                 if (!isset($data['planner'][$targetDate]['blocks']) || !is_array($data['planner'][$targetDate]['blocks'])) {
                     $data['planner'][$targetDate]['blocks'] = [];
                 }
+                $existingTargetIds = [];
+                foreach ($data['planner'][$targetDate]['blocks'] as $eb) {
+                    if (!empty($eb['id'])) {
+                        $existingTargetIds[$eb['id']] = true;
+                    }
+                }
                 foreach ($uncompletedBlocks as $blk) {
+                    $blkId = $blk['id'] ?? '';
+                    if ($blkId && isset($existingTargetIds[$blkId])) {
+                        continue; // Do not duplicate
+                    }
                     $blk['day'] = date('l', strtotime($targetDate));
                     $data['planner'][$targetDate]['blocks'][] = $blk;
+                    if ($blkId) {
+                        $existingTargetIds[$blkId] = true;
+                    }
                 }
                 $currentRev = (int)($data['revision'] ?? 0);
                 $data['revision'] = $currentRev + 1;
@@ -1495,8 +1531,9 @@ abstract class AbstractUniversalToolController {
 
             $targetBlock = null;
             $remainingTodayBlocks = [];
+            $todayBlocks = $data['planner'][$todayStr]['blocks'] ?? [];
 
-            foreach ($data['planner'][$todayStr]['blocks'] as $blk) {
+            foreach ($todayBlocks as $blk) {
                 if (($blk['id'] ?? '') === $taskId) {
                     $isCompleted = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
                     if ($isCompleted) {
@@ -1509,6 +1546,25 @@ abstract class AbstractUniversalToolController {
             }
 
             if (!$targetBlock) {
+                // Check if task is already on target date (idempotent retry)
+                $alreadyMoved = false;
+                if (!empty($data['planner'][$targetDate]['blocks']) && is_array($data['planner'][$targetDate]['blocks'])) {
+                    foreach ($data['planner'][$targetDate]['blocks'] as $b) {
+                        if (($b['id'] ?? '') === $taskId) {
+                            $alreadyMoved = true;
+                            break;
+                        }
+                    }
+                }
+                if ($alreadyMoved) {
+                    return new \WP_REST_Response([
+                        'success'     => true,
+                        'message'     => "Task is already scheduled for {$targetDate}.",
+                        'task_id'     => $taskId,
+                        'new_date'    => $targetDate,
+                        'idempotent'  => true
+                    ], 200);
+                }
                 return new \WP_REST_Response(['error' => 'Task not found in today\'s plan.'], 404);
             }
 
@@ -1527,9 +1583,18 @@ abstract class AbstractUniversalToolController {
                 $data['planner'][$targetDate]['blocks'] = [];
             }
 
-            // Append moved block to target date
-            $targetBlock['day'] = date('l', strtotime($targetDate));
-            $data['planner'][$targetDate]['blocks'][] = $targetBlock;
+            // Append moved block only if not already present on target date
+            $existsInTarget = false;
+            foreach ($data['planner'][$targetDate]['blocks'] as $b) {
+                if (($b['id'] ?? '') === $taskId) {
+                    $existsInTarget = true;
+                    break;
+                }
+            }
+            if (!$existsInTarget) {
+                $targetBlock['day'] = date('l', strtotime($targetDate));
+                $data['planner'][$targetDate]['blocks'][] = $targetBlock;
+            }
 
             // Persist through power_planner state with atomic expected_revision
             $currentRev = (int)($data['revision'] ?? 0);

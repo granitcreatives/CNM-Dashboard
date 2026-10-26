@@ -152,6 +152,15 @@ class DashboardController {
                 global $wpdb;
                 $tzKolkata = new \DateTimeZone('Asia/Kolkata');
                 $yesterdayDate = (new \DateTimeImmutable($dto->configuredDate, $tzKolkata))->modify('-1 day')->format('Y-m-d');
+                $allowedAttemptTypes = [
+                    'test_question_attempt',
+                    'practice_question_attempt',
+                    'checkpoint_attempt',
+                    'checkpoint_question_attempt',
+                    'question_attempt',
+                    'REVISION_ITEM_ADDED',
+                ];
+                $placeholders = "'" . implode("','", array_map('esc_sql', $allowedAttemptTypes)) . "'";
                 
                 foreach ($rawDue as &$item) {
                     $itemUid = $item['item_uid'] ?? '';
@@ -160,8 +169,10 @@ class DashboardController {
                     
                     if (!empty($itemUid)) {
                         $ledgerRow = $wpdb->get_row($wpdb->prepare("
-                            SELECT occurred_at, payload_json FROM {$wpdb->prefix}cnm_learning_ledger
+                            SELECT occurred_at, payload_json, event_type FROM {$wpdb->prefix}cnm_learning_ledger
                             WHERE student_id = %d AND correlation_id = %s
+                              AND event_type IN ($placeholders)
+                              AND (is_deleted IS NULL OR is_deleted = 0)
                             ORDER BY occurred_at DESC LIMIT 1
                         ", $studentId, $itemUid), ARRAY_A);
                         

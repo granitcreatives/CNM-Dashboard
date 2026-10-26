@@ -48,8 +48,15 @@
                 <p class="cnm-empty-desc">Your active product entitlements currently do not include published courses, or upcoming courses are currently in preparation.</p>
             </div>
         <?php else: ?>
-            <?php foreach ($courses as $course): ?>
-                <div class="cnm-card cnm-course-card" data-course-id="<?php echo esc_attr($course['id']); ?>">
+            <?php 
+            $titleCounts = array_count_values(array_map(fn($c) => trim($c['title'] ?? ''), $courses));
+            foreach ($courses as $course): 
+                $courseId = (int)$course['id'];
+                $rawTitle = trim($course['title'] ?? 'Course');
+                $hasCollision = ($titleCounts[$rawTitle] ?? 0) > 1;
+                $displayTitle = $hasCollision ? "{$rawTitle} (#{$courseId})" : $rawTitle;
+            ?>
+                <div class="cnm-card cnm-course-card" data-course-id="<?php echo esc_attr($courseId); ?>">
                     <div class="cnm-course-card-header">
                         <span class="cnm-badge cnm-badge-product cnm-badge-<?php echo esc_attr(strtolower($course['product_code'])); ?>">
                             <?php echo esc_html(strtoupper($course['product_code'])); ?>
@@ -59,7 +66,10 @@
                         </span>
                     </div>
 
-                    <h2 class="cnm-course-title"><?php echo esc_html($course['title']); ?></h2>
+                    <h2 class="cnm-course-title"><?php echo esc_html($displayTitle); ?></h2>
+                    <?php if ($hasCollision && !empty($course['slug'])): ?>
+                        <p style="font-size: 11.5px; color: #94a3b8; margin: -4px 0 8px 0; font-family: monospace;">Slug: <?php echo esc_html($course['slug']); ?></p>
+                    <?php endif; ?>
                     <?php if (!empty($course['description'])): ?>
                         <p class="cnm-course-description"><?php echo esc_html(wp_strip_all_tags($course['description'])); ?></p>
                     <?php endif; ?>
@@ -71,14 +81,17 @@
                         <span class="cnm-progress-text"><?php echo esc_html($course['progress_percent']); ?>% Completed</span>
                     </div>
 
-                    <div class="cnm-course-card-footer">
+                    <div class="cnm-course-card-footer" style="display: flex; gap: 8px;">
+                        <a href="<?php echo esc_url(site_url('/dashboard/courses/' . $course['id'])); ?>" class="cnm-btn cnm-btn-secondary" style="flex: 1; text-align: center;">
+                            View Outline
+                        </a>
                         <?php if (!empty($course['last_accessed_lesson_id'])): ?>
-                            <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $course['last_accessed_lesson_id'])); ?>" class="cnm-btn cnm-btn-secondary">
-                                Resume Course
+                            <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $course['last_accessed_lesson_id'])); ?>" class="cnm-btn cnm-btn-primary" style="flex: 1; text-align: center;">
+                                Resume
                             </a>
                         <?php else: ?>
-                            <a href="<?php echo esc_url(site_url('/dashboard/courses/' . $course['id'])); ?>" class="cnm-btn cnm-btn-primary">
-                                View Course
+                            <a href="<?php echo esc_url(site_url('/dashboard/courses/' . $course['id'])); ?>" class="cnm-btn cnm-btn-primary" style="flex: 1; text-align: center;">
+                                Start
                             </a>
                         <?php endif; ?>
                     </div>

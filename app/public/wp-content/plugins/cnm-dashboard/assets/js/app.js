@@ -287,6 +287,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Delegated click handling for in-page SPA hash links (e.g. hero CTA <a href="#revision">, <a href="#today">)
+    document.addEventListener('click', (e) => {
+        const hashLink = e.target.closest('a[href^="#"]');
+        if (!hashLink) return;
+        const href = hashLink.getAttribute('href') || '';
+        if (!href || href === '#' || href.length <= 1) return;
+        const targetId = href.substring(1);
+        if (isSPAPage && (ALLOWED_ROUTES.includes(targetId) || document.getElementById('page-' + targetId))) {
+            e.preventDefault();
+            window.location.hash = '#' + targetId;
+            navigateTo(targetId);
+        }
+    });
+
     // 2. Mobile Responsive Toggles
     const mobileToggleBtn = document.getElementById('mobileToggle');
     const menuBtn = document.getElementById('menu');
@@ -541,9 +555,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('btnCloseAdjustDialog')?.addEventListener('click', () => dialog.close());
         document.getElementById('btnConfirmAdjust')?.addEventListener('click', () => {
-            const targetDate = document.getElementById('reschedule-target-date').value;
+            const targetDateInput = document.getElementById('reschedule-target-date');
+            const targetDate = targetDateInput ? targetDateInput.value : '';
             if (!targetDate) {
-                showToast('Please select a valid date.');
+                const errMsg = (targetDateInput && targetDateInput.validity && targetDateInput.validity.badInput) 
+                    ? 'Impossible calendar date. Please enter a valid date.' 
+                    : 'Please select a valid date.';
+                window.__lastRescheduleResponse = { status: 400, data: { error: errMsg } };
+                showToast(errMsg);
                 return;
             }
 
@@ -559,10 +578,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     target_student_id: (window.wpApiSettings && window.wpApiSettings.student_id) || 0
                 })
             })
-            .then(res => res.json())
-            .then(data => {
-                dialog.close();
-                if (data.success) {
+            .then(async res => {
+                const data = await res.json();
+                window.__lastRescheduleResponse = { status: res.status, data: data };
+                if (res.ok && data.success) {
+                    dialog.close();
                     showToast(data.message || `Tasks rescheduled to ${targetDate}. Completed work preserved.`);
                     setTimeout(() => window.location.reload(), 1200);
                 } else {
@@ -570,7 +590,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             })
             .catch(err => {
-                dialog.close();
+                window.__lastRescheduleResponse = { status: 0, error: err.message };
                 showToast('Network error rescheduling tasks.');
             });
         });

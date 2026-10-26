@@ -476,19 +476,34 @@ async function main() {
         await new Promise(r => setTimeout(r, 600));
 
         console.log('\n=============================================================');
-        console.log('  TEST 5: ADJUST TODAY RESCHEDULING (PRESERVES COMPLETED WORK & PERSISTS)');
+        console.log('  TEST 5: ADJUST TODAY RESCHEDULING (RENDERED DIALOG, DATE VALIDATION, PERSISTENCE & IDEMPOTENCY)');
         console.log('=============================================================');
 
         // Item A and Item B are completed; planner task is uncompleted.
+        // A. Open Adjust Today dialog using the rendered button in the UI
         await evaluate(`document.querySelector('button[data-action="adjust"]').click()`);
         await waitForCondition(`document.getElementById('dialog').open`, 5000);
+        assert(await evaluate(`document.getElementById('dialog').open`), 'Adjust Today modal dialog opened via rendered UI button');
 
         const tomorrowDate = new Date();
         tomorrowDate.setDate(tomorrowDate.getDate() + 1);
         const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
 
-        // Confirm rescheduling uncompleted tasks to tomorrow via API call
-        const rescheduleRes = await evaluate(`(async () => {
+        // B. Rejection of impossible calendar dates
+        // 1. Client-side application control rejection of invalid date
+        await evaluate(`(() => {
+            window.__lastRescheduleResponse = null;
+            const input = document.getElementById('reschedule-target-date');
+            input.value = '2026-02-30';
+            document.getElementById('btnConfirmAdjust').click();
+        })()`);
+
+        await waitForCondition(`window.__lastRescheduleResponse !== null`, 5000);
+        const badDateClientRes = await evaluate(`window.__lastRescheduleResponse`);
+        assert(badDateClientRes.status === 400, 'Impossible calendar date rejected by application control with HTTP 400');
+
+        // 2. Direct backend API checkdate rejection of impossible calendar date (2026-02-30)
+        const badDateBackendRes = await evaluate(`(async () => {
             const res = await fetch('/wp-json/cnm-dashboard/v1/today/reschedule-task', {
                 method: 'POST',
                 headers: {
@@ -497,7 +512,7 @@ async function main() {
                 },
                 body: JSON.stringify({
                     task_id: 'all_uncompleted',
-                    target_date: '${tomorrowStr}',
+                    target_date: '2026-02-30',
                     target_student_id: ${journeyStudentId}
                 })
             });
@@ -505,10 +520,22 @@ async function main() {
             return { status: res.status, data };
         })()`);
 
-        assert(rescheduleRes.status === 200, 'Rescheduling API returns HTTP 200');
-        assert(rescheduleRes.data.success === true, 'Rescheduling API reports success');
+        assert(badDateBackendRes.status === 400, 'Backend checkdate validator rejects impossible date 2026-02-30 with HTTP 400');
+        assert(badDateBackendRes.data.error.includes('Impossible calendar date'), 'Backend error explicitly reports impossible calendar date');
 
-        // Reload to verify persistence
+        // C. Select valid target date and submit using the rendered dialog button
+        await evaluate(`(() => {
+            window.__lastRescheduleResponse = null;
+            document.getElementById('reschedule-target-date').value = '${tomorrowStr}';
+            document.getElementById('btnConfirmAdjust').click();
+        })()`);
+
+        await waitForCondition(`window.__lastRescheduleResponse !== null && window.__lastRescheduleResponse.data.success === true`, 8000);
+        const rescheduleRes = await evaluate(`window.__lastRescheduleResponse`);
+        assert(rescheduleRes.status === 200, 'Submitting valid date via rendered dialog returns HTTP 200');
+        assert(rescheduleRes.data.success === true, 'Rescheduling via rendered dialog reports success');
+
+        // D. Reload to verify persistence across browser reload
         await send('Page.reload');
         await waitForCondition(`document.readyState === 'complete' && document.getElementById('page-today') !== null`, 15000);
         await new Promise(r => setTimeout(r, 1200));
@@ -527,7 +554,60 @@ async function main() {
 
         assert(resA && resA.isDone, 'Rescheduling preserves completed review Item A');
         assert(resB && resB.isDone, 'Rescheduling preserves completed review Item B');
-        assert(!resPlanner, 'Uncompleted planner task moved away from today to selected date');
+        assert(!resPlanner, 'Task is absent from its original date in today\'s plan');
+
+        // E. Direct inspection of destination planner in universal tool states
+        const plannerCheck = await evaluate(`(async () => {
+            const res = await fetch('/wp-json/cnm-dashboard/v1/tools/state?tool_type=power_planner&tool_key=default', {
+                headers: { 'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || '' }
+            });
+            const data = await res.json();
+            const planner = (data && data.data) ? data.data : {};
+            const tomorrowBlocks = (planner.planner && planner.planner['${tomorrowStr}'] && planner.planner['${tomorrowStr}'].blocks) || [];
+            const matchesOnTomorrow = tomorrowBlocks.filter(b => b.id === '${plannerTaskId}');
+            return {
+                tomorrowBlockCount: matchesOnTomorrow.length,
+                matches: matchesOnTomorrow
+            };
+        })()`);
+
+        assert(plannerCheck.tomorrowBlockCount === 1, 'Same task ID exists exactly once on chosen destination date');
+
+        // F. Retry does not duplicate or lose the task
+        const retryRes = await evaluate(`(async () => {
+            const res = await fetch('/wp-json/cnm-dashboard/v1/today/reschedule-task', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
+                },
+                body: JSON.stringify({
+                    task_id: '${plannerTaskId}',
+                    target_date: '${tomorrowStr}',
+                    target_student_id: ${journeyStudentId}
+                })
+            });
+            const data = await res.json();
+            return { status: res.status, data };
+        })()`);
+
+        assert(retryRes.status === 200, 'Retry submission returns HTTP 200');
+        assert(retryRes.data.success === true, 'Retry reports success (idempotent)');
+
+        const retryPlannerCheck = await evaluate(`(async () => {
+            const res = await fetch('/wp-json/cnm-dashboard/v1/tools/state?tool_type=power_planner&tool_key=default', {
+                headers: { 'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || '' }
+            });
+            const data = await res.json();
+            const planner = (data && data.data) ? data.data : {};
+            const tomorrowBlocks = (planner.planner && planner.planner['${tomorrowStr}'] && planner.planner['${tomorrowStr}'].blocks) || [];
+            const matchesOnTomorrow = tomorrowBlocks.filter(b => b.id === '${plannerTaskId}');
+            return {
+                tomorrowBlockCount: matchesOnTomorrow.length
+            };
+        })()`);
+
+        assert(retryPlannerCheck.tomorrowBlockCount === 1, 'Retry idempotency: task is neither duplicated nor lost on destination date');
 
         console.log('\n=============================================================');
         console.log('  TEST 6: DUPLICATE SUBMISSION IDEMPOTENCY & SECURITY BOUNDARIES');
@@ -653,6 +733,7 @@ async function main() {
         assert(learnCheck.hasCoursesContainer, 'Learn screen contains courses container');
         assert(!learnCheck.hasElectricPotential && !learnCheck.hasChemicalBonding && !learnCheck.hasIntegrationEssentials, 'Hardcoded sample courses ("Electric potential", "Chemical bonding", "Integration essentials") completely removed');
         assert(learnCheck.courseTitles.length > 0 || learnCheck.hasEmptyState, 'Learn screen renders authoritative courses or honest empty state');
+        assert(!learnCheck.courseTitles.some(t => t.includes('adv-thermo-')), 'Ad-hoc playback test fixtures kept out of student-facing catalogue via publication lifecycle');
 
         await screenshot('phase1_04_learn_screen.png');
 

@@ -71,6 +71,17 @@ $wpdb->insert($wpdb->prefix . 'cnm_learning_ledger', [
     'payload_json'   => json_encode(['result' => 'incorrect', 'subject' => 'Physics']),
 ]);
 
+// Newer non-attempt event sharing Item A correlation_id (e.g. routine reminder sent 5 minutes ago)
+// Provenance query MUST filter out this non-attempt event and preserve the yesterday mistake date.
+$recentDtUtc = gmdate('Y-m-d H:i:s', strtotime('-5 minutes'));
+$wpdb->insert($wpdb->prefix . 'cnm_learning_ledger', [
+    'student_id'     => $journeyStudentId,
+    'event_type'     => 'routine_reminder_sent',
+    'correlation_id' => $itemUidA,
+    'occurred_at'    => $recentDtUtc,
+    'payload_json'   => json_encode(['reminder_type' => 'spaced_repetition_alert']),
+]);
+
 // Item B: Due today, but mistake attempt was 3 days ago (not yesterday)
 $itemUidB = 'rq_disp_b_' . $uidSuffix;
 $reviewRepo->createItem($journeyStudentId, [
@@ -190,6 +201,22 @@ echo "         - Past Session: {$pastSessionId}, Future Session: {$futureSession
 echo "         - First-Use Student: #{$firstUseStudentId} ({$fuUname})" . PHP_EOL;
 echo "         - Restricted Student: #{$restrictedStudentId} ({$resUname})" . PHP_EOL;
 echo "         - Foreign Student: #{$foreignStudentId} ({$frnUname})" . PHP_EOL;
+
+// 2.5 Backend Check: Authoritative Attempt Provenance
+$allowedAttemptTypes = ['test_question_attempt', 'practice_question_attempt', 'checkpoint_attempt', 'checkpoint_question_attempt', 'question_attempt', 'REVISION_ITEM_ADDED'];
+$placeholders = "'" . implode("','", array_map('esc_sql', $allowedAttemptTypes)) . "'";
+$provenanceRow = $wpdb->get_row($wpdb->prepare("
+    SELECT occurred_at, payload_json, event_type FROM {$wpdb->prefix}cnm_learning_ledger
+    WHERE student_id = %d AND correlation_id = %s
+      AND event_type IN ($placeholders)
+      AND (is_deleted IS NULL OR is_deleted = 0)
+    ORDER BY occurred_at DESC LIMIT 1
+", $journeyStudentId, $itemUidA), ARRAY_A);
+
+if (!$provenanceRow || $provenanceRow['event_type'] !== 'test_question_attempt' || $provenanceRow['occurred_at'] !== $yesterdayDtUtc) {
+    die("FATAL: Attempt provenance test failed! Ledger query resolved wrong event: " . print_r($provenanceRow, true) . PHP_EOL);
+}
+echo "  [PASS] Backend Attempt Provenance Verified: Newer non-attempt event did not change mistake date (resolved test_question_attempt from yesterday: {$yesterdayDtUtc})." . PHP_EOL;
 
 // 3. Generate Auth Cookies
 $journeyCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($journeyStudentId, time() + 3600, 'logged_in');

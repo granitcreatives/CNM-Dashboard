@@ -393,13 +393,21 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                 <div class="courses">
                     <?php if (!empty($dto->accessibleCourses)): ?>
-                        <?php foreach (array_slice($dto->accessibleCourses, 0, 6) as $crs): 
+                        <?php 
+                        $titleCounts = array_count_values(array_map(fn($c) => trim($c['title'] ?? ''), $dto->accessibleCourses));
+                        foreach (array_slice($dto->accessibleCourses, 0, 6) as $crs): 
                             $crsId = (int)$crs['id'];
-                            $crsTitle = $crs['title'];
-                            $subj = !empty($crs['subject_name']) ? $crs['subject_name'] : 'Academic Course';
+                            $rawTitle = trim($crs['title'] ?? 'Course');
+                            $hasCollision = ($titleCounts[$rawTitle] ?? 0) > 1;
+                            $crsTitle = $hasCollision ? "{$rawTitle} (#{$crsId})" : $rawTitle;
+                            $prodName = strtoupper($crs['product_code'] ?? 'RECONNECT');
+                            $subj = !empty($crs['subject_name']) ? $crs['subject_name'] : $prodName;
                             $subText = !empty($crs['class_level']) ? "{$subj} · Class {$crs['class_level']}" : $subj;
+                            if ($hasCollision && !empty($crs['slug'])) {
+                                $subText .= " · " . esc_html($crs['slug']);
+                            }
                             $prog = isset($crs['progress_percent']) ? min(100, max(0, (float)$crs['progress_percent'])) : 0;
-                            $initials = mb_substr($crsTitle, 0, 3);
+                            $initials = mb_substr($rawTitle, 0, 3);
                         ?>
                             <article class="card course">
                                 <div class="course-art"><?php echo esc_html($initials); ?></div>
