@@ -142,7 +142,8 @@ async function main() {
             awaitPromise: true
         });
         if (res.exceptionDetails) {
-            throw new Error(`Evaluation failed: ${res.exceptionDetails.text}`);
+            const detail = res.exceptionDetails.exception ? (res.exceptionDetails.exception.description || res.exceptionDetails.exception.value) : res.exceptionDetails.text;
+            throw new Error(`Evaluation failed: ${detail}`);
         }
         return res.result ? res.result.value : null;
     }
@@ -410,15 +411,13 @@ async function main() {
                 recoveryInput.value = ${JSON.stringify(testRecovery)};
                 recoveryInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
-            if (typeof window.saveDraftToServer === 'function') {
-                window.saveDraftToServer();
-            }
         `);
 
-        // Wait for draft auto-save confirmation
-        await new Promise(r => setTimeout(r, 1500));
+        // Wait for draft auto-save confirmation via input events alone (Requirement 4)
+        console.log('  Waiting for debounce auto-save to complete via input events alone ...');
+        await waitForCondition(`document.getElementById('riseCardDraftStatusText')?.textContent === 'Auto-Saved'`, 6000);
         const draftStatus = await evaluate(`document.getElementById('riseCardDraftStatusText')?.textContent`);
-        console.log(`  [PASS] RISE Card draft status: '${draftStatus}'`);
+        console.log(`  [PASS] RISE Card draft status via input events alone: '${draftStatus}'`);
 
         // Reload page at /dashboard#rise-card and verify exact values
         console.log('  Reloading page at /dashboard#rise-card to assert persistence ...');
@@ -448,6 +447,62 @@ async function main() {
         if (mantraAfterReturn !== testMantra) {
             throw new Error('RISE Card draft cleared on return navigation!');
         }
+
+        // Verify leaving and returning does not cause duplicate save requests or duplicate records (Requirement 4)
+        console.log('  Verifying duplicate prevention after return navigation ...');
+        await evaluate(`(() => {
+            window.__saveDraftFetchCalls = 0;
+            const origFetch = window.fetch;
+            window.fetch = function(url, opts) {
+                if (typeof url === 'string' && url.includes('rise-card/draft')) {
+                    window.__saveDraftFetchCalls = (window.__saveDraftFetchCalls || 0) + 1;
+                }
+                return origFetch.apply(window, arguments);
+            };
+            const input = document.getElementById('riseCardMantraInput');
+            if (input) {
+                input.value = 'Mantra updated once after return';
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        })()`);
+        await waitForCondition(`document.getElementById('riseCardDraftStatusText')?.textContent === 'Auto-Saved'`, 6000);
+        const saveCalls = await evaluate(`window.__saveDraftFetchCalls || 0`);
+        console.log(`  [PASS] Draft save HTTP fetch call count after return navigation: ${saveCalls} (expected: 1)`);
+        if (saveCalls !== 1) {
+            throw new Error(`Expected exactly 1 save call after return, got ${saveCalls}`);
+        }
+
+        // 6B. Controlled Failure and Recovery Test (Requirement 3)
+        console.log('\n6B. Testing Controlled Initializer Failure and Recovery (Requirement 3) ...');
+        console.log('  Injecting simulated network rejection into loadRiseCardData ...');
+        await evaluate(`(() => {
+            window.__origFetch = window.fetch;
+            window.fetch = function(url, opts) {
+                if (typeof url === 'string' && url.includes('rise-card/data')) {
+                    return Promise.reject(new Error('Simulated network failure for recovery test'));
+                }
+                return window.__origFetch.apply(window, arguments);
+            };
+            window.loadRiseCardData();
+        })()`);
+        await waitForCondition(`document.getElementById('riseCardErrorBanner') && document.getElementById('riseCardErrorBanner').style.display !== 'none'`, 5000);
+        const errorMsg = await evaluate(`document.getElementById('riseCardErrorMsg')?.textContent`);
+        const retryBtnVisible = await evaluate(`(() => {
+            const btn = document.getElementById('riseCardRetryBtn');
+            return !!(btn && btn.offsetParent !== null);
+        })()`);
+        console.log(`  [PASS] Recoverable error state rendered: '${errorMsg}', Retry Button Visible=${retryBtnVisible}`);
+        if (!retryBtnVisible) {
+            throw new Error('Expected retry button to be visible in error banner');
+        }
+
+        console.log('  Restoring fetch and clicking Retry ...');
+        await evaluate(`
+            window.fetch = window.__origFetch;
+            document.getElementById('riseCardRetryBtn').click();
+        `);
+        await waitForCondition(`document.getElementById('riseCardErrorBanner').style.display === 'none'`, 5000);
+        console.log('  [PASS] Controlled recovery succeeded: error banner dismissed and data reloaded.');
 
         // 7. Browser History Navigation: Back AND Forward
         console.log('\n====================================================================');

@@ -508,6 +508,21 @@ class DashboardController {
     }
 
     /**
+     * Determine if current user is a restricted parent (and not an administrator).
+     */
+    protected function isRestrictedParent(): bool {
+        $user = $this->auth->user();
+        if (!$user) {
+            $user = wp_get_current_user();
+        }
+        if (!$user || !isset($user->roles)) {
+            return false;
+        }
+        $roles = (array) $user->roles;
+        return in_array('parent', $roles, true) && !in_array('administrator', $roles, true) && !user_can($user, 'manage_options');
+    }
+
+    /**
      * REST POST API: Submit a Brain Dump entry.
      *
      * @param WP_REST_Request $request
@@ -520,7 +535,7 @@ class DashboardController {
         }
 
         // Parent privacy: reflections are private to the student
-        if ($this->authz->hasRole('parent')) {
+        if ($this->isRestrictedParent()) {
             return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
         }
 
@@ -1053,7 +1068,7 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
         }
 
-        if ($this->authz->hasRole('parent')) {
+        if ($this->isRestrictedParent()) {
             return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
         }
 
@@ -1120,7 +1135,7 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Missing dump_id.'], 400);
         }
 
-        if ($this->authz->hasRole('parent')) {
+        if ($this->isRestrictedParent()) {
             return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
         }
 
@@ -1332,7 +1347,7 @@ class DashboardController {
         }
 
         // Parent privacy: reflections are private to the student
-        if ($this->authz->hasRole('parent')) {
+        if ($this->isRestrictedParent()) {
             return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
         }
 
@@ -4070,7 +4085,7 @@ class DashboardController {
             }
 
             // Student psychological privacy: Parents cannot inspect student RISE card drafts
-            if ($this->authz->hasRole('parent')) {
+            if ($this->isRestrictedParent()) {
                 return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
             }
 
@@ -4213,7 +4228,7 @@ class DashboardController {
             }
 
             // Student psychological privacy: Parents cannot write or alter student RISE card drafts
-            if ($this->authz->hasRole('parent')) {
+            if ($this->isRestrictedParent()) {
                 return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
             }
 
@@ -4332,7 +4347,7 @@ class DashboardController {
             }
 
             // Student psychological privacy: Parents cannot finalize student RISE cards
-            if ($this->authz->hasRole('parent')) {
+            if ($this->isRestrictedParent()) {
                 return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
             }
 
@@ -4495,7 +4510,7 @@ class DashboardController {
             }
 
             // Student psychological privacy: Parents cannot inspect RISE card history
-            if ($this->authz->hasRole('parent')) {
+            if ($this->isRestrictedParent()) {
                 return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
             }
 

@@ -777,7 +777,9 @@ function togglePanicStepCompletion(stepNum) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>' },
         body: JSON.stringify({ student_id: <?php echo $studentId; ?>, step_num: stepNum, status: newStatus })
-    }).catch(function() {});
+    }).catch(function(err) {
+        console.error('[Panic Detector Step Save Error]', { error: err.message || String(err), step: stepNum, timestamp: new Date().toISOString() });
+    });
 }
 
 function savePanicNoteText() {
@@ -792,8 +794,12 @@ function savePanicNoteText() {
         body: JSON.stringify({ student_id: <?php echo $studentId; ?>, note: txt.value })
     }).then(res => res.json()).then(data => {
         if (badge) badge.textContent = 'Saved ✓';
-    }).catch(function() {
-        if (badge) badge.textContent = 'Saved ✓';
+    }).catch(function(err) {
+        console.error('[Panic Detector Note Save Error]', { error: err.message || String(err), timestamp: new Date().toISOString() });
+        if (badge) {
+            badge.textContent = 'Save Failed';
+            badge.style.background = '#EF4444';
+        }
     });
 }
 

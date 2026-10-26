@@ -1035,6 +1035,8 @@ async function flushSave(status = 'active', progress = null) {
             if (typeof mgr.showSavedIndicator === 'function') mgr.showSavedIndicator();
         } catch (e) {
             _dirty = true;
+            console.error('[Reset Engine Persist Error]', { error: e.message || String(e), studentId: STUDENT_ID, timestamp: new Date().toISOString() });
+            notifyUser('Sync Notice', 'Unable to auto-save Reset Engine state. Retrying on next action.');
         }
     }
 }

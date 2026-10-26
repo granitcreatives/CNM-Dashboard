@@ -1137,6 +1137,12 @@ if (bugForm) {
             if (modal) modal.style.display = 'none';
             window.location.reload();
         } catch (err) {
+            console.error('[Bug Tracker Diagnostic Error]', {
+                action: 'save_new_bug',
+                error: err.message || String(err),
+                studentId: activeStudentId,
+                timestamp: new Date().toISOString()
+            });
             alert('Failed to save bug log: ' + (err.message || 'Server error'));
             if (submitBtn) submitBtn.disabled = false;
         }
@@ -1166,6 +1172,12 @@ async function saveStatusChange(newStatus) {
         await mgr.save(payload, 'completed', 100.0, activeStudentId);
         window.location.reload();
     } catch (err) {
+        console.error('[Bug Tracker Diagnostic Error]', {
+            action: 'update_status',
+            error: err.message || String(err),
+            studentId: activeStudentId,
+            timestamp: new Date().toISOString()
+        });
         alert('Failed to update status: ' + (err.message || 'Server error'));
     }
 }

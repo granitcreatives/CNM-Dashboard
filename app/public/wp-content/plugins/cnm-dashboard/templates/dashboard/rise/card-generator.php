@@ -20,15 +20,6 @@ $restNonce   = wp_create_nonce('wp_rest');
     ════════════════════════════════════════ -->
     <div class="cnm-rise-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
         <div class="cnm-rise-header-left">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:4px;">
-                <a href="#practice" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('practice');return false;}else if(window.switchPage){switchPage('practice');return false;}" class="cnm-btn-back-link" style="color:var(--primary-gold, #F59E0B); text-decoration:none; font-size:13px; font-weight:600;">
-                    ← Back to Practice &amp; Tests
-                </a>
-                <span style="color:rgba(255,255,255,0.3); font-size:12px;">|</span>
-                <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}else if(window.switchPage){switchPage('support');return false;}" class="cnm-btn-back-link" style="color:rgba(255,255,255,0.7); text-decoration:none; font-size:13px; font-weight:600;">
-                    Support ↗
-                </a>
-            </div>
             <h1 class="cnm-rise-title" style="font-size:28px; font-weight:800; color:#FFFFFF; margin:0;">RISE Card Generator™</h1>
             <p class="cnm-rise-subtitle" style="color:rgba(255,255,255,0.7); font-size:14px; margin:4px 0 0 0;">
                 Your personal exam-day operating system. Always with you under pressure.
@@ -47,6 +38,17 @@ $restNonce   = wp_create_nonce('wp_rest');
                 <option value="draft">Active Draft</option>
             </select>
         </div>
+    </div>
+
+    <!-- RECOVERABLE ERROR BANNER -->
+    <div id="riseCardErrorBanner" class="cnm-tool-error-state" style="display:none; background:rgba(239,68,68,0.15); border:1px solid #EF4444; color:#FCA5A5; padding:14px 18px; border-radius:8px; margin-bottom:20px; align-items:center; justify-content:space-between; gap:12px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:18px;">⚠️</span>
+            <span id="riseCardErrorMsg" style="font-size:13px; font-weight:600;">Failed to load RISE Card data.</span>
+        </div>
+        <button type="button" id="riseCardRetryBtn" onclick="window.loadRiseCardData()" class="cnm-btn-sm" style="background:#EF4444; color:#FFF; border:none; padding:6px 14px; border-radius:6px; font-weight:700; cursor:pointer;">
+            Retry
+        </button>
     </div>
 
     <!-- READ-ONLY HISTORICAL BANNER (Hidden by default) -->
@@ -670,7 +672,14 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .catch(err => {
-            console.error('Draft save error:', err);
+            console.error('[RISE Card Draft Save Error]', {
+                error: err.message || String(err),
+                timestamp: new Date().toISOString()
+            });
+            const statusText = document.getElementById('riseCardDraftStatusText');
+            const statusDot  = document.getElementById('draftStatusDot');
+            if (statusText) statusText.textContent = 'Save Failed';
+            if (statusDot) statusDot.style.background = '#EF4444';
         });
     }
 
@@ -730,6 +739,10 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     window.loadRiseCardData = function(cardId = '', version = 0) {
+        const errorBanner = document.getElementById('riseCardErrorBanner');
+        const errorMsg = document.getElementById('riseCardErrorMsg');
+        if (errorBanner) errorBanner.style.display = 'none';
+
         let url = '/wp-json/cnm-dashboard/v1/dashboard/rise-card/data';
         if (cardId) {
             url += '?card_id=' + encodeURIComponent(cardId);
@@ -744,14 +757,16 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .then(res => {
-            if (res.status === 401 || res.status === 403) {
-                alert('Notice: Your session has expired. Please refresh the page and try again.');
-                return null;
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status + ' ' + (res.statusText || 'Error'));
             }
             return res.json();
         })
         .then(data => {
-            if (!data || !data.success || !data.card) return;
+            if (!data || !data.success || !data.card) {
+                throw new Error((data && data.message) ? data.message : 'Invalid response payload from server');
+            }
+            if (errorBanner) errorBanner.style.display = 'none';
             
             activeCardState = data.card;
             activeIntelligence = data.intelligence || null;
@@ -810,7 +825,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
             syncCardPreview();
         })
-        .catch(err => console.error('Error loading RISE Card data:', err));
+        .catch(err => {
+            console.error('[RISE Card Diagnostic Error]', {
+                endpoint: url,
+                error: err.message || String(err),
+                timestamp: new Date().toISOString()
+            });
+            if (errorBanner) {
+                if (errorMsg) {
+                    errorMsg.textContent = 'Unable to load RISE Card: ' + (err.message || 'Network error') + '. Please try again.';
+                }
+                errorBanner.style.display = 'flex';
+            }
+        });
     };
 
     window.finalizeCardVersion = function() {
