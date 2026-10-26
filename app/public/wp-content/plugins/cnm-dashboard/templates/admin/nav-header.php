@@ -300,6 +300,7 @@ if ($isAdmin) {
             <?php if (!empty($item['visible'])): ?>
                 <?php $isItemActive = ($activeTab === $key); ?>
                 <a href="<?php echo esc_url($item['url']); ?>"
+                   id="adminNav_<?php echo esc_attr($key); ?>"
                    class="cnm-admin-nav-item <?php echo $isItemActive ? 'active' : ''; ?>"
                    <?php echo $isItemActive ? 'aria-current="page"' : ''; ?>
                    data-nav-tab="<?php echo esc_attr($key); ?>">

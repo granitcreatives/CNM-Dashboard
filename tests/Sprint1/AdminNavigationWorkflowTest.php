@@ -9,7 +9,9 @@ declare(strict_types=1);
  * - Disposable role fixtures (Admin, Tutor, CRM Operator, Student, Linked Parent).
  * - Server-side authorization verification for each role against all 7 admin consoles:
  *   /admin, /admin/courses, /admin/identities, /admin/orders, /admin/doubts, /admin/live-sessions, /admin/beta.
- * - Role/capability-aware navigation visibility assertions.
+ * - Granular role/capability-aware navigation visibility assertions.
+ * - Privileged actions capability enforcement with valid nonces (switchStudent, createStudent, updatePermissions).
+ * - Isolated Beta migration repair & idempotency verification (fresh setup + populated tables).
  * - Real browser controls via Headless Chrome CDP: desktop walkthrough, active tabs, keyboard focus, mobile viewport.
  * - Post-test fixture cleanup & invariant verification.
  */
@@ -57,6 +59,35 @@ function httpGet(string $url, string $cookie = ''): array {
     $body = substr($response, $headerSize);
     curl_close($ch);
     return ['code' => $httpCode, 'headers' => $headers, 'body' => $body];
+}
+
+function httpPost(string $url, array $data, string $cookie = ''): array {
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_HEADER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+    if (!empty($cookie)) {
+        curl_setopt($ch, CURLOPT_COOKIE, $cookie);
+    }
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    $headers = substr($response, 0, $headerSize);
+    $body = substr($response, $headerSize);
+    curl_close($ch);
+    return ['code' => $httpCode, 'headers' => $headers, 'body' => $body];
+}
+
+function createNonceForUser(string $action, int $userId, string $cookieStr): string {
+    $cookieVal = substr($cookieStr, strpos($cookieStr, '=') + 1);
+    $parts = wp_parse_auth_cookie($cookieVal, 'logged_in');
+    $token = $parts['token'] ?? '';
+    $i = wp_nonce_tick();
+    return substr(wp_hash($i . '|' . $action . '|' . $userId . '|' . $token, 'nonce'), -12, 10);
 }
 
 echo "\n====================================================================\n";
@@ -217,8 +248,154 @@ try {
     $resGuest = httpGet($siteUrl . '/admin');
     assertSuite($resGuest['code'] === 302, "Guest access to /admin returns 302 Redirect", $assertions, $passes);
 
+    // Subtest 3.7: Privileged Actions Protection with Valid Nonces
+    echo "\n  [Privileged Actions Authorization with Valid Nonces]\n";
+
+    // 1. Tutor attempts AdminController::switchStudent() with a valid tutor nonce
+    $tutorSwitchNonce = createNonceForUser('cnm_admin_switch_action', $tutorId, $tutorCookie);
+    $resTutorSwitch = httpPost($siteUrl . '/admin/switch', [
+        'cnm_admin_switch_nonce' => $tutorSwitchNonce,
+        'student_id'             => $studentId,
+    ], $tutorCookie);
+    assertSuite($resTutorSwitch['code'] === 403, "Tutor POST /admin/switch with valid nonce is blocked with 403 Forbidden", $assertions, $passes);
+    assertSuite(strpos($resTutorSwitch['headers'], 'cnm_admin_switched_student_id') === false, "Tutor cannot obtain switched student context cookie", $assertions, $passes);
+
+    // 2. CRM Staff attempts AdminController::switchStudent() with a valid CRM nonce
+    $crmSwitchNonce = createNonceForUser('cnm_admin_switch_action', $crmStaffId, $crmCookie);
+    $resCrmSwitch = httpPost($siteUrl . '/admin/switch', [
+        'cnm_admin_switch_nonce' => $crmSwitchNonce,
+        'student_id'             => $studentId,
+    ], $crmCookie);
+    assertSuite($resCrmSwitch['code'] === 403, "CRM Staff POST /admin/switch with valid nonce is blocked with 403 Forbidden", $assertions, $passes);
+    assertSuite(strpos($resCrmSwitch['headers'], 'cnm_admin_switched_student_id') === false, "CRM Staff cannot obtain switched student context cookie", $assertions, $passes);
+
+    // 3. Tutor attempts AdminController::createStudent() with a valid nonce
+    $tutorCreateNonce = createNonceForUser('cnm_admin_create_student_action', $tutorId, $tutorCookie);
+    $exploitEmailTutor = "exploit_tutor_" . time() . "_" . mt_rand(10, 99) . "@test.internal";
+    $resTutorCreate = httpPost($siteUrl . '/admin/create-student', [
+        'cnm_admin_create_student_nonce' => $tutorCreateNonce,
+        'name'                           => 'Exploit Tutor Student',
+        'email'                          => $exploitEmailTutor,
+        'password'                       => 'TestPassword123!',
+        'access_level'                   => 'full',
+    ], $tutorCookie);
+    assertSuite($resTutorCreate['code'] === 403, "Tutor POST /admin/create-student with valid nonce is blocked with 403 Forbidden", $assertions, $passes);
+    assertSuite(get_user_by('email', $exploitEmailTutor) === false, "No student account created by unauthorized tutor POST", $assertions, $passes);
+
+    // 4. CRM Staff attempts AdminController::createStudent() with a valid nonce
+    $crmCreateNonce = createNonceForUser('cnm_admin_create_student_action', $crmStaffId, $crmCookie);
+    $exploitEmailCrm = "exploit_crm_" . time() . "_" . mt_rand(10, 99) . "@test.internal";
+    $resCrmCreate = httpPost($siteUrl . '/admin/create-student', [
+        'cnm_admin_create_student_nonce' => $crmCreateNonce,
+        'name'                           => 'Exploit CRM Student',
+        'email'                          => $exploitEmailCrm,
+        'password'                       => 'TestPassword123!',
+        'access_level'                   => 'full',
+    ], $crmCookie);
+    assertSuite($resCrmCreate['code'] === 403, "CRM Staff POST /admin/create-student with valid nonce is blocked with 403 Forbidden", $assertions, $passes);
+    assertSuite(get_user_by('email', $exploitEmailCrm) === false, "No student account created by unauthorized CRM staff POST", $assertions, $passes);
+
+    // 5. Tutor attempts AdminController::updatePermissions() with a valid nonce
+    $tutorPermNonce = createNonceForUser('cnm_admin_permissions_action', $tutorId, $tutorCookie);
+    $resTutorPerm = httpPost($siteUrl . '/admin/permissions', [
+        'cnm_admin_permissions_nonce' => $tutorPermNonce,
+        'student_id'                  => $studentId,
+        'access_full_cnm'             => 1,
+    ], $tutorCookie);
+    assertSuite($resTutorPerm['code'] === 403, "Tutor POST /admin/permissions with valid nonce is blocked with 403 Forbidden", $assertions, $passes);
+    assertSuite(get_user_meta($studentId, 'cnm_access_full_cnm', true) != 1, "Student permissions meta unchanged by unauthorized tutor POST", $assertions, $passes);
+
+    // 6. CRM Staff attempts AdminController::updatePermissions() with a valid nonce
+    $crmPermNonce = createNonceForUser('cnm_admin_permissions_action', $crmStaffId, $crmCookie);
+    $resCrmPerm = httpPost($siteUrl . '/admin/permissions', [
+        'cnm_admin_permissions_nonce' => $crmPermNonce,
+        'student_id'                  => $studentId,
+        'access_full_cnm'             => 1,
+    ], $crmCookie);
+    assertSuite($resCrmPerm['code'] === 403, "CRM Staff POST /admin/permissions with valid nonce is blocked with 403 Forbidden", $assertions, $passes);
+    assertSuite(get_user_meta($studentId, 'cnm_access_full_cnm', true) != 1, "Student permissions meta unchanged by unauthorized CRM staff POST", $assertions, $passes);
+
+    // 7. Administrator switches student context with valid nonce
+    $adminSwitchNonce = createNonceForUser('cnm_admin_switch_action', $adminId, $adminCookie);
+    $resAdminSwitch = httpPost($siteUrl . '/admin/switch', [
+        'cnm_admin_switch_nonce' => $adminSwitchNonce,
+        'student_id'             => $studentId,
+    ], $adminCookie);
+    assertSuite($resAdminSwitch['code'] === 302, "Administrator POST /admin/switch with valid nonce returns 302 Redirect", $assertions, $passes);
+    assertSuite(strpos($resAdminSwitch['headers'], 'cnm_admin_switched_student_id=' . $studentId) !== false, "Administrator successfully receives switched student cookie", $assertions, $passes);
+
+    // 8. Administrator switches back / clears switch context
+    $adminClearNonce = createNonceForUser('cnm_admin_switch_action', $adminId, $adminCookie);
+    $resAdminClear = httpPost($siteUrl . '/admin/switch', [
+        'cnm_admin_switch_nonce' => $adminClearNonce,
+        'student_id'             => 0,
+    ], $adminCookie);
+    assertSuite($resAdminClear['code'] === 302, "Administrator POST /admin/switch (clear) returns 302 Redirect", $assertions, $passes);
+
     // -------------------------------------------------------------
-    echo "\n--- Section 4: Real Browser Journey & Screenshot Capture (Headless Chrome) ---\n";
+    echo "\n--- Section 4: Isolated Beta Migration Repair & Idempotency Test ---\n";
+    $origPrefix = $wpdb->prefix;
+    $isoPrefix = 'wptest_beta_repair_';
+    $fbTable = $isoPrefix . 'cnm_beta_feedback';
+    $errTable = $isoPrefix . 'cnm_error_logs';
+
+    try {
+        // Step 1: Fresh run with isolated prefix
+        $wpdb->prefix = $isoPrefix;
+        $betaMigration = new \CNM\Dashboard\Database\Migrations\AddBetaOperationsTablesMigration();
+        $betaMigration->up();
+        $wpdb->prefix = $origPrefix;
+
+        $fbExists = $wpdb->get_var("SHOW TABLES LIKE '{$fbTable}'");
+        $errExists = $wpdb->get_var("SHOW TABLES LIKE '{$errTable}'");
+        assertSuite($fbExists === $fbTable, "Fresh migration created {$fbTable}", $assertions, $passes);
+        assertSuite($errExists === $errTable, "Fresh migration created {$errTable}", $assertions, $passes);
+
+        // Step 2: Insert populated disposable records
+        $wpdb->insert($fbTable, [
+            'student_id'    => $studentId,
+            'feedback_type' => 'suggestion',
+            'page_context'  => 'admin_navigation_test',
+            'comment'       => 'Test feedback preservation record',
+            'created_at'    => current_time('mysql'),
+        ]);
+        $wpdb->insert($errTable, [
+            'student_id' => $studentId,
+            'error_type' => 'PHP_WARNING',
+            'message'    => 'Test error log preservation record',
+            'created_at' => current_time('mysql'),
+        ]);
+
+        $fbCountPre = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$fbTable}");
+        $errCountPre = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$errTable}");
+        assertSuite($fbCountPre === 1 && $errCountPre === 1, "Populated disposable fixtures into beta tables", $assertions, $passes);
+
+        // Step 3: Re-run migration (repair / upgrade path on existing populated tables)
+        $wpdb->prefix = $isoPrefix;
+        $migrationRerunThrew = false;
+        try {
+            $betaMigration->up();
+        } catch (\Throwable $e) {
+            $migrationRerunThrew = true;
+            echo "  [FAIL] Beta migration re-run threw: " . $e->getMessage() . "\n";
+        }
+        $wpdb->prefix = $origPrefix;
+
+        assertSuite(!$migrationRerunThrew, "Re-running AddBetaOperationsTablesMigration on existing populated tables succeeds cleanly without errors", $assertions, $passes);
+
+        // Step 4: Verify existing records preserved intact
+        $fbCountPost = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$fbTable}");
+        $errCountPost = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$errTable}");
+        assertSuite($fbCountPost === 1 && $errCountPost === 1, "Existing records in beta tables preserved without data loss or truncation", $assertions, $passes);
+
+    } finally {
+        $wpdb->query("DROP TABLE IF EXISTS {$fbTable}, {$errTable}");
+        $wpdb->prefix = $origPrefix;
+        echo "  [PASS] Cleaned up isolated test tables: {$fbTable}, {$errTable}\n";
+    }
+
+    // -------------------------------------------------------------
+    echo "\n--- Section 5: Real Browser Journey & Screenshot Capture (Headless Chrome) ---\n";
     $evidenceDir = 'C:\\Users\\Preoator\\.gemini\\antigravity\\brain\\96e37fc0-d16f-4998-8979-94943f45cac9\\browser_evidence';
     $jsScript = __DIR__ . '/AdminNavigationBrowserTest.js';
 
@@ -246,7 +423,7 @@ try {
 
 } finally {
     // -------------------------------------------------------------
-    echo "\n--- Section 5: Disposable Fixtures Cleanup ---\n";
+    echo "\n--- Section 6: Disposable Fixtures Cleanup ---\n";
     foreach ($cleanupMappings as $m) {
         $wpdb->delete("{$wpdb->prefix}cnm_parent_student_mappings", $m);
     }
@@ -256,7 +433,7 @@ try {
     echo "  [PASS] Cleaned up " . count($cleanupUsers) . " disposable test users and mappings\n";
 
     // -------------------------------------------------------------
-    echo "\n--- Section 6: Post-Test Invariant Verification ---\n";
+    echo "\n--- Section 7: Post-Test Invariant Verification ---\n";
     $s96ScoreAfter = $wpdb->get_row("SELECT * FROM {$wpdb->prefix}cnm_test_scores WHERE student_id = 96 AND score_id = 167", ARRAY_A);
     assertSuite($s96ScoreAfter !== null && (float)$s96ScoreAfter['score_obtained'] === 175.00, "Student 96 score row 167 remains 175.00", $assertions, $passes);
 

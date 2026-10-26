@@ -9,6 +9,8 @@ use CNM\Dashboard\Routing\Middleware\StudentRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\ParentRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\OnboardingMiddleware;
 use CNM\Dashboard\Routing\Middleware\AdminRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\DoubtStaffRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\CrmStaffRoleMiddleware;
 
 // 1. Guest Auth Pages (Redirect to dashboard/parent if already logged in)
 $router->web('/login', 'CNM\\Dashboard\\App\\Controllers\\AuthController@login', [GuestMiddleware::class]);
@@ -197,7 +199,8 @@ $router->get('/courses/admin/doubts/inbox', \CNM\Dashboard\App\Controllers\Doubt
 $router->post('/courses/admin/doubts/{id}/assign', \CNM\Dashboard\App\Controllers\DoubtController::class . '@adminAssign');
 
 $router->web('/admin/doubts', 'CNM\\Dashboard\\App\\Controllers\\DoubtController@showAdminDoubtsWeb', [
-    AdminRoleMiddleware::class
+    LoginMiddleware::class,
+    DoubtStaffRoleMiddleware::class
 ]);
 
 // 16. CRM Unified Identity & Workbook Import REST API & Web Routes
@@ -219,7 +222,8 @@ $router->get('/courses/admin/identities/import/batches', \CNM\Dashboard\App\Cont
 $router->get('/courses/admin/identities/import/batches/{id}', \CNM\Dashboard\App\Controllers\IdentityController::class . '@adminGetImportBatch');
 
 $router->web('/admin/identities', 'CNM\\Dashboard\\App\\Controllers\\IdentityController@showAdminIdentitiesWeb', [
-    AdminRoleMiddleware::class
+    LoginMiddleware::class,
+    CrmStaffRoleMiddleware::class
 ]);
 
 // 17. Live Sessions & Webinars REST API & Web Routes
@@ -241,6 +245,7 @@ $router->get('/live-sessions/{id}/join', \CNM\Dashboard\App\Controllers\LiveSess
 $router->get('/live-sessions/{id}/recording', \CNM\Dashboard\App\Controllers\LiveSessionStudentController::class . '@getRecording');
 
 $router->web('/admin/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSessionAdminController@showAdminLiveSessionsWeb', [
+    LoginMiddleware::class,
     AdminRoleMiddleware::class
 ]);
 $router->web('/dashboard/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSessionStudentController@showStudentLiveSessionsWeb', [

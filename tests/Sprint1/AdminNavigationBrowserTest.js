@@ -163,14 +163,15 @@ async function main() {
     }
 
     try {
-        console.log('\n--- Test 1: Desktop Administrator Navigation Across All 7 Consoles ---');
+        console.log('\n--- Test 1: Desktop Journey Across All 7 Admin Consoles (1280x800) ---');
         await setViewport(1280, 800);
         await setCookieHeader(adminCookie);
 
-        // 1. Visit Overview (/admin)
-        console.log('Navigating to /admin ...');
+        // 1. Load /admin
+        console.log('Loading /admin ...');
         await send('Page.navigate', { url: `${siteUrl}/admin` });
         await waitForCondition(`document.querySelector('.cnm-admin-shell-header') !== null`);
+        await waitForCondition(`document.querySelector('.cnm-admin-nav-bar') !== null`);
         await new Promise(r => setTimeout(r, 400));
 
         const activeOverview = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
@@ -182,9 +183,8 @@ async function main() {
         if (navTabsCount < 7) throw new Error(`Expected at least 7 nav tabs for Administrator, found ${navTabsCount}`);
 
         const quickCardsCount = await evaluate(`document.querySelectorAll('.cnm-console-card').length`);
-        console.log(`  [PASS] Overview quick-launch cards count: ${quickCardsCount}`);
-        if (quickCardsCount < 6) throw new Error(`Expected at least 6 quick-launch cards on /admin, found ${quickCardsCount}`);
-
+        console.log(`  [PASS] Quick launch console cards count: ${quickCardsCount}`);
+        if (quickCardsCount < 6) throw new Error(`Expected at least 6 quick launch cards, found ${quickCardsCount}`);
         await captureScreenshot(path.join(evidenceDir, 'admin_01_overview_desktop.png'));
 
         // 2. Click Curriculum nav tab
@@ -215,7 +215,7 @@ async function main() {
         console.log('Navigating to Orders & Admissions (/admin/orders) via nav click ...');
         await evaluate(`document.querySelector('.cnm-admin-nav-item[data-nav-tab="orders"]').click()`);
         await waitForCondition(`window.location.pathname.includes('/admin/orders')`);
-        await waitForCondition(`document.querySelector('.stats-bar') !== null`);
+        await waitForCondition(`document.querySelector('.orders-table-wrapper') !== null`);
         await new Promise(r => setTimeout(r, 400));
 
         const activeOrders = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
@@ -242,16 +242,16 @@ async function main() {
         await waitForCondition(`document.getElementById('btnToggleCreateForm') !== null`);
         await new Promise(r => setTimeout(r, 400));
 
-        const activeLive = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
-        console.log(`  [PASS] /admin/live-sessions loaded. Active nav tab: '${activeLive}'`);
-        if (activeLive !== 'live-sessions') throw new Error(`Expected active tab 'live-sessions', got '${activeLive}'`);
+        const activeLiveSessions = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
+        console.log(`  [PASS] /admin/live-sessions loaded. Active nav tab: '${activeLiveSessions}'`);
+        if (activeLiveSessions !== 'live-sessions') throw new Error(`Expected active tab 'live-sessions', got '${activeLiveSessions}'`);
         await captureScreenshot(path.join(evidenceDir, 'admin_06_live_sessions_desktop.png'));
 
         // 7. Click Beta Operations nav tab
         console.log('Navigating to Beta Operations (/admin/beta) via nav click ...');
         await evaluate(`document.querySelector('.cnm-admin-nav-item[data-nav-tab="beta"]').click()`);
         await waitForCondition(`window.location.pathname.includes('/admin/beta')`);
-        await waitForCondition(`document.getElementById('cnmGenerateReportBtn') !== null`);
+        await waitForCondition(`document.querySelector('.cnm-beta-admin-wrapper') !== null`);
         await new Promise(r => setTimeout(r, 400));
 
         const activeBeta = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
@@ -259,13 +259,14 @@ async function main() {
         if (activeBeta !== 'beta') throw new Error(`Expected active tab 'beta', got '${activeBeta}'`);
         await captureScreenshot(path.join(evidenceDir, 'admin_07_beta_desktop.png'));
 
-        // 8. Navigate back to Overview
+        // 8. Return to Overview via Overview nav tab click
         console.log('Navigating back to Overview (/admin) via nav click ...');
         await evaluate(`document.querySelector('.cnm-admin-nav-item[data-nav-tab="overview"]').click()`);
         await waitForCondition(`window.location.pathname === '/admin'`);
         await waitForCondition(`document.querySelector('.cnm-admin-shell-header') !== null`);
         const returnOverview = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
         console.log(`  [PASS] Back at /admin. Active nav tab: '${returnOverview}'`);
+        if (returnOverview !== 'overview') throw new Error(`Expected active tab 'overview', got '${returnOverview}'`);
 
         // 9. Test quick-launch console card click
         console.log('Testing quick-launch card click (Curriculum) ...');
@@ -274,20 +275,74 @@ async function main() {
         console.log('  [PASS] Quick-launch card successfully navigated to /admin/courses');
 
         // 10. Test Keyboard Navigation (Tab focus and Enter navigation)
-        console.log('\n--- Test 2: Keyboard Focus and Operation ---');
+        console.log('\n--- Test 2: Keyboard Focus and Operation (Tab and Enter) ---');
         await send('Page.navigate', { url: `${siteUrl}/admin` });
         await waitForCondition(`document.querySelector('.cnm-admin-shell-header') !== null`);
 
-        // Focus the first nav item programmatically to verify focus-visible styling
-        const focusResult = await evaluate(`(() => {
-            const firstTab = document.querySelector('.cnm-admin-nav-item');
+        // Focus the first nav tab (Overview)
+        const firstTabFocused = await evaluate(`(() => {
+            const firstTab = document.getElementById('adminNav_overview') || document.querySelector('.cnm-admin-nav-item[data-nav-tab="overview"]');
             if (!firstTab) return false;
             firstTab.focus();
             return document.activeElement === firstTab;
         })()`);
-        console.log(`  [PASS] First navigation tab received programmatic focus: ${focusResult}`);
+        if (!firstTabFocused) {
+            throw new Error('Failed to focus first navigation tab (#adminNav_overview)');
+        }
+        console.log('  [PASS] Initial tab (Overview) focused');
 
-        // 11. Test Mobile Navigation (375x667)
+        // Dispatch Tab key event via CDP to advance focus to next tab
+        await send('Input.dispatchKeyEvent', {
+            type: 'rawKeyDown',
+            key: 'Tab',
+            code: 'Tab',
+            windowsVirtualKeyCode: 9,
+            nativeVirtualKeyCode: 9
+        });
+        await send('Input.dispatchKeyEvent', {
+            type: 'keyUp',
+            key: 'Tab',
+            code: 'Tab',
+            windowsVirtualKeyCode: 9,
+            nativeVirtualKeyCode: 9
+        });
+        await new Promise(r => setTimeout(r, 150));
+
+        const activeAfterTab = await evaluate(`document.activeElement ? (document.activeElement.getAttribute('data-nav-tab') || document.activeElement.id) : null`);
+        console.log(`  [PASS] Active element after Tab: '${activeAfterTab}'`);
+        if (activeAfterTab !== 'curriculum' && activeAfterTab !== 'adminNav_curriculum') {
+            throw new Error(`Expected focus to advance to Curriculum on Tab press, got '${activeAfterTab}'`);
+        }
+
+        // Dispatch Enter key event to activate the focused Curriculum link
+        console.log('  Dispatching Enter key on Curriculum tab link ...');
+        await send('Input.dispatchKeyEvent', {
+            type: 'rawKeyDown',
+            key: 'Enter',
+            code: 'Enter',
+            windowsVirtualKeyCode: 13,
+            nativeVirtualKeyCode: 13,
+            text: '\r',
+            unmodifiedText: '\r'
+        });
+        await send('Input.dispatchKeyEvent', {
+            type: 'keyUp',
+            key: 'Enter',
+            code: 'Enter',
+            windowsVirtualKeyCode: 13,
+            nativeVirtualKeyCode: 13
+        });
+
+        // Wait for page navigation triggered by keyboard Enter
+        await waitForCondition(`window.location.pathname.includes('/admin/courses')`, 10000);
+        await waitForCondition(`document.querySelector('.cnm-curriculum-admin-container') !== null`);
+        const activeNavAfterEnter = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
+        if (activeNavAfterEnter !== 'curriculum') {
+            throw new Error(`Expected active tab 'curriculum' after Enter navigation, got '${activeNavAfterEnter}'`);
+        }
+        console.log('  [PASS] Keyboard Enter successfully triggered navigation to /admin/courses');
+
+        // 11. Test Mobile Navigation Viewport (375x667) & Offscreen Navigation Reach
         console.log('\n--- Test 3: Mobile Navigation Viewport (375x667) ---');
         await setViewport(375, 667);
         await send('Page.navigate', { url: `${siteUrl}/admin` });
@@ -296,18 +351,114 @@ async function main() {
 
         const isMobileNavScrollable = await evaluate(`(() => {
             const bar = document.querySelector('.cnm-admin-nav-bar');
-            return bar ? (bar.scrollWidth >= bar.clientWidth) : false;
+            return bar ? (bar.scrollWidth > bar.clientWidth) : false;
         })()`);
-        console.log(`  [PASS] Mobile navigation bar is responsive/scrollable: ${isMobileNavScrollable}`);
+        if (!isMobileNavScrollable) {
+            throw new Error('Mobile navigation bar is not horizontally scrollable (scrollWidth <= clientWidth)');
+        }
+        console.log('  [PASS] Mobile navigation bar is responsive and horizontally scrollable');
         await captureScreenshot(path.join(evidenceDir, 'admin_08_mobile_overview.png'));
 
-        // Click Doubt Desk on mobile
-        await evaluate(`document.querySelector('.cnm-admin-nav-item[data-nav-tab="doubts"]').click()`);
-        await waitForCondition(`window.location.pathname.includes('/admin/doubts')`);
+        // Assert that Beta Operations tab is initially offscreen on 375px mobile
+        const isInitiallyOffscreen = await evaluate(`(() => {
+            const betaTab = document.getElementById('adminNav_beta') || document.querySelector('.cnm-admin-nav-item[data-nav-tab="beta"]');
+            if (!betaTab) return false;
+            const rect = betaTab.getBoundingClientRect();
+            return rect.right > window.innerWidth;
+        })()`);
+        if (!isInitiallyOffscreen) {
+            throw new Error('Expected Beta Operations tab to be offscreen horizontally on mobile viewport');
+        }
+        console.log('  [PASS] Verified Beta Operations tab is initially offscreen on mobile');
+
+        // Scroll the navigation bar horizontally to bring the offscreen item into view
+        const scrolledIntoView = await evaluate(`(() => {
+            const bar = document.querySelector('.cnm-admin-nav-bar');
+            const betaTab = document.getElementById('adminNav_beta') || document.querySelector('.cnm-admin-nav-item[data-nav-tab="beta"]');
+            if (!bar || !betaTab) return false;
+            bar.scrollLeft = bar.scrollWidth;
+            const rect = betaTab.getBoundingClientRect();
+            return rect.left >= 0 && rect.right <= (window.innerWidth + 30);
+        })()`);
+        if (!scrolledIntoView) {
+            throw new Error('Failed to scroll offscreen Beta Operations tab into view');
+        }
+        console.log('  [PASS] Scrolled navigation bar; Beta Operations tab is now in view');
+
+        // Click the revealed Beta Operations item
+        await evaluate(`(document.getElementById('adminNav_beta') || document.querySelector('.cnm-admin-nav-item[data-nav-tab="beta"]')).click()`);
+        await waitForCondition(`window.location.pathname.includes('/admin/beta')`);
+        await waitForCondition(`document.querySelector('.cnm-beta-admin-wrapper') !== null`);
+        const activeBetaMobile = await evaluate(`document.querySelector('.cnm-admin-nav-item.active')?.getAttribute('data-nav-tab')`);
+        if (activeBetaMobile !== 'beta') {
+            throw new Error(`Expected active tab 'beta' on mobile, got '${activeBetaMobile}'`);
+        }
+        console.log('  [PASS] Mobile navigation click to /admin/beta succeeded after scroll');
+        await captureScreenshot(path.join(evidenceDir, 'admin_09_mobile_beta.png'));
+
+        // 12. Test Representative Existing Controls Under Shared Header
+        console.log('\n--- Test 4: Existing Controls Under Shared Header ---');
+        // Reset to desktop viewport
+        await setViewport(1280, 800);
+
+        // Control 1: Form toggle and cancel on Live Sessions (/admin/live-sessions)
+        console.log('Navigating to /admin/live-sessions to test form toggle/cancel controls ...');
+        await send('Page.navigate', { url: `${siteUrl}/admin/live-sessions` });
+        await waitForCondition(`document.getElementById('btnToggleCreateForm') !== null`);
+
+        const cardInitiallyHidden = await evaluate(`document.getElementById('createSessionCard')?.style.display === 'none'`);
+        if (!cardInitiallyHidden) {
+            throw new Error('Expected #createSessionCard to be initially hidden (display: none)');
+        }
+        console.log('  [PASS] #createSessionCard is initially hidden');
+
+        // Click "+ Schedule New Session" button to expand form
+        await evaluate(`document.getElementById('btnToggleCreateForm').click()`);
+        await waitForCondition(`document.getElementById('createSessionCard')?.style.display !== 'none'`);
+        const cardVisible = await evaluate(`(() => {
+            const card = document.getElementById('createSessionCard');
+            return card && card.style.display !== 'none';
+        })()`);
+        if (!cardVisible) {
+            throw new Error('Failed to open #createSessionCard via #btnToggleCreateForm');
+        }
+        console.log('  [PASS] Opened #createSessionCard via #btnToggleCreateForm');
+
+        // Click Cancel button inside the form
+        await evaluate(`document.querySelector('#createSessionCard button[onclick="toggleCreateForm()"]').click()`);
+        await waitForCondition(`document.getElementById('createSessionCard')?.style.display === 'none'`);
+        const cardHiddenAgain = await evaluate(`document.getElementById('createSessionCard')?.style.display === 'none'`);
+        if (!cardHiddenAgain) {
+            throw new Error('Failed to cancel/hide #createSessionCard');
+        }
+        console.log('  [PASS] Successfully cancelled and collapsed #createSessionCard');
+
+        // Control 2: Filter input and interaction on Doubt Desk (/admin/doubts)
+        console.log('Navigating to /admin/doubts to test search filter control ...');
+        await send('Page.navigate', { url: `${siteUrl}/admin/doubts` });
         await waitForCondition(`document.getElementById('filter-search') !== null`);
-        await new Promise(r => setTimeout(r, 400));
-        console.log('  [PASS] Mobile navigation click to /admin/doubts succeeded');
-        await captureScreenshot(path.join(evidenceDir, 'admin_09_mobile_doubts.png'));
+
+        const filterTyped = await evaluate(`(() => {
+            const input = document.getElementById('filter-search');
+            if (!input) return false;
+            input.value = 'Thermodynamics';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            return input.value === 'Thermodynamics';
+        })()`);
+        if (!filterTyped) {
+            throw new Error('Failed to type into #filter-search on /admin/doubts');
+        }
+        console.log('  [PASS] Filter search input accepts text and dispatches input event');
+
+        // Clear filter
+        await evaluate(`(() => {
+            const input = document.getElementById('filter-search');
+            if (input) {
+                input.value = '';
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        })()`);
+        console.log('  [PASS] Filter search input cleared');
 
         console.log('\n--- ALL BROWSER JOURNEY TESTS PASSED CLEANLY ---');
         process.exit(0);

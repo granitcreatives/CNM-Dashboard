@@ -104,6 +104,14 @@ class AdminController {
      * POST /admin/switch
      */
     public function switchStudent(): void {
+        if (!current_user_can('manage_options')) {
+            wp_die(
+                'Access Denied. Administrator privileges required to switch student context.',
+                'Unauthorized Access',
+                ['response' => 403]
+            );
+        }
+
         if (!isset($_POST['cnm_admin_switch_nonce']) || !wp_verify_nonce($_POST['cnm_admin_switch_nonce'], 'cnm_admin_switch_action')) {
             wp_redirect(home_url('/admin?error_msg=' . urlencode('Security check failed. Please refresh the page and try again.')));
             exit;
@@ -136,13 +144,16 @@ class AdminController {
             exit;
         }
 
-        if (!isset($_POST['cnm_admin_create_student_nonce']) || !wp_verify_nonce($_POST['cnm_admin_create_student_nonce'], 'cnm_admin_create_student_action')) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Security check failed. Please refresh the page and try again.')));
-            exit;
+        if (!current_user_can('manage_options')) {
+            wp_die(
+                'Access Denied. Administrator privileges required to create students.',
+                'Unauthorized Access',
+                ['response' => 403]
+            );
         }
 
-        if (!current_user_can('manage_options')) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Unauthorized: administrative capabilities required.')));
+        if (!isset($_POST['cnm_admin_create_student_nonce']) || !wp_verify_nonce($_POST['cnm_admin_create_student_nonce'], 'cnm_admin_create_student_action')) {
+            wp_redirect(home_url('/admin?error_msg=' . urlencode('Security check failed. Please refresh the page and try again.')));
             exit;
         }
 
@@ -300,8 +311,11 @@ class AdminController {
         }
 
         if (!current_user_can('manage_options')) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Unauthorized: administrative capabilities required.')));
-            exit;
+            wp_die(
+                'Access Denied. Administrator privileges required to update student permissions.',
+                'Unauthorized Access',
+                ['response' => 403]
+            );
         }
 
         if (!isset($_POST['cnm_admin_permissions_nonce']) || !wp_verify_nonce($_POST['cnm_admin_permissions_nonce'], 'cnm_admin_permissions_action')) {

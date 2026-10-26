@@ -4,7 +4,7 @@
 **Evaluation Date**: 2026-10-26  
 **Companion Register**: [`docs/CNM_SYSTEM_COMPLETION_REGISTER.md`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/docs/CNM_SYSTEM_COMPLETION_REGISTER.md)  
 **Accepted Phases**: Phase 1 (Shared Shell + Today) & Phase 2 (RECONNECT Playback & Progress Isolation) are strictly preserved and closed.  
-**Recently Completed**: Unified Admin Console Navigation Header (Item 1.1) verified via `AdminNavigationWorkflowTest.php` (63/63 passed, exit 0).
+**Recently Completed**: Unified Admin Console Navigation Header (Item 1.1) verified via `AdminNavigationWorkflowTest.php` (83/83 passed, exit 0).
 
 ---
 
@@ -30,11 +30,14 @@ The items in this section represent the minimal operational bridge between the e
   - `templates/admin/nav-header.php` created: shared, capability-aware header connecting all 7 verified admin consoles (`/admin`, `/admin/courses`, `/admin/identities`, `/admin/orders`, `/admin/doubts`, `/admin/live-sessions`, `/admin/beta`).
   - `templates/admin/admin-dashboard.php` updated: included shared header and added 6 verified quick-launch console cards.
   - `templates/admin/curriculum-manager.php`, `templates/admin/identity-manager.php`, `templates/admin/orders-manager.php`, `templates/admin/doubts-manager.php`, `templates/admin/live-sessions.php`, `templates/admin/beta-operations.php` updated to include shared navigation header.
-  - `app/Routing/Middleware/AdminRoleMiddleware.php` updated: allows administrators and authorized staff roles/capabilities while blocking students, parents, and unauthenticated guests.
-  - `app/Database/Migrations/AddBetaOperationsTablesMigration.php` corrected for standard `dbDelta` compatibility.
+  - `app/Routing/Middleware/AdminRoleMiddleware.php` tightened: strictly enforces administrator privileges (`manage_options`).
+  - `app/Routing/Middleware/DoubtStaffRoleMiddleware.php` created: narrowly admits tutors and doubt desk managers (`manage_cnm_doubts`, `tutor` role).
+  - `app/Routing/Middleware/CrmStaffRoleMiddleware.php` created: narrowly admits CRM operators (`manage_cnm_crm`).
+  - `app/Controllers/AdminController.php` updated: privileged actions (`switchStudent()`, `createStudent()`, `updatePermissions()`) enforce `manage_options` directly at the controller layer and return 403 Forbidden on unauthorized requests, preventing capability bypass even with valid nonces.
+  - `app/Database/Migrations/AddBetaOperationsTablesMigration.php` repaired: corrected SQL syntax for WordPress `dbDelta` compatibility and verified isolated repair/idempotency path.
 - **Verification Evidence**:
-  - `tests/Sprint1/AdminNavigationWorkflowTest.php`: **63/63 assertions passed (exit code 0)**.
-  - `tests/Sprint1/AdminNavigationBrowserTest.js`: Headless Chrome CDP walkthrough across all 7 consoles, keyboard focus, and mobile 375x667 viewport passing with clean screenshots.
+  - `tests/Sprint1/AdminNavigationWorkflowTest.php`: **83/83 assertions passed (exit code 0)**.
+  - `tests/Sprint1/AdminNavigationBrowserTest.js`: Headless Chrome CDP walkthrough across all 7 consoles, keyboard Tab and Enter navigation, mobile 375x667 viewport offscreen scroll/click, and live session/doubt desk control interactions passing with clean screenshots.
 
 ---
 
@@ -198,6 +201,25 @@ These items automate manual interventions, connect external marketing funnels, a
   4. Maintains exact compatibility with the 90% watched-interval tracking engine in `assets/js/lesson-player.js`.
 - **Operational Impact if Omitted**: High server bandwidth costs, video buffering on mobile 4G networks, and exposure of direct MP4 URLs to piracy.
 - **Rough Effort Estimate**: **2 – 3 days**.
+
+---
+
+### Item 2.6: Admin Consoles Visual Harmonization & Shared Design Token Adoption
+- **Category**: Staff Operations & Visual Coherence
+- **Current Status**: All 7 admin consoles are connected via the shared header and verified functionally. However, their individual content bodies use heterogeneous layouts and legacy CSS (e.g. Curriculum uses `.cnm-curriculum-admin-container`, Orders uses a custom dark theme `.orders-table-wrapper`, Live Sessions uses standard admin tables, Doubt Desk uses a split inbox layout, and Beta Operations uses a dual-grid feed).
+- **Specific Files to Modify**:
+  - `templates/admin/curriculum-manager.php`
+  - `templates/admin/orders-manager.php`
+  - `templates/admin/doubts-manager.php`
+  - `templates/admin/live-sessions.php`
+  - `templates/admin/beta-operations.php`
+  - `templates/admin/identity-manager.php`
+- **Concrete Acceptance Criteria**:
+  1. Standardize font family, typography scale, surface elevations, and card borders across all admin consoles to match the approved CNM platform design tokens (`var(--bg-card)`, `var(--border-subtle)`, gold accents).
+  2. Maintain responsive data tables and status badge styles consistently.
+  3. Preserve all existing event handlers, forms, nonces, and controller endpoints without functional changes.
+- **Operational Impact if Omitted**: Visual inconsistency across admin screens, though zero impact on functionality, authorization, or navigation.
+- **Rough Effort Estimate**: **1 – 2 days**.
 
 ---
 
