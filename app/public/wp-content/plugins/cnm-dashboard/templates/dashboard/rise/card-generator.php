@@ -21,8 +21,12 @@ $restNonce   = wp_create_nonce('wp_rest');
     <div class="cnm-rise-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
         <div class="cnm-rise-header-left">
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:4px;">
-                <a href="#rise-dashboard" onclick="if(window.switchPage) switchPage('rise-score'); return false;" class="cnm-btn-back-link" style="color:var(--primary-gold, #F59E0B); text-decoration:none; font-size:13px; font-weight:600;">
-                    ← Back to RISE Dashboard
+                <a href="#practice" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('practice');return false;}else if(window.switchPage){switchPage('practice');return false;}" class="cnm-btn-back-link" style="color:var(--primary-gold, #F59E0B); text-decoration:none; font-size:13px; font-weight:600;">
+                    ← Back to Practice &amp; Tests
+                </a>
+                <span style="color:rgba(255,255,255,0.3); font-size:12px;">|</span>
+                <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}else if(window.switchPage){switchPage('support');return false;}" class="cnm-btn-back-link" style="color:rgba(255,255,255,0.7); text-decoration:none; font-size:13px; font-weight:600;">
+                    Support ↗
                 </a>
             </div>
             <h1 class="cnm-rise-title" style="font-size:28px; font-weight:800; color:#FFFFFF; margin:0;">RISE Card Generator™</h1>
@@ -517,6 +521,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (document.getElementById('printFrontS')) document.getElementById('printFrontS').textContent = frontS;
         if (document.getElementById('printFrontE')) document.getElementById('printFrontE').textContent = frontE;
     }
+    window.syncCardPreview = syncCardPreview;
 
     // ANCHOR BREATH DEPENDENCY LISTENER
     if (breathInput) {

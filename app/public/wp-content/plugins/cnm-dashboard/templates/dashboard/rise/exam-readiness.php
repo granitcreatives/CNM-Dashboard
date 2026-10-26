@@ -840,8 +840,13 @@ function updatePrepFormChapters() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+function initExamReadiness() {
     updatePrepFormChapters();
+}
+window.initExamReadiness = initExamReadiness;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initExamReadiness();
 
     const prepForm = document.getElementById('formReadinessUpdate');
     if (prepForm) {

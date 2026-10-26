@@ -1680,6 +1680,8 @@ function startResetEngineApp() {
     renderRecentResets();
 }
 
+window.startResetEngineApp = startResetEngineApp;
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', startResetEngineApp);
 } else {

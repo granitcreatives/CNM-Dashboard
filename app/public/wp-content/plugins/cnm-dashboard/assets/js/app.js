@@ -27,9 +27,56 @@ document.addEventListener('DOMContentLoaded', () => {
         'result',
         'lesson',
         'dashboard',
+        // REWIRE Tools & Aliases
         'rewire',
         'mission-launch',
         'mission',
+        'bug-tracker',
+        'bugs',
+        'rewire-bugs',
+        'reset-engine',
+        'reset',
+        'rewire-reset',
+        'emergency-mode',
+        'emergency',
+        'rewire-emergency',
+        'power-zone',
+        'rewire-power-zone',
+        'rewire-power',
+        'operator-profile',
+        'operator',
+        'rewire-operator',
+        'identity-audit',
+        'identity',
+        'rewire-identity',
+        'rewire-identity-audit',
+        'progress-radar',
+        'radar',
+        'rewire-radar',
+        'win-vault',
+        'victory-vault',
+        'rewire-win-vault',
+        // RISE Tools & Aliases
+        'rise',
+        'rise-dashboard',
+        'rise-prep',
+        'brain-dump',
+        'rise-score',
+        'exam-readiness',
+        'readiness-index',
+        'readiness',
+        'rise-fear',
+        'fear-deconstructor',
+        'fear',
+        'rise-panic',
+        'panic-detector',
+        'panic-trigger-detector',
+        'panic',
+        'rise-card',
+        'card-generator',
+        'weakness-radar',
+        'weakness',
+        // REFOCUS Tools & Aliases
         'refocus-ledger',
         'journey',
         'refocus-streak',
@@ -52,31 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
         'focus-block',
         'refocus',
         'refocus-win-vault',
-        'identity-audit',
-        'rewire-identity-audit',
-        'win-vault',
-        'rewire-win-vault',
-        'rewire-identity',
-        'identity',
-        'rewire-bugs',
-        'bug-tracker',
-        'rewire-power-zone',
-        'power-zone',
-        'rewire-reset',
-        'reset-engine',
-        'rewire-emergency',
-        'emergency-mode',
-        'rewire-operator',
-        'operator-profile',
-        'operator',
-        'rewire-radar',
-        'progress-radar',
-        'radar',
-        'brain-dump',
-        'rise-score',
-        'rise-fear',
-        'rise-panic',
-        'rise-card',
         'refocus-blueprint',
         'blueprint',
         'refocus-autopsy',
@@ -105,8 +127,27 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId === 'programs' || targetId === 'my-programs') return 'programs';
         if (targetId === 'revision' || targetId === 'review-queue') return 'revision';
 
-        // Secondary & Legacy Destinations
+        // REWIRE Tools & Aliases
         if (targetId === 'rewire' || targetId === 'mission-launch' || targetId === 'mission') return 'rewire';
+        if (targetId === 'bugs' || targetId === 'bug-tracker' || targetId === 'rewire-bugs' || targetId === 'rewire-bug-tracker') return 'rewire-bugs';
+        if (targetId === 'reset' || targetId === 'reset-engine' || targetId === 'rewire-reset' || targetId === 'rewire-reset-engine') return 'rewire-reset';
+        if (targetId === 'emergency' || targetId === 'emergency-mode' || targetId === 'rewire-emergency' || targetId === 'rewire-emergency-mode') return 'rewire-emergency';
+        if (targetId === 'power-zone' || targetId === 'rewire-power' || targetId === 'rewire-power-zone') return 'rewire-power-zone';
+        if (targetId === 'operator' || targetId === 'operator-profile' || targetId === 'rewire-operator') return 'rewire-operator';
+        if (targetId === 'identity' || targetId === 'identity-audit' || targetId === 'rewire-identity' || targetId === 'rewire-identity-audit') return 'identity-audit';
+        if (targetId === 'radar' || targetId === 'progress-radar' || targetId === 'rewire-radar') return 'rewire-radar';
+        if (targetId === 'win-vault' || targetId === 'victory-vault' || targetId === 'rewire-win' || targetId === 'rewire-win-vault') return 'win-vault';
+
+        // RISE Tools & Aliases
+        if (targetId === 'exam-readiness' || targetId === 'readiness-index' || targetId === 'readiness' || targetId === 'rise-score') return 'rise-score';
+        if (targetId === 'fear-deconstructor' || targetId === 'fear' || targetId === 'rise-fear') return 'rise-fear';
+        if (targetId === 'panic-detector' || targetId === 'panic-trigger-detector' || targetId === 'panic' || targetId === 'rise-panic') return 'rise-panic';
+        if (targetId === 'rise-card' || targetId === 'card-generator') return 'rise-card';
+        if (targetId === 'brain-dump') return 'brain-dump';
+        if (targetId === 'rise' || targetId === 'rise-dashboard' || targetId === 'rise-prep') return 'rise';
+        if (targetId === 'weakness-radar' || targetId === 'weakness') return 'weakness-radar';
+
+        // REFOCUS Secondary & Legacy Destinations
         if (targetId === 'refocus-ledger' || targetId === 'ledger' || targetId === 'journey') return 'refocus-ledger';
         if (targetId === 'refocus-streak' || targetId === 'streak-engine' || targetId === 'streak') return 'refocus-streak';
         if (targetId === 'refocus-confidence' || targetId === 'confidence-dashboard' || targetId === 'confidence') return 'refocus-confidence';
@@ -114,17 +155,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId === 'blueprint' || targetId === '90-day-blueprint' || targetId === 'refocus-blueprint') return 'refocus-blueprint';
         if (targetId === 'autopsy' || targetId === 'mock-autopsy' || targetId === 'refocus-autopsy') return 'refocus-autopsy';
         if (targetId === 'focus' || targetId === 'refocus') return 'focus-block';
-        if (targetId === 'win-vault' || targetId === 'refocus-win') return 'refocus-win-vault';
+        if (targetId === 'refocus-win' || targetId === 'refocus-win-vault') return 'refocus-win-vault';
         if (targetId === 'missions' || targetId === 'refocus-missions') return 'daily-missions';
         if (targetId === 'power-planner' || targetId === 'planner' || targetId === 'refocus-planner') return 'refocus-power-planner';
         if (targetId === 'rank-snapshot' || targetId === 'snapshot') return 'refocus-rank-snapshot';
-        if (targetId === 'identity' || targetId === 'identity-audit' || targetId === 'rewire-identity' || targetId === 'rewire-identity-audit') return 'identity-audit';
-        if (targetId === 'bugs' || targetId === 'bug-tracker' || targetId === 'rewire-bug-tracker') return 'rewire-bugs';
-        if (targetId === 'power-zone' || targetId === 'rewire-power') return 'rewire-power-zone';
-        if (targetId === 'reset' || targetId === 'reset-engine' || targetId === 'rewire-reset-engine') return 'rewire-reset';
-        if (targetId === 'emergency' || targetId === 'emergency-mode' || targetId === 'rewire-emergency-mode') return 'rewire-emergency';
-        if (targetId === 'operator' || targetId === 'operator-profile' || targetId === 'rewire-operator') return 'rewire-operator';
-        if (targetId === 'radar' || targetId === 'progress-radar' || targetId === 'rewire-radar') return 'rewire-radar';
         
         return targetId;
     }
@@ -214,7 +248,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 'support': 'Workspace / Support',
                 'doubts': 'Workspace / My doubts',
                 'programs': 'Workspace / My programs',
-                'revision': 'Workspace / Plan & revise'
+                'revision': 'Workspace / Plan & revise',
+                // REWIRE Tools
+                'rewire-bugs': 'Workspace / Support / Bug Tracker',
+                'rewire-reset': 'Workspace / Support / Reset Engine',
+                'rewire-emergency': 'Workspace / Support / Emergency Mode',
+                'rewire-power-zone': 'Workspace / Support / Power Zone',
+                'identity-audit': 'Workspace / Support / Identity Audit',
+                'rewire-operator': 'Workspace / Support / Operator Profile',
+                'rewire-radar': 'Workspace / Progress / Progress Radar',
+                'rewire': 'Workspace / Support / Mission Launch',
+                'win-vault': 'Workspace / Support / Win Vault',
+                // RISE Tools
+                'brain-dump': 'Workspace / Support / Brain Dump',
+                'rise-fear': 'Workspace / Support / Fear Deconstructor',
+                'rise-panic': 'Workspace / Support / Panic Detector',
+                'rise-card': 'Workspace / Practice / RISE Card',
+                'rise-score': 'Workspace / Progress / Exam Readiness',
+                'weakness-radar': 'Workspace / Progress / Weakness Radar',
+                'rise': 'Workspace / My programs / RISE'
             };
             breadcrumb.textContent = breadcrumbLabels[targetId] || ('Workspace / ' + targetId.replace(/-/g, ' '));
         }
@@ -224,7 +276,25 @@ document.addEventListener('DOMContentLoaded', () => {
             'revision': 'plan',
             'lesson': 'learn',
             'result': 'practice',
-            'exam': 'support'
+            'exam': 'support',
+            // REWIRE child routes
+            'rewire-bugs': 'support',
+            'rewire-reset': 'support',
+            'rewire-emergency': 'support',
+            'rewire-power-zone': 'support',
+            'identity-audit': 'support',
+            'rewire-operator': 'support',
+            'rewire': 'support',
+            'win-vault': 'support',
+            // RISE child routes
+            'brain-dump': 'support',
+            'rise-fear': 'support',
+            'rise-panic': 'support',
+            'rise-card': 'practice',
+            'rise-score': 'progress',
+            'rewire-radar': 'progress',
+            'weakness-radar': 'progress',
+            'rise': 'programs'
         };
         const parentTarget = parentMap[targetId] || targetId;
 
@@ -259,6 +329,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Sync browser hash tag
         window.location.hash = targetId;
+
+        // Tool-specific initialization triggers for immediate SPA rendering
+        if (targetId === 'brain-dump' && typeof window.initBrainDump === 'function') {
+            try { window.initBrainDump(); } catch(e) {}
+        }
+        if (targetId === 'rise-score' && typeof window.initExamReadiness === 'function') {
+            try { window.initExamReadiness(); } catch(e) {}
+        }
+        if (targetId === 'rise-fear' && typeof window.initFearDeconstructor === 'function') {
+            try { window.initFearDeconstructor(); } catch(e) {}
+        }
+        if (targetId === 'rise-card' && typeof window.syncCardPreview === 'function') {
+            try { window.syncCardPreview(); } catch(e) {}
+        }
+        if (targetId === 'rewire-reset' && typeof window.startResetEngineApp === 'function') {
+            try { window.startResetEngineApp(); } catch(e) {}
+        }
+        if (targetId === 'rewire-operator' && typeof window.refreshOperatorProfileReadModel === 'function') {
+            try { window.refreshOperatorProfileReadModel(); } catch(e) {}
+        }
+        if (targetId === 'rewire-radar' && typeof window.refreshProgressRadarReadModel === 'function') {
+            try { window.refreshProgressRadarReadModel(); } catch(e) {}
+        }
 
         // Dispatch page changed event for dynamic SPA panel initialization
         window.dispatchEvent(new CustomEvent('cnm:page:changed', { detail: { targetId } }));
@@ -1166,6 +1259,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
     window.navigateTo = window.cnmNavigateTo;
+    window.switchPage = window.cnmNavigateTo;
 });
 
 // Reusable Frontend Pagination UI Renderer

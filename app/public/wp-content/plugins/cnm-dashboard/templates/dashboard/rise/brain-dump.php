@@ -886,9 +886,14 @@ function deleteBrainDumpRow(dumpId) {
     });
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+function initBrainDump() {
     updateBdFormChapters();
     updateAIStressCoach();
+}
+window.initBrainDump = initBrainDump;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initBrainDump();
 
     const submitBtn = document.querySelector('#btnSubmitBrainDump');
     if (submitBtn) {

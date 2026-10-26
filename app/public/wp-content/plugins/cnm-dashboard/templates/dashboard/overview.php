@@ -504,6 +504,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <button type="button" onclick="window.cnmNavigateTo('smart-practice')">Smart Practice</button>
                     <button type="button" onclick="window.cnmNavigateTo('question-lab')">Question Lab</button>
                     <button type="button" onclick="window.cnmNavigateTo('test-analysis')">Test Analysis</button>
+                    <button type="button" onclick="window.cnmNavigateTo('rise-score')">Exam Readiness (RISE)</button>
+                    <button type="button" onclick="window.cnmNavigateTo('rise-card')">RISE Card</button>
                     <a class="btn text" href="/tests/history" style="margin-left: auto;">Test History ↗</a>
                 </div>
 
@@ -519,6 +521,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <h2 style="margin-top: 20px;">Targeted question sets</h2>
                         <p class="mini">Curated practice problems across Physics, Chemistry, and Mathematics.</p>
                         <a class="btn primary" href="#question-lab">Open Question Lab →</a>
+                    </section>
+                    <section class="card">
+                        <div class="eyebrow">RISE • EXAM PREPARATION</div>
+                        <h2 style="margin-top: 20px;">Exam-Day Strategy &amp; Execution</h2>
+                        <p class="mini">Personalized execution protocol, readiness metrics, and mental preparation for test day.</p>
+                        <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+                            <a class="btn primary" href="#exam-readiness">Exam Readiness Meter ↗</a>
+                            <a class="btn" href="#rise-card">RISE Card Generator ↗</a>
+                            <a class="btn text" href="#support">Exam Pressure Support ↗</a>
+                        </div>
                     </section>
                 </div>
             </div>
@@ -613,7 +625,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <div class="tabs">
                     <button type="button" class="active" onclick="window.cnmNavigateTo('progress')">Overview</button>
                     <button type="button" onclick="window.cnmNavigateTo('journey')">Learning Ledger</button>
-                    <button type="button" onclick="window.cnmNavigateTo('readiness-index')">Readiness Index</button>
+                    <button type="button" onclick="window.cnmNavigateTo('exam-readiness')">Exam Readiness (RISE)</button>
+                    <button type="button" onclick="window.cnmNavigateTo('progress-radar')">Progress Radar (REWIRE)</button>
                     <button type="button" onclick="window.cnmNavigateTo('weakness-radar')">Weakness Radar</button>
                 </div>
 
@@ -650,30 +663,45 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="card support-card">
                         <div class="support-number">01 · REWIRE</div>
                         <h2>Getting started feels difficult</h2>
-                        <p>Choose one small action without rebuilding your entire day.</p>
-                        <button type="button" class="btn text" data-action="adjust">Make today lighter →</button>
-                        <a class="btn text" href="#friction-tracker" style="margin-left: 12px;">Friction tracker ↗</a>
+                        <p>When starting feels heavy or energy is low, choose a low-friction action.</p>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+                            <button type="button" class="btn text" data-action="adjust">Make today lighter →</button>
+                            <a class="btn text" href="#emergency-mode">Emergency Mode ↗</a>
+                            <a class="btn text" href="#power-zone">Power Zone ↗</a>
+                        </div>
                     </div>
                     <div class="card support-card">
                         <div class="support-number">02 · REWIRE</div>
                         <h2>Something keeps getting in the way</h2>
-                        <p>Name a recurring obstacle and choose an experiment to try.</p>
-                        <button type="button" class="btn text" data-action="barrier">Explore the barrier →</button>
-                        <a class="btn text" href="#cognitive-reframing" style="margin-left: 12px;">Cognitive reframing ↗</a>
+                        <p>Identify recurring study friction, unhelpful habits, or mindset blocks.</p>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+                            <button type="button" class="btn text" data-action="barrier">Explore barrier →</button>
+                            <a class="btn text" href="#bug-tracker">Bug Tracker ↗</a>
+                            <a class="btn text" href="#identity-audit">Identity Audit ↗</a>
+                            <a class="btn text" href="#operator-profile">Operator Profile ↗</a>
+                        </div>
                     </div>
                     <div class="card support-card">
-                        <div class="support-number">03 · REWIRE</div>
+                        <div class="support-number">03 · REWIRE &amp; RISE</div>
                         <h2>I need a moment to reset</h2>
-                        <p>A quiet pause, a short note, or time away from the screen.</p>
-                        <button type="button" class="btn text" data-action="reset">Take a pause →</button>
-                        <a class="btn text" href="#brain-dump" style="margin-left: 12px;">Brain dump ↗</a>
+                        <p>Take a quiet pause, decompress, or clear mental clutter before continuing.</p>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+                            <button type="button" class="btn text" data-action="reset">Take a pause →</button>
+                            <a class="btn text" href="#reset-engine">Reset Engine ↗</a>
+                            <a class="btn text" href="#brain-dump">Brain Dump ↗</a>
+                            <a class="btn text" href="#win-vault">Win Vault ↗</a>
+                        </div>
                     </div>
                     <div class="card support-card">
                         <div class="support-number">04 · RISE</div>
-                        <h2>I want to feel prepared for my next test</h2>
-                        <p>Review your exam strategy and rehearse it during a mock.</p>
-                        <a class="btn text" href="#strategy-designer">Strategy designer →</a>
-                        <a class="btn text" href="#mock-autopsy" style="margin-left: 12px;">Mock autopsy ↗</a>
+                        <h2>Managing exam pressure &amp; strategy</h2>
+                        <p>Prepare for exam conditions, manage test anxiety, and build your execution protocol.</p>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+                            <a class="btn text" href="#fear-deconstructor">Fear Deconstructor ↗</a>
+                            <a class="btn text" href="#panic-detector">Panic Detector ↗</a>
+                            <a class="btn text" href="#rise-card">RISE Card ↗</a>
+                            <a class="btn text" href="#exam-readiness">Exam Readiness ↗</a>
+                        </div>
                     </div>
                 </div>
 
@@ -721,48 +749,290 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                 </div>
 
-                <div class="card">
-                    <div class="program">
-                        <strong>RECONNECT</strong>
-                        <span class="mini">Understand concepts through lessons and checkpoints.</span>
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <?php echo !empty($dto->entitledPrograms['reconnect']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
-                            <a class="btn text" href="#learn">Explore →</a>
+                <div style="display: flex; flex-direction: column; gap: 16px;">
+                    <!-- RECONNECT -->
+                    <div class="card program-card" style="padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <div>
+                                <strong style="font-size: 18px; color: var(--text);">RECONNECT</strong>
+                                <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">Understand concepts through structured lectures and interactive checkpoints.</p>
+                            </div>
+                            <div>
+                                <?php echo !empty($dto->entitledPrograms['reconnect']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px;">
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Theory Lectures</strong>
+                                    <?php if (!empty($dto->entitledPrograms['reconnect'])): ?>
+                                        <a class="btn text" href="/dashboard/courses" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Syllabus-aligned video lessons and theory explanations.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Checkpoints &amp; Notes</strong>
+                                    <?php if (!empty($dto->entitledPrograms['reconnect'])): ?>
+                                        <a class="btn text" href="/dashboard/courses" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Interactive checkpoint questions and personal notes during playback.</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="program">
-                        <strong>REINFORCE</strong>
-                        <span class="mini">Practise independently and learn from mistakes.</span>
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <?php echo !empty($dto->entitledPrograms['reinforce']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
-                            <a class="btn text" href="#practice">Explore →</a>
+
+                    <!-- REINFORCE -->
+                    <div class="card program-card" style="padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <div>
+                                <strong style="font-size: 18px; color: var(--text);">REINFORCE</strong>
+                                <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">Practise independently, analyse errors, and learn from mistakes.</p>
+                            </div>
+                            <div>
+                                <?php echo !empty($dto->entitledPrograms['reinforce']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px;">
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Practice &amp; Diagnostic Tests</strong>
+                                    <?php if (!empty($dto->entitledPrograms['reinforce'])): ?>
+                                        <a class="btn text" href="#practice" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Independent problem solving and test score tracking.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Mistake Revision Queue</strong>
+                                    <?php if (!empty($dto->entitledPrograms['reinforce'])): ?>
+                                        <a class="btn text" href="#revision" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Spaced recall schedule for questions missed during practice.</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="program">
-                        <strong>REFOCUS</strong>
-                        <span class="mini">Plan, execute and revisit what matters.</span>
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <?php echo !empty($dto->entitledPrograms['refocus']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
-                            <a class="btn text" href="#plan">Explore →</a>
+
+                    <!-- REFOCUS -->
+                    <div class="card program-card" style="padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <div>
+                                <strong style="font-size: 18px; color: var(--text);">REFOCUS</strong>
+                                <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">Plan, execute study sessions, and revisit what matters.</p>
+                            </div>
+                            <div>
+                                <?php echo !empty($dto->entitledPrograms['refocus']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px;">
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Weekly Power Planner</strong>
+                                    <?php if (!empty($dto->entitledPrograms['refocus'])): ?>
+                                        <a class="btn text" href="#power-planner" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Structured time blocks and weekly study pacing.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">90-Day Blueprint</strong>
+                                    <?php if (!empty($dto->entitledPrograms['refocus'])): ?>
+                                        <a class="btn text" href="#blueprint" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Longitudinal exam roadmap and milestone tracking.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Daily Missions</strong>
+                                    <?php if (!empty($dto->entitledPrograms['refocus'])): ?>
+                                        <a class="btn text" href="#daily-missions" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Focused daily high-impact study objectives.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Mock Autopsy</strong>
+                                    <?php if (!empty($dto->entitledPrograms['refocus'])): ?>
+                                        <a class="btn text" href="#autopsy" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Systematic post-mock test review and gap classification.</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="program">
-                        <strong>REWIRE</strong>
-                        <span class="mini">Work through recurring barriers to studying.</span>
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <?php echo !empty($dto->entitledPrograms['rewire']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
-                            <a class="btn text" href="#support">Explore →</a>
+
+                    <!-- REWIRE -->
+                    <div class="card program-card" style="padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <div>
+                                <strong style="font-size: 18px; color: var(--text);">REWIRE</strong>
+                                <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">Overcome recurring barriers to studying and build sustainable mental momentum.</p>
+                            </div>
+                            <div>
+                                <?php echo !empty($dto->entitledPrograms['rewire']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px;">
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Bug Tracker</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#bug-tracker" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Log errors, identify root causes, and prevent recurrence.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Reset Engine</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#reset-engine" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Quiet recovery protocols and breathing pauses when overwhelmed.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Emergency Mode</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#emergency-mode" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Minimum viable study day to protect momentum when energy is low.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Power Zone</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#power-zone" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Structured 90-minute deep work command center.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Identity Audit</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#identity-audit" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Examine and rewrite limiting beliefs quietly controlling performance.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Operator Profile</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#operator-profile" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Evidence-based study style and behavioral archetype.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Progress Radar</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#progress-radar" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Longitudinal multi-axial consistency and growth intelligence.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Mission Launch</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#mission-launch" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Daily behavioral launch and mission slot setup.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Victory / Win Vault</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
+                                        <a class="btn text" href="#win-vault" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Evidence bank of milestone breakthroughs and achievements.</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="program">
-                        <strong>RISE</strong>
-                        <span class="mini">Prepare and rehearse for exam conditions.</span>
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <?php echo !empty($dto->entitledPrograms['rise']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
-                            <a class="btn text" href="#support">Explore →</a>
+
+                    <!-- RISE -->
+                    <div class="card program-card" style="padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <div>
+                                <strong style="font-size: 18px; color: var(--text);">RISE</strong>
+                                <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">Prepare, rehearse, and build calm execution under exam pressure.</p>
+                            </div>
+                            <div>
+                                <?php echo !empty($dto->entitledPrograms['rise']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px;">
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Exam Readiness Meter</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rise'])): ?>
+                                        <a class="btn text" href="#exam-readiness" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Track syllabus coverage, accuracy, and subject readiness score.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">RISE Card Generator</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rise'])): ?>
+                                        <a class="btn text" href="#rise-card" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Personal pocket exam-day operating system and anchor protocol.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Brain Dump</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rise'])): ?>
+                                        <a class="btn text" href="#brain-dump" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Cognitive offload and active recall reflection workspace.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Fear Deconstructor</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rise'])): ?>
+                                        <a class="btn text" href="#fear-deconstructor" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Deconstruct exam fears into actionable counter-protocols.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Panic Trigger Detector</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rise'])): ?>
+                                        <a class="btn text" href="#panic-detector" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Identify exam panic triggers and specific in-test resets.</span>
+                            </div>
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Daily Preparation Checklist</strong>
+                                    <?php if (!empty($dto->entitledPrograms['rise'])): ?>
+                                        <a class="btn text" href="#rise" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Optional morning, study, and evening routines for exam readiness.</span>
+                            </div>
                         </div>
                     </div>
                 </div>
+
                 <div class="section-note" style="margin-top: 16px;">
                     <?php echo (int)($dto->entitledCount ?? 5); ?> of 5 canonical programs active for this student account.
                 </div>
@@ -1372,30 +1642,121 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
 
-                    <?php if ($showRise): ?>
             <!-- RISE Score Page -->
             <div class="cnm-content-page" id="page-rise-score" style="display:none;">
-                <?php echo cnm_view('dashboard/rise/exam-readiness', ['dto' => $dto]); ?>
+                <?php if ($showRise): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#progress" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('progress');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Progress Overview
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rise/exam-readiness', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Exam Readiness requires active RISE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This capability is part of the RISE exam-readiness and mental preparation curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#progress" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('progress');return false;}">Back to Progress</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- Brain Dump Page -->
             <div class="cnm-content-page" id="page-brain-dump" style="display:none;">
-                <?php echo cnm_view('dashboard/rise/brain-dump', ['dto' => $dto]); ?>
+                <?php if ($showRise): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rise/brain-dump', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Brain Dump requires active RISE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This cognitive offload tool is part of the RISE exam-readiness and mental preparation curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- Fear Deconstructor Page -->
             <div class="cnm-content-page" id="page-rise-fear" style="display:none;">
-                <?php echo cnm_view('dashboard/rise/fear-deconstructor', ['dto' => $dto]); ?>
+                <?php if ($showRise): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rise/fear-deconstructor', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Fear Deconstructor requires active RISE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This protocol tool is part of the RISE exam-readiness and mental preparation curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- Panic Trigger Detector Page -->
             <div class="cnm-content-page" id="page-rise-panic" style="display:none;">
-                <?php echo cnm_view('dashboard/rise/panic-detector', ['dto' => $dto]); ?>
+                <?php if ($showRise): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rise/panic-detector', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Panic Trigger Detector requires active RISE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This diagnostic tool is part of the RISE exam-readiness and mental preparation curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
 
             <!-- Weakness Radar Page -->
             <div class="cnm-content-page" id="page-weakness-radar" style="display:none;">
+                <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <a href="#progress" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('progress');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                        &larr; Back to Progress Overview
+                    </a>
+                    <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                        My Programs &nearr;
+                    </a>
+                </div>
                 <div class="cnm-cards-grid">
                     
                     <!-- Radar Polygon graph visualization -->
@@ -1530,58 +1891,253 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </div>
             </div>
 
-            <?php endif; ?>
-
             <!-- REWIRE Page: Mission Launch Command Center -->
             <div class="cnm-content-page" id="page-rewire" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/mission-launch', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/mission-launch', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Mission Launch requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This daily execution command center is part of the REWIRE cognitive and psychological conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- REWIRE Page: Win Vault -->
             <div class="cnm-content-page" id="page-win-vault" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/win-vault', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/win-vault', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Victory Vault requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This evidence repository is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
 
             <!-- REWIRE Page: Identity Audit™ -->
             <div class="cnm-content-page" id="page-identity-audit" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/identity-audit', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/identity-audit', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Identity Audit requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This self-concept diagnostic tool is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- REWIRE Page: Bug Tracker Software Issue Engine -->
             <div class="cnm-content-page" id="page-rewire-bugs" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/bug-tracker', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/bug-tracker', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Bug Tracker requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This behavioral barrier diagnostic system is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- REWIRE Page: Power Zone Mental OS -->
             <div class="cnm-content-page" id="page-rewire-power-zone" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/power-zone', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/power-zone', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Power Zone requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This state-regulation mental OS is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- REWIRE Page: Reset Engine Mental Recovery Room -->
             <div class="cnm-content-page" id="page-rewire-reset" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/reset-engine', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/reset-engine', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Reset Engine requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This mental recovery room and somatic reset tool is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- REWIRE Page: Operator Profile Identity Dashboard -->
             <div class="cnm-content-page" id="page-rewire-operator" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/operator-profile', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/operator-profile', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Operator Profile requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This self-regulation profile and readiness telemetry dashboard is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- REWIRE Page: Progress Radar Growth Intelligence -->
             <div class="cnm-content-page" id="page-rewire-radar" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/progress-radar', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#progress" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('progress');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Progress Overview
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/progress-radar', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Progress Radar requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This effort distribution and focus telemetry system is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#progress" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('progress');return false;}">Back to Progress</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- REWIRE Page: Emergency Mode Momentum Protection System -->
             <div class="cnm-content-page" id="page-rewire-emergency" style="display:none;">
-                <?php echo cnm_view('dashboard/rewire/emergency-mode', ['dto' => $dto]); ?>
+                <?php if ($showRewire): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to Support
+                        </a>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rewire/emergency-mode', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Emergency Mode requires active REWIRE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This momentum protection protocol is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
 
-                    <?php if ($showRise): ?>
             <!-- RISE Page -->
             <div class="cnm-content-page" id="page-rise" style="display:none;">
+                <?php if ($showRise): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                            &larr; Back to My Programs
+                        </a>
+                        <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            Support &nearr;
+                        </a>
+                    </div>
                 <?php
                 global $wpdb;
                 $table_rise = $wpdb->prefix . 'cnm_rise_logs';
@@ -1984,14 +2540,50 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 }
             });
             </script>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Daily Preparation Tracker requires active RISE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This daily routine tracking protocol is part of the RISE exam-readiness curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}">Back to Support</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- RISE Card Page -->
             <div class="cnm-content-page" id="page-rise-card" style="display:none;">
-                <?php echo cnm_view('dashboard/rise/card-generator', ['dto' => $dto]); ?>
+                <?php if ($showRise): ?>
+                    <div class="cnm-tool-return-bar" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <a href="#practice" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('practice');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+                                &larr; Back to Practice &amp; Tests
+                            </a>
+                            <a href="#support" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('support');return false;}" class="btn text" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">
+                                Support &rarr;
+                            </a>
+                        </div>
+                        <a href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}" class="btn text" style="font-size: 12px; color: var(--muted, rgba(255,255,255,0.6));">
+                            My Programs &nearr;
+                        </a>
+                    </div>
+                    <?php echo cnm_view('dashboard/rise/card-generator', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
+                        <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
+                        <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">RISE Card Generator requires active RISE enrollment</h3>
+                        <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This personal pocket exam-day operating system is part of the RISE curriculum. Your student account does not currently have this program assigned.</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                            <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
+                            <a class="btn text" href="#practice" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('practice');return false;}">Back to Practice</a>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
-
-            <?php endif; ?>
 
             <!-- Study Planner Page -->
             <div class="cnm-content-page" id="page-study-planner" style="display:none;">

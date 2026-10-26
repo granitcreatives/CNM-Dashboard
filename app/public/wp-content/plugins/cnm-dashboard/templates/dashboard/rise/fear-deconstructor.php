@@ -1400,8 +1400,13 @@ function restartProtocol() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+function initFearDeconstructor() {
     updateQuestionCounter();
+}
+window.initFearDeconstructor = initFearDeconstructor;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initFearDeconstructor();
 
     const form20 = document.getElementById('form20FearAssessment');
     if (form20) {
