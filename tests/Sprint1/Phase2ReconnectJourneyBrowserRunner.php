@@ -75,10 +75,12 @@ try {
         'student_id'                => $M,
         'course_id'                 => $fixture->courseId,
         'lesson_id'                 => $L,
-        'last_position_seconds'     => 18,
+        'last_position_seconds'     => 0,
         'furthest_position_seconds' => 18,
         'duration_seconds'          => 20,
         'progress_percent'          => 90.00,
+        'legacy_progress_percent'   => 90.00,
+        'completion_origin'         => null,
         'is_completed'              => 0,
         'completed_at'              => null,
         'completion_action_id'      => null,
@@ -139,11 +141,12 @@ try {
     bcheck(get_user_meta($A, 'cnm_lesson_note_' . $L, true) === 'ALPHA saved note', "Student A's persisted note is A's text");
     bcheck(get_user_meta($B, 'cnm_lesson_note_' . $L, true) === 'BRAVO note', "Student B's persisted note is B's text (no cross-account leakage)");
 
-    // Student M: Migrated 90% legacy progress remained incomplete with zero validated coverage
+    // Student M: Migrated 90% legacy progress remained incomplete with validated coverage growing
     $pm = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}cnm_lecture_progress WHERE student_id = %d AND lesson_id = %d", $M, $L));
     bcheck($pm && (int) $pm->is_completed === 0, 'Migrated 90%-legacy student M remains is_completed = 0 after browser journey');
-    bcheck($pm && (float) $pm->watched_seconds === 0.00, 'Migrated 90%-legacy student M watched_seconds remains 0.00');
-    bcheck($pm && (float) $pm->progress_percent === 90.00, 'Migrated 90%-legacy student M historical progress_percent preserved at 90.00%');
+    bcheck($pm && (float) $pm->watched_seconds >= 2.5, 'Migrated 90%-legacy student M watched_seconds grew to >= 2.5s (validated coverage)', $pm ? "watched {$pm->watched_seconds}" : 'no row');
+    bcheck($pm && (float) $pm->legacy_progress_percent === 90.00, 'Migrated 90%-legacy student M historical legacy_progress_percent preserved at 90.00%');
+    bcheck($pm && (float) $pm->progress_percent === 90.00, 'Migrated 90%-legacy student M progress_percent preserved at 90.00%');
 } catch (Throwable $e) {
     bcheck(false, 'Runner aborted with exception', $e->getMessage());
 } finally {

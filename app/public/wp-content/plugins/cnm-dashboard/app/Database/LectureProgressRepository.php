@@ -362,7 +362,9 @@ class LectureProgressRepository {
             $furthest = max((int) ($existing->furthest_position_seconds ?? 0), $furthestFromIntervals);
             $isCompleted = $existing && (int) $existing->is_completed === 1;
             // Completed lessons never visually regress; otherwise progress preserves legacy progress or validated coverage.
-            $legacyProgressPct = (float) ($existing->progress_percent ?? 0.0);
+            $legacyProgressPct = ($existing && isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null)
+                ? (float) $existing->legacy_progress_percent
+                : (float) ($existing->progress_percent ?? 0.0);
             $progressPct = max($legacyProgressPct, $coveragePct);
 
             $telemetryJson = json_encode([
@@ -397,6 +399,8 @@ class LectureProgressRepository {
                     'furthest_position_seconds' => $furthest,
                     'duration_seconds'          => max(0, $authDur),
                     'progress_percent'          => $progressPct,
+                    'legacy_progress_percent'   => null,
+                    'completion_origin'         => null,
                     'is_completed'              => 0,
                     'completed_at'              => null,
                     'completion_action_id'      => null,
@@ -407,7 +411,7 @@ class LectureProgressRepository {
                     'updated_at'                => $now,
                 ], $coverageFields));
             } else {
-                // Reopening / resuming: preserve existing completion status and completed_at
+                // Reopening / resuming: preserve existing completion status, completed_at, and immutable baseline fields
                 $writeRes = $this->wpdb->update($this->tableProgress, array_merge([
                     'last_position_seconds'     => $resumePos,
                     'furthest_position_seconds' => $furthest,
@@ -443,16 +447,18 @@ class LectureProgressRepository {
         $watchedSec = (float) ($row->watched_seconds ?? 0);
         $durSec = (int) ($row->duration_seconds ?? 0);
         $coveragePct = ($durSec > 0) ? min(100.0, round(($watchedSec / $durSec) * 100, 2)) : 0.0;
-        $legacyProgPct = (float) ($row->progress_percent ?? 0.0);
+        $legacyProgPct = (isset($row->legacy_progress_percent) && $row->legacy_progress_percent !== null)
+            ? (float) $row->legacy_progress_percent
+            : null;
+        $completionOrigin = $row->completion_origin ?? null;
         $isCompleted = (bool) $row->is_completed;
-        $hasIntervals = ($row->watched_intervals !== null && $row->watched_intervals !== '' && $row->watched_intervals !== '[]');
 
         if ($isCompleted) {
-            $provenance = $hasIntervals ? 'validated_completed' : 'legacy_completed';
-        } elseif ($hasIntervals && $watchedSec > 0) {
-            $provenance = ($legacyProgPct > 0) ? 'migrated_validated' : 'server_validated';
-        } elseif ($legacyProgPct > 0) {
-            $provenance = 'legacy_unvalidated';
+            $provenance = ($completionOrigin === 'legacy') ? 'legacy_completed' : 'validated_completed';
+        } elseif ($legacyProgPct !== null && $legacyProgPct > 0) {
+            $provenance = ($watchedSec > 0) ? 'migrated_validated' : 'legacy_unvalidated';
+        } elseif ($watchedSec > 0) {
+            $provenance = 'server_validated';
         } else {
             $provenance = 'not_started';
         }
@@ -468,6 +474,7 @@ class LectureProgressRepository {
             'watched_intervals'         => $this->decodeIntervals($row->watched_intervals ?? null),
             'coverage_percent'          => $coveragePct,
             'legacy_progress_percent'   => $legacyProgPct,
+            'completion_origin'         => $completionOrigin,
             'progress_percent'          => $coveragePct,
             'provenance'                => $provenance,
             'is_completed'              => $isCompleted,
@@ -540,9 +547,12 @@ class LectureProgressRepository {
             // 1. Idempotency Check: Already completed
             if ($existing && (int) $existing->is_completed === 1) {
                 // Already completed! Return existing record without re-emitting events
-                $hasIntervals = ($existing->watched_intervals !== null && $existing->watched_intervals !== '' && $existing->watched_intervals !== '[]');
                 $watchedSec = (float) ($existing->watched_seconds ?? 0);
                 $covPct = ($authDur > 0) ? min(100.0, round(($watchedSec / $authDur) * 100, 2)) : 0.0;
+                $origin = !empty($existing->completion_origin) ? $existing->completion_origin : 'legacy';
+                $legacyProgPct = (isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null)
+                    ? (float) $existing->legacy_progress_percent
+                    : null;
 
                 return [
                     'success'                   => true,
@@ -553,8 +563,9 @@ class LectureProgressRepository {
                     'last_position_seconds'     => (int) $existing->last_position_seconds,
                     'progress_percent'          => (float) $existing->progress_percent,
                     'coverage_percent'          => $covPct,
-                    'legacy_progress_percent'   => (float) $existing->progress_percent,
-                    'provenance'                => $hasIntervals ? 'validated_completed' : 'legacy_completed',
+                    'legacy_progress_percent'   => $legacyProgPct,
+                    'completion_origin'         => $origin,
+                    'provenance'                => ($origin === 'legacy') ? 'legacy_completed' : 'validated_completed',
                     'is_completed'              => true,
                     'completed_at'              => $existing->completed_at,
                     'completion_action_id'      => $existing->completion_action_id,
@@ -585,20 +596,35 @@ class LectureProgressRepository {
             $progressPct = min(100.0, round(($watchedSeconds / $dur) * 100, 2));
 
             if ($progressPct < $effectiveThreshold) {
+                $legacyProgPct = ($existing && isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null)
+                    ? (float) $existing->legacy_progress_percent
+                    : null;
+                $provenance = ($legacyProgPct !== null && $legacyProgPct > 0)
+                    ? ($watchedSeconds > 0 ? 'migrated_validated' : 'legacy_unvalidated')
+                    : ($watchedSeconds > 0 ? 'server_validated' : 'not_started');
+
                 return [
                     'success'                   => false,
                     'error'                     => 'threshold_not_met',
                     'message'                   => "Watched coverage {$progressPct}% is below the {$effectiveThreshold}% completion threshold.",
                     'progress_percent'          => $progressPct,
                     'coverage_percent'          => $progressPct,
-                    'legacy_progress_percent'   => (float) ($existing->progress_percent ?? 0.0),
-                    'provenance'                => ($existing && (float)($existing->progress_percent ?? 0) > 0) ? 'legacy_unvalidated' : 'not_started',
+                    'legacy_progress_percent'   => $legacyProgPct,
+                    'completion_origin'         => $existing ? ($existing->completion_origin ?? null) : null,
+                    'provenance'                => $provenance,
                     'watched_seconds'           => $watchedSeconds,
                     'effective_threshold_pct'   => $effectiveThreshold,
                 ];
             }
 
             // 4. Mark Completed Authoritatively within Coordinated Database Transaction
+            $origin = ($existing && !empty($existing->completion_origin))
+                ? $existing->completion_origin
+                : 'server_validated';
+            $legacyProgPct = ($existing && isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null)
+                ? (float) $existing->legacy_progress_percent
+                : null;
+
             RuntimeEngine::beginTransaction();
             try {
                 $telemetryRecord = [
@@ -618,6 +644,8 @@ class LectureProgressRepository {
                         'furthest_position_seconds' => $furthest,
                         'duration_seconds'          => $dur,
                         'progress_percent'          => $progressPct,
+                        'legacy_progress_percent'   => null,
+                        'completion_origin'         => $origin,
                         'is_completed'              => 1,
                         'completed_at'              => $now,
                         'completion_action_id'      => $actionId,
@@ -626,20 +654,21 @@ class LectureProgressRepository {
                         'client_telemetry'          => $telemetryJson,
                         'created_at'                => $now,
                         'updated_at'                => $now,
-                    ], ['%d', '%d', '%d', '%d', '%d', '%d', '%f', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s']);
+                    ]);
                 } else {
                     $writeRes = $this->wpdb->update($this->tableProgress, [
                         'last_position_seconds'     => $pos,
                         'furthest_position_seconds' => $furthest,
                         'duration_seconds'          => $dur,
                         'progress_percent'          => $progressPct,
+                        'completion_origin'         => $origin,
                         'is_completed'              => 1,
                         'completed_at'              => $now,
                         'completion_action_id'      => $actionId,
                         'last_played_at'            => $now,
                         'client_telemetry'          => $telemetryJson,
                         'updated_at'                => $now,
-                    ], ['id' => $existing->id], ['%d', '%d', '%d', '%f', '%d', '%s', '%s', '%s', '%s'], ['%d']);
+                    ], ['id' => $existing->id]);
                 }
 
                 if ($writeRes === false || !empty($this->wpdb->last_error)) {
@@ -723,6 +752,10 @@ class LectureProgressRepository {
                 'lesson_id'                 => $lessonId,
                 'last_position_seconds'     => $pos,
                 'progress_percent'          => $progressPct,
+                'coverage_percent'          => $progressPct,
+                'legacy_progress_percent'   => $legacyProgPct !== null ? (float) $legacyProgPct : null,
+                'completion_origin'         => $origin,
+                'provenance'                => ($origin === 'legacy') ? 'legacy_completed' : 'validated_completed',
                 'is_completed'              => true,
                 'completed_at'              => $now,
                 'completion_action_id'      => $actionId,

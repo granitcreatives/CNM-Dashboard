@@ -98,7 +98,7 @@ if (empty($allCourseLessons)) {
                                 <span id="cnm-completion-badge" class="tag <?php echo $isCompleted ? 'gold' : ''; ?>">
                                     <?php echo $isCompleted ? '✓ Completed' : round($coveragePercent) . '% watched (Req: ' . $threshold . '%)'; ?>
                                 </span>
-                                <?php if (!$isCompleted && $provenance === 'legacy_unvalidated' && $legacyProgress > 0): ?>
+                                <?php if (!$isCompleted && in_array($provenance, ['legacy_unvalidated', 'migrated_validated'], true) && $legacyProgress > 0): ?>
                                     <span id="cnm-legacy-provenance-badge" class="tag" style="background: rgba(255,255,255,0.06); color: var(--muted);" title="Historical unvalidated progress: <?php echo esc_attr(round($legacyProgress)); ?>%">
                                         Legacy: <?php echo esc_html(round($legacyProgress)); ?>% (Unvalidated)
                                     </span>

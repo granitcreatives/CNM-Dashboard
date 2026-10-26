@@ -287,6 +287,8 @@ try {
         'furthest_position_seconds' => 18,
         'duration_seconds'          => 20,
         'progress_percent'          => 90.00,
+        'legacy_progress_percent'   => 90.00,
+        'completion_origin'         => null,
         'is_completed'              => 0,
         'completed_at'              => null,
         'completion_action_id'      => null,
@@ -311,6 +313,73 @@ try {
     check($mComp['success'] === false && $mComp['error'] === 'threshold_not_met', 'Completion refused for 90%-legacy / 0%-validated lesson');
     $mRowAfter = $repo->getProgress($M_id, $L);
     check((int) $mRowAfter->is_completed === 0, 'Lesson remains incomplete in database after refused completion');
+
+    // Verification 1 & 2: Migrated incomplete student's original historical percentage remains unchanged as validated coverage grows
+    $t += 1000;
+    $repo->recordHeartbeat($M_id, $L, 0, 20, ['event' => 'play', 'session_id' => 'sess_m_' . $fixture->suffix, 'seq' => 1]);
+    $t += 3000;
+    $pM = $repo->recordHeartbeat($M_id, $L, 3, 20, ['event' => 'playback', 'session_id' => 'sess_m_' . $fixture->suffix, 'seq' => 2]);
+    check(approx((float) $pM['legacy_progress_percent'], 90.00), 'Migrated student M: legacy_progress_percent remains 90.00% as validated coverage grows');
+    check(approx((float) $pM['coverage_percent'], 15.00), 'Migrated student M: coverage_percent grows to 15.00%');
+    check($pM['provenance'] === 'migrated_validated', 'Migrated student M: provenance is now migrated_validated');
+
+    // Verification 3: Historical progress remains separately identifiable after reload
+    $mLessonReload = $cRepo->getLessonForStudent($L, $M_id);
+    check(approx((float) $mLessonReload['progress']['legacy_progress_percent'], 90.00), 'Reload: legacy_progress_percent preserved at 90.00%');
+    check(approx((float) $mLessonReload['progress']['coverage_percent'], 15.00), 'Reload: coverage_percent preserved at 15.00%');
+    check($mLessonReload['progress']['provenance'] === 'migrated_validated', 'Reload: provenance remains migrated_validated');
+
+    // Verification 4: Completion eligibility continues using validated coverage only
+    $mCompStillRefused = $repo->recordCompletion($M_id, $L, 'comp_m_migrated_still_fail', 18, 20, []);
+    check($mCompStillRefused['success'] === false && $mCompStillRefused['error'] === 'threshold_not_met', 'Completion still refused when validated coverage (15%) is below threshold');
+
+    // Verification 5: A legacy-completed lesson retains its legacy completion origin after brief replay
+    $L_comp_id = $fixture->createStudent('legacy_comp');
+    $wpdb->insert($wpdb->prefix . 'cnm_lecture_progress', [
+        'student_id'                => $L_comp_id,
+        'course_id'                 => $fixture->courseId,
+        'lesson_id'                 => $L,
+        'last_position_seconds'     => 20,
+        'furthest_position_seconds' => 20,
+        'duration_seconds'          => 20,
+        'progress_percent'          => 100.00,
+        'legacy_progress_percent'   => 100.00,
+        'completion_origin'         => 'legacy',
+        'is_completed'              => 1,
+        'completed_at'              => '2026-10-18 10:00:00',
+        'completion_action_id'      => 'legacy_action_998',
+        'play_count'                => 1,
+        'last_played_at'            => '2026-10-18 10:00:00',
+        'client_telemetry'          => null,
+        'watched_intervals'         => null,
+        'watched_seconds'           => 0.00,
+        'created_at'                => '2026-10-18 10:00:00',
+        'updated_at'                => '2026-10-18 10:00:00',
+    ]);
+    $lCompLesson = $cRepo->getLessonForStudent($L, $L_comp_id);
+    check($lCompLesson['progress']['provenance'] === 'legacy_completed', 'Legacy completed lesson has initial provenance legacy_completed');
+    check($lCompLesson['progress']['completion_origin'] === 'legacy', 'Legacy completed lesson has completion_origin legacy');
+
+    // Student reopens and briefly replays 4 seconds
+    $t += 1000;
+    $repo->recordHeartbeat($L_comp_id, $L, 0, 20, ['event' => 'play', 'session_id' => 'sess_l_comp_' . $fixture->suffix, 'seq' => 1]);
+    $t += 4000;
+    $pReplay = $repo->recordHeartbeat($L_comp_id, $L, 4, 20, ['event' => 'playback', 'session_id' => 'sess_l_comp_' . $fixture->suffix, 'seq' => 2]);
+    check($pReplay['provenance'] === 'legacy_completed', 'Legacy completed lesson retains legacy_completed provenance after replay');
+    check($pReplay['completion_origin'] === 'legacy', 'Legacy completed lesson retains legacy completion_origin in heartbeat response');
+
+    $lCompAfterReplay = $cRepo->getLessonForStudent($L, $L_comp_id);
+    check($lCompAfterReplay['progress']['provenance'] === 'legacy_completed', 'Legacy completed lesson retains legacy_completed after reload');
+    check($lCompAfterReplay['progress']['completion_origin'] === 'legacy', 'Legacy completed lesson retains legacy completion_origin after reload');
+
+    // Verification 6: A new student remains server_validated after playback
+    $N_new = $fixture->createStudent('fresh');
+    $t += 1000;
+    $repo->recordHeartbeat($N_new, $L, 0, 20, ['event' => 'play', 'session_id' => 'sess_n_' . $fixture->suffix, 'seq' => 1]);
+    $t += 3000;
+    $pN = $repo->recordHeartbeat($N_new, $L, 3, 20, ['event' => 'playback', 'session_id' => 'sess_n_' . $fixture->suffix, 'seq' => 2]);
+    check($pN['provenance'] === 'server_validated', 'New student has server_validated provenance after playback');
+    check($pN['legacy_progress_percent'] === null, 'New student has null legacy_progress_percent');
 
     $repo->setClockForTesting(null);
 

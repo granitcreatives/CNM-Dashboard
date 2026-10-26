@@ -452,6 +452,36 @@ const step = (t) => console.log(`\n=== ${t} ===`);
             const stillIncomplete = await evaluate(`document.querySelector('.cnm-lms-player-container').getAttribute('data-is-completed') === '0'`);
             check(stillIncomplete, 'Lesson remains incomplete after clicking disabled complete button');
             await shot('phase2_14_migrated_legacy_player.png');
+
+            // Play ~3.5s of real video to advance validated coverage to ~15-20%
+            await playUntil(3.5);
+            await waitFor(`!document.getElementById('cnm-completion-badge').textContent.includes('0% watched')`, 6000, 'badge updated after playback');
+            const badgeAfterPlay = await evaluate(`document.getElementById('cnm-completion-badge').textContent.trim()`);
+            const pctMatch = badgeAfterPlay.match(/(\d+)% watched/);
+            const pctVal = pctMatch ? parseInt(pctMatch[1], 10) : 0;
+            check(pctVal >= 14 && pctVal <= 22, `Badge updated from 0% to ~15-20% (${badgeAfterPlay})`);
+
+            const provBadgeAfterPlay = await evaluate(`(() => { const el = document.getElementById('cnm-legacy-provenance-badge'); return el ? el.textContent.trim() : null; })()`);
+            check(provBadgeAfterPlay && provBadgeAfterPlay.includes('Legacy: 90% (Unvalidated)'), 'Legacy provenance badge remains "Legacy: 90% (Unvalidated)" as coverage grows', provBadgeAfterPlay);
+
+            const btnStateAfterPlay = await evaluate(`(() => { const b = document.getElementById('cnm-btn-complete-lesson'); return { exists: !!b, disabled: b ? b.disabled : null }; })()`);
+            check(btnStateAfterPlay.disabled === true, 'Complete button remains disabled when validated coverage is below threshold', btnStateAfterPlay);
+
+            // Reload the player page: verify state preservation across reloads
+            await go(lessonUrl);
+            await waitFor(`document.getElementById('cnm-completion-badge')`, 8000, 'completion badge rendered after reload');
+            const badgeAfterReload = await evaluate(`document.getElementById('cnm-completion-badge').textContent.trim()`);
+            const pctMatchReload = badgeAfterReload.match(/(\d+)% watched/);
+            const pctValReload = pctMatchReload ? parseInt(pctMatchReload[1], 10) : 0;
+            check(pctValReload >= 14 && pctValReload <= 22, `After reload: badge preserves validated coverage (${badgeAfterReload})`);
+
+            const provBadgeAfterReload = await evaluate(`(() => { const el = document.getElementById('cnm-legacy-provenance-badge'); return el ? el.textContent.trim() : null; })()`);
+            check(provBadgeAfterReload && provBadgeAfterReload.includes('Legacy: 90% (Unvalidated)'), 'After reload: legacy provenance badge preserved as "Legacy: 90% (Unvalidated)"', provBadgeAfterReload);
+
+            const btnStateAfterReload = await evaluate(`(() => { const b = document.getElementById('cnm-btn-complete-lesson'); return { exists: !!b, disabled: b ? b.disabled : null }; })()`);
+            check(btnStateAfterReload.disabled === true, 'After reload: complete button remains disabled', btnStateAfterReload);
+
+            await shot('phase2_15_migrated_legacy_after_reload.png');
         }
 
         console.log(`\nRESULT ${JSON.stringify(result)}`);

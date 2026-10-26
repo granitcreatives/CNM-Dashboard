@@ -973,16 +973,18 @@ class CourseRepository {
         $progWatchedSec = $prog ? (float) ($prog->watched_seconds ?? 0) : 0.0;
         $progDur = $prog ? (int) $prog->duration_seconds : (int) $lesson->duration_seconds;
         $coveragePct = ($progDur > 0) ? min(100.0, round(($progWatchedSec / $progDur) * 100, 2)) : 0.0;
-        $legacyPct = $prog ? (float) $prog->progress_percent : 0.00;
+        $legacyPct = ($prog && isset($prog->legacy_progress_percent) && $prog->legacy_progress_percent !== null)
+            ? (float) $prog->legacy_progress_percent
+            : null;
+        $completionOrigin = $prog ? ($prog->completion_origin ?? null) : null;
         $isComp = $prog ? (bool) $prog->is_completed : false;
-        $hasIntervals = ($prog && $prog->watched_intervals !== null && $prog->watched_intervals !== '' && $prog->watched_intervals !== '[]');
 
         if ($isComp) {
-            $provenance = $hasIntervals ? 'validated_completed' : 'legacy_completed';
-        } elseif ($hasIntervals && $progWatchedSec > 0) {
-            $provenance = ($legacyPct > 0) ? 'migrated_validated' : 'server_validated';
-        } elseif ($legacyPct > 0) {
-            $provenance = 'legacy_unvalidated';
+            $provenance = ($completionOrigin === 'legacy') ? 'legacy_completed' : 'validated_completed';
+        } elseif ($legacyPct !== null && $legacyPct > 0) {
+            $provenance = ($progWatchedSec > 0) ? 'migrated_validated' : 'legacy_unvalidated';
+        } elseif ($progWatchedSec > 0) {
+            $provenance = 'server_validated';
         } else {
             $provenance = 'not_started';
         }
@@ -994,6 +996,7 @@ class CourseRepository {
             'watched_seconds'           => $progWatchedSec,
             'coverage_percent'          => $coveragePct,
             'legacy_progress_percent'   => $legacyPct,
+            'completion_origin'         => $completionOrigin,
             'progress_percent'          => $coveragePct,
             'provenance'                => $provenance,
             'is_completed'              => $isComp,

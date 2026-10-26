@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.13.0';
+    public const TARGET_SCHEMA_VERSION = '8.14.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -92,6 +92,7 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLiveSessionsTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLiveSessionRevisionsAndGenerationsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureWatchedCoverageMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureProgressProvenanceMigration());
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;

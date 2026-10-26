@@ -16,9 +16,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../app/public/wp-load.php';
 require_once __DIR__ . '/../../app/public/wp-content/plugins/cnm-dashboard/app/Database/AbstractMigration.php';
 require_once __DIR__ . '/../../app/public/wp-content/plugins/cnm-dashboard/app/Database/Migrations/AddLectureWatchedCoverageMigration.php';
+require_once __DIR__ . '/../../app/public/wp-content/plugins/cnm-dashboard/app/Database/Migrations/AddLectureProgressProvenanceMigration.php';
 
 use CNM\Dashboard\Database\AbstractMigration;
 use CNM\Dashboard\Database\Migrations\AddLectureWatchedCoverageMigration;
+use CNM\Dashboard\Database\Migrations\AddLectureProgressProvenanceMigration;
 use CNM\Dashboard\Database\LectureProgressRepository;
 use CNM\Dashboard\Database\CourseRepository;
 use CNM\Dashboard\Services\OutboxWorkerService;
@@ -136,34 +138,41 @@ $completedId = $wpdb->insert_id;
 
 check($incompleteId > 0 && $completedId > 0, 'Populated 8.12.0 fixtures inserted');
 
-// 3. Run migration on isolated prefix using the ACTUAL AddLectureWatchedCoverageMigration instance (no duplicate anonymous class)
+// 3. Run migrations on isolated prefix using ACTUAL migration instances (no duplicate anonymous classes)
 $actualMigration = new AddLectureWatchedCoverageMigration($wpdb);
 $actualMigration->up();
 
-// 4. Assert all 6 new columns exist
+$actualProvenanceMigration = new AddLectureProgressProvenanceMigration($wpdb);
+$actualProvenanceMigration->up();
+
+// 4. Assert all 8 new columns exist (6 from 8.13.0, 2 from 8.14.0)
 $colsAfter = $wpdb->get_col("DESCRIBE {$tableName}", 0);
-$required6 = [
+$required8 = [
     'watched_intervals',
     'watched_seconds',
     'coverage_session_id',
     'coverage_seq',
     'coverage_anchor_position',
     'coverage_anchor_at_ms',
+    'legacy_progress_percent',
+    'completion_origin',
 ];
-$all6Present = true;
-foreach ($required6 as $c) {
+$all8Present = true;
+foreach ($required8 as $c) {
     if (!in_array($c, $colsAfter, true)) {
-        $all6Present = false;
+        $all8Present = false;
         break;
     }
 }
-check($all6Present, 'All 6 coverage columns added by 8.13.0 migration');
+check($all8Present, 'All 8 columns added by 8.13.0 and 8.14.0 migrations');
 
 // Verify incomplete legacy record after migration
 $row1 = $wpdb->get_row("SELECT * FROM {$tableName} WHERE id = {$incompleteId}");
 check((int) $row1->last_position_seconds === 45, 'Incomplete legacy last_position_seconds preserved (45 s)');
 check((int) $row1->furthest_position_seconds === 45, 'Incomplete legacy furthest_position_seconds preserved (45 s)');
 check(approx((float) $row1->progress_percent, 37.50), 'Incomplete legacy progress_percent preserved (37.50%)');
+check(approx((float) $row1->legacy_progress_percent, 37.50), 'Incomplete legacy legacy_progress_percent backfilled to 37.50%');
+check($row1->completion_origin === null, 'Incomplete legacy completion_origin is NULL');
 check((int) $row1->is_completed === 0, 'Incomplete legacy is_completed preserved (0)');
 check($row1->completed_at === null, 'Incomplete legacy completed_at preserved (NULL)');
 check($row1->completion_action_id === null, 'Incomplete legacy completion_action_id preserved (NULL)');
@@ -175,6 +184,8 @@ $row2 = $wpdb->get_row("SELECT * FROM {$tableName} WHERE id = {$completedId}");
 check((int) $row2->last_position_seconds === 120, 'Completed legacy last_position_seconds preserved (120 s)');
 check((int) $row2->furthest_position_seconds === 120, 'Completed legacy furthest_position_seconds preserved (120 s)');
 check(approx((float) $row2->progress_percent, 100.00), 'Completed legacy progress_percent preserved (100.00%)');
+check(approx((float) $row2->legacy_progress_percent, 100.00), 'Completed legacy legacy_progress_percent backfilled to 100.00%');
+check($row2->completion_origin === 'legacy', 'Completed legacy completion_origin backfilled to legacy');
 check((int) $row2->is_completed === 1, 'Completed legacy is_completed preserved (1)');
 check($row2->completed_at === '2026-10-18 10:30:00', 'Completed legacy completed_at preserved (2026-10-18 10:30:00)');
 check($row2->completion_action_id === 'comp_legacy_action_99982', 'Completed legacy completion_action_id preserved (comp_legacy_action_99982)');
@@ -185,10 +196,11 @@ check(approx((float) $row2->watched_seconds, 0.00), 'Completed legacy watched_se
 $errorOccurred = false;
 try {
     $actualMigration->up();
+    $actualProvenanceMigration->up();
 } catch (\Throwable $e) {
     $errorOccurred = true;
 }
-check(!$errorOccurred, 'Migration rerun safe: calling actual migration up() again executes without errors');
+check(!$errorOccurred, 'Migration rerun safe: calling actual migrations up() again executes without errors');
 
 $colsRerun = $wpdb->get_col("DESCRIBE {$tableName}", 0);
 check(count($colsAfter) === count($colsRerun), 'Migration rerun preserves exact column count (no duplication)');
@@ -197,6 +209,7 @@ $row1Rerun = $wpdb->get_row("SELECT * FROM {$tableName} WHERE id = {$incompleteI
 check(
     (int) $row1Rerun->last_position_seconds === 45
     && approx((float) $row1Rerun->progress_percent, 37.50)
+    && approx((float) $row1Rerun->legacy_progress_percent, 37.50)
     && (int) $row1Rerun->is_completed === 0,
     'Migration rerun preserved existing fixture data unchanged'
 );
@@ -254,6 +267,8 @@ check($intervalsValid, 'Validated intervals contains only actual newly watched s
 check((int) $row1Hb2->last_position_seconds === 49, 'Resume position updated to 49 s');
 check((int) $row1Hb2->furthest_position_seconds === 49, 'Furthest position updated to 49 s');
 check(approx((float) $row1Hb2->progress_percent, 37.50), 'Legacy progress_percent preserved (does not regress to 4/120 = 3.33%)');
+check(approx((float) $row1Hb2->legacy_progress_percent, 37.50), 'Immutable legacy_progress_percent remains 37.50% after new coverage added');
+check($hb2['provenance'] === 'migrated_validated', 'Provenance becomes migrated_validated as new coverage is added');
 
 // 6C. Heartbeat on completed record: student reopens completed lesson at position 10s
 $sessComp = 'sess_comp_mig_test';
@@ -264,6 +279,8 @@ check((int) $row2Hb->is_completed === 1, 'Completed lesson remains is_completed 
 check($row2Hb->completed_at === '2026-10-18 10:30:00', 'Original completed_at timestamp preserved intact');
 check($row2Hb->completion_action_id === 'comp_legacy_action_99982', 'Original completion_action_id preserved intact');
 check(approx((float) $row2Hb->progress_percent, 100.00), 'Completed lesson keeps 100% progress');
+check($row2Hb->completion_origin === 'legacy', 'Legacy completion origin preserved after resuming/replaying');
+check($hbComp['provenance'] === 'legacy_completed', 'Provenance remains legacy_completed after resuming/replaying');
 
 // 7. Teardown isolated test table
 $wpdb->query("DROP TABLE IF EXISTS `{$tableName}`");
