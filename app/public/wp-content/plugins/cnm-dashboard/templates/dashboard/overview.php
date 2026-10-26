@@ -382,6 +382,34 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             </details>
                         </div>
                     </div>
+
+                    <!-- Remaining Review Queue List -->
+                    <div class="card" id="remainingReviewQueueCard" style="margin-top: 24px;">
+                        <div class="section-head" style="margin-bottom: 12px;">
+                            <h3>Remaining Review Queue</h3>
+                            <?php 
+                            $remainingItems = array_values(array_filter($dto->dueReviewItems ?? [], fn($it) => $it['item_uid'] !== ($revItem['item_uid'] ?? '')));
+                            ?>
+                            <span class="tag gold" id="remainingQueueBadge"><?php echo count($remainingItems); ?> remaining</span>
+                        </div>
+                        <div id="remainingQueueItemsList">
+                            <?php if (!empty($remainingItems)): ?>
+                                <div style="display: flex; flex-direction: column; gap: 10px;">
+                                    <?php foreach ($remainingItems as $rem): ?>
+                                        <div class="task" style="padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;">
+                                            <span class="tag"><?php echo esc_html(strtoupper($rem['subject'])); ?></span>
+                                            <div class="detail" style="min-width: 0;">
+                                                <strong><?php echo esc_html($rem['concept_title']); ?></strong>
+                                                <small><?php echo esc_html($rem['recall_prompt'] ?? 'Concept review'); ?></small>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php else: ?>
+                                <p class="mini" id="noRemainingQueueNotice" style="margin: 0; color: var(--muted);">No other review items due today. You are all caught up!</p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 <?php else: ?>
                     <div class="card empty">
                         <div class="eyebrow">REVISION QUEUE</div>
@@ -503,6 +531,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <div class="tabs">
                     <button type="button" class="active" onclick="window.cnmNavigateTo('plan')">Today</button>
                     <button type="button" onclick="window.cnmNavigateTo('power-planner')">Weekly Power Planner</button>
+                    <button type="button" onclick="window.cnmNavigateTo('journey')">Learning Ledger</button>
                     <button type="button" onclick="window.cnmNavigateTo('refocus-rank-snapshot')">Rank Snapshot</button>
                     <button type="button" onclick="window.cnmNavigateTo('revision')">Review Queue (<?php echo count($dto->dueReviewItems); ?>)</button>
                 </div>
@@ -534,6 +563,31 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <h2 style="margin-top: 16px;">Due for review</h2>
                         <p class="mini"><?php echo count($dto->dueReviewItems); ?> items due today or overdue.</p>
                         <a class="btn primary" href="#revision">Open Review Queue →</a>
+                    </div>
+                </div>
+
+                <!-- Navigation destinations into existing planner and Learning Ledger -->
+                <div class="grid" style="margin-top: 24px;">
+                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <div class="eyebrow">REFOCUS · FULL SCHEDULE</div>
+                            <h3 style="font-size: 18px; margin: 8px 0;">Weekly Power Planner</h3>
+                            <p class="mini">Access your 7-day focus block matrix, schedule revision sessions, and align weak node recovery.</p>
+                        </div>
+                        <button type="button" class="btn primary" onclick="window.cnmNavigateTo('power-planner')" style="margin-top: 14px; width: 100%;">
+                            Open Weekly Power Planner →
+                        </button>
+                    </div>
+
+                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <div class="eyebrow">INTELLIGENCE LEDGER</div>
+                            <h3 style="font-size: 18px; margin: 8px 0;">Learning Ledger</h3>
+                            <p class="mini">Review your complete mastery logs, study streaks, concept history, and recall milestones across weeks.</p>
+                        </div>
+                        <button type="button" class="btn" onclick="window.cnmNavigateTo('journey')" style="margin-top: 14px; width: 100%;">
+                            Open Learning Ledger →
+                        </button>
                     </div>
                 </div>
             </div>
@@ -626,23 +680,25 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div>
                         <div class="eyebrow">YOUR QUESTIONS MATTER</div>
                         <h1>Clarity starts with a question.</h1>
-                        <p>Ask from a lesson or practice question to include the context.</p>
+                        <p>Faculty answers with full academic context from your active courses.</p>
                     </div>
                     <div class="date">
-                        <button type="button" class="btn primary" data-action="ask">+ Ask a question</button>
+                        <button type="button" class="btn primary" id="btnOpenAskDoubt" data-action="ask">+ Ask a question</button>
                     </div>
                 </div>
 
-                <div class="card">
+                <div class="card" id="myDoubtsCard">
                     <div class="section-head">
                         <h2>Your doubts</h2>
-                        <span class="tag">Academic Support</span>
+                        <span class="tag gold" id="doubtsHeaderBadge">Academic Support</span>
                     </div>
-                    <div class="empty" style="padding: 40px 20px; text-align: center;">
-                        <div class="eyebrow">A CLEAR START</div>
-                        <h2>No open questions.</h2>
-                        <p>When something is unclear, ask from the lesson or question you’re working on so faculty has full context.</p>
-                        <a class="btn primary" href="#learn">Continue learning →</a>
+                    <div id="doubtsListContainer">
+                        <div class="empty" style="padding: 40px 20px; text-align: center;">
+                            <div class="eyebrow">A CLEAR START</div>
+                            <h2>No open questions.</h2>
+                            <p>When something is unclear, ask from the lesson or question you’re working on so faculty has full context.</p>
+                            <button type="button" class="btn primary" data-action="ask" style="margin-top: 10px;">+ Ask a question now</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2810,6 +2866,42 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                 </main>
             
+        <?php
+$courseRepoInst = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\CourseRepository::class) : null;
+$accCourses = ($courseRepoInst && !empty($dto->studentId)) ? $courseRepoInst->getAccessibleCourses((int)$dto->studentId) : [];
+$coursesWithLessonsData = [];
+if ($courseRepoInst && !empty($accCourses)) {
+    foreach ($accCourses as $ac) {
+        $outline = $courseRepoInst->getCourseForStudent((int)$ac['id'], (int)$dto->studentId);
+        $lesList = [];
+        if (!empty($outline['sections'])) {
+            foreach ($outline['sections'] as $sec) {
+                if (!empty($sec['lessons'])) {
+                    foreach ($sec['lessons'] as $les) {
+                        $lesList[] = ['id' => (int)$les['id'], 'title' => $les['title']];
+                    }
+                }
+            }
+        }
+        if (!empty($outline['unsectioned_lessons'])) {
+            foreach ($outline['unsectioned_lessons'] as $les) {
+                $lesList[] = ['id' => (int)$les['id'], 'title' => $les['title']];
+            }
+        }
+        if (!empty($lesList)) {
+            $coursesWithLessonsData[] = [
+                'id' => (int)$ac['id'],
+                'title' => $ac['title'],
+                'lessons' => $lesList,
+            ];
+        }
+    }
+}
+?>
+<script>
+window.cnmCoursesWithLessons = <?php echo json_encode($coursesWithLessonsData); ?>;
+</script>
+
         <!-- Reusable Modal Dialog -->
         <dialog id="dialog"></dialog>
 

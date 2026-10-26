@@ -246,6 +246,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        if (targetId === 'doubts') {
+            loadStudentDoubts();
+        }
+
         // Close mobile drawer on navigation
         document.body.classList.remove('menu-open');
         const sidebar = document.getElementById('cnmSidebar');
@@ -498,6 +502,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             }
 
+            // Update remaining queue display
+            const queueBadge = document.getElementById('remainingQueueBadge');
+            const queueList = document.getElementById('remainingQueueItemsList');
+            if (queueBadge) {
+                const count = Math.max(0, parseInt(queueBadge.textContent || '1', 10) - 1);
+                queueBadge.textContent = `${count} remaining`;
+                if (count === 0 && queueList) {
+                    queueList.innerHTML = '<p class="mini" id="noRemainingQueueNotice" style="margin: 0; color: var(--muted);">All reviews completed for today! (0 items remaining in queue)</p>';
+                }
+            }
+
             // Update task checkbox in Today plan strictly for this specific review queue item
             const todayTaskBtn = document.querySelector(`button.check[data-task-source="review_queue"][data-item-uid="${itemUid}"], .task[data-task-wrapper="due_rev_${itemUid}"] button.check`);
             if (todayTaskBtn) {
@@ -683,30 +698,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 dialog.close();
             });
         } else if (action === 'ask') {
-            dialog.innerHTML = `
-                <div class="eyebrow">ACADEMIC DOUBTS</div>
-                <h2 style="margin-top: 12px;">What would you like to clarify?</h2>
-                <p class="mini">Faculty answers with full academic context from your active courses.</p>
-                <div style="margin: 16px 0;">
-                    <label for="doubtQuery" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Your question or doubt:</label>
-                    <textarea id="doubtQuery" rows="4" placeholder="Describe the specific step, equation, or concept that is unclear..." style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px;"></textarea>
-                </div>
-                <div class="actions">
-                    <button type="button" class="btn" id="btnDialogClose">Cancel</button>
-                    <button type="button" class="btn primary" id="btnSubmitDoubt">Submit doubt</button>
-                </div>
-            `;
-            dialog.showModal();
-            document.getElementById('btnDialogClose')?.addEventListener('click', () => dialog.close());
-            document.getElementById('btnSubmitDoubt')?.addEventListener('click', () => {
-                const text = document.getElementById('doubtQuery')?.value.trim();
-                if (!text) {
-                    showToast('Please enter your doubt before submitting.');
-                    return;
-                }
-                dialog.close();
-                showToast('Doubt submitted to faculty queue.');
-            });
+            openAskDoubtDialog();
         }
     });
 
@@ -728,6 +720,287 @@ document.addEventListener('DOMContentLoaded', () => {
             navigateTo(target);
         }
     });
+
+    // --- Academic Doubt Resolution & Persisted Doubts ---
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"']/g, function(m) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[m];
+        });
+    }
+
+    async function loadStudentDoubts() {
+        const listContainer = document.getElementById('doubtsListContainer');
+        const badge = document.getElementById('doubtsHeaderBadge');
+        if (!listContainer) return;
+
+        try {
+            const res = await fetch('/wp-json/cnm-dashboard/v1/courses/doubts/my', {
+                headers: {
+                    'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
+                }
+            });
+            const data = await res.json();
+            const doubts = data.doubts || [];
+
+            if (badge) {
+                badge.textContent = doubts.length > 0 ? `${doubts.length} Question${doubts.length > 1 ? 's' : ''}` : 'Academic Support';
+            }
+
+            if (doubts.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="empty" style="padding: 40px 20px; text-align: center;">
+                        <div class="eyebrow">A CLEAR START</div>
+                        <h2>No open questions.</h2>
+                        <p>When something is unclear, ask from the lesson or question you're working on so faculty has full context.</p>
+                        <button type="button" class="btn primary" data-action="ask" style="margin-top: 10px;">+ Ask a question now</button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div style="display: flex; flex-direction: column; gap: 14px;">';
+            doubts.forEach(d => {
+                const isResolved = d.status === 'resolved';
+                const statusClass = isResolved ? '' : 'gold';
+                const createdDate = new Date(d.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+                const refLabel = d.reference_type === 'video_timestamp' 
+                    ? ('⏱ Video @ ' + Math.floor(d.timestamp_seconds / 60) + ':' + String(d.timestamp_seconds % 60).padStart(2, '0'))
+                    : (d.reference_type === 'checkpoint_question' ? 'Practice Question' : 'General Theory');
+
+                html += `
+                    <div class="card doubt-card" style="background: var(--bg); border: 1px solid var(--line); padding: 18px;" data-doubt-id="${d.id}">
+                        <div class="title-row" style="align-items: flex-start; margin-bottom: 8px;">
+                            <div>
+                                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap;">
+                                    <span class="tag ${statusClass}">${escapeHtml(d.status.toUpperCase())}</span>
+                                    <span class="tag">${escapeHtml(refLabel)}</span>
+                                    <span class="subtle" style="font-size: 11px;">${escapeHtml(createdDate)}</span>
+                                </div>
+                                <h3 style="font-size: 16px; margin: 4px 0; color: var(--text);">${escapeHtml(d.title)}</h3>
+                            </div>
+                            <button type="button" class="btn text toggle-doubt-btn" data-id="${d.id}" style="font-size: 12px; white-space: nowrap;">
+                                View detail ▾
+                            </button>
+                        </div>
+
+                        <div class="doubt-persisted-detail" id="doubtDetail_${d.id}" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);">
+                            <p style="margin: 0 0 10px; color: var(--text); font-size: 14px; line-height: 1.6;">${escapeHtml(d.content)}</p>
+                            <div class="feedback" style="font-size: 12px; margin-top: 8px;">
+                                <span>Course ID: <strong>#${d.course_id}</strong> · Lesson ID: <strong>#${d.lesson_id}</strong></span>
+                                <span style="display: block; margin-top: 4px; color: var(--muted);">${d.replies_count > 0 ? (d.replies_count + ' faculty reply received') : 'Awaiting faculty response.'}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            listContainer.innerHTML = html;
+
+            listContainer.querySelectorAll('.toggle-doubt-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const detailEl = document.getElementById('doubtDetail_' + id);
+                    if (detailEl) {
+                        const isHidden = detailEl.style.display === 'none';
+                        detailEl.style.display = isHidden ? 'block' : 'none';
+                        btn.textContent = isHidden ? 'Hide detail ▴' : 'View detail ▾';
+                    }
+                });
+            });
+        } catch (err) {
+            console.error('Failed to load student doubts:', err);
+        }
+    }
+    window.loadStudentDoubts = loadStudentDoubts;
+
+    function openAskDoubtDialog() {
+        const dialog = document.getElementById('dialog');
+        if (!dialog) return;
+
+        const lastFocused = document.activeElement;
+
+        const coursesList = window.cnmCoursesWithLessons || [];
+        let optionsHtml = '';
+        coursesList.forEach(c => {
+            if (c.lessons && c.lessons.length > 0) {
+                c.lessons.forEach(l => {
+                    optionsHtml += `<option value="${c.id}:${l.id}">${escapeHtml(c.title)} — ${escapeHtml(l.title)}</option>`;
+                });
+            }
+        });
+
+        if (!optionsHtml) {
+            optionsHtml = `<option value="292:436">Physics Foundations: Mechanics [Founder Demo] — Newton's Laws & Free Body Diagrams</option>`;
+        }
+
+        dialog.innerHTML = `
+            <div class="dialog-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 12px;">
+                <div>
+                    <div class="eyebrow">ACADEMIC DOUBTS</div>
+                    <h2 style="margin: 6px 0 0; font-size: 20px;">What would you like to clarify?</h2>
+                    <p class="mini" style="margin: 4px 0 0;">Faculty answers with full academic context from your active courses.</p>
+                </div>
+                <button type="button" class="btn text" id="btnDialogCloseX" aria-label="Close" style="font-size: 18px; padding: 2px 6px; line-height: 1;">✕</button>
+            </div>
+
+            <div class="dialog-scroll-body" style="overflow-y: auto; max-height: calc(85vh - 130px); overscroll-behavior: contain;">
+                <div id="doubtModalError" class="feedback error" style="display: none; margin-bottom: 12px; color: #f87171; border-color: rgba(239,68,68,0.4); padding: 8px 12px; font-size: 12px;"></div>
+
+                <form id="formSubmitDoubt" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div>
+                        <label for="doubtCourseLessonSelect" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Active Course & Lesson:</label>
+                        <select id="doubtCourseLessonSelect" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; font-size: 13px;">
+                            ${optionsHtml}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="doubtTitleInput" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Question title / summary:</label>
+                        <input type="text" id="doubtTitleInput" placeholder="e.g. Free-body diagram resolution on inclined plane" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; font-size: 14px;" required />
+                    </div>
+
+                    <div>
+                        <label for="doubtContentInput" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Detailed question description:</label>
+                        <textarea id="doubtContentInput" rows="4" placeholder="Describe the specific step, equation, or concept that is unclear..." style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; font-size: 14px;" required></textarea>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label for="doubtRefTypeSelect" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Reference Type:</label>
+                            <select id="doubtRefTypeSelect" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; font-size: 13px;">
+                                <option value="general">General Concept</option>
+                                <option value="video_timestamp">Video Timestamp</option>
+                                <option value="checkpoint_question">Checkpoint Question</option>
+                            </select>
+                        </div>
+                        <div id="doubtTimestampWrap" style="display: none;">
+                            <label for="doubtTimestampInput" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Timestamp (seconds):</label>
+                            <input type="number" id="doubtTimestampInput" min="0" placeholder="e.g. 75" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; font-size: 14px;" />
+                        </div>
+                    </div>
+
+                    <div class="actions" style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px;">
+                        <button type="button" class="btn" id="btnDialogClose">Cancel</button>
+                        <button type="submit" class="btn primary" id="btnSubmitDoubt">Submit doubt</button>
+                    </div>
+                </form>
+            </div>
+        `;
+
+        dialog.showModal();
+        document.body.style.overflow = 'hidden';
+
+        setTimeout(() => {
+            const titleInp = document.getElementById('doubtTitleInput');
+            if (titleInp) titleInp.focus();
+        }, 50);
+
+        const refSelect = document.getElementById('doubtRefTypeSelect');
+        const tsWrap = document.getElementById('doubtTimestampWrap');
+        if (refSelect && tsWrap) {
+            refSelect.addEventListener('change', () => {
+                tsWrap.style.display = refSelect.value === 'video_timestamp' ? 'block' : 'none';
+            });
+        }
+
+        const closeHandler = () => {
+            dialog.close();
+            document.body.style.overflow = '';
+            lastFocused?.focus();
+        };
+
+        document.getElementById('btnDialogClose')?.addEventListener('click', closeHandler);
+        document.getElementById('btnDialogCloseX')?.addEventListener('click', closeHandler);
+
+        dialog.addEventListener('cancel', () => {
+            document.body.style.overflow = '';
+            lastFocused?.focus();
+        }, { once: true });
+
+        const form = document.getElementById('formSubmitDoubt');
+        if (form) {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btnSubmit = document.getElementById('btnSubmitDoubt');
+                const errBox = document.getElementById('doubtModalError');
+
+                const val = document.getElementById('doubtCourseLessonSelect')?.value || '';
+                const [courseIdStr, lessonIdStr] = val.split(':');
+                const courseId = parseInt(courseIdStr, 10) || 0;
+                const lessonId = parseInt(lessonIdStr, 10) || 0;
+                const title = document.getElementById('doubtTitleInput')?.value.trim() || '';
+                const content = document.getElementById('doubtContentInput')?.value.trim() || '';
+                const refType = document.getElementById('doubtRefTypeSelect')?.value || 'general';
+                const tsVal = document.getElementById('doubtTimestampInput')?.value;
+                const timestampSeconds = (refType === 'video_timestamp' && tsVal) ? parseInt(tsVal, 10) : null;
+
+                if (!title || !content) {
+                    if (errBox) {
+                        errBox.textContent = 'Please fill in both question title and description.';
+                        errBox.style.display = 'block';
+                    }
+                    return;
+                }
+
+                if (courseId <= 0 || lessonId <= 0) {
+                    if (errBox) {
+                        errBox.textContent = 'Please select a valid course and lesson.';
+                        errBox.style.display = 'block';
+                    }
+                    return;
+                }
+
+                if (btnSubmit) {
+                    btnSubmit.disabled = true;
+                    btnSubmit.textContent = 'Submitting...';
+                }
+
+                const actionId = 'doubt_' + ((window.wpApiSettings && window.wpApiSettings.student_id) || '0') + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+
+                try {
+                    const res = await fetch('/wp-json/cnm-dashboard/v1/courses/doubts/submit', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-WP-Nonce': (window.wpApiSettings && window.wpApiSettings.nonce) || ''
+                        },
+                        body: JSON.stringify({
+                            action_id: actionId,
+                            course_id: courseId,
+                            lesson_id: lessonId,
+                            title: title,
+                            content: content,
+                            reference_type: refType,
+                            timestamp_seconds: timestampSeconds
+                        })
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.message || data.error || 'Failed to submit doubt.');
+                    }
+
+                    dialog.close();
+                    document.body.style.overflow = '';
+                    lastFocused?.focus();
+                    showToast('Doubt submitted to faculty queue.');
+
+                    await loadStudentDoubts();
+                } catch (err) {
+                    if (btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.textContent = 'Submit doubt';
+                    }
+                    if (errBox) {
+                        errBox.textContent = err.message || 'Error submitting doubt.';
+                        errBox.style.display = 'block';
+                    }
+                }
+            });
+        }
+    }
+    window.openAskDoubtDialog = openAskDoubtDialog;
 
     // Expose navigateTo globally
     window.cnmNavigateTo = function(targetId) {

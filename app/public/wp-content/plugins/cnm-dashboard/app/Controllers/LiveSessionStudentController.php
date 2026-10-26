@@ -164,11 +164,25 @@ class LiveSessionStudentController {
             exit;
         }
 
-        $templatePath = dirname(__DIR__, 2) . '/templates/dashboard/live-sessions.php';
-        if (file_exists($templatePath)) {
-            require $templatePath;
+        $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
+        $view = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\View::class) : null;
+
+        if ($view) {
+            echo $view->render('dashboard/live-sessions', [
+                'title'         => 'Live Sessions & Masterclasses - CNM Student OS',
+                'breadcrumb'    => 'Workspace / Live Sessions',
+                'active_target' => 'sessions',
+                'studentId'     => $userId,
+                'app_css_url'   => $assets ? $assets->getStyleUrl('css/app.css') : '',
+                'app_js_url'    => $assets ? $assets->getScriptUrl('js/app.js') : '',
+            ], 'layouts/student-shell');
         } else {
-            echo "<h2>Live Sessions Student template not found.</h2>";
+            $templatePath = dirname(__DIR__, 2) . '/templates/dashboard/live-sessions.php';
+            if (file_exists($templatePath)) {
+                require $templatePath;
+            } else {
+                echo "<h2>Live Sessions Student template not found.</h2>";
+            }
         }
     }
 }

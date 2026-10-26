@@ -1952,3 +1952,102 @@ select.cnm-input option {
     align-items: center;
     margin-top: 10px;
 }
+
+
+/* ==========================================================================
+   Student Experience Integration Pass - Dialogs, Doubts & Mobile Layout
+   ========================================================================== */
+
+dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    background: var(--panel, #191c1a);
+    color: var(--text, #f1f0e9);
+    border: 1px solid var(--line, #2c302c);
+    border-radius: 14px;
+    padding: 24px;
+    width: min(540px, calc(100vw - 32px));
+    max-height: min(85vh, 640px);
+    overflow: hidden;
+    display: none;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
+    z-index: 99999;
+}
+
+dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+dialog::backdrop {
+    background: rgba(5, 8, 5, 0.85);
+    backdrop-filter: blur(4px);
+}
+
+.dialog-scroll-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    max-height: calc(85vh - 130px);
+    padding-right: 4px;
+}
+
+dialog input:focus-visible,
+dialog textarea:focus-visible,
+dialog select:focus-visible {
+    outline: 2px solid var(--gold, #dfc182) !important;
+    outline-offset: 2px !important;
+    border-color: var(--gold, #dfc182) !important;
+}
+
+/* Mobile Layout for Ask a Doubt Modal & Cards */
+@media (max-width: 600px) {
+    dialog {
+        width: calc(100vw - 24px) !important;
+        max-height: calc(100vh - 32px) !important;
+        padding: 18px 14px !important;
+        margin: auto !important;
+        border-radius: 12px !important;
+    }
+
+    .dialog-scroll-body {
+        max-height: calc(100vh - 150px) !important;
+    }
+
+    dialog .actions {
+        flex-direction: column-reverse;
+        gap: 8px;
+        margin-top: 14px;
+    }
+
+    dialog .actions button,
+    dialog .actions a {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    dialog input,
+    dialog textarea,
+    dialog select {
+        font-size: 16px !important; /* Prevents auto-zoom on mobile */
+    }
+}
+
+/* Doubt Cards & Persisted Details */
+.doubt-card {
+    transition: border-color 0.18s ease;
+}
+
+.doubt-card:hover {
+    border-color: #414a3c;
+}
+
+.doubt-persisted-detail {
+    animation: cnmFadeIn 0.2s ease-in-out;
+}
+
+@keyframes cnmFadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}

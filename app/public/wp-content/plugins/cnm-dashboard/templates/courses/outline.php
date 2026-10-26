@@ -33,9 +33,10 @@ $unsectioned = $course['unsectioned_lessons'] ?? [];
         <!-- Left: Syllabus Sections & Lessons -->
         <div class="stack">
             <?php if (empty($sections) && empty($unsectioned)): ?>
-                <div class="card" style="text-align: center; padding: 40px 20px;">
-                    <h2>No Published Lessons Found</h2>
-                    <p class="mini">This course does not currently have published curriculum content available.</p>
+                <div class="card empty" style="text-align: center; padding: 48px 24px;">
+                    <div class="eyebrow" style="margin-bottom: 8px;">CURRICULUM IN PREPARATION</div>
+                    <h2>No published lessons yet</h2>
+                    <p class="mini" style="max-width: 440px; margin: 12px auto 0;">This course syllabus does not contain published lessons yet. Check back soon as new learning modules become available.</p>
                 </div>
             <?php else: ?>
                 <?php

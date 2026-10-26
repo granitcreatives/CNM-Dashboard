@@ -13,6 +13,12 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
 ?>
 <div class="cnm-ledger-page-wrapper" id="refocusLedgerWrapper">
 
+    <!-- Return to Plan Navigation -->
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line);">
+        <a class="btn text" href="#plan" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← Back to Plan & Revise</a>
+        <span class="tag gold">LEARNING LEDGER</span>
+    </div>
+
     <!-- 1. Top Header -->
     <div class="cnm-ledger-header-bar">
         <div class="cnm-ledger-title-block">

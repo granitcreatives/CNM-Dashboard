@@ -99,6 +99,12 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
      data-today-kolkata="<?php echo esc_attr($todayDateKolkata); ?>"
      data-default-review-date="<?php echo esc_attr($defaultReviewDate); ?>">
 
+    <!-- Return to Plan Navigation -->
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line);">
+        <a class="btn text" href="#plan" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← Back to Plan & Revise</a>
+        <span class="tag gold">REFOCUS · POWER PLANNER</span>
+    </div>
+
     <!-- 1. Hero Header Bar -->
     <div class="cnm-planner-header-bar">
         <div class="cnm-planner-title-block">
