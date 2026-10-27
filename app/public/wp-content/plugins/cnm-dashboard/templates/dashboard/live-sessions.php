@@ -150,7 +150,9 @@ function renderSessions() {
             return s.is_registered === true && !isEnded;
         }
         if (currentTab === 'recordings') {
-            return (s.has_recording || s.has_resources || s.recording_url || (s.resources && s.resources.length > 0) || isEnded);
+            var hasRecording = Boolean(s.recording_url || s.has_recording);
+            var hasResources = Boolean((Array.isArray(s.resources) && s.resources.length > 0) || s.has_resources);
+            return hasRecording || hasResources;
         }
         // 'upcoming' tab
         return !isEnded && (s.status === 'scheduled' || s.status === 'live');

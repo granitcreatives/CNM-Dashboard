@@ -250,6 +250,13 @@ if (empty($allCourseLessons)) {
                                                     <?php echo esc_html($qResult['explanation']); ?>
                                                 </div>
                                             <?php endif; ?>
+                                            <?php if (!$isQCorrect): ?>
+                                                <div style="margin-top: 12px;">
+                                                    <button type="button" class="btn sm cnm-btn-add-revision" data-question-id="<?php echo esc_attr($qId); ?>" data-attempt-id="<?php echo esc_attr($chkAttempt['id'] ?? 0); ?>" data-checkpoint-id="<?php echo esc_attr($chk['id'] ?? 0); ?>" style="font-size: 12px; padding: 6px 14px; background: rgba(245, 158, 11, 0.1); border: 1px solid var(--gold); color: var(--gold);">
+                                                        Add to Revision Queue →
+                                                    </button>
+                                                </div>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -885,13 +892,23 @@ document.addEventListener('DOMContentLoaded', function() {
                         card.className = 'card';
                         card.style.background = '#141715';
                         card.style.borderLeft = '3px solid ' + (r.is_correct ? 'var(--green)' : 'var(--gold)');
+                        var currentAttemptId = (evalData.attempt && evalData.attempt.id) ? evalData.attempt.id : (typeof chkAttemptId !== 'undefined' ? chkAttemptId : 0);
+                        var mistakeRevisionBtn = '';
+                        if (!r.is_correct) {
+                            mistakeRevisionBtn = '<div style="margin-top:12px;">' +
+                                '<button type="button" class="btn sm cnm-btn-add-revision" data-question-id="' + (r.question_id || (idx + 1)) + '" data-attempt-id="' + currentAttemptId + '" data-checkpoint-id="' + chkId + '" style="font-size:12px; padding:6px 14px; background:rgba(245, 158, 11, 0.1); border:1px solid var(--gold); color:var(--gold);">' +
+                                'Add to Revision Queue →' +
+                                '</button>' +
+                                '</div>';
+                        }
                         card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">' +
                             '<strong>Question #' + (idx + 1) + '</strong>' +
                             '<span class="tag ' + (r.is_correct ? '' : 'gold') + '">' + (r.is_correct ? 'Correct' : 'Incorrect') + '</span>' +
                             '</div>' +
                             '<div style="font-size:13px; margin-bottom:8px;">' + (r.question_text || r.prompt || '') + '</div>' +
                             '<div class="mini">Your answer: <strong style="color:var(--text);">' + (r.student_answer || '—') + '</strong> · Correct: <strong style="color:var(--gold);">' + (r.correct_answer || '') + '</strong></div>' +
-                            (r.explanation ? '<div class="feedback" style="margin-top:10px; font-size:12px;">' + r.explanation + '</div>' : '');
+                            (r.explanation ? '<div class="feedback" style="margin-top:10px; font-size:12px;">' + r.explanation + '</div>' : '') +
+                            mistakeRevisionBtn;
                         listEl.appendChild(card);
                     });
                 }
@@ -925,6 +942,57 @@ document.addEventListener('DOMContentLoaded', function() {
             submitCheckpointEval();
         });
     }
+
+    // Interactive Revision Link Handler
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.cnm-btn-add-revision');
+        if (!btn) return;
+
+        var qId = btn.getAttribute('data-question-id');
+        var aId = btn.getAttribute('data-attempt-id') || 0;
+        var cId = btn.getAttribute('data-checkpoint-id') || chkId;
+
+        var originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Adding to Revision...';
+
+        fetch('/wp-json/cnm-dashboard/v1/courses/checkpoints/mistake/add-to-revision', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
+            },
+            body: JSON.stringify({
+                checkpoint_id: parseInt(cId, 10),
+                attempt_id: parseInt(aId, 10),
+                question_id: parseInt(qId, 10),
+                student_id: studentId
+            })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            btn.disabled = false;
+            if (data.success) {
+                if (data.already_linked) {
+                    btn.textContent = '✓ Already in Revision Queue';
+                    btn.style.borderColor = 'var(--text-muted, #94a3b8)';
+                    btn.style.color = 'var(--text-muted, #94a3b8)';
+                } else {
+                    btn.textContent = '✓ Added to Revision Queue';
+                    btn.style.borderColor = 'var(--green, #10b981)';
+                    btn.style.color = 'var(--green, #10b981)';
+                }
+            } else {
+                btn.textContent = originalText;
+                alert('Failed to add to revision queue: ' + (data.message || data.error));
+            }
+        })
+        .catch(function(err) {
+            btn.disabled = false;
+            btn.textContent = originalText;
+            alert('Network error adding to revision queue: ' + err.message);
+        });
+    });
 
     // Contextual Doubts Form
     var toggleDoubtBtn = document.getElementById('cnm-btn-toggle-ask-doubt');

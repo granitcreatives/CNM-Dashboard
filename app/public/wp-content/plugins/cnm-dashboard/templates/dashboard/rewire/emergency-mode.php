@@ -390,19 +390,19 @@ $studentName = esc_html($rawName);
             <!-- Three Gentle Approaches -->
             <div class="cnm-card cnm-glass-card" style="margin-bottom: 16px; padding: 18px;">
                 <div style="font-size: 11px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">CHOOSE YOUR APPROACH TODAY</div>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-                    <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; padding: 12px; cursor: pointer;" onclick="var det = document.getElementById('emChecklistDetails'); if(det) det.open = true; var cl = document.getElementById('emChecklist'); if(cl) cl.scrollIntoView({behavior:'smooth'});">
-                        <div style="font-weight: 800; font-size: 12px; color: var(--primary-gold); margin-bottom: 4px;">1. One Small Action</div>
+                <div class="cnm-em-choices-grid">
+                    <button type="button" class="cnm-em-choice-btn cnm-em-choice-btn--gold" id="btnEmChoiceAction" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="var det = document.getElementById('emChecklistDetails'); if(det) det.open = true; var cl = document.getElementById('emChecklist'); if(cl) cl.scrollIntoView({behavior:'smooth'}); var firstCheck = cl ? cl.querySelector('.cnm-em-check-icon') : null; if(firstCheck) firstCheck.focus();">
+                        <div style="font-weight: 800; font-size: 12px; color: var(--primary-gold);">1. One Small Action</div>
                         <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.35;">Complete just 1 short task to stay connected.</div>
-                    </div>
-                    <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; cursor: pointer;" onclick="window.location.hash = 'today';">
-                        <div style="font-weight: 800; font-size: 12px; color: var(--text-primary); margin-bottom: 4px;">2. Adjust The Plan</div>
+                    </button>
+                    <button type="button" class="cnm-em-choice-btn cnm-em-choice-btn--default" id="btnEmChoicePlan" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="if(typeof window.cnmNavigateTo==='function'){window.cnmNavigateTo('plan');}else{window.location.hash='plan';}">
+                        <div style="font-weight: 800; font-size: 12px; color: var(--text-primary);">2. Adjust The Plan</div>
                         <div style="font-size: 11px; color: var(--text-muted); line-height: 1.35;">Lighten today's schedule for tomorrow.</div>
-                    </div>
-                    <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; cursor: pointer;" onclick="var btn = document.getElementById('btnStartBreathing'); if(btn) btn.click();">
-                        <div style="font-weight: 800; font-size: 12px; color: var(--text-primary); margin-bottom: 4px;">3. Take A Pause</div>
+                    </button>
+                    <button type="button" class="cnm-em-choice-btn cnm-em-choice-btn--default" id="btnEmChoicePause" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="var btn = document.getElementById('btnBreathingReset'); if(btn) btn.click(); else if(typeof openBreathingModal==='function') openBreathingModal();">
+                        <div style="font-weight: 800; font-size: 12px; color: var(--text-primary);">3. Take A Pause</div>
                         <div style="font-size: 11px; color: var(--text-muted); line-height: 1.35;">Rest your mind with a 3-min breathing cycle.</div>
-                    </div>
+                    </button>
                 </div>
             </div>
             
@@ -429,7 +429,7 @@ $studentName = esc_html($rawName);
                 <div class="cnm-em-progress-wrap">
                     <div class="cnm-em-progress-lbl">
                         TODAY'S TASK PROGRESS 
-                        <span class="font-green" style="float:right;" id="emProgressPctText"><?php echo $progressPct; ?>% Complete</span>
+                        <span class="font-green" style="float:right;" id="emProgressPctText"><?php echo (int)($checklistData['completedCount'] ?? 0); ?> of <?php echo (int)($checklistData['totalCount'] ?? 0); ?> Tasks Done (<?php echo $progressPct; ?>%)</span>
                     </div>
                     <div class="cnm-em-progress-bar">
                         <div class="cnm-em-progress-fill" id="emProgressFill" style="width: <?php echo $progressPct; ?>%;"></div>
@@ -756,7 +756,104 @@ $studentName = esc_html($rawName);
 .mb-12 { margin-bottom: 12px; }
 
 @media (max-width: 1024px) {
-    .cnm-em-main-grid { grid-template-columns: 1fr; }
+    .cnm-em-main-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.cnm-em-choices-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+}
+.cnm-em-choice-btn {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    border-radius: 8px;
+    padding: 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+    background: rgba(255, 255, 255, 0.02);
+    color: inherit;
+    font-family: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.cnm-em-choice-btn:focus,
+.cnm-em-choice-btn:focus-visible {
+    outline: 2px solid var(--gold, #F59E0B) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3) !important;
+}
+.cnm-em-choice-btn--gold {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.25);
+}
+.cnm-em-choice-btn--gold:hover {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.4);
+}
+.cnm-em-choice-btn--default:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+@media (max-width: 768px) {
+    .cnm-em-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    .cnm-em-main-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+    .cnm-em-col-left,
+    .cnm-em-col-right {
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .cnm-em-active-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        box-sizing: border-box;
+    }
+    .cnm-em-active-hero-left,
+    .cnm-em-active-hero-right {
+        width: 100%;
+        min-width: 0;
+        align-items: flex-start;
+    }
+    .cnm-em-chips {
+        flex-wrap: wrap;
+    }
+    .cnm-em-card {
+        padding: 14px 16px;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+    .cnm-em-days-grid {
+        overflow-x: auto;
+        padding-bottom: 4px;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .cnm-em-choices-grid {
+        grid-template-columns: 1fr;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .cnm-em-choice-btn {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
 }
 </style>
 
@@ -1075,7 +1172,7 @@ function render() {
 
     // Progress Bar
     const progressText = document.getElementById('emProgressPctText');
-    if (progressText) progressText.textContent = `${Math.round(checklistProgress.ratio * 100)}% Complete`;
+    if (progressText) progressText.textContent = `${checklistProgress.completedCount} of ${checklistProgress.totalCount} Tasks Done (${Math.round(checklistProgress.ratio * 100)}%)`;
     const progressFill = document.getElementById('emProgressFill');
     if (progressFill) progressFill.style.width = `${Math.round(checklistProgress.ratio * 100)}%`;
 

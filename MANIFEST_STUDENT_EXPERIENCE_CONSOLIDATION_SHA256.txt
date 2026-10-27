@@ -1,48 +1,39 @@
 # ====================================================================
-# SHA-256 MANIFEST: STUDENT EXPERIENCE CONSOLIDATION DELIVERY (PASS 1)
-# Generated: 2026-10-27 10:01:34 +00:00
-# Base Commit SHA: b3a4e26d31522868134d0fad459716d8c39f0379
+# SHA-256 MANIFEST: STUDENT EXPERIENCE CONSOLIDATION PASS 1 REVIEW
+# Generated: 2026-10-27 18:00:26 UTC
+# Base Commit: 45444f22a8b4f8d4f90491ce37b7ce810a1b73b9 (Student Experience Consolidation — Pass 1)
+# Scope: Pass 1 Gap Closure and Defect Corrections
+# Paths in this manifest strictly match relative paths inside the archive.
+# Environment configuration (wp-config.php), secrets, and image crawls are strictly excluded.
 # ====================================================================
 
-32A5DBDA75FF04A171D6D50B2677D1F6B82EAED4947940750ACDDECE3F1B1DD3  app/public/wp-config.php
-59477F3AD553073716FEB70D88C14148971B4CCF2E5EB55B1EB24081EE529C11  app/public/wp-content/plugins/cnm-dashboard/app/Database/CourseRepository.php
+96BDFFCA03B858F305EB5CFCC1C2699D019E046689F5F36E506E0B614F3746CF  app/public/wp-content/plugins/cnm-dashboard/app/Database/CourseRepository.php
 C6062848CA5A219700580682EF31EE5F4705568F6DF1E027ED56EA5E3AC9298D  app/public/wp-content/plugins/cnm-dashboard/app/Database/DoubtRepository.php
+37687FDC699C650706A9F7D2325C048B1AC1FD437458168E8ED3E11011E99003  app/public/wp-content/plugins/cnm-dashboard/app/Database/Migrations/AddCourseTestFixtureColumnMigration.php
+9A87023BEAF114CB6DB855395879BA44CDC4B27F0776F49984D9F2B0454D5C42  app/public/wp-content/plugins/cnm-dashboard/app/Database/TableInstaller.php
+17749012E5CA9DD8736ABEF491664DFBBAB63FA03FCB8D77BB87569C7D2DC6FB  app/public/wp-content/plugins/cnm-dashboard/app/Services/DatabaseServiceProvider.php
 77C4AB62F017A7FF2682F8A4D886170F220A64A05E09F14C5C9C9A8022A151FD  app/public/wp-content/plugins/cnm-dashboard/assets/js/app.js
 CB96CB8AA221FE5CD3319D0C41F52F522AB94B076F374778E4F373AE87526CB1  app/public/wp-content/plugins/cnm-dashboard/modules/Dashboard/Controllers/DashboardController.php
 A47948BD040A53838CEF5E947FFD5639C319AAF32EB4EFE7FC8C34B7D3CFCDD3  app/public/wp-content/plugins/cnm-dashboard/modules/Dashboard/DTOs/DashboardDTO.php
-3FE6E466AE0DE2631A3BCB387519DAB990B48F72DCF11D486C6B5991D6F1DA18  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/live-sessions.php
+7A67979C71D4FC1679214B42B71F801E6116B65E8ABAE835336697447D53A7E7  app/public/wp-content/plugins/cnm-dashboard/templates/courses/lesson-player.php
+E19DB6733E64AED9902DF65C2FE1045DB469E4F97AA4B52E0E99FB1831900EB8  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/live-sessions.php
 21528F8397C3EA023F8A12227A07798AB11ECF325D95150C908A3045331B21CC  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/overview.php
 FAD8CC0621A4F82EEC5DDFF339160A16B4044B30F65227EAF1E4C2CA662BDA65  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/refocus/rank-snapshot.php
 3AD934A4123AC38D79C6778A9720631E4E663924CDB49B513B898DFA07103AD6  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rewire/bug-tracker.php
-4EEB6A66FD3AAA862F2F8F599DA8A9D00F0765E34026DFB55832F401FBCC0EEB  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rewire/emergency-mode.php
+20D062AB00263D86A8CDEB831AB583954591B25B26FC7B82A1728AD1DDF4F4AF  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rewire/emergency-mode.php
 B841F1EA156182A6E898F8E1AA8ED891C1761B1141E127B49FA7BED2CB14AFB4  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rewire/reset-engine.php
 87A4FE7A68304D50719FC43A9C0D1F8F3EEEA9ED9E2295C99253C0EAB9A89A1D  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rise/brain-dump.php
 F9AE9222C63141966C65DDA818FF54A54362B5630D3DD882861288FB07A1250E  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rise/exam-readiness.php
 FAC6D8D8C6F52FEDCA70392263C21872A048970A06D3E2831EAAA8C58C8A2873  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rise/fear-deconstructor.php
 52257BC1BF8B9C16841A3F22DB67CDC4517AA7B6FBEC8EF5483EE569AF2F93BA  app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/rise/panic-detector.php
-2F319F04962A4E121F1AE82CB50B062F7B486585B871686DDA5D4DA2C0F51DF4  docs/CNM_SYSTEM_COMPLETION_REGISTER.md
+A8A2ECA8ECA2F5D453184F6BEC93B5261EF4E06F1A1F9BFEC46FAD671C7D0655  diffs/student_experience_consolidated.diff
+E84E1BAA62FF1C943F8669650507E1969B6C9B8C7458157C3F40EE5D4FCE3999  diffs/student_experience_consolidation_pass1.diff
+73C7DE0EB67B132C19F12015C2B84D0F7BAE10DCC04A1261198823C5FB5DC972  diffs/student_experience_consolidation_pass1_gap_closure.diff
+FC836BAEBFD464CEE5DC5E3F68EF8DA9D32D08D4BB34D0C8390F6D79647F6B2D  docs/CNM_SYSTEM_COMPLETION_REGISTER.md
+8D43E4CEE196DC2833588D4929EE7F584009632D63CA64E0FDC6F16BF7A08A88  raw_logs/raw_test_pass1_gap_closure.txt
+0F637122749DDFBCBF55636ED5219E6EADE13C3976F60D63FB4F491D435DE1FD  raw_logs/raw_test_student_experience_consolidation.txt
+6C3F84D890F1B0166F4040FD28E843E0505A7DA72B3D247F42A3E8941C2BCAB9  tests/Sprint1/CaptureConsolidationScreenshots.js
+0D1048A5B38C5B249F10EFAD98A55341BBE8FEEEFB186D3C25170C955F632575  tests/Sprint1/CaptureConsolidationScreenshotsRunner.php
+800D0DBC26F37D39EE8B4EAE50DEE57A12F5D7F99606A293F7F9E8BED302BC8E  tests/Sprint1/StudentExperienceConsolidationPass1GapClosureBrowserTest.js
+F7250E079F280B97C310D5A1E4B092D165F272D9FC2DFC7A46A761FDC96356BA  tests/Sprint1/StudentExperienceConsolidationPass1GapClosureTest.php
 1D32A746C23B551D2AC4EF781AEA5245BFB7F9A1BB239FB2F1726485CF0894EA  tests/Sprint1/StudentExperienceConsolidationTest.php
-8176D095F290457B05180463383B50BD5A2E4B83EA5157E036FC7D90501F33B8  tests/Sprint1/CaptureConsolidationScreenshots.js
-2843EFB97C9DB54CE18549EC6AC6AD8EEE9C83B407BC432F2BFCA455B620DC17  tests/Sprint1/CaptureConsolidationScreenshotsRunner.php
-D40C93D915390137A12A2CD9B95C96F29B4B41A91F9541CEFC75D1EB57FA785E  diffs/student_experience_consolidation_pass1.diff
-69FB3AD597BD64ACFB56689310B486617D81680565A6E22BEE5810112FC3AB05  raw_logs/raw_test_student_experience_consolidation.txt
-72FEEB2CD313CB8699771CA3010608DB041E2DBFEB19C4F3A8CB6A2782EDE928  evidence/screenshots/01_rank_snapshot_honest_desktop.png
-97B90F5400145909A33EFB010007C30B95AE72253FC48E5F87CA5F7BEFF03DF3  evidence/screenshots/01_rank_snapshot_honest_mobile.png
-AE23B1CAF4C6D32E3FA09C73ECE60A0F2FD1783BB152912EA523F619B65B7621  evidence/screenshots/02_bug_tracker_empty_desktop.png
-457B3995808F67406B4E0463A771B50502F825FF1CA2D785A71A7AF1873E43DA  evidence/screenshots/02_bug_tracker_empty_mobile.png
-21E515744A67B82BF9D4C0042EDCF695EA79D6236EFB1C0F2F6DC0A88FD7336C  evidence/screenshots/03_brain_dump_unassessed_desktop.png
-27AA8B8107FA285D97D03B673BC2895E9614A1A16AD4BF830ECDDC23225C9416  evidence/screenshots/03_brain_dump_unassessed_mobile.png
-05CBA1C961C93A1341951317B540D23FE37903D52526C49E73540E489A81F2C4  evidence/screenshots/04_reset_engine_activity_desktop.png
-4D4EC6768BBF4F349012963AEED8F70463C05C4D78757CBEF201683584924294  evidence/screenshots/04_reset_engine_activity_mobile.png
-50C7FEEA773FDF295AF6B853D4C803F3D01D11CFA0FBDF7BA7C3D59340CE2A7C  evidence/screenshots/05_fear_deconstructor_fresh_desktop.png
-02B271E0C046E42AD7A1355FC7AE0984CB29BBC290A6DC5A943D369CA3B88A6E  evidence/screenshots/05_fear_deconstructor_fresh_mobile.png
-0B5E6DDF9DD79A44003F1D9322F7CD4F7CF418B0EDAF38D1654EDF69508BB93A  evidence/screenshots/06_panic_detector_fresh_desktop.png
-C4C1C17E16C94CC753DCD22C5216998E2320E106512B856EBA6892489CF97428  evidence/screenshots/06_panic_detector_fresh_mobile.png
-780471689477E62E9F10784C538BBB51B719F4A9AA637A561F9BDB471AC4B16E  evidence/screenshots/07_learn_priority_desktop.png
-0C91B1071E9A10C84A72BB2995B5E9772B307C1D1F50B42468FA97642F01937A  evidence/screenshots/07_learn_priority_mobile.png
-E581CE2362CE47435FE3477BD83E56F1EA700FCE2363EF245A2A7F7DD82F8ED3  evidence/screenshots/08_live_sessions_lifecycle_desktop.png
-FEDAFDA943C10171B054D1C65AF72813F67BCFA3E27E5C1BAE0DB30BBBD326FC  evidence/screenshots/08_live_sessions_lifecycle_mobile.png
-A25A473A6582A08660753BF2CB9C25EAF5492F626D7EE91F99F0A111677AD412  evidence/screenshots/09_emergency_mode_simplified_desktop.png
-6CEB16153FEA0E5E1E62985B3A618223A5166E35D72527949CD7C446A6C72F6A  evidence/screenshots/09_emergency_mode_simplified_mobile.png
-81B3B6DAF777FC45AFFF23E5899161C34114A358F3B3983411C9D4EAEF3731A8  evidence/screenshots/10_connected_journey_today_desktop.png
-E3B5669555FA8D47068DEEED511A44362A54665B2C5C69467BEDFA6856FD3252  evidence/screenshots/10_connected_journey_today_mobile.png

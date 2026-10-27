@@ -249,6 +249,12 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddDoubtLifecycleCycleAndActionFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCrmIdentityTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddParentResolutionFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddStaffActionQueueMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLiveSessionsTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLiveSessionRevisionsAndGenerationsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureWatchedCoverageMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureProgressProvenanceMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseTestFixtureColumnMigration());
             return $migrator;
         });
 

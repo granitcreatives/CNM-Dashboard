@@ -224,6 +224,16 @@ async function main() {
         console.log('--- Setting Student Authentication ---');
         await setCookieHeader(studentCookie);
 
+        // Safety: Exclude logout and destructive action links from any automated crawling/link inspection
+        await evaluate(`
+            (function() {
+                // Mark logout and destructive action links so crawlers never trigger them
+                document.querySelectorAll('a[href*="logout"], a.cnm-logout-link, a.cnm-admin-signout-btn, [data-target="logout"], [data-action*="logout"]').forEach(function(el) {
+                    el.setAttribute('data-crawler-ignore', 'true');
+                });
+            })()
+        `);
+
         if (stage === 'fresh' || stage === 'all') {
             console.log('\n--- Navigating to Initial Dashboard (#today) ---');
             await setViewport(1440, 900);
@@ -274,7 +284,6 @@ async function main() {
             // 8. Live Sessions (Lifecycle & Ended Sessions)
             console.log('\n8. Capturing Live Sessions (Lifecycle & Ended Sessions) ...');
             await navigate(`${siteUrl}/dashboard/live-sessions`, '.cnm-live-student-wrap');
-            // Switch to recordings tab to showcase ended session with Session Ended tag
             await evaluate(`if (typeof switchTab === 'function') switchTab('recordings');`);
             await new Promise(r => setTimeout(r, 400));
             await captureBoth('08_live_sessions_lifecycle');
@@ -287,7 +296,26 @@ async function main() {
             await captureBoth('09_emergency_mode_simplified');
         }
 
-        if (stage === 'journey' || stage === 'all') {
+        if (stage === 'affected') {
+            // Recapture only affected authenticated screens: 8, 9, 10
+            console.log('\n--- Recapturing Affected Authenticated Screens (8, 9) ---');
+            
+            // 8. Live Sessions (Lifecycle & Recordings Filter)
+            console.log('\n8. Capturing Live Sessions (Lifecycle & Filtered Recordings) ...');
+            await navigate(`${siteUrl}/dashboard/live-sessions`, '.cnm-live-student-wrap');
+            await evaluate(`if (typeof switchTab === 'function') switchTab('recordings');`);
+            await new Promise(r => setTimeout(r, 400));
+            await captureBoth('08_live_sessions_lifecycle');
+
+            // 9. Emergency Mode (Simplified Responsive Mode)
+            console.log('\n9. Capturing Emergency Mode (Simplified Responsive Mode) ...');
+            await navigate(`${siteUrl}/dashboard#emergency-mode`, '#page-today');
+            await evaluate(`if (window.cnmNavigateTo) window.cnmNavigateTo('emergency-mode')`);
+            await waitForCondition(`document.getElementById('page-rewire-emergency') && document.getElementById('page-rewire-emergency').style.display !== 'none'`);
+            await captureBoth('09_emergency_mode_simplified');
+        }
+
+        if (stage === 'journey' || stage === 'all' || stage === 'affected') {
             // 10. Connected Journey Today (Real Saved Progress & Due Revision Item)
             console.log('\n10. Capturing Connected Journey Today (Real Saved Progress & Due Revision Item) ...');
             await navigate(`${siteUrl}/dashboard#today`, '#page-today');

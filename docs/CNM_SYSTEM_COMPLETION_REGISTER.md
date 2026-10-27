@@ -264,10 +264,66 @@ Pass 1 consolidates the core student experience without structural rebuilds or s
 
 ### Automated Test & Visual Evidence Coverage
 - **PHP Verification Suite**: `tests/Sprint1/StudentExperienceConsolidationTest.php` (63/63 PASSED, 0 FAILED, Exit Code 0).
+- **PHP Gap Closure Suite**: `tests/Sprint1/StudentExperienceConsolidationPass1GapClosureTest.php` (33/33 PASSED, 0 FAILED, Exit Code 0).
+- **Real Browser CDP Test**: `tests/Sprint1/StudentExperienceConsolidationPass1GapClosureBrowserTest.js` (10/10 stages PASSED, Exit Code 0).
 - **Headless Chrome Real-Browser Evidence**: `tests/Sprint1/CaptureConsolidationScreenshotsRunner.php` (20/20 screenshots captured across Desktop 1440x900 and Mobile 375x812 viewports in `founder_evidence/`).
 - **Academic Invariants Pre/Post Check**:
   - Score row 167 `score_obtained` = 175.00: **VERIFIED INTACT**
   - Student 96 universal tool states count = 17: **VERIFIED INTACT**
   - Tool state row 24 student_id = 95: **VERIFIED INTACT**
   - Founder reviews count = 2: **VERIFIED INTACT**
+
+---
+
+## Sprint 1: Student Experience Consolidation Pass 1 Gap Closure
+
+### 1. Explicit Deployable Catalogue Provenance (Schema 8.15.0)
+- **Migration**: `app/Database/Migrations/AddCourseTestFixtureColumnMigration.php` registered in `TableInstaller.php` and `DatabaseServiceProvider.php`.
+- **Target Schema Version**: Bumped to `8.15.0`. Verified forward migration and idempotent replay.
+- **DDL Changes**: Adds column `is_test_fixture tinyint(1) NOT NULL DEFAULT 0` and index `idx_is_test_fixture` on `wp_cnm_courses`.
+- **Corroborated Provenance Backfill**: Numerical course IDs alone do not classify records as fixtures in another database. Migration requires BOTH matching course ID and verified unique fixture slug (`(id = X AND slug = 'Y')`). Unconditional `is_test_fixture = 0` override for IDs 292/293 was removed to preserve existing explicit provenance.
+- **Isolated Pre-8.15 Migration Verification**: Verified via automated isolation test against populated pre-8.15 isolated table (`wp_test_iso_cnm_courses`) with zero operations against application tables across 5 mandatory cases:
+  1. Matching confirmed fixture (`id = 84` with confirmed slug -> tagged `is_test_fixture = 1`).
+  2. Same numerical ID with different legitimate slug (`id = 1` with legitimate slug -> remains `is_test_fixture = 0`).
+  3. IDs 292/293 with existing explicit fixture flags (existing flags preserved without overwrite).
+  4. Ambiguous records (`id = 5` and `id = 150` preserved with `is_test_fixture = 0`).
+  5. Repeat execution (idempotent replay without error or schema corruption, verifying existing fields like title/description remain completely unchanged).
+- **Explicit 38 Tagged Test Fixture IDs**:
+  `1, 84, 85, 86, 87, 88, 89, 90, 91, 102, 103, 132, 133, 134, 161, 164, 165, 166, 167, 168, 169, 175, 178, 179, 180, 181, 182, 183, 184, 185, 186, 192, 228, 229, 246, 247, 303, 304`.
+- **Founder Demos Preserved**: Courses 292 (`reconnect-mechanics-demo`) and 293 (`reinforce-mechanics-demo`) explicitly marked `is_test_fixture = 0`.
+- **Ambiguous Courses Reported**:
+  - Course 5 (`thermodynamics-vertical-slice`, published, 0 sections, 0 lessons): Preserved with `is_test_fixture = 0`.
+  - Course 150 (`reconnect-real-gas-foundations-de43c5db`, draft, 0 sections, 0 lessons): Preserved with `is_test_fixture = 0`.
+- **Repository Hygiene**: Removed all automatic username/email sniffing (`@test.local`, `p2pb_`, etc.) from `CourseRepository::createCourse()` and `CourseRepository::getAccessibleCourses()`. Added explicit `is_test_fixture` update handling in `CourseRepository::updateCourse()`.
+
+### 2. Connected Journey Real Browser Workflow & Assessment-to-Review Link
+- **Interactive UI Link**: Added `<button type="button" class="btn sm cnm-btn-add-revision">` to missed questions in `templates/courses/lesson-player.php` for server-evaluated checkpoint results.
+- **REST Integration**: Wires directly to `POST /wp-json/cnm-dashboard/v1/courses/checkpoints/mistake/add-to-revision`.
+- **Deduplication UI Feedback**: First click displays `✓ Added to Revision Queue`; subsequent clicks display `✓ Already in Revision Queue` without duplicate rows or errors.
+- **Real Browser CDP Assertions**:
+  1. Today (`#page-today`) -> Starting Lesson 436 link.
+  2. Lesson Player (`/dashboard/courses/lesson/436`) -> Heartbeat simulation and Checkpoint tab selection.
+  3. Form submission with mistake (Q224: A) -> Results rendered (Score: 50%).
+  4. Real click on `.cnm-btn-add-revision` -> Item created in `wp_cnm_review_items` with intended scheduling policy (`next_review_date = tomorrow`).
+  5. Re-click on `.cnm-btn-add-revision` -> Retry deduplication verified via UI and database.
+  6. Revision queue (`#revision`) -> Scheduled disposable fixture for today, navigated to `#revision`, asserted `#revisionCard` and `#btnRevealExplanation` present (failing closed if controls missing), revealed explanation, and submitted recall rating (`recalled_independently`). Verified retry deduplication with identical submission ID.
+  7. Reload persistence on Today and Progress -> After `Page.reload`, asserted actual expected UI state on Today ('Review recorded. Keep the learning going.' and continue link to Lesson 436) and Progress page metrics (tests completed >= 1).
+  8. Honest Playback Coverage -> Verified that when playback does not produce watched coverage (e.g. video media not streamed in headless browser), the system honestly reports 0s coverage rather than claiming unproduced watched time.
+
+### 3. Emergency Mode Mobile Usability & Accessibility
+- **Eliminated 375px Clipping**: Introduced responsive `.cnm-em-choices-grid` stacking to 1 column on viewports $\le 768$px. Verified on 375x812 with `scrollWidth === clientWidth` (zero clipping).
+- **Semantic Buttons**: Converted all choice cards into semantic `<button type="button" class="cnm-em-choice-btn">` with full keyboard focus and activation (`Enter`/`Space`).
+- **Plan Adjustment Workflow**: Choice 2 invokes `window.cnmNavigateTo('plan')` to open `#page-plan` directly.
+- **Breathing Reset Launch**: Choice 3 triggers `#btnBreathingReset`, reliably opening the Breathing Reset modal.
+- **Task Progress Wording**: Renamed progress display to actual task completion count (`X of Y Tasks Done (Z%)`). Historical composite score formulas and XP/streak rules remain unaltered.
+
+### 4. Live Sessions Recordings & Resources Filtering
+- **Strict Content Requirement**: In `templates/dashboard/live-sessions.php`, removed `|| isEnded` bug from Recordings & Resources tab filter.
+- **Filter Rule**: Requires `Boolean(s.recording_url || s.has_recording || (Array.isArray(s.resources) && s.resources.length > 0) || s.has_resources)`.
+- **Verified Lifecycle**: Upcoming sessions appear only in Upcoming/My Registrations; ended sessions without resources do not pollute Recordings & Resources; ended sessions with recordings/resources display properly with `Session Ended` tags.
+
+### 5. Delivery Scope & Configuration Cleanliness
+- **Configuration Analysis**: Identified `CNM_COMMERCE_GATEWAY_MODE` and `CNM_COMMERCE_KEY_ID` in `wp-config.php` from prior commerce tasks. Local development environment preserved without destructive history rewrites. Excluded `wp-config.php` and secrets from distribution package.
+- **Archive Paths & Manifest**: Manifest paths strictly match archive relative paths. Package size maintained well below the 20 MB limit.
+
 

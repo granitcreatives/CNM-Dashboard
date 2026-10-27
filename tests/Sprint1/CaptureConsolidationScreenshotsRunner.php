@@ -104,27 +104,19 @@ grantProductEntitlement($wpdb, $studentId, 'rise');
 $cookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($studentId, time() + 3600, 'logged_in');
 echo "  Created disposable student ID: {$studentId} with active entitlements.\n";
 
+$stage = 'affected';
+for ($i = 1; $i < count($argv); $i++) {
+    if ($argv[$i] === '--stage' && isset($argv[$i + 1])) {
+        $stage = $argv[$i + 1];
+    }
+}
+
 $nodeScript = __DIR__ . '/CaptureConsolidationScreenshots.js';
 $evidenceDir = dirname(__DIR__, 2) . '/app/public/wp-content/plugins/cnm-dashboard/founder_evidence';
 $artifactDir = 'C:\\Users\\Preoator\\.gemini\\antigravity\\brain\\96e37fc0-d16f-4998-8979-94943f45cac9\\founder_evidence';
 
 try {
-    // STEP 2: Capture Fresh Views (Screens 1 to 9)
-    echo "\n--- STEP 2: CAPTURING FRESH SCREENS (1 to 9) ---\n";
-    $cmdFresh = sprintf(
-        'node "%s" --student-cookie "%s" --site-url "http://cnm-student-dashboard.local" --evidence-dir "%s" --artifact-dir "%s" --port "9277" --stage "fresh"',
-        $nodeScript,
-        $cookie,
-        $evidenceDir,
-        $artifactDir
-    );
-    passthru($cmdFresh, $retFresh);
-    if ($retFresh !== 0) {
-        throw new Exception("Capture fresh views failed with exit code {$retFresh}");
-    }
-
-    // STEP 3: Setup Connected Journey Progress & Review Item
-    echo "\n--- STEP 3: SETUP CONNECTED JOURNEY PROGRESS & REVIEW ITEM ---\n";
+    // Setup Connected Journey Progress & Review Item for Journey screens
     $lectureRepo = cnm_app(\CNM\Dashboard\Database\LectureProgressRepository::class);
     $lectureRepo->recordHeartbeat(
         $studentId,
@@ -145,18 +137,47 @@ try {
     ]);
     echo "  Persisted 60s heartbeat on Lesson 436 and due review item 'Newton Second Law Dynamics'.\n";
 
-    // STEP 4: Capture Journey Screen (Screen 10)
-    echo "\n--- STEP 4: CAPTURING CONNECTED JOURNEY SCREEN (10) ---\n";
-    $cmdJourney = sprintf(
-        'node "%s" --student-cookie "%s" --site-url "http://cnm-student-dashboard.local" --evidence-dir "%s" --artifact-dir "%s" --port "9278" --stage "journey"',
-        $nodeScript,
-        $cookie,
-        $evidenceDir,
-        $artifactDir
-    );
-    passthru($cmdJourney, $retJourney);
-    if ($retJourney !== 0) {
-        throw new Exception("Capture journey view failed with exit code {$retJourney}");
+    if ($stage === 'affected') {
+        echo "\n--- CAPTURING ONLY AFFECTED AUTHENTICATED SCREENS (8, 9, 10) ---\n";
+        $cmdAffected = sprintf(
+            'node "%s" --student-cookie "%s" --site-url "http://cnm-student-dashboard.local" --evidence-dir "%s" --artifact-dir "%s" --port "9278" --stage "affected"',
+            $nodeScript,
+            $cookie,
+            $evidenceDir,
+            $artifactDir
+        );
+        passthru($cmdAffected, $retAffected);
+        if ($retAffected !== 0) {
+            throw new Exception("Capture affected views failed with exit code {$retAffected}");
+        }
+    } else {
+        // STEP 2: Capture Fresh Views (Screens 1 to 9)
+        echo "\n--- STEP 2: CAPTURING FRESH SCREENS (1 to 9) ---\n";
+        $cmdFresh = sprintf(
+            'node "%s" --student-cookie "%s" --site-url "http://cnm-student-dashboard.local" --evidence-dir "%s" --artifact-dir "%s" --port "9277" --stage "fresh"',
+            $nodeScript,
+            $cookie,
+            $evidenceDir,
+            $artifactDir
+        );
+        passthru($cmdFresh, $retFresh);
+        if ($retFresh !== 0) {
+            throw new Exception("Capture fresh views failed with exit code {$retFresh}");
+        }
+
+        // STEP 4: Capture Journey Screen (Screen 10)
+        echo "\n--- STEP 4: CAPTURING CONNECTED JOURNEY SCREEN (10) ---\n";
+        $cmdJourney = sprintf(
+            'node "%s" --student-cookie "%s" --site-url "http://cnm-student-dashboard.local" --evidence-dir "%s" --artifact-dir "%s" --port "9278" --stage "journey"',
+            $nodeScript,
+            $cookie,
+            $evidenceDir,
+            $artifactDir
+        );
+        passthru($cmdJourney, $retJourney);
+        if ($retJourney !== 0) {
+            throw new Exception("Capture journey view failed with exit code {$retJourney}");
+        }
     }
 
 } finally {

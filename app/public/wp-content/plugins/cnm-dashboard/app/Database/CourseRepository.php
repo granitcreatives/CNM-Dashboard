@@ -86,28 +86,8 @@ class CourseRepository {
         $createdBy = isset($data['created_by']) ? (int) $data['created_by'] : get_current_user_id();
         $now = current_time('mysql');
 
-        // Reliable provenance classification for automated test fixtures
-        $isTestFixture = 0;
-        if (isset($data['is_test_fixture'])) {
-            $isTestFixture = !empty($data['is_test_fixture']) ? 1 : 0;
-        } else {
-            $creatorUser = $createdBy > 0 ? get_userdata($createdBy) : null;
-            if ($creatorUser) {
-                $email = (string) $creatorUser->user_email;
-                $login = (string) $creatorUser->user_login;
-                if (
-                    str_ends_with($email, '@test.local') ||
-                    str_ends_with($email, '@example.com') ||
-                    str_ends_with($email, '@test-live-sessions.internal') ||
-                    str_starts_with($login, 'test_') ||
-                    str_starts_with($login, 'sprint1_admin_') ||
-                    str_starts_with($login, 'admin_curriculum_') ||
-                    str_starts_with($login, 'adm_')
-                ) {
-                    $isTestFixture = 1;
-                }
-            }
-        }
+        // Explicit catalogue provenance flag (no username/email sniffing)
+        $isTestFixture = !empty($data['is_test_fixture']) ? 1 : 0;
 
         $inserted = $this->wpdb->insert($this->tableCourses, [
             'slug'                     => $slug,
@@ -172,6 +152,10 @@ class CourseRepository {
         }
         if (isset($data['completion_threshold_pct'])) {
             $fields['completion_threshold_pct'] = max(1, min(100, (int) $data['completion_threshold_pct']));
+            $formats[] = '%d';
+        }
+        if (isset($data['is_test_fixture'])) {
+            $fields['is_test_fixture'] = !empty($data['is_test_fixture']) ? 1 : 0;
             $formats[] = '%d';
         }
 
@@ -787,22 +771,7 @@ class CourseRepository {
             return [];
         }
 
-        $studentUser = $studentId > 0 ? get_userdata($studentId) : null;
-        $isTestStudent = false;
-        if ($studentUser) {
-            $sEmail = (string) $studentUser->user_email;
-            $sLogin = (string) $studentUser->user_login;
-            if (
-                str_ends_with($sEmail, '@test.local') ||
-                str_ends_with($sEmail, '@example.com') ||
-                str_starts_with($sLogin, 'p2pb_') ||
-                str_starts_with($sLogin, 'test_')
-            ) {
-                $isTestStudent = true;
-            }
-        }
-
-        $fixtureClause = ($includeFixtures || $isTestStudent) ? "" : " AND (is_test_fixture = 0 OR is_test_fixture IS NULL)";
+        $fixtureClause = $includeFixtures ? "" : " AND (is_test_fixture = 0 OR is_test_fixture IS NULL)";
         $publishedCourses = $this->wpdb->get_results(
             "SELECT * FROM {$this->tableCourses} WHERE status = 'published'{$fixtureClause} ORDER BY sort_order ASC, id ASC"
         ) ?: [];
