@@ -1059,7 +1059,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="doubt-persisted-detail" id="doubtDetail_${d.id}" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);">
                             <p style="margin: 0 0 10px; color: var(--text); font-size: 14px; line-height: 1.6;">${escapeHtml(d.content)}</p>
                             <div class="feedback" style="font-size: 12px; margin-top: 8px;">
-                                <span>Course ID: <strong>#${d.course_id}</strong> · Lesson ID: <strong>#${d.lesson_id}</strong></span>
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><a href="/dashboard/courses/${d.course_id}" style="color: var(--gold); text-decoration: underline; font-weight: 600;">${escapeHtml(d.course_title || ('Course #' + d.course_id))}</a><span style="color: var(--muted);">›</span><a href="/dashboard/courses/lesson/${d.lesson_id}" style="color: var(--text); text-decoration: underline;">${escapeHtml(d.lesson_title || ('Lesson #' + d.lesson_id))}</a></div>
                                 <span style="display: block; margin-top: 4px; color: var(--muted);">${d.replies_count > 0 ? (d.replies_count + ' faculty reply received') : 'Awaiting faculty response.'}</span>
                             </div>
                         </div>

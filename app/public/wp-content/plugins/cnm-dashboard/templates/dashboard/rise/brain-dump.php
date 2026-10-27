@@ -162,7 +162,10 @@ foreach ($rawDumps as $d) {
 // 1. Overall Reflection Quality Score
 $avgQualityScore = $dumpsCount > 0 ? round(array_sum($qualityScores) / $dumpsCount) : 0;
 
-if ($avgQualityScore >= 80) {
+if ($dumpsCount === 0) {
+    $reflectionQualityText  = 'Awaiting entries';
+    $reflectionQualityColor = 'text-muted';
+} elseif ($avgQualityScore >= 80) {
     $reflectionQualityText  = 'Excellent';
     $reflectionQualityColor = 'text-emerald';
 } elseif ($avgQualityScore >= 65) {
@@ -202,20 +205,8 @@ if ($dumpsCount === 0) {
     $clarityScore = min(100, max(10, round(50 + $depthBonus + $catBonus + $chapBonus - (100 - $avgQualityScore) * 0.2)));
 }
 
-// 4. Cognitive Evolution Stage Badge
-if ($dumpsCount >= 25 && $avgQualityScore >= 80) {
-    $stageBadge = "👑 Master Reflector";
-} elseif ($dumpsCount >= 15 && $avgQualityScore >= 70) {
-    $stageBadge = "⚡ Deep Thinker";
-} elseif ($dumpsCount >= 8) {
-    $stageBadge = "🧠 Pattern Thinker";
-} elseif ($dumpsCount >= 4) {
-    $stageBadge = "📖 Reflective Learner";
-} elseif ($dumpsCount >= 1) {
-    $stageBadge = "🔍 Explorer Reflector";
-} else {
-    $stageBadge = "🌱 Seedling Reflector";
-}
+// 4. Study Reflection Activity Badge (Descriptive, not pseudoscientific)
+$stageBadge = $dumpsCount > 0 ? "📝 {$dumpsCount} Reflection" . ($dumpsCount > 1 ? "s" : "") . " Recorded" : "Awaiting Reflections";
 
 // 5. Dump Type Distribution
 $pctConcepts  = $dumpsCount > 0 ? round(($categoryCounts['Concepts'] / $dumpsCount) * 100) : 0;
@@ -228,17 +219,23 @@ $topSubj = 'Physics';
 $topSubjCount = 0;
 $neglectedSubjs = [];
 
-foreach ($subjectDumpCounts as $sName => $sCount) {
-    if ($sCount > $topSubjCount) {
-        $topSubjCount = $sCount;
-        $topSubj = $sName;
+if ($dumpsCount === 0) {
+    $neglectedSubjs = [];
+    $neglectedDisplay = "Not enough data yet";
+    $topSubjDisplay = "—";
+} else {
+    foreach ($subjectDumpCounts as $sName => $sCount) {
+        if ($sCount > $topSubjCount) {
+            $topSubjCount = $sCount;
+            $topSubj = $sName;
+        }
+        if ($sCount === 0) {
+            $neglectedSubjs[] = $sName;
+        }
     }
-    if ($sCount === 0) {
-        $neglectedSubjs[] = $sName;
-    }
+    $topSubjDisplay = "{$topSubj} ({$topSubjCount} dumps)";
+    $neglectedDisplay = !empty($neglectedSubjs) ? implode(', ', $neglectedSubjs) : "None (Balanced)";
 }
-$topSubjDisplay = $dumpsCount > 0 ? "{$topSubj} ({$topSubjCount} dumps)" : "—";
-$neglectedDisplay = !empty($neglectedSubjs) ? implode(', ', $neglectedSubjs) : "None (Balanced)";
 
 $topChap = '—';
 $topChapCount = 0;
@@ -328,7 +325,7 @@ if ($totalChrono >= 4) {
         $trendInsightText = "⚖️ Consistent reflection depth across your logged dumps.";
     }
 } else {
-    $trendInsightText = "💡 Log your next brain dump to start building your chronological cognitive growth curve.";
+    $trendInsightText = "💡 Log your study reflections to build your revision pattern over time.";
 }
 
 // 8. HISTORICAL STRESS PATTERN RECOGNITION
@@ -340,7 +337,7 @@ foreach ($recent3Stress as $sv) {
 
 if ($dumpsCount === 0) {
     $aiAdvice = "Clear active working memory by logging your first brain dump reflection after your study session.";
-    $aiPatternInsight = "Start offloading to reveal your cognitive reflection patterns.";
+    $aiPatternInsight = "Start logging reflections to identify focus patterns across subjects.";
 } elseif ($highStressCount >= 2) {
     $aiAdvice = "I've noticed you've reported high stress several times recently. Consider taking a longer recovery block today.";
     $aiPatternInsight = "Repeated high stress detected. Prioritize 5-minute breathing pauses before study blocks.";
@@ -478,8 +475,8 @@ $chaptersMaster = [
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <div class="cnm-rise-card-header">
                     <div>
-                        <h3 class="cnm-rise-card-title">LOG A COGNITIVE BRAIN DUMP</h3>
-                        <p class="cnm-rise-card-sub">Empty active working memory by recording unorganized concepts, questions, or stressors.</p>
+                        <h3 class="cnm-rise-card-title">LOG A STUDY REFLECTION & BRAIN DUMP</h3>
+                        <p class="cnm-rise-card-sub">Offload mental noise, unanswered questions, or formula uncertainties to clarify your study focus.</p>
                     </div>
                 </div>
 
@@ -643,10 +640,10 @@ $chaptersMaster = [
                 </div>
             </div>
 
-            <!-- 2. COGNITIVE PATTERNS INTERACTIVE AI ANALYSIS PANEL -->
+            <!-- 2. REFLECTION PATTERNS ANALYSIS PANEL -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <h3 class="cnm-rise-card-title" style="margin:0;">COGNITIVE PATTERNS</h3>
+                    <h3 class="cnm-rise-card-title" style="margin:0;">REFLECTION PATTERNS</h3>
                     <span class="cnm-rise-badge gold" style="font-size:10px; font-weight:800; padding:4px 8px;"><?php echo esc_html($stageBadge); ?></span>
                 </div>
 
@@ -670,7 +667,7 @@ $chaptersMaster = [
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                         <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:8px; padding:8px 10px;">
                             <span class="cnm-label-small" style="font-size:9.5px; color:var(--text-muted);">Reflection Depth</span>
-                            <div style="font-size:11.5px; font-weight:700; color:var(--primary-emerald); margin-top:2px;"><?php echo $avgQualityScore; ?>% (<?php echo $reflectionQualityText; ?>)</div>
+                            <div style="font-size:11.5px; font-weight:700; color:var(--primary-emerald); margin-top:2px;"><?php echo $dumpsCount > 0 ? ($avgQualityScore . '% (' . $reflectionQualityText . ')') : '— (Awaiting entries)'; ?></div>
                         </div>
                         <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:8px; padding:8px 10px;">
                             <span class="cnm-label-small" style="font-size:9.5px; color:var(--text-muted);">Chapter Diversity</span>
@@ -679,21 +676,21 @@ $chaptersMaster = [
                     </div>
 
                     <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:8px; padding:10px;">
-                        <span class="cnm-label-small" style="font-size:10px; color:var(--text-muted);">Neglected Subjects</span>
-                        <div style="font-size:12px; font-weight:700; color:<?php echo !empty($neglectedSubjs) ? 'var(--color-danger)' : 'var(--primary-emerald)'; ?>; margin-top:2px;"><?php echo esc_html($neglectedDisplay); ?></div>
+                        <span class="cnm-label-small" style="font-size:10px; color:var(--text-muted);"><?php echo ($dumpsCount === 0) ? 'Unassessed Subjects' : 'Focus Needed'; ?></span>
+                        <div style="font-size:12px; font-weight:700; color:<?php echo ($dumpsCount === 0) ? 'var(--text-muted)' : (!empty($neglectedSubjs) ? 'var(--color-danger)' : 'var(--primary-emerald)'); ?>; margin-top:2px;"><?php echo esc_html($neglectedDisplay); ?></div>
                     </div>
 
                     <div style="background:linear-gradient(135deg, rgba(245,158,11,0.05) 0%, rgba(139,92,246,0.05) 100%); border:1px solid rgba(245,158,11,0.2); border-radius:8px; padding:10px;">
-                        <span class="cnm-label-small" style="font-size:10px; color:var(--primary-gold); font-weight:800;">AI INSIGHT</span>
+                        <span class="cnm-label-small" style="font-size:10px; color:var(--primary-gold); font-weight:800;">REFLECTION INSIGHT</span>
                         <div style="font-size:11.5px; color:var(--text-secondary); margin-top:4px; line-height:1.4;"><?php echo esc_html($aiPatternInsight); ?></div>
                     </div>
                 </div>
             </div>
 
-            <!-- 3. AI MENTOR HIGHLIGHT CARD -->
+            <!-- 3. STUDY SUPPORT SUMMARY -->
             <div class="cnm-card cnm-glass-card cnm-rise-card cnm-rise-ai-mentor">
                 <div class="cnm-ai-mentor-badge">
-                    <span>🤖 AI COGNITIVE MENTOR</span>
+                    <span>💡 STUDY SUPPORT SUMMARY</span>
                 </div>
                 <h4 class="cnm-ai-title">Today's Biggest Opportunity</h4>
                 <p class="cnm-ai-text" id="aiMentorText">

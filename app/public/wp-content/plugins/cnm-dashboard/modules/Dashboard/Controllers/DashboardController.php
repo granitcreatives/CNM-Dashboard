@@ -58,65 +58,10 @@ class DashboardController {
      * @param array $params
      * @return void
      */
-    public function index(array $params = []): void {
-        $user = $this->auth->user();
-        if (!$user) {
-            auth_redirect();
-            return;
-        }
-
-      if (
-    !$this->authz->can('cnm_view_student_dashboard')
-    && !$this->authz->hasRole('administrator')
-) {
-    wp_die('Unauthorized access. Missing required dashboard capability.', 'Forbidden', ['response' => 403]);
-}
-
-        // 2. Resolve target student ID
-        $userId = (int) $user->ID;
-        $studentId = $userId;
-
-        if ($this->authz->hasRole('administrator')) {
-            if (isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
-                $studentId = (int) $_COOKIE['cnm_admin_switched_student_id'];
-            } elseif (isset($_GET['student_id'])) {
-                $studentId = (int) $_GET['student_id'];
-            }
-        } elseif ($this->authz->hasRole('parent')) {
-            if (isset($_GET['student_id'])) {
-                $studentId = (int) $_GET['student_id'];
-            } else {
-                global $wpdb;
-                $studentId = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT student_id FROM {$wpdb->prefix}cnm_parent_student_mappings WHERE parent_id = %d LIMIT 1",
-                    $userId
-                ));
-            }
-        }
-
-        // 3. Cross-profile access permissions enforcement
-        if ($userId !== $studentId && !$this->checkAccess($userId, $studentId)) {
-            wp_die('Unauthorized access to student profile.', 'Forbidden', ['response' => 403]);
-        }
-
-        // 4. Resolve presentation display details
-        $studentUser = get_userdata($studentId);
-        $studentName = $studentUser ? $studentUser->display_name : 'Student';
-        $studentRoleLabel = 'Student Member';
-        if ($this->authz->hasRole('parent')) {
-            $studentRoleLabel = 'Parent Sponsor';
-        }
-
-        // 5. FTUE Check: Automatically seed onboarding events for new students
-        try {
-            $seeder = cnm_app(\CNM\Dashboard\Services\OnboardingJourneySeeder::class);
-            if ($seeder) {
-                $seeder->seedIfNewStudent($studentId);
-            }
-        } catch (\Throwable $e) {
-            error_log("CNM FTUE Seeder Warning: " . $e->getMessage());
-        }
-
+    /**
+     * Authoritative DTO Builder for student dashboard.
+     */
+    public function buildDashboardDTO(int $studentId, string $studentName = 'Student', string $studentRoleLabel = 'Student'): \CNM\Dashboard\Modules\Dashboard\DTOs\DashboardDTO {
         // 6. Gather aggregated DTO
         $dto = $this->aggregator->getDashboardData($studentId);
 
@@ -285,6 +230,36 @@ class DashboardController {
             $dto->accessibleCourses = [];
         }
 
+        // Authoritative Starting Lesson (When no saved lesson progress exists)
+        try {
+            if (empty($dto->savedLessonProgress) && !empty($dto->accessibleCourses)) {
+                $startingLesson = null;
+                foreach ($dto->accessibleCourses as $crs) {
+                    $courseId = (int)($crs['id'] ?? 0);
+                    if ($courseId <= 0) continue;
+                    $lessonRow = $wpdb->get_row($wpdb->prepare("
+                        SELECT l.id as lesson_id, l.course_id, l.title as lesson_title, l.sort_order as lesson_index,
+                               c.title as course_title,
+                               (SELECT COUNT(*) FROM {$wpdb->prefix}cnm_course_lessons WHERE course_id = l.course_id AND status = 'published') as total_lessons
+                        FROM {$wpdb->prefix}cnm_course_lessons l
+                        JOIN {$wpdb->prefix}cnm_courses c ON l.course_id = c.id
+                        WHERE l.course_id = %d AND l.status = 'published'
+                        ORDER BY l.sort_order ASC, l.id ASC
+                        LIMIT 1
+                    ", $courseId), ARRAY_A);
+                    if ($lessonRow) {
+                        $startingLesson = $lessonRow;
+                        break;
+                    }
+                }
+                $dto->startingLesson = $startingLesson ?: null;
+            } else {
+                $dto->startingLesson = null;
+            }
+        } catch (\Throwable $e) {
+            $dto->startingLesson = null;
+        }
+
         // Authoritative Today Planned Tasks (Power Planner, Daily Missions, Due Revision)
         try {
             $plannedTasks = [];
@@ -443,6 +418,71 @@ class DashboardController {
             $dto->weeklyCompletedSessions = 0;
         }
 
+
+        return $dto;
+    }
+    public function index(array $params = []): void {
+        $user = $this->auth->user();
+        if (!$user) {
+            auth_redirect();
+            return;
+        }
+
+      if (
+    !$this->authz->can('cnm_view_student_dashboard')
+    && !$this->authz->hasRole('administrator')
+) {
+    wp_die('Unauthorized access. Missing required dashboard capability.', 'Forbidden', ['response' => 403]);
+}
+
+        // 2. Resolve target student ID
+        $userId = (int) $user->ID;
+        $studentId = $userId;
+
+        if ($this->authz->hasRole('administrator')) {
+            if (isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+                $studentId = (int) $_COOKIE['cnm_admin_switched_student_id'];
+            } elseif (isset($_GET['student_id'])) {
+                $studentId = (int) $_GET['student_id'];
+            }
+        } elseif ($this->authz->hasRole('parent')) {
+            if (isset($_GET['student_id'])) {
+                $studentId = (int) $_GET['student_id'];
+            } else {
+                global $wpdb;
+                $studentId = (int) $wpdb->get_var($wpdb->prepare(
+                    "SELECT student_id FROM {$wpdb->prefix}cnm_parent_student_mappings WHERE parent_id = %d LIMIT 1",
+                    $userId
+                ));
+            }
+        }
+
+        // 3. Cross-profile access permissions enforcement
+        if ($userId !== $studentId && !$this->checkAccess($userId, $studentId)) {
+            wp_die('Unauthorized access to student profile.', 'Forbidden', ['response' => 403]);
+        }
+
+        // 4. Resolve presentation display details
+        $studentUser = get_userdata($studentId);
+        $studentName = $studentUser ? $studentUser->display_name : 'Student';
+        $studentRoleLabel = 'Student Member';
+        if ($this->authz->hasRole('parent')) {
+            $studentRoleLabel = 'Parent Sponsor';
+        }
+
+        // 5. FTUE Check: Automatically seed onboarding events for new students
+        try {
+            $seeder = cnm_app(\CNM\Dashboard\Services\OnboardingJourneySeeder::class);
+            if ($seeder) {
+                $seeder->seedIfNewStudent($studentId);
+            }
+        } catch (\Throwable $e) {
+            error_log("CNM FTUE Seeder Warning: " . $e->getMessage());
+        }
+
+        // 6. Gather aggregated DTO
+        $dto = $this->buildDashboardDTO($studentId, $studentName);
+        $dto->userRoleLabel = $studentRoleLabel;
         // 7. Get asset path details
         $assets = cnm_app(AssetManager::class);
 
@@ -1783,7 +1823,8 @@ class DashboardController {
                 'weight_assessment' => $weightAssessment,
                 'weight_telemetry'  => $weightTelemetry,
                 'diagnosis_confidence' => $diagnosisConfidencePct,
-                'telemetry_sources' => $telemetrySources
+                'telemetry_sources' => $telemetrySources,
+                'raw_answers'       => $answers,
             ]
         ];
 

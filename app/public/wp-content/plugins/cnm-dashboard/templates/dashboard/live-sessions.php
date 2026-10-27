@@ -65,6 +65,20 @@ var restNonce = '<?php echo esc_js($restNonce); ?>';
 var currentStudentId = <?php echo (int)$currentStudentId; ?>;
 var allSessions = [];
 var currentTab = 'upcoming';
+function getReadableProvider(provider) {
+    var p = (provider || '').toLowerCase();
+    if (p.indexOf('zoom') !== -1) return 'Zoom Classroom';
+    if (p.indexOf('meet') !== -1 || p.indexOf('google') !== -1) return 'Google Meet';
+    if (p.indexOf('teams') !== -1) return 'Microsoft Teams';
+    if (p.indexOf('livekit') !== -1 || p.indexOf('live_kit') !== -1) return 'Interactive Live Classroom';
+    return provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : 'Live Classroom';
+}
+
+function getReadableBatch(batchId) {
+    if (!batchId) return '';
+    var b = batchId.replace(/_/g, ' ').replace(/-/g, ' ');
+    return b.replace(/\b[a-z]/g, function(letter) { return letter.toUpperCase(); }).replace('Batch ', '') + ' Cohort';
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     var detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
@@ -127,10 +141,19 @@ function renderSessions() {
     var container = document.getElementById('sessionsListContainer');
     if (!container) return;
 
+    var nowUtc = new Date().getTime();
     var filtered = allSessions.filter(function(s) {
-        if (currentTab === 'my_registrations') return s.is_registered === true;
-        if (currentTab === 'recordings') return (s.has_recording || s.has_resources || s.recording_url || (s.resources && s.resources.length > 0) || s.status === 'completed');
-        return true;
+        var endUtc = new Date(s.end_time_utc).getTime();
+        var isEnded = (endUtc <= nowUtc) || (s.status === 'completed' || s.status === 'cancelled');
+
+        if (currentTab === 'my_registrations') {
+            return s.is_registered === true && !isEnded;
+        }
+        if (currentTab === 'recordings') {
+            return (s.has_recording || s.has_resources || s.recording_url || (s.resources && s.resources.length > 0) || isEnded);
+        }
+        // 'upcoming' tab
+        return !isEnded && (s.status === 'scheduled' || s.status === 'live');
     });
 
     if (filtered.length === 0) {
@@ -151,28 +174,31 @@ function renderSessions() {
 
         var isEntitled = s.is_entitled;
         var isRegistered = s.is_registered;
+        var isEnded = (endUtc.getTime() <= nowUtc) || (s.status === 'completed' || s.status === 'cancelled');
 
-        var spotsBadge = s.capacity > 0 
-            ? (s.is_full ? '<span class="tag" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">● Full Capacity</span>' : '<span class="tag">' + s.spots_left + ' spots left</span>')
-            : '<span class="tag">Open Capacity</span>';
+        var rightStatusBadge = '';
+        if (isRegistered) {
+            rightStatusBadge = '<span class="tag" style="background: rgba(82, 168, 104, 0.15); color: var(--green); border: 1px solid var(--green);">✓ Registered</span>';
+        } else if (isEnded) {
+            rightStatusBadge = '<span class="tag" style="opacity: 0.7;">Session Ended</span>';
+        } else if (s.capacity > 0) {
+            rightStatusBadge = s.is_full ? '<span class="tag" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">● Full Capacity</span>' : '<span class="tag">' + s.spots_left + ' spots left</span>';
+        } else {
+            rightStatusBadge = '<span class="tag">Open Capacity</span>';
+        }
 
-        html += '<div id="sessionCard_' + s.id + '" class="card" style="display: flex; flex-direction: column; gap: 14px;">' +
-            '<div class="title-row" style="align-items: flex-start; margin-bottom: 0;">' +
-                '<div>' +
-                    '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">' +
-                        '<span class="tag gold">' + escapeHtml(s.program_slug.toUpperCase()) + '</span>' +
-                        (s.batch_id ? '<span class="tag">' + escapeHtml(s.batch_id) + '</span>' : '') +
-                        '<span class="tag">' + escapeHtml(s.meeting_provider) + '</span>' +
-                    '</div>' +
-                    '<h3 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: var(--text);">' + escapeHtml(s.title) + '</h3>' +
-                    '<small style="color: var(--muted);">Instructor: <strong style="color: var(--text);">' + escapeHtml(s.tutor_name) + '</strong></small>' +
-                '</div>' +
-                '<div style="text-align: right; flex-shrink: 0;">' +
-                    (isRegistered ? '<span class="tag" style="background: rgba(82, 168, 104, 0.15); color: var(--green); border: 1px solid var(--green);">✓ Registered</span>' : spotsBadge) +
-                '</div>' +
-            '</div>' +
+        var detectedTz = (document.getElementById('studentLocalTz') ? document.getElementById('studentLocalTz').textContent.trim() : '').toLowerCase();
+        var sessionTz = (s.timezone || '').toLowerCase();
+        var sameTz = (detectedTz && (detectedTz === sessionTz || (detectedTz === 'asia/calcutta' && sessionTz === 'asia/kolkata') || (detectedTz === 'asia/kolkata' && sessionTz === 'asia/calcutta')));
 
-            '<div style="background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-size: 12px;">' +
+        var timeBoxHtml = '';
+        if (sameTz) {
+            timeBoxHtml = '<div style="background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 12px;">' +
+                '<span class="subtle" style="display: block; margin-bottom: 2px;">Scheduled Time (' + escapeHtml(s.timezone) + '):</span>' +
+                '<strong style="color: var(--gold); font-size: 13px;">' + escapeHtml(s.formatted_session_time || localTimeStr) + '</strong>' +
+            '</div>';
+        } else {
+            timeBoxHtml = '<div style="background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-size: 12px;">' +
                 '<div>' +
                     '<span class="subtle" style="display: block; margin-bottom: 2px;">Your Local Time:</span>' +
                     '<strong style="color: var(--gold);">' + escapeHtml(localTimeStr) + '</strong>' +
@@ -181,7 +207,25 @@ function renderSessions() {
                     '<span class="subtle" style="display: block; margin-bottom: 2px;">Session Time (' + escapeHtml(s.timezone) + '):</span>' +
                     '<span style="color: var(--text);">' + escapeHtml(s.formatted_session_time) + '</span>' +
                 '</div>' +
+            '</div>';
+        }
+
+        html += '<div id="sessionCard_' + s.id + '" class="card" style="display: flex; flex-direction: column; gap: 14px;">' +
+            '<div class="title-row" style="align-items: flex-start; margin-bottom: 0;">' +
+                '<div>' +
+                    '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">' +
+                        '<span class="tag gold">' + escapeHtml(s.program_slug.toUpperCase()) + '</span>' +
+                        (s.batch_id ? '<span class="tag">' + escapeHtml(getReadableBatch(s.batch_id)) + '</span>' : '') +
+                        '<span class="tag">' + escapeHtml(getReadableProvider(s.meeting_provider)) + '</span>' +
+                    '</div>' +
+                    '<h3 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: var(--text);">' + escapeHtml(s.title) + '</h3>' +
+                    '<small style="color: var(--muted);">Instructor: <strong style="color: var(--text);">' + escapeHtml(s.tutor_name) + '</strong></small>' +
+                '</div>' +
+                '<div style="text-align: right; flex-shrink: 0;">' +
+                    rightStatusBadge +
+                '</div>' +
             '</div>' +
+            timeBoxHtml +
 
             (s.description ? '<p class="mini" style="margin: 0; line-height: 1.5;">' + escapeHtml(s.description) + '</p>' : '') +
 

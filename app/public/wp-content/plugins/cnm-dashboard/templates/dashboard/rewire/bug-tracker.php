@@ -129,7 +129,10 @@ $mostBuggyTopicCount= $mostBuggyTopic !== 'None' ? ($topicDistribution[$mostBugg
 // Dynamic Bug Health Score Engine
 $bugHealthScore = 'Needs Attention';
 $healthColor = '#F59E0B';
-if ($totalBugs === 0 || ($fixRatePct >= 80 && $openCount <= 2)) {
+if ($totalBugs === 0) {
+    $bugHealthScore = 'Not enough data';
+    $healthColor = '#94A3B8';
+} elseif ($fixRatePct >= 80 && $openCount <= 2) {
     $bugHealthScore = 'Excellent';
     $healthColor = '#10B981';
 } elseif ($fixRatePct >= 60) {
@@ -243,10 +246,13 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
             <!-- Bugs Data Table -->
             <div class="cnm-card cnm-glass-card cnm-bt-table-card">
                 <?php if (empty($bugsList)): ?>
-                <div class="cnm-bt-empty-state">
-                    <div class="cnm-bt-empty-icon">🐛</div>
-                    <div class="cnm-bt-empty-title">No study mistakes logged yet</div>
-                    <div class="cnm-bt-empty-sub">Click "+ Log New Bug" to record your first mistake and protect your rank.</div>
+                <div class="cnm-bt-empty-state" style="padding: 40px 20px; text-align: center;">
+                    <div class="cnm-bt-empty-icon" style="font-size: 32px; margin-bottom: 12px;">🎯</div>
+                    <div class="cnm-bt-empty-title" style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">No study mistakes logged yet</div>
+                    <div class="cnm-bt-empty-sub" style="font-size: 13px; color: var(--text-secondary); max-width: 420px; margin: 0 auto 16px auto;">Logging mistakes helps you identify cognitive patterns, calculation traps, and question misreads.</div>
+                    <button type="button" class="cnm-bt-btn-primary" onclick="document.getElementById('btnLogNewBug').click();" style="display: inline-flex; align-items: center; gap: 6px; margin: 0 auto;">
+                        <span>+</span> Log Your First Mistake
+                    </button>
                 </div>
                 <?php else: ?>
                 <div class="cnm-bt-table-wrap">
@@ -316,7 +322,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 <div class="cnm-card cnm-glass-card cnm-bt-insights-banner">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <div class="cnm-bt-insights-title">Mistake Insights</div>
-                        <span class="cnm-bt-chip" id="btHealthBadge" style="background:rgba(255,255,255,0.06); color:<?php echo $healthColor; ?>; border:1px solid <?php echo $healthColor; ?>;">Health: <?php echo esc_html($bugHealthScore); ?></span>
+                        <span class="cnm-bt-chip" id="btHealthBadge" style="background:rgba(255,255,255,0.06); color:<?php echo $healthColor; ?>; border:1px solid <?php echo $healthColor; ?>;"><?php echo ($totalBugs === 0 ? 'Status: ' : 'Health: ') . esc_html($bugHealthScore); ?></span>
                     </div>
                     <div class="cnm-bt-insights-sub" id="btSmartInsightText"><?php echo esc_html($smartInsightText); ?></div>
                 </div>

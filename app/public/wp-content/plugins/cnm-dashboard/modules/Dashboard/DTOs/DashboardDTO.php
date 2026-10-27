@@ -99,6 +99,7 @@ class DashboardDTO {
     public string $configuredDateFormatted = '';
     public array $dueReviewItems = [];
     public ?array $savedLessonProgress = null;
+    public ?array $startingLesson = null;
     public ?array $nextLiveSession = null;
     public array $todayPlannedTasks = [];
     public ?string $targetExam = null;

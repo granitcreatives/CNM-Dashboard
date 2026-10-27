@@ -323,7 +323,7 @@ $subBreakdownHtml = $helperMsgHtml . sprintf(
 
 // Reminders pool & daily rotation
 $reminders = [
-    "Bad days are normal.\nZero days are dangerous.\n\nToday's goal is not growth.\nToday's goal is continuity.",
+    "Low-energy days happen.\nChoose one small step or adjust your plan to stay grounded.\n\nToday's goal is continuity.",
     "Small steps still move you forward.\n\nProtect your momentum today.\nTomorrow is a fresh start.",
     "Done is better than perfect.\n\nComplete your Minimum Viable Day and rest easy.",
     "Consistency beats intensity when motivation is low.\n\nJust complete one single task.",
@@ -373,7 +373,7 @@ $studentName = esc_html($rawName);
                         <span class="cnm-em-siren">🚨</span>
                         <span class="cnm-em-active-title">EMERGENCY MODE ACTIVE</span>
                     </div>
-                    <div class="cnm-em-active-msg">Your only mission today is to avoid a <strong class="font-gold">Zero Day.</strong></div>
+                    <div class="cnm-em-active-msg">Low-energy days happen. <strong class="font-gold">Choose what feels manageable today.</strong></div>
                     <div class="cnm-em-active-sub">— Momentum + Motivation Protection —</div>
                 </div>
                 <div class="cnm-em-active-hero-right">
@@ -383,6 +383,25 @@ $studentName = esc_html($rawName);
                     </div>
                     <div class="cnm-em-status-badge-hero" id="emHeroProtectedBadge">
                         🛡️ Momentum <?php echo $momentumProtectedStr; ?>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Three Gentle Approaches -->
+            <div class="cnm-card cnm-glass-card" style="margin-bottom: 16px; padding: 18px;">
+                <div style="font-size: 11px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">CHOOSE YOUR APPROACH TODAY</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; padding: 12px; cursor: pointer;" onclick="var det = document.getElementById('emChecklistDetails'); if(det) det.open = true; var cl = document.getElementById('emChecklist'); if(cl) cl.scrollIntoView({behavior:'smooth'});">
+                        <div style="font-weight: 800; font-size: 12px; color: var(--primary-gold); margin-bottom: 4px;">1. One Small Action</div>
+                        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.35;">Complete just 1 short task to stay connected.</div>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; cursor: pointer;" onclick="window.location.hash = 'today';">
+                        <div style="font-weight: 800; font-size: 12px; color: var(--text-primary); margin-bottom: 4px;">2. Adjust The Plan</div>
+                        <div style="font-size: 11px; color: var(--text-muted); line-height: 1.35;">Lighten today's schedule for tomorrow.</div>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; cursor: pointer;" onclick="var btn = document.getElementById('btnStartBreathing'); if(btn) btn.click();">
+                        <div style="font-weight: 800; font-size: 12px; color: var(--text-primary); margin-bottom: 4px;">3. Take A Pause</div>
+                        <div style="font-size: 11px; color: var(--text-muted); line-height: 1.35;">Rest your mind with a 3-min breathing cycle.</div>
                     </div>
                 </div>
             </div>
@@ -397,9 +416,14 @@ $studentName = esc_html($rawName);
                     <button type="button" class="cnm-em-add-btn" id="btnAddMvdTask">+ Add Task</button>
                 </div>
                 
-                <div class="cnm-em-checklist" id="emChecklist">
-                    <!-- Hydrated dynamically via JS render() -->
-                </div>
+                <details id="emChecklistDetails" class="cnm-em-details-expansion" style="margin-top: 10px;" open>
+                    <summary style="font-size: 12px; font-weight: 700; color: var(--primary-gold); cursor: pointer; padding: 6px 0; user-select: none;">
+                        <span>📋 View Full Task List</span>
+                    </summary>
+                    <div class="cnm-em-checklist" id="emChecklist" style="margin-top: 10px;">
+                        <!-- Hydrated dynamically via JS render() -->
+                    </div>
+                </details>
 
                 <!-- Today's Progress Bar (Checklist Completion Progress) -->
                 <div class="cnm-em-progress-wrap">
@@ -439,7 +463,7 @@ $studentName = esc_html($rawName);
 
             <!-- Recovery Score -->
             <div class="cnm-card cnm-glass-card cnm-em-card text-center">
-                <div class="cnm-em-card-title">RECOVERY SCORE</div>
+                <div class="cnm-em-card-title">DAILY TASK PROGRESS</div>
                 <div class="cnm-em-donut-wrap">
                     <svg width="90" height="90" viewBox="0 0 90 90">
                         <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"/>
@@ -1476,7 +1500,7 @@ function tickBreathing() {
 
                 if (phaseEl) phaseEl.textContent = 'Complete!';
                 if (secEl) secEl.textContent = '✓';
-                if (subEl) subEl.textContent = '🎉 Reset completed! +20% added to Recovery Score.';
+                if (subEl) subEl.textContent = '🎉 Reset completed! +20% added to Daily Task Progress.';
                 
                 if (btnBStart) btnBStart.style.display = 'inline-block';
                 if (btnBPause) btnBPause.style.display = 'none';

@@ -21,8 +21,11 @@
 $studentId   = (int)($dto->studentId ?? 0);
 $studentName = esc_html($dto->userName ?? 'Student');
 $firstName   = explode(' ', $studentName)[0];
-$targetExam  = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE Main';
-$isNeet      = ($targetExam === 'NEET');
+$rawTargetExam = get_user_meta($studentId, 'cnm_target_exam', true);
+$targetExam  = !empty($rawTargetExam) ? $rawTargetExam : 'Not configured';
+$targetClass = get_user_meta($studentId, 'cnm_class', true);
+$targetYear  = get_user_meta($studentId, 'cnm_target_year', true);
+$isNeet      = ($rawTargetExam === 'NEET');
 
 // Master Chapter Taxonomy
 $chaptersMaster = [

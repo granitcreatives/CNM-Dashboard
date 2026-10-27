@@ -19,16 +19,13 @@ $studentId = $dto->studentId ?? get_current_user_id();
 $user = get_userdata($studentId);
 $studentName = $dto->userName ?? ($user ? $user->display_name : 'Student');
 
-// Fetch onboarding student details (Metadata Sourced)
-$targetExam = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE';
-$targetExam = strtoupper(trim($targetExam));
-$currentClass = get_user_meta($studentId, 'cnm_class', true) ?: '12';
-$targetRank = get_user_meta($studentId, 'cnm_target_rank', true) ?: '1000';
-
-$targetYear = get_user_meta($studentId, 'cnm_target_year', true);
-if (empty($targetYear)) {
-    $targetYear = (string) (date('Y') + ((int)$currentClass === 11 ? 2 : 1));
-}
+// Fetch onboarding student details (Metadata Sourced - honest missing-state handling)
+$rawTargetExam = get_user_meta($studentId, 'cnm_target_exam', true);
+$targetExam = !empty($rawTargetExam) ? strtoupper(trim((string)$rawTargetExam)) : '';
+$rawCurrentClass = get_user_meta($studentId, 'cnm_class', true) ?: (get_user_meta($studentId, 'cnm_academic_class', true) ?: get_user_meta($studentId, 'student_class', true));
+$currentClass = !empty($rawCurrentClass) ? trim((string)$rawCurrentClass) : '';
+$targetRank = get_user_meta($studentId, 'cnm_target_rank', true) ?: '';
+$targetYear = get_user_meta($studentId, 'cnm_target_year', true) ?: '';
 
 $showBio = ($targetExam === 'NEET');
 $showMath = !$showBio;
@@ -309,8 +306,8 @@ if ($totalAssessedCount > 0 && $assessedSubjectsCount > 0) {
     }
 } else {
     $overallRankScore = 0;
-    $overallStatus = 'No Performance Data Yet';
-    $aiInsight = 'Complete your Chapter Master Map to generate your Rank Engine Score.';
+    $overallStatus = 'Not enough evidence yet.';
+    $aiInsight = 'Complete chapter self-assessments in your Master Map to generate your Rank Engine Score.';
 }
 
 // Rolling 14-Day Activity Log Calculation
@@ -332,9 +329,9 @@ if ($past14DaysActive > 0) {
 
 $revisionDisplay = ($totalAssessedCount > 0) ? 'Active Cycle' : 'Not enough data';
 
-$recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
-    ? count($weakChapters) . ' Node' . (count($weakChapters) > 1 ? 's' : '')
-    : 'No Weak Nodes';
+$recoveryDisplay = ($totalAssessedCount > 0)
+    ? (!empty($weakChapters) ? count($weakChapters) . ' Node' . (count($weakChapters) > 1 ? 's' : '') : 'No Weak Nodes')
+    : 'Not enough evidence yet.';
 ?>
 
 <div class="cnm-rank-snapshot-wrapper" id="refocusRankSnapshotWrapper" data-student-id="<?php echo esc_attr($studentId); ?>">
@@ -363,7 +360,10 @@ $recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
                     <?php echo $totalAssessedCount; ?> / <?php echo $totalChaptersCount; ?> Assessed
                 </span>
             </div>
-            <h2 class="cnm-snapshot-headline">Overall Performance Snapshot</h2>
+            <div style="display: flex; align-items: center; gap: 8px; margin: 4px 0 2px 0;">
+                <h2 class="cnm-snapshot-headline" style="margin: 0;">Overall Performance Snapshot</h2>
+                <span class="cnm-badge-outline" style="font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(214,175,54,0.3); color: var(--primary-gold);">Student Self-Assessment</span>
+            </div>
             <p class="cnm-snapshot-insight" id="overallAiInsight">"<?php echo esc_html($aiInsight); ?>"</p>
             <div class="cnm-snapshot-last-updated" id="lastUpdatedMeta">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -381,15 +381,15 @@ $recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
                 </div>
                 <div class="cnm-summary-item">
                     <span class="cnm-summary-label">Target Exam</span>
-                    <span class="cnm-summary-value cnm-gold-text"><?php echo esc_html($targetExam); ?></span>
+                    <span class="cnm-summary-value cnm-gold-text"><?php echo !empty($targetExam) ? esc_html($targetExam) : '<span style="color:var(--text-muted); font-size:12px;">Not configured</span>'; ?></span>
                 </div>
                 <div class="cnm-summary-item">
                     <span class="cnm-summary-label">Current Class</span>
-                    <span class="cnm-summary-value">Class <?php echo esc_html($currentClass); ?></span>
+                    <span class="cnm-summary-value"><?php echo !empty($currentClass) ? ('Class ' . esc_html($currentClass)) : '<span style="color:var(--text-muted); font-size:12px;">Not configured</span>'; ?></span>
                 </div>
                 <div class="cnm-summary-item">
                     <span class="cnm-summary-label">Target Year</span>
-                    <span class="cnm-summary-value"><?php echo esc_html($targetYear); ?></span>
+                    <span class="cnm-summary-value"><?php echo !empty($targetYear) ? esc_html($targetYear) : '<span style="color:var(--text-muted); font-size:12px;">Not configured</span>'; ?></span>
                 </div>
             </div>
         </div>
@@ -618,11 +618,18 @@ $recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;" id="topRecoveryContainer">
-            <?php if ($totalAssessedCount === 0 || empty($weakChapters)): ?>
+            <?php if ($totalAssessedCount === 0): ?>
                 <div class="cnm-empty-state-card">
                     <span style="font-size: 24px; display: block; margin-bottom: 8px;">🎯</span>
                     <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
-                        No recovery recommendations yet. Complete your Chapter Master Map to identify weak nodes.
+                        Not enough evidence yet. Complete chapter self-assessments in your Master Map to identify focus areas.
+                    </p>
+                </div>
+            <?php elseif (empty($weakChapters)): ?>
+                <div class="cnm-empty-state-card">
+                    <span style="font-size: 24px; display: block; margin-bottom: 8px;">🎯</span>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                        No active weakness recommendations. All assessed chapters are currently marked strong.
                     </p>
                 </div>
             <?php else: 
@@ -654,13 +661,13 @@ $recoveryDisplay = ($totalAssessedCount > 0 && !empty($weakChapters))
                 <p style="margin: 0; font-size: 13px; color: var(--text-primary); line-height: 1.5;" id="nextFocusText">
                     <?php 
                     if ($totalAssessedCount === 0) {
-                        echo 'Performance data will appear after you assess your chapters.';
+                        echo 'Not enough evidence yet. Performance recommendations will appear after you assess your chapters.';
                     } elseif (!empty($weakChapters)) {
                         $top3 = array_slice($weakChapters, 0, 3);
                         $names = array_map(function($t) { return '<strong>' . esc_html($t['chapName']) . '</strong> (' . esc_html($t['subj']) . ')'; }, $top3);
                         echo 'Priority focus areas for this week: ' . implode(', ', $names) . '. Target these weak nodes in your next Focus Blocks to boost overall rank score.';
                     } else {
-                        echo 'Great work! All assessed chapters are operating at optimal readiness.';
+                        echo 'All assessed chapters are currently operating at optimal readiness.';
                     }
                     ?>
                 </p>
@@ -1559,8 +1566,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (scoreRingEl) {
                 scoreRingEl.style.strokeDashoffset = '427.26';
             }
-            if (statusBadgeEl) statusBadgeEl.textContent = 'No Performance Data Yet';
-            if (aiInsightEl) aiInsightEl.textContent = '"Complete your Chapter Master Map to generate your Rank Engine Score."';
+            if (statusBadgeEl) statusBadgeEl.textContent = 'Not enough evidence yet.';
+            if (aiInsightEl) aiInsightEl.textContent = '"Complete chapter self-assessments in your Master Map to generate your Rank Engine Score."';
         }
 
         // 4. Update Top Recovery Chapters (Excludes A grade / maintenance completely)
@@ -1568,12 +1575,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const weakAssessed = assessedChapterList.filter(item => item.grade === 'C' || item.grade === 'B');
 
         if (recoveryContainer) {
-            if (weakAssessed.length === 0) {
+            if (totalAssessedCount === 0) {
                 recoveryContainer.innerHTML = `
                     <div class="cnm-empty-state-card">
                         <span style="font-size: 24px; display: block; margin-bottom: 8px;">🎯</span>
                         <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
-                            No active weakness recommendations. All assessed chapters are operating at Grade A (Maintenance).
+                            Not enough evidence yet. Complete your Chapter Master Map to identify focus areas.
+                        </p>
+                    </div>
+                `;
+            } else if (weakAssessed.length === 0) {
+                recoveryContainer.innerHTML = `
+                    <div class="cnm-empty-state-card">
+                        <span style="font-size: 24px; display: block; margin-bottom: 8px;">🎯</span>
+                        <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                            No active weakness recommendations. All assessed chapters are currently marked strong.
                         </p>
                     </div>
                 `;
@@ -1606,13 +1622,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextFocusEl = document.getElementById('nextFocusText');
         if (nextFocusEl) {
             if (totalAssessedCount === 0) {
-                nextFocusEl.innerHTML = 'Performance data will appear after you assess your chapters.';
+                nextFocusEl.innerHTML = 'Not enough evidence yet. Performance recommendations will appear after you assess your chapters.';
             } else if (weakAssessed.length > 0) {
                 const top3 = weakAssessed.slice(0, 3);
                 const listItems = top3.map(t => `<strong>${t.chapName}</strong> (${t.subj})`).join(', ');
                 nextFocusEl.innerHTML = `Priority focus areas for this week: ${listItems}. Target these weak nodes in your next Focus Blocks to boost overall rank score.`;
             } else {
-                nextFocusEl.innerHTML = 'Great work! All assessed chapters are operating at optimal readiness.';
+                nextFocusEl.innerHTML = 'All assessed chapters are currently operating at optimal readiness.';
             }
         }
 
@@ -1625,9 +1641,9 @@ document.addEventListener('DOMContentLoaded', () => {
             habitRevisionVal.textContent = (totalAssessedCount > 0) ? 'Active Cycle' : 'Not enough data';
         }
         if (habitRecoveryVal) {
-            habitRecoveryVal.textContent = (totalAssessedCount > 0 && weakAssessed.length > 0) 
-                ? `${weakAssessed.length} Node${weakAssessed.length > 1 ? 's' : ''}` 
-                : 'No Weak Nodes';
+            habitRecoveryVal.textContent = (totalAssessedCount === 0)
+                ? 'Not enough evidence yet.'
+                : (weakAssessed.length > 0 ? `${weakAssessed.length} Node${weakAssessed.length > 1 ? 's' : ''}` : 'No Weak Nodes');
         }
 
         // 7. Autosave state on explicit user click

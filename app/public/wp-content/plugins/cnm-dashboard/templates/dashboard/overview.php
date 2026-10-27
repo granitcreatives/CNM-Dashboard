@@ -441,6 +441,36 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                 </div>
 
+                <?php if (!empty($dto->savedLessonProgress)): 
+                    $slp = $dto->savedLessonProgress;
+                    $lPct = min(100, max(0, (float)($slp['progress_percent'] ?? 0)));
+                ?>
+                    <section class="card hero" style="margin-bottom: 24px;">
+                        <div class="eyebrow">CONTINUE LEARNING</div>
+                        <h2><?php echo esc_html($slp['lesson_title'] ?? 'Resume Lesson'); ?></h2>
+                        <p><?php echo esc_html($slp['course_title'] ?? 'Course'); ?> · Lesson <?php echo (int)($slp['lesson_index'] ?? 1); ?> of <?php echo (int)($slp['total_lessons'] ?? 1); ?> · <?php echo round($lPct); ?>% completed</p>
+                        <div class="bar" style="max-width: 400px; margin: 12px 0;"><i style="width: <?php echo esc_attr($lPct); ?>%"></i></div>
+                        <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$slp['lesson_id']; ?>">Resume lesson →</a>
+                    </section>
+                <?php elseif (!empty($dto->startingLesson)): 
+                    $stl = $dto->startingLesson;
+                ?>
+                    <section class="card hero" style="margin-bottom: 24px;">
+                        <div class="eyebrow">START LEARNING</div>
+                        <h2><?php echo esc_html($stl['lesson_title'] ?? 'First Lesson'); ?></h2>
+                        <p><?php echo esc_html($stl['course_title'] ?? 'Course'); ?> · Lesson <?php echo (int)($stl['lesson_index'] ?? 1); ?> of <?php echo (int)($stl['total_lessons'] ?? 1); ?></p>
+                        <p class="mini" style="margin: 8px 0 16px 0;">Begin your curriculum with your first entitled lesson.</p>
+                        <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$stl['lesson_id']; ?>">Start lesson →</a>
+                    </section>
+                <?php endif; ?>
+
+                <div class="title-row" style="margin-top: 16px; margin-bottom: 12px;">
+                    <div>
+                        <h2 style="font-size: 16px; font-weight: 700; margin: 0;">Enrolled Courses</h2>
+                        <p class="mini" style="margin: 2px 0 0 0;">Browse modules and explore course outlines.</p>
+                    </div>
+                </div>
+
                 <div class="courses">
                     <?php if (!empty($dto->accessibleCourses)): ?>
                         <?php 

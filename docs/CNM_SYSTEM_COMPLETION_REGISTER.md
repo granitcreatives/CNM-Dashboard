@@ -194,3 +194,80 @@ flowchart TD
 | **Checkpoints & Question Bank** | Single-choice and multiple-choice questions with answer keys, explanations, and attempts. | `wp_cnm_checkpoint_questions` | **Production Ready** | Author 3–5 checkpoint questions per course lesson. |
 | **Graphy Legacy Data** | Database schema supports legacy progress provenance (`completion_origin = 'legacy'`). | Database schema | **Schema Ready / Pipeline Not Implemented (Status D)** | Write batch script (`bin/import-graphy-batch.php`) to parse Graphy CSV exports. |
 | **Marketing Website Intake** | External project running on Next.js / Vercel. | External repository | **Unverified in this Repo (Status U)** | Implement inbound webhook receiver (`POST /wp-json/cnm/v1/leads/audit-intake`). |
+
+---
+
+## 6. Student Experience Consolidation (Pass 1)
+
+### Executive Summary
+Pass 1 consolidates the core student experience without structural rebuilds or speculative redesigns. It addresses misleading positive or diagnostic conclusions when evidence is absent, filters out test fixture leaks from the learning catalogue while preserving deliberate demo courses, standardizes profile, live-session, and doubt presentations, replaces guilt-based emergency messaging with compassionate momentum protection, and verifies one connected academic student journey using disposable fixtures and authoritative source tables.
+
+### Consolidated Areas & Implementation Details
+
+#### 1. Honest Student-Facing States
+- **Rank Snapshot (`templates/dashboard/refocus/rank-snapshot.php`)**:
+  - Unassessed state: When assessed chapters count is 0, status displays `"Not enough evidence yet."` rather than claiming `"All Grade A"` or `"No Weak Nodes"`.
+  - Distinguishes self-assessment from measured performance with a dedicated `"Student Self-Assessment"` pill.
+  - Unconfigured profile targets (exam, stream, class, year) display an honest `"Not configured"` notice.
+- **Bug Tracker (`templates/dashboard/rewire/bug-tracker.php`)**:
+  - Zero logged mistakes does not claim `"Health: Excellent"`. Renders a neutral empty state with action button `+ Log Your First Mistake` and badge `Status: Not enough data`.
+- **Brain Dump (`templates/dashboard/rise/brain-dump.php`)**:
+  - Zero entries displays reflection quality `"Awaiting entries"`, clarity score `"—"`, and section heading `"Unassessed Subjects"` with notice `"Not enough data yet"` (eliminating misleading `"Neglected"` classifications).
+  - Replaced unsupported cognitive growth/AI claims with plain study support language: `"STUDY SUPPORT SUMMARY"` and `"Log your study reflections to build your revision pattern over time."`.
+- **Reset Engine (`templates/dashboard/rewire/reset-engine.php`)**:
+  - Removed unmeasured biological telemetry claims (cortisol reduction, HRV, mental focus percentage).
+  - Renders actual activity telemetry: Selected Exercise (`Box Breathing`), Phase & Timer (`Ready (4s)`), and Session Status (`Ready`).
+- **Fear Deconstructor & Panic Detector (`templates/dashboard/rise/fear-deconstructor.php`, `panic-detector.php`)**:
+  - Terminology updated from diagnostic/AI jargon to plain study-support language (`"RISE • STUDY SUPPORT PROTOCOL"`, `"Study Telemetry Signals"`, `"RECOMMENDED STRATEGY"`).
+  - Fresh questionnaires start completely unanswered (all 20 radio inputs unchecked, showing `0 / 20 Answered`).
+  - Saved questionnaires accurately restore genuine student selections without altering historical responses or formulas.
+
+#### 2. Learning Catalogue Provenance & Prioritization
+- **Provenance Schema & Filtering (`app/Database/CourseRepository.php`)**:
+  - Added `is_test_fixture tinyint(1) DEFAULT 0` column to `wp_cnm_courses`.
+  - Tagged 38 automated test fixture courses as `is_test_fixture = 1`.
+  - Ordinary student catalogue queries (`getAccessibleCourses`) filter out test fixtures (`is_test_fixture = 0`), while automated test runners retain access.
+  - Preserved deliberate Founder Demo courses (Course 292: `reconnect-mechanics-demo`, Course 293: `reinforce-mechanics-demo`).
+- **Ambiguous Records Identification**:
+  - *Course ID 5* (`thermodynamics-vertical-slice`): status published, 0 sections, 0 lessons. Retained without deletion and reported for founder syllabus assignment.
+  - *Course ID 150* (`reconnect-real-gas-foundations-de43c5db`): status draft, 0 sections, 0 lessons. Retained and documented.
+- **Learn Prioritization (`modules/Dashboard/Controllers/DashboardController.php`, `templates/dashboard/overview.php`)**:
+  - Prioritizes: 1) Continue Learning (when `savedLessonProgress` exists), 2) Start Learning (prominently links eligible starting Lesson 436 when progress is 0), 3) Enrolled courses catalogue with real metadata.
+
+#### 3. Profile, Live Sessions & Doubts Presentation
+- **Authoritative Student Profile**:
+  - Displays honest `"Not configured"` when target exam, class, or year are unpopulated; strictly prevents silent background overwrites.
+- **Live Sessions Lifecycle (`templates/dashboard/live-sessions.php`)**:
+  - Upcoming tab strictly excludes ended sessions.
+  - Ended sessions display under *Recordings & Resources* with `<span class="tag">Session Ended</span>` tag, with registration spots and Register button withheld.
+  - Time display: Renders single unified timebox when local timezone matches session timezone.
+  - Slug mapping: Human-readable provider names (`Zoom Classroom`, `Google Meet`) and cohort batch labels.
+  - Authoritative entitlement warning (`Requires active REWIRE entitlement`) strictly preserved.
+- **Doubts Linked Titles (`app/Database/DoubtRepository.php`, `assets/js/app.js`)**:
+  - Context headers display readable linked titles (`Physics Foundations: Mechanics [Founder Demo] › Newton's Laws & Free Body Diagrams [Founder Demo]`) instead of raw IDs (`Course #292, Lesson #436`). Internal IDs and permissions remain intact.
+
+#### 4. Simplified Emergency Mode (`templates/dashboard/rewire/emergency-mode.php`)
+- Removed guilt-based `"Zero days are dangerous"` messaging.
+- Replaced with compassionate momentum protection banner: `"Low-energy days happen. Choose what feels manageable today."`.
+- Provides 3 clear, gentle choices upfront: 1) One Small Action, 2) Adjust The Plan, 3) Take A Pause.
+- Full checklist tucked cleanly behind collapsible `<details id="emChecklistDetails">`.
+- Header renamed from psychological recovery percentage to `"DAILY TASK PROGRESS"`. Historical scores and XP/streak policies preserved without alteration.
+
+#### 5. Connected Academic Student Journey
+- Verified using an isolated disposable student fixture (`cons_stud_...`):
+  1. Open Today $\rightarrow$ Starting Lesson 436 presented.
+  2. Watch lesson $\rightarrow$ 60.0s / 120s heartbeat persisted via `LectureProgressRepository::recordHeartbeat()`.
+  3. Assessment $\rightarrow$ Authoritative Checkpoint 99 attempt submitted and persisted.
+  4. Revision item $\rightarrow$ Spaced review item (`Newton Second Law Dynamics`) queued.
+  5. Return to Today $\rightarrow$ Hero card switches to `"CONTINUE LEARNING"`, with active lesson 436 and due revision item suggestion.
+  6. Reload $\rightarrow$ 100% persistence verified across all source tables.
+
+### Automated Test & Visual Evidence Coverage
+- **PHP Verification Suite**: `tests/Sprint1/StudentExperienceConsolidationTest.php` (63/63 PASSED, 0 FAILED, Exit Code 0).
+- **Headless Chrome Real-Browser Evidence**: `tests/Sprint1/CaptureConsolidationScreenshotsRunner.php` (20/20 screenshots captured across Desktop 1440x900 and Mobile 375x812 viewports in `founder_evidence/`).
+- **Academic Invariants Pre/Post Check**:
+  - Score row 167 `score_obtained` = 175.00: **VERIFIED INTACT**
+  - Student 96 universal tool states count = 17: **VERIFIED INTACT**
+  - Tool state row 24 student_id = 95: **VERIFIED INTACT**
+  - Founder reviews count = 2: **VERIFIED INTACT**
+

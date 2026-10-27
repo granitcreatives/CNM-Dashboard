@@ -72,6 +72,7 @@ if ($requestedId > 0 && !empty($history)) {
 }
 $latest = $selectedRow ?: (!empty($history) ? $history[0] : null);
 $hasCompletedAssessment = !empty($latest);
+$savedAnswers = !empty($latest['assessment_answers']) ? json_decode($latest['assessment_answers'], true) : [];
 
 // Build normalized Panic Fingerprint Single Source of Truth
 $fp = [
@@ -178,7 +179,7 @@ $questions20 = [
     ════════════════════════════════════════ -->
     <div class="cnm-rise-header">
         <div class="cnm-rise-header-left">
-            <span class="cnm-rise-eyebrow">RISE • PSYCHOLOGICAL DIAGNOSIS</span>
+            <span class="cnm-rise-eyebrow">RISE • EXAM STRESS SUPPORT</span>
             <h1 class="cnm-rise-title">PANIC TRIGGER DETECTOR™</h1>
             <p class="cnm-rise-subtitle">Discover when, where, and under what conditions panic is triggered — and execute immediate coping protocols.</p>
         </div>
@@ -206,7 +207,7 @@ $questions20 = [
         <div class="cnm-step-item" id="panicStepBar2" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(2);' : ''; ?>" style="cursor:pointer;">
             <div class="cnm-step-num">2</div>
             <div>
-                <div class="cnm-step-title">AI Telemetry</div>
+                <div class="cnm-step-title">Study Telemetry</div>
                 <div class="cnm-step-sub">Signals Summary</div>
             </div>
         </div>
@@ -214,7 +215,7 @@ $questions20 = [
             <div class="cnm-step-num">3</div>
             <div>
                 <div class="cnm-step-title">Trigger Report</div>
-                <div class="cnm-step-sub">Explainable Diagnosis</div>
+                <div class="cnm-step-sub">Stress Pattern Summary</div>
             </div>
         </div>
         <div class="cnm-step-item" id="panicStepBar4" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(4);' : ''; ?>" style="cursor:pointer;">
@@ -233,7 +234,7 @@ $questions20 = [
         <div class="cnm-card cnm-glass-card" style="padding:28px; max-width:860px; margin:0 auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:14px; margin-bottom:20px;">
                 <div>
-                    <h3 style="margin:0; color:var(--primary-gold); font-size:18px;">Step 1: Panic Condition Assessment</h3>
+                    <h3 style="margin:0; color:var(--primary-gold); font-size:18px;">Step 1: Exam Stress Assessment</h3>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary); font-size:12.5px;">Rate how frequently each situation triggers stress from 1 (Never) to 5 (Always). Takes ~3 minutes.</p>
                 </div>
                 <div style="text-align:right;">
@@ -254,7 +255,7 @@ $questions20 = [
                             <div style="display:flex; gap:14px;">
                                 <?php for ($val = 1; $val <= 5; $val++): ?>
                                 <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer; color:var(--text-secondary);">
-                                    <input type="radio" name="panic_q<?php echo $qid; ?>" value="<?php echo $val; ?>" required onchange="updatePanicQuestionCounter();" style="accent-color:var(--primary-gold);">
+                                    <?php $isPanicChecked = (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val); ?><input type="radio" name="panic_q<?php echo $qid; ?>" value="<?php echo $val; ?>" <?php echo $isPanicChecked ? 'checked' : ''; ?> required onchange="updatePanicQuestionCounter();" style="accent-color:var(--primary-gold);">
                                     <?php echo $val; ?>
                                 </label>
                                 <?php endfor; ?>
@@ -268,7 +269,7 @@ $questions20 = [
                 <div style="margin-top:22px; border-top:1px solid var(--border-color); padding-top:16px; display:flex; justify-content:space-between; align-items:center;">
                     <span style="font-size:11.5px; color:var(--text-muted);">All 20 answers are evaluated by the Panic Decision Engine.</span>
                     <button type="submit" class="cnm-btn-sm btn-gold" style="padding:10px 24px; font-weight:800;" id="btnSubmitPanicAssessment">
-                        Analyze Panic Triggers →
+                        Generate Study Support Summary →
                     </button>
                 </div>
             </form>
@@ -276,14 +277,14 @@ $questions20 = [
     </div>
 
     <!-- ═══════════════════════════════════════
-         STAGE 2: AI TELEMETRY SIGNALS SUMMARY
+         STAGE 2: STUDY TELEMETRY SIGNALS SUMMARY
     ════════════════════════════════════════ -->
     <div class="cnm-fear-stage" id="panicStage2" style="display:none;">
         <div class="cnm-card cnm-glass-card" style="padding:28px; max-width:860px; margin:0 auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:14px; margin-bottom:20px;">
                 <div>
                     <span class="cnm-rise-eyebrow">STEP 2 OF 4 • TELEMETRY AUDIT</span>
-                    <h3 style="margin:2px 0 0 0; color:var(--primary-gold); font-size:18px;">Active Behavioral Telemetry Signals</h3>
+                    <h3 style="margin:2px 0 0 0; color:var(--primary-gold); font-size:18px;">Active Study Telemetry Signals</h3>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary); font-size:12.5px;">CNM Telemetry engine continuously cross-references study logs with test scores.</p>
                 </div>
                 <button type="button" class="cnm-btn-sm btn-gold" onclick="switchPanicStage(3);">Continue to Trigger Report →</button>
@@ -374,7 +375,7 @@ $questions20 = [
                 <div class="cnm-card cnm-glass-card cnm-rise-card" style="padding:22px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:16px;">
                         <div>
-                            <span class="cnm-rise-eyebrow">PANIC DIAGNOSIS</span>
+                            <span class="cnm-rise-eyebrow">EXAM STRESS SUMMARY</span>
                             <h3 style="margin:2px 0 0 0; color:var(--primary-gold); font-size:17px;">TOP IDENTIFIED PANIC TRIGGERS</h3>
                             <p style="margin:4px 0 0 0; font-size:11.5px; color:var(--text-muted);">
                                 Ranked exam scenarios that trigger physiological and mental panic responses.
@@ -474,7 +475,7 @@ $questions20 = [
                 <!-- 4. PERSONALIZED AI PERFORMANCE COACH CARD -->
                 <div class="cnm-card cnm-glass-card cnm-rise-ai-mentor" style="padding:20px; background:linear-gradient(135deg, rgba(245,158,11,0.12) 0%, rgba(15,23,42,0.9) 100%); border:1.5px solid var(--primary-gold);">
                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-                        <span class="cnm-rise-badge gold" style="font-weight:800;">🤖 AI PERFORMANCE COACH INSIGHT</span>
+                        <span class="cnm-rise-badge gold" style="font-weight:800;">💡 EXAM PERFORMANCE COACH INSIGHT</span>
                     </div>
                     <h4 style="margin:0 0 8px 0; font-size:15px; color:var(--primary-gold);">Recommended Execution Recovery Strategy</h4>
                     <p style="margin:0 0 14px 0; font-size:12.5px; color:var(--text-secondary); line-height:1.55;">
@@ -804,6 +805,7 @@ function savePanicNoteText() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    updatePanicQuestionCounter();
     const form = document.getElementById('form20PanicAssessment');
     if (form) {
         form.addEventListener('submit', function(e) {
@@ -829,7 +831,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     data = JSON.parse(text);
                 } catch (parseErr) {
                     alert('Submission Error: Server returned non-JSON response. Check browser console.');
-                    if (btn) { btn.disabled = false; btn.textContent = 'Analyze Panic Triggers →'; }
+                    if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
                     return;
                 }
 
@@ -837,12 +839,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     window.location.reload();
                 } else {
                     alert('Submission Error: ' + (data.error || data.message || 'Unknown server error occurred.'));
-                    if (btn) { btn.disabled = false; btn.textContent = 'Analyze Panic Triggers →'; }
+                    if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
                 }
             })
             .catch(err => {
                 alert('Submission Error: ' + (err.message || 'Network communication error.'));
-                if (btn) { btn.disabled = false; btn.textContent = 'Analyze Panic Triggers →'; }
+                if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
             });
         });
     }

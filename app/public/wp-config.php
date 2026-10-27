@@ -94,6 +94,15 @@ define( 'WP_DEBUG_LOG', true );
 define( 'WP_DEBUG_DISPLAY', true );
 
 define( 'WP_ENVIRONMENT_TYPE', 'local' );
+
+// Controlled Commerce Gateway Test Harness Configuration
+// Explicitly enables local simulated test harness in local environment while live merchant credentials remain pending.
+if ( ! defined( 'CNM_COMMERCE_GATEWAY_MODE' ) ) {
+	define( 'CNM_COMMERCE_GATEWAY_MODE', 'local_simulated_harness' );
+}
+if ( ! defined( 'CNM_COMMERCE_KEY_ID' ) ) {
+	define( 'CNM_COMMERCE_KEY_ID', 'rzp_test_controlled_fixture' );
+}
 /* That's all, stop editing! Happy publishing. */
 
 /** Absolute path to the WordPress directory. */

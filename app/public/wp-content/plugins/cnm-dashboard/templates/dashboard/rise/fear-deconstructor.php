@@ -76,6 +76,7 @@ $lastSavedTime    = !empty($latest['updated_at']) ? date('h:i A', strtotime($lat
 
 $rawDimensions = !empty($latest['fear_dimensions']) ? json_decode($latest['fear_dimensions'], true) : [];
 $meta = $rawDimensions['_meta'] ?? [];
+$savedAnswers = $meta['raw_answers'] ?? [];
 $weightAssessment = (int)($meta['weight_assessment'] ?? 60);
 $weightTelemetry  = (int)($meta['weight_telemetry'] ?? 40);
 $diagnosisConfidencePct = (int)($meta['diagnosis_confidence'] ?? 93);
@@ -210,7 +211,7 @@ if ($validTasksCount < 5 || $needsHealing) {
 // Extract Dynamic Protocol Metadata & Generated Interventions (Requirement 1, 5, 6)
 $protocolMeta = $recoveryStatus['_protocol_meta'] ?? [
     'title' => "Targeted Intervention Protocol: {$primaryFear}",
-    'desc'  => "Targeted psychological protocol generated from your latest assessment."
+    'desc'  => "Targeted study support protocol generated from your latest assessment."
 ];
 
 $activeTasks = [];
@@ -360,9 +361,9 @@ $questions20 = [
     ════════════════════════════════════════ -->
     <div class="cnm-rise-header">
         <div class="cnm-rise-header-left">
-            <span class="cnm-rise-eyebrow">RISE • PSYCHOLOGICAL DECISION ENGINE (v5.1)</span>
+            <span class="cnm-rise-eyebrow">RISE • STUDY SUPPORT PROTOCOL</span>
             <h1 class="cnm-rise-title">FEAR DECONSTRUCTOR™</h1>
-            <p class="cnm-rise-subtitle">Dynamic Psychological Protocol Engine • Lifecycle: #<?php echo $assessmentId ?: 'NEW'; ?></p>
+            <p class="cnm-rise-subtitle">Study Support & Habit Recovery • Session: #<?php echo $assessmentId ?: 'NEW'; ?></p>
         </div>
         <div class="cnm-rise-header-right" style="display:flex; align-items:center; gap:10px;">
             <?php if ($hasCompletedAssessment): ?>
@@ -387,7 +388,7 @@ $questions20 = [
         <div class="cnm-step-item" id="stepBar2" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(2);' : ''; ?>" style="cursor:pointer;">
             <div class="cnm-step-num">2</div>
             <div>
-                <div class="cnm-step-title">AI Telemetry</div>
+                <div class="cnm-step-title">Study Telemetry</div>
                 <div class="cnm-step-sub">Signals Summary</div>
             </div>
         </div>
@@ -395,7 +396,7 @@ $questions20 = [
             <div class="cnm-step-num">3</div>
             <div>
                 <div class="cnm-step-title">Fear Report</div>
-                <div class="cnm-step-sub">Explainable Diagnosis</div>
+                <div class="cnm-step-sub">Assessment Summary</div>
             </div>
         </div>
         <div class="cnm-step-item" id="stepBar4" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(4);' : ''; ?>" style="cursor:pointer;">
@@ -414,7 +415,7 @@ $questions20 = [
         <div class="cnm-card cnm-glass-card" style="padding:28px; max-width:860px; margin:0 auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:14px; margin-bottom:20px;">
                 <div>
-                    <h3 style="margin:0; color:var(--primary-gold); font-size:18px;">Step 1: Academic Psychology Study Assessment</h3>
+                    <h3 style="margin:0; color:var(--primary-gold); font-size:18px;">Step 1: Study Stress Questionnaire</h3>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary); font-size:12.5px;">Rate study behaviors from 1 (Never) to 5 (Always). Takes ~4 minutes.</p>
                 </div>
                 <div style="text-align:right;">
@@ -436,7 +437,7 @@ $questions20 = [
                             foreach ($options as $val => $label): 
                             ?>
                             <label style="display:flex; flex-direction:column; align-items:center; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:8px 4px; cursor:pointer; font-size:11px; color:var(--text-secondary); transition:all 0.2s ease;" onclick="updateQuestionCounter();">
-                                <input type="radio" name="q_<?php echo $qid; ?>" value="<?php echo $val; ?>" <?php echo $val===3 ? 'checked' : ''; ?> style="margin-bottom:4px;">
+                                <input type="radio" name="q_<?php echo $qid; ?>" value="<?php echo $val; ?>" <?php echo (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val) ? 'checked' : ''; ?> style="margin-bottom:4px;">
                                 <span><?php echo $label; ?></span>
                             </label>
                             <?php endforeach; ?>
@@ -448,7 +449,7 @@ $questions20 = [
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; border-top:1px solid var(--border-color); padding-top:16px;">
                     <span style="font-size:12px; color:var(--text-muted);">Synthesis: Adaptive Weighting (<?php echo $weightAssessment; ?>% Questionnaire + <?php echo $weightTelemetry; ?>% Telemetry)</span>
                     <button type="submit" id="btnSubmit20Assessment" class="cnm-btn cnm-btn-primary">
-                        Calculate Explainable Diagnosis →
+                        Generate Study Support Plan →
                     </button>
                 </div>
             </form>
@@ -462,8 +463,8 @@ $questions20 = [
         <div class="cnm-card cnm-glass-card" style="padding:28px; max-width:840px; margin:0 auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:14px; margin-bottom:20px;">
                 <div>
-                    <span class="cnm-rise-eyebrow">STAGE 2 • TELEMETRY DASHBOARD</span>
-                    <h3 style="margin:4px 0 0 0; color:var(--primary-gold); font-size:18px;">AI Behavioral Telemetry Signals</h3>
+                    <span class="cnm-rise-eyebrow">STAGE 2 • STUDY SIGNALS</span>
+                    <h3 style="margin:4px 0 0 0; color:var(--primary-gold); font-size:18px;">Study Activity Signals</h3>
                 </div>
                 <span class="cnm-rise-badge green">Status: Analysis Completed & Saved</span>
             </div>
@@ -476,12 +477,12 @@ $questions20 = [
                     </div>
                 </div>
                 <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                    <span style="font-size:10.5px; color:var(--text-muted);">PROCESSING CONFIDENCE</span>
+                    <span style="font-size:10.5px; color:var(--text-muted);">ASSESSMENT CONFIDENCE</span>
                     <div style="font-size:13px; font-weight:800; color:#10B981; margin-top:4px;"><?php echo $diagnosisConfidencePct; ?>% High Confidence</div>
                 </div>
                 <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                     <span style="font-size:10.5px; color:var(--text-muted);">ADAPTIVE WEIGHTING</span>
-                    <div style="font-size:13px; font-weight:800; color:var(--primary-gold); margin-top:4px;"><?php echo $weightAssessment; ?>% Q / <?php echo $weightTelemetry; ?>% Telemetry</div>
+                    <div style="font-size:13px; font-weight:800; color:var(--primary-gold); margin-top:4px;"><?php echo $weightAssessment; ?>% Questionnaire / <?php echo $weightTelemetry; ?>% Activity Signal</div>
                 </div>
             </div>
 
@@ -613,7 +614,7 @@ $questions20 = [
 
                     <div id="accWhyResult" style="display:none; margin-top:14px;">
                         <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:var(--primary-gold);">Category Calculation Model (Adaptive: <?php echo $weightAssessment; ?>% Q / <?php echo $weightTelemetry; ?>% Telemetry)</h4>
+                            <h4 style="margin:0 0 10px 0; font-size:13px; color:var(--primary-gold);">Category Calculation Model (Adaptive: <?php echo $weightAssessment; ?>% Questionnaire / <?php echo $weightTelemetry; ?>% Activity Signal)</h4>
                             <div style="display:flex; flex-direction:column; gap:10px; font-size:11.5px;">
                                 <?php foreach ($dimensions as $catName => $cArr): 
                                     $qScore   = $cArr['q_score'] ?? 50;
@@ -687,7 +688,7 @@ $questions20 = [
 
                     <div style="background:rgba(249, 115, 22, 0.08); border:1px solid rgba(249, 115, 22, 0.25); border-radius:10px; padding:14px; margin-top:16px;">
                         <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:800; color:#F97316; margin-bottom:6px;">
-                            <span>🤖 AI DIAGNOSTIC INSIGHT</span>
+                            <span>💡 STUDY SUPPORT INSIGHT</span>
                         </div>
                         <p style="margin:0; font-size:12px; color:var(--text-secondary); line-height:1.5;">
                             "<?php echo esc_html($aiDiagnosis); ?>"
@@ -699,7 +700,7 @@ $questions20 = [
                 <div class="cnm-card cnm-glass-card cnm-rise-card" style="border:1.5px solid #10B981;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <div>
-                            <span style="font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">DIAGNOSIS CONFIDENCE</span>
+                            <span style="font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">ASSESSMENT CONFIDENCE</span>
                             <div style="font-size:22px; font-weight:800; color:#10B981; margin-top:2px;">
                                 <?php echo $diagnosisConfidencePct; ?>% <span style="font-size:12px; font-weight:700;">High Confidence</span>
                             </div>
@@ -750,7 +751,7 @@ $questions20 = [
                         <?php echo esc_html($protocolMeta['title'] ?? "Targeted Protocol: {$primaryFear}"); ?>
                     </h4>
                     <p style="font-size:11px; color:var(--text-secondary); margin-bottom:12px; line-height:1.4;">
-                        <?php echo esc_html($protocolMeta['desc'] ?? "Targeted psychological protocol generated from your latest assessment."); ?>
+                        <?php echo esc_html($protocolMeta['desc'] ?? "Targeted study support protocol generated from your latest assessment."); ?>
                     </p>
                     <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:12px;">
                         Progress: <strong class="text-gold" id="lblSummaryProgressPct"><?php echo $overallRecoveryPct; ?>% Completed (<?php echo $doneRecoveryTasks; ?>/<?php echo $totalRecoveryTasks; ?>)</strong>
@@ -880,7 +881,7 @@ $questions20 = [
                             <span class="cnm-rise-eyebrow">DAILY REFLECTION ACTIVITY</span>
                             <h3 style="margin:2px 0 0 0; color:var(--primary-gold); font-size:17px;">MY BIGGEST FEAR</h3>
                             <p style="margin:4px 0 0 0; font-size:11.5px; color:var(--text-muted);">
-                                Reflect on today's fear, concern, or mental blocker. Your personalized AI recommendation will adapt to your input.
+                                Reflect on today's study blocker or concern. Practical recommendations will adapt to your input.
                             </p>
                         </div>
                         <div style="display:flex; align-items:center; gap:8px;">
@@ -899,7 +900,7 @@ $questions20 = [
 
                     <div style="background:linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(15, 23, 42, 0.9) 100%); border:1.5px solid var(--primary-gold); border-radius:10px; padding:16px; box-shadow:0 0 14px rgba(245,158,11,0.2); display:<?php echo !empty($customFearText) ? 'block' : 'none'; ?>;" id="boxAiRecommendation">
                         <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:800; color:var(--primary-gold); margin-bottom:10px;">
-                            <span>✨ YOUR PERSONALIZED AI RECOMMENDATION</span>
+                            <span>💡 STUDY SUPPORT RECOMMENDATION</span>
                         </div>
                         <div id="wrapRecommendationContent">
                             <div style="margin-bottom:8px;">
@@ -907,7 +908,7 @@ $questions20 = [
                                 <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-top:2px;" id="lblDisplayCustomFear">"<?php echo esc_html($customFearText); ?>"</div>
                             </div>
                             <div style="margin-bottom:12px;">
-                                <span style="font-size:10px; color:var(--primary-gold); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">AI RECOMMENDATION</span>
+                                <span style="font-size:10px; color:var(--primary-gold); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">RECOMMENDED STRATEGY</span>
                                 <p style="margin:4px 0 0 0; font-size:12px; color:var(--text-secondary); line-height:1.55;" id="txtAiRecommendation"><?php echo esc_html($aiRecommendationText); ?></p>
                             </div>
                         </div>
@@ -1183,7 +1184,7 @@ function saveCustomFearToDb(val) {
                         <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-top:2px;">"${data.custom_fear || data.fear}"</div>
                     </div>
                     <div style="margin-bottom:12px;">
-                        <span style="font-size:10px; color:var(--primary-gold); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">AI RECOMMENDATION</span>
+                        <span style="font-size:10px; color:var(--primary-gold); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">RECOMMENDED STRATEGY</span>
                         <p style="margin:4px 0 0 0; font-size:12px; color:var(--text-secondary); line-height:1.55;">${data.ai_recommendation}</p>
                     </div>
                 `;

@@ -379,19 +379,19 @@ for ($i = 0; $i < 7; $i++) {
                         <button class="re-breath-btn-sub" id="reBreathSkipBtn">⏭ Skip</button>
                     </div>
 
-                    <!-- Recovery Indicators Block (Beneath breathing animation) -->
+                    <!-- Activity Status Block (Beneath breathing animation) -->
                     <div class="re-recovery-indicators" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px; padding:12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:12px; text-align:center;">
                         <div>
-                            <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Heart Rate Var.</div>
-                            <div id="reIndHrv" style="font-size:12px; font-weight:800; color:#D6AF36; margin-top:2px;">Centering</div>
+                            <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Selected Exercise</div>
+                            <div id="reActExercise" style="font-size:12px; font-weight:800; color:#D6AF36; margin-top:2px;">Box Breathing</div>
                         </div>
                         <div>
-                            <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Cortisol Level</div>
-                            <div id="reIndCortisol" style="font-size:12px; font-weight:800; color:#10B981; margin-top:2px;">Lowering</div>
+                            <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Phase &amp; Timer</div>
+                            <div id="reActPhaseTimer" style="font-size:12px; font-weight:800; color:#10B981; margin-top:2px;">Ready (4s)</div>
                         </div>
                         <div>
-                            <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Mental Focus</div>
-                            <div id="reIndFocus" style="font-size:12px; font-weight:800; color:#a78bfa; margin-top:2px;">Restoring</div>
+                            <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Session Status</div>
+                            <div id="reActStatus" style="font-size:12px; font-weight:800; color:#a78bfa; margin-top:2px;">Ready</div>
                         </div>
                     </div>
 
@@ -1104,10 +1104,10 @@ let cycle = 1;
 let breathRunning = false;
 
 const PHASES = [
-    { name: 'Inhale', step: 'reStep1', offset: 0, stageClass: 'inhale', hrv: 'Centering', cortisol: 'Lowering', focus: 'Restoring' },
-    { name: 'Hold',   step: 'reStep2', offset: 56, stageClass: 'hold', hrv: 'Stabilizing', cortisol: 'Dropping', focus: 'Deepening' },
-    { name: 'Exhale', step: 'reStep3', offset: 113, stageClass: 'exhale', hrv: 'Relaxed', cortisol: 'Optimal', focus: 'Balanced' },
-    { name: 'Hold',   step: 'reStep4', offset: 170, stageClass: 'hold', hrv: 'Calm', cortisol: 'Low', focus: 'Sharp' }
+    { name: 'Inhale', step: 'reStep1', offset: 0, stageClass: 'inhale' },
+    { name: 'Hold',   step: 'reStep2', offset: 56, stageClass: 'hold' },
+    { name: 'Exhale', step: 'reStep3', offset: 113, stageClass: 'exhale' },
+    { name: 'Hold',   step: 'reStep4', offset: 170, stageClass: 'hold' }
 ];
 
 function initBreathing() {
@@ -1209,7 +1209,7 @@ function completeBreathingSession() {
     if (pauseBtn) pauseBtn.textContent = '▶ Restart';
     if (badgeEl) badgeEl.textContent = '✓ Completed';
 
-    notifyUser('✓ Breathing Reset Complete', 'Nervous system relaxed. Brain reset & ready to focus!');
+    const actStatus = document.getElementById('reActStatus'); if (actStatus) actStatus.textContent = '✓ Completed'; const actPhaseTimer = document.getElementById('reActPhaseTimer'); if (actPhaseTimer) actPhaseTimer.textContent = 'Session Finished'; notifyUser('✓ Breathing Reset Complete', 'Box breathing exercise complete (3 cycles). Session finished.');
     markDirty();
 }
 
@@ -1221,19 +1221,13 @@ function updateBreathingUI() {
     const ring    = document.getElementById('reBreathRing');
     const cycleEl = document.getElementById('reCycleInfo');
 
-    const hrvEl = document.getElementById('reIndHrv');
-    const cortEl = document.getElementById('reIndCortisol');
-    const focEl = document.getElementById('reIndFocus');
+    const actExercise = document.getElementById('reActExercise');
+    const actPhaseTimer = document.getElementById('reActPhaseTimer');
+    const actStatus = document.getElementById('reActStatus');
 
-    if (stageEl) stageEl.className = 're-breath-stage ' + p.stageClass;
-    if (phaseEl) phaseEl.textContent = p.name;
-    if (timerEl) timerEl.textContent = '00:0' + breathSec;
-    if (ring)    ring.style.strokeDashoffset = p.offset;
-    if (cycleEl) cycleEl.textContent = `Cycle ${Math.min(3, cycle)} of 3`;
-
-    if (hrvEl) hrvEl.textContent = p.hrv;
-    if (cortEl) cortEl.textContent = p.cortisol;
-    if (focEl) focEl.textContent = p.focus;
+    if (actExercise) actExercise.textContent = 'Box Breathing';
+    if (actPhaseTimer) actPhaseTimer.textContent = `${p.name} (${breathSec}s)`;
+    if (actStatus) actStatus.textContent = breathRunning ? `Cycle ${Math.min(3, cycle)} of 3` : 'Paused';
 
     for (let i = 1; i <= 4; i++) {
         document.getElementById('reStep' + i)?.classList.toggle('re-step--active', i === (phaseIdx + 1));

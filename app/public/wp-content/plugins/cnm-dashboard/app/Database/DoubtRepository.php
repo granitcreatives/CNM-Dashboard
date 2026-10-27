@@ -824,6 +824,15 @@ class DoubtRepository extends BaseRepository {
      * Format doubt record.
      */
     protected function formatDoubtRow(array $row): array {
+        $courseTitle = null;
+        $lessonTitle = null;
+        if (!empty($row['course_id'])) {
+            $courseTitle = $this->wpdb->get_var($this->wpdb->prepare("SELECT title FROM {$this->wpdb->prefix}cnm_courses WHERE id = %d", (int)$row['course_id']));
+        }
+        if (!empty($row['lesson_id'])) {
+            $lessonTitle = $this->wpdb->get_var($this->wpdb->prepare("SELECT title FROM {$this->wpdb->prefix}cnm_course_lessons WHERE id = %d", (int)$row['lesson_id']));
+        }
+
         return [
             'id'                      => (int) $row['id'],
             'doubt_uid'               => (string) $row['doubt_uid'],
@@ -832,6 +841,8 @@ class DoubtRepository extends BaseRepository {
             'student_id'              => (int) $row['student_id'],
             'course_id'               => (int) $row['course_id'],
             'lesson_id'               => (int) $row['lesson_id'],
+            'course_title'            => (string) ($courseTitle ?: ('Course #' . $row['course_id'])),
+            'lesson_title'            => (string) ($lessonTitle ?: ('Lesson #' . $row['lesson_id'])),
             'subject_id'              => !empty($row['subject_id']) ? (int) $row['subject_id'] : null,
             'topic_id'                => !empty($row['topic_id']) ? (int) $row['topic_id'] : null,
             'sub_topic_id'            => !empty($row['sub_topic_id']) ? (int) $row['sub_topic_id'] : null,
