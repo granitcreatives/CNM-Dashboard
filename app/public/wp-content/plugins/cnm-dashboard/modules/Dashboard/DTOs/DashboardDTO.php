@@ -102,6 +102,7 @@ class DashboardDTO {
     public ?array $startingLesson = null;
     public ?array $nextLiveSession = null;
     public array $todayPlannedTasks = [];
+    public ?array $refocusPlan = null;
     public ?string $targetExam = null;
     public ?string $academicClass = null;
     public ?string $mentorName = null;

@@ -79,7 +79,12 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                 <?php echo esc_html($courseTitle); ?><?php if (!empty($lesson['topic_name'])): ?> · <?php echo esc_html($lesson['topic_name']); ?><?php endif; ?>
             </p>
         </div>
-        <div class="cnm-title-action date">
+        <div class="cnm-title-action date" style="display: flex; gap: 10px; align-items: center;">
+            <?php if (!empty($_GET['return_to']) && $_GET['return_to'] === 'plan'): ?>
+                <a class="btn" id="cnm-btn-return-to-plan" href="<?php echo esc_url(site_url('/dashboard#plan')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Weekly Plan">
+                    &larr; Return to Plan
+                </a>
+            <?php endif; ?>
             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">
                 ← Course Outline
             </a>
@@ -176,6 +181,10 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
 
                     <!-- Saved Moments (Bookmarks) Toolbar Row -->
                     <div class="cnm-saved-moments-section">
+                        <button type="button" id="cnm-btn-add-to-plan" class="cnm-ctrl-btn" style="border-color: rgba(223, 193, 130, 0.4); color: var(--gold);" aria-label="Schedule this lesson into your weekly plan">
+                            &#128197; + Add to plan
+                        </button>
+                        <span id="cnm-plan-save-status" class="mini" style="display: none; color: var(--gold); margin-right: 4px;"></span>
                         <button type="button" id="cnm-btn-save-moment" class="cnm-ctrl-btn" style="border-color: rgba(223, 193, 130, 0.4); color: var(--gold);" aria-label="Bookmark current video timestamp">
                             🔖 Save Moment
                         </button>
@@ -195,6 +204,28 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                             <?php endforeach; ?>
                         </div>
                     </div>
+
+                    <!-- Add to Plan Dialog Modal -->
+                    <dialog id="cnm-dialog-add-plan" style="background: #1b201b; color: var(--text); border: 1px solid #495041; border-radius: 14px; padding: 24px; width: min(480px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
+                        <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);">&#128197; Add Lesson to Plan</h2>
+                        <p class="mini" style="margin: 0 0 16px 0; color: var(--muted);">Schedule a dedicated study block for &ldquo;<?php echo esc_html($lesson['title']); ?>&rdquo; into your Weekly Plan or Today.</p>
+                        
+                        <label for="cnm-plan-modal-date" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;">Scheduled Date</label>
+                        <input type="date" id="cnm-plan-modal-date" value="<?php echo esc_attr(wp_date('Y-m-d')); ?>" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
+
+                        <label for="cnm-plan-modal-duration" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;">Estimated Minutes</label>
+                        <input type="number" id="cnm-plan-modal-duration" value="25" min="5" max="240" step="5" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
+
+                        <label for="cnm-plan-modal-criterion" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;">Done means... (Explicit Completion Condition)</label>
+                        <textarea id="cnm-plan-modal-criterion" rows="2" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;">Complete concept explanation and solve Checkpoint understanding check</textarea>
+
+                        <div id="cnm-plan-modal-error" style="display: none; color: #f87171; font-size: 12px; margin-bottom: 12px;"></div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                            <button type="button" id="cnm-btn-cancel-add-plan" class="btn text" style="color: var(--muted);">Cancel</button>
+                            <button type="button" id="cnm-btn-confirm-add-plan" class="btn primary">Add to Plan &rarr;</button>
+                        </div>
+                    </dialog>
 
                     <!-- Playback Status Alerts -->
                     <div id="cnm-playback-status" role="status" aria-live="polite" class="mini" style="display: none; margin-top: 8px; color: #f0b36b;"></div>
@@ -620,6 +651,117 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
         return heartbeatChain;
+    }
+
+    // ------------------------------------------------------------------
+    // Add to Plan Modal Handler (Connected REFOCUS Journey)
+    // ------------------------------------------------------------------
+    var btnAddToPlan = document.getElementById('cnm-btn-add-to-plan');
+    var dialogAddPlan = document.getElementById('cnm-dialog-add-plan');
+    var btnCancelAddPlan = document.getElementById('cnm-btn-cancel-add-plan');
+    var btnConfirmAddPlan = document.getElementById('cnm-btn-confirm-add-plan');
+    var planSaveStatus = document.getElementById('cnm-plan-save-status');
+    var planModalError = document.getElementById('cnm-plan-modal-error');
+    var pendingPlanActionId = null;
+
+    if (btnAddToPlan && dialogAddPlan) {
+        btnAddToPlan.addEventListener('click', function() {
+            if (planModalError) planModalError.style.display = 'none';
+            pendingPlanActionId = 'plan_lesson_' + lessonId + '_' + studentId + '_' + Date.now();
+            if (typeof dialogAddPlan.showModal === 'function') {
+                dialogAddPlan.showModal();
+            } else {
+                dialogAddPlan.style.display = 'block';
+            }
+        });
+    }
+
+    if (btnCancelAddPlan && dialogAddPlan) {
+        btnCancelAddPlan.addEventListener('click', function() {
+            if (typeof dialogAddPlan.close === 'function') {
+                dialogAddPlan.close();
+            } else {
+                dialogAddPlan.style.display = 'none';
+            }
+        });
+    }
+
+    if (btnConfirmAddPlan) {
+        btnConfirmAddPlan.addEventListener('click', function() {
+            var dateInput = document.getElementById('cnm-plan-modal-date');
+            var durInput = document.getElementById('cnm-plan-modal-duration');
+            var critInput = document.getElementById('cnm-plan-modal-criterion');
+
+            var targetDate = dateInput ? dateInput.value.trim() : '';
+            var durationMins = durInput ? (parseInt(durInput.value, 10) || 25) : 25;
+            var criterionText = critInput ? critInput.value.trim() : '';
+
+            if (!targetDate) {
+                if (planModalError) {
+                    planModalError.textContent = 'Please select a scheduled date.';
+                    planModalError.style.display = 'block';
+                }
+                return;
+            }
+
+            btnConfirmAddPlan.disabled = true;
+            btnConfirmAddPlan.textContent = 'Adding...';
+            if (planModalError) planModalError.style.display = 'none';
+
+            var lessonTitle = <?php echo json_encode($lesson['title'] ?? 'Lesson'); ?>;
+            var subjectName = <?php echo json_encode($subjectName ?: 'General'); ?>;
+
+            var payload = {
+                title: lessonTitle,
+                subject: subjectName,
+                chapter: lessonTitle,
+                task_type: 'Theory',
+                date: targetDate,
+                duration: durationMins,
+                completion_criterion: criterionText,
+                source: 'lesson',
+                source_id: lessonId,
+                source_url: '/dashboard/courses/lesson/' + lessonId + '?return_to=plan',
+                source_title: lessonTitle,
+                action_id: pendingPlanActionId || ('plan_lesson_' + lessonId + '_' + studentId + '_' + Date.now())
+            };
+
+            fetch('/wp-json/cnm-dashboard/v1/plan/task/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                body: JSON.stringify(payload)
+            })
+            .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, data: d }; }); })
+            .then(function(r) {
+                btnConfirmAddPlan.disabled = false;
+                btnConfirmAddPlan.textContent = 'Add to Plan →';
+                if (r.ok && r.data && r.data.success) {
+                    if (typeof dialogAddPlan.close === 'function') {
+                        dialogAddPlan.close();
+                    } else {
+                        dialogAddPlan.style.display = 'none';
+                    }
+                    if (planSaveStatus) {
+                        planSaveStatus.textContent = r.data.already_existed ? '✓ Already in Plan' : '✓ Added to Plan!';
+                        planSaveStatus.style.display = 'inline';
+                        setTimeout(function() { planSaveStatus.style.display = 'none'; }, 3000);
+                    }
+                } else {
+                    if (planModalError) {
+                        planModalError.textContent = (r.data && (r.data.message || r.data.error)) || 'Unable to add to plan.';
+                        planModalError.style.display = 'block';
+                    }
+                }
+            })
+            .catch(function(err) {
+                btnConfirmAddPlan.disabled = false;
+                btnConfirmAddPlan.textContent = 'Add to Plan →';
+                if (planModalError) {
+                    planModalError.textContent = 'Network error: ' + err.message;
+                    planModalError.style.display = 'block';
+                }
+            });
+        });
     }
 
     // ------------------------------------------------------------------

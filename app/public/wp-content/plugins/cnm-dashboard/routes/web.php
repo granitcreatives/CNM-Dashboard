@@ -69,6 +69,18 @@ $router->web('/admin/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseAdminCon
 // 6. Universal Tool API endpoints (RISE, REWIRE, REFOCUS tools)
 $router->post('/today/task-toggle', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@toggleTodayTask');
 $router->post('/today/reschedule-task', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@rescheduleTodayTask');
+
+// Connected REFOCUS Planning Journey REST Endpoints
+$router->get('/plan/full', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@getFullPlan');
+$router->post('/plan/task/create', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@createTask');
+$router->post('/plan/task/update', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@updateTask');
+$router->post('/plan/task/complete', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@recordCompletion');
+$router->post('/plan/task/reopen', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@reopenTask');
+$router->post('/plan/task/reschedule', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@rescheduleTask');
+$router->post('/plan/task/cancel', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@cancelTask');
+$router->post('/plan/roadmap/save', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@saveRoadmap');
+$router->post('/plan/review/save', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@saveWeeklyReview');
+$router->post('/plan/availability/save', \CNM\Dashboard\App\Controllers\RefocusPlanController::class . '@saveAvailability');
 $router->get('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@loadState');
 $router->post('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@saveState');
 $router->delete('/tools/state', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@softDeleteState');

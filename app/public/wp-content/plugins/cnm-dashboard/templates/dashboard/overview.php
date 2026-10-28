@@ -205,10 +205,24 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                                     <?php echo !empty($t['done']) ? '✓' : ''; ?>
                                                 </button>
                                                 <div class="detail">
-                                                    <a href="#<?php echo esc_attr($t['route'] ?? 'today'); ?>">
+                                                    <?php 
+                                                        $taskHref = !empty($t['source_url']) ? $t['source_url'] : ($t['route'] ?? 'today');
+                                                        $isExternalUrl = str_starts_with($taskHref, '/') || str_starts_with($taskHref, 'http');
+                                                    ?>
+                                                    <a href="<?php echo $isExternalUrl ? esc_url($taskHref) : ('#' . esc_attr($taskHref)); ?>" class="cnm-today-task-link">
                                                         <?php echo esc_html($t['title']); ?>
                                                     </a>
                                                     <small><?php echo esc_html($t['sub'] ?? ''); ?></small>
+                                                    <?php if (!empty($t['completion_criterion'])): ?>
+                                                        <div class="mini" style="font-size: 11px; color: var(--gold); margin-top: 3px;">
+                                                            <strong>Done means:</strong> <?php echo esc_html($t['completion_criterion']); ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                    <?php if (!empty($t['done']) && !empty($t['completion_note'])): ?>
+                                                        <div class="mini" style="font-size: 11px; color: var(--green); margin-top: 3px;">
+                                                            &#10003; <strong>Self-reported:</strong> <?php echo esc_html($t['completion_note']); ?>
+                                                        </div>
+                                                    <?php endif; ?>
                                                 </div>
                                                 <span class="task-time"><?php echo esc_html($t['time'] ?? '25 min'); ?></span>
                                                 <a class="btn text" href="#<?php echo esc_attr($t['route'] ?? 'today'); ?>" aria-label="Open <?php echo esc_attr($t['title']); ?>">↗</a>
@@ -565,81 +579,9 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </div>
             </div>
 
-            <!-- 5. PLAN & REVISE SCREEN (REFOCUS Hub) -->
+            <!-- 5. PLAN & REVISE SCREEN (Connected REFOCUS Planning Journey) -->
             <div class="cnm-content-page" id="page-plan">
-                <div class="title-row">
-                    <div>
-                        <div class="eyebrow">REFOCUS</div>
-                        <h1>A plan that fits your week.</h1>
-                        <p>Make room for learning—and for the rest of your day.</p>
-                    </div>
-                    <div class="date">
-                        <button type="button" class="btn primary" data-action="adjust">+ Adjust today</button>
-                    </div>
-                </div>
-
-                <div class="tabs">
-                    <button type="button" class="active" onclick="window.cnmNavigateTo('plan')">Today</button>
-                    <button type="button" onclick="window.cnmNavigateTo('power-planner')">Weekly Power Planner</button>
-                    <button type="button" onclick="window.cnmNavigateTo('journey')">Learning Ledger</button>
-                    <button type="button" onclick="window.cnmNavigateTo('refocus-rank-snapshot')">Rank Snapshot</button>
-                    <button type="button" onclick="window.cnmNavigateTo('revision')">Review Queue (<?php echo count($dto->dueReviewItems); ?>)</button>
-                </div>
-
-                <div class="grid">
-                    <div class="card">
-                        <div class="section-head">
-                            <h2>Today's Execution Queue</h2>
-                            <span class="tag"><?php echo count($dto->todayPlannedTasks); ?> tasks</span>
-                        </div>
-                        <?php if (!empty($dto->todayPlannedTasks)): ?>
-                            <?php foreach ($dto->todayPlannedTasks as $t): ?>
-                                <div class="task">
-                                    <span class="check <?php echo !empty($t['done']) ? 'done' : ''; ?>"><?php echo !empty($t['done']) ? '✓' : ''; ?></span>
-                                    <div class="detail">
-                                        <strong><?php echo esc_html($t['title']); ?></strong>
-                                        <small><?php echo esc_html($t['sub'] ?? ''); ?></small>
-                                    </div>
-                                    <span class="task-time"><?php echo esc_html($t['time'] ?? '25 min'); ?></span>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <p class="mini">No tasks scheduled for today.</p>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="card">
-                        <div class="eyebrow">REVIEW QUEUE</div>
-                        <h2 style="margin-top: 16px;">Due for review</h2>
-                        <p class="mini"><?php echo count($dto->dueReviewItems); ?> items due today or overdue.</p>
-                        <a class="btn primary" href="#revision">Open Review Queue →</a>
-                    </div>
-                </div>
-
-                <!-- Navigation destinations into existing planner and Learning Ledger -->
-                <div class="grid" style="margin-top: 24px;">
-                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <div class="eyebrow">REFOCUS · FULL SCHEDULE</div>
-                            <h3 style="font-size: 18px; margin: 8px 0;">Weekly Power Planner</h3>
-                            <p class="mini">Access your 7-day focus block matrix, schedule revision sessions, and align weak node recovery.</p>
-                        </div>
-                        <button type="button" class="btn primary" onclick="window.cnmNavigateTo('power-planner')" style="margin-top: 14px; width: 100%;">
-                            Open Weekly Power Planner →
-                        </button>
-                    </div>
-
-                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <div class="eyebrow">INTELLIGENCE LEDGER</div>
-                            <h3 style="font-size: 18px; margin: 8px 0;">Learning Ledger</h3>
-                            <p class="mini">Review your complete mastery logs, study streaks, concept history, and recall milestones across weeks.</p>
-                        </div>
-                        <button type="button" class="btn" onclick="window.cnmNavigateTo('journey')" style="margin-top: 14px; width: 100%;">
-                            Open Learning Ledger →
-                        </button>
-                    </div>
-                </div>
+                <?php echo cnm_view('dashboard/refocus/connected-plan', ['dto' => $dto]); ?>
             </div>
 
             <!-- 6. PROGRESS SCREEN -->

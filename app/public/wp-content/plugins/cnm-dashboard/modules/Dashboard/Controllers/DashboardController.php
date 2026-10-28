@@ -273,14 +273,31 @@ class DashboardController {
                 if (isset($pData['planner'][$dto->configuredDate]['blocks'])) {
                     foreach ($pData['planner'][$dto->configuredDate]['blocks'] as $blk) {
                         $isDone = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
+                        $source = $blk['source'] ?? 'planner';
+                        $sourceId = !empty($blk['source_id']) ? (int)$blk['source_id'] : null;
+                        $sourceUrl = $blk['source_url'] ?? null;
+                        if ($source === 'lesson' && $sourceId && empty($sourceUrl)) {
+                            $sourceUrl = '/dashboard/courses/lesson/' . $sourceId . '?return_to=plan';
+                        }
+                        $route = !empty($sourceUrl) ? $sourceUrl : (strtolower($blk['task_type'] ?? '') === 'revision' ? 'revision' : (strtolower($blk['task_type'] ?? '') === 'theory' ? 'learn' : 'practice'));
+                        $title = !empty($blk['title']) ? $blk['title'] : (!empty($blk['chapter']) ? $blk['chapter'] : 'Study block');
+                        $duration = (int)(!empty($blk['duration']) ? $blk['duration'] : 25);
                         $plannedTasks[] = [
-                            'id'       => $blk['id'] ?? ('task_' . uniqid()),
-                            'title'    => !empty($blk['chapter']) ? $blk['chapter'] : (!empty($blk['title']) ? $blk['title'] : 'Study block'),
-                            'sub'      => (!empty($blk['subject']) ? $blk['subject'] : 'General') . ' · ' . (!empty($blk['task_type']) ? $blk['task_type'] : 'Study'),
-                            'time'     => (!empty($blk['duration']) ? (int)$blk['duration'] : 25) . ' min',
-                            'route'    => strtolower($blk['task_type'] ?? '') === 'revision' ? 'revision' : (strtolower($blk['task_type'] ?? '') === 'theory' ? 'learn' : 'practice'),
-                            'done'     => $isDone,
-                            'source'   => 'planner'
+                            'id'                   => $blk['id'] ?? ('task_' . uniqid()),
+                            'title'                => $title,
+                            'sub'                  => (!empty($blk['subject']) ? $blk['subject'] : 'General') . ' · ' . (!empty($blk['task_type']) ? $blk['task_type'] : 'Study'),
+                            'time'                 => $duration . ' min',
+                            'duration'             => $duration,
+                            'route'                => $route,
+                            'done'                 => $isDone,
+                            'source'               => $source,
+                            'source_id'            => $sourceId,
+                            'source_url'           => $sourceUrl,
+                            'completion_criterion' => $blk['completion_criterion'] ?? '',
+                            'completion_note'      => $blk['completion_note'] ?? '',
+                            'completed_at'         => $blk['completed_at'] ?? null,
+                            'roadmap_priority_id'  => $blk['roadmap_priority_id'] ?? null,
+                            'status'               => $blk['status'] ?? ($isDone ? 'Completed' : 'Not Started')
                         ];
                     }
                 }
@@ -357,6 +374,15 @@ class DashboardController {
         } catch (\Throwable $e) {
             error_log("CNM Today planned tasks error: " . $e->getMessage());
             $dto->todayPlannedTasks = [];
+        }
+
+        // Authoritative Connected REFOCUS Plan View Model
+        try {
+            $planService = cnm_app(\CNM\Dashboard\App\Services\Refocus\PlanJourneyService::class);
+            $dto->refocusPlan = $planService->getFullPlan($studentId);
+        } catch (\Throwable $e) {
+            error_log("CNM Refocus plan loading error: " . $e->getMessage());
+            $dto->refocusPlan = null;
         }
 
         // Authoritative Weekly Summary: Distinguish practice days from completed/planned sessions

@@ -1397,7 +1397,9 @@ abstract class AbstractUniversalToolController {
                     return new \WP_REST_Response(['error' => 'Task not found in today\'s planner.'], 404);
                 }
 
-                $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0);
+                $currentRev = (int)($data['revision'] ?? 0);
+                $data['revision'] = $currentRev + 1;
+                $toolRepo->saveState($targetStudentId, 'power_planner', 'default', $data, 'active', 0.0, ['expected_revision' => $currentRev]);
                 return new \WP_REST_Response([
                     'success' => true,
                     'task_id' => $taskId,

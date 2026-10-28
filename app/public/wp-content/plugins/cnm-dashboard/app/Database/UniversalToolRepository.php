@@ -43,6 +43,24 @@ class UniversalToolRepository extends BaseRepository {
         return $row ?: null;
     }
 
+    public function getState(int $studentId, string $toolType, string $toolKey = 'default'): ?array {
+        $state = $this->getCurrentState($studentId, $toolType, $toolKey);
+        if (!$state) {
+            return null;
+        }
+        return [
+            'id'         => (int) $state->id,
+            'student_id' => (int) $state->student_id,
+            'tool_type'  => $state->tool_type,
+            'tool_key'   => $state->tool_key,
+            'status'     => $state->status,
+            'progress'   => (float) $state->progress,
+            'data'       => $state->data_decoded ?? (json_decode($state->data, true) ?: []),
+            'created_at' => $state->created_at,
+            'updated_at' => $state->updated_at,
+        ];
+    }
+
     /**
      * Save active current state AND append a historical snapshot.
      * Every save creates both the Current State and an append-only Historical Snapshot.
