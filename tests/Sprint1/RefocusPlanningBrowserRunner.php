@@ -136,7 +136,7 @@ echo "  [PASS] Created disposable course #{$courseId} and lessons (#{$lesson1Id}
 // - Roadmap (goal, horizon, 2 priorities)
 // - Declared Availability (10.0 hours)
 $todayStr = wp_date('Y-m-d');
-$yesterdayStr = date('Y-m-d', strtotime('-1 day'));
+$yesterdayStr = wp_date('Y-m-d', current_time('timestamp') - 86400);
 
 $initialPlannerData = [
     'planner' => [

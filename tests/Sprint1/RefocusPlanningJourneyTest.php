@@ -137,8 +137,8 @@ assertCheck($courseId > 0 && $lessonId > 0, "Disposable course #{$courseId} and 
 echo "\n--- Section 3: Canonical Task Store & CRUD Lifecycle ---\n";
 $service = new PlanJourneyService();
 $todayStr = wp_date('Y-m-d');
-$tomorrowStr = date('Y-m-d', strtotime('+1 day'));
-$yesterdayStr = date('Y-m-d', strtotime('-1 day'));
+$tomorrowStr = wp_date('Y-m-d', current_time('timestamp') + 86400);
+$yesterdayStr = wp_date('Y-m-d', current_time('timestamp') - 86400);
 
 // 1. Create a task for Today
 $actionId1 = 'act_plan_' . $student1Id . '_1_' . $suffix;
