@@ -1,5 +1,9 @@
 # Development Rules
 
+> [!IMPORTANT]
+> **SYSTEM EXECUTION BASELINE**:  
+> All developers and agents must first read and adhere to **[`docs/CNM_EXECUTION_BASELINE.md`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/docs/CNM_EXECUTION_BASELINE.md)** before designing or implementing features. It defines the authoritative five-program taxonomy, one-workspace architecture, bounded delivery sequence, and Local-site execution requirements.
+
 This document establishes the mandatory conventions and standards for all developers contributing to the **CNM Student Dashboard** project.
 
 ---
