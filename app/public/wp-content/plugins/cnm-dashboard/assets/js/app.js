@@ -506,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 5. Today Screen Task Checkbox Toggle Handler
     document.addEventListener('click', (e) => {
         const checkBtn = e.target.closest('button.check[data-task-id]');
-        if (!checkBtn) return;
+        if (!checkBtn || checkBtn.closest('#cnm-refocus-hub') || checkBtn.classList.contains('cnm-task-toggle-btn')) return;
         
         e.preventDefault();
         const taskId = checkBtn.getAttribute('data-task-id');

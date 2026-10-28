@@ -412,7 +412,10 @@ async function main() {
 
             // Reopen task
             console.log('  [BROWSER] Reopening completed task...');
-            await evalScript('document.querySelector(\'.cnm-task-toggle-btn[data-is-done="1"]\').click()');
+            await evalScript(`
+                const doneBtn = document.querySelector('.cnm-task-toggle-btn[data-is-done="1"]');
+                if (doneBtn) doneBtn.click();
+            `);
             await new Promise(r => setTimeout(r, 1200));
             await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub")');
             console.log('  [BROWSER] Task successfully reopened to "Not Started"');
