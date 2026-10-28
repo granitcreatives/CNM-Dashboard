@@ -107,6 +107,19 @@ class LessonBookmarkRepository {
 
         if (!$inserted) {
             // Concurrent race check: re-query in case unique constraint caught it
+            if ($actionId !== null && $actionId !== '') {
+                $raceAction = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$this->tableName} WHERE student_id = %d AND action_id = %s LIMIT 1",
+                    $studentId,
+                    $actionId
+                ), ARRAY_A);
+
+                if ($raceAction) {
+                    $raceAction['already_saved'] = true;
+                    return $raceAction;
+                }
+            }
+
             $raceRow = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT * FROM {$this->tableName} WHERE student_id = %d AND lesson_id = %d AND timestamp_seconds = %d LIMIT 1",
                 $studentId,

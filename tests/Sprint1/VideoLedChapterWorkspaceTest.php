@@ -161,7 +161,7 @@ $lesson1Id = $courseRepo->createLesson([
     'title'                     => 'Viscosity & Laminar Flow',
     'slug'                      => 'viscosity-laminar-flow-' . $uidSuffix,
     'duration_seconds'          => 600,
-    'media_reference'           => 'sample_720p.mp4',
+    'media_reference'           => 'sample_lecture.mp4',
     'status'                    => 'published',
     'sort_order'                => 1,
     'completion_threshold_pct'  => 80,
@@ -175,7 +175,7 @@ $lesson2Id = $courseRepo->createLesson([
     'title'                     => 'Navier-Stokes Equations',
     'slug'                      => 'navier-stokes-' . $uidSuffix,
     'duration_seconds'          => 900,
-    'media_reference'           => 'sample_720p.mp4',
+    'media_reference'           => 'sample_lecture.mp4',
     'status'                    => 'published',
     'sort_order'                => 2,
     'completion_threshold_pct'  => 80,
@@ -189,7 +189,7 @@ $lesson3Id = $courseRepo->createLesson([
     'title'                     => 'Advanced Turbulence (Draft)',
     'slug'                      => 'turbulence-draft-' . $uidSuffix,
     'duration_seconds'          => 1200,
-    'media_reference'           => 'sample_720p.mp4',
+    'media_reference'           => 'sample_lecture.mp4',
     'status'                    => 'draft',
     'sort_order'                => 3,
 ]);
@@ -314,6 +314,41 @@ assertWorkspace($delRes->get_data()['success'] === true, "Delete response confir
 $remainingBookmarks = $bmRepo->getBookmarksForLesson($student1Id, $lesson1Id);
 assertWorkspace(count($remainingBookmarks) === 1, "Only 1 bookmark remains after deletion");
 assertWorkspace((int) $remainingBookmarks[0]['id'] === $bmId2, "Remaining bookmark is #{$bmId2}");
+
+// 5.12 Action-ID Scope & Cross-Student Isolation:
+// Prove replaying action_id across students cannot return another student's record
+wp_set_current_user($student2Id);
+$bmReqS2 = new WP_REST_Request('POST', "/cnm-dashboard/v1/courses/lessons/{$lesson1Id}/bookmarks");
+$bmReqS2->set_url_params(['id' => $lesson1Id]);
+$bmReqS2->set_body_params([
+    'timestamp_seconds' => 75,
+    'title'             => 'Student 2 Independent Moment',
+    'action_id'         => $actionId1, // Reusing Student 1's action_id string
+]);
+$bmResS2 = $ctrl->saveBookmark($bmReqS2);
+assertWorkspace($bmResS2->get_status() === 201, "Student 2 using Student 1's action_id string creates independent bookmark for Student 2");
+$bmDataS2 = $bmResS2->get_data();
+assertWorkspace((int) $bmDataS2['bookmark']['id'] !== $bmId1, "Student 2 receives distinct new bookmark ID (not Student 1's record)");
+assertWorkspace((int) $bmDataS2['bookmark']['student_id'] === $student2Id, "Bookmark strictly belongs to Student 2 (scoped by student_id)");
+
+// 5.13 Action-ID DB Uniqueness Verification:
+$actIndexRows = $wpdb->get_results("SHOW INDEX FROM {$bmTable} WHERE Key_name = 'uq_student_bookmark_action'", ARRAY_A);
+assertWorkspace(!empty($actIndexRows), "Unique index 'uq_student_bookmark_action' exists on bookmarks table");
+assertWorkspace((int) $actIndexRows[0]['Non_unique'] === 0, "Index 'uq_student_bookmark_action' is strictly UNIQUE");
+$actIndexCols = array_column($actIndexRows, 'Column_name');
+assertWorkspace($actIndexCols === ['student_id', 'action_id'], "Unique index columns match ('student_id', 'action_id')");
+
+// 5.14 Concurrent Retry & Idempotent Safety:
+// Calling createBookmark with same (student_id, action_id) returns existing record without creating duplicate
+$replayRow = $bmRepo->createBookmark($student2Id, $lesson1Id, 75, 'Retry Moment', null, $actionId1, $courseId);
+assertWorkspace($replayRow['already_saved'] === true, "createBookmark replay returns already_saved = true");
+assertWorkspace((int) $replayRow['id'] === (int) $bmDataS2['bookmark']['id'], "createBookmark replay returns identical bookmark ID");
+$totalS2WithAction = (int) $wpdb->get_var($wpdb->prepare(
+    "SELECT COUNT(*) FROM {$bmTable} WHERE student_id = %d AND action_id = %s",
+    $student2Id,
+    $actionId1
+));
+assertWorkspace($totalS2WithAction === 1, "Exactly ONE database row exists for (student_id, action_id)");
 
 // -----------------------------------------------------------------------------
 // SECTION 6: Contextual Timestamped Doubt Verification
@@ -494,8 +529,26 @@ assertWorkspace(strpos($htmlOutput, 'Navier-Stokes Equations') !== false, "Next 
 assertWorkspace(strpos($htmlOutput, 'class="cnm-chapter-outline-drawer"') !== false, "DOM contains mobile chapter outline drawer");
 assertWorkspace(strpos($htmlOutput, '<summary>') !== false, "Outline drawer contains semantic summary toggle control");
 
-// 9.6 Program Identity
-assertWorkspace(strpos($htmlOutput, 'RECONNECT · Concept Foundations') !== false, "DOM displays program identity: RECONNECT · Concept Foundations");
+// 9.6 Program Identity & All 5 Program Descriptions
+assertWorkspace(strpos($htmlOutput, 'RECONNECT · animated concept teaching') !== false, "DOM displays program identity: RECONNECT · animated concept teaching");
+
+$programDescriptions = [
+    'RECONNECT' => 'RECONNECT · animated concept teaching',
+    'REINFORCE' => 'REINFORCE · animated problem-solving teaching and independent practice',
+    'REFOCUS'   => 'REFOCUS · study strategy, planning, execution and mentorship',
+    'REWIRE'    => 'REWIRE · guided mindset and study-pattern work',
+    'RISE'      => 'RISE · exam-performance preparation and rehearsal',
+];
+
+foreach ($programDescriptions as $code => $expectedLabel) {
+    $lessonFixture = (array) $courseRepo->getLessonById($lesson1Id);
+    $lessonFixture['product_code'] = $code;
+    $lesson = $lessonFixture;
+    ob_start();
+    include dirname(__DIR__, 2) . '/app/public/wp-content/plugins/cnm-dashboard/templates/courses/lesson-player.php';
+    $renderedProg = ob_get_clean();
+    assertWorkspace(strpos($renderedProg, $expectedLabel) !== false, "Program description for {$code} matches: '{$expectedLabel}'");
+}
 
 // -----------------------------------------------------------------------------
 // SECTION 10: Fixture Teardown & Academic Invariant Verification

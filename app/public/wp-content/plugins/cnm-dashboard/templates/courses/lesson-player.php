@@ -40,11 +40,11 @@ $courseTitle = $lesson['course_title'] ?? 'Course';
 
 // 5 Program Identities
 $programBadgeLabel = match ($productCode) {
-    'RECONNECT' => 'RECONNECT · Concept Foundations',
-    'REINFORCE' => 'REINFORCE · Problem Solving & Application',
-    'REFOCUS'   => 'REFOCUS · Strategy & Exam Technique',
-    'REWIRE'    => 'REWIRE · Mastery & Diagnosis',
-    'RISE'      => 'RISE · Guided Study Program',
+    'RECONNECT' => 'RECONNECT · animated concept teaching',
+    'REINFORCE' => 'REINFORCE · animated problem-solving teaching and independent practice',
+    'REFOCUS'   => 'REFOCUS · study strategy, planning, execution and mentorship',
+    'REWIRE'    => 'REWIRE · guided mindset and study-pattern work',
+    'RISE'      => 'RISE · exam-performance preparation and rehearsal',
     default     => esc_html($productCode) . ' · Academic Workspace',
 };
 
@@ -99,7 +99,7 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                 $isLessonDone = !empty($cLesson['is_completed']);
                 $cDuration = (int) ($cLesson['duration_seconds'] ?? 0);
             ?>
-                <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $cId)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); color: <?php echo $isSelected ? 'var(--gold)' : 'var(--text)'; ?>; background: <?php echo $isSelected ? '#292e24' : 'transparent'; ?>; text-decoration: none; font-size: 13px;">
+                <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $cId)); ?>" class="cnm-mobile-outline-link <?php echo $isSelected ? 'selected' : ''; ?>" data-lesson-id="<?php echo esc_attr($cId); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); color: <?php echo $isSelected ? 'var(--gold)' : 'var(--text)'; ?>; background: <?php echo $isSelected ? '#292e24' : 'transparent'; ?>; text-decoration: none; font-size: 13px;">
                     <span>
                         <?php if ($isLessonDone): ?><span style="color: var(--green);">✓</span> <?php else: ?><?php echo esc_html($idx + 1); ?>. <?php endif; ?>
                         <?php echo esc_html($cLesson['title']); ?>
@@ -752,7 +752,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Keyboard Shortcuts (Space, ArrowLeft, ArrowRight, F)
     window.addEventListener('keydown', function(e) {
         var activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-        if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+        if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select' || activeTag === 'button' || activeTag === 'summary' || activeTag === 'a') return;
         if (!video) return;
 
         if (e.code === 'Space' || e.key === ' ') {
@@ -1109,7 +1109,9 @@ document.addEventListener('DOMContentLoaded', function() {
     function submitCheckpointEval() {
         if (chkErrorBox) chkErrorBox.style.display = 'none';
         if (chkSuccessBox) chkSuccessBox.style.display = 'none';
+        if (btnRetryChk) btnRetryChk.style.display = 'none';
         if (btnSubmitChk) {
+            btnSubmitChk.style.display = 'inline-block';
             btnSubmitChk.disabled = true;
             btnSubmitChk.textContent = 'Evaluating on server...';
         }
@@ -1281,7 +1283,8 @@ document.addEventListener('DOMContentLoaded', function() {
     var lockedTimeSpan = document.getElementById('cnm-doubt-locked-time');
 
     var capturedDoubtTimestamp = 0;
-    var DOUBT_DRAFT_KEY = 'cnm-doubt-draft:' + studentId + ':' + lessonId;
+    var DOUBT_PREFIX = 'cnm-doubt-draft:';
+    var DOUBT_DRAFT_KEY = DOUBT_PREFIX + studentId + ':' + lessonId;
 
     if (toggleDoubtBtn && doubtFormBox) {
         toggleDoubtBtn.addEventListener('click', function() {

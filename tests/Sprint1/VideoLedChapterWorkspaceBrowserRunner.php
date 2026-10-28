@@ -59,15 +59,23 @@ $adminId = wp_create_user($adminUname, 'AdminPass123!', $adminUname . '@test.loc
 $adminUser = new WP_User($adminId);
 $adminUser->set_role('administrator');
 
-// Entitled Student
-$studUname = 'stu_ws_' . $uidSuffix;
+// Entitled Student 1 (Primary)
+$studUname = 'stu_ws1_' . $uidSuffix;
 $studentId = wp_create_user($studUname, 'StudentPass123!', $studUname . '@test.local');
 $studentUser = new WP_User($studentId);
 $studentUser->set_role('student');
 update_user_meta($studentId, 'cnm_onboarding_completed', 1);
 $entRepo->grantEntitlement($studentId, 'reconnect', ['source' => 'admin_grant', 'is_unlimited' => true]);
 
-echo "  [PASS] Created disposable users (Admin #{$adminId}, Student #{$studentId})" . PHP_EOL;
+// Entitled Student 2 (Draft Isolation & Session Expiry)
+$stud2Uname = 'stu_ws2_' . $uidSuffix;
+$student2Id = wp_create_user($stud2Uname, 'StudentPass123!', $stud2Uname . '@test.local');
+$student2User = new WP_User($student2Id);
+$student2User->set_role('student');
+update_user_meta($student2Id, 'cnm_onboarding_completed', 1);
+$entRepo->grantEntitlement($student2Id, 'reconnect', ['source' => 'admin_grant', 'is_unlimited' => true]);
+
+echo "  [PASS] Created disposable users (Admin #{$adminId}, Student 1 #{$studentId}, Student 2 #{$student2Id})" . PHP_EOL;
 
 // Course & Section
 $courseId = $courseRepo->createCourse([
@@ -92,7 +100,7 @@ $lesson1Id = $courseRepo->createLesson([
     'title'                     => 'Bernoulli Principle & Streamlines ' . $uidSuffix,
     'slug'                      => 'bernoulli-streamlines-' . $uidSuffix,
     'duration_seconds'          => 300,
-    'media_reference'           => 'sample_720p.mp4',
+    'media_reference'           => 'sample_lecture.mp4',
     'status'                    => 'published',
     'sort_order'                => 1,
     'completion_threshold_pct'  => 80,
@@ -105,7 +113,7 @@ $lesson2Id = $courseRepo->createLesson([
     'title'                     => 'Torricelli Law & Orifice Flow ' . $uidSuffix,
     'slug'                      => 'torricelli-orifice-flow-' . $uidSuffix,
     'duration_seconds'          => 420,
-    'media_reference'           => 'sample_720p.mp4',
+    'media_reference'           => 'sample_lecture.mp4',
     'status'                    => 'published',
     'sort_order'                => 2,
     'completion_threshold_pct'  => 80,
@@ -151,9 +159,10 @@ $chkRepo->publishCheckpoint($chkId);
 echo "  [PASS] Created and published Checkpoint #{$chkId} with 2 questions" . PHP_EOL;
 
 // -----------------------------------------------------------------------------
-// STEP 3: Generate Student Auth Cookie
+// STEP 3: Generate Student Auth Cookies
 // -----------------------------------------------------------------------------
 $studentCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($studentId, time() + 3600, 'logged_in');
+$student2Cookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($student2Id, time() + 3600, 'logged_in');
 
 // -----------------------------------------------------------------------------
 // STEP 4: Launch Headless Chrome Real Browser Test
@@ -165,8 +174,10 @@ $artifactDir = 'C:/Users/Preoator/.gemini/antigravity/brain/96e37fc0-d16f-4998-8
 
 $cmd = 'node "' . $jsScript . '"'
     . ' --student-cookie "' . $studentCookie . '"'
+    . ' --student2-cookie "' . $student2Cookie . '"'
     . ' --course-id "' . $courseId . '"'
     . ' --lesson-id "' . $lesson1Id . '"'
+    . ' --lesson2-id "' . $lesson2Id . '"'
     . ' --evidence-dir "' . $evidenceDir . '"'
     . ' --artifact-dir "' . $artifactDir . '"';
 
@@ -199,27 +210,38 @@ if ($exitCode !== 0) {
 // -----------------------------------------------------------------------------
 echo PHP_EOL . "--- Step 5: Verify Database Persistence from Browser Journey ---" . PHP_EOL;
 
-// 5.1 Bookmark Record
-$bmRecord = $wpdb->get_row($wpdb->prepare(
-    "SELECT * FROM {$wpdb->prefix}cnm_lesson_bookmarks WHERE student_id = %d AND lesson_id = %d LIMIT 1",
+// 5.1 Bookmark Records (4s and 10s)
+$bm4 = $wpdb->get_row($wpdb->prepare(
+    "SELECT * FROM {$wpdb->prefix}cnm_lesson_bookmarks WHERE student_id = %d AND lesson_id = %d AND timestamp_seconds = 4 LIMIT 1",
     $studentId, $lesson1Id
 ), ARRAY_A);
-if (!empty($bmRecord)) {
-    echo "  [PASS] Server-backed saved moment (bookmark) persisted: ID #{$bmRecord['id']}, TS: {$bmRecord['timestamp_seconds']}s" . PHP_EOL;
+if (!empty($bm4)) {
+    echo "  [PASS] Server-backed saved moment (4s bookmark) persisted: ID #{$bm4['id']}" . PHP_EOL;
 } else {
-    echo "  X [FAIL] Saved moment record not found in database!" . PHP_EOL;
+    echo "  X [FAIL] 4s saved moment record not found in database!" . PHP_EOL;
     $exitCode = 1;
 }
 
-// 5.2 Contextual Doubt Record
+$bm10 = $wpdb->get_row($wpdb->prepare(
+    "SELECT * FROM {$wpdb->prefix}cnm_lesson_bookmarks WHERE student_id = %d AND lesson_id = %d AND timestamp_seconds = 10 LIMIT 1",
+    $studentId, $lesson1Id
+), ARRAY_A);
+if (!empty($bm10)) {
+    echo "  [PASS] Server-backed saved moment (10s retry bookmark) persisted: ID #{$bm10['id']}" . PHP_EOL;
+} else {
+    echo "  X [FAIL] 10s retry saved moment record not found in database!" . PHP_EOL;
+    $exitCode = 1;
+}
+
+// 5.2 Contextual Doubt Record (Accurate 6s timestamp lock)
 $doubtRecord = $wpdb->get_row($wpdb->prepare(
-    "SELECT * FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d AND lesson_id = %d LIMIT 1",
+    "SELECT * FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d AND lesson_id = %d AND video_timestamp_seconds = 6 LIMIT 1",
     $studentId, $lesson1Id
 ), ARRAY_A);
 if (!empty($doubtRecord)) {
-    echo "  [PASS] Contextual timestamped doubt persisted: ID #{$doubtRecord['id']}, Title: '{$doubtRecord['title']}', Status: {$doubtRecord['status']}" . PHP_EOL;
+    echo "  [PASS] Contextual timestamped doubt persisted with exact form-opening timestamp (6s): ID #{$doubtRecord['id']}, Title: '{$doubtRecord['title']}', Status: {$doubtRecord['status']}" . PHP_EOL;
 } else {
-    echo "  X [FAIL] Doubt record not found in database!" . PHP_EOL;
+    echo "  X [FAIL] Doubt record with locked 6s timestamp not found in database!" . PHP_EOL;
     $exitCode = 1;
 }
 
@@ -252,20 +274,29 @@ if (!empty($revRecord)) {
 // -----------------------------------------------------------------------------
 echo PHP_EOL . "--- Step 6: Cleaning Up Disposable Test Fixtures ---" . PHP_EOL;
 $wpdb->delete("{$wpdb->prefix}cnm_lesson_bookmarks", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_lesson_bookmarks", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_doubts", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_doubts", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_review_items", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_review_items", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_checkpoint_attempts", ['checkpoint_id' => $chkId]);
 $wpdb->delete("{$wpdb->prefix}cnm_checkpoint_questions", ['checkpoint_id' => $chkId]);
 $wpdb->delete("{$wpdb->prefix}cnm_checkpoints", ['id' => $chkId]);
 $courseRepo->deleteCourse((int) $courseId);
 
 $wpdb->delete("{$wpdb->prefix}cnm_entitlements", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_entitlements", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_entitlement_audit_log", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_entitlement_audit_log", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_lecture_progress", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_lecture_progress", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_outbox_events", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_outbox_events", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_learning_ledger", ['student_id' => $studentId]);
+$wpdb->delete("{$wpdb->prefix}cnm_learning_ledger", ['student_id' => $student2Id]);
 wp_delete_user($adminId);
 wp_delete_user($studentId);
+wp_delete_user($student2Id);
 
 echo "  [PASS] Cleaned up disposable users, course, lessons, checkpoint, bookmarks, doubts, and review items." . PHP_EOL;
 
