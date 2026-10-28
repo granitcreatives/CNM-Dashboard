@@ -132,7 +132,8 @@ class LessonBookmarkRepository {
                 return $raceRow;
             }
 
-            throw new \RuntimeException('Failed to save bookmark in database: ' . $this->wpdb->last_error);
+            error_log("CNM LessonBookmarkRepository Error: Failed to insert bookmark for student {$studentId}, lesson {$lessonId}: " . $this->wpdb->last_error);
+            throw new \RuntimeException('Failed to save bookmark.');
         }
 
         $id = (int) $this->wpdb->insert_id;
@@ -217,6 +218,10 @@ class LessonBookmarkRepository {
             ],
             ['%d', '%d']
         );
+
+        if ($deleted === false && !empty($this->wpdb->last_error)) {
+            error_log("CNM LessonBookmarkRepository Error: Failed to delete bookmark {$bookmarkId} for student {$studentId}: " . $this->wpdb->last_error);
+        }
 
         return $deleted !== false && $deleted > 0;
     }

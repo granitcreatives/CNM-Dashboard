@@ -183,12 +183,14 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                         <div id="cnm-saved-moments-list" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <?php foreach ($lessonBookmarks as $bm): 
                                 $bmTs = (int) ($bm['timestamp_seconds'] ?? 0);
-                                $bmTitle = !empty($bm['title']) ? $bm['title'] : sprintf('%02d:%02d', floor($bmTs / 60), $bmTs % 60);
+                                $bmTitle = !empty($bm['title']) ? $bm['title'] : sprintf('Moment at %02d:%02d', floor($bmTs / 60), $bmTs % 60);
                                 $bmId = (int) ($bm['id'] ?? 0);
                             ?>
-                                <div class="cnm-moment-chip" data-bookmark-id="<?php echo esc_attr($bmId); ?>" data-timestamp="<?php echo esc_attr($bmTs); ?>" tabindex="0" role="button" aria-label="Jump to moment at <?php echo esc_attr(gmdate('i:s', $bmTs)); ?>">
-                                    <span>⏱ <?php echo esc_html(gmdate('i:s', $bmTs)); ?> <?php echo esc_html($bmTitle); ?></span>
-                                    <span class="cnm-moment-del" data-del-id="<?php echo esc_attr($bmId); ?>" title="Remove moment" role="button" aria-label="Remove moment">✕</span>
+                                <div class="cnm-moment-chip" data-bookmark-id="<?php echo esc_attr($bmId); ?>" data-timestamp="<?php echo esc_attr($bmTs); ?>" role="group" aria-label="Saved moment at <?php echo esc_attr(gmdate('i:s', $bmTs)); ?>">
+                                    <button type="button" class="cnm-moment-jump-btn" data-timestamp="<?php echo esc_attr($bmTs); ?>" aria-label="Jump to moment at <?php echo esc_attr(gmdate('i:s', $bmTs) . ': ' . $bmTitle); ?>">
+                                        ⏱ <span><?php echo esc_html(gmdate('i:s', $bmTs)); ?></span> <span class="cnm-moment-title"><?php echo esc_html($bmTitle); ?></span>
+                                    </button>
+                                    <button type="button" class="cnm-moment-del-btn" data-del-id="<?php echo esc_attr($bmId); ?>" aria-label="Remove moment at <?php echo esc_attr(gmdate('i:s', $bmTs)); ?>" title="Remove moment">✕</button>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -476,6 +478,7 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                     <textarea id="cnm-doubt-content-input" placeholder="Describe the formula, calculation, or concept where you are stuck..." rows="3" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; box-sizing: border-box;"></textarea>
 
                     <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                        <button type="button" id="cnm-btn-discard-doubt" class="btn" style="padding: 5px 12px; font-size: 12px; display: none; color: #f87171;">Discard</button>
                         <button type="button" id="cnm-btn-cancel-doubt" class="btn" style="padding: 5px 12px; font-size: 12px;">Cancel</button>
                         <button type="button" id="cnm-btn-submit-doubt" class="btn primary" style="padding: 5px 14px; font-size: 12px;">Submit Doubt</button>
                     </div>
@@ -670,12 +673,24 @@ document.addEventListener('DOMContentLoaded', function() {
             segmentOpen = !video.paused;
         });
 
+        function updateScrubberAria(cur, dur) {
+            if (!scrubberTrack) return;
+            var curSec = Math.floor(cur || 0);
+            var durSec = Math.floor(dur || 0);
+            scrubberTrack.setAttribute('aria-valuenow', curSec);
+            if (durSec > 0) {
+                scrubberTrack.setAttribute('aria-valuemax', durSec);
+            }
+            scrubberTrack.setAttribute('aria-valuetext', formatTime(curSec) + ' of ' + formatTime(durSec));
+        }
+
         video.addEventListener('timeupdate', function() {
             var cur = video.currentTime;
             var dur = video.duration;
             if (!dur || isNaN(dur) || dur <= 0) return;
             if (scrubberFill) scrubberFill.style.width = Math.min(100, (cur / dur) * 100) + '%';
             if (timeReadout) timeReadout.textContent = formatTime(cur) + ' / ' + formatTime(dur);
+            updateScrubberAria(cur, dur);
             if (video.seeking || video.paused) return;
             lastPlayPos = cur;
             if (segmentOpen && (Date.now() - lastHeartbeatTime > 4000)) enqueueHeartbeat('playback');
@@ -775,6 +790,47 @@ document.addEventListener('DOMContentLoaded', function() {
             var pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
             if (video.duration && !isNaN(video.duration)) {
                 video.currentTime = pct * video.duration;
+                updateScrubberAria(video.currentTime, video.duration);
+            }
+        });
+
+        // Accessible slider keyboard behavior (ArrowLeft/Right, PageUp/Down, Home, End)
+        scrubberTrack.addEventListener('keydown', function(e) {
+            if (!video.duration || isNaN(video.duration)) return;
+            var step = 5;
+            var dur = video.duration;
+            var handled = true;
+
+            switch (e.key) {
+                case 'ArrowRight':
+                case 'ArrowUp':
+                    video.currentTime = Math.min(dur, video.currentTime + step);
+                    break;
+                case 'ArrowLeft':
+                case 'ArrowDown':
+                    video.currentTime = Math.max(0, video.currentTime - step);
+                    break;
+                case 'PageUp':
+                    video.currentTime = Math.min(dur, video.currentTime + 30);
+                    break;
+                case 'PageDown':
+                    video.currentTime = Math.max(0, video.currentTime - 30);
+                    break;
+                case 'Home':
+                    video.currentTime = 0;
+                    break;
+                case 'End':
+                    video.currentTime = dur;
+                    break;
+                default:
+                    handled = false;
+                    break;
+            }
+
+            if (handled) {
+                e.preventDefault();
+                e.stopPropagation();
+                updateScrubberAria(video.currentTime, dur);
             }
         });
     }
@@ -827,25 +883,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // ------------------------------------------------------------------
-    // Saved Moments (Bookmarks) Capability
+    // Saved Moments (Bookmarks) Capability: Keyboard-Operable & Idempotent Retry Loop
     // ------------------------------------------------------------------
     function attachMomentChipEvents(chip) {
-        chip.addEventListener('click', function(e) {
-            if (e.target.classList.contains('cnm-moment-del')) return;
-            var ts = parseInt(chip.getAttribute('data-timestamp'), 10);
-            if (!isNaN(ts) && video) {
-                video.currentTime = ts;
-                if (video.paused) video.play();
-            }
-        });
+        var jumpBtn = chip.querySelector('.cnm-moment-jump-btn');
+        if (jumpBtn) {
+            jumpBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var ts = parseInt(jumpBtn.getAttribute('data-timestamp'), 10);
+                if (!isNaN(ts) && video) {
+                    video.currentTime = ts;
+                    if (video.paused) video.play();
+                }
+            });
+        }
 
-        var delBtn = chip.querySelector('.cnm-moment-del');
+        var delBtn = chip.querySelector('.cnm-moment-del-btn');
         if (delBtn) {
             delBtn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 var bmId = parseInt(delBtn.getAttribute('data-del-id'), 10);
                 if (!bmId) return;
                 delBtn.textContent = '...';
+                delBtn.disabled = true;
 
                 fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/bookmarks/' + bmId, {
                     method: 'DELETE',
@@ -857,11 +917,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         chip.remove();
                     } else {
                         delBtn.textContent = '✕';
+                        delBtn.disabled = false;
                         alert('Could not delete moment: ' + (d.message || d.error));
                     }
                 })
                 .catch(function(err) {
                     delBtn.textContent = '✕';
+                    delBtn.disabled = false;
                     alert('Error deleting moment: ' + err.message);
                 });
             });
@@ -871,11 +933,26 @@ document.addEventListener('DOMContentLoaded', function() {
     // Attach to existing pre-rendered chips
     document.querySelectorAll('.cnm-moment-chip').forEach(attachMomentChipEvents);
 
+    var pendingBookmark = null;
+
     if (btnSaveMoment) {
         btnSaveMoment.addEventListener('click', function() {
-            var ts = video ? Math.floor(video.currentTime) : 0;
-            var title = 'Moment at ' + formatTime(ts);
-            var actionId = 'bm_' + lessonId + '_' + studentId + '_' + ts + '_' + Date.now();
+            var payload;
+            if (pendingBookmark) {
+                // Preserve originally captured timestamp and action ID on retry:
+                // DO NOT read video.currentTime again!
+                payload = pendingBookmark;
+            } else {
+                var ts = video ? Math.floor(video.currentTime) : 0;
+                var title = 'Moment at ' + formatTime(ts);
+                var actionId = 'bm_' + lessonId + '_' + studentId + '_' + ts + '_' + Date.now();
+                pendingBookmark = {
+                    timestamp_seconds: ts,
+                    title: title,
+                    action_id: actionId
+                };
+                payload = pendingBookmark;
+            }
 
             btnSaveMoment.disabled = true;
             if (momentSaveStatus) {
@@ -886,22 +963,22 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/bookmarks', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
-                body: JSON.stringify({
-                    timestamp_seconds: ts,
-                    title: title,
-                    action_id: actionId
-                })
+                body: JSON.stringify(payload)
             })
             .then(function(res) { return res.json(); })
             .then(function(data) {
                 btnSaveMoment.disabled = false;
                 if (data.success && data.bookmark) {
+                    // Confirmed acceptance: clear pending bookmark
+                    pendingBookmark = null;
+                    btnSaveMoment.textContent = '🔖 Save Moment';
+
                     if (momentSaveStatus) {
                         momentSaveStatus.textContent = data.already_saved ? '✓ Saved' : '✓ Moment saved!';
                         setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 2000);
                     }
 
-                    // If not already in DOM, append chip
+                    // If not already in DOM, append chip using safe DOM creation (Item 2 & 3)
                     var bm = data.bookmark;
                     var existingChip = document.querySelector('.cnm-moment-chip[data-timestamp="' + bm.timestamp_seconds + '"]');
                     if (!existingChip && momentsList) {
@@ -909,25 +986,59 @@ document.addEventListener('DOMContentLoaded', function() {
                         chip.className = 'cnm-moment-chip';
                         chip.setAttribute('data-bookmark-id', bm.id);
                         chip.setAttribute('data-timestamp', bm.timestamp_seconds);
-                        chip.setAttribute('tabindex', '0');
-                        chip.setAttribute('role', 'button');
-                        chip.innerHTML = '<span>⏱ ' + formatTime(bm.timestamp_seconds) + ' ' + (bm.title || '') + '</span>' +
-                            '<span class="cnm-moment-del" data-del-id="' + bm.id + '" title="Remove moment">✕</span>';
+                        chip.setAttribute('role', 'group');
+                        chip.setAttribute('aria-label', 'Saved moment at ' + formatTime(bm.timestamp_seconds));
+
+                        var jumpBtn = document.createElement('button');
+                        jumpBtn.type = 'button';
+                        jumpBtn.className = 'cnm-moment-jump-btn';
+                        jumpBtn.setAttribute('data-timestamp', bm.timestamp_seconds);
+                        jumpBtn.setAttribute('aria-label', 'Jump to moment at ' + formatTime(bm.timestamp_seconds) + ': ' + (bm.title || ''));
+
+                        var iconText = document.createTextNode('⏱ ');
+                        jumpBtn.appendChild(iconText);
+
+                        var timeSpan = document.createElement('span');
+                        timeSpan.textContent = formatTime(bm.timestamp_seconds);
+                        jumpBtn.appendChild(timeSpan);
+
+                        var spaceNode = document.createTextNode(' ');
+                        jumpBtn.appendChild(spaceNode);
+
+                        var titleSpan = document.createElement('span');
+                        titleSpan.className = 'cnm-moment-title';
+                        titleSpan.textContent = bm.title || '';
+                        jumpBtn.appendChild(titleSpan);
+
+                        var delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'cnm-moment-del-btn';
+                        delBtn.setAttribute('data-del-id', bm.id);
+                        delBtn.setAttribute('aria-label', 'Remove moment at ' + formatTime(bm.timestamp_seconds));
+                        delBtn.setAttribute('title', 'Remove moment');
+                        delBtn.textContent = '✕';
+
+                        chip.appendChild(jumpBtn);
+                        chip.appendChild(delBtn);
                         momentsList.appendChild(chip);
                         attachMomentChipEvents(chip);
                     }
                 } else {
+                    // Preserve pendingBookmark for retry
+                    btnSaveMoment.textContent = '↻ Retry Save at ' + formatTime(payload.timestamp_seconds);
                     if (momentSaveStatus) {
                         momentSaveStatus.textContent = 'Error: ' + (data.message || data.error);
-                        setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 3000);
+                        setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 4000);
                     }
                 }
             })
             .catch(function(err) {
+                // Preserve pendingBookmark for retry
                 btnSaveMoment.disabled = false;
+                btnSaveMoment.textContent = '↻ Retry Save at ' + formatTime(payload.timestamp_seconds);
                 if (momentSaveStatus) {
                     momentSaveStatus.textContent = 'Failed: ' + err.message;
-                    setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 3000);
+                    setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 4000);
                 }
             });
         });
@@ -1274,17 +1385,69 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // ------------------------------------------------------------------
-    // Contextual Timestamped Doubts Form
+    // Contextual Timestamped Doubts Form: Single Pending Action ID & Idempotent Submission Loop
     // ------------------------------------------------------------------
     var toggleDoubtBtn = document.getElementById('cnm-btn-toggle-ask-doubt');
     var doubtFormBox = document.getElementById('cnm-doubt-form-box');
     var btnCancelDoubt = document.getElementById('cnm-btn-cancel-doubt');
+    var btnDiscardDoubt = document.getElementById('cnm-btn-discard-doubt');
     var btnSubmitDoubt = document.getElementById('cnm-btn-submit-doubt');
     var lockedTimeSpan = document.getElementById('cnm-doubt-locked-time');
 
     var capturedDoubtTimestamp = 0;
     var DOUBT_PREFIX = 'cnm-doubt-draft:';
     var DOUBT_DRAFT_KEY = DOUBT_PREFIX + studentId + ':' + lessonId;
+    var DOUBT_PENDING_KEY = 'cnm-doubt-pending:' + studentId + ':' + lessonId;
+    var pendingDoubt = null;
+
+    function restoreDoubtState() {
+        var titleInput = document.getElementById('cnm-doubt-title-input');
+        var contentInput = document.getElementById('cnm-doubt-content-input');
+        var errBox = document.getElementById('cnm-doubt-form-error');
+
+        // Check for preserved pending submission first (across reload / re-auth / failed attempt)
+        try {
+            var rawPending = sessionStorage.getItem(DOUBT_PENDING_KEY);
+            if (rawPending) {
+                pendingDoubt = JSON.parse(rawPending);
+                if (pendingDoubt && pendingDoubt.actionId) {
+                    if (titleInput && pendingDoubt.title) titleInput.value = pendingDoubt.title;
+                    if (contentInput && pendingDoubt.content) contentInput.value = pendingDoubt.content;
+                    if (pendingDoubt.timestamp !== undefined) {
+                        capturedDoubtTimestamp = pendingDoubt.timestamp;
+                        if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
+                    }
+                    if (btnSubmitDoubt) btnSubmitDoubt.textContent = '↻ Retry Submission';
+                    if (btnDiscardDoubt) btnDiscardDoubt.style.display = 'inline-block';
+                    if (errBox) {
+                        errBox.textContent = '⚠️ Preserved pending submission from earlier attempt. Retrying will submit this exact doubt without creating duplicates.';
+                        errBox.style.display = 'block';
+                    }
+                    return true;
+                }
+            }
+        } catch (e) {}
+
+        // Fall back to stored draft
+        try {
+            var rawDraft = sessionStorage.getItem(DOUBT_DRAFT_KEY);
+            if (rawDraft) {
+                var draft = JSON.parse(rawDraft);
+                if (draft) {
+                    if (titleInput && draft.title) titleInput.value = draft.title;
+                    if (contentInput && draft.content) contentInput.value = draft.content;
+                    if (draft.timestamp !== undefined) {
+                        capturedDoubtTimestamp = draft.timestamp;
+                        if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
+                    }
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    // Initialize state on page load
+    restoreDoubtState();
 
     if (toggleDoubtBtn && doubtFormBox) {
         toggleDoubtBtn.addEventListener('click', function() {
@@ -1292,25 +1455,14 @@ document.addEventListener('DOMContentLoaded', function() {
             if (isOpen) {
                 doubtFormBox.style.display = 'none';
             } else {
-                // Capture timestamp at the exact moment form opens
-                capturedDoubtTimestamp = video ? Math.floor(video.currentTime) : 0;
-                if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
+                var hasPending = restoreDoubtState();
+                if (!hasPending && !pendingDoubt) {
+                    // Capture timestamp at the exact moment form opens
+                    capturedDoubtTimestamp = video ? Math.floor(video.currentTime) : 0;
+                    if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
+                }
                 doubtFormBox.style.display = 'block';
-
-                // Restore draft if saved
-                try {
-                    var draft = JSON.parse(sessionStorage.getItem(DOUBT_DRAFT_KEY) || 'null');
-                    if (draft) {
-                        var titleInput = document.getElementById('cnm-doubt-title-input');
-                        var contentInput = document.getElementById('cnm-doubt-content-input');
-                        if (titleInput && draft.title) titleInput.value = draft.title;
-                        if (contentInput && draft.content) contentInput.value = draft.content;
-                        if (draft.timestamp !== undefined) {
-                            capturedDoubtTimestamp = draft.timestamp;
-                            if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
-                        }
-                    }
-                } catch (e) {}
+                saveDoubtDraft();
             }
         });
     }
@@ -1336,6 +1488,22 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    if (btnDiscardDoubt) {
+        btnDiscardDoubt.addEventListener('click', function() {
+            try {
+                sessionStorage.removeItem(DOUBT_PENDING_KEY);
+                sessionStorage.removeItem(DOUBT_DRAFT_KEY);
+            } catch (e) {}
+            pendingDoubt = null;
+            if (titleInput) titleInput.value = '';
+            if (contentInput) contentInput.value = '';
+            var errBox = document.getElementById('cnm-doubt-form-error');
+            if (errBox) errBox.style.display = 'none';
+            btnSubmitDoubt.textContent = 'Submit Doubt';
+            btnDiscardDoubt.style.display = 'none';
+        });
+    }
+
     if (btnSubmitDoubt) {
         btnSubmitDoubt.addEventListener('click', function() {
             var errBox = document.getElementById('cnm-doubt-form-error');
@@ -1356,16 +1524,35 @@ document.addEventListener('DOMContentLoaded', function() {
             btnSubmitDoubt.textContent = 'Submitting to faculty...';
             if (errBox) errBox.style.display = 'none';
 
-            var doubtActionId = 'dbt_' + lessonId + '_' + studentId + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+            // Preserve submission identity across retries:
+            // Create one pending action ID and payload for one submission
+            if (!pendingDoubt || !pendingDoubt.actionId) {
+                var doubtActionId = 'dbt_' + lessonId + '_' + studentId + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+                pendingDoubt = {
+                    actionId: doubtActionId,
+                    title: titleVal,
+                    content: contentVal,
+                    timestamp: capturedDoubtTimestamp
+                };
+            } else {
+                pendingDoubt.title = titleVal;
+                pendingDoubt.content = contentVal;
+            }
+
+            // Immediately persist pending submission to survive network failure or page reload
+            try {
+                sessionStorage.setItem(DOUBT_PENDING_KEY, JSON.stringify(pendingDoubt));
+            } catch (e) {}
+
             var payload = {
-                action_id: doubtActionId,
+                action_id: pendingDoubt.actionId,
                 student_id: studentId,
                 course_id: parseInt(<?php echo (int)($lesson['course_id'] ?? 0); ?>, 10),
                 lesson_id: lessonId,
-                title: titleVal,
-                content: contentVal,
+                title: pendingDoubt.title,
+                content: pendingDoubt.content,
                 reference_type: 'video_timestamp',
-                video_timestamp_seconds: capturedDoubtTimestamp
+                video_timestamp_seconds: pendingDoubt.timestamp
             };
 
             fetch('/wp-json/cnm-dashboard/v1/courses/doubts/submit', {
@@ -1373,12 +1560,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
                 body: JSON.stringify(payload)
             })
-            .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, data: d }; }); })
+            .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, status: res.status, data: d }; }); })
             .then(function(r) {
                 btnSubmitDoubt.disabled = false;
-                btnSubmitDoubt.textContent = 'Submit Doubt';
                 if (r.ok && r.data && r.data.success) {
-                    try { sessionStorage.removeItem(DOUBT_DRAFT_KEY); } catch (e) {}
+                    // Confirmed acceptance: clear pending state and draft
+                    try {
+                        sessionStorage.removeItem(DOUBT_PENDING_KEY);
+                        sessionStorage.removeItem(DOUBT_DRAFT_KEY);
+                    } catch (e) {}
+                    pendingDoubt = null;
+                    btnSubmitDoubt.textContent = 'Submit Doubt';
+                    if (btnDiscardDoubt) btnDiscardDoubt.style.display = 'none';
+
                     if (succBox) {
                         succBox.textContent = '✓ Doubt submitted successfully to faculty.';
                         succBox.style.display = 'block';
@@ -1386,7 +1580,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (titleInput) titleInput.value = '';
                     if (contentInput) contentInput.value = '';
 
-                    // Add to doubts list
+                    // Safe DOM creation for doubts list (Item 3: No HTML concatenation)
                     var list = document.getElementById('cnm-doubts-list-container');
                     if (list) {
                         var row = document.createElement('div');
@@ -1396,11 +1590,33 @@ document.addEventListener('DOMContentLoaded', function() {
                         row.style.borderRadius = '6px';
                         row.style.padding = '10px 12px';
                         row.style.fontSize = '12px';
-                        row.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
-                            '<strong style="color:var(--text);">' + titleVal + '</strong>' +
-                            '<span class="tag" style="font-size:9px;">OPEN</span>' +
-                            '</div>' +
-                            '<p class="mini" style="margin:0;">' + contentVal.substring(0, 70) + '...</p>';
+
+                        var header = document.createElement('div');
+                        header.style.display = 'flex';
+                        header.style.justifyContent = 'space-between';
+                        header.style.alignItems = 'center';
+                        header.style.marginBottom = '4px';
+
+                        var titleStrong = document.createElement('strong');
+                        titleStrong.style.color = 'var(--text)';
+                        titleStrong.textContent = payload.title; // Safe textContent!
+
+                        var badgeSpan = document.createElement('span');
+                        badgeSpan.className = 'tag';
+                        badgeSpan.style.fontSize = '9px';
+                        badgeSpan.textContent = 'OPEN';
+
+                        header.appendChild(titleStrong);
+                        header.appendChild(badgeSpan);
+
+                        var pEl = document.createElement('p');
+                        pEl.className = 'mini';
+                        pEl.style.margin = '0';
+                        var previewText = payload.content.length > 70 ? (payload.content.substring(0, 70) + '...') : payload.content;
+                        pEl.textContent = previewText; // Safe textContent!
+
+                        row.appendChild(header);
+                        row.appendChild(pEl);
                         list.prepend(row);
                     }
 
@@ -1409,17 +1625,22 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (succBox) succBox.style.display = 'none';
                     }, 2000);
                 } else {
+                    // Failed or ambiguous response: preserve pending state and offer retry
+                    btnSubmitDoubt.textContent = '↻ Retry Submission';
+                    if (btnDiscardDoubt) btnDiscardDoubt.style.display = 'inline-block';
                     if (errBox) {
-                        errBox.textContent = 'Submission failed: ' + ((r.data && (r.data.message || r.data.error)) || 'Unknown error');
+                        errBox.textContent = 'Submission failed (' + r.status + '): ' + ((r.data && (r.data.message || r.data.error)) || 'Unknown error') + '. Your pending submission is preserved. Click "Retry Submission" to try again.';
                         errBox.style.display = 'block';
                     }
                 }
             })
             .catch(function(err) {
+                // Network failure or lost response: preserve pending state and offer retry
                 btnSubmitDoubt.disabled = false;
-                btnSubmitDoubt.textContent = 'Submit Doubt';
+                btnSubmitDoubt.textContent = '↻ Retry Submission';
+                if (btnDiscardDoubt) btnDiscardDoubt.style.display = 'inline-block';
                 if (errBox) {
-                    errBox.textContent = 'Network error: ' + err.message + '. Your draft is preserved.';
+                    errBox.textContent = 'Network error: ' + err.message + '. Your submission identity and draft are preserved. Click "Retry Submission" to try again.';
                     errBox.style.display = 'block';
                 }
             });

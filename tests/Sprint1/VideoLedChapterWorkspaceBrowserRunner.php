@@ -233,7 +233,18 @@ if (!empty($bm10)) {
     $exitCode = 1;
 }
 
-// 5.2 Contextual Doubt Record (Accurate 6s timestamp lock)
+$bm25 = $wpdb->get_results($wpdb->prepare(
+    "SELECT * FROM {$wpdb->prefix}cnm_lesson_bookmarks WHERE student_id = %d AND lesson_id = %d AND timestamp_seconds = 25",
+    $studentId, $lesson1Id
+), ARRAY_A);
+if (count($bm25) === 1) {
+    echo "  [PASS] Ambiguous commit retry bookmark (25s) persisted exactly ONCE: ID #{$bm25[0]['id']}" . PHP_EOL;
+} else {
+    echo "  X [FAIL] Expected exactly 1 bookmark at 25s, found " . count($bm25) . PHP_EOL;
+    $exitCode = 1;
+}
+
+// 5.2 Contextual Doubt Record (Accurate 6s timestamp lock & 401 recovered doubt)
 $doubtRecord = $wpdb->get_row($wpdb->prepare(
     "SELECT * FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d AND lesson_id = %d AND video_timestamp_seconds = 6 LIMIT 1",
     $studentId, $lesson1Id
@@ -242,6 +253,17 @@ if (!empty($doubtRecord)) {
     echo "  [PASS] Contextual timestamped doubt persisted with exact form-opening timestamp (6s): ID #{$doubtRecord['id']}, Title: '{$doubtRecord['title']}', Status: {$doubtRecord['status']}" . PHP_EOL;
 } else {
     echo "  X [FAIL] Doubt record with locked 6s timestamp not found in database!" . PHP_EOL;
+    $exitCode = 1;
+}
+
+$doubt401 = $wpdb->get_row($wpdb->prepare(
+    "SELECT * FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d AND lesson_id = %d AND title LIKE %s LIMIT 1",
+    $studentId, $lesson1Id, '%Navier-Stokes convective%'
+), ARRAY_A);
+if (!empty($doubt401)) {
+    echo "  [PASS] 401 Session recovery doubt persisted: ID #{$doubt401['id']}, Title: '{$doubt401['title']}'" . PHP_EOL;
+} else {
+    echo "  X [FAIL] 401 recovered doubt record not found in database!" . PHP_EOL;
     $exitCode = 1;
 }
 

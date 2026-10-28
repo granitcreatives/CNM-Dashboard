@@ -1526,7 +1526,11 @@ class CourseStudentController {
                 'bookmarks'  => $bookmarks,
             ], 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            error_log('CNM Bookmark Fetch Error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            return new WP_REST_Response([
+                'error'   => 'server_error',
+                'message' => 'An internal error occurred while retrieving bookmarks. Please try again.',
+            ], 500);
         }
     }
 
@@ -1595,7 +1599,11 @@ class CourseStudentController {
         } catch (\InvalidArgumentException $e) {
             return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            error_log('CNM Bookmark Save Error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            return new WP_REST_Response([
+                'error'   => 'server_error',
+                'message' => 'An internal error occurred while saving the bookmark. Please try again.',
+            ], 500);
         }
     }
 
@@ -1629,7 +1637,11 @@ class CourseStudentController {
             $deleted = $this->getBookmarkRepo()->deleteBookmark($targetStudentId, $bookmarkId);
             return new WP_REST_Response(['success' => $deleted], $deleted ? 200 : 500);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            error_log('CNM Bookmark Delete Error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            return new WP_REST_Response([
+                'error'   => 'server_error',
+                'message' => 'An internal error occurred while deleting the bookmark. Please try again.',
+            ], 500);
         }
     }
 }

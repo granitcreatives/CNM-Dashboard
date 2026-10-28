@@ -47,16 +47,16 @@ assertWorkspace($s96ToolStates === 17, "Student 96 has exactly 17 universal tool
 assertWorkspace(!empty($s95Row24), "Student 95 row 24 in wp_cnm_universal_tool_states exists before test");
 
 // -----------------------------------------------------------------------------
-// SECTION 2: Schema Version & Migration 8.16.0 Verification
+// SECTION 2: Schema Version & Migration 8.17.0 Verification
 // -----------------------------------------------------------------------------
-echo PHP_EOL . "--- Section 2: Schema Version & Migration 8.16.0 Verification ---" . PHP_EOL;
+echo PHP_EOL . "--- Section 2: Schema Version & Migration 8.17.0 Verification ---" . PHP_EOL;
 \CNM\Dashboard\Database\TableInstaller::install();
 
 $targetVersion = \CNM\Dashboard\Database\TableInstaller::getTargetVersion();
-assertWorkspace(version_compare($targetVersion, '8.16.0', '>='), "Target schema version is at least 8.16.0");
+assertWorkspace(version_compare($targetVersion, '8.17.0', '>='), "Target schema version is at least 8.17.0");
 
 $currentDbVersion = get_option('_cnm_db_version');
-assertWorkspace(version_compare($currentDbVersion, '8.16.0', '>='), "Active database schema version is at least 8.16.0");
+assertWorkspace(version_compare($currentDbVersion, '8.17.0', '>='), "Active database schema version is at least 8.17.0");
 
 $bmTable = $wpdb->prefix . 'cnm_lesson_bookmarks';
 $tableExists = $wpdb->get_var("SHOW TABLES LIKE '{$bmTable}'");
@@ -349,6 +349,111 @@ $totalS2WithAction = (int) $wpdb->get_var($wpdb->prepare(
     $actionId1
 ));
 assertWorkspace($totalS2WithAction === 1, "Exactly ONE database row exists for (student_id, action_id)");
+
+// 5.15 Concurrent Multi-Process Parallel Ingestion via Barrier Synchronization
+$phpBin = 'C:\\Users\\Preoator\\AppData\\Roaming\\Local\\lightning-services\\php-8.2.29+0\\bin\\win64\\php.exe';
+$phpIni = 'C:\\Users\\Preoator\\AppData\\Roaming\\Local\\run\\uLJpiaxW1\\conf\\php\\php.ini';
+$workerScript = __DIR__ . '/bookmark_concurrency_worker.php';
+$barrierFile = sys_get_temp_dir() . '/cnm_bm_barrier_' . uniqid() . '.lock';
+$ready1File  = sys_get_temp_dir() . '/cnm_bm_ready1_' . uniqid() . '.lock';
+$ready2File  = sys_get_temp_dir() . '/cnm_bm_ready2_' . uniqid() . '.lock';
+
+$concActionId = 'bm_act_conc_' . $uidSuffix;
+$cmd1 = "\"{$phpBin}\" -c \"{$phpIni}\" \"{$workerScript}\" --student_id={$student1Id} --lesson_id={$lesson1Id} --course_id={$courseId} --timestamp_seconds=210 --title=\"Parallel Moment 1\" --action_id=\"{$concActionId}\" --ready_file=\"{$ready1File}\" --start_file=\"{$barrierFile}\"";
+$cmd2 = "\"{$phpBin}\" -c \"{$phpIni}\" \"{$workerScript}\" --student_id={$student1Id} --lesson_id={$lesson1Id} --course_id={$courseId} --timestamp_seconds=210 --title=\"Parallel Moment 2\" --action_id=\"{$concActionId}\" --ready_file=\"{$ready2File}\" --start_file=\"{$barrierFile}\"";
+
+$p1 = proc_open($cmd1, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes1);
+$p2 = proc_open($cmd2, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes2);
+
+// Wait for both workers to reach the barrier
+$readyWait = 0;
+while ((!file_exists($ready1File) || !file_exists($ready2File)) && $readyWait < 100) {
+    usleep(30000); // 30ms
+    $readyWait++;
+}
+
+// Release barrier simultaneously
+touch($barrierFile);
+
+$stdout1 = stream_get_contents($pipes1[1]);
+fclose($pipes1[1]);
+fclose($pipes1[0]);
+fclose($pipes1[2]);
+$status1 = proc_close($p1);
+
+$stdout2 = stream_get_contents($pipes2[1]);
+fclose($pipes2[1]);
+fclose($pipes2[0]);
+fclose($pipes2[2]);
+$status2 = proc_close($p2);
+
+@unlink($barrierFile);
+@unlink($ready1File);
+@unlink($ready2File);
+
+$extractJson = function(string $raw): ?array {
+    $bracePos = strpos($raw, '{');
+    if ($bracePos === false) return null;
+    return json_decode(substr($raw, $bracePos), true);
+};
+
+$res1 = $extractJson($stdout1);
+$res2 = $extractJson($stdout2);
+
+assertWorkspace($status1 === 0 && $status2 === 0, "Both parallel bookmark workers exited cleanly (exit code 0)");
+assertWorkspace(!empty($res1['success']) && !empty($res2['success']), "Both parallel bookmark workers returned success === true");
+$bmIdProcess1 = (int) ($res1['bookmark']['id'] ?? 0);
+$bmIdProcess2 = (int) ($res2['bookmark']['id'] ?? 0);
+assertWorkspace($bmIdProcess1 > 0 && $bmIdProcess1 === $bmIdProcess2, "Both parallel workers returned identical bookmark entity ID #{$bmIdProcess1}");
+
+$totalConcRows = (int) $wpdb->get_var($wpdb->prepare(
+    "SELECT COUNT(*) FROM {$bmTable} WHERE student_id = %d AND action_id = %s",
+    $student1Id,
+    $concActionId
+));
+assertWorkspace($totalConcRows === 1, "Database contains exactly ONE row for concurrent action_id (zero duplicates)");
+
+// 5.16 Technical Error Redaction in Controller Responses
+$failingRepo = new class extends \CNM\Dashboard\Database\LessonBookmarkRepository {
+    public function createBookmark(int $studentId, int $lessonId, int $timestampSeconds, ?string $title = null, ?string $note = null, ?string $actionId = null, ?int $courseId = null): array {
+        throw new \RuntimeException("Table 'wp_cnm_lesson_bookmarks' syntax error near 'SELECT * FROM wp_users WHERE secret_key=...'");
+    }
+    public function getBookmarksForLesson(int $studentId, int $lessonId): array {
+        throw new \RuntimeException("Database connection timeout at 127.0.0.1:10005: query failed");
+    }
+};
+
+$originalRepo = $ctrl->getBookmarkRepo();
+$ctrl->setBookmarkRepo($failingRepo);
+
+// Test saveBookmark error handling
+wp_set_current_user($student1Id);
+$errorReq = new WP_REST_Request('POST', "/cnm-dashboard/v1/courses/lessons/{$lesson1Id}/bookmarks");
+$errorReq->set_url_params(['id' => $lesson1Id]);
+$errorReq->set_body_params([
+    'timestamp_seconds' => 99,
+    'action_id'         => 'error_act_' . $uidSuffix,
+]);
+$errorRes = $ctrl->saveBookmark($errorReq);
+assertWorkspace($errorRes->get_status() === 500, "Forced repository failure in saveBookmark returns HTTP 500");
+$errorData = $errorRes->get_data();
+assertWorkspace($errorData['error'] === 'server_error', "Error code is generic 'server_error'");
+assertWorkspace($errorData['message'] === 'An internal error occurred while saving the bookmark. Please try again.', "Error message is user-friendly and generic");
+assertWorkspace(strpos(json_encode($errorData), 'syntax error') === false, "SQL syntax error redacted from response");
+assertWorkspace(strpos(json_encode($errorData), 'wp_users') === false, "Table names and sensitive queries redacted from response");
+
+// Test getBookmarks error handling
+$errorGetReq = new WP_REST_Request('GET', "/cnm-dashboard/v1/courses/lessons/{$lesson1Id}/bookmarks");
+$errorGetReq->set_url_params(['id' => $lesson1Id]);
+$errorGetRes = $ctrl->getBookmarks($errorGetReq);
+assertWorkspace($errorGetRes->get_status() === 500, "Forced repository failure in getBookmarks returns HTTP 500");
+$errorGetData = $errorGetRes->get_data();
+assertWorkspace($errorGetData['error'] === 'server_error', "Error code is generic 'server_error'");
+assertWorkspace($errorGetData['message'] === 'An internal error occurred while retrieving bookmarks. Please try again.', "Error message is user-friendly and generic");
+assertWorkspace(strpos(json_encode($errorGetData), '10005') === false, "Internal ports and hostnames redacted from response");
+
+// Restore original repo
+$ctrl->setBookmarkRepo($originalRepo);
 
 // -----------------------------------------------------------------------------
 // SECTION 6: Contextual Timestamped Doubt Verification

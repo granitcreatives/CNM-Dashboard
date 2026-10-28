@@ -256,6 +256,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureProgressProvenanceMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseTestFixtureColumnMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarksMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkActionUniqueIndexMigration());
             return $migrator;
         });
 

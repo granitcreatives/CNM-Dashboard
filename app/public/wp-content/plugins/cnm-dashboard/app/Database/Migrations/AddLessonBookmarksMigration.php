@@ -37,6 +37,14 @@ class AddLessonBookmarksMigration extends AbstractMigration {
         ],
     ];
 
+    protected array $requiredIndexes = [
+        'cnm_lesson_bookmarks' => [
+            'uq_student_lesson_ts',
+            'idx_student_lesson',
+            'idx_action_id',
+        ],
+    ];
+
     public function up(): void {
         global $wpdb;
         $tableName = $this->prefix('cnm_lesson_bookmarks');
@@ -55,19 +63,11 @@ class AddLessonBookmarksMigration extends AbstractMigration {
             updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             UNIQUE KEY uq_student_lesson_ts (student_id, lesson_id, timestamp_seconds),
-            UNIQUE KEY uq_student_bookmark_action (student_id, action_id),
-            KEY idx_student_lesson (student_id, lesson_id)
+            KEY idx_student_lesson (student_id, lesson_id),
+            KEY idx_action_id (action_id)
         ) {$charsetCollate};";
 
         $this->executeDelta($sql);
-
-        $idxExists = $wpdb->get_var($wpdb->prepare(
-            "SHOW INDEX FROM `{$tableName}` WHERE Key_name = %s",
-            'uq_student_bookmark_action'
-        ));
-        if (empty($idxExists)) {
-            $wpdb->query("ALTER TABLE `{$tableName}` ADD UNIQUE KEY `uq_student_bookmark_action` (`student_id`, `action_id`)");
-        }
     }
 
     public function down(): void {

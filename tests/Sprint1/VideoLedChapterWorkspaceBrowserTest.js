@@ -344,11 +344,17 @@ async function main() {
     await send('Page.reload');
     await waitForCondition(`document.querySelector('.cnm-moment-chip[data-timestamp="4"]') !== null`);
 
-    // Click bookmark chip at 4s and verify seek
+    // Click bookmark chip jump button at 4s and verify seek
     await evalScript(`
         (function() {
             var chip = document.querySelector('.cnm-moment-chip[data-timestamp="4"]');
-            if (chip) chip.click();
+            if (chip) {
+                var jumpBtn = chip.querySelector('.cnm-moment-jump-btn');
+                if (jumpBtn) {
+                    jumpBtn.focus();
+                    jumpBtn.click();
+                }
+            }
         })()
     `);
     await new Promise(r => setTimeout(r, 400));
@@ -356,6 +362,30 @@ async function main() {
     console.log(JSON.stringify({ step: 'bookmark_click_seek_verified', seekedCur }));
     if (Math.abs(seekedCur - 4) > 1.0) {
         throw new Error(`Clicking bookmark did not seek correctly to 4s. Found: ${seekedCur}`);
+    }
+
+    // Verify moment chip has separate native buttons (Item 2: No nested interactive controls)
+    const momentButtonStructure = await evalScript(`
+        (function() {
+            var chip = document.querySelector('.cnm-moment-chip[data-timestamp="4"]');
+            if (!chip) return { ok: false, reason: 'Chip not found' };
+            var jumpBtn = chip.querySelector('.cnm-moment-jump-btn');
+            var delBtn = chip.querySelector('.cnm-moment-del-btn');
+            return {
+                ok: true,
+                chipRole: chip.getAttribute('role'),
+                hasJumpBtn: !!jumpBtn,
+                jumpBtnTag: jumpBtn ? jumpBtn.tagName : '',
+                hasDelBtn: !!delBtn,
+                delBtnTag: delBtn ? delBtn.tagName : '',
+                jumpAria: jumpBtn ? jumpBtn.getAttribute('aria-label') : '',
+                delAria: delBtn ? delBtn.getAttribute('aria-label') : ''
+            };
+        })()
+    `);
+    console.log(JSON.stringify({ step: 'moment_button_structure_verified', momentButtonStructure }));
+    if (!momentButtonStructure.hasJumpBtn || !momentButtonStructure.hasDelBtn || momentButtonStructure.jumpBtnTag !== 'BUTTON' || momentButtonStructure.delBtnTag !== 'BUTTON') {
+        throw new Error('Moment chip does not use separate native <button> elements!');
     }
 
     // 3.2 Contextual Doubt Timestamp Lock:
@@ -395,14 +425,14 @@ async function main() {
         throw new Error('Doubt context pill failed to remain stable when playback advanced!');
     }
 
-    // Submit Doubt
+    // Submit Doubt with HTML markup to verify safe rendering (Anti-XSS, Item 3)
     await evalScript(`
         (function() {
             var titleInput = document.getElementById('cnm-doubt-title-input');
             var contentInput = document.getElementById('cnm-doubt-content-input');
-            titleInput.value = 'Inviscid streamline derivation';
+            titleInput.value = 'Inviscid streamline derivation <b id="xss-doubt-title-marker">SafeTag</b>';
             titleInput.dispatchEvent(new Event('input', { bubbles: true }));
-            contentInput.value = 'Why can we neglect viscous shear stress terms along streamlines?';
+            contentInput.value = 'Why can we neglect viscous shear stress? <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" id="xss-doubt-content-marker">';
             contentInput.dispatchEvent(new Event('input', { bubbles: true }));
             var submitBtn = document.getElementById('cnm-btn-submit-doubt');
             submitBtn.click();
@@ -414,7 +444,25 @@ async function main() {
         return succ && succ.style.display !== 'none';
     })()`);
 
-    console.log(JSON.stringify({ step: 'timestamped_doubt_submitted_successfully' }));
+    // Verify HTML was NOT rendered as executable/DOM elements (Item 3 Safe Rendering)
+    const xssCheck = await evalScript(`
+        (function() {
+            var titleMarker = document.getElementById('xss-doubt-title-marker');
+            var contentMarker = document.getElementById('xss-doubt-content-marker');
+            var doubtsList = document.getElementById('cnm-doubts-list-container');
+            var textContent = doubtsList ? doubtsList.textContent : '';
+            return {
+                titleMarkerInDom: !!titleMarker,
+                contentMarkerInDom: !!contentMarker,
+                literalTextContainsTag: textContent.includes('<b id="xss-doubt-title-marker">')
+            };
+        })()
+    `);
+    console.log(JSON.stringify({ step: 'safe_rendering_xss_check', xssCheck }));
+    if (xssCheck.titleMarkerInDom || xssCheck.contentMarkerInDom || !xssCheck.literalTextContainsTag) {
+        throw new Error('Doubt markup was inserted into DOM as executable HTML instead of safe text node!');
+    }
+    console.log(JSON.stringify({ step: 'timestamped_doubt_submitted_and_safe_rendering_verified' }));
 
     // =========================================================================
     // STEP 4: Failure & Retry Verification (Item 3C)
@@ -464,8 +512,48 @@ async function main() {
     await waitForCondition(`document.querySelectorAll('.cnm-moment-chip[data-timestamp="10"]').length === 1`);
     console.log(JSON.stringify({ step: 'bookmark_retry_succeeded_single_chip' }));
 
-    // 4.2 Doubt Failure & Working Retry (Empty input rejection & preserved input)
-    console.log(JSON.stringify({ step: 'test_doubt_failure_and_preserved_input' }));
+    // 4.2 Ambiguous Commit & Retry (Server commits, browser loses response, retry yields exactly 1 record)
+    console.log(JSON.stringify({ step: 'test_bookmark_ambiguous_commit_and_retry' }));
+    await evalScript(`
+        (function() {
+            var v = document.getElementById('cnm-lms-video-element');
+            if (v) v.currentTime = 25;
+            var origFetch = window.fetch;
+            window.__ambiguousOnce = true;
+            window.fetch = function(url, opts) {
+                if (window.__ambiguousOnce && url.indexOf('/bookmarks') !== -1 && opts && opts.method === 'POST') {
+                    window.__ambiguousOnce = false;
+                    return origFetch.apply(this, arguments).then(function(realRes) {
+                        // Real request reached server and committed to MySQL!
+                        // Now simulate browser connection drop / failure before parsing response
+                        throw new TypeError('Failed to fetch: Connection dropped after server commit');
+                    });
+                }
+                return origFetch.apply(this, arguments);
+            };
+            var btn = document.getElementById('cnm-btn-save-moment');
+            btn.click();
+        })()
+    `);
+
+    // Wait for retry button indicating failure was caught and pending state preserved
+    await waitForCondition(`(function() {
+        var btn = document.getElementById('cnm-btn-save-moment');
+        return btn && btn.textContent.includes('Retry Save at 00:25');
+    })()`);
+
+    const chipsAt25sPending = await evalScript(`document.querySelectorAll('.cnm-moment-chip[data-timestamp="25"]').length`);
+    if (chipsAt25sPending > 0) {
+        throw new Error('Chip was created prematurely before retry completed!');
+    }
+
+    // Now click retry: should send the exact same action_id and succeed with already_saved
+    await evalScript(`document.getElementById('cnm-btn-save-moment').click();`);
+    await waitForCondition(`document.querySelectorAll('.cnm-moment-chip[data-timestamp="25"]').length === 1`);
+    console.log(JSON.stringify({ step: 'bookmark_ambiguous_commit_retry_verified' }));
+
+    // 4.3 Empty Field Validation (Separate Distinct Test)
+    console.log(JSON.stringify({ step: 'test_empty_doubt_validation' }));
     await evalScript(`
         (function() {
             var btnToggle = document.getElementById('cnm-btn-toggle-ask-doubt');
@@ -482,28 +570,102 @@ async function main() {
         var err = document.getElementById('cnm-doubt-form-error');
         return err && err.style.display !== 'none' && err.textContent.includes('Please enter both');
     })()`);
-    console.log(JSON.stringify({ step: 'empty_doubt_validation_rejected_with_error' }));
+    console.log(JSON.stringify({ step: 'empty_doubt_validation_distinct_step_passed' }));
 
-    // Type input and verify it persists
+    // 4.4 Real 401 Session Expiry & Recovery
+    console.log(JSON.stringify({ step: 'test_real_401_session_expiry_and_recovery' }));
     await evalScript(`
         (function() {
             var titleInput = document.getElementById('cnm-doubt-title-input');
             var contentInput = document.getElementById('cnm-doubt-content-input');
-            titleInput.value = 'Boundary layer shear stress';
+            titleInput.value = 'Navier-Stokes convective acceleration term';
             titleInput.dispatchEvent(new Event('input', { bubbles: true }));
-            contentInput.value = 'What happens to the shear stress at high Reynolds numbers?';
+            contentInput.value = 'How does the non-linear convective acceleration term create turbulence?';
             contentInput.dispatchEvent(new Event('input', { bubbles: true }));
         })()
     `);
 
-    // 4.3 Session Expiry & Foreign Draft Isolation
-    console.log(JSON.stringify({ step: 'test_session_expiry_and_foreign_draft_isolation' }));
-    // Student 1 has typed draft in sessionStorage. Now switch cookie to Student 2
+    // Clear authentication cookie to cause real 401 response from server
+    await send('Network.clearBrowserCookies');
+
+    // Click submit as unauthenticated student
+    await evalScript(`document.getElementById('cnm-btn-submit-doubt').click();`);
+    await waitForCondition(`(function() {
+        var err = document.getElementById('cnm-doubt-form-error');
+        var retryBtn = document.getElementById('cnm-btn-submit-doubt');
+        return err && err.style.display !== 'none' && (err.textContent.includes('401') || err.textContent.includes('403') || err.textContent.includes('failed')) && retryBtn && retryBtn.textContent.includes('Retry');
+    })()`);
+
+    // Verify pending submission identity is intact in sessionStorage
+    const pendingIdentity = await evalScript(`
+        (function() {
+            var playerWrapper = document.querySelector('.cnm-lms-player-container');
+            var sId = playerWrapper.getAttribute('data-student-id');
+            var lId = playerWrapper.getAttribute('data-lesson-id');
+            var key = 'cnm-doubt-pending:' + sId + ':' + lId;
+            var data = JSON.parse(sessionStorage.getItem(key) || '{}');
+            return {
+                hasActionId: !!data.actionId,
+                title: data.title || '',
+                actionId: data.actionId || ''
+            };
+        })()
+    `);
+    console.log(JSON.stringify({ step: 'session_401_pending_identity_preserved', pendingIdentity }));
+    if (!pendingIdentity.hasActionId || !pendingIdentity.title.includes('Navier-Stokes')) {
+        throw new Error('Pending submission identity was lost upon 401 session expiry!');
+    }
+
+    // Re-authenticate by restoring Student 1 cookie
+    await setCookie(studentCookie);
+
+    // Click retry submission with preserved identity, resetting succ indicator first so we wait on the real retry
+    await evalScript(`
+        (function() {
+            var succ = document.getElementById('cnm-doubt-form-success');
+            if (succ) succ.style.display = 'none';
+            document.getElementById('cnm-btn-submit-doubt').click();
+        })()
+    `);
+    await waitForCondition(`(function() {
+        var succ = document.getElementById('cnm-doubt-form-success');
+        var btn = document.getElementById('cnm-btn-submit-doubt');
+        return succ && succ.style.display !== 'none' && btn && btn.textContent === 'Submit Doubt' && !btn.disabled;
+    })()`, 15000);
+    console.log(JSON.stringify({ step: 'session_401_recovery_verified' }));
+
+    // Reset doubt form state cleanly before starting cross-student isolation check
+    await evalScript(`
+        (function() {
+            var box = document.getElementById('cnm-doubt-form-box');
+            if (box) box.style.display = 'none';
+            var succ = document.getElementById('cnm-doubt-form-success');
+            if (succ) succ.style.display = 'none';
+        })()
+    `);
+
+    // 4.5 Cross-Student Draft Isolation (Separate Distinct Step)
+    console.log(JSON.stringify({ step: 'test_cross_student_draft_isolation' }));
+    // Open doubt form as Student 1 and type draft
+    await evalScript(`
+        (function() {
+            var btnToggle = document.getElementById('cnm-btn-toggle-ask-doubt');
+            if (btnToggle) btnToggle.click();
+            var titleInput = document.getElementById('cnm-doubt-title-input');
+            var contentInput = document.getElementById('cnm-doubt-content-input');
+            titleInput.value = 'Student 1 Private Exploration';
+            titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+            contentInput.value = 'Private notes for Student 1 only';
+            contentInput.dispatchEvent(new Event('input', { bubbles: true }));
+        })()
+    `);
+
+    // Switch cookie to Student 2 and navigate
     await setCookie(student2Cookie);
     await send('Page.navigate', { url: lessonUrl });
     await waitForCondition(`document.querySelector('.cnm-lms-player-container') !== null`);
 
-    // Open doubt form as Student 2
+    // Open doubt form as Student 2: verify zero leakage
     await evalScript(`
         (function() {
             var btnToggle = document.getElementById('cnm-btn-toggle-ask-doubt');
@@ -539,16 +701,17 @@ async function main() {
     })()`);
     const s1RestoredTitle = await evalScript(`document.getElementById('cnm-doubt-title-input').value`);
     console.log(JSON.stringify({ step: 'student1_draft_restored_check', s1RestoredTitle }));
-    if (!s1RestoredTitle.includes('Boundary layer')) {
+    if (!s1RestoredTitle.includes('Student 1 Private')) {
         throw new Error('Student 1 draft was not restored upon re-authentication!');
     }
 
-    // Submit Student 1's doubt to clear form
-    await evalScript(`document.getElementById('cnm-btn-submit-doubt').click();`);
-    await waitForCondition(`(function() {
-        var succ = document.getElementById('cnm-doubt-form-success');
-        return succ && succ.style.display !== 'none';
-    })()`);
+    // Explicit Discard button test: clear form via discard
+    await evalScript(`document.getElementById('cnm-btn-discard-doubt').click();`);
+    const discardedTitle = await evalScript(`document.getElementById('cnm-doubt-title-input').value`);
+    if (discardedTitle !== '') {
+        throw new Error('Discard button did not clear draft inputs!');
+    }
+    console.log(JSON.stringify({ step: 'cross_student_draft_isolation_and_explicit_discard_verified' }));
 
     // 4.4 Checkpoint Diagnostic Failure & Retry
     console.log(JSON.stringify({ step: 'test_checkpoint_failure_and_retry' }));
@@ -669,7 +832,52 @@ async function main() {
     `);
     await new Promise(r => setTimeout(r, 200));
 
-    // 5.3 Typing non-interception check:
+    // 5.3 Seek-slider keyboard behavior and accessible value updates (Item 2)
+    const scrubberAriaCheck = await evalScript(`
+        (function() {
+            var track = document.getElementById('cnm-scrubber-track');
+            var v = document.getElementById('cnm-lms-video-element');
+            if (!track || !v) return { ok: false, reason: 'Track or video missing' };
+
+            // Ensure video has currentTime set to 30
+            v.currentTime = 30;
+            v.dispatchEvent(new Event('timeupdate'));
+
+            var initNow = parseFloat(track.getAttribute('aria-valuenow'));
+            var initText = track.getAttribute('aria-valuetext');
+
+            // Focus scrubber track and press ArrowRight (+5s)
+            track.focus();
+            track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+            v.dispatchEvent(new Event('timeupdate'));
+
+            var rightNow = parseFloat(track.getAttribute('aria-valuenow'));
+            var rightText = track.getAttribute('aria-valuetext');
+
+            // Press ArrowLeft (-5s)
+            track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+            v.dispatchEvent(new Event('timeupdate'));
+
+            var leftNow = parseFloat(track.getAttribute('aria-valuenow'));
+
+            return {
+                ok: true,
+                initNow: initNow,
+                initText: initText,
+                rightNow: rightNow,
+                rightText: rightText,
+                leftNow: leftNow,
+                sliderRole: track.getAttribute('role'),
+                hasTabIndex: track.hasAttribute('tabindex')
+            };
+        })()
+    `);
+    console.log(JSON.stringify({ step: 'seek_slider_keyboard_aria_check', scrubberAriaCheck }));
+    if (!scrubberAriaCheck.ok || scrubberAriaCheck.sliderRole !== 'slider' || !scrubberAriaCheck.hasTabIndex) {
+        throw new Error('Seek-slider does not meet accessibility role/tabindex requirements!');
+    }
+
+    // 5.4 Typing non-interception check:
     // Focus an input field and type Space and Arrows; verify text receives keys and does not toggle video
     const typingCheck = await evalScript(`
         (function() {
@@ -748,9 +956,10 @@ async function main() {
         throw new Error(`Could not find Lesson 2 link in mobile outline for ID ${lesson2Id}`);
     }
 
-    // Wait for navigation to Lesson 2 to complete
+    // Wait for navigation to Lesson 2 and DOM to render heading
     await waitForCondition(`(function() {
-        return window.location.href.indexOf('/lesson/${lesson2Id}') !== -1;
+        var h1 = document.querySelector('h1');
+        return window.location.href.indexOf('/lesson/${lesson2Id}') !== -1 && h1 && h1.textContent.indexOf('Torricelli') !== -1;
     })()`, 12000);
 
     const lesson2Heading = await evalScript(`document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : ''`);
