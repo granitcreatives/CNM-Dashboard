@@ -103,7 +103,7 @@ Every test suite and deployment must audit and preserve these non-negotiable dat
 
 ```mermaid
 flowchart TD
-    CW["1. Chapter Workspace<br/><b>[ACCEPTED & REPAIRED]</b>"] --> REF["2. Connected REFOCUS<br/><b>[IMPLEMENTED; CLOSURE PENDING]</b>"]
+    CW["1. Chapter Workspace<br/><b>[ACCEPTED & REPAIRED]</b>"] --> REF["2. Connected REFOCUS<br/><b>[REPAIRS IMPLEMENTED; LOCAL TESTS REPORTED PASSING; SOURCE REVIEW PENDING]</b>"]
     REF --> REN["3. REINFORCE Academic Loop<br/><b>[NEXT BOUNDED BUILD]</b>"]
     REN --> MEN["4. Mentor / Tutor Workflows<br/><b>[PLANNED]</b>"]
     MEN --> REW["5. REWIRE & RISE Integration<br/><b>[PLANNED]</b>"]
@@ -123,7 +123,7 @@ flowchart TD
 ### Preserved Implementation Sequence:
 1. **Chapter Workspace: Video-Led Learning Environment** `[ACCEPTED & REPAIRED]`  
    Dominant 16:9 player, contextual timestamped doubts, saved moments (bookmarks), checkpoint evaluation, next learning action, retry submission identity preservation, keyboard operability (Tab/Enter/Space).
-2. **Connected REFOCUS: Study Strategy, Planning & Execution** `[IMPLEMENTED; CLOSURE PENDING]`  
+2. **Connected REFOCUS: Study Strategy, Planning & Execution** `[REPAIRS IMPLEMENTED; LOCAL TESTS REPORTED PASSING; SOURCE REVIEW PENDING]`  
    My Roadmap (goal, horizon, 3 priorities) → Weekly Plan (7-day matrix, capacity warning) → Today's Work (overdue separation, "Done means..." condition, honest outcome notes, reopen, criterion-change reset) → Weekly Review (auto-summary, honest draft saving without false mentor sharing claims). Server data is authoritative; scoped recoverable browser drafts permitted. Parent API restricted: private review drafts, personal reflections, and mentor questions strictly excluded by default.
 3. **REINFORCE Academic Loop: Problem-Solving & Independent Practice** `[NEXT BOUNDED BUILD]`  
    Animated problem-solving teaching, independent practice, structured drill workflows, stepwise worked solutions, and question-level mistake capture to spaced repetition queue (`/dashboard#revision`).
@@ -146,10 +146,10 @@ flowchart TD
 | **Contextual Doubts Engine** | **Accepted (A)** | `/wp-json/cnm-dashboard/v1/courses/lesson/{id}/doubt` | `wp_cnm_doubts` | `DoubtResolutionBrowserJourneyTest.js`, `VideoLedChapterWorkspaceBrowserRunner.php` |
 | **Saved Moments (Bookmarks)** | **Accepted (A)** | `/wp-json/cnm-dashboard/v1/courses/lesson/{id}/bookmark` | `wp_cnm_lesson_bookmarks` | `VideoLedChapterWorkspaceBrowserRunner.php` |
 | **Conceptual Checkpoints** | **Accepted (A)** | `/courses/checkpoints/{id}/submit` | `wp_cnm_learning_checkpoints`, `wp_cnm_checkpoint_questions`, `wp_cnm_checkpoint_attempts` | `PhaseCCheckpointBackendTest.php`, `PhaseCCheckpointBrowserJourneyTest.js` |
-| **Connected REFOCUS Hub** | **Implemented; Closure Pending (C)** | `/dashboard#plan` | `wp_cnm_universal_tool_states` (`power_planner`) | `RefocusPlanningJourneyTest.php` (71/71 pass), `RefocusPrivacyScopingTest.php` (59/59 pass), `RefocusPlanningBrowserRunner.php` (exit 0) |
+| **Connected REFOCUS Hub** | **Repairs implemented; local tests reported passing; source review pending. (C)** | `/dashboard#plan` | `wp_cnm_universal_tool_states` (`power_planner`) | `RefocusPlanningJourneyTest.php` (71/71 pass), `RefocusPrivacyScopingTest.php` (59/59 pass), `RefocusPlanningBrowserRunner.php` (exit 0) |
 | **My Roadmap** | **Accepted (A)** | `/dashboard#plan` (Roadmap tab) | `wp_cnm_universal_tool_states` (`data.roadmap`) | `RefocusPlanningJourneyTest.php`, `RefocusPlanningBrowserTest.js` |
 | **Weekly Plan Matrix** | **Accepted (A)** | `/dashboard#plan` (Week tab) | `wp_cnm_universal_tool_states` (`data.planner`) | `RefocusPlanningJourneyTest.php`, `RefocusPlanningBrowserTest.js` |
-| **Weekly Review Lifecycle** | **Implemented; Closure Pending (C)** | `/dashboard#plan` (Review tab) | `wp_cnm_universal_tool_states` (`data.reviews`) | `RefocusPlanningJourneyTest.php`, `RefocusPrivacyScopingTest.php` |
+| **Weekly Review Lifecycle** | **Repairs implemented; local tests reported passing; source review pending. (C)** | `/dashboard#plan` (Review tab) | `wp_cnm_universal_tool_states` (`data.reviews`) | `RefocusPlanningJourneyTest.php`, `RefocusPrivacyScopingTest.php` |
 | **Spaced Repetition Queue** | **Accepted (A)** | `/dashboard#revision` | `wp_cnm_review_items`, `wp_cnm_review_history` | `StudentExperienceIntegrationBrowserTest.js` |
 | **REINFORCE Problem-Solving** | **Pending Build (D)** | `/dashboard#practice` | `wp_cnm_courses` (`product_code=reinforce`), `wp_cnm_course_lessons` | `test_academic_loop_reconnect_reinforce.php` (initial) |
 | **REWIRE Barrier & Mindset** | **Reported (B)** | `/dashboard#support`, `/dashboard#rewire` | `wp_cnm_universal_tool_states` (`tool_type IN ('bug_tracker', 'reset_engine', ...)` | `RewireRiseJourneysBrowserTest.js` |
@@ -177,8 +177,8 @@ flowchart TD
   - `70400ee`: Concurrency guard preventing simultaneous task-toggle race condition; final evidence screenshots.
   - `e19009a`: System execution baseline (`CNM_EXECUTION_BASELINE.md`) and agent operating instructions (`AGENTS.md`) documented and linked.
   - `a32aa20`: REFOCUS closure repair: parent API response restrictions, private review draft/reflection exclusion, and honest review draft saving.
-- **Latest SHA-256 Manifest**: `MANIFEST_CONNECTED_REFOCUS_PLANNING_SHA256.txt` (25 entries verified).
-- **Latest Review Archive**: `CNM_Connected_Refocus_Planning_Journey_Review.zip` (`f11d8e58020db69fff51602c9e12f0a7cd7621801a7ad7f42094f674de4ac045`).
+- **Latest SHA-256 Manifest**: `MANIFEST_REFOCUS_CLOSURE_SOURCE_REVIEW_SHA256.txt` (lists every file inside the package; the package hash is recorded in the sidecar `CNM_REFOCUS_Closure_Source_Review.zip.sha256`, since a package cannot contain its own hash).
+- **Latest Review Archive**: `CNM_REFOCUS_Closure_Source_Review.zip` (REFOCUS closure repair source-review package; supersedes `CNM_Connected_Refocus_Planning_Journey_Review.zip`). REFOCUS status: **Repairs implemented; local tests reported passing; source review pending.**
 
 ---
 
