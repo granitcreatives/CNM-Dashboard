@@ -176,6 +176,7 @@ flowchart TD
   - `05bf7ba`: Core Connected REFOCUS Planning Journey (`My Roadmap → Weekly Plan → Today’s Work → Weekly Review`).
   - `70400ee`: Concurrency guard preventing simultaneous task-toggle race condition; final evidence screenshots.
   - `e19009a`: System execution baseline (`CNM_EXECUTION_BASELINE.md`) and agent operating instructions (`AGENTS.md`) documented and linked.
+  - `a32aa20`: REFOCUS closure repair: parent API response restrictions, private review draft/reflection exclusion, and honest review draft saving.
 - **Latest SHA-256 Manifest**: `MANIFEST_CONNECTED_REFOCUS_PLANNING_SHA256.txt` (25 entries verified).
 - **Latest Review Archive**: `CNM_Connected_Refocus_Planning_Journey_Review.zip` (`f11d8e58020db69fff51602c9e12f0a7cd7621801a7ad7f42094f674de4ac045`).
 
