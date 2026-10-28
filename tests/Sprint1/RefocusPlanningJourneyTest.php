@@ -504,7 +504,7 @@ assertCheck($resDraftReview['review']['status'] === 'draft', "Review status is s
 assertCheck($resDraftReview['review']['shared_at'] === null, "Draft review has null shared_at (not pretending to be sent)");
 assertCheck(count($resDraftReview['review']['adjustments']) === 2, "Review captured exactly 2 concrete adjustments");
 
-// 2. Share review with mentor
+// 2. Save review with share flag retains honest draft status (mentor delivery deferred)
 $resSharedReview = $service->saveWeeklyReview($student1Id, $currentWeekKey, [
     'what_worked'     => 'Consistent 45-minute focus blocks before noon.',
     'what_got_in_way' => 'Tired after school on Thursday, skipped evening math block.',
@@ -515,9 +515,10 @@ $resSharedReview = $service->saveWeeklyReview($student1Id, $currentWeekKey, [
     'mentor_question' => 'Is it better to do mixed practice or topic-wise practice at this stage?',
 ], true);
 
-assertCheck(!empty($resSharedReview['success']), "Shared weekly review with mentor");
-assertCheck($resSharedReview['review']['status'] === 'shared', "Review status is 'shared'");
-assertCheck(!empty($resSharedReview['review']['shared_at']), "shared_at timestamp recorded");
+assertCheck(!empty($resSharedReview['success']), "Review save returned success");
+assertCheck($resSharedReview['review']['status'] === 'draft', "Review status honestly remains 'draft' (mentor delivery deferred)");
+assertCheck($resSharedReview['message'] === 'Weekly review draft saved.', "Message honestly reports draft saved without false sharing claims");
+assertCheck($resSharedReview['review']['what_worked'] === 'Consistent 45-minute focus blocks before noon.', "Review content preserved");
 
 // ----------------------------------------------------------------------
 // Section 11: Security, Role Permissions & Controller Verification

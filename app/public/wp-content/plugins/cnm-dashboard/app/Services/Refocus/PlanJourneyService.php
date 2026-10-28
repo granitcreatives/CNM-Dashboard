@@ -817,7 +817,8 @@ class PlanJourneyService {
     }
 
     /**
-     * Save weekly review: draft or shared with mentor.
+     * Save weekly review: honest draft saved in student workspace.
+     * Mentor delivery is deferred to the planned mentor/tutor phase.
      */
     public function saveWeeklyReview(int $studentId, string $weekKey, array $reviewData, bool $isShared = false): array {
         if (!preg_match('/^\d{4}-W\d{2}$/', $weekKey)) {
@@ -844,16 +845,31 @@ class PlanJourneyService {
         $mentorQuestion = trim(sanitize_textarea_field($reviewData['mentor_question'] ?? ''));
 
         $existingReview = $data['reviews'][$weekKey] ?? [];
-        $wasShared = ($existingReview['status'] ?? '') === 'shared';
 
+        // Preserve existing review content if fields were not provided in payload
+        if (!isset($reviewData['what_worked']) && isset($existingReview['what_worked'])) {
+            $whatWorked = (string)$existingReview['what_worked'];
+        }
+        if (!isset($reviewData['what_got_in_way']) && isset($existingReview['what_got_in_way'])) {
+            $whatGotInWay = (string)$existingReview['what_got_in_way'];
+        }
+        if (!isset($reviewData['adjustments']) && isset($existingReview['adjustments']) && is_array($existingReview['adjustments'])) {
+            $cleanAdjustments = $existingReview['adjustments'];
+        }
+        if (!isset($reviewData['mentor_question']) && isset($existingReview['mentor_question'])) {
+            $mentorQuestion = (string)$existingReview['mentor_question'];
+        }
+
+        // Mentor delivery is deferred to the planned mentor/tutor phase.
+        // Maintain honest draft-saved status without misleading external transmission claims.
         $reviewRecord = [
             'week_key'        => $weekKey,
             'what_worked'     => $whatWorked,
             'what_got_in_way' => $whatGotInWay,
             'adjustments'     => $cleanAdjustments,
             'mentor_question' => $mentorQuestion,
-            'status'          => $isShared ? 'shared' : ($wasShared ? 'shared' : 'draft'),
-            'shared_at'       => $isShared ? ($existingReview['shared_at'] ?? $now) : ($existingReview['shared_at'] ?? null),
+            'status'          => 'draft',
+            'shared_at'       => $existingReview['shared_at'] ?? null,
             'saved_at'        => $now,
         ];
 
@@ -864,7 +880,7 @@ class PlanJourneyService {
         return [
             'success' => true,
             'review'  => $reviewRecord,
-            'message' => $isShared ? 'Weekly review shared with your mentor.' : 'Weekly review draft saved.',
+            'message' => 'Weekly review draft saved.',
         ];
     }
 
@@ -921,5 +937,124 @@ class PlanJourneyService {
         "), ARRAY_A);
 
         return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * Filter plan view model to restrict parent visibility to permitted planning information.
+     * Excludes private review drafts, personal reflections, and mentor questions by default.
+     *
+     * @param array $planData
+     * @return array
+     */
+    public static function filterPlanForParent(array $planData): array {
+        // 1. Weekly review: sanitize personal reflections and mentor questions
+        if (isset($planData['weekly_review']) && is_array($planData['weekly_review'])) {
+            unset(
+                $planData['weekly_review']['what_worked'],
+                $planData['weekly_review']['what_got_in_way'],
+                $planData['weekly_review']['mentor_question'],
+                $planData['weekly_review']['adjustments']
+            );
+            $planData['weekly_review']['is_private'] = true;
+        }
+
+        // 2. Today / Overdue Tasks: exclude student personal completion outcome notes
+        if (isset($planData['today_tasks']) && is_array($planData['today_tasks'])) {
+            foreach ($planData['today_tasks'] as &$task) {
+                if (is_array($task)) {
+                    unset($task['completion_note'], $task['completion_history']);
+                }
+            }
+            unset($task);
+        }
+        if (isset($planData['overdue_tasks']) && is_array($planData['overdue_tasks'])) {
+            foreach ($planData['overdue_tasks'] as &$task) {
+                if (is_array($task)) {
+                    unset($task['completion_note'], $task['completion_history']);
+                }
+            }
+            unset($task);
+        }
+        if (isset($planData['today_queue']) && is_array($planData['today_queue'])) {
+            foreach ($planData['today_queue'] as $cat => &$items) {
+                if (is_array($items)) {
+                    foreach ($items as &$task) {
+                        if (is_array($task)) {
+                            unset($task['completion_note'], $task['completion_history']);
+                        }
+                    }
+                }
+            }
+            unset($items, $task);
+        }
+
+        // 3. Week Schedule / Week Days: exclude student personal completion outcome notes
+        if (isset($planData['week_schedule']) && is_array($planData['week_schedule'])) {
+            foreach ($planData['week_schedule'] as &$day) {
+                if (isset($day['blocks']) && is_array($day['blocks'])) {
+                    foreach ($day['blocks'] as &$task) {
+                        if (is_array($task)) {
+                            unset($task['completion_note'], $task['completion_history']);
+                        }
+                    }
+                }
+            }
+            unset($day, $task);
+        }
+        if (isset($planData['week_days']) && is_array($planData['week_days'])) {
+            foreach ($planData['week_days'] as &$day) {
+                if (isset($day['blocks']) && is_array($day['blocks'])) {
+                    foreach ($day['blocks'] as &$task) {
+                        if (is_array($task)) {
+                            unset($task['completion_note'], $task['completion_history']);
+                        }
+                    }
+                }
+            }
+            unset($day, $task);
+        }
+
+        return $planData;
+    }
+
+    /**
+     * Filter raw power_planner data for parent callers.
+     * Used by loadState and getToolHistory to protect private drafts.
+     *
+     * @param array $plannerData
+     * @return array
+     */
+    public static function filterPlannerDataForParent(array $plannerData): array {
+        // Exclude private review drafts, personal reflections, and mentor questions
+        if (isset($plannerData['reviews']) && is_array($plannerData['reviews'])) {
+            foreach ($plannerData['reviews'] as $wk => &$rev) {
+                if (is_array($rev)) {
+                    unset(
+                        $rev['what_worked'],
+                        $rev['what_got_in_way'],
+                        $rev['mentor_question'],
+                        $rev['adjustments']
+                    );
+                    $rev['is_private'] = true;
+                }
+            }
+            unset($rev);
+        }
+
+        // Exclude personal completion notes from planner task blocks
+        if (isset($plannerData['planner']) && is_array($plannerData['planner'])) {
+            foreach ($plannerData['planner'] as $dt => &$dayData) {
+                if (isset($dayData['blocks']) && is_array($dayData['blocks'])) {
+                    foreach ($dayData['blocks'] as &$blk) {
+                        if (is_array($blk)) {
+                            unset($blk['completion_note'], $blk['completion_history']);
+                        }
+                    }
+                }
+            }
+            unset($dayData, $blk);
+        }
+
+        return $plannerData;
     }
 }

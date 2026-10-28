@@ -448,15 +448,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                     <h2 style="font-size: 20px; margin: 8px 0 0 0;">Weekly Summary &middot; <?php echo esc_html($activeWeekKey); ?></h2>
                 </div>
                 <div>
-                    <?php if ($isShared): ?>
-                        <span class="tag" style="background: rgba(16, 185, 129, 0.2); color: var(--green); border: 1px solid var(--green); font-size: 11px;">
-                            &#10003; Shared with mentor<?php if ($sharedAt): ?> on <?php echo esc_html(date('j M, g:i A', strtotime($sharedAt))); ?><?php endif; ?>
-                        </span>
-                    <?php else: ?>
-                        <span class="tag" style="background: #222722; color: var(--muted); font-size: 11px;">
-                            Draft (Saved locally &middot; Not yet shared)
-                        </span>
-                    <?php endif; ?>
+                    <span class="tag" style="background: #222722; color: var(--muted); font-size: 11px;">
+                        Draft (Saved to your workspace)
+                    </span>
                 </div>
             </div>
 
@@ -523,8 +517,8 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
 
                 <div style="display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
                     <span id="cnm-review-save-msg" class="mini" style="color: var(--gold); display: none;"></span>
-                    <button type="button" class="btn" id="cnm-btn-save-review-draft">Save Draft</button>
-                    <button type="button" class="btn primary" id="cnm-btn-share-review">Share with Mentor &rarr;</button>
+                    <button type="button" class="btn primary" id="cnm-btn-save-review-draft">Save Review Draft</button>
+                    <button type="button" class="btn" id="cnm-btn-share-review" style="display: none;">Share with Mentor</button>
                 </div>
             </div>
 
@@ -536,9 +530,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                         <?php echo esc_html($dto->mentorName ?: 'Faculty Advisory Team'); ?>
                     </h3>
                     <p class="mini" style="line-height: 1.6; margin-bottom: 14px;">
-                        Your shared weekly reviews are reviewed by your mentor during designated strategy office hours.
+                        Mentor review workflows will be available in the upcoming Mentor &amp; Tutor phase. Your weekly reflections and questions are saved privately in your personal workspace.
                     </p>
-                    <button type="button" class="btn sm" onclick="alert('In the connected LMS, this opens your direct mentor channel.')">
+                    <button type="button" class="btn sm" onclick="alert('Mentor and tutor communication workflows will be enabled during the upcoming Mentor &amp; Tutor phase.')">
                         Contact Mentor &nearr;
                     </button>
                 </div>
@@ -1269,7 +1263,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             if (btnShare) btnShare.disabled = false;
             if (d.success) {
                 if (msgEl) {
-                    msgEl.textContent = isShared ? '✓ Review shared with your mentor.' : '✓ Review draft saved.';
+                    msgEl.textContent = '✓ Review draft saved.';
                     msgEl.style.display = 'inline';
                     setTimeout(function() { msgEl.style.display = 'none'; }, 3000);
                 }

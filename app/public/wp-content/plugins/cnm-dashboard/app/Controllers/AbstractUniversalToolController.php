@@ -159,6 +159,18 @@ abstract class AbstractUniversalToolController {
                 ], 200);
             }
 
+            $decodedData = $state->data_decoded;
+            $isParentCaller = ($studentId !== $targetStudentId) && (
+                $this->auth->isParentOf($studentId, $targetStudentId) ||
+                $this->auth->hasRole('parent') ||
+                (wp_get_current_user() && in_array('parent', (array)wp_get_current_user()->roles, true))
+            );
+            if ($isParentCaller && $toolType === 'power_planner') {
+                if (class_exists(\CNM\Dashboard\App\Services\Refocus\PlanJourneyService::class)) {
+                    $decodedData = \CNM\Dashboard\App\Services\Refocus\PlanJourneyService::filterPlannerDataForParent($decodedData);
+                }
+            }
+
             return new WP_REST_Response([
                 'found'        => true,
                 'id'           => (int) $state->id,
@@ -168,7 +180,7 @@ abstract class AbstractUniversalToolController {
                 'status'       => $state->status,
                 'progress'     => (float) $state->progress,
                 'revision'     => (int) ($state->data_decoded['revision'] ?? 0),
-                'data'         => $state->data_decoded,
+                'data'         => $decodedData,
                 'created_at'   => $state->created_at,
                 'last_updated' => $state->updated_at
             ], 200);
@@ -493,8 +505,20 @@ abstract class AbstractUniversalToolController {
         try {
             $history = $this->repository->getToolHistory($targetStudentId, $toolType, $toolKey ?: null, $limit);
             
+            $isParentCaller = ($studentId !== $targetStudentId) && (
+                $this->auth->isParentOf($studentId, $targetStudentId) ||
+                $this->auth->hasRole('parent') ||
+                (wp_get_current_user() && in_array('parent', (array)wp_get_current_user()->roles, true))
+            );
+
             $data = [];
             foreach ($history as $row) {
+                $rowDecoded = $row->data_decoded;
+                if ($isParentCaller && $toolType === 'power_planner') {
+                    if (class_exists(\CNM\Dashboard\App\Services\Refocus\PlanJourneyService::class)) {
+                        $rowDecoded = \CNM\Dashboard\App\Services\Refocus\PlanJourneyService::filterPlannerDataForParent($rowDecoded);
+                    }
+                }
                 $data[] = [
                     'id'         => (int) $row->id,
                     'state_id'   => (int) $row->state_id,
@@ -503,7 +527,7 @@ abstract class AbstractUniversalToolController {
                     'tool_key'   => $row->tool_key,
                     'status'     => $row->status,
                     'progress'   => (float) $row->progress,
-                    'data'       => $row->data_decoded,
+                    'data'       => $rowDecoded,
                     'created_at' => $row->created_at
                 ];
             }

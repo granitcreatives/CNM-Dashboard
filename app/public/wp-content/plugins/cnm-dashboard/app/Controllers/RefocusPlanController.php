@@ -30,7 +30,7 @@ class RefocusPlanController {
     protected function authorizeRequest(WP_REST_Request $request, string $actionType = 'read'): array {
         $currentUserId = get_current_user_id();
         if ($currentUserId <= 0) {
-            return [0, new WP_REST_Response(['error' => 'Authentication required.'], 401)];
+            return [0, new WP_REST_Response(['error' => 'Authentication required.'], 401), false];
         }
 
         $user = wp_get_current_user();
@@ -38,7 +38,7 @@ class RefocusPlanController {
 
         // Parents are strictly read-only across all student planning workflows
         if ($isParentRole && $actionType === 'write') {
-            return [0, new WP_REST_Response(['error' => 'Parent accounts have read-only visibility into student planning.'], 403)];
+            return [0, new WP_REST_Response(['error' => 'Parent accounts have read-only visibility into student planning.'], 403), true];
         }
 
         $targetStudentId = (int)$request->get_param('target_student_id');
@@ -79,23 +79,23 @@ class RefocusPlanController {
             }
 
             if (!$isParent) {
-                return [0, new WP_REST_Response(['error' => 'Access denied.'], 403)];
+                return [0, new WP_REST_Response(['error' => 'Access denied.'], 403), false];
             }
         }
 
         // Double-check: Parents are strictly read-only
         if ($isParent && $actionType === 'write') {
-            return [0, new WP_REST_Response(['error' => 'Parent accounts have read-only visibility into student planning.'], 403)];
+            return [0, new WP_REST_Response(['error' => 'Parent accounts have read-only visibility into student planning.'], 403), true];
         }
 
-        return [$targetStudentId, null];
+        return [$targetStudentId, null, $isParent && !$isSelf];
     }
 
     /**
      * GET /wp-json/cnm-dashboard/v1/plan/full
      */
     public function getFullPlan(WP_REST_Request $request): WP_REST_Response {
-        [$targetStudentId, $err] = $this->authorizeRequest($request, 'read');
+        [$targetStudentId, $err, $isParent] = $this->authorizeRequest($request, 'read');
         if ($err) return $err;
 
         $weekKey = $request->get_param('week_key') ? sanitize_text_field((string)$request->get_param('week_key')) : null;
@@ -103,6 +103,9 @@ class RefocusPlanController {
 
         try {
             $data = $this->service->getFullPlan($targetStudentId, $weekKey, $date);
+            if ($isParent) {
+                $data = PlanJourneyService::filterPlanForParent($data);
+            }
             return new WP_REST_Response($data, 200);
         } catch (Exception $e) {
             return new WP_REST_Response(['error' => 'Unable to load plan data.'], 500);
