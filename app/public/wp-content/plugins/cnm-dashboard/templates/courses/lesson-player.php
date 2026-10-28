@@ -478,7 +478,7 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                     <textarea id="cnm-doubt-content-input" placeholder="Describe the formula, calculation, or concept where you are stuck..." rows="3" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; box-sizing: border-box;"></textarea>
 
                     <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                        <button type="button" id="cnm-btn-discard-doubt" class="btn" style="padding: 5px 12px; font-size: 12px; display: none; color: #f87171;">Discard</button>
+                        <button type="button" id="cnm-btn-discard-doubt" class="btn" style="padding: 5px 12px; font-size: 12px; display: none; color: #f87171;" title="Discard local pending request. Does not delete any records that may have already been saved on the server.">Discard Pending Request</button>
                         <button type="button" id="cnm-btn-cancel-doubt" class="btn" style="padding: 5px 12px; font-size: 12px;">Cancel</button>
                         <button type="button" id="cnm-btn-submit-doubt" class="btn primary" style="padding: 5px 14px; font-size: 12px;">Submit Doubt</button>
                     </div>
@@ -1411,16 +1411,25 @@ document.addEventListener('DOMContentLoaded', function() {
             if (rawPending) {
                 pendingDoubt = JSON.parse(rawPending);
                 if (pendingDoubt && pendingDoubt.actionId) {
-                    if (titleInput && pendingDoubt.title) titleInput.value = pendingDoubt.title;
-                    if (contentInput && pendingDoubt.content) contentInput.value = pendingDoubt.content;
+                    if (titleInput && pendingDoubt.title) {
+                        titleInput.value = pendingDoubt.title;
+                        titleInput.readOnly = true;
+                    }
+                    if (contentInput && pendingDoubt.content) {
+                        contentInput.value = pendingDoubt.content;
+                        contentInput.readOnly = true;
+                    }
                     if (pendingDoubt.timestamp !== undefined) {
                         capturedDoubtTimestamp = pendingDoubt.timestamp;
                         if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
                     }
                     if (btnSubmitDoubt) btnSubmitDoubt.textContent = '↻ Retry Submission';
-                    if (btnDiscardDoubt) btnDiscardDoubt.style.display = 'inline-block';
+                    if (btnDiscardDoubt) {
+                        btnDiscardDoubt.textContent = 'Discard Pending Request';
+                        btnDiscardDoubt.style.display = 'inline-block';
+                    }
                     if (errBox) {
-                        errBox.textContent = '⚠️ Preserved pending submission from earlier attempt. Retrying will submit this exact doubt without creating duplicates.';
+                        errBox.textContent = '⚠️ Preserved unresolved submission from earlier attempt. Retrying will check and resend the original submission. Input fields are locked to preserve submission identity. Click "Discard Pending Request" to start a new doubt (local browser state only; does not delete server records).';
                         errBox.style.display = 'block';
                     }
                     return true;
@@ -1428,7 +1437,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         } catch (e) {}
 
-        // Fall back to stored draft
+        // Fall back to stored draft (editable)
+        if (titleInput) titleInput.readOnly = false;
+        if (contentInput) contentInput.readOnly = false;
         try {
             var rawDraft = sessionStorage.getItem(DOUBT_DRAFT_KEY);
             if (rawDraft) {
@@ -1467,10 +1478,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Save draft on typing
+    // Save draft on typing (only when no unresolved submission is pending)
     var titleInput = document.getElementById('cnm-doubt-title-input');
     var contentInput = document.getElementById('cnm-doubt-content-input');
     function saveDoubtDraft() {
+        if (pendingDoubt && pendingDoubt.actionId) return;
         try {
             sessionStorage.setItem(DOUBT_DRAFT_KEY, JSON.stringify({
                 title: titleInput ? titleInput.value : '',
@@ -1495,11 +1507,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 sessionStorage.removeItem(DOUBT_DRAFT_KEY);
             } catch (e) {}
             pendingDoubt = null;
-            if (titleInput) titleInput.value = '';
-            if (contentInput) contentInput.value = '';
+            if (titleInput) {
+                titleInput.value = '';
+                titleInput.readOnly = false;
+            }
+            if (contentInput) {
+                contentInput.value = '';
+                contentInput.readOnly = false;
+            }
             var errBox = document.getElementById('cnm-doubt-form-error');
-            if (errBox) errBox.style.display = 'none';
-            btnSubmitDoubt.textContent = 'Submit Doubt';
+            if (errBox) {
+                errBox.style.display = 'none';
+                errBox.textContent = '';
+            }
+            if (btnSubmitDoubt) {
+                btnSubmitDoubt.disabled = false;
+                btnSubmitDoubt.textContent = 'Submit Doubt';
+            }
             btnDiscardDoubt.style.display = 'none';
         });
     }
@@ -1509,24 +1533,22 @@ document.addEventListener('DOMContentLoaded', function() {
             var errBox = document.getElementById('cnm-doubt-form-error');
             var succBox = document.getElementById('cnm-doubt-form-success');
 
-            var titleVal = titleInput ? titleInput.value.trim() : '';
-            var contentVal = contentInput ? contentInput.value.trim() : '';
-
-            if (!titleVal || !contentVal) {
-                if (errBox) {
-                    errBox.textContent = 'Please enter both a title and description for your doubt.';
-                    errBox.style.display = 'block';
-                }
-                return;
-            }
-
-            btnSubmitDoubt.disabled = true;
-            btnSubmitDoubt.textContent = 'Submitting to faculty...';
-            if (errBox) errBox.style.display = 'none';
-
             // Preserve submission identity across retries:
-            // Create one pending action ID and payload for one submission
-            if (!pendingDoubt || !pendingDoubt.actionId) {
+            // If already pending, reuse existing pending identity, title, content, timestamp (DO NOT MUTATE)
+            var isRetry = !!(pendingDoubt && pendingDoubt.actionId);
+
+            if (!isRetry) {
+                var titleVal = titleInput ? titleInput.value.trim() : '';
+                var contentVal = contentInput ? contentInput.value.trim() : '';
+
+                if (!titleVal || !contentVal) {
+                    if (errBox) {
+                        errBox.textContent = 'Please enter both a title and description for your doubt.';
+                        errBox.style.display = 'block';
+                    }
+                    return;
+                }
+
                 var doubtActionId = 'dbt_' + lessonId + '_' + studentId + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
                 pendingDoubt = {
                     actionId: doubtActionId,
@@ -1535,9 +1557,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     timestamp: capturedDoubtTimestamp
                 };
             } else {
-                pendingDoubt.title = titleVal;
-                pendingDoubt.content = contentVal;
+                // Ensure inputs reflect the immutable pending payload
+                if (titleInput) titleInput.value = pendingDoubt.title;
+                if (contentInput) contentInput.value = pendingDoubt.content;
+                capturedDoubtTimestamp = pendingDoubt.timestamp;
+                if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
             }
+
+            // Lock pending fields read-only while unresolved
+            if (titleInput) titleInput.readOnly = true;
+            if (contentInput) contentInput.readOnly = true;
+
+            btnSubmitDoubt.disabled = true;
+            btnSubmitDoubt.textContent = isRetry ? 'Checking/resending submission...' : 'Submitting to faculty...';
+            if (errBox) errBox.style.display = 'none';
 
             // Immediately persist pending submission to survive network failure or page reload
             try {
@@ -1577,10 +1610,21 @@ document.addEventListener('DOMContentLoaded', function() {
                         succBox.textContent = '✓ Doubt submitted successfully to faculty.';
                         succBox.style.display = 'block';
                     }
-                    if (titleInput) titleInput.value = '';
-                    if (contentInput) contentInput.value = '';
+                    if (titleInput) {
+                        titleInput.value = '';
+                        titleInput.readOnly = false;
+                    }
+                    if (contentInput) {
+                        contentInput.value = '';
+                        contentInput.readOnly = false;
+                    }
 
-                    // Safe DOM creation for doubts list (Item 3: No HTML concatenation)
+                    // Render authoritative saved record returned by server (Requirement 4)
+                    var serverRecord = (r.data && r.data.doubt) ? r.data.doubt : {};
+                    var displayTitle = serverRecord.title || payload.title;
+                    var displayContent = serverRecord.content || payload.content;
+                    var displayStatus = (serverRecord.status || 'OPEN').toUpperCase();
+
                     var list = document.getElementById('cnm-doubts-list-container');
                     if (list) {
                         var row = document.createElement('div');
@@ -1599,12 +1643,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
                         var titleStrong = document.createElement('strong');
                         titleStrong.style.color = 'var(--text)';
-                        titleStrong.textContent = payload.title; // Safe textContent!
+                        titleStrong.textContent = displayTitle; // Authoritative title via safe textContent
 
                         var badgeSpan = document.createElement('span');
                         badgeSpan.className = 'tag';
                         badgeSpan.style.fontSize = '9px';
-                        badgeSpan.textContent = 'OPEN';
+                        badgeSpan.textContent = displayStatus;
 
                         header.appendChild(titleStrong);
                         header.appendChild(badgeSpan);
@@ -1612,8 +1656,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         var pEl = document.createElement('p');
                         pEl.className = 'mini';
                         pEl.style.margin = '0';
-                        var previewText = payload.content.length > 70 ? (payload.content.substring(0, 70) + '...') : payload.content;
-                        pEl.textContent = previewText; // Safe textContent!
+                        var previewText = displayContent.length > 70 ? (displayContent.substring(0, 70) + '...') : displayContent;
+                        pEl.textContent = previewText; // Authoritative content via safe textContent
 
                         row.appendChild(header);
                         row.appendChild(pEl);
@@ -1625,22 +1669,32 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (succBox) succBox.style.display = 'none';
                     }, 2000);
                 } else {
-                    // Failed or ambiguous response: preserve pending state and offer retry
+                    // Failed or ambiguous response: keep fields locked read-only and offer retry
+                    if (titleInput) titleInput.readOnly = true;
+                    if (contentInput) contentInput.readOnly = true;
                     btnSubmitDoubt.textContent = '↻ Retry Submission';
-                    if (btnDiscardDoubt) btnDiscardDoubt.style.display = 'inline-block';
+                    if (btnDiscardDoubt) {
+                        btnDiscardDoubt.textContent = 'Discard Pending Request';
+                        btnDiscardDoubt.style.display = 'inline-block';
+                    }
                     if (errBox) {
-                        errBox.textContent = 'Submission failed (' + r.status + '): ' + ((r.data && (r.data.message || r.data.error)) || 'Unknown error') + '. Your pending submission is preserved. Click "Retry Submission" to try again.';
+                        errBox.textContent = 'Submission unresolved (' + r.status + '): ' + ((r.data && (r.data.message || r.data.error)) || 'Unknown response') + '. Your original submission is locked and preserved. Retrying will check and resend the original submission.';
                         errBox.style.display = 'block';
                     }
                 }
             })
             .catch(function(err) {
-                // Network failure or lost response: preserve pending state and offer retry
+                // Network failure or lost response: keep fields locked read-only and offer retry
                 btnSubmitDoubt.disabled = false;
+                if (titleInput) titleInput.readOnly = true;
+                if (contentInput) contentInput.readOnly = true;
                 btnSubmitDoubt.textContent = '↻ Retry Submission';
-                if (btnDiscardDoubt) btnDiscardDoubt.style.display = 'inline-block';
+                if (btnDiscardDoubt) {
+                    btnDiscardDoubt.textContent = 'Discard Pending Request';
+                    btnDiscardDoubt.style.display = 'inline-block';
+                }
                 if (errBox) {
-                    errBox.textContent = 'Network error: ' + err.message + '. Your submission identity and draft are preserved. Click "Retry Submission" to try again.';
+                    errBox.textContent = 'Network error: ' + err.message + '. Your submission identity and payload are locked and preserved. Retrying will check and resend the original submission.';
                     errBox.style.display = 'block';
                 }
             });

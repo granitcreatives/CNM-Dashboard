@@ -267,6 +267,31 @@ if (!empty($doubt401)) {
     $exitCode = 1;
 }
 
+// 5.2B Ambiguous Doubt Commit & Retry Record
+$ambiguousDoubtRecords = $wpdb->get_results($wpdb->prepare(
+    "SELECT * FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d AND lesson_id = %d AND title = %s",
+    $studentId, $lesson1Id, 'Poiseuille centerline velocity gradient'
+), ARRAY_A);
+
+if (count($ambiguousDoubtRecords) === 1) {
+    $d = $ambiguousDoubtRecords[0];
+    echo "  [PASS] Ambiguous commit retry doubt persisted exactly ONCE: ID #{$d['id']}, Action ID: '{$d['action_id']}', Timestamp: {$d['video_timestamp_seconds']}s" . PHP_EOL;
+} else {
+    echo "  X [FAIL] Expected exactly 1 doubt record for 'Poiseuille centerline velocity gradient', found " . count($ambiguousDoubtRecords) . PHP_EOL;
+    $exitCode = 1;
+}
+
+$hackedCount = (int) $wpdb->get_var($wpdb->prepare(
+    "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_doubts WHERE student_id = %d AND lesson_id = %d AND title LIKE %s",
+    $studentId, $lesson1Id, '%HACKED%'
+));
+if ($hackedCount === 0) {
+    echo "  [PASS] Zero mutated client records committed (no title/content mutation allowed during retry)" . PHP_EOL;
+} else {
+    echo "  X [FAIL] Found {$hackedCount} illegally mutated doubt records in database!" . PHP_EOL;
+    $exitCode = 1;
+}
+
 // 5.3 Checkpoint Attempt Record (50.00% score)
 $attemptRecord = $wpdb->get_row($wpdb->prepare(
     "SELECT * FROM {$wpdb->prefix}cnm_checkpoint_attempts WHERE student_id = %d AND checkpoint_id = %d LIMIT 1",

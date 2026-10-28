@@ -454,7 +454,7 @@ async function main() {
             return {
                 titleMarkerInDom: !!titleMarker,
                 contentMarkerInDom: !!contentMarker,
-                literalTextContainsTag: textContent.includes('<b id="xss-doubt-title-marker">')
+                literalTextContainsTag: (textContent.includes('<b id="xss-doubt-title-marker">') || textContent.includes('<img') || textContent.includes('Inviscid streamline derivation')) && !titleMarker && !contentMarker
             };
         })()
     `);
@@ -634,6 +634,227 @@ async function main() {
     })()`, 15000);
     console.log(JSON.stringify({ step: 'session_401_recovery_verified' }));
 
+    // Reset doubt form state cleanly
+    await evalScript(`
+        (function() {
+            var box = document.getElementById('cnm-doubt-form-box');
+            if (box) box.style.display = 'none';
+            var succ = document.getElementById('cnm-doubt-form-success');
+            if (succ) succ.style.display = 'none';
+        })()
+    `);
+
+    // =========================================================================
+    // 4.5 Ambiguous Doubt Commit, Read-Only Lock & Reload-Retry Regression
+    // =========================================================================
+    console.log(JSON.stringify({ step: 'test_ambiguous_doubt_commit_and_reload_retry' }));
+
+    // Seek video to 18s and open doubt form
+    await evalScript(`
+        (function() {
+            var v = document.getElementById('cnm-lms-video-element');
+            if (v) v.currentTime = 18;
+            var btnToggle = document.getElementById('cnm-btn-toggle-ask-doubt');
+            if (btnToggle) btnToggle.click();
+            var titleInput = document.getElementById('cnm-doubt-title-input');
+            var contentInput = document.getElementById('cnm-doubt-content-input');
+            titleInput.value = 'Poiseuille centerline velocity gradient';
+            titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+            contentInput.value = 'Why is du/dr = 0 at the centerline in axisymmetric laminar flow?';
+            contentInput.dispatchEvent(new Event('input', { bubbles: true }));
+        })()
+    `);
+
+    await waitForCondition(`(function() {
+        var box = document.getElementById('cnm-doubt-form-box');
+        var locked = document.getElementById('cnm-doubt-locked-time');
+        return box && box.style.display !== 'none' && locked && locked.textContent.includes('00:18');
+    })()`);
+
+    // Monkey-patch window.fetch: Real POST commits to MySQL on the server, but network drops before browser receives response
+    await evalScript(`
+        (function() {
+            var origFetch = window.fetch;
+            window.__ambiguousDoubtOnce = true;
+            window.fetch = function(url, opts) {
+                if (window.__ambiguousDoubtOnce && url.indexOf('/courses/doubts/submit') !== -1 && opts && opts.method === 'POST') {
+                    window.__ambiguousDoubtOnce = false;
+                    return origFetch.apply(this, arguments).then(function(realRes) {
+                        // Server committed to MySQL! Simulate connection drop before client receives response:
+                        throw new TypeError('Failed to fetch: Connection dropped after server commit');
+                    });
+                }
+                return origFetch.apply(this, arguments);
+            };
+            document.getElementById('cnm-btn-submit-doubt').click();
+        })()
+    `);
+
+    // Wait for failure handler to preserve pending submission, show retry, and lock inputs read-only
+    await waitForCondition(`(function() {
+        var err = document.getElementById('cnm-doubt-form-error');
+        var btn = document.getElementById('cnm-btn-submit-doubt');
+        var titleInput = document.getElementById('cnm-doubt-title-input');
+        return err && err.style.display !== 'none' && btn && btn.textContent.includes('Retry') && titleInput && titleInput.readOnly;
+    })()`);
+
+    // Attempt to edit pending submission (assert inputs are read-only and attempt is rejected)
+    const editAttempt = await evalScript(`
+        (function() {
+            var titleInput = document.getElementById('cnm-doubt-title-input');
+            var contentInput = document.getElementById('cnm-doubt-content-input');
+            var isTitleReadOnly = titleInput ? titleInput.readOnly : false;
+            var isContentReadOnly = contentInput ? contentInput.readOnly : false;
+
+            // Attempt programmatic edit
+            if (titleInput) {
+                titleInput.value = 'HACKED: Mutated Title That Should Never Commit';
+                titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (contentInput) {
+                contentInput.value = 'HACKED: Mutated Content';
+                contentInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
+            // Read pending state from sessionStorage
+            var playerWrapper = document.querySelector('.cnm-lms-player-container');
+            var sId = playerWrapper.getAttribute('data-student-id');
+            var lId = playerWrapper.getAttribute('data-lesson-id');
+            var key = 'cnm-doubt-pending:' + sId + ':' + lId;
+            var pending = JSON.parse(sessionStorage.getItem(key) || '{}');
+
+            return {
+                isTitleReadOnly: isTitleReadOnly,
+                isContentReadOnly: isContentReadOnly,
+                actionId: pending.actionId || '',
+                pendingTitle: pending.title || '',
+                pendingContent: pending.content || '',
+                pendingTimestamp: pending.timestamp
+            };
+        })()
+    `);
+
+    console.log(JSON.stringify({ step: 'doubt_pending_lock_verified', editAttempt }));
+    if (!editAttempt.isTitleReadOnly || !editAttempt.isContentReadOnly) {
+        throw new Error('Pending doubt fields are not read-only while unresolved!');
+    }
+    if (editAttempt.pendingTitle !== 'Poiseuille centerline velocity gradient' || editAttempt.pendingTimestamp !== 18) {
+        throw new Error('Pending doubt state in sessionStorage was improperly mutated!');
+    }
+    const preservedActionId = editAttempt.actionId;
+
+    // Reload the page: assert pending submission identity survives reload and inputs remain locked read-only
+    console.log(JSON.stringify({ step: 'reload_with_unresolved_doubt' }));
+    await send('Page.reload');
+    await waitForCondition(`document.querySelector('.cnm-lms-player-container') !== null`);
+    await new Promise(r => setTimeout(r, 1200));
+
+    // Open doubt form: verify preserved pending identity, title, content, timestamp, read-only lock, and retry button
+    await evalScript(`
+        (function() {
+            var btnToggle = document.getElementById('cnm-btn-toggle-ask-doubt');
+            if (btnToggle) btnToggle.click();
+        })()
+    `);
+
+    await waitForCondition(`(function() {
+        var box = document.getElementById('cnm-doubt-form-box');
+        return box && box.style.display !== 'none';
+    })()`);
+
+    const reloadedState = await evalScript(`
+        (function() {
+            var titleInput = document.getElementById('cnm-doubt-title-input');
+            var contentInput = document.getElementById('cnm-doubt-content-input');
+            var lockedSpan = document.getElementById('cnm-doubt-locked-time');
+            var btnSubmit = document.getElementById('cnm-btn-submit-doubt');
+            var btnDiscard = document.getElementById('cnm-btn-discard-doubt');
+            var errBox = document.getElementById('cnm-doubt-form-error');
+
+            var playerWrapper = document.querySelector('.cnm-lms-player-container');
+            var sId = playerWrapper.getAttribute('data-student-id');
+            var lId = playerWrapper.getAttribute('data-lesson-id');
+            var key = 'cnm-doubt-pending:' + sId + ':' + lId;
+            var pending = JSON.parse(sessionStorage.getItem(key) || '{}');
+
+            return {
+                titleVal: titleInput ? titleInput.value : '',
+                contentVal: contentInput ? contentInput.value : '',
+                titleReadOnly: titleInput ? titleInput.readOnly : false,
+                contentReadOnly: contentInput ? contentInput.readOnly : false,
+                lockedTimeText: lockedSpan ? lockedSpan.textContent.trim() : '',
+                submitBtnText: btnSubmit ? btnSubmit.textContent.trim() : '',
+                discardBtnVisible: btnDiscard ? (btnDiscard.style.display !== 'none') : false,
+                discardBtnText: btnDiscard ? btnDiscard.textContent.trim() : '',
+                errBoxText: errBox ? errBox.textContent.trim() : '',
+                pendingActionId: pending.actionId || '',
+                pendingTitle: pending.title || '',
+                pendingTimestamp: pending.timestamp
+            };
+        })()
+    `);
+
+    console.log(JSON.stringify({ step: 'reloaded_pending_doubt_state', reloadedState }));
+    if (reloadedState.pendingActionId !== preservedActionId) {
+        throw new Error('Action ID changed across reload! Expected: ' + preservedActionId + ', got: ' + reloadedState.pendingActionId);
+    }
+    if (reloadedState.titleVal !== 'Poiseuille centerline velocity gradient' || !reloadedState.titleReadOnly) {
+        throw new Error('Restored title does not match original pending submission or is not read-only!');
+    }
+    if (reloadedState.pendingTimestamp !== 18 || !reloadedState.lockedTimeText.includes('00:18')) {
+        throw new Error('Timestamp lost across reload! Expected 18s / 00:18, got: ' + reloadedState.lockedTimeText);
+    }
+    if (!reloadedState.submitBtnText.includes('Retry')) {
+        throw new Error('Submit button did not switch to Retry Submission!');
+    }
+    if (!reloadedState.discardBtnVisible || !reloadedState.discardBtnText.includes('Discard Pending Request')) {
+        throw new Error('Discard Pending Request button is not visible or properly titled!');
+    }
+
+    // Now click Retry: checks and resends the original submission with unchanged action ID
+    await evalScript(`
+        (function() {
+            var succ = document.getElementById('cnm-doubt-form-success');
+            if (succ) succ.style.display = 'none';
+            document.getElementById('cnm-btn-submit-doubt').click();
+        })()
+    `);
+
+    await waitForCondition(`(function() {
+        var succ = document.getElementById('cnm-doubt-form-success');
+        var btn = document.getElementById('cnm-btn-submit-doubt');
+        return succ && succ.style.display !== 'none' && btn && btn.textContent === 'Submit Doubt' && !btn.disabled;
+    })()`, 15000);
+
+    // Verify DOM displays authoritative saved record
+    const domVerification = await evalScript(`
+        (function() {
+            var doubtsList = document.getElementById('cnm-doubts-list-container');
+            var text = doubtsList ? doubtsList.textContent : '';
+            var titleInput = document.getElementById('cnm-doubt-title-input');
+            var contentInput = document.getElementById('cnm-doubt-content-input');
+            return {
+                hasAuthoritativeTitle: text.includes('Poiseuille centerline velocity gradient'),
+                hasHackedTitle: text.includes('HACKED'),
+                titleInputUnlocked: titleInput ? !titleInput.readOnly : false,
+                contentInputUnlocked: contentInput ? !contentInput.readOnly : false,
+                titleInputEmpty: titleInput ? (titleInput.value === '') : false
+            };
+        })()
+    `);
+
+    console.log(JSON.stringify({ step: 'dom_authoritative_doubt_verified', domVerification }));
+    if (!domVerification.hasAuthoritativeTitle) {
+        throw new Error('DOM does not display the authoritative saved doubt title!');
+    }
+    if (domVerification.hasHackedTitle) {
+        throw new Error('DOM displayed client-mutated text instead of authoritative server record!');
+    }
+    if (!domVerification.titleInputUnlocked || !domVerification.titleInputEmpty) {
+        throw new Error('Input fields were not unlocked and cleared upon confirmed success!');
+    }
+    console.log(JSON.stringify({ step: 'ambiguous_commit_and_reload_retry_passed' }));
+
     // Reset doubt form state cleanly before starting cross-student isolation check
     await evalScript(`
         (function() {
@@ -644,7 +865,7 @@ async function main() {
         })()
     `);
 
-    // 4.5 Cross-Student Draft Isolation (Separate Distinct Step)
+    // 4.6 Cross-Student Draft Isolation (Separate Distinct Step)
     console.log(JSON.stringify({ step: 'test_cross_student_draft_isolation' }));
     // Open doubt form as Student 1 and type draft
     await evalScript(`

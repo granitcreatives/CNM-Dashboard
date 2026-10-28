@@ -494,6 +494,22 @@ assertWorkspace($doubtResRetry->get_status() === 200, "Idempotent doubt submissi
 $retryDoubtId = (int) ($doubtResRetry->get_data()['doubt']['id'] ?? $doubtResRetry->get_data()['doubt_id'] ?? 0);
 assertWorkspace($retryDoubtId === $doubtId, "Idempotent replay returns same doubt ID");
 
+// Verify conflicting payload rejection with same action ID (409 Conflict)
+$conflictDoubtReq = new WP_REST_Request('POST', '/cnm-dashboard/v1/courses/doubts/submit');
+$conflictDoubtReq->set_body_params([
+    'action_id'               => $doubtActionId,
+    'student_id'              => $student1Id,
+    'course_id'               => $courseId,
+    'lesson_id'               => $lesson1Id,
+    'title'                   => 'Mutated title attempting to overwrite existing action identity',
+    'content'                 => 'Mutated content text.',
+    'reference_type'          => 'video_timestamp',
+    'video_timestamp_seconds' => 85,
+]);
+$conflictDoubtRes = $doubtCtrl->submitDoubt($conflictDoubtReq);
+assertWorkspace($conflictDoubtRes->get_status() === 409, "Conflicting doubt payload with reused action_id is rejected with 409 Conflict");
+assertWorkspace(!empty($conflictDoubtRes->get_data()['conflict']), "409 response includes conflict details");
+
 // -----------------------------------------------------------------------------
 // SECTION 7: Understanding Check (Checkpoint Diagnostic) & Revision Loop
 // -----------------------------------------------------------------------------
