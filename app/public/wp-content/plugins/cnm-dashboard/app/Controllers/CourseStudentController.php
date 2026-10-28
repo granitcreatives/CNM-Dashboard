@@ -143,7 +143,13 @@ class CourseStudentController {
         if (!is_array($params)) {
             $params = [];
         }
-        return array_merge($params, $request->get_query_params(), $request->get_url_params());
+        $all = array_merge($params, $request->get_query_params(), $request->get_url_params());
+        foreach ($request->get_params() as $k => $v) {
+            if (!isset($all[$k])) {
+                $all[$k] = $v;
+            }
+        }
+        return $all;
     }
 
     /**
@@ -779,6 +785,28 @@ class CourseStudentController {
             }
         } catch (\Throwable $e) {}
 
+        $bookmarks = [];
+        try {
+            $bookmarks = $this->getBookmarkRepo()->getBookmarksForLesson($studentId, $lessonId);
+        } catch (\Throwable $e) {}
+
+        $nextAction = null;
+        if (!empty($lesson['next_lesson'])) {
+            $nextAction = [
+                'type'  => 'next_lesson',
+                'title' => (string) $lesson['next_lesson']['title'],
+                'url'   => site_url('/dashboard/courses/lesson/' . (int) $lesson['next_lesson']['id']),
+                'label' => 'Continue to Next Lesson',
+            ];
+        } else {
+            $nextAction = [
+                'type'  => 'course_complete',
+                'title' => 'Course Outline',
+                'url'   => site_url('/dashboard/courses/' . (int) ($lesson['course_id'] ?? 0)),
+                'label' => 'Back to Course Outline',
+            ];
+        }
+
         $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
         $courseTitle = $lesson['course_title'] ?? 'Course';
         $courseOutline = $this->courseRepo->getCourseForStudent((int) $lesson['course_id'], $studentId);
@@ -797,6 +825,8 @@ class CourseStudentController {
             'existing_review_prompts' => $existingReviewPrompts,
             'existing_review_uids'    => $existingReviewUids,
             'doubts'                  => $doubts,
+            'bookmarks'               => $bookmarks,
+            'nextAction'              => $nextAction,
             'app_css_url'             => $assets ? $assets->getStyleUrl('css/app.css') : '',
             'app_js_url'              => $assets ? $assets->getScriptUrl('js/app.js') : '',
         ], 'layouts/student-shell');
@@ -929,6 +959,7 @@ class CourseStudentController {
     }
 
     protected ?\CNM\Dashboard\Database\CheckpointRepository $checkpointRepo = null;
+    protected ?\CNM\Dashboard\Database\LessonBookmarkRepository $bookmarkRepo = null;
 
     public function getCheckpointRepo(): \CNM\Dashboard\Database\CheckpointRepository {
         if (!$this->checkpointRepo) {
@@ -939,6 +970,24 @@ class CourseStudentController {
 
     public function setCheckpointRepo(\CNM\Dashboard\Database\CheckpointRepository $repo): void {
         $this->checkpointRepo = $repo;
+    }
+
+    public function getBookmarkRepo(): \CNM\Dashboard\Database\LessonBookmarkRepository {
+        if (!$this->bookmarkRepo) {
+            if (class_exists(\CNM\Dashboard\App\Container::class)) {
+                try {
+                    $this->bookmarkRepo = \CNM\Dashboard\App\Container::getInstance()->make(\CNM\Dashboard\Database\LessonBookmarkRepository::class);
+                } catch (\Throwable $e) {}
+            }
+            if (!$this->bookmarkRepo) {
+                $this->bookmarkRepo = new \CNM\Dashboard\Database\LessonBookmarkRepository();
+            }
+        }
+        return $this->bookmarkRepo;
+    }
+
+    public function setBookmarkRepo(\CNM\Dashboard\Database\LessonBookmarkRepository $repo): void {
+        $this->bookmarkRepo = $repo;
     }
 
     /**
@@ -1002,7 +1051,8 @@ class CourseStudentController {
             return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
         }
 
-        $checkpointId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $checkpointId = (int) ($params['id'] ?? $request->get_param('id'));
         if ($checkpointId <= 0) {
             return new WP_REST_Response(['error' => 'Invalid checkpoint ID.'], 400);
         }
@@ -1056,7 +1106,8 @@ class CourseStudentController {
             return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
         }
 
-        $checkpointId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $checkpointId = (int) ($params['id'] ?? $request->get_param('id'));
         if ($checkpointId <= 0) {
             return new WP_REST_Response(['error' => 'Invalid checkpoint ID.'], 400);
         }
@@ -1123,7 +1174,8 @@ class CourseStudentController {
             return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
         }
 
-        $checkpointId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $checkpointId = (int) ($params['id'] ?? $request->get_param('id'));
         if ($checkpointId <= 0) {
             return new WP_REST_Response(['error' => 'Invalid checkpoint ID.'], 400);
         }
@@ -1426,6 +1478,158 @@ class CourseStudentController {
             \CNM\Dashboard\Services\RuntimeEngine::rollback();
             $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
             return new \WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Get all bookmarks for a lesson.
+     */
+    public function getBookmarks(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        $course = $lesson ? $this->courseRepo->getCourseById((int) $lesson->course_id) : null;
+        if (!$lesson || !$course) {
+            return new WP_REST_Response(['error' => 'Associated course/lesson not found.'], 404);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+        if (!$this->authorizeCaller($userId, $targetStudentId, 'read')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Caller not authorized for target student.'], 403);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+        if (!$isAdmin) {
+            if ($lesson->status !== 'published' || $course->status !== 'published') {
+                return new WP_REST_Response(['error' => 'Forbidden: Lesson or course is not published.'], 403);
+            }
+            if (!$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
+                return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+            }
+        }
+
+        try {
+            $bookmarks = $this->getBookmarkRepo()->getBookmarksForLesson($targetStudentId, $lessonId);
+            return new WP_REST_Response([
+                'success'    => true,
+                'lesson_id'  => $lessonId,
+                'student_id' => $targetStudentId,
+                'bookmarks'  => $bookmarks,
+            ], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Save a bookmark/moment for a lesson (idempotent, student write-only).
+     */
+    public function saveBookmark(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        $course = $lesson ? $this->courseRepo->getCourseById((int) $lesson->course_id) : null;
+        if (!$lesson || !$course) {
+            return new WP_REST_Response(['error' => 'Associated course/lesson not found.'], 404);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+        // Writing bookmarks requires write permission (parents cannot write bookmarks for students)
+        if (!$this->authorizeCaller($userId, $targetStudentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Caller not authorized to save bookmarks.'], 403);
+        }
+
+        $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
+        if (!$isAdmin) {
+            if ($lesson->status !== 'published' || $course->status !== 'published') {
+                return new WP_REST_Response(['error' => 'Forbidden: Lesson or course is not published.'], 403);
+            }
+            if (!$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
+                return new WP_REST_Response(['error' => 'Forbidden: Active course entitlement required.'], 403);
+            }
+        }
+
+        $timestamp = isset($params['timestamp_seconds']) ? (int) $params['timestamp_seconds'] : -1;
+        if ($timestamp < 0) {
+            return new WP_REST_Response(['error' => 'Invalid or missing timestamp_seconds.'], 400);
+        }
+
+        $title = isset($params['title']) ? sanitize_text_field((string) $params['title']) : '';
+        $note = isset($params['note']) ? sanitize_textarea_field((string) $params['note']) : null;
+        $actionId = isset($params['action_id']) ? sanitize_text_field((string) $params['action_id']) : null;
+
+        try {
+            $bookmark = $this->getBookmarkRepo()->createBookmark(
+                $targetStudentId,
+                $lessonId,
+                $timestamp,
+                $title,
+                $note,
+                $actionId,
+                (int) $lesson->course_id
+            );
+            $isAlreadySaved = !empty($bookmark['already_saved']);
+            return new WP_REST_Response([
+                'success'       => true,
+                'already_saved' => $isAlreadySaved,
+                'bookmark'      => $bookmark,
+            ], $isAlreadySaved ? 200 : 201);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Delete a student-owned bookmark.
+     */
+    public function deleteBookmark(WP_REST_Request $request): WP_REST_Response {
+        $userId = get_current_user_id();
+        if ($userId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        $bookmarkId = (int) ($params['bookmarkId'] ?? $request->get_param('bookmarkId'));
+        if ($lessonId <= 0 || $bookmarkId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson or bookmark ID.'], 400);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $userId);
+        if (!$this->authorizeCaller($userId, $targetStudentId, 'write')) {
+            return new WP_REST_Response(['error' => 'Forbidden: Caller not authorized to delete bookmarks.'], 403);
+        }
+
+        $existing = $this->getBookmarkRepo()->getBookmark($targetStudentId, $bookmarkId);
+        if (!$existing || (int) $existing['lesson_id'] !== $lessonId) {
+            return new WP_REST_Response(['error' => 'Bookmark not found or does not belong to this lesson.'], 404);
+        }
+
+        try {
+            $deleted = $this->getBookmarkRepo()->deleteBookmark($targetStudentId, $bookmarkId);
+            return new WP_REST_Response(['success' => $deleted], $deleted ? 200 : 500);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
         }
     }
 }

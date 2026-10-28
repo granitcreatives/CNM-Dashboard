@@ -1,18 +1,23 @@
 <?php
 /**
- * Student Lesson Player Template
+ * Student Lesson Player Template - Video-Led Chapter Workspace
  *
  * Implements approved shared visual system for lesson playback,
- * notes persistence, server-side evaluated checkpoints, and contextual doubts.
+ * server-backed saved moments (bookmarks), contextual timestamped doubts,
+ * notes persistence, server-side evaluated checkpoints, and configured next learning actions.
  *
- * @var array  $lesson         Lesson data including course, progress, and navigation.
- * @var array  $courseOutline  Full course outline with sections and lessons.
- * @var string $savedNote      Existing student note for this lesson.
- * @var int    $studentId      Target student identifier.
- * @var string $stream_url     Signed media delivery endpoint URL.
- * @var string $rest_nonce     WordPress REST API nonce.
- * @var array  $checkpoint     Checkpoint payload with questions and active attempt.
- * @var array  $doubts         List of doubts linked to this lesson.
+ * @var array  $lesson                  Lesson data including course, progress, and navigation.
+ * @var array  $courseOutline           Full course outline with sections and lessons.
+ * @var string $savedNote               Existing student note for this lesson.
+ * @var int    $studentId               Target student identifier.
+ * @var string $stream_url              Signed media delivery endpoint URL.
+ * @var string $rest_nonce              WordPress REST API nonce.
+ * @var array  $checkpoint              Checkpoint payload with questions and active attempt.
+ * @var array  $doubts                  List of doubts linked to this lesson.
+ * @var array  $bookmarks               List of student-owned saved moments/bookmarks for this lesson.
+ * @var array  $nextAction              Configured next learning action metadata.
+ * @var array  $existing_review_prompts Existing prompts already in review queue.
+ * @var array  $existing_review_uids    Existing item UIDs in review queue.
  */
 
 $progress = $lesson['progress'] ?? [];
@@ -23,15 +28,25 @@ $legacyProgress = (float) ($progress['legacy_progress_percent'] ?? 0.0);
 $provenance = (string) ($progress['provenance'] ?? '');
 $threshold = (int) ($lesson['effective_completion_threshold_pct'] ?? 85);
 $duration = (int) ($lesson['duration_seconds'] ?? 0);
-// No invented fallback: an unconfigured duration is shown as unknown and earns no coverage server-side.
+// Honest duration: an unconfigured duration is shown as unknown and earns no coverage server-side.
 $durationLabel = $duration > 0 ? gmdate('i:s', $duration) : '--:--';
 
 $nextLesson = $lesson['next_lesson'] ?? null;
 $prevLesson = $lesson['previous_lesson'] ?? null;
 
 $productCode = strtoupper((string) ($lesson['product_code'] ?? 'RECONNECT'));
-$subjectName = strtoupper((string) ($lesson['subject_name'] ?? '')); // no invented subject
+$subjectName = strtoupper((string) ($lesson['subject_name'] ?? ''));
 $courseTitle = $lesson['course_title'] ?? 'Course';
+
+// 5 Program Identities
+$programBadgeLabel = match ($productCode) {
+    'RECONNECT' => 'RECONNECT · Concept Foundations',
+    'REINFORCE' => 'REINFORCE · Problem Solving & Application',
+    'REFOCUS'   => 'REFOCUS · Strategy & Exam Technique',
+    'REWIRE'    => 'REWIRE · Mastery & Diagnosis',
+    'RISE'      => 'RISE · Guided Study Program',
+    default     => esc_html($productCode) . ' · Academic Workspace',
+};
 
 // Flatten outline lessons for "In this chapter" sidebar navigation
 $allCourseLessons = [];
@@ -50,80 +65,154 @@ if (!empty($courseOutline['unsectioned_lessons'])) {
 if (empty($allCourseLessons)) {
     $allCourseLessons = [$lesson];
 }
+
+$lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
 ?>
 <div class="cnm-lms-player-container" data-lesson-id="<?php echo esc_attr($lesson['id']); ?>" data-student-id="<?php echo esc_attr($studentId); ?>" data-threshold="<?php echo esc_attr($threshold); ?>" data-saved-position="<?php echo esc_attr($lastPosition); ?>" data-is-completed="<?php echo $isCompleted ? '1' : '0'; ?>" data-coverage-percent="<?php echo esc_attr($coveragePercent); ?>">
-    <!-- Top Header -->
-    <div class="title-row">
+
+    <!-- Top Header & Breadcrumb -->
+    <div class="title-row" style="margin-bottom: 24px; align-items: flex-start;">
         <div>
-            <div class="eyebrow"><?php echo esc_html($productCode); ?><?php if ($subjectName !== ''): ?> / <?php echo esc_html($subjectName); ?><?php endif; ?></div>
-            <h1><?php echo esc_html($lesson['title']); ?></h1>
-            <p><?php echo esc_html($courseTitle); ?><?php if (!empty($lesson['topic_name'])): ?> · <?php echo esc_html($lesson['topic_name']); ?><?php endif; ?></p>
+            <div class="eyebrow" style="margin-bottom: 6px;"><?php echo esc_html($programBadgeLabel); ?><?php if ($subjectName !== ''): ?> / <?php echo esc_html($subjectName); ?><?php endif; ?></div>
+            <h1 style="margin: 0 0 6px 0;"><?php echo esc_html($lesson['title']); ?></h1>
+            <p style="margin: 0; color: var(--muted); font-size: 13px;">
+                <?php echo esc_html($courseTitle); ?><?php if (!empty($lesson['topic_name'])): ?> · <?php echo esc_html($lesson['topic_name']); ?><?php endif; ?>
+            </p>
         </div>
-        <div class="date">
-            <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">← Course Outline</a>
+        <div class="cnm-title-action date">
+            <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">
+                ← Course Outline
+            </a>
         </div>
     </div>
 
-    <!-- Main Grid -->
+    <!-- Mobile Chapter Outline Drawer (Collapsible behind labelled control on <= 760px) -->
+    <details class="cnm-chapter-outline-drawer">
+        <summary>
+            <span>📖 In this chapter (<?php echo count($allCourseLessons); ?> lessons)</span>
+            <span style="font-size: 11px; color: var(--gold);">Toggle Outline ▾</span>
+        </summary>
+        <div style="padding: 6px 0;">
+            <?php foreach ($allCourseLessons as $idx => $cLesson): 
+                $cId = (int) $cLesson['id'];
+                $isSelected = ($cId === (int) $lesson['id']);
+                $isLessonDone = !empty($cLesson['is_completed']);
+                $cDuration = (int) ($cLesson['duration_seconds'] ?? 0);
+            ?>
+                <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $cId)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); color: <?php echo $isSelected ? 'var(--gold)' : 'var(--text)'; ?>; background: <?php echo $isSelected ? '#292e24' : 'transparent'; ?>; text-decoration: none; font-size: 13px;">
+                    <span>
+                        <?php if ($isLessonDone): ?><span style="color: var(--green);">✓</span> <?php else: ?><?php echo esc_html($idx + 1); ?>. <?php endif; ?>
+                        <?php echo esc_html($cLesson['title']); ?>
+                    </span>
+                    <?php if ($cDuration > 0): ?>
+                        <small style="color: var(--muted);"><?php echo esc_html(gmdate('i:s', $cDuration)); ?></small>
+                    <?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </details>
+
+    <!-- Main Grid Layout -->
     <div class="grid">
-        <!-- Left: Video Viewport & Interaction Tabs -->
+        <!-- Left Column: Dominant Video Viewport & Interaction Tabs -->
         <div class="stack">
             <!-- Video Player Card -->
             <div class="card" style="padding: 0; overflow: hidden; background: #000; border: 1px solid var(--line);">
-                <div id="cnm-video-wrapper" style="position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; display: flex; flex-direction: column;">
+                <!-- Dominant 16:9 Viewport -->
+                <div id="cnm-video-container" class="cnm-video-container" tabindex="0" role="region" aria-label="Video Player Viewport">
                     <video id="cnm-lms-video-element"
                         src="<?php echo esc_url($stream_url ?? ''); ?>"
                         playsinline
                         preload="metadata"
-                        style="width: 100%; flex: 1; min-height: 0; background: #000; object-fit: contain; display: block;"
+                        aria-label="<?php echo esc_attr($lesson['title']); ?>"
                     ></video>
+                </div>
 
-                    <!-- Player Controls Bar -->
-                    <div class="cnm-player-controls-bar" style="background: #141715; border-top: 1px solid var(--line); padding: 10px 18px;">
-                        <!-- Scrubber Track -->
-                        <div id="cnm-scrubber-track" style="height: 6px; width: 100%; background: #2c302c; border-radius: 3px; position: relative; cursor: pointer; margin-bottom: 8px;">
-                            <div id="cnm-scrubber-fill" style="height: 100%; width: <?php echo esc_attr($duration > 0 ? min(100, max(0, ($lastPosition / $duration) * 100)) : 0); ?>%; background: var(--gold); border-radius: 3px; transition: width 0.1s linear;"></div>
-                        </div>
-
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-                            <div style="display: flex; align-items: center; gap: 14px;">
-                                <button type="button" id="cnm-btn-toggle-play" class="btn" style="padding: 4px 12px; font-size: 12px;">
-                                    <span>▶ Play</span>
-                                </button>
-                                <span id="cnm-time-readout" style="color: var(--muted); font-size: 12px; font-family: monospace;">
-                                    <?php echo esc_html(gmdate('i:s', $lastPosition)); ?> / <?php echo esc_html($durationLabel); ?>
-                                </span>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <span id="cnm-completion-badge" class="tag <?php echo $isCompleted ? 'gold' : ''; ?>">
-                                    <?php echo $isCompleted ? '✓ Completed' : round($coveragePercent) . '% watched (Req: ' . $threshold . '%)'; ?>
-                                </span>
-                                <?php if (!$isCompleted && in_array($provenance, ['legacy_unvalidated', 'migrated_validated'], true) && $legacyProgress > 0): ?>
-                                    <span id="cnm-legacy-provenance-badge" class="tag" style="background: rgba(255,255,255,0.06); color: var(--muted);" title="Historical unvalidated progress: <?php echo esc_attr(round($legacyProgress)); ?>%">
-                                        Legacy: <?php echo esc_html(round($legacyProgress)); ?>% (Unvalidated)
-                                    </span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                        <div id="cnm-playback-status" role="status" aria-live="polite" class="mini" style="display: none; margin-top: 8px; color: #f0b36b;"></div>
-                        <?php if (empty($stream_url)): ?>
-                            <div class="mini" style="margin-top: 8px; color: #f0b36b;">No video is configured for this lesson yet. Progress cannot be recorded.</div>
-                        <?php endif; ?>
+                <!-- Controls Bar (Placed directly underneath, NEVER shrinks teaching area) -->
+                <div class="cnm-player-controls-bar">
+                    <!-- Scrubber Track -->
+                    <div id="cnm-scrubber-track" class="cnm-scrubber-track" role="slider" aria-label="Seek video position" aria-valuemin="0" aria-valuemax="<?php echo esc_attr($duration); ?>" aria-valuenow="<?php echo esc_attr($lastPosition); ?>" tabindex="0">
+                        <div id="cnm-scrubber-fill" class="cnm-scrubber-fill" style="width: <?php echo esc_attr($duration > 0 ? min(100, max(0, ($lastPosition / $duration) * 100)) : 0); ?>%;"></div>
                     </div>
+
+                    <!-- Bottom Controls Row -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <button type="button" id="cnm-btn-toggle-play" class="cnm-ctrl-btn" aria-label="Play or pause video">
+                                <span>▶ Play</span>
+                            </button>
+                            <span id="cnm-time-readout" style="color: var(--muted); font-size: 12px; font-family: monospace;">
+                                <?php echo esc_html(gmdate('i:s', $lastPosition)); ?> / <?php echo esc_html($durationLabel); ?>
+                            </span>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <!-- Playback Speed Toggle -->
+                            <button type="button" id="cnm-btn-speed" class="cnm-ctrl-btn" aria-label="Change playback speed" title="Click to cycle speed">
+                                1.0x
+                            </button>
+
+                            <!-- Honest Captions Button (shown only if real track exists) -->
+                            <button type="button" id="cnm-btn-captions" class="cnm-ctrl-btn" style="display: none;" aria-label="Toggle subtitles/captions">
+                                [CC]
+                            </button>
+
+                            <!-- Fullscreen Button -->
+                            <button type="button" id="cnm-btn-fullscreen" class="cnm-ctrl-btn" aria-label="Toggle Fullscreen">
+                                ⛶ Fullscreen
+                            </button>
+
+                            <!-- Completion Badge -->
+                            <span id="cnm-completion-badge" class="tag <?php echo $isCompleted ? 'gold' : ''; ?>">
+                                <?php echo $isCompleted ? '✓ Completed' : round($coveragePercent) . '% watched (Req: ' . $threshold . '%)'; ?>
+                            </span>
+                            <?php if (!$isCompleted && in_array($provenance, ['legacy_unvalidated', 'migrated_validated'], true) && $legacyProgress > 0): ?>
+                                <span id="cnm-legacy-provenance-badge" class="tag" style="background: rgba(255,255,255,0.06); color: var(--muted);" title="Historical unvalidated progress: <?php echo esc_attr(round($legacyProgress)); ?>%">
+                                    Legacy: <?php echo esc_html(round($legacyProgress)); ?>%
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- Saved Moments (Bookmarks) Toolbar Row -->
+                    <div class="cnm-saved-moments-section">
+                        <button type="button" id="cnm-btn-save-moment" class="cnm-ctrl-btn" style="border-color: rgba(223, 193, 130, 0.4); color: var(--gold);" aria-label="Bookmark current video timestamp">
+                            🔖 Save Moment
+                        </button>
+                        <span id="cnm-moment-save-status" class="mini" style="display: none; color: var(--gold); margin-right: 4px;"></span>
+                        <div id="cnm-saved-moments-list" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <?php foreach ($lessonBookmarks as $bm): 
+                                $bmTs = (int) ($bm['timestamp_seconds'] ?? 0);
+                                $bmTitle = !empty($bm['title']) ? $bm['title'] : sprintf('%02d:%02d', floor($bmTs / 60), $bmTs % 60);
+                                $bmId = (int) ($bm['id'] ?? 0);
+                            ?>
+                                <div class="cnm-moment-chip" data-bookmark-id="<?php echo esc_attr($bmId); ?>" data-timestamp="<?php echo esc_attr($bmTs); ?>" tabindex="0" role="button" aria-label="Jump to moment at <?php echo esc_attr(gmdate('i:s', $bmTs)); ?>">
+                                    <span>⏱ <?php echo esc_html(gmdate('i:s', $bmTs)); ?> <?php echo esc_html($bmTitle); ?></span>
+                                    <span class="cnm-moment-del" data-del-id="<?php echo esc_attr($bmId); ?>" title="Remove moment" role="button" aria-label="Remove moment">✕</span>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <!-- Playback Status Alerts -->
+                    <div id="cnm-playback-status" role="status" aria-live="polite" class="mini" style="display: none; margin-top: 8px; color: #f0b36b;"></div>
+                    <?php if (empty($stream_url)): ?>
+                        <div class="mini" style="margin-top: 8px; color: #f0b36b;">No video stream is configured for this lesson. Progress cannot be recorded.</div>
+                    <?php endif; ?>
                 </div>
             </div>
 
             <!-- Interaction Tabs Card -->
             <div class="card">
-                <div class="tabs" id="cnm-lesson-tabs">
-                    <button type="button" class="active" data-tab="key-idea">Key idea</button>
-                    <button type="button" data-tab="notes">My notes</button>
-                    <button type="button" data-tab="checkpoint">Checkpoint</button>
+                <div class="tabs" id="cnm-lesson-tabs" role="tablist">
+                    <button type="button" class="active" data-tab="key-idea" role="tab" aria-selected="true" id="tab-key-idea">Key idea</button>
+                    <button type="button" data-tab="notes" role="tab" aria-selected="false" id="tab-notes">My notes</button>
+                    <button type="button" data-tab="checkpoint" role="tab" aria-selected="false" id="tab-checkpoint">Checkpoint</button>
                 </div>
 
                 <!-- Tab Pane 1: Key Idea -->
-                <div class="cnm-tab-pane" id="pane-key-idea">
-                    <h3><?php echo esc_html($lesson['title']); ?></h3>
+                <div class="cnm-tab-pane" id="pane-key-idea" role="tabpanel" aria-labelledby="tab-key-idea">
+                    <h3 style="margin-top: 4px;"><?php echo esc_html($lesson['title']); ?></h3>
                     <?php if (!empty($lesson['description'])): ?>
                         <div style="color: var(--muted); line-height: 1.7; margin: 12px 0 20px;">
                             <?php echo wp_kses_post($lesson['description']); ?>
@@ -162,7 +251,7 @@ if (empty($allCourseLessons)) {
                 </div>
 
                 <!-- Tab Pane 2: My Notes -->
-                <div class="cnm-tab-pane" id="pane-notes" style="display: none;">
+                <div class="cnm-tab-pane" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes" style="display: none;">
                     <label for="cnm-student-note" style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text);">A note for your next revision</label>
                     <textarea id="cnm-student-note" rows="5" placeholder="Record your key takeaways, formula variations, or questions to revisit..." style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 12px; font-family: inherit; font-size: 13px; box-sizing: border-box;"><?php echo esc_textarea($savedNote ?? ''); ?></textarea>
                     <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -171,7 +260,7 @@ if (empty($allCourseLessons)) {
                     </div>
                 </div>
 
-                <!-- Tab Pane 3: Checkpoint -->
+                <!-- Tab Pane 3: Checkpoint Diagnostic -->
                 <?php
                 $chk = $checkpoint ?? null;
                 $chkAttempt = $chk['active_attempt'] ?? null;
@@ -179,7 +268,7 @@ if (empty($allCourseLessons)) {
                 $savedAnswers = !empty($chkAttempt['saved_answers']) && is_array($chkAttempt['saved_answers']) ? $chkAttempt['saved_answers'] : [];
                 $detailedResults = !empty($chkAttempt['detailed_results']) && is_array($chkAttempt['detailed_results']) ? $chkAttempt['detailed_results'] : [];
                 ?>
-                <div class="cnm-tab-pane" id="pane-checkpoint" style="display: none;">
+                <div class="cnm-tab-pane" id="pane-checkpoint" role="tabpanel" aria-labelledby="tab-checkpoint" style="display: none;">
                     <?php if (!$chk): ?>
                         <div style="text-align: center; padding: 32px 16px;">
                             <h3>No Checkpoint Available</h3>
@@ -230,7 +319,7 @@ if (empty($allCourseLessons)) {
                             <div id="cnm-checkpoint-results-list" style="display: flex; flex-direction: column; gap: 14px;">
                                 <?php if (!empty($detailedResults)): ?>
                                     <?php foreach ($detailedResults as $qResult): 
-                                        $qId = $qResult['question_id'];
+                                        $qId = (int) $qResult['question_id'];
                                         $isQCorrect = !empty($qResult['is_correct']);
                                         $userAns = $qResult['student_answer'] ?? '—';
                                         $correctAns = $qResult['correct_answer'] ?? '';
@@ -320,10 +409,28 @@ if (empty($allCourseLessons)) {
             </div>
         </div>
 
-        <!-- Right Stack: Chapter Navigation & Doubts -->
+        <!-- Right Column: Next Learning Action, Chapter Navigation & Contextual Doubts -->
         <div class="stack">
-            <!-- Chapter Syllabus Navigation -->
-            <div class="card">
+            <!-- Next Learning Action Card -->
+            <?php if (!empty($nextAction)): ?>
+                <div class="cnm-next-action-card">
+                    <small style="color: var(--gold); text-transform: uppercase; font-size: 10px; letter-spacing: 1px; font-weight: 700; display: block; margin-bottom: 6px;">
+                        Next Learning Action
+                    </small>
+                    <div style="font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+                        <?php echo esc_html($nextAction['title']); ?>
+                    </div>
+                    <p class="mini" style="margin: 0 0 14px 0;">
+                        <?php echo ($nextAction['type'] === 'next_lesson') ? 'Progress sequentially to solidify this chapter\'s concepts.' : 'You have completed all published lessons in this chapter.'; ?>
+                    </p>
+                    <a href="<?php echo esc_url($nextAction['url']); ?>" class="btn primary" style="width: 100%; box-sizing: border-box; justify-content: center;">
+                        <?php echo esc_html($nextAction['label'] ?? 'Continue →'); ?>
+                    </a>
+                </div>
+            <?php endif; ?>
+
+            <!-- Desktop Chapter Syllabus Navigation -->
+            <div class="card cnm-desktop-chapter-nav">
                 <div class="section-head" style="margin-bottom: 12px;">
                     <h3>In this chapter</h3>
                 </div>
@@ -336,7 +443,7 @@ if (empty($allCourseLessons)) {
                     ?>
                         <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $cId)); ?>" class="btn text <?php echo $isSelected ? 'selected' : ''; ?>" style="display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 14px 10px; border-bottom: 1px solid var(--line); color: <?php echo $isSelected ? 'var(--gold)' : 'var(--text)'; ?>; background: <?php echo $isSelected ? '#292e24' : 'transparent'; ?>; text-decoration: none;">
                             <span style="font-size: 13px;">
-                                <?php if ($isLessonDone): ?>✓ <?php else: ?><?php echo esc_html($idx + 1); ?>. <?php endif; ?>
+                                <?php if ($isLessonDone): ?><span style="color: var(--green);">✓</span> <?php else: ?><?php echo esc_html($idx + 1); ?>. <?php endif; ?>
                                 <?php echo esc_html($cLesson['title']); ?>
                             </span>
                             <?php if ($cDuration > 0): ?>
@@ -347,28 +454,26 @@ if (empty($allCourseLessons)) {
                 </div>
             </div>
 
-            <!-- Contextual Doubt Creation -->
+            <!-- Contextual Timestamped Doubt Creation -->
             <div class="card">
                 <div class="section-head" style="margin-bottom: 8px;">
                     <h3>Something unclear?</h3>
                 </div>
-                <p class="mini" style="margin: 0 0 14px 0;">Your question stays linked to this lesson, so your tutor has the context.</p>
+                <p class="mini" style="margin: 0 0 14px 0;">Your question is linked to this exact moment so your faculty has full context.</p>
                 <button type="button" id="cnm-btn-toggle-ask-doubt" class="btn text" style="font-weight: 600; padding: 0;">Ask a doubt →</button>
 
                 <div id="cnm-doubt-form-box" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line);">
+                    <!-- Stable Context Pill -->
+                    <div id="cnm-doubt-context-indicator" class="cnm-doubt-context-pill">
+                        📍 Linking doubt to: <?php echo esc_html($lesson['title']); ?> @ <span id="cnm-doubt-locked-time">00:00</span>
+                    </div>
+
                     <div id="cnm-doubt-form-error" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #f87171; border-radius: 6px; padding: 8px; font-size: 12px; margin-bottom: 10px;"></div>
                     <div id="cnm-doubt-form-success" style="display: none; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #34d399; border-radius: 6px; padding: 8px; font-size: 12px; margin-bottom: 10px;"></div>
 
                     <input type="text" id="cnm-doubt-title-input" placeholder="Title / Core question..." style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; box-sizing: border-box;">
-                    
-                    <div style="margin-bottom: 8px;">
-                        <select id="cnm-doubt-reference-type" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12px;">
-                            <option value="general">General Concept</option>
-                            <option value="video_timestamp">Current Video Timestamp</option>
-                        </select>
-                    </div>
 
-                    <textarea id="cnm-doubt-content-input" placeholder="Describe the formula, calculation, or step where you are stuck..." rows="3" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; box-sizing: border-box;"></textarea>
+                    <textarea id="cnm-doubt-content-input" placeholder="Describe the formula, calculation, or concept where you are stuck..." rows="3" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; box-sizing: border-box;"></textarea>
 
                     <div style="display: flex; justify-content: flex-end; gap: 8px;">
                         <button type="button" id="cnm-btn-cancel-doubt" class="btn" style="padding: 5px 12px; font-size: 12px;">Cancel</button>
@@ -403,6 +508,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!playerWrapper) return;
 
     var video = document.getElementById('cnm-lms-video-element');
+    var videoContainer = document.getElementById('cnm-video-container');
     var playBtn = document.getElementById('cnm-btn-toggle-play');
     var completeBtn = document.getElementById('cnm-btn-complete-lesson');
     var scrubberFill = document.getElementById('cnm-scrubber-fill');
@@ -410,6 +516,14 @@ document.addEventListener('DOMContentLoaded', function() {
     var timeReadout = document.getElementById('cnm-time-readout');
     var completionBadge = document.getElementById('cnm-completion-badge');
     var playbackStatus = document.getElementById('cnm-playback-status');
+
+    var speedBtn = document.getElementById('cnm-btn-speed');
+    var captionsBtn = document.getElementById('cnm-btn-captions');
+    var fullscreenBtn = document.getElementById('cnm-btn-fullscreen');
+
+    var btnSaveMoment = document.getElementById('cnm-btn-save-moment');
+    var momentSaveStatus = document.getElementById('cnm-moment-save-status');
+    var momentsList = document.getElementById('cnm-saved-moments-list');
 
     var lessonId = parseInt(playerWrapper.getAttribute('data-lesson-id'), 10);
     var studentId = parseInt(playerWrapper.getAttribute('data-student-id'), 10);
@@ -419,11 +533,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var restNonce = (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '');
 
     // ------------------------------------------------------------------
-    // Playback heartbeats
-    // Every heartbeat carries a per-page playback session id and an increasing
-    // sequence number. Requests are serialized so the server sees them in order.
-    // The server decides what counts as watched coverage; the client never
-    // reports coverage, only media position and the event that produced it.
+    // Playback Heartbeats & Watched Coverage
     // ------------------------------------------------------------------
     var playbackSessionId = 'pb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
     var heartbeatSeq = 0;
@@ -466,7 +576,6 @@ document.addEventListener('DOMContentLoaded', function() {
         setStatus('Your access to this lesson is no longer active. Playback progress is not being saved.', 'error');
     }
 
-    // fixedPos: position captured earlier (pre-seek flush); otherwise read when the request is actually sent.
     function enqueueHeartbeat(eventName, fixedPos) {
         if (accessLost || mediaFailed || !video) return heartbeatChain;
         lastHeartbeatTime = Date.now();
@@ -503,7 +612,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 setCompleteEnabled(covPct >= threshold);
                 if (playbackStatus && playbackStatus.getAttribute('data-state') === 'save-failed') setStatus('');
             }).catch(function() {
-                // No optimistic update: the badge keeps the last value the server confirmed. Unsaved outage coverage is not credited.
                 setStatus('Progress could not be saved. Watched time during connection loss is not credited. Please check your connection before continuing.', 'warning');
                 if (playbackStatus) playbackStatus.setAttribute('data-state', 'save-failed');
             });
@@ -511,6 +619,9 @@ document.addEventListener('DOMContentLoaded', function() {
         return heartbeatChain;
     }
 
+    // ------------------------------------------------------------------
+    // Video Controls & Events
+    // ------------------------------------------------------------------
     if (video) {
         video.addEventListener('loadedmetadata', function() {
             var dur = video.duration || 0;
@@ -519,6 +630,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 lastPlayPos = savedPosition;
             }
             if (timeReadout) timeReadout.textContent = formatTime(video.currentTime) + ' / ' + formatTime(dur);
+
+            // Check if honest captions track exists
+            if (captionsBtn && video.textTracks && video.textTracks.length > 0) {
+                captionsBtn.style.display = 'inline-flex';
+            }
         });
 
         video.addEventListener('error', function() {
@@ -537,14 +653,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
         video.addEventListener('pause', function() {
             if (playBtn) playBtn.innerHTML = '<span>▶ Play</span>';
-            if (video.seeking) return; // seek handling below closes the segment
-            if (video.ended) return;   // the 'ended' handler closes the final segment
+            if (video.seeking) return;
+            if (video.ended) return;
             if (segmentOpen) enqueueHeartbeat('pause');
             segmentOpen = false;
         });
 
         video.addEventListener('seeking', function() {
-            // Close the segment actually played before the jump, at the last observed play position.
             if (segmentOpen) enqueueHeartbeat('playback', lastPlayPos);
         });
 
@@ -589,6 +704,71 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Playback Speed Cycling: 1.0x -> 1.25x -> 1.5x -> 2.0x -> 1.0x
+    var speeds = [1.0, 1.25, 1.5, 2.0];
+    var currentSpeedIdx = 0;
+    if (speedBtn && video) {
+        speedBtn.addEventListener('click', function() {
+            currentSpeedIdx = (currentSpeedIdx + 1) % speeds.length;
+            var newSpeed = speeds[currentSpeedIdx];
+            video.playbackRate = newSpeed;
+            speedBtn.textContent = (newSpeed === 1.25 ? '1.25' : newSpeed.toFixed(1)) + 'x';
+        });
+    }
+
+    // Fullscreen Toggle
+    if (fullscreenBtn && videoContainer) {
+        fullscreenBtn.addEventListener('click', function() {
+            if (!document.fullscreenElement) {
+                if (videoContainer.requestFullscreen) {
+                    videoContainer.requestFullscreen();
+                } else if (videoContainer.webkitRequestFullscreen) {
+                    videoContainer.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        });
+    }
+
+    // Honest Captions Toggle
+    if (captionsBtn && video) {
+        captionsBtn.addEventListener('click', function() {
+            if (video.textTracks && video.textTracks.length > 0) {
+                var track = video.textTracks[0];
+                if (track.mode === 'showing') {
+                    track.mode = 'hidden';
+                    captionsBtn.style.color = 'var(--muted)';
+                } else {
+                    track.mode = 'showing';
+                    captionsBtn.style.color = 'var(--gold)';
+                }
+            }
+        });
+    }
+
+    // Keyboard Shortcuts (Space, ArrowLeft, ArrowRight, F)
+    window.addEventListener('keydown', function(e) {
+        var activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+        if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+        if (!video) return;
+
+        if (e.code === 'Space' || e.key === ' ') {
+            e.preventDefault();
+            if (video.paused) { video.play(); } else { video.pause(); }
+        } else if (e.code === 'ArrowLeft' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            video.currentTime = Math.max(0, video.currentTime - 5);
+        } else if (e.code === 'ArrowRight' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            video.currentTime = Math.min(video.duration || 0, video.currentTime + 5);
+        } else if (e.key === 'f' || e.key === 'F') {
+            if (fullscreenBtn) fullscreenBtn.click();
+        }
+    });
+
     if (scrubberTrack && video) {
         scrubberTrack.addEventListener('click', function(e) {
             var rect = scrubberTrack.getBoundingClientRect();
@@ -599,7 +779,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Mark Lesson Completed button (server re-checks persisted coverage)
+    // Mark Lesson Completed button
     var pendingCompletionActionId = null;
     if (completeBtn) {
         completeBtn.addEventListener('click', function() {
@@ -611,7 +791,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 pendingCompletionActionId = 'comp_' + lessonId + '_' + studentId + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
             }
 
-            // Flush queued heartbeats first so the server evaluates the latest validated coverage.
             heartbeatChain.then(function() {
                 return fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/complete', {
                     method: 'POST',
@@ -647,14 +826,127 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // ------------------------------------------------------------------
+    // Saved Moments (Bookmarks) Capability
+    // ------------------------------------------------------------------
+    function attachMomentChipEvents(chip) {
+        chip.addEventListener('click', function(e) {
+            if (e.target.classList.contains('cnm-moment-del')) return;
+            var ts = parseInt(chip.getAttribute('data-timestamp'), 10);
+            if (!isNaN(ts) && video) {
+                video.currentTime = ts;
+                if (video.paused) video.play();
+            }
+        });
+
+        var delBtn = chip.querySelector('.cnm-moment-del');
+        if (delBtn) {
+            delBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var bmId = parseInt(delBtn.getAttribute('data-del-id'), 10);
+                if (!bmId) return;
+                delBtn.textContent = '...';
+
+                fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/bookmarks/' + bmId, {
+                    method: 'DELETE',
+                    headers: { 'X-WP-Nonce': restNonce }
+                })
+                .then(function(res) { return res.json(); })
+                .then(function(d) {
+                    if (d.success) {
+                        chip.remove();
+                    } else {
+                        delBtn.textContent = '✕';
+                        alert('Could not delete moment: ' + (d.message || d.error));
+                    }
+                })
+                .catch(function(err) {
+                    delBtn.textContent = '✕';
+                    alert('Error deleting moment: ' + err.message);
+                });
+            });
+        }
+    }
+
+    // Attach to existing pre-rendered chips
+    document.querySelectorAll('.cnm-moment-chip').forEach(attachMomentChipEvents);
+
+    if (btnSaveMoment) {
+        btnSaveMoment.addEventListener('click', function() {
+            var ts = video ? Math.floor(video.currentTime) : 0;
+            var title = 'Moment at ' + formatTime(ts);
+            var actionId = 'bm_' + lessonId + '_' + studentId + '_' + ts + '_' + Date.now();
+
+            btnSaveMoment.disabled = true;
+            if (momentSaveStatus) {
+                momentSaveStatus.style.display = 'inline';
+                momentSaveStatus.textContent = 'Saving...';
+            }
+
+            fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/bookmarks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                body: JSON.stringify({
+                    timestamp_seconds: ts,
+                    title: title,
+                    action_id: actionId
+                })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                btnSaveMoment.disabled = false;
+                if (data.success && data.bookmark) {
+                    if (momentSaveStatus) {
+                        momentSaveStatus.textContent = data.already_saved ? '✓ Saved' : '✓ Moment saved!';
+                        setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 2000);
+                    }
+
+                    // If not already in DOM, append chip
+                    var bm = data.bookmark;
+                    var existingChip = document.querySelector('.cnm-moment-chip[data-timestamp="' + bm.timestamp_seconds + '"]');
+                    if (!existingChip && momentsList) {
+                        var chip = document.createElement('div');
+                        chip.className = 'cnm-moment-chip';
+                        chip.setAttribute('data-bookmark-id', bm.id);
+                        chip.setAttribute('data-timestamp', bm.timestamp_seconds);
+                        chip.setAttribute('tabindex', '0');
+                        chip.setAttribute('role', 'button');
+                        chip.innerHTML = '<span>⏱ ' + formatTime(bm.timestamp_seconds) + ' ' + (bm.title || '') + '</span>' +
+                            '<span class="cnm-moment-del" data-del-id="' + bm.id + '" title="Remove moment">✕</span>';
+                        momentsList.appendChild(chip);
+                        attachMomentChipEvents(chip);
+                    }
+                } else {
+                    if (momentSaveStatus) {
+                        momentSaveStatus.textContent = 'Error: ' + (data.message || data.error);
+                        setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 3000);
+                    }
+                }
+            })
+            .catch(function(err) {
+                btnSaveMoment.disabled = false;
+                if (momentSaveStatus) {
+                    momentSaveStatus.textContent = 'Failed: ' + err.message;
+                    setTimeout(function() { momentSaveStatus.style.display = 'none'; }, 3000);
+                }
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------
     // Tabs Navigation
+    // ------------------------------------------------------------------
     var tabs = document.querySelectorAll('#cnm-lesson-tabs button');
     var panes = document.querySelectorAll('.cnm-tab-pane');
     tabs.forEach(function(tab) {
         tab.addEventListener('click', function() {
             var target = tab.getAttribute('data-tab');
-            tabs.forEach(function(t) { t.classList.remove('active'); });
+            tabs.forEach(function(t) {
+                t.classList.remove('active');
+                t.setAttribute('aria-selected', 'false');
+            });
             tab.classList.add('active');
+            tab.setAttribute('aria-selected', 'true');
             panes.forEach(function(p) {
                 if (p.id === 'pane-' + target) {
                     p.style.display = 'block';
@@ -666,11 +958,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // ------------------------------------------------------------------
-    // Private notes
-    // Unsaved drafts live in sessionStorage under a key scoped to the authenticated
-    // student AND lesson. Drafts belonging to any other account (or the older
-    // unscoped key format) are purged on load, so switching accounts in the same
-    // tab can never surface another student's text.
+    // Student Notes Persistence
     // ------------------------------------------------------------------
     var noteInput = document.getElementById('cnm-student-note');
     var btnSaveNote = document.getElementById('cnm-btn-save-note');
@@ -726,17 +1014,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     try { sessionStorage.removeItem(draftKey); } catch (e) {}
                     setNoteStatus('✓ Note saved to your account.', 'var(--green)');
                 } else {
-                    setNoteStatus('Not saved to your account. Your draft is kept on this device for this account only.', '#f87171');
+                    setNoteStatus('Not saved to your account. Your draft is kept on this device.', '#f87171');
                 }
             })
             .catch(function() {
                 btnSaveNote.disabled = false;
-                setNoteStatus('Not saved to your account. Your draft is kept on this device for this account only.', '#f87171');
+                setNoteStatus('Not saved to your account. Your draft is kept on this device.', '#f87171');
             });
         });
     }
 
-    // Checkpoint Interaction (Save & Server-side Submit)
+    // ------------------------------------------------------------------
+    // Checkpoint Diagnostic Interaction
+    // ------------------------------------------------------------------
     var chkForm = document.getElementById('cnm-checkpoint-quiz-form');
     var btnSaveChk = document.getElementById('cnm-btn-save-checkpoint-progress');
     var btnSubmitChk = document.getElementById('cnm-btn-submit-checkpoint');
@@ -751,7 +1041,6 @@ document.addEventListener('DOMContentLoaded', function() {
     var chkId = chkIdEl ? parseInt(chkIdEl.value, 10) : 0;
     var chkAttemptNumEl = document.getElementById('cnm-chk-quiz-attempt-number');
     var chkAttemptNumber = chkAttemptNumEl ? parseInt(chkAttemptNumEl.value, 10) : 1;
-
     var pendingChkActionId = null;
 
     function gatherAnswers() {
@@ -766,7 +1055,6 @@ document.addEventListener('DOMContentLoaded', function() {
         return ans;
     }
 
-    // Highlight selected choices visually
     document.querySelectorAll('.cnm-quiz-choice-input').forEach(function(input) {
         input.addEventListener('change', function() {
             var questionBox = input.closest('.cnm-quiz-question-box');
@@ -786,10 +1074,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             fetch('/wp-json/cnm-dashboard/v1/courses/checkpoints/' + chkId + '/save', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
-                },
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
                 body: JSON.stringify({
                     saved_answers: answers,
                     attempt_number: chkAttemptNumber,
@@ -836,10 +1121,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         fetch('/wp-json/cnm-dashboard/v1/courses/checkpoints/' + chkId + '/submit', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
-            },
+            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
             body: JSON.stringify({
                 action_id: pendingChkActionId,
                 answers: answers,
@@ -862,7 +1144,6 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(function(data) {
             pendingChkActionId = null;
             if (data.success && (data.evaluation || data.score_percentage !== undefined)) {
-                // Switch to results panel
                 if (chkInteractivePanel) chkInteractivePanel.style.display = 'none';
                 if (chkResultsPanel) chkResultsPanel.style.display = 'block';
 
@@ -882,7 +1163,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     badgeEl.className = 'tag ' + (isPass ? 'gold' : '');
                 }
 
-                // Render question explanations
                 var listEl = document.getElementById('cnm-checkpoint-results-list');
                 var resultsList = evalData.results || (evalData.attempt ? evalData.attempt.detailed_results : []);
                 if (listEl && Array.isArray(resultsList)) {
@@ -958,10 +1238,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         fetch('/wp-json/cnm-dashboard/v1/courses/checkpoints/mistake/add-to-revision', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
-            },
+            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
             body: JSON.stringify({
                 checkpoint_id: parseInt(cId, 10),
                 attempt_id: parseInt(aId, 10),
@@ -994,17 +1271,61 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Contextual Doubts Form
+    // ------------------------------------------------------------------
+    // Contextual Timestamped Doubts Form
+    // ------------------------------------------------------------------
     var toggleDoubtBtn = document.getElementById('cnm-btn-toggle-ask-doubt');
     var doubtFormBox = document.getElementById('cnm-doubt-form-box');
     var btnCancelDoubt = document.getElementById('cnm-btn-cancel-doubt');
     var btnSubmitDoubt = document.getElementById('cnm-btn-submit-doubt');
+    var lockedTimeSpan = document.getElementById('cnm-doubt-locked-time');
+
+    var capturedDoubtTimestamp = 0;
+    var DOUBT_DRAFT_KEY = 'cnm-doubt-draft:' + studentId + ':' + lessonId;
 
     if (toggleDoubtBtn && doubtFormBox) {
         toggleDoubtBtn.addEventListener('click', function() {
-            doubtFormBox.style.display = (doubtFormBox.style.display === 'none' || !doubtFormBox.style.display) ? 'block' : 'none';
+            var isOpen = (doubtFormBox.style.display === 'block');
+            if (isOpen) {
+                doubtFormBox.style.display = 'none';
+            } else {
+                // Capture timestamp at the exact moment form opens
+                capturedDoubtTimestamp = video ? Math.floor(video.currentTime) : 0;
+                if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
+                doubtFormBox.style.display = 'block';
+
+                // Restore draft if saved
+                try {
+                    var draft = JSON.parse(sessionStorage.getItem(DOUBT_DRAFT_KEY) || 'null');
+                    if (draft) {
+                        var titleInput = document.getElementById('cnm-doubt-title-input');
+                        var contentInput = document.getElementById('cnm-doubt-content-input');
+                        if (titleInput && draft.title) titleInput.value = draft.title;
+                        if (contentInput && draft.content) contentInput.value = draft.content;
+                        if (draft.timestamp !== undefined) {
+                            capturedDoubtTimestamp = draft.timestamp;
+                            if (lockedTimeSpan) lockedTimeSpan.textContent = formatTime(capturedDoubtTimestamp);
+                        }
+                    }
+                } catch (e) {}
+            }
         });
     }
+
+    // Save draft on typing
+    var titleInput = document.getElementById('cnm-doubt-title-input');
+    var contentInput = document.getElementById('cnm-doubt-content-input');
+    function saveDoubtDraft() {
+        try {
+            sessionStorage.setItem(DOUBT_DRAFT_KEY, JSON.stringify({
+                title: titleInput ? titleInput.value : '',
+                content: contentInput ? contentInput.value : '',
+                timestamp: capturedDoubtTimestamp
+            }));
+        } catch (e) {}
+    }
+    if (titleInput) titleInput.addEventListener('input', saveDoubtDraft);
+    if (contentInput) contentInput.addEventListener('input', saveDoubtDraft);
 
     if (btnCancelDoubt && doubtFormBox) {
         btnCancelDoubt.addEventListener('click', function() {
@@ -1014,15 +1335,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (btnSubmitDoubt) {
         btnSubmitDoubt.addEventListener('click', function() {
-            var titleInput = document.getElementById('cnm-doubt-title-input');
-            var contentInput = document.getElementById('cnm-doubt-content-input');
-            var refTypeInput = document.getElementById('cnm-doubt-reference-type');
             var errBox = document.getElementById('cnm-doubt-form-error');
             var succBox = document.getElementById('cnm-doubt-form-success');
 
             var titleVal = titleInput ? titleInput.value.trim() : '';
             var contentVal = contentInput ? contentInput.value.trim() : '';
-            var refType = refTypeInput ? refTypeInput.value : 'general';
 
             if (!titleVal || !contentVal) {
                 if (errBox) {
@@ -1033,48 +1350,64 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             btnSubmitDoubt.disabled = true;
-            btnSubmitDoubt.textContent = 'Submitting...';
+            btnSubmitDoubt.textContent = 'Submitting to faculty...';
             if (errBox) errBox.style.display = 'none';
 
+            var doubtActionId = 'dbt_' + lessonId + '_' + studentId + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
             var payload = {
+                action_id: doubtActionId,
                 student_id: studentId,
                 course_id: parseInt(<?php echo (int)($lesson['course_id'] ?? 0); ?>, 10),
                 lesson_id: lessonId,
                 title: titleVal,
                 content: contentVal,
-                reference_type: refType
+                reference_type: 'video_timestamp',
+                video_timestamp_seconds: capturedDoubtTimestamp
             };
-
-            if (refType === 'video_timestamp' && video) {
-                payload.video_timestamp_seconds = Math.round(video.currentTime);
-            }
 
             fetch('/wp-json/cnm-dashboard/v1/courses/doubts/submit', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
-                },
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
                 body: JSON.stringify(payload)
             })
-            .then(function(res) { return res.json(); })
-            .then(function(data) {
+            .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, data: d }; }); })
+            .then(function(r) {
                 btnSubmitDoubt.disabled = false;
                 btnSubmitDoubt.textContent = 'Submit Doubt';
-                if (data.success) {
+                if (r.ok && r.data && r.data.success) {
+                    try { sessionStorage.removeItem(DOUBT_DRAFT_KEY); } catch (e) {}
                     if (succBox) {
                         succBox.textContent = '✓ Doubt submitted successfully to faculty.';
                         succBox.style.display = 'block';
                     }
                     if (titleInput) titleInput.value = '';
                     if (contentInput) contentInput.value = '';
+
+                    // Add to doubts list
+                    var list = document.getElementById('cnm-doubts-list-container');
+                    if (list) {
+                        var row = document.createElement('div');
+                        row.className = 'cnm-doubt-row';
+                        row.style.background = '#111610';
+                        row.style.border = '1px solid var(--line)';
+                        row.style.borderRadius = '6px';
+                        row.style.padding = '10px 12px';
+                        row.style.fontSize = '12px';
+                        row.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
+                            '<strong style="color:var(--text);">' + titleVal + '</strong>' +
+                            '<span class="tag" style="font-size:9px;">OPEN</span>' +
+                            '</div>' +
+                            '<p class="mini" style="margin:0;">' + contentVal.substring(0, 70) + '...</p>';
+                        list.prepend(row);
+                    }
+
                     setTimeout(function() {
                         if (doubtFormBox) doubtFormBox.style.display = 'none';
                         if (succBox) succBox.style.display = 'none';
                     }, 2000);
                 } else {
                     if (errBox) {
-                        errBox.textContent = 'Submission failed: ' + (data.message || data.error);
+                        errBox.textContent = 'Submission failed: ' + ((r.data && (r.data.message || r.data.error)) || 'Unknown error');
                         errBox.style.display = 'block';
                     }
                 }
@@ -1083,7 +1416,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 btnSubmitDoubt.disabled = false;
                 btnSubmitDoubt.textContent = 'Submit Doubt';
                 if (errBox) {
-                    errBox.textContent = 'Network error: ' + err.message;
+                    errBox.textContent = 'Network error: ' + err.message + '. Your draft is preserved.';
                     errBox.style.display = 'block';
                 }
             });

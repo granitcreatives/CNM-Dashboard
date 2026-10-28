@@ -136,6 +136,9 @@ $router->post('/courses/lessons/{id}/progress', \CNM\Dashboard\App\Controllers\C
 $router->post('/courses/lessons/{id}/complete', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@completeLesson');
 $router->get('/courses/lessons/{id}/note', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonNote');
 $router->post('/courses/lessons/{id}/note', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveLessonNote');
+$router->get('/courses/lessons/{id}/bookmarks', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getBookmarks');
+$router->post('/courses/lessons/{id}/bookmarks', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveBookmark');
+$router->delete('/courses/lessons/{id}/bookmarks/{bookmarkId}', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@deleteBookmark');
 $router->get('/courses/lessons/{id}/checkpoint/student', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonCheckpoint');
 $router->post('/courses/checkpoints/{id}/save', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveCheckpointProgress');
 $router->post('/courses/checkpoints/{id}/submit', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@submitCheckpoint');

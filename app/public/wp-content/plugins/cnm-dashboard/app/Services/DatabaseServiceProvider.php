@@ -255,6 +255,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureWatchedCoverageMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLectureProgressProvenanceMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseTestFixtureColumnMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarksMigration());
             return $migrator;
         });
 
@@ -327,6 +328,11 @@ class DatabaseServiceProvider extends ServiceProvider {
                 $container->make(\CNM\Dashboard\Database\CourseRepository::class),
                 $container->make(\CNM\Dashboard\Services\OutboxWorkerService::class)
             );
+        });
+
+        // Lesson Bookmark Repository
+        $this->container->singleton(\CNM\Dashboard\Database\LessonBookmarkRepository::class, function($container) {
+            return new \CNM\Dashboard\Database\LessonBookmarkRepository();
         });
 
         // WhatsApp Notification Service Interface (Replaceable Boundary)
