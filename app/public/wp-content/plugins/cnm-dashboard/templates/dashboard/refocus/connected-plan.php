@@ -59,6 +59,18 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         </div>
     </div>
 
+    <?php if (!empty($_GET['from']) && $_GET['from'] === 'blueprint'): ?>
+    <div id="cnm-plan-blueprint-context-banner" style="margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid rgba(242, 184, 75, 0.42); background: rgba(242, 184, 75, 0.10); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <div style="font-size: 13.5px; color: var(--text);">
+            <strong style="color: #F2B84B;">90-Day Blueprint Context:</strong>
+            Review your weekly commitments below, or return to Blueprint to select and apply suggested tasks. Opening this view never schedules work automatically.
+        </div>
+        <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="btn text" style="color: #F2B84B; font-weight: 700; font-size: 13px; text-decoration: none;">
+            &larr; Back to 90-Day Blueprint
+        </a>
+    </div>
+    <?php endif; ?>
+
     <!-- 4 Journey Tabs Matching Prototype -->
     <div class="tabs" id="cnm-refocus-tab-nav" role="tablist" style="margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
         <button type="button" class="active" data-refocus-tab="today" role="tab" aria-selected="true" aria-controls="cnm-tab-pane-today">Today</button>
@@ -67,9 +79,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         <button type="button" data-refocus-tab="review" role="tab" aria-selected="false" aria-controls="cnm-tab-pane-review">Weekly Review</button>
         
         <div style="margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <button type="button" onclick="window.cnmNavigateTo('refocus-blueprint')" class="btn text" id="cnm-btn-open-blueprint-from-plan" style="font-size: 12px; color: var(--gold);">
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="btn text" id="cnm-btn-open-blueprint-from-plan" style="font-size: 12px; color: var(--gold); text-decoration: none;">
                 90-Day Blueprint &nearr;
-            </button>
+            </a>
             <button type="button" onclick="window.cnmNavigateTo('revision')" class="btn text" style="font-size: 12px; color: var(--gold);">
                 Review Queue (<?php echo count($dto->dueReviewItems); ?>) &nearr;
             </button>
@@ -183,7 +195,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                                             <span class="tag blue" style="font-size: 9px;">Review Queue</span>
                                         <?php elseif ($source === 'blueprint' || (!empty($t['origin']) && $t['origin'] === 'blueprint') || !empty($t['blueprint_task_id'])): ?>
                                             <strong style="font-size: 14px; color: var(--text);"><?php echo esc_html($t['title']); ?></strong>
-                                            <a href="#refocus-blueprint" onclick="window.cnmNavigateTo('refocus-blueprint')" class="tag gold" style="font-size: 9px; text-decoration: none;">90-Day Blueprint</a>
+                                            <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="tag gold" style="font-size: 9px; text-decoration: none;">90-Day Blueprint</a>
                                         <?php else: ?>
                                             <strong style="font-size: 14px; color: var(--text);"><?php echo esc_html($t['title']); ?></strong>
                                             <span class="tag" style="font-size: 9px; background: #222722;">External / Study</span>

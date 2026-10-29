@@ -517,7 +517,7 @@ class RefocusHomeService
             : site_url('/dashboard/refocus/rank-snapshot');
         $blueprintUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/blueprint'))
-            : site_url('/dashboard#refocus-blueprint');
+            : site_url('/dashboard/refocus/blueprint');
         $weeklyPlannerUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/parent'))
             : site_url('/dashboard?refocus_tab=week#plan');
@@ -554,12 +554,14 @@ class RefocusHomeService
                             'key'        => 'blueprint',
                             'label'      => '90-Day Blueprint',
                             'url'        => $blueprintUrl,
+                            'active'     => ($activeKey === 'blueprint'),
                             'accessible' => $hasRefocus,
                         ],
                         [
                             'key'        => 'weekly_planner',
                             'label'      => 'Weekly Planner',
                             'url'        => $weeklyPlannerUrl,
+                            'active'     => ($activeKey === 'weekly_planner'),
                             'accessible' => $hasRefocus,
                         ],
                     ],
@@ -1792,7 +1794,7 @@ class RefocusHomeService
 
         $rankSnapshotUrl = site_url('/dashboard/refocus/rank-snapshot');
         $setAvailUrl = site_url('/dashboard?open_availability=1&refocus_tab=week#plan');
-        $reviewPlanUrl = site_url('/dashboard#refocus-blueprint');
+        $reviewPlanUrl = site_url('/dashboard/refocus/blueprint');
 
         // Primary action resumes the relevant unfinished step
         if ($topicStep === 'not_started') {

@@ -116,7 +116,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
             <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← REFOCUS Overview</a>
             <a class="btn text" href="#plan" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← Weekly Planner Hub</a>
-            <a class="btn text" href="#refocus-blueprint" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('refocus-blueprint');return false;}" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gold);">90-Day Blueprint ↗</a>
+            <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gold);">90-Day Blueprint ↗</a>
         </div>
         <span class="tag gold">REFOCUS · POWER PLANNER</span>
     </div>

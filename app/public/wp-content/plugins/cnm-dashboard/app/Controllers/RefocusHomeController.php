@@ -382,8 +382,10 @@ class RefocusHomeController
     /**
      * Web route: GET /dashboard/refocus/blueprint
      *
-     * Standalone REFOCUS 90-Day Blueprint route supporting both entitled students
-     * and verified linked parents (read-only) without exposing student-only tabs in /dashboard.
+     * Standalone REFOCUS 90-Day Blueprint v1 page:
+     * - Strictly zero database mutations on GET.
+     * - Enforces REFOCUS entitlement (403 restricted view) and parent read-only privacy.
+     * - Renders established REFOCUS navigation with ONLY `90-Day Blueprint` active.
      */
     public function showBlueprintWeb(): void
     {
@@ -398,6 +400,29 @@ class RefocusHomeController
             $statusCode = $errResponse->get_status();
             status_header($statusCode);
             nocache_headers();
+
+            if (is_array($errData) && ($errData['error_code'] ?? '') === 'entitlement_required') {
+                $stuId = $targetStudentId ?: get_current_user_id();
+                $stuUser = get_userdata($stuId);
+                $stuName = ($stuUser && !empty($stuUser->display_name)) ? (string) $stuUser->display_name : 'Student';
+                $restrictedModel = [
+                    'status'        => 'restricted',
+                    'retryable'     => false,
+                    'error_code'    => 'entitlement_required',
+                    'error_message' => '90-Day Blueprint requires an active REFOCUS program entitlement on your account.',
+                    'student'       => [
+                        'id'             => $stuId,
+                        'display_name'   => $stuName,
+                        'initials'       => $this->computeDisplayInitials($stuName),
+                        'is_parent_view' => $isParentViewer,
+                    ],
+                    'navigation'    => $this->service->buildProgramNavigation($stuId, $isParentViewer, 'blueprint'),
+                    'blueprint'     => null,
+                ];
+                $this->renderBlueprintTemplate($restrictedModel);
+                return;
+            }
+
             wp_die(
                 esc_html((string) ($errData['error'] ?? 'Access denied.')),
                 'Unauthorized Access',
@@ -405,43 +430,113 @@ class RefocusHomeController
             );
         }
 
-        status_header(200);
-        nocache_headers();
+        $stuUser = get_userdata($targetStudentId);
+        $stuName = ($stuUser && !empty($stuUser->display_name)) ? (string) $stuUser->display_name : 'Student';
+        $stuInitials = $this->computeDisplayInitials($stuName);
+        $navigation = $this->service->buildProgramNavigation($targetStudentId, $isParentViewer, 'blueprint');
 
-        $pluginRootUrl = plugin_dir_url(dirname(__DIR__, 2) . '/cnm-dashboard.php');
-        $appCssUrl     = $pluginRootUrl . 'assets/css/app.css';
-        $themeCssUrl   = $pluginRootUrl . 'assets/css/refocus-theme.css';
-        $restBaseUrl   = esc_url_raw(rest_url('cnm-dashboard/v1'));
-        $restNonce     = wp_create_nonce('wp_rest');
-        $dto           = (object) [
-            'studentId'      => $targetStudentId,
-            'isParentViewer' => $isParentViewer,
+        $bpService = function_exists('cnm_app')
+            ? (cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class) ?: new \CNM\Dashboard\Services\BlueprintReadModelService())
+            : new \CNM\Dashboard\Services\BlueprintReadModelService();
+
+        $armed = false;
+        if ($targetStudentId > 0 && !empty(get_user_meta($targetStudentId, 'cnm_is_test_fixture', true))) {
+            $tKey = 'cnm_test_bp_fail_' . $targetStudentId;
+            $cfg = get_transient($tKey);
+            if (is_array($cfg) && (int) ($cfg['remaining'] ?? 0) > 0 && (empty($cfg['operation']) || in_array($cfg['operation'], ['any', 'read'], true))) {
+                $rem = (int) $cfg['remaining'] - 1;
+                if ($rem <= 0) {
+                    delete_transient($tKey);
+                } else {
+                    $cfg['remaining'] = $rem;
+                    set_transient($tKey, $cfg, 120);
+                }
+                $bpService->setSimulatedFailure(
+                    !empty($cfg['source']) ? (string) $cfg['source'] : 'blueprint_state',
+                    !empty($cfg['message']) ? (string) $cfg['message'] : 'Simulated temporary Blueprint outage.'
+                );
+                $armed = true;
+            }
+        }
+
+        try {
+            $blueprintData = $bpService->buildBlueprint($targetStudentId, [
+                'is_parent_viewer'     => $isParentViewer,
+                'throw_on_state_error' => true,
+            ]);
+            $pageModel = [
+                'status'     => 'ok',
+                'retryable'  => false,
+                'student'    => [
+                    'id'             => $targetStudentId,
+                    'display_name'   => $stuName,
+                    'initials'       => $stuInitials,
+                    'is_parent_view' => $isParentViewer,
+                ],
+                'navigation' => $navigation,
+                'blueprint'  => $blueprintData,
+            ];
+            status_header(200);
+        } catch (Throwable $e) {
+            $pageModel = [
+                'status'        => 'unavailable',
+                'retryable'     => true,
+                'error_code'    => 'source_unavailable',
+                'error_message' => 'We could not load your 90-Day Blueprint right now. Your saved plan and ratings are untouched.',
+                'student'       => [
+                    'id'             => $targetStudentId,
+                    'display_name'   => $stuName,
+                    'initials'       => $stuInitials,
+                    'is_parent_view' => $isParentViewer,
+                ],
+                'navigation'    => $navigation,
+                'blueprint'     => null,
+            ];
+            status_header(503);
+        } finally {
+            if ($armed) {
+                $bpService->clearSimulatedFailures();
+            }
+        }
+
+        nocache_headers();
+        $this->renderBlueprintTemplate($pageModel);
+    }
+
+    protected function computeDisplayInitials(string $name): string
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $out = '';
+        foreach (array_slice($parts, 0, 2) as $p) {
+            $out .= mb_strtoupper(mb_substr($p, 0, 1));
+        }
+        return $out !== '' ? $out : 'ST';
+    }
+
+    /**
+     * Render standalone REFOCUS 90-Day Blueprint page template.
+     *
+     * @param array<string, mixed> $pageModel
+     */
+    protected function renderBlueprintTemplate(array $pageModel): void
+    {
+        $templateData = [
+            'page'          => $pageModel,
+            'rest_base_url' => esc_url_raw(rest_url('cnm-dashboard/v1')),
+            'rest_nonce'    => wp_create_nonce('wp_rest'),
         ];
 
-        ?>
-<!DOCTYPE html>
-<html <?php language_attributes(); ?>>
-<head>
-    <meta charset="<?php bloginfo('charset'); ?>">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>REFOCUS &middot; 90-Day Blueprint &mdash; CNM Workspace</title>
-    <link rel="stylesheet" href="<?php echo esc_url($appCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <script>
-        window.CNM_DASHBOARD_CONFIG = {
-            restUrl: <?php echo wp_json_encode($restBaseUrl); ?>,
-            nonce: <?php echo wp_json_encode($restNonce); ?>,
-            studentId: <?php echo (int) $targetStudentId; ?>,
-            isParentViewer: <?php echo $isParentViewer ? 'true' : 'false'; ?>
-        };
-    </script>
-</head>
-<body class="cnm-refocus-theme" style="margin: 0; background: #070E1B; color: #F4F7FC; min-height: 100vh;">
-    <main style="max-width: 1380px; margin: 0 auto; padding: 20px 18px 48px;">
-        <?php include dirname(__DIR__, 2) . '/templates/dashboard/refocus/blueprint.php'; ?>
-    </main>
-</body>
-</html>
-        <?php
+        if ($this->view !== null) {
+            echo $this->view->render('dashboard/refocus/blueprint-page', $templateData);
+            return;
+        }
+
+        $file = dirname(__DIR__, 2) . '/templates/dashboard/refocus/blueprint-page.php';
+        if (file_exists($file)) {
+            $page = $templateData['page'];
+            $rest_base_url = $templateData['rest_base_url'];
+            $rest_nonce = $templateData['rest_nonce'];
+            include $file;
+        }
     }
 }

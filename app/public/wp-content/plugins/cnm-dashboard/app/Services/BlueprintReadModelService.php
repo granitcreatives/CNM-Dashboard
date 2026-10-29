@@ -5,7 +5,12 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
 use Throwable;
+use CNM\Dashboard\Database\CourseRepository;
+use CNM\Dashboard\Database\EntitlementRepository;
+use CNM\Dashboard\Database\MentorWorkflowRepository;
+use CNM\Dashboard\Database\PracticeLoopRepository;
 use CNM\Dashboard\Database\UniversalToolRepository;
+use CNM\Dashboard\Services\Mentoring\MentorWorkflowService;
 
 /**
  * BlueprintReadModelService
@@ -131,42 +136,118 @@ class BlueprintReadModelService {
     }
 
     /**
-     * Main Entrypoint: Build authoritative Blueprint read model
+     * Resolve student timezone from overrides, saved assumptions, or profile metadata, defaulting to Asia/Kolkata.
+     */
+    protected function resolveStudentTimezone(int $studentId, array $savedAssumptions = [], array $overrides = []): DateTimeZone {
+        $candidates = [
+            $overrides['timezone'] ?? null,
+            $savedAssumptions['timezone'] ?? null,
+            ($studentId > 0 && function_exists('get_user_meta')) ? get_user_meta($studentId, 'cnm_timezone', true) : null,
+        ];
+        $validZones = DateTimeZone::listIdentifiers();
+        foreach ($candidates as $cand) {
+            if (is_string($cand)) {
+                $trimmed = trim($cand);
+                if ($trimmed !== '' && in_array($trimmed, $validZones, true)) {
+                    return new DateTimeZone($trimmed);
+                }
+            }
+        }
+        return $this->timezone;
+    }
+
+    /**
+     * Format a YYYY-MM-DD date string cleanly in the active timezone without hardcoded dates.
+     */
+    protected function formatHumanDate(?string $dateStr, bool $includeYear = false, ?DateTimeZone $tz = null): ?string {
+        if (!is_string($dateStr) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateStr)) {
+            return null;
+        }
+        try {
+            $dt = new DateTimeImmutable($dateStr, $tz ?? $this->timezone);
+            return $dt->format($includeYear ? 'j M Y' : 'j M');
+        } catch (Throwable $e) {
+            return $dateStr;
+        }
+    }
+
+    /**
+     * Strip leading numeric syllabus index (e.g. "08 Rotational Motion" -> "Rotational Motion") for clean human display.
+     */
+    public static function cleanDisplayTopicName(string $rawChapter): string {
+        $cleaned = preg_replace('/^\s*\d+\s*[\.\-\:]?\s*/', '', trim($rawChapter));
+        return ($cleaned !== null && $cleaned !== '') ? $cleaned : trim($rawChapter);
+    }
+
+    /**
+     * Resolve subject accent token ('physics' | 'chemistry' | 'mathematics' | 'biology' | 'general').
+     */
+    public static function resolveSubjectKey(string $subject): string {
+        $norm = strtolower(trim($subject));
+        if (str_contains($norm, 'phys')) {
+            return 'physics';
+        }
+        if (str_contains($norm, 'chem')) {
+            return 'chemistry';
+        }
+        if (str_contains($norm, 'math')) {
+            return 'mathematics';
+        }
+        if (str_contains($norm, 'bio') || str_contains($norm, 'bot') || str_contains($norm, 'zoo')) {
+            return 'biology';
+        }
+        return 'general';
+    }
+
+    /**
+     * Main Entrypoint: Build authoritative Blueprint read model (strictly zero DB mutations on read).
      *
-     * @param int $studentId
+     * @param int   $studentId
      * @param array $overrides
      * @return array
      */
     public function buildBlueprint(int $studentId, array $overrides = []): array {
         global $wpdb;
 
-        $tz = $this->timezone;
-        $nowKolkata = new DateTimeImmutable('now', $tz);
-        $todayStr = $nowKolkata->format('Y-m-d');
+        if (!empty($this->simulatedFailures['blueprint_state'])) {
+            throw new \RuntimeException((string) $this->simulatedFailures['blueprint_state']);
+        }
 
-        // 1. Fetch saved Blueprint State from Universal Tool States
-        $savedBlueprintState = $this->loadSavedBlueprintState($studentId);
+        $isParentViewer = !empty($overrides['is_parent_viewer']);
+
+        // 1. Fetch saved Blueprint State from Universal Tool States (throw on real DB error when requested)
+        $savedBlueprintState = $this->loadSavedBlueprintState($studentId, !empty($overrides['throw_on_state_error']));
+        $isSavedBlueprint = is_array($savedBlueprintState) && !empty($savedBlueprintState);
         $savedAssumptions = $savedBlueprintState['assumptions'] ?? [];
         $savedTasks = $savedBlueprintState['proposed_tasks_next_7_days'] ?? [];
+        $savedPhasePlans = is_array($savedBlueprintState['phase_plans'] ?? null) ? $savedBlueprintState['phase_plans'] : [];
         $publishedInfo = $savedBlueprintState['published_info'] ?? [
             'published_at'           => null,
             'published_through_date' => null,
             'published_task_ids'     => []
         ];
 
+        $tz = $this->resolveStudentTimezone($studentId, $savedAssumptions, $overrides);
+        $this->timezone = $tz;
+        $nowTz = new DateTimeImmutable('now', $tz);
+        $todayStr = !empty($overrides['reference_today']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $overrides['reference_today'])
+            ? (string) $overrides['reference_today']
+            : $nowTz->format('Y-m-d');
+
         // 2. Gather Evidence Inputs (Exam, Class, Baseline Scores, Chapter Grades, Focus Time, Planner Commitments)
         $evidence = $this->gatherEvidenceInputs($studentId, $todayStr);
 
         // 3. Resolve Assumptions (merging Saved State -> Overrides -> Evidence Prefills)
-        $assumptions = $this->resolveAssumptions($evidence, $savedAssumptions, $overrides, $todayStr);
+        $assumptions = $this->resolveAssumptions($evidence, $savedAssumptions, $overrides, $todayStr, $tz->getName());
 
         // 4. Validate Dates & Compute Horizon & Phases
-        $horizon = $this->calculateHorizonAndPhases($assumptions['start_date'], $assumptions['exam_date']);
+        $horizon = $this->calculateHorizonAndPhases($assumptions['start_date'], $assumptions['exam_date'], $tz);
 
-        // 5. Calculate Capacity for the next 7 days
+        // 5. Calculate Capacity for the upcoming 7-day planning window
+        $capacityWindowStart = max($todayStr, $assumptions['start_date']);
         $capacitySummary = $this->calculateNext7DaysCapacity(
             $studentId,
-            $assumptions['start_date'],
+            $capacityWindowStart,
             $assumptions['weekly_availability_hours'],
             (float) $assumptions['buffer_pct'],
             $assumptions['unavailable_dates'] ?? []
@@ -181,7 +262,7 @@ class BlueprintReadModelService {
             $savedTasks,
             !empty($overrides['regenerate_draft'])
         );
-        $proposedTasks = $tasksResult['tasks'];
+        $proposedTasks = $this->annotateProposedTasksWithPlannerStatus($studentId, $tasksResult['tasks']);
         $unscheduledTasks = $tasksResult['unscheduled_tasks'];
         $proposedWorkloadMinutes = $tasksResult['total_proposed_minutes'];
 
@@ -197,23 +278,56 @@ class BlueprintReadModelService {
         $weeklyMilestones = $this->buildWeeklyMilestones($assumptions, $horizon);
 
         // 8. Calculate Honest Progress & Review Metrics
-        $progress = $this->calculateProgressMetrics($studentId, $horizon, $publishedInfo, $evidence);
+        $progress = $this->calculateProgressMetrics($studentId, $horizon, $publishedInfo, $evidence, $todayStr);
 
         // 9. Weekly Review Data
         $weeklyReview = $this->calculateWeeklyReview($studentId, $assumptions['start_date'], $publishedInfo, $evidence, $capacitySummary);
 
+        // 10. Build v1 3-Phase Plans (Editable Priorities + Honest Milestone Criteria & Learning Links)
+        $overridePhasePlans = is_array($overrides['phase_plans'] ?? null) ? $overrides['phase_plans'] : null;
+        $phasePlans = $this->buildPhasePlans(
+            $studentId,
+            $assumptions,
+            $horizon,
+            $evidence,
+            $overridePhasePlans ?? $savedPhasePlans,
+            $todayStr,
+            !empty($overrides['regenerate_draft']) && empty($overrides['preserve_custom_phases_off']),
+            !empty($overrides['reset_custom_phases'])
+        );
+        $proposedTasks = $this->mergeActivePhasePrioritiesIntoProposedTasks($studentId, $phasePlans, $proposedTasks, $capacitySummary);
+
+        // 11. Build Goal & Horizon Header, Plan Status, Review Schedule, Capacity vs Completed Card, Mentor Guidance & Upstream Diff Flag
+        $goalAndHorizon = $this->buildGoalAndHorizonModel($assumptions, $horizon, $todayStr, $tz, $evidence, $phasePlans);
+        $planStatus = $this->evaluatePlanStatus($isSavedBlueprint, $assumptions, $horizon, $evidence, $progress, $todayStr);
+        $reviewSchedule = $this->buildReviewSchedule($savedBlueprintState, $assumptions, $horizon, $todayStr, $tz, $isParentViewer);
+        $capacityCard = $this->buildCapacityCard($studentId, $assumptions, $capacitySummary, $evidence, $capacityWindowStart);
+        $mentorGuidance = $this->buildMentorGuidanceSection($studentId, $isParentViewer);
+        $upstreamChanges = $this->detectUpstreamChanges($savedBlueprintState, $evidence, $assumptions, $isSavedBlueprint);
+        $syllabusCatalog = $this->buildAssessedTopicCatalog($studentId, $assumptions['target_exam']);
+
         return [
             'meta' => [
                 'student_id'             => $studentId,
-                'blueprint_id'           => $savedBlueprintState['blueprint_id'] ?? ('bp_' . $studentId . '_' . time()),
-                'version'                => (int) ($savedBlueprintState['version'] ?? 1),
+                'blueprint_id'           => $savedBlueprintState['blueprint_id'] ?? ('bp_' . $studentId),
+                'version'                => $isSavedBlueprint ? (int) ($savedBlueprintState['version'] ?? 1) : 0,
+                'is_saved'               => $isSavedBlueprint,
                 'status'                 => $savedBlueprintState['status'] ?? 'draft',
-                'generated_at'           => $nowKolkata->format('Y-m-d H:i:s'),
-                'timezone'               => 'Asia/Kolkata',
+                'generated_at'           => $nowTz->format('Y-m-d H:i:s'),
+                'last_saved_at'          => $savedBlueprintState['last_reviewed_at'] ?? ($savedBlueprintState['updated_at'] ?? null),
+                'timezone'               => $tz->getName(),
                 'today_date'             => $todayStr,
                 'has_unavailable_sources'=> !empty($evidence['has_unavailable_sources']),
                 'source_status'          => $evidence['source_status'],
             ],
+            'goal_and_horizon'          => $goalAndHorizon,
+            'plan_status'               => $planStatus,
+            'review_schedule'           => $reviewSchedule,
+            'phase_plans'               => $phasePlans,
+            'capacity_card'             => $capacityCard,
+            'mentor_guidance'           => $mentorGuidance,
+            'upstream_changes'          => $upstreamChanges,
+            'topic_catalog'             => $syllabusCatalog,
             'assumptions'               => $assumptions,
             'evidence_inputs'           => $evidence['inputs'],
             'horizon'                   => $horizon,
@@ -561,36 +675,64 @@ class BlueprintReadModelService {
     /**
      * Resolve Assumptions from Evidence, Saved State, and Overrides
      */
-    protected function resolveAssumptions(array $evidence, array $savedAssumptions, array $overrides, string $todayStr): array {
+    protected function resolveAssumptions(
+        array $evidence,
+        array $savedAssumptions,
+        array $overrides,
+        string $todayStr,
+        string $tzName = 'Asia/Kolkata'
+    ): array {
         $inputs = $evidence['inputs'];
 
         // Exam
         $exam = $overrides['target_exam'] ?? $savedAssumptions['target_exam'] ?? $inputs['target_exam']['value'] ?? 'JEE';
-        $exam = in_array(strtoupper($exam), ['JEE', 'NEET'], true) ? strtoupper($exam) : 'JEE';
+        $exam = in_array(strtoupper((string) $exam), ['JEE', 'NEET'], true) ? strtoupper((string) $exam) : 'JEE';
 
         // Class
         $classLevel = $overrides['class_level'] ?? $savedAssumptions['class_level'] ?? $inputs['class_level']['value'] ?? 'Class 12';
 
-        // Start Date (Defaults strictly to today Asia/Kolkata)
+        // Start Date (Defaults strictly to student's active timezone today)
         $startDate = $overrides['start_date'] ?? $savedAssumptions['start_date'] ?? $todayStr;
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+        if (!is_string($startDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
             $startDate = $todayStr;
         }
 
-        // Exam Date (Optional or prefilled)
-        $examDate = $overrides['exam_date'] ?? $savedAssumptions['exam_date'] ?? $inputs['exam_date']['value'] ?? null;
-        if ($examDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $examDate)) {
+        // Exam Date (Optional or prefilled; allow explicit clearing via empty string)
+        if (array_key_exists('exam_date', $overrides)) {
+            $rawExamDate = $overrides['exam_date'];
+            $examDate = (is_string($rawExamDate) && trim($rawExamDate) !== '') ? trim($rawExamDate) : null;
+        } elseif (array_key_exists('exam_date', $savedAssumptions)) {
+            $rawExamDate = $savedAssumptions['exam_date'];
+            $examDate = (is_string($rawExamDate) && trim($rawExamDate) !== '') ? trim($rawExamDate) : null;
+        } else {
+            $examDate = $inputs['exam_date']['value'] ?? null;
+        }
+        if ($examDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $examDate)) {
             $examDate = null;
+        }
+
+        // Goal Statement & Next Review Date
+        $goalStatement = '';
+        if (array_key_exists('goal_statement', $overrides) && is_string($overrides['goal_statement'])) {
+            $goalStatement = trim(sanitize_text_field($overrides['goal_statement']));
+        } elseif (!empty($savedAssumptions['goal_statement']) && is_string($savedAssumptions['goal_statement'])) {
+            $goalStatement = trim(sanitize_text_field($savedAssumptions['goal_statement']));
+        }
+
+        $nextReviewDate = null;
+        $candReviewDate = $overrides['next_review_date'] ?? ($savedAssumptions['next_review_date'] ?? null);
+        if (is_string($candReviewDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($candReviewDate))) {
+            $nextReviewDate = trim($candReviewDate);
         }
 
         // Target Score & Maximum
         $maxScore = ($exam === 'NEET') ? 720 : 300;
         $defaultTarget = ($exam === 'NEET') ? 650 : 210;
-        $targetScore = isset($overrides['target_score']) 
-            ? min($maxScore, max(1, (int)$overrides['target_score'])) 
-            : (isset($savedAssumptions['target_score']) ? (int)$savedAssumptions['target_score'] : $defaultTarget);
+        $targetScore = isset($overrides['target_score'])
+            ? min($maxScore, max(1, (int) $overrides['target_score']))
+            : (isset($savedAssumptions['target_score']) ? (int) $savedAssumptions['target_score'] : $defaultTarget);
 
-        // Weekly Availability by Day (Hours per day) — connected with Power Planner saved availability
+        // Weekly Availability by Day (Hours per day) — connected 1:1 with RefocusHomeService::evaluateAvailability
         $defaultAvailability = [
             'Monday'    => 4.5,
             'Tuesday'   => 4.5,
@@ -602,77 +744,103 @@ class BlueprintReadModelService {
         ];
         $weeklyAvailability = $defaultAvailability;
         $availabilitySource = 'Default Planning Assumption';
+        $hasExplicitAvailability = false;
 
         $plannerDailyAvail = $inputs['planner_commitments']['saved_daily_availability_hours'] ?? null;
         $plannerWeeklyAvail = $inputs['planner_commitments']['saved_weekly_availability_hours'] ?? null;
 
+        $scaleAvailabilityFromTotal = static function (float $totalWeeklyHours) use ($defaultAvailability): array {
+            $clampedTotal = max(0.0, min(112.0, $totalWeeklyHours));
+            if ($clampedTotal <= 0.0) {
+                return array_fill_keys(array_keys($defaultAvailability), 0.0);
+            }
+            $defaultSum = array_sum($defaultAvailability);
+            $ratio = $clampedTotal / $defaultSum;
+            $scaled = [];
+            $running = 0.0;
+            $days = array_keys($defaultAvailability);
+            foreach ($days as $i => $dName) {
+                if ($i === count($days) - 1) {
+                    $scaled[$dName] = round(max(0.0, min(16.0, $clampedTotal - $running)), 2);
+                } else {
+                    $val = round(max(0.0, min(16.0, $defaultAvailability[$dName] * $ratio)), 2);
+                    $scaled[$dName] = $val;
+                    $running += $val;
+                }
+            }
+            return $scaled;
+        };
+
         if (isset($overrides['weekly_availability_hours']) && is_array($overrides['weekly_availability_hours'])) {
             foreach ($defaultAvailability as $day => $defVal) {
-                if (isset($overrides['weekly_availability_hours'][$day])) {
-                    $weeklyAvailability[$day] = max(0.0, min(16.0, (float)$overrides['weekly_availability_hours'][$day]));
+                if (isset($overrides['weekly_availability_hours'][$day]) && is_numeric($overrides['weekly_availability_hours'][$day])) {
+                    $weeklyAvailability[$day] = max(0.0, min(16.0, (float) $overrides['weekly_availability_hours'][$day]));
+                    $hasExplicitAvailability = true;
                 }
             }
             $availabilitySource = 'Blueprint Assumptions';
+        } elseif (isset($overrides['weekly_availability_hours']) && is_numeric($overrides['weekly_availability_hours'])) {
+            $weeklyAvailability = $scaleAvailabilityFromTotal((float) $overrides['weekly_availability_hours']);
+            $availabilitySource = 'Blueprint Assumptions';
+            $hasExplicitAvailability = true;
+        } elseif (isset($overrides['weekly_availability_total_hours']) && is_numeric($overrides['weekly_availability_total_hours'])) {
+            $weeklyAvailability = $scaleAvailabilityFromTotal((float) $overrides['weekly_availability_total_hours']);
+            $availabilitySource = 'Blueprint Assumptions';
+            $hasExplicitAvailability = true;
         } elseif (isset($savedAssumptions['weekly_availability_hours']) && is_array($savedAssumptions['weekly_availability_hours'])) {
+            $hasSavedExplicitFlag = array_key_exists('has_explicit_availability', $savedAssumptions)
+                ? !empty($savedAssumptions['has_explicit_availability'])
+                : (($savedAssumptions['availability_source'] ?? '') !== 'Default Planning Assumption');
             foreach ($defaultAvailability as $day => $defVal) {
-                if (isset($savedAssumptions['weekly_availability_hours'][$day])) {
-                    $weeklyAvailability[$day] = max(0.0, min(16.0, (float)$savedAssumptions['weekly_availability_hours'][$day]));
+                if (isset($savedAssumptions['weekly_availability_hours'][$day]) && is_numeric($savedAssumptions['weekly_availability_hours'][$day])) {
+                    $weeklyAvailability[$day] = max(0.0, min(16.0, (float) $savedAssumptions['weekly_availability_hours'][$day]));
                 }
             }
             $availabilitySource = !empty($savedAssumptions['availability_source'])
                 ? (string) $savedAssumptions['availability_source']
                 : 'Blueprint Assumptions';
+            $hasExplicitAvailability = $hasSavedExplicitFlag;
+        } elseif (isset($savedAssumptions['weekly_availability_total_hours']) && is_numeric($savedAssumptions['weekly_availability_total_hours'])) {
+            $weeklyAvailability = $scaleAvailabilityFromTotal((float) $savedAssumptions['weekly_availability_total_hours']);
+            $availabilitySource = 'Blueprint Assumptions';
+            $hasExplicitAvailability = true;
+        } elseif ($plannerWeeklyAvail !== null) {
+            if (is_array($plannerDailyAvail) && !empty($plannerDailyAvail)) {
+                $dailySum = 0.0;
+                foreach ($defaultAvailability as $day => $defVal) {
+                    if (isset($plannerDailyAvail[$day]) && is_numeric($plannerDailyAvail[$day])) {
+                        $weeklyAvailability[$day] = max(0.0, min(16.0, (float) $plannerDailyAvail[$day]));
+                    }
+                    $dailySum += $weeklyAvailability[$day];
+                }
+                if (abs($dailySum - (float) $plannerWeeklyAvail) > 0.1) {
+                    $weeklyAvailability = $scaleAvailabilityFromTotal((float) $plannerWeeklyAvail);
+                }
+            } else {
+                $weeklyAvailability = $scaleAvailabilityFromTotal((float) $plannerWeeklyAvail);
+            }
+            $availabilitySource = 'Power Planner';
+            $hasExplicitAvailability = true;
         } elseif (is_array($plannerDailyAvail) && !empty($plannerDailyAvail)) {
-            $dailySum = 0.0;
             foreach ($defaultAvailability as $day => $defVal) {
                 if (isset($plannerDailyAvail[$day]) && is_numeric($plannerDailyAvail[$day])) {
                     $weeklyAvailability[$day] = max(0.0, min(16.0, (float) $plannerDailyAvail[$day]));
                 }
-                $dailySum += $weeklyAvailability[$day];
             }
-            // If Power Planner saved a scalar weekly_availability_hours (via PlanJourneyService::saveAvailability)
-            // without recalculating daily_availability_hours, scale daily slots proportionally so weekly totals match.
-            if ($plannerWeeklyAvail !== null && abs($dailySum - (float) $plannerWeeklyAvail) > 0.1) {
-                if ((float) $plannerWeeklyAvail <= 0.0) {
-                    foreach ($defaultAvailability as $day => $defVal) {
-                        $weeklyAvailability[$day] = 0.0;
-                    }
-                } elseif ($dailySum > 0.0) {
-                    $ratio = (float) $plannerWeeklyAvail / $dailySum;
-                    foreach ($defaultAvailability as $day => $defVal) {
-                        $weeklyAvailability[$day] = round(max(0.0, min(16.0, $weeklyAvailability[$day] * $ratio)), 2);
-                    }
-                } else {
-                    $perDay = round(max(0.0, min(16.0, (float) $plannerWeeklyAvail / 7.0)), 2);
-                    foreach ($defaultAvailability as $day => $defVal) {
-                        $weeklyAvailability[$day] = $perDay;
-                    }
-                }
-            }
-            $availabilitySource = 'Power Planner';
-        } elseif ($plannerWeeklyAvail !== null) {
-            $defaultSum = array_sum($defaultAvailability);
-            if ((float) $plannerWeeklyAvail <= 0.0) {
-                foreach ($defaultAvailability as $day => $defVal) {
-                    $weeklyAvailability[$day] = 0.0;
-                }
-            } else {
-                $ratio = (float) $plannerWeeklyAvail / $defaultSum;
-                foreach ($defaultAvailability as $day => $defVal) {
-                    $weeklyAvailability[$day] = round(max(0.0, min(16.0, $defVal * $ratio)), 2);
-                }
-            }
-            $availabilitySource = 'Power Planner';
+            // Legacy daily_availability_hours without explicit weekly_availability_hours scalar is kept as a preview prefill,
+            // matching RefocusHomeService::evaluateAvailability() so unconfigured availability is never misreported as saved.
+            $availabilitySource = 'Power Planner (Default Prefill)';
+            $hasExplicitAvailability = false;
         }
 
         $weeklyAvailabilityTotalHours = round(array_sum($weeklyAvailability), 2);
 
         // Buffer Percentage (Editable 0% to 50%, default 15%)
         $bufferPct = 15.0;
-        if (isset($overrides['buffer_pct'])) {
-            $bufferPct = max(0.0, min(50.0, (float)$overrides['buffer_pct']));
-        } elseif (isset($savedAssumptions['buffer_pct'])) {
-            $bufferPct = max(0.0, min(50.0, (float)$savedAssumptions['buffer_pct']));
+        if (isset($overrides['buffer_pct']) && is_numeric($overrides['buffer_pct'])) {
+            $bufferPct = max(0.0, min(50.0, (float) $overrides['buffer_pct']));
+        } elseif (isset($savedAssumptions['buffer_pct']) && is_numeric($savedAssumptions['buffer_pct'])) {
+            $bufferPct = max(0.0, min(50.0, (float) $savedAssumptions['buffer_pct']));
         }
 
         // Priority Topics / Gaps overrides
@@ -693,13 +861,18 @@ class BlueprintReadModelService {
         return [
             'target_exam'                     => $exam,
             'class_level'                     => $classLevel,
+            'goal_statement'                  => $goalStatement,
             'start_date'                      => $startDate,
             'exam_date'                       => $examDate,
+            'next_review_date'                => $nextReviewDate,
+            'timezone'                        => $tzName,
             'target_score'                    => $targetScore,
             'max_score'                       => $maxScore,
             'target_score_label'              => "{$targetScore} / {$maxScore} (Student Goal)",
             'weekly_availability_hours'       => $weeklyAvailability,
             'weekly_availability_total_hours' => $weeklyAvailabilityTotalHours,
+            'has_explicit_availability'       => $hasExplicitAvailability,
+            'explicit_weekly_hours'           => $hasExplicitAvailability ? $weeklyAvailabilityTotalHours : null,
             'availability_source'             => $availabilitySource,
             'buffer_pct'                      => $bufferPct,
             'priority_topics'                 => $priorityTopics,
@@ -709,9 +882,13 @@ class BlueprintReadModelService {
 
     /**
      * Calculate Exact Dates, Horizon, and 3 Phase Boundaries
+     * - Day 1 is start_date.
+     * - Day 90 is start_date + 89 days.
+     * - Phase boundaries strictly match their day numbers.
+     * - If the exam is sooner, produces a visibly shortened plan without suggesting 90 days remain.
      */
-    public function calculateHorizonAndPhases(string $startDateStr, ?string $examDateStr): array {
-        $tz = $this->timezone;
+    public function calculateHorizonAndPhases(string $startDateStr, ?string $examDateStr, ?DateTimeZone $tz = null): array {
+        $tz = $tz ?? $this->timezone;
         $startObj = new DateTimeImmutable($startDateStr, $tz);
 
         // Standard 90-day horizon: start date + 89 days (90 calendar days total)
@@ -731,64 +908,116 @@ class BlueprintReadModelService {
                 throw new Exception("Exam date ({$examDateStr}) must be strictly after plan start date ({$startDateStr}).");
             }
 
-            // If exam arrives before default 90-day end date:
-            // End preparation on the day preceding the exam!
+            // If exam arrives before or on default 90-day end date:
+            // End preparation on the day preceding the exam (minimum 1 day when exam is tomorrow).
             $precedingDayObj = $examObj->modify('-1 day');
             if ($precedingDayObj < $defaultEndObj) {
-                $endObj = $precedingDayObj;
+                $endObj = ($precedingDayObj < $startObj) ? $startObj : $precedingDayObj;
                 $endDateStr = $endObj->format('Y-m-d');
                 $diff = $startObj->diff($endObj);
-                $totalDays = $diff->days + 1;
-                $isShortened = true;
-                $shortenedReason = "Preparation concludes on {$endDateStr}, the day preceding your scheduled exam on {$examDateStr} ({$totalDays} calendar days total).";
+                $totalDays = (int) $diff->days + 1;
+                $isShortened = ($totalDays < 90);
+                if ($isShortened) {
+                    $shortenedReason = "Shortened {$totalDays}-day horizon: preparation concludes on "
+                        . ($this->formatHumanDate($endDateStr, true, $tz) ?? $endDateStr)
+                        . ", the day before your exam on "
+                        . ($this->formatHumanDate($examDateStr, true, $tz) ?? $examDateStr) . ".";
+                }
             }
         }
 
-        // Calculate 3 Phases
-        // For full 90 days: 30 / 30 / 30
-        // For shortened N days: proportional 1/3, 1/3, remainder
-        $p1Days = (int) floor($totalDays / 3);
-        $p2Days = (int) floor($totalDays / 3);
-        $p3Days = $totalDays - ($p1Days + $p2Days);
+        // Calculate 3 Phase Windows across exact day numbers 1..$totalDays
+        // For full 90 days: Days 1-30 (30d), Days 31-60 (30d), Days 61-90 (30d).
+        // For shortened N days: proportional windows with safe handling even when totalDays < 3.
+        if ($totalDays >= 3) {
+            $p1Days = (int) floor($totalDays / 3);
+            $p2Days = (int) floor($totalDays / 3);
+            $p3Days = $totalDays - ($p1Days + $p2Days);
+        } elseif ($totalDays === 2) {
+            $p1Days = 1;
+            $p2Days = 1;
+            $p3Days = 0;
+        } else {
+            $p1Days = 1;
+            $p2Days = 0;
+            $p3Days = 0;
+        }
 
-        $p1StartObj = $startObj;
-        $p1EndObj   = $p1StartObj->modify('+' . ($p1Days - 1) . ' days');
-
-        $p2StartObj = $p1EndObj->modify('+1 day');
-        $p2EndObj   = $p2StartObj->modify('+' . ($p2Days - 1) . ' days');
-
-        $p3StartObj = $p2EndObj->modify('+1 day');
-        $p3EndObj   = $endObj;
-
-        $phases = [
-            [
-                'phase_num'    => 1,
-                'name'         => 'Foundation & Recovery',
+        $phaseSpecs = [
+            1 => [
+                'badge_num'    => '01',
+                'v1_title'     => 'Build foundations',
+                'legacy_name'  => 'Foundation & Recovery',
                 'days_count'   => $p1Days,
-                'start_date'   => $p1StartObj->format('Y-m-d'),
-                'end_date'     => $p1EndObj->format('Y-m-d'),
+                'summary'      => 'Repair blocking concepts. Start essential topics.',
                 'description'  => 'Establish study cadence, address verified high-leverage foundational gaps, and calibrate baseline diagnostic assessments.',
-                'heuristic_tag'=> 'Planning heuristic; actual recovery pace depends on student practice consistency.'
+                'heuristic_tag'=> 'Editable planning window; actual pace depends on practice and reassessment outcomes.',
             ],
-            [
-                'phase_num'    => 2,
-                'name'         => 'Practice & Integration',
+            2 => [
+                'badge_num'    => '02',
+                'v1_title'     => 'Strengthen application',
+                'legacy_name'  => 'Practice & Integration',
                 'days_count'   => $p2Days,
-                'start_date'   => $p2StartObj->format('Y-m-d'),
-                'end_date'     => $p2EndObj->format('Y-m-d'),
+                'summary'      => 'Build independent practice and correct recurring errors.',
                 'description'  => 'Elevate problem-solving volume, execute multi-concept PYQs, and integrate cross-chapter problem solving.',
-                'heuristic_tag'=> 'Planning heuristic; does not guarantee linear score trajectory.'
+                'heuristic_tag'=> 'Editable planning window; does not assume automatic completion from Phase 1.',
             ],
-            [
-                'phase_num'    => 3,
-                'name'         => 'Revision & Exam Execution',
+            3 => [
+                'badge_num'    => '03',
+                'v1_title'     => 'Consolidate & rehearse',
+                'legacy_name'  => 'Revision & Exam Execution',
                 'days_count'   => $p3Days,
-                'start_date'   => $p3StartObj->format('Y-m-d'),
-                'end_date'     => $p3EndObj->format('Y-m-d'),
+                'summary'      => 'Revisit weak areas and practise mixed assessments.',
                 'description'  => 'Full-length timed mock autopsies, formula recall reinforcement, speed calibration, and exam-day mental conditioning.',
-                'heuristic_tag'=> 'Planning heuristic; focus on exam-condition fidelity and mistake elimination.'
+                'heuristic_tag'=> 'Editable planning window; focus on exam-condition fidelity and mistake elimination.',
             ],
         ];
+
+        $phases = [];
+        $cursorDay = 1;
+        foreach ($phaseSpecs as $pNum => $spec) {
+            $dCount = $spec['days_count'];
+            if ($dCount > 0) {
+                $dayStart = $cursorDay;
+                $dayEnd = $cursorDay + $dCount - 1;
+                $pStartObj = $startObj->modify('+' . ($dayStart - 1) . ' days');
+                $pEndObj = $startObj->modify('+' . ($dayEnd - 1) . ' days');
+                $pStartStr = $pStartObj->format('Y-m-d');
+                $pEndStr = $pEndObj->format('Y-m-d');
+                $daysLabel = ($dayStart === $dayEnd)
+                    ? "Day {$dayStart}"
+                    : "Days {$dayStart} – {$dayEnd}";
+                $dateRangeShort = ($pStartStr === $pEndStr)
+                    ? ($this->formatHumanDate($pStartStr, false, $tz) ?? $pStartStr)
+                    : (($this->formatHumanDate($pStartStr, false, $tz) ?? $pStartStr) . ' – ' . ($this->formatHumanDate($pEndStr, false, $tz) ?? $pEndStr));
+                $cursorDay = $dayEnd + 1;
+            } else {
+                // Compressed ultra-short (<3 days) horizon fallback
+                $dayStart = $totalDays;
+                $dayEnd = $totalDays;
+                $pStartStr = $endDateStr;
+                $pEndStr = $endDateStr;
+                $daysLabel = "Compressed ({$totalDays}d horizon)";
+                $dateRangeShort = $this->formatHumanDate($endDateStr, false, $tz) ?? $endDateStr;
+            }
+
+            $phases[] = [
+                'phase_num'        => $pNum,
+                'badge_num'        => $spec['badge_num'],
+                'title'            => $spec['v1_title'],
+                'name'             => $spec['legacy_name'],
+                'days_count'       => $dCount,
+                'day_start'        => $dayStart,
+                'day_end'          => $dayEnd,
+                'days_label'       => $daysLabel,
+                'start_date'       => $pStartStr,
+                'end_date'         => $pEndStr,
+                'date_range_short' => $dateRangeShort,
+                'summary'          => $spec['summary'],
+                'description'      => $spec['description'],
+                'heuristic_tag'    => $spec['heuristic_tag'],
+            ];
+        }
 
         // Total weeks in horizon
         $totalWeeks = (int) ceil($totalDays / 7);
@@ -796,6 +1025,7 @@ class BlueprintReadModelService {
         return [
             'start_date'       => $startDateStr,
             'end_date'         => $endDateStr,
+            'exam_date'        => $examDateStr,
             'total_days'       => $totalDays,
             'total_weeks'      => $totalWeeks,
             'is_shortened'     => $isShortened,
@@ -978,7 +1208,9 @@ class BlueprintReadModelService {
                 $cand = $candidateChapters[$candidateIdx];
                 $taskDur = 60; // 60m default, clearly editable
 
-                $taskId = 'bp_task_' . str_replace('-', '', $dateKey) . '_' . str_pad((string)$taskIndex, 2, '0', STR_PAD_LEFT);
+                $chapSeed = (string) ($cand['chap_id'] ?? ChapterPriorityEngine::normalizeChapterName((string) ($cand['chapter'] ?? '')));
+                $typeSeed = strtolower(trim((string) ($cand['task_type'] ?? 'study')));
+                $taskId = 'bp_task_' . str_replace('-', '', $dateKey) . '_' . substr(md5($chapSeed . '_' . $typeSeed . '_' . $slotIdx), 0, 10);
 
                 $proposedTasks[] = [
                     'task_id'              => $taskId,
@@ -986,8 +1218,11 @@ class BlueprintReadModelService {
                     'day_name'             => $dayName,
                     'slot'                 => $slots[$slotIdx],
                     'subject'              => $cand['subject'],
+                    'subject_key'          => self::resolveSubjectKey((string) ($cand['subject'] ?? '')),
                     'chapter'              => $cand['chapter'],
-                    'chapter_id'           => $cand['chap_id'] ?? md5($cand['chapter']),
+                    'display_topic'        => self::cleanDisplayTopicName((string) ($cand['chapter'] ?? '')),
+                    'chapter_id'           => $cand['chap_id'] ?? md5((string) $cand['chapter']),
+                    'grade'                => $cand['grade'] ?? null,
                     'task_type'            => $cand['task_type'],
                     'objective'            => $cand['objective'],
                     'estimated_minutes'    => $taskDur,
@@ -1599,10 +1834,13 @@ class BlueprintReadModelService {
         int $studentId,
         array $horizon,
         array $publishedInfo,
-        array $evidence
+        array $evidence,
+        ?string $todayOverride = null
     ): array {
         $tz = $this->timezone;
-        $now = new DateTimeImmutable('now', $tz);
+        $now = ($todayOverride && preg_match('/^\d{4}-\d{2}-\d{2}$/', $todayOverride))
+            ? new DateTimeImmutable($todayOverride, $tz)
+            : new DateTimeImmutable('now', $tz);
         $start = new DateTimeImmutable($horizon['start_date'], $tz);
         $end = new DateTimeImmutable($horizon['end_date'], $tz);
 
@@ -1790,10 +2028,52 @@ class BlueprintReadModelService {
     public function publishToPlanner(int $studentId, ?array $tasksToPublish = null, array $options = []): array {
         global $wpdb;
 
+        if (!empty($this->simulatedFailures['blueprint_write']) || !empty($this->simulatedFailures['planner_write'])) {
+            $errMsg = (string) ($this->simulatedFailures['planner_write'] ?? $this->simulatedFailures['blueprint_write']);
+            return [
+                'success'         => false,
+                'code'            => 503,
+                'retryable'       => true,
+                'error'           => $errMsg,
+                'message'         => $errMsg,
+                'published_count' => 0,
+            ];
+        }
+
         if ($tasksToPublish === null) {
             // Build blueprint and use its proposed tasks
             $bp = $this->buildBlueprint($studentId);
             $tasksToPublish = $bp['proposed_tasks_next_7_days'] ?? [];
+        }
+
+        if (array_key_exists('selected_task_ids', $options) && is_array($options['selected_task_ids'])) {
+            $selectedIds = array_values(array_filter(
+                array_map(static fn($v) => trim((string) $v), $options['selected_task_ids']),
+                static fn($v) => $v !== ''
+            ));
+            if (empty($selectedIds)) {
+                return [
+                    'success'         => false,
+                    'code'            => 400,
+                    'error'           => 'Select at least one suggested item before applying to Weekly Planner.',
+                    'message'         => 'Select at least one suggested item before applying to Weekly Planner.',
+                    'published_count' => 0,
+                ];
+            }
+            $selectedSet = array_fill_keys($selectedIds, true);
+            $tasksToPublish = array_values(array_filter(
+                $tasksToPublish,
+                static fn($t) => !empty($t['task_id']) && isset($selectedSet[(string) $t['task_id']])
+            ));
+            if (empty($tasksToPublish)) {
+                return [
+                    'success'         => false,
+                    'code'            => 400,
+                    'error'           => 'None of the selected items matched current Blueprint proposals. Refresh your selection and retry.',
+                    'message'         => 'None of the selected items matched current Blueprint proposals. Refresh your selection and retry.',
+                    'published_count' => 0,
+                ];
+            }
         }
 
         if (empty($tasksToPublish)) {
@@ -1997,6 +2277,8 @@ class BlueprintReadModelService {
             $blueprintId = 'bp_' . $studentId;
             $publishedTaskIds = [];
             $publishedCount = 0;
+            $newlyInsertedCount = 0;
+            $skippedDuplicatesCount = 0;
 
             foreach ($tasksToPublish as $task) {
                 $dateKey = $task['planned_date'] ?? null;
@@ -2012,8 +2294,10 @@ class BlueprintReadModelService {
                 }
 
                 // In-place deduplication check:
-                // Match by blueprint_task_id or [Blueprint: {id}] note tag
+                // Match by blueprint_task_id, [Blueprint: {id}] note tag, or semantic Blueprint origin+chapter+task_type on same date
                 $existingBlockIndex = -1;
+                $targetNormChap = ChapterPriorityEngine::normalizeChapterName((string) ($task['chapter'] ?? ''));
+                $targetNormType = strtolower(trim((string) ($task['task_type'] ?? '')));
                 foreach ($pData['planner'][$dateKey]['blocks'] as $idx => $existingBlock) {
                     if (!empty($existingBlock['blueprint_task_id']) && $existingBlock['blueprint_task_id'] === $taskId) {
                         $existingBlockIndex = $idx;
@@ -2023,9 +2307,23 @@ class BlueprintReadModelService {
                         $existingBlockIndex = $idx;
                         break;
                     }
+                    $isExistingBp = (($existingBlock['origin'] ?? '') === 'blueprint')
+                        || (($existingBlock['source'] ?? '') === 'blueprint')
+                        || !empty($existingBlock['blueprint_task_id']);
+                    if ($isExistingBp && $targetNormChap !== '') {
+                        $exNormChap = ChapterPriorityEngine::normalizeChapterName((string) ($existingBlock['chapter'] ?? ''));
+                        $exNormType = strtolower(trim((string) ($existingBlock['task_type'] ?? '')));
+                        if ($exNormChap === $targetNormChap && $exNormType === $targetNormType) {
+                            $existingBlockIndex = $idx;
+                            break;
+                        }
+                    }
                 }
 
                 $prevBlk = ($existingBlockIndex >= 0) ? $pData['planner'][$dateKey]['blocks'][$existingBlockIndex] : [];
+                $preservedBpTaskId = ($existingBlockIndex >= 0 && !empty($prevBlk['blueprint_task_id']))
+                    ? (string) $prevBlk['blueprint_task_id']
+                    : (string) $taskId;
                 $chapterVal = $task['chapter'] ?? 'Core Concepts';
                 $taskTypeVal = $task['task_type'] ?? 'Problem Solving';
                 $titleVal = !empty($task['title']) ? $task['title'] : "{$chapterVal} — {$taskTypeVal}";
@@ -2034,9 +2332,9 @@ class BlueprintReadModelService {
                 $blockData = [
                     'id'                   => ($existingBlockIndex >= 0 && !empty($prevBlk['id']))
                         ? $prevBlk['id']
-                        : ('blk_bp_' . substr(md5($taskId), 0, 12)),
+                        : ('blk_bp_' . substr(md5($preservedBpTaskId), 0, 12)),
                     'title'                => $titleVal,
-                    'blueprint_task_id'    => $taskId,
+                    'blueprint_task_id'    => $preservedBpTaskId,
                     'blueprint_id'         => $blueprintId,
                     'scheduled_date'       => $dateKey,
                     'day'                  => $task['day_name'] ?? (new DateTimeImmutable($dateKey, $this->timezone))->format('l'),
@@ -2062,13 +2360,23 @@ class BlueprintReadModelService {
                 if ($existingBlockIndex >= 0) {
                     // Update existing block in place (deduplication)
                     $pData['planner'][$dateKey]['blocks'][$existingBlockIndex] = $blockData;
+                    $skippedDuplicatesCount++;
                 } else {
                     // Insert new block
                     $pData['planner'][$dateKey]['blocks'][] = $blockData;
+                    $newlyInsertedCount++;
                 }
 
                 $publishedTaskIds[] = $taskId;
                 $publishedCount++;
+            }
+
+            // Sync explicit Blueprint weekly availability hours into power_planner assumptions on publish
+            if (!empty($assumptions['has_explicit_availability']) && isset($assumptions['weekly_availability_total_hours']) && is_numeric($assumptions['weekly_availability_total_hours'])) {
+                if (!isset($pData['assumptions']) || !is_array($pData['assumptions'])) {
+                    $pData['assumptions'] = [];
+                }
+                $pData['assumptions']['weekly_availability_hours'] = round((float) $assumptions['weekly_availability_total_hours'], 2);
             }
 
             // Monotonically increment revision
@@ -2140,6 +2448,9 @@ class BlueprintReadModelService {
                 'published_task_ids'     => $allPublishedIds,
             ];
             $savedBpState['status'] = 'active';
+            if (isset($savedBpState['upstream_baseline']) && is_array($savedBpState['upstream_baseline']) && isset($pData['assumptions']['weekly_availability_hours']) && is_numeric($pData['assumptions']['weekly_availability_hours'])) {
+                $savedBpState['upstream_baseline']['planner_weekly_hours'] = round((float) $pData['assumptions']['weekly_availability_hours'], 2);
+            }
 
             if (!$this->saveRawBlueprintState($studentId, $savedBpState)) {
                 throw new \Exception('Failed persisting updated Blueprint publication metadata: ' . ($wpdb->last_error ?: 'Database write failed'));
@@ -2158,8 +2469,10 @@ class BlueprintReadModelService {
 
             return [
                 'success'                => true,
-                'message'                => "{$publishedCount} proposed task(s) successfully added to Power Planner and Daily Missions.",
+                'message'                => "{$newlyInsertedCount} proposed task(s) added to Weekly Planner and Daily Missions.",
                 'published_count'        => $publishedCount,
+                'published_tasks_count'  => $newlyInsertedCount,
+                'skipped_duplicates'     => $skippedDuplicatesCount,
                 'published_task_ids'     => $publishedTaskIds,
                 'published_through_date' => $savedBpState['published_info']['published_through_date'],
                 'planner'                => $pData['planner'],
@@ -2183,18 +2496,42 @@ class BlueprintReadModelService {
 
     /**
      * Recalculate Blueprint:
-     * - Preserves completed tasks
-     * - Preserves manual planner tasks
+     * - Supports `preview_only => true` (strictly zero DB writes while previewing proposed changes)
+     * - Enforces `expected_version` optimistic concurrency when persisting
+     * - Preserves completed tasks, manual planner tasks, and customized phase edits unless reset requested
      * - Creates reviewable revision with additions/removals/moves
      */
     public function recalculate(int $studentId, array $assumptionsOverrides = []): array {
-        $tz = $this->timezone;
-        $nowKolkata = new DateTimeImmutable('now', $tz);
-        $todayStr = $nowKolkata->format('Y-m-d');
+        $previewOnly = !empty($assumptionsOverrides['preview_only']);
+        $expectedVersion = (array_key_exists('expected_version', $assumptionsOverrides)
+            && $assumptionsOverrides['expected_version'] !== null
+            && $assumptionsOverrides['expected_version'] !== '')
+            ? (int) $assumptionsOverrides['expected_version']
+            : null;
 
-        // 1. Fetch previous saved blueprint to compute diff
-        $savedBp = $this->loadSavedBlueprintState($studentId) ?: [];
+        // 1. Fetch previous saved blueprint to compute diff and check concurrency
+        $savedBp = $this->loadSavedBlueprintState($studentId, true) ?: [];
+        $hasSaved = !empty($savedBp);
+        $currentVersion = $hasSaved ? (int) ($savedBp['version'] ?? 1) : 0;
+
+        if (!$previewOnly && $expectedVersion !== null && $expectedVersion !== $currentVersion) {
+            return [
+                'success'         => false,
+                'conflict'        => true,
+                'code'            => 409,
+                'current_version' => $currentVersion,
+                'error'           => "Concurrent update detected: your Blueprint was updated in another session (saved v{$currentVersion} vs expected v{$expectedVersion}). Reload or review the latest saved plan before overwriting.",
+                'message'         => "Concurrent update detected: your Blueprint was updated in another session (saved v{$currentVersion} vs expected v{$expectedVersion}). Reload or review the latest saved plan before overwriting.",
+            ];
+        }
+
+        $tz = $this->resolveStudentTimezone($studentId, $savedBp['assumptions'] ?? [], $assumptionsOverrides);
+        $this->timezone = $tz;
+        $nowTz = new DateTimeImmutable('now', $tz);
+        $todayStr = $nowTz->format('Y-m-d');
+
         $oldTasks = $savedBp['proposed_tasks_next_7_days'] ?? [];
+        $oldPhases = is_array($savedBp['phase_plans'] ?? null) ? $savedBp['phase_plans'] : [];
 
         // 2. Fetch planner state to report on preserved tasks and detect unfinished past work
         $preservedCompleted = 0;
@@ -2235,7 +2572,7 @@ class BlueprintReadModelService {
         $currentBp = $this->buildBlueprint($studentId, array_merge($assumptionsOverrides, ['regenerate_draft' => true]));
         $newTasks = $currentBp['proposed_tasks_next_7_days'] ?? [];
 
-        // 4. Calculate additions, removals, and moves
+        // 4. Calculate additions, removals, moves, and phase priority changes
         $additions = [];
         $removals = [];
         $moves = [];
@@ -2258,8 +2595,8 @@ class BlueprintReadModelService {
                 $additions[] = $nt;
             } else {
                 $ot = $oldMap[$key];
-                if (($ot['planned_date'] ?? '') !== ($nt['planned_date'] ?? '') 
-                    || ($ot['slot'] ?? '') !== ($nt['slot'] ?? '') 
+                if (($ot['planned_date'] ?? '') !== ($nt['planned_date'] ?? '')
+                    || ($ot['slot'] ?? '') !== ($nt['slot'] ?? '')
                     || ($ot['estimated_minutes'] ?? 0) !== ($nt['estimated_minutes'] ?? 0)) {
                     $moves[] = [
                         'subject'    => $nt['subject'] ?? '',
@@ -2282,43 +2619,297 @@ class BlueprintReadModelService {
             }
         }
 
+        $preservedCustomPhasesCount = 0;
+        foreach (($currentBp['phase_plans'] ?? []) as $pp) {
+            if (!empty($pp['is_customized'])) {
+                $preservedCustomPhasesCount++;
+            }
+        }
+        $oldPhaseTopics = [];
+        foreach ($oldPhases as $op) {
+            foreach (($op['priorities'] ?? []) as $pr) {
+                $oldPhaseTopics[] = (string) ($pr['display_topic'] ?? ($pr['chapter'] ?? ''));
+            }
+        }
+        $newPhaseTopics = [];
+        foreach (($currentBp['phase_plans'] ?? []) as $np) {
+            foreach (($np['priorities'] ?? []) as $pr) {
+                $newPhaseTopics[] = (string) ($pr['display_topic'] ?? ($pr['chapter'] ?? ''));
+            }
+        }
+
         $revisionDiff = [
-            'additions'                  => $additions,
-            'removals'                   => $removals,
-            'moves'                      => $moves,
-            'uncompleted_past_tasks'     => $uncompletedPastTasks,
-            'preserved_completed_count'  => $preservedCompleted,
-            'preserved_manual_count'     => $preservedManual,
+            'additions'                     => $additions,
+            'removals'                      => $removals,
+            'moves'                         => $moves,
+            'uncompleted_past_tasks'        => $uncompletedPastTasks,
+            'preserved_completed_count'     => $preservedCompleted,
+            'preserved_manual_count'        => $preservedManual,
+            'preserved_custom_phases_count' => $preservedCustomPhasesCount,
+            'added_phase_topics'            => array_values(array_diff(array_unique($newPhaseTopics), array_unique($oldPhaseTopics))),
+            'removed_phase_topics'          => array_values(array_diff(array_unique($oldPhaseTopics), array_unique($newPhaseTopics))),
         ];
 
-        // 5. Save new draft version with diff
-        $newVersion = ($savedBp['version'] ?? 1) + 1;
-        $currentBp['meta']['version'] = $newVersion;
-        $currentBp['meta']['status'] = 'draft';
         $currentBp['revision_diff'] = $revisionDiff;
+
+        if ($previewOnly) {
+            $currentBp['meta']['is_preview'] = true;
+            $currentBp['meta']['version'] = $currentVersion;
+            return [
+                'success'                   => true,
+                'preview_only'              => true,
+                'message'                   => 'Proposed Blueprint update previewed. Your saved Blueprint and Weekly Planner commitments remain unchanged until you apply or save.',
+                'version'                   => $currentVersion,
+                'revision_diff'             => $revisionDiff,
+                'preserved_completed_tasks' => $preservedCompleted,
+                'preserved_manual_tasks'    => $preservedManual,
+                'blueprint'                 => $currentBp,
+            ];
+        }
+
+        // 5. Save new draft version with diff
+        $newVersion = $hasSaved ? ($currentVersion + 1) : 1;
+        $nowMysql = function_exists('current_time') ? current_time('mysql') : $nowTz->format('Y-m-d H:i:s');
+        $upstreamBaseline = $this->computeUpstreamBaseline($studentId, $currentBp['assumptions']);
 
         $savedOk = $this->saveRawBlueprintState($studentId, [
             'blueprint_id'               => $currentBp['meta']['blueprint_id'],
             'version'                    => $newVersion,
-            'status'                     => 'draft',
+            'status'                     => ($savedBp['status'] ?? '') === 'active' ? 'active' : 'draft',
+            'last_reviewed_at'           => $nowMysql,
             'assumptions'                => $currentBp['assumptions'],
+            'phase_plans'                => $this->stripDerivedFieldsFromPhasePlans($currentBp['phase_plans'] ?? []),
             'proposed_tasks_next_7_days' => $currentBp['proposed_tasks_next_7_days'],
             'published_info'             => $currentBp['published_info'],
             'revision_diff'              => $revisionDiff,
+            'upstream_baseline'          => $upstreamBaseline,
         ]);
         if (!$savedOk) {
             throw new \RuntimeException('Unable to persist recalculated Blueprint draft due to a database error. Please retry.');
         }
 
+        $reloadedBp = $this->buildBlueprint($studentId);
+
         return [
             'success'                   => true,
+            'preview_only'              => false,
             'message'                   => 'Blueprint recalculated successfully into a new reviewable draft.',
             'version'                   => $newVersion,
             'revision_diff'             => $revisionDiff,
             'preserved_completed_tasks' => $preservedCompleted,
             'preserved_manual_tasks'    => $preservedManual,
-            'blueprint'                 => $currentBp,
+            'blueprint'                 => $reloadedBp,
         ];
+    }
+
+    /**
+     * Validated, Concurrency-Guarded Save for 90-Day Blueprint v1
+     * - Serializes per-student writes under `cnm_blueprint_lock_{studentId}`
+     * - Rejects stale `expected_version` with HTTP 409 (`conflict => true`) to prevent silent overwrites
+     * - Sanitizes assumptions, editable 3-phase priorities, and milestone completion criteria
+     * - Never trusts client-supplied milestone completion statuses (status is always evaluated server-side)
+     */
+    public function saveBlueprintValidated(int $studentId, array $payload, ?int $expectedVersion = null): array {
+        global $wpdb;
+
+        if (!empty($this->simulatedFailures['blueprint_write'])) {
+            return [
+                'success'   => false,
+                'code'      => 503,
+                'retryable' => true,
+                'error'     => (string) $this->simulatedFailures['blueprint_write'],
+                'message'   => (string) $this->simulatedFailures['blueprint_write'],
+            ];
+        }
+
+        $lockName = "cnm_blueprint_lock_{$studentId}";
+        $lockAcquired = false;
+        if (isset($wpdb) && $wpdb instanceof \wpdb) {
+            $got = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $lockName, 5));
+            if ((int) $got !== 1) {
+                return [
+                    'success'  => false,
+                    'conflict' => true,
+                    'busy'     => true,
+                    'code'     => 409,
+                    'error'    => 'Your Blueprint is currently saving another update. Please retry in a moment.',
+                    'message'  => 'Your Blueprint is currently saving another update. Please retry in a moment.',
+                ];
+            }
+            $lockAcquired = true;
+        }
+
+        try {
+            $savedBp = $this->loadSavedBlueprintState($studentId, true) ?: [];
+            $hasSaved = !empty($savedBp);
+            $currentVersion = $hasSaved ? (int) ($savedBp['version'] ?? 1) : 0;
+
+            if ($expectedVersion !== null && $expectedVersion !== $currentVersion) {
+                return [
+                    'success'         => false,
+                    'conflict'        => true,
+                    'code'            => 409,
+                    'current_version' => $currentVersion,
+                    'error'           => "Your Blueprint was updated in another tab or session (current v{$currentVersion}, expected v{$expectedVersion}). Reload the latest version so you do not overwrite recent changes.",
+                    'message'         => "Your Blueprint was updated in another tab or session (current v{$currentVersion}, expected v{$expectedVersion}). Reload the latest version so you do not overwrite recent changes.",
+                ];
+            }
+
+            $assumpIn = is_array($payload['assumptions'] ?? null) ? $payload['assumptions'] : $payload;
+            $overrides = [];
+
+            if (isset($assumpIn['target_exam'])) {
+                $examVal = strtoupper(trim((string) $assumpIn['target_exam']));
+                if (!in_array($examVal, ['JEE', 'NEET'], true)) {
+                    return [
+                        'success' => false,
+                        'code'    => 400,
+                        'error'   => 'Target exam must be JEE or NEET.',
+                        'message' => 'Target exam must be JEE or NEET.',
+                    ];
+                }
+                $overrides['target_exam'] = $examVal;
+            }
+            if (array_key_exists('goal_statement', $assumpIn)) {
+                $overrides['goal_statement'] = mb_substr(trim(sanitize_text_field((string) $assumpIn['goal_statement'])), 0, 260);
+            }
+            if (isset($assumpIn['start_date'])) {
+                $sd = trim((string) $assumpIn['start_date']);
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sd)) {
+                    return [
+                        'success' => false,
+                        'code'    => 400,
+                        'error'   => 'Invalid Blueprint start date format (expected YYYY-MM-DD).',
+                        'message' => 'Invalid Blueprint start date format (expected YYYY-MM-DD).',
+                    ];
+                }
+                $overrides['start_date'] = $sd;
+            }
+            if (array_key_exists('exam_date', $assumpIn)) {
+                $edRaw = $assumpIn['exam_date'];
+                $ed = ($edRaw !== null && trim((string) $edRaw) !== '') ? trim((string) $edRaw) : '';
+                if ($ed !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $ed)) {
+                    return [
+                        'success' => false,
+                        'code'    => 400,
+                        'error'   => 'Invalid target exam date format (expected YYYY-MM-DD).',
+                        'message' => 'Invalid target exam date format (expected YYYY-MM-DD).',
+                    ];
+                }
+                $overrides['exam_date'] = $ed;
+            }
+            if (array_key_exists('next_review_date', $assumpIn)) {
+                $nrd = trim((string) ($assumpIn['next_review_date'] ?? ''));
+                if ($nrd !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $nrd)) {
+                    return [
+                        'success' => false,
+                        'code'    => 400,
+                        'error'   => 'Invalid next review date format (expected YYYY-MM-DD).',
+                        'message' => 'Invalid next review date format (expected YYYY-MM-DD).',
+                    ];
+                }
+                $overrides['next_review_date'] = $nrd !== '' ? $nrd : null;
+            }
+            if (isset($assumpIn['timezone']) && is_string($assumpIn['timezone'])) {
+                $overrides['timezone'] = trim($assumpIn['timezone']);
+            }
+            if (isset($assumpIn['target_score']) && is_numeric($assumpIn['target_score'])) {
+                $overrides['target_score'] = (int) $assumpIn['target_score'];
+            }
+            if (isset($assumpIn['buffer_pct']) && is_numeric($assumpIn['buffer_pct'])) {
+                $overrides['buffer_pct'] = max(0.0, min(50.0, (float) $assumpIn['buffer_pct']));
+            }
+            if (isset($assumpIn['weekly_availability_hours']) && (is_array($assumpIn['weekly_availability_hours']) || is_numeric($assumpIn['weekly_availability_hours']))) {
+                $overrides['weekly_availability_hours'] = $assumpIn['weekly_availability_hours'];
+            } elseif (isset($assumpIn['weekly_availability_total_hours']) && is_numeric($assumpIn['weekly_availability_total_hours'])) {
+                $overrides['weekly_availability_total_hours'] = max(0.0, min(112.0, (float) $assumpIn['weekly_availability_total_hours']));
+            }
+            if (isset($assumpIn['unavailable_dates']) && is_array($assumpIn['unavailable_dates'])) {
+                $overrides['unavailable_dates'] = $assumpIn['unavailable_dates'];
+            }
+
+            if (isset($payload['phase_plans']) && is_array($payload['phase_plans'])) {
+                $overrides['phase_plans'] = $this->sanitizeSubmittedPhasePlans($payload['phase_plans']);
+            }
+            if (!empty($payload['reset_custom_phases'])) {
+                $overrides['reset_custom_phases'] = true;
+            }
+            if (!empty($payload['regenerate_draft'])) {
+                $overrides['regenerate_draft'] = true;
+            } elseif (
+                isset($overrides['weekly_availability_hours'])
+                || isset($overrides['weekly_availability_total_hours'])
+                || isset($overrides['start_date'])
+                || isset($overrides['target_exam'])
+            ) {
+                $overrides['regenerate_draft'] = true;
+            }
+
+            try {
+                $builtBp = $this->buildBlueprint($studentId, $overrides);
+            } catch (Exception $ve) {
+                return [
+                    'success' => false,
+                    'code'    => 400,
+                    'error'   => $ve->getMessage(),
+                    'message' => $ve->getMessage(),
+                ];
+            }
+
+            $newVersion = $currentVersion + 1;
+            $tz = $this->resolveStudentTimezone($studentId, $builtBp['assumptions'], []);
+            $nowTz = new DateTimeImmutable('now', $tz);
+            $nowMysql = function_exists('current_time') ? current_time('mysql') : $nowTz->format('Y-m-d H:i:s');
+            $upstreamBaseline = $this->computeUpstreamBaseline($studentId, $builtBp['assumptions']);
+
+            $toPersist = [
+                'blueprint_id'               => $builtBp['meta']['blueprint_id'],
+                'version'                    => $newVersion,
+                'status'                     => ($savedBp['status'] ?? '') === 'active' ? 'active' : 'saved',
+                'last_reviewed_at'           => $nowMysql,
+                'assumptions'                => $builtBp['assumptions'],
+                'phase_plans'                => $this->stripDerivedFieldsFromPhasePlans($builtBp['phase_plans'] ?? []),
+                'proposed_tasks_next_7_days' => $builtBp['proposed_tasks_next_7_days'] ?? [],
+                'published_info'             => $savedBp['published_info'] ?? ($builtBp['published_info'] ?? [
+                    'published_at'           => null,
+                    'published_through_date' => null,
+                    'published_task_ids'     => [],
+                ]),
+                'revision_diff'              => $savedBp['revision_diff'] ?? null,
+                'upstream_baseline'          => $upstreamBaseline,
+            ];
+
+            $savedOk = $this->saveRawBlueprintState($studentId, $toPersist);
+            if (!$savedOk) {
+                return [
+                    'success'   => false,
+                    'code'      => 503,
+                    'retryable' => true,
+                    'error'     => 'We could not save your Blueprint right now due to a database error. Your edits remain on screen — please retry.',
+                    'message'   => 'We could not save your Blueprint right now due to a database error. Your edits remain on screen — please retry.',
+                ];
+            }
+
+            $freshBp = $this->buildBlueprint($studentId);
+            return [
+                'success'   => true,
+                'version'   => $newVersion,
+                'message'   => 'Blueprint saved.',
+                'blueprint' => $freshBp,
+            ];
+        } catch (Throwable $e) {
+            return [
+                'success'   => false,
+                'code'      => 503,
+                'retryable' => true,
+                'error'     => 'Blueprint save failed: ' . $e->getMessage(),
+                'message'   => 'Blueprint save failed: ' . $e->getMessage(),
+            ];
+        } finally {
+            if ($lockAcquired && isset($wpdb) && $wpdb instanceof \wpdb) {
+                $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lockName));
+            }
+        }
     }
 
     /**
@@ -2413,11 +3004,17 @@ class BlueprintReadModelService {
     /**
      * Load Saved Blueprint State from DB (checked DB read)
      */
-    public function loadSavedBlueprintState(int $studentId): ?array {
+    public function loadSavedBlueprintState(int $studentId, bool $throwOnDbError = false): ?array {
+        if (!empty($this->simulatedFailures['blueprint_state'])) {
+            if ($throwOnDbError) {
+                throw new \RuntimeException((string) $this->simulatedFailures['blueprint_state']);
+            }
+            return null;
+        }
         try {
             $row = $this->runCheckedDbCall(function (\wpdb $db) use ($studentId) {
                 return $db->get_row($db->prepare(
-                    "SELECT id, data FROM {$db->prefix}cnm_universal_tool_states
+                    "SELECT id, data, updated_at FROM {$db->prefix}cnm_universal_tool_states
                      WHERE student_id = %d AND tool_type = 'blueprint' AND tool_key = 'default'",
                     $studentId
                 ), ARRAY_A);
@@ -2425,10 +3022,2075 @@ class BlueprintReadModelService {
 
             if ($row && !empty($row['data'])) {
                 $decoded = json_decode($row['data'], true);
-                return is_array($decoded) ? $decoded : null;
+                if (!is_array($decoded)) {
+                    if ($throwOnDbError) {
+                        throw new \RuntimeException('Stored Blueprint record could not be decoded.');
+                    }
+                    return null;
+                }
+                if (empty($decoded['updated_at']) && !empty($row['updated_at'])) {
+                    $decoded['updated_at'] = $row['updated_at'];
+                }
+                return $decoded;
+            }
+        } catch (Throwable $e) {
+            if ($throwOnDbError) {
+                throw $e;
+            }
+        }
+
+        return null;
+    }
+
+    // =========================================================================
+    // 90-DAY BLUEPRINT V1 AUTHORITATIVE READ-MODEL & SANITIZATION HELPERS
+    // =========================================================================
+
+    /**
+     * Annotate proposed 7-day tasks with live Weekly Planner (`power_planner`) scheduling & completion status
+     * without mutating any state.
+     */
+    protected function annotateProposedTasksWithPlannerStatus(int $studentId, array $tasks): array {
+        $plannerByTaskId = [];
+        $plannerBySemanticKey = [];
+        try {
+            $pState = $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+            if ($pState && isset($pState->data_decoded['planner']) && is_array($pState->data_decoded['planner'])) {
+                foreach ($pState->data_decoded['planner'] as $dateKey => $dayObj) {
+                    foreach (($dayObj['blocks'] ?? []) as $blk) {
+                        if (!is_array($blk) || strtolower((string) ($blk['status'] ?? '')) === 'cancelled') {
+                            continue;
+                        }
+                        $isDone = !empty($blk['is_completed']) || in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true);
+                        $bpId = !empty($blk['blueprint_task_id']) ? (string) $blk['blueprint_task_id'] : null;
+                        if ($bpId !== null) {
+                            $plannerByTaskId[$bpId] = [
+                                'block_id'     => (string) ($blk['id'] ?? ''),
+                                'date'         => (string) $dateKey,
+                                'is_completed' => $isDone,
+                            ];
+                        }
+                        $isBp = (($blk['origin'] ?? '') === 'blueprint') || (($blk['source'] ?? '') === 'blueprint') || ($bpId !== null);
+                        if ($isBp) {
+                            $semKey = $dateKey . '::' . ChapterPriorityEngine::normalizeChapterName((string) ($blk['chapter'] ?? '')) . '::' . strtolower(trim((string) ($blk['task_type'] ?? '')));
+                            $plannerBySemanticKey[$semKey] = [
+                                'block_id'     => (string) ($blk['id'] ?? ''),
+                                'date'         => (string) $dateKey,
+                                'is_completed' => $isDone,
+                            ];
+                        }
+                    }
+                }
             }
         } catch (Throwable $e) {}
 
-        return null;
+        $out = [];
+        foreach ($tasks as $t) {
+            $tid = (string) ($t['task_id'] ?? '');
+            $dKey = (string) ($t['planned_date'] ?? '');
+            $semKey = $dKey . '::' . ChapterPriorityEngine::normalizeChapterName((string) ($t['chapter'] ?? '')) . '::' . strtolower(trim((string) ($t['task_type'] ?? '')));
+            $match = ($tid !== '' && isset($plannerByTaskId[$tid]))
+                ? $plannerByTaskId[$tid]
+                : ($plannerBySemanticKey[$semKey] ?? null);
+
+            $t['subject_key'] = $t['subject_key'] ?? self::resolveSubjectKey((string) ($t['subject'] ?? ''));
+            $t['display_topic'] = $t['display_topic'] ?? self::cleanDisplayTopicName((string) ($t['chapter'] ?? ''));
+            $t['formatted_date'] = $this->formatHumanDate($dKey, false, $this->timezone) ?? $dKey;
+            $t['already_in_planner'] = ($match !== null);
+            $t['planner_block_id'] = $match['block_id'] ?? null;
+            $t['planner_is_completed'] = !empty($match['is_completed']);
+            $out[] = $t;
+        }
+        return $out;
+    }
+
+    /**
+     * Ensure edited priorities on the active phase are selectable in "Plan this week" alongside
+     * capacity-bounded 7-day tasks, preserving deterministic `blueprint_task_id`s.
+     */
+    protected function mergeActivePhasePrioritiesIntoProposedTasks(
+        int $studentId,
+        array $phasePlans,
+        array $proposedTasks,
+        array $capacitySummary
+    ): array {
+        $activePhase = null;
+        foreach ($phasePlans as $pp) {
+            if (!empty($pp['is_current_phase'])) {
+                $activePhase = $pp;
+                break;
+            }
+        }
+        if ($activePhase === null && !empty($phasePlans)) {
+            $activePhase = $phasePlans[0];
+        }
+        if ($activePhase === null || empty($activePhase['priorities'])) {
+            return $proposedTasks;
+        }
+
+        $existingNormChapters = [];
+        $proposedMinutesByDate = [];
+        foreach ($proposedTasks as $pt) {
+            $existingNormChapters[ChapterPriorityEngine::normalizeChapterName((string) ($pt['chapter'] ?? ''))] = true;
+            $dKey = (string) ($pt['planned_date'] ?? '');
+            if ($dKey !== '') {
+                $proposedMinutesByDate[$dKey] = ($proposedMinutesByDate[$dKey] ?? 0) + (int) ($pt['estimated_minutes'] ?? 60);
+            }
+        }
+
+        $candidateDays = [];
+        foreach (($capacitySummary['daily_ledger'] ?? []) as $day) {
+            $dKey = (string) ($day['date'] ?? '');
+            $remMin = (int) ($day['net_capacity_minutes'] ?? 0) - ($proposedMinutesByDate[$dKey] ?? 0);
+            if ($remMin >= 60) {
+                $day['_rem_min'] = $remMin;
+                $candidateDays[] = $day;
+            }
+        }
+        if (empty($candidateDays)) {
+            return $proposedTasks;
+        }
+
+        $added = [];
+        foreach ($activePhase['priorities'] as $idx => $prio) {
+            $chapRaw = (string) ($prio['chapter'] ?? ($prio['display_topic'] ?? ''));
+            $norm = ChapterPriorityEngine::normalizeChapterName($chapRaw);
+            if ($norm === '' || isset($existingNormChapters[$norm])) {
+                continue;
+            }
+            $pickedDayIdx = null;
+            foreach ($candidateDays as $cIdx => $cDay) {
+                if (($cDay['_rem_min'] ?? 0) >= 60) {
+                    $pickedDayIdx = $cIdx;
+                    break;
+                }
+            }
+            if ($pickedDayIdx === null) {
+                break;
+            }
+            $dayRow = $candidateDays[$pickedDayIdx];
+            $candidateDays[$pickedDayIdx]['_rem_min'] -= 60;
+            $dateKey = (string) $dayRow['date'];
+            $taskType = $this->mapWorkLabelToTaskType((string) ($prio['recommended_work'] ?? ''));
+            $taskId = 'bp_task_' . str_replace('-', '', $dateKey) . '_' . substr(md5($norm . '_' . strtolower($taskType) . '_prio' . $idx), 0, 10);
+
+            $added[] = [
+                'task_id'              => $taskId,
+                'planned_date'         => $dateKey,
+                'day_name'             => (string) ($dayRow['day_name'] ?? 'Monday'),
+                'slot'                 => 'Morning',
+                'subject'              => (string) ($prio['subject'] ?? 'Physics'),
+                'subject_key'          => self::resolveSubjectKey((string) ($prio['subject'] ?? 'Physics')),
+                'chapter'              => $chapRaw,
+                'display_topic'        => self::cleanDisplayTopicName($chapRaw),
+                'chapter_id'           => (string) ($prio['chapter_id'] ?? md5($chapRaw)),
+                'grade'                => $prio['rating'] ?? null,
+                'task_type'            => $taskType,
+                'objective'            => (string) ($prio['recommended_work'] ?? 'Focused topic work') . ' — ' . self::cleanDisplayTopicName($chapRaw),
+                'estimated_minutes'    => 60,
+                'completion_criterion' => 'Complete focused study session and record outcome.',
+                'priority_reason'      => (string) ($prio['reason'] ?? 'Selected current-phase priority.'),
+                'origin'               => 'blueprint',
+                'status'               => 'proposed',
+                'is_selected'          => true,
+            ];
+            $existingNormChapters[$norm] = true;
+        }
+
+        if (empty($added)) {
+            return $proposedTasks;
+        }
+        return $this->annotateProposedTasksWithPlannerStatus($studentId, array_merge($added, $proposedTasks));
+    }
+
+    protected function mapWorkLabelToTaskType(string $workLabel): string {
+        $low = strtolower(trim($workLabel));
+        if (str_contains($low, 'application') || str_contains($low, 'problem') || str_contains($low, 'practice')) {
+            return 'Problem Solving';
+        }
+        if (str_contains($low, 'mock') || str_contains($low, 'reassess') || str_contains($low, 'diagnostic')) {
+            return 'Mock Test';
+        }
+        if (str_contains($low, 'revis') || str_contains($low, 'maint')) {
+            return 'Revision';
+        }
+        return 'Theory';
+    }
+
+    /**
+     * Build Goal & Horizon Model (Section 2 & Section 4):
+     * - Dynamic dates from chosen start_date and timezone (no hardcoded mockup dates)
+     * - Visibly shortened plan when exam is sooner (never suggesting 90 days remain)
+     * - Concluded/expired state when today > end_date
+     */
+    protected function buildGoalAndHorizonModel(
+        array $assumptions,
+        array $horizon,
+        string $todayStr,
+        DateTimeZone $tz,
+        array $evidence,
+        array $phasePlans
+    ): array {
+        $totalDays = (int) $horizon['total_days'];
+        $isShortened = !empty($horizon['is_shortened']);
+        $isConcluded = ($todayStr > $horizon['end_date']);
+        $isFuture = ($todayStr < $horizon['start_date']);
+
+        if ($isConcluded) {
+            $heading = "Your {$totalDays}-day blueprint.";
+            $subtitle = 'This planning window concluded on ' . ($this->formatHumanDate($horizon['end_date'], true, $tz) ?? $horizon['end_date']) . '. Update your start date to begin a new horizon.';
+        } elseif ($isShortened) {
+            $heading = "Your next {$totalDays} days.";
+            $subtitle = "Shortened {$totalDays}-day horizon before your exam. Reviewed every week.";
+        } else {
+            $heading = 'Your next 90 days.';
+            $subtitle = 'A realistic direction. Reviewed every week.';
+        }
+
+        $savedGoal = trim((string) ($assumptions['goal_statement'] ?? ''));
+        $isCustomGoal = ($savedGoal !== '');
+        if ($isCustomGoal) {
+            $goalStatement = $savedGoal;
+        } else {
+            $activeSubjects = [];
+            foreach (($phasePlans[0]['priorities'] ?? []) as $pr) {
+                $s = trim((string) ($pr['subject'] ?? ''));
+                if ($s !== '' && !in_array($s, $activeSubjects, true)) {
+                    $activeSubjects[] = $s;
+                }
+            }
+            $hasRatings = !empty($evidence['inputs']['chapter_grades']['has_records']);
+            if ($hasRatings && count($activeSubjects) >= 2) {
+                $goalStatement = 'Strengthen priority concepts and independent problem solving across '
+                    . implode(' and ', array_slice($activeSubjects, 0, 2)) . '.';
+            } elseif ($hasRatings && count($activeSubjects) === 1) {
+                $goalStatement = "Strengthen priority concepts and independent problem solving in {$activeSubjects[0]}.";
+            } else {
+                $goalStatement = "Set your {$assumptions['target_exam']} starting point and weekly availability to build a realistic study direction.";
+            }
+        }
+
+        $startHumanWithYear = $this->formatHumanDate($horizon['start_date'], true, $tz) ?? $horizon['start_date'];
+        $endHumanWithYear = $this->formatHumanDate($horizon['end_date'], true, $tz) ?? $horizon['end_date'];
+        $startHumanShort = $this->formatHumanDate($horizon['start_date'], false, $tz) ?? $horizon['start_date'];
+        $endHumanShort = $this->formatHumanDate($horizon['end_date'], false, $tz) ?? $horizon['end_date'];
+
+        $examDateStr = $assumptions['exam_date'] ?? null;
+        $examDateHuman = $examDateStr ? $this->formatHumanDate($examDateStr, true, $tz) : null;
+
+        return [
+            'eyebrow'                => 'REFOCUS / 90-Day Blueprint',
+            'heading'                => $heading,
+            'subtitle'               => $subtitle,
+            'goal_statement'         => $goalStatement,
+            'goal_short_mobile'      => mb_strlen($goalStatement) > 54 ? (mb_substr($goalStatement, 0, 51) . '...') : $goalStatement,
+            'is_custom_goal'         => $isCustomGoal,
+            'target_exam'            => $assumptions['target_exam'],
+            'exam_preparation_label' => "{$assumptions['target_exam']} preparation",
+            'exam_date'              => $examDateStr,
+            'exam_date_label'        => $examDateHuman ? "Target exam: {$examDateHuman}" : null,
+            'start_date'             => $horizon['start_date'],
+            'end_date'               => $horizon['end_date'],
+            'date_range_label'       => "{$startHumanWithYear} – {$endHumanWithYear}",
+            'date_range_short'       => "{$startHumanShort} – {$endHumanShort}",
+            'total_days'             => $totalDays,
+            'is_shortened'           => $isShortened,
+            'shortened_reason'       => $horizon['shortened_reason'],
+            'is_concluded'           => $isConcluded,
+            'is_future'              => $isFuture,
+            'roadmap_heading'        => 'Your roadmap',
+            'roadmap_mobile_label'   => $isShortened ? "Full {$totalDays}-day roadmap" : 'Full 90-day roadmap',
+            'roadmap_note'           => 'Flexible phases: revision and practice continue throughout.',
+        ];
+    }
+
+    /**
+     * Evaluate Plan Status (`setup_needed` | `provisional` | `established` | `concluded`)
+     * with honest, actionable explanations for missing ratings or missing availability.
+     */
+    protected function evaluatePlanStatus(
+        bool $isSavedBlueprint,
+        array $assumptions,
+        array $horizon,
+        array $evidence,
+        array $progress,
+        string $todayStr
+    ): array {
+        $cg = $evidence['inputs']['chapter_grades'] ?? [];
+        $cov = $cg['coverage_counts'] ?? [];
+        $fullyRated = (int) ($cov['fully_rated'] ?? 0);
+        $partiallyRated = (int) ($cov['partially_rated'] ?? 0);
+        $totalRated = (int) ($cg['total_rated'] ?? ($fullyRated + $partiallyRated));
+        $unassessed = (int) ($cg['unassessed_count'] ?? 0);
+        $totalSyllabus = (int) ($cg['total_syllabus_chapters'] ?? ($totalRated + $unassessed));
+        $hasExplicitAvailability = !empty($assumptions['has_explicit_availability']);
+        $isConcluded = ($todayStr > $horizon['end_date']);
+        $rankSnapshotUrl = function_exists('site_url') ? site_url('/dashboard/refocus/rank-snapshot') : '/dashboard/refocus/rank-snapshot';
+
+        $missingRatings = ($totalRated === 0);
+        $partialRatings = ($totalRated > 0 && ($unassessed > 0 || $partiallyRated > 0));
+        $missingAvailability = !$hasExplicitAvailability;
+
+        $actions = [];
+        if ($missingRatings) {
+            $actions[] = [
+                'key'   => 'start_assessment',
+                'label' => 'Start topic assessment →',
+                'kind'  => 'link',
+                'url'   => $rankSnapshotUrl,
+            ];
+        } elseif ($partialRatings) {
+            $actions[] = [
+                'key'   => 'continue_assessment',
+                'label' => 'Continue assessment →',
+                'kind'  => 'link',
+                'url'   => $rankSnapshotUrl,
+            ];
+        }
+        if ($missingAvailability) {
+            $actions[] = [
+                'key'   => 'set_availability',
+                'label' => 'Set weekly hours →',
+                'kind'  => 'modal',
+                'modal' => 'adjust_blueprint',
+            ];
+        }
+
+        if ($isConcluded) {
+            return [
+                'state'                => 'concluded',
+                'label'                => 'Concluded horizon',
+                'pill_text'            => 'Blueprint window ended · Start new dates →',
+                'pill_action_kind'     => 'modal',
+                'pill_action_target'   => 'adjust_blueprint',
+                'explanation'          => 'Your scheduled Blueprint dates have elapsed. Elapsed calendar days do not automatically complete milestones — review outcomes and set a new start date.',
+                'missing_ratings'      => $missingRatings,
+                'partial_ratings'      => $partialRatings,
+                'missing_availability' => $missingAvailability,
+                'assessed_count'       => $totalRated,
+                'partially_rated_count'=> $partiallyRated,
+                'unassessed_count'     => $unassessed,
+                'total_syllabus_count' => $totalSyllabus,
+                'actions'              => array_merge([[
+                    'key'   => 'update_horizon',
+                    'label' => 'Update start & exam dates →',
+                    'kind'  => 'modal',
+                    'modal' => 'adjust_blueprint',
+                ]], $actions),
+            ];
+        }
+
+        if ($missingRatings && $missingAvailability) {
+            return [
+                'state'                => 'setup_needed',
+                'label'                => 'Provisional setup',
+                'pill_text'            => 'Setup needed · Assess topics & set hours →',
+                'pill_action_kind'     => 'link',
+                'pill_action_target'   => $rankSnapshotUrl,
+                'explanation'          => 'No topic ratings or weekly study hours are saved yet. Rate a few topics in Rank Snapshot and set your weekly availability to generate a tailored provisional draft.',
+                'missing_ratings'      => true,
+                'partial_ratings'      => false,
+                'missing_availability' => true,
+                'assessed_count'       => 0,
+                'partially_rated_count'=> 0,
+                'unassessed_count'     => $unassessed,
+                'total_syllabus_count' => $totalSyllabus,
+                'actions'              => $actions,
+            ];
+        }
+
+        if ($missingRatings || $partialRatings || $missingAvailability || !$isSavedBlueprint) {
+            if ($missingRatings) {
+                $pillText = 'No topic ratings · Start assessment →';
+                $pillKind = 'link';
+                $pillTarget = $rankSnapshotUrl;
+                $explanation = 'Provisional plan: weekly hours are saved, but no topics are rated yet. Starter priorities are diagnostic until you rate topics in Rank Snapshot.';
+            } elseif ($partialRatings) {
+                $pillText = 'Assessment incomplete · Continue assessment →';
+                $pillKind = 'link';
+                $pillTarget = $rankSnapshotUrl;
+                $partNote = $partiallyRated > 0 ? " ({$partiallyRated} partly rated)" : '';
+                $availTail = $missingAvailability ? ' Set your weekly study hours to confirm capacity.' : '';
+                $explanation = "Suggested priorities cover {$totalRated} assessed " . ($totalRated === 1 ? 'topic' : 'topics') . "{$partNote}. {$unassessed} unrated " . ($unassessed === 1 ? 'topic remains' : 'topics remain') . " unassessed.{$availTail}";
+            } elseif ($missingAvailability) {
+                $pillText = 'Availability needed · Set weekly hours →';
+                $pillKind = 'modal';
+                $pillTarget = 'adjust_blueprint';
+                $explanation = 'Provisional plan: topic ratings are recorded, but your realistic weekly study hours are not saved yet.';
+            } else {
+                $pillText = 'Provisional draft · Save blueprint →';
+                $pillKind = 'action';
+                $pillTarget = 'save_blueprint';
+                $explanation = 'Unsaved provisional draft generated from your ratings and weekly availability. Save your Blueprint to establish this direction.';
+            }
+
+            return [
+                'state'                => 'provisional',
+                'label'                => 'Provisional',
+                'pill_text'            => $pillText,
+                'pill_action_kind'     => $pillKind,
+                'pill_action_target'   => $pillTarget,
+                'explanation'          => $explanation,
+                'missing_ratings'      => $missingRatings,
+                'partial_ratings'      => $partialRatings,
+                'missing_availability' => $missingAvailability,
+                'assessed_count'       => $totalRated,
+                'partially_rated_count'=> $partiallyRated,
+                'unassessed_count'     => $unassessed,
+                'total_syllabus_count' => $totalSyllabus,
+                'actions'              => $actions,
+            ];
+        }
+
+        $hrsFormatted = rtrim(rtrim(number_format((float) $assumptions['weekly_availability_total_hours'], 1), '0'), '.');
+        return [
+            'state'                => 'established',
+            'label'                => 'Established',
+            'pill_text'            => 'Established blueprint',
+            'pill_action_kind'     => null,
+            'pill_action_target'   => null,
+            'explanation'          => "Established from {$totalRated} assessed topics and {$hrsFormatted}h/week saved study availability.",
+            'missing_ratings'      => false,
+            'partial_ratings'      => false,
+            'missing_availability' => false,
+            'assessed_count'       => $totalRated,
+            'partially_rated_count'=> 0,
+            'unassessed_count'     => 0,
+            'total_syllabus_count' => $totalSyllabus,
+            'actions'              => [],
+        ];
+    }
+
+    /**
+     * Build Review Date & Reassessment Schedule (`Reviewed ... · Next review ...`)
+     */
+    protected function buildReviewSchedule(
+        ?array $savedBlueprintState,
+        array $assumptions,
+        array $horizon,
+        string $todayStr,
+        DateTimeZone $tz,
+        bool $isParentViewer
+    ): array {
+        $lastSavedRaw = $savedBlueprintState['last_reviewed_at'] ?? ($savedBlueprintState['updated_at'] ?? null);
+        $lastReviewedDate = null;
+        if (is_string($lastSavedRaw) && preg_match('/^(\d{4}-\d{2}-\d{2})/', trim($lastSavedRaw), $m)) {
+            $lastReviewedDate = $m[1];
+        }
+        $lastReviewedShort = $lastReviewedDate ? $this->formatHumanDate($lastReviewedDate, false, $tz) : null;
+
+        $explicitNextReview = $assumptions['next_review_date'] ?? null;
+        if ($explicitNextReview && preg_match('/^\d{4}-\d{2}-\d{2}$/', $explicitNextReview)) {
+            $nextReviewDate = $explicitNextReview;
+        } else {
+            $anchor = $lastReviewedDate ?: max($todayStr, $horizon['start_date']);
+            $anchorObj = new DateTimeImmutable($anchor, $tz);
+            $candObj = $anchorObj->modify('+7 days');
+            $endObj = new DateTimeImmutable($horizon['end_date'], $tz);
+            if ($candObj > $endObj && $endObj >= new DateTimeImmutable($todayStr, $tz)) {
+                $candObj = $endObj;
+            }
+            $nextReviewDate = $candObj->format('Y-m-d');
+        }
+        $nextReviewShort = $this->formatHumanDate($nextReviewDate, false, $tz) ?? $nextReviewDate;
+
+        $summaryLine = $lastReviewedShort
+            ? "Reviewed {$lastReviewedShort} · Next review {$nextReviewShort}"
+            : "Unsaved draft · First review {$nextReviewShort}";
+
+        return [
+            'last_reviewed_date'  => $lastReviewedDate,
+            'last_reviewed_label' => $lastReviewedShort ? "Reviewed {$lastReviewedShort}" : 'Not saved yet',
+            'next_review_date'    => $nextReviewDate,
+            'next_review_label'   => "Next review {$nextReviewShort}",
+            'summary_line'        => $summaryLine,
+            'weekly_review_url'   => (!$isParentViewer && function_exists('site_url'))
+                ? site_url('/dashboard?refocus_tab=review#plan')
+                : null,
+        ];
+    }
+
+    /**
+     * Load real authored lessons, prerequisites, live teaching schedule, planner blocks,
+     * and independent reassessment vs assisted practice records in bulk (zero N+1 queries, zero fabrication).
+     */
+    protected function loadRealLessonPrerequisiteAndReassessmentContext(int $studentId, string $todayStr): array {
+        global $wpdb;
+
+        $ctx = [
+            'topics_by_norm'        => [],
+            'topics_by_key'         => [],
+            'lessons_by_topic_id'   => [],
+            'lessons_by_norm_title' => [],
+            'lessons_by_id'         => [],
+            'downstream_by_concept' => [],
+            'live_by_norm_topic'    => [],
+            'reassess_by_lesson_id' => [],
+            'attempts_by_lesson_id' => [],
+            'has_pub_chk_by_lesson' => [],
+            'planner_by_norm_chap'  => [],
+        ];
+
+        if (!isset($wpdb) || !($wpdb instanceof \wpdb) || $studentId <= 0) {
+            return $ctx;
+        }
+
+        $isFixtureStudent = function_exists('get_user_meta') && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
+        $entRepo = function_exists('cnm_app') ? (cnm_app(EntitlementRepository::class) ?: new EntitlementRepository()) : new EntitlementRepository();
+        $entCache = [
+            'reconnect' => $entRepo->hasAccess($studentId, 'reconnect'),
+            'reinforce' => $entRepo->hasAccess($studentId, 'reinforce'),
+            'refocus'   => $entRepo->hasAccess($studentId, 'refocus'),
+        ];
+
+        $prevSuppress = $wpdb->suppress_errors(true);
+        try {
+            // 1. Academic taxonomy topics
+            $topicsTable = $wpdb->prefix . 'cnm_academic_topics';
+            $hasTopicsTable = (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topicsTable));
+            if ($hasTopicsTable) {
+                $hasFixCol = (bool) $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'is_test_fixture'",
+                    $topicsTable
+                ));
+                $where = (!$isFixtureStudent && $hasFixCol) ? 'WHERE COALESCE(is_test_fixture, 0) = 0' : '';
+                $select = $hasFixCol ? 'topic_id, subject_id, topic_name, chapter_key' : 'topic_id, subject_id, topic_name';
+                $rows = $wpdb->get_results("SELECT {$select} FROM {$topicsTable} {$where}", ARRAY_A) ?: [];
+                foreach ($rows as $r) {
+                    $tid = (int) $r['topic_id'];
+                    $norm = ChapterPriorityEngine::normalizeChapterName((string) ($r['topic_name'] ?? ''));
+                    if ($norm !== '') {
+                        $ctx['topics_by_norm'][$norm] = $tid;
+                    }
+                    if (!empty($r['chapter_key'])) {
+                        $ctx['topics_by_key'][(string) $r['chapter_key']] = $tid;
+                    }
+                }
+            }
+
+            // 2. Published courses & lessons (RECONNECT / REINFORCE)
+            $coursesTable = $wpdb->prefix . 'cnm_courses';
+            $lessonsTable = $wpdb->prefix . 'cnm_course_lessons';
+            if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $coursesTable))
+                && (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lessonsTable))) {
+                $fixtureFilter = $isFixtureStudent ? '' : 'AND COALESCE(c.is_test_fixture, 0) = 0';
+                $lessonRows = $wpdb->get_results(
+                    "SELECT l.id, l.course_id, l.title, l.slug, c.product_code, c.title AS course_title
+                     FROM {$lessonsTable} l
+                     INNER JOIN {$coursesTable} c ON c.id = l.course_id
+                     WHERE c.status = 'published'
+                       AND l.status = 'published'
+                       AND LOWER(c.product_code) IN ('reconnect', 'reinforce')
+                       {$fixtureFilter}
+                     ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC",
+                    ARRAY_A
+                ) ?: [];
+
+                foreach ($lessonRows as $lr) {
+                    $lid = (int) $lr['id'];
+                    $prod = strtolower(trim((string) ($lr['product_code'] ?? '')));
+                    $meta = function_exists('get_option') ? get_option("cnm_lesson_meta_{$lid}", []) : [];
+                    if (!is_array($meta)) {
+                        $meta = [];
+                    }
+                    $topicId = !empty($meta['topic_id']) ? (int) $meta['topic_id'] : null;
+                    $linkedConceptId = !empty($meta['linked_concept_lesson_id']) ? (int) $meta['linked_concept_lesson_id'] : null;
+                    $linkedPracticeId = !empty($meta['linked_practice_lesson_id']) ? (int) $meta['linked_practice_lesson_id'] : null;
+                    $isEntitled = !empty($entCache[$prod]);
+
+                    $entry = [
+                        'id'                        => $lid,
+                        'title'                     => (string) $lr['title'],
+                        'product_code'              => $prod,
+                        'is_entitled'               => $isEntitled,
+                        'topic_id'                  => $topicId,
+                        'linked_concept_lesson_id'  => $linkedConceptId,
+                        'linked_practice_lesson_id' => $linkedPracticeId,
+                    ];
+                    $ctx['lessons_by_id'][$lid] = $entry;
+                    if ($topicId) {
+                        $ctx['lessons_by_topic_id'][$topicId][] = $entry;
+                    }
+                    $normTitle = ChapterPriorityEngine::normalizeChapterName((string) $lr['title']);
+                    if ($normTitle !== '') {
+                        $ctx['lessons_by_norm_title'][$normTitle][] = $entry;
+                    }
+                    if ($linkedConceptId) {
+                        $ctx['downstream_by_concept'][$linkedConceptId][] = $entry;
+                    }
+                }
+            }
+
+            // 3. Published checkpoints, completed checkpoint attempts, practice events & reassessments
+            if (!empty($ctx['lessons_by_id'])) {
+                $lessonIds = array_keys($ctx['lessons_by_id']);
+                $inPlaceholders = implode(',', array_map('intval', $lessonIds));
+
+                $chkTable = $wpdb->prefix . 'cnm_checkpoints';
+                $attTable = $wpdb->prefix . 'cnm_checkpoint_attempts';
+                $evtTable = $wpdb->prefix . 'cnm_practice_events';
+                $reaTable = $wpdb->prefix . 'cnm_practice_reassessments';
+
+                if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $chkTable))) {
+                    $pubChks = $wpdb->get_results(
+                        "SELECT id, lesson_id, passing_percentage FROM {$chkTable}
+                         WHERE lesson_id IN ({$inPlaceholders}) AND status = 'published'",
+                        ARRAY_A
+                    ) ?: [];
+                    foreach ($pubChks as $pc) {
+                        $ctx['has_pub_chk_by_lesson'][(int) $pc['lesson_id']][] = [
+                            'checkpoint_id'      => (int) $pc['id'],
+                            'passing_percentage' => (float) ($pc['passing_percentage'] ?? 75.0),
+                        ];
+                    }
+                }
+
+                if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $attTable))) {
+                    $attempts = $wpdb->get_results($wpdb->prepare(
+                        "SELECT id, checkpoint_id, lesson_id, attempt_number, total_questions, correct_count, score_percentage, detailed_results
+                         FROM {$attTable}
+                         WHERE student_id = %d AND lesson_id IN ({$inPlaceholders}) AND status = 'completed'
+                         ORDER BY id DESC",
+                        $studentId
+                    ), ARRAY_A) ?: [];
+
+                    $hasEventsTable = (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $evtTable));
+                    foreach ($attempts as $att) {
+                        $lid = (int) $att['lesson_id'];
+                        if (isset($ctx['attempts_by_lesson_id'][$lid])) {
+                            continue; // Keep latest completed attempt per lesson
+                        }
+                        $chkId = (int) $att['checkpoint_id'];
+                        $attNum = (int) $att['attempt_number'];
+                        $detailed = !empty($att['detailed_results']) ? json_decode((string) $att['detailed_results'], true) : [];
+                        if (!is_array($detailed)) {
+                            $detailed = [];
+                        }
+
+                        $evByQ = [];
+                        if ($hasEventsTable) {
+                            $evRows = $wpdb->get_results($wpdb->prepare(
+                                "SELECT question_id, event_type, bypassed_attempt FROM {$evtTable}
+                                 WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d
+                                 ORDER BY id ASC",
+                                $studentId,
+                                $chkId,
+                                $attNum
+                            ), ARRAY_A) ?: [];
+                            foreach ($evRows as $er) {
+                                $evByQ[(int) $er['question_id']][] = $er;
+                            }
+                        }
+
+                        $indepCorrect = 0;
+                        $assistedCorrect = 0;
+                        $totalQ = count($detailed) > 0 ? count($detailed) : (int) ($att['total_questions'] ?? 0);
+                        if (!empty($detailed)) {
+                            foreach ($detailed as $dr) {
+                                $qid = (int) ($dr['question_id'] ?? 0);
+                                $answered = empty($dr['is_unattempted']);
+                                $isCorr = !empty($dr['is_correct']);
+                                $modeInfo = PracticeLoopRepository::deriveMode($evByQ[$qid] ?? [], $answered);
+                                if ($isCorr) {
+                                    if ($modeInfo['mode'] === PracticeLoopRepository::MODE_INDEPENDENT) {
+                                        $indepCorrect++;
+                                    } elseif (in_array($modeInfo['mode'], [PracticeLoopRepository::MODE_ASSISTED, PracticeLoopRepository::MODE_SOLUTION_VIEWED], true)) {
+                                        $assistedCorrect++;
+                                    }
+                                }
+                            }
+                        } else {
+                            // If detailed_results empty, check whether any hint/solution events occurred on this attempt
+                            $hasAnyAssist = false;
+                            foreach ($evByQ as $qEvs) {
+                                foreach ($qEvs as $qe) {
+                                    if (in_array($qe['event_type'] ?? '', [PracticeLoopRepository::EVENT_HINT, PracticeLoopRepository::EVENT_SOLUTION], true)) {
+                                        $hasAnyAssist = true;
+                                        break 2;
+                                    }
+                                }
+                            }
+                            if ($hasAnyAssist) {
+                                $assistedCorrect = (int) ($att['correct_count'] ?? 0);
+                            } else {
+                                $indepCorrect = (int) ($att['correct_count'] ?? 0);
+                            }
+                        }
+
+                        $ctx['attempts_by_lesson_id'][$lid] = [
+                            'total_questions'     => $totalQ,
+                            'independent_correct' => $indepCorrect,
+                            'assisted_correct'    => $assistedCorrect,
+                            'score_percentage'    => (float) ($att['score_percentage'] ?? 0.0),
+                        ];
+                    }
+                }
+
+                if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $reaTable))) {
+                    $reassessRows = $wpdb->get_results($wpdb->prepare(
+                        "SELECT id, lesson_id, status, due_date, attempt_count
+                         FROM {$reaTable}
+                         WHERE student_id = %d AND lesson_id IN ({$inPlaceholders})",
+                        $studentId
+                    ), ARRAY_A) ?: [];
+                    foreach ($reassessRows as $rr) {
+                        $lid = (int) $rr['lesson_id'];
+                        if (!isset($ctx['reassess_by_lesson_id'][$lid])) {
+                            $ctx['reassess_by_lesson_id'][$lid] = ['pending' => 0, 'failed' => 0, 'passed' => 0];
+                        }
+                        $st = strtolower((string) ($rr['status'] ?? 'pending'));
+                        if ($st === 'passed') {
+                            $ctx['reassess_by_lesson_id'][$lid]['passed']++;
+                        } elseif ($st === 'failed') {
+                            $ctx['reassess_by_lesson_id'][$lid]['failed']++;
+                        } else {
+                            $ctx['reassess_by_lesson_id'][$lid]['pending']++;
+                        }
+                    }
+                }
+            }
+
+            // 4. Live teaching schedule (wp_cnm_live_sessions) — missing schedule remains 'unknown'
+            $liveTable = $wpdb->prefix . 'cnm_live_sessions';
+            if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $liveTable))) {
+                $studentBatch = function_exists('get_user_meta') ? (string) (get_user_meta($studentId, 'cnm_batch_id', true) ?: '') : '';
+                $liveRows = $wpdb->get_results(
+                    "SELECT id, title, program_slug, batch_id, start_time, status
+                     FROM {$liveTable}
+                     WHERE status IN ('live', 'scheduled')
+                     ORDER BY start_time ASC
+                     LIMIT 40",
+                    ARRAY_A
+                ) ?: [];
+                foreach ($liveRows as $lr) {
+                    if (!empty($lr['batch_id']) && (string) $lr['batch_id'] !== $studentBatch) {
+                        continue;
+                    }
+                    $prog = strtolower((string) ($lr['program_slug'] ?? ''));
+                    if ($prog !== '' && isset($entCache[$prog]) && !$entCache[$prog]) {
+                        continue;
+                    }
+                    $normLive = ChapterPriorityEngine::normalizeChapterName((string) ($lr['title'] ?? ''));
+                    if ($normLive !== '') {
+                        $ctx['live_by_norm_topic'][$normLive] = [
+                            'title'      => (string) $lr['title'],
+                            'start_time' => (string) ($lr['start_time'] ?? ''),
+                            'status'     => (string) ($lr['status'] ?? 'scheduled'),
+                        ];
+                    }
+                }
+            }
+
+            // 5. Planner blocks by normalized chapter (for Planned work vs Self-reported completion)
+            $pState = $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+            if ($pState && isset($pState->data_decoded['planner']) && is_array($pState->data_decoded['planner'])) {
+                foreach ($pState->data_decoded['planner'] as $dateKey => $dayObj) {
+                    foreach (($dayObj['blocks'] ?? []) as $blk) {
+                        if (!is_array($blk) || strtolower((string) ($blk['status'] ?? '')) === 'cancelled') {
+                            continue;
+                        }
+                        $chapNorm = ChapterPriorityEngine::normalizeChapterName((string) ($blk['chapter'] ?? ($blk['title'] ?? '')));
+                        if ($chapNorm === '') {
+                            continue;
+                        }
+                        if (!isset($ctx['planner_by_norm_chap'][$chapNorm])) {
+                            $ctx['planner_by_norm_chap'][$chapNorm] = [
+                                'scheduled_count' => 0,
+                                'completed_count' => 0,
+                                'upcoming_mock_date' => null,
+                            ];
+                        }
+                        $ctx['planner_by_norm_chap'][$chapNorm]['scheduled_count']++;
+                        $isDone = !empty($blk['is_completed']) || in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true);
+                        if ($isDone) {
+                            $ctx['planner_by_norm_chap'][$chapNorm]['completed_count']++;
+                        }
+                        $typeLow = strtolower((string) ($blk['task_type'] ?? ''));
+                        if ($dateKey >= $todayStr && (str_contains($typeLow, 'mock') || str_contains($typeLow, 'test'))) {
+                            if ($ctx['planner_by_norm_chap'][$chapNorm]['upcoming_mock_date'] === null || $dateKey < $ctx['planner_by_norm_chap'][$chapNorm]['upcoming_mock_date']) {
+                                $ctx['planner_by_norm_chap'][$chapNorm]['upcoming_mock_date'] = $dateKey;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Non-fatal enrichment failure leaves unknown fields honestly unknown
+        } finally {
+            $wpdb->suppress_errors($prevSuppress);
+        }
+
+        return $ctx;
+    }
+
+    /**
+     * Resolve matching lessons for a topic/chapter from real authored curriculum (never fabricated).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function matchRealLessonsForChapter(string $chapterKey, string $chapterName, array $realCtx): array {
+        $normChap = ChapterPriorityEngine::normalizeChapterName($chapterName);
+        $topicId = $realCtx['topics_by_key'][$chapterKey] ?? ($realCtx['topics_by_norm'][$normChap] ?? null);
+
+        $matches = [];
+        $seenIds = [];
+        if ($topicId && !empty($realCtx['lessons_by_topic_id'][$topicId])) {
+            foreach ($realCtx['lessons_by_topic_id'][$topicId] as $l) {
+                $matches[] = $l;
+                $seenIds[(int) $l['id']] = true;
+            }
+        }
+        if ($normChap !== '') {
+            foreach ($realCtx['lessons_by_norm_title'] as $normLessonTitle => $list) {
+                if ($normLessonTitle === $normChap || (strlen($normChap) >= 6 && str_contains($normLessonTitle, $normChap))) {
+                    foreach ($list as $l) {
+                        if (!isset($seenIds[(int) $l['id']])) {
+                            $matches[] = $l;
+                            $seenIds[(int) $l['id']] = true;
+                        }
+                    }
+                }
+            }
+        }
+        return $matches;
+    }
+
+    /**
+     * Build 3 Editable Phase Plans (Days 1-30, 31-60, 61-90 or shortened boundaries)
+     * with honest Rank Snapshot priority derivation, real authored learning links/gaps,
+     * and honest milestones distinguishing Planned work, Self-reported completion,
+     * Independent reassessment, Assisted practice, and Not attempted.
+     */
+    protected function buildPhasePlans(
+        int $studentId,
+        array $assumptions,
+        array $horizon,
+        array $evidence,
+        array $savedOrOverridePhasePlans,
+        string $todayStr,
+        bool $isRegenerating = false,
+        bool $resetCustomPhases = false
+    ): array {
+        $tz = $this->timezone;
+        $exam = $assumptions['target_exam'];
+        $realCtx = $this->loadRealLessonPrerequisiteAndReassessmentContext($studentId, $todayStr);
+
+        // Read authoritative Rank Snapshot chapter profiles
+        $savedGrades = [];
+        $chapterProfiles = [];
+        if (!isset($this->simulatedFailures['rank_snapshot'])) {
+            try {
+                $snap = $this->readAuthoritativeChapterAssessments($studentId, false);
+                $savedGrades = $snap['grades'];
+                $chapterProfiles = $snap['profiles'];
+            } catch (Throwable $e) {}
+        }
+
+        $hasAnyExplicitRating = !empty($savedGrades);
+        $calculatedPriorities = $hasAnyExplicitRating
+            ? ChapterPriorityEngine::calculateAllPriorities($studentId, $exam, 'all', $savedGrades, $chapterProfiles)
+            : [];
+
+        // Partition assessed topics honestly:
+        // - Phase 1 prioritizes blocking C concepts + reserved untouched N/A slot (+ partial A completion prompt if needed)
+        // - Phase 2 prioritizes B application gaps + remaining C/N/A progression
+        // - Phase 3 prioritizes consolidation, mixed assessments & A maintenance
+        $cItems = [];
+        $bItems = [];
+        $naItems = [];
+        $partialAItems = [];
+        $fullAItems = [];
+
+        foreach ($calculatedPriorities as $pItem) {
+            $g = $pItem['grade'];
+            if ($g === 'C') {
+                $cItems[] = $pItem;
+            } elseif ($g === 'B') {
+                $bItems[] = $pItem;
+            } elseif ($g === 'N/A') {
+                $naItems[] = $pItem;
+            } elseif ($g === 'A') {
+                if (!empty($pItem['needs_assessment_completion'])) {
+                    $partialAItems[] = $pItem;
+                } else {
+                    $fullAItems[] = $pItem;
+                }
+            }
+        }
+
+        // Phase 1 default priorities: C concepts precede comparable N/A, while untouched N/A gets reserved capacity
+        $phase1Pool = [];
+        foreach (array_slice($cItems, 0, 2) as $it) {
+            $phase1Pool[] = $it;
+        }
+        if (!empty($bItems) && count($phase1Pool) < 2) {
+            $phase1Pool[] = $bItems[0];
+        }
+        if (!empty($naItems)) {
+            $phase1Pool[] = $naItems[0]; // Reserved untouched content capacity
+        }
+        foreach ($cItems as $it) {
+            if (count($phase1Pool) >= 4) break;
+            if (!in_array($it, $phase1Pool, true)) $phase1Pool[] = $it;
+        }
+        foreach ($bItems as $it) {
+            if (count($phase1Pool) >= 3) break;
+            if (!in_array($it, $phase1Pool, true)) $phase1Pool[] = $it;
+        }
+        foreach ($partialAItems as $it) {
+            if (count($phase1Pool) >= 4) break;
+            $phase1Pool[] = $it;
+        }
+
+        $usedPhase1Ids = array_column($phase1Pool, 'chap_id');
+
+        // Phase 2 default priorities: B application + remaining C / N/A
+        $phase2Pool = [];
+        foreach (array_merge($bItems, array_slice($cItems, 2), array_slice($naItems, 1), $partialAItems) as $it) {
+            if (count($phase2Pool) >= 4) break;
+            if (!in_array($it['chap_id'], $usedPhase1Ids, true) || count($calculatedPriorities) <= 3) {
+                if (!in_array($it['chap_id'], array_column($phase2Pool, 'chap_id'), true)) {
+                    $phase2Pool[] = $it;
+                }
+            }
+        }
+        if (empty($phase2Pool)) {
+            $phase2Pool = array_slice(array_merge($bItems, $cItems, $naItems, $partialAItems, $fullAItems), 0, 3);
+        }
+
+        // Phase 3 default priorities: consolidation across assessed topics (weakest + A maintenance)
+        $phase3Pool = array_slice(array_merge($bItems, $fullAItems, $cItems, $naItems, $partialAItems), 0, 3);
+
+        $defaultPools = [
+            1 => $phase1Pool,
+            2 => $phase2Pool,
+            3 => $phase3Pool,
+        ];
+
+        // Index saved/override phase plans by phase_num
+        $savedByNum = [];
+        foreach ($savedOrOverridePhasePlans as $sp) {
+            if (is_array($sp) && isset($sp['phase_num'])) {
+                $savedByNum[(int) $sp['phase_num']] = $sp;
+            }
+        }
+
+        // Determine current phase based on $todayStr relative to phase windows
+        $currentPhaseNum = 1;
+        foreach ($horizon['phases'] as $hp) {
+            if ($todayStr >= $hp['start_date'] && $todayStr <= $hp['end_date'] && $hp['days_count'] > 0) {
+                $currentPhaseNum = (int) $hp['phase_num'];
+                break;
+            }
+        }
+        if ($todayStr > $horizon['end_date']) {
+            // Find last phase with days_count > 0
+            foreach (array_reverse($horizon['phases']) as $hp) {
+                if ($hp['days_count'] > 0) {
+                    $currentPhaseNum = (int) $hp['phase_num'];
+                    break;
+                }
+            }
+        }
+
+        $builtPhases = [];
+        foreach ($horizon['phases'] as $hp) {
+            $pNum = (int) $hp['phase_num'];
+            $savedPhase = (!$resetCustomPhases && isset($savedByNum[$pNum])) ? $savedByNum[$pNum] : null;
+            $keepSavedCustom = ($savedPhase !== null) && (!empty($savedPhase['is_customized']) || !$isRegenerating);
+
+            $phaseTitle = ($keepSavedCustom && !empty($savedPhase['title']))
+                ? (string) $savedPhase['title']
+                : (string) $hp['title'];
+            $phaseSummary = ($keepSavedCustom && !empty($savedPhase['summary']))
+                ? (string) $savedPhase['summary']
+                : (string) $hp['summary'];
+            $isCustomized = !empty($savedPhase['is_customized']) && !$resetCustomPhases;
+
+            // Build priorities list for this phase
+            $priorities = [];
+            if ($keepSavedCustom && isset($savedPhase['priorities']) && is_array($savedPhase['priorities'])) {
+                foreach ($savedPhase['priorities'] as $spItem) {
+                    if (!is_array($spItem)) continue;
+                    $chapName = trim((string) ($spItem['chapter'] ?? ($spItem['display_topic'] ?? '')));
+                    if ($chapName === '') continue;
+                    $chapId = (string) ($spItem['chapter_id'] ?? md5($chapName));
+                    $subj = trim((string) ($spItem['subject'] ?? 'Physics'));
+                    // Refresh live rating & coverage from Rank Snapshot if available so stale rating labels never persist
+                    $liveProf = $chapterProfiles[$chapId] ?? null;
+                    if ($liveProf === null) {
+                        $normTarget = ChapterPriorityEngine::normalizeChapterName($chapName);
+                        foreach ($chapterProfiles as $ck => $cp) {
+                            if ($ck === $normTarget) {
+                                $liveProf = $cp;
+                                break;
+                            }
+                        }
+                    }
+                    $rating = $liveProf['effective_grade'] ?? ($spItem['rating'] ?? 'Unrated');
+                    $coverageState = $liveProf['coverage_state'] ?? ($spItem['coverage_state'] ?? ($rating === 'Unrated' ? 'unassessed' : 'fully_rated'));
+
+                    $enriched = $this->enrichSinglePhasePriority(
+                        $chapId,
+                        $subj,
+                        $chapName,
+                        (string) $rating,
+                        (string) $coverageState,
+                        $liveProf,
+                        $exam,
+                        $assumptions['exam_date'],
+                        $realCtx,
+                        $spItem['recommended_work'] ?? null,
+                        $spItem['reason'] ?? null
+                    );
+                    $priorities[] = $enriched;
+                }
+            } else {
+                $pool = $defaultPools[$pNum] ?? [];
+                if (!empty($pool)) {
+                    foreach ($pool as $pItem) {
+                        $chapId = (string) $pItem['chap_id'];
+                        $liveProf = $chapterProfiles[$chapId] ?? null;
+                        $priorities[] = $this->enrichSinglePhasePriority(
+                            $chapId,
+                            (string) $pItem['subject'],
+                            (string) $pItem['chapter'],
+                            (string) $pItem['grade'],
+                            (string) ($pItem['coverage_state'] ?? 'fully_rated'),
+                            $liveProf,
+                            $exam,
+                            $assumptions['exam_date'],
+                            $realCtx,
+                            null,
+                            null,
+                            $pNum
+                        );
+                    }
+                } elseif (!$hasAnyExplicitRating) {
+                    // Honest setup state when student has zero Rank Snapshot ratings:
+                    // show diagnostic starter direction without inventing weaknesses or fake ratings!
+                    $diagPool = array_slice($this->getDiagnosticStarterPlan($exam), ($pNum - 1) * 2, 2);
+                    foreach ($diagPool as $dItem) {
+                        $chapName = (string) $dItem['chapter'];
+                        $chapId = md5($chapName);
+                        $priorities[] = $this->enrichSinglePhasePriority(
+                            $chapId,
+                            (string) $dItem['subject'],
+                            $chapName,
+                            'Unrated',
+                            'unassessed',
+                            null,
+                            $exam,
+                            $assumptions['exam_date'],
+                            $realCtx,
+                            $pNum === 1 ? 'Diagnostic baseline check' : 'Starter practice (rate topics to tailor)',
+                            'Unrated in Rank Snapshot — rate topics to replace starter suggestions with your real gaps.',
+                            $pNum
+                        );
+                    }
+                }
+            }
+
+            // Build Milestone for this phase
+            $primaryTopic = !empty($priorities[0]['display_topic'])
+                ? (string) $priorities[0]['display_topic']
+                : ($pNum === 1 ? 'priority foundation concepts' : ($pNum === 2 ? 'multi-concept problem sets' : 'mixed timed assessments'));
+
+            $defaultTargetObj = (new DateTimeImmutable($hp['start_date'], $tz))
+                ->modify('+' . max(0, min((int) $hp['days_count'] - 1, (int) min(10, floor(max(1, (int) $hp['days_count']) / 2)))) . ' days');
+            if ($pNum > 1) {
+                $defaultTargetObj = new DateTimeImmutable($hp['end_date'], $tz);
+            }
+            $defaultTargetDate = $defaultTargetObj->format('Y-m-d');
+
+            $savedMilestone = ($keepSavedCustom && is_array($savedPhase['milestone'] ?? null)) ? $savedPhase['milestone'] : null;
+            $milestoneTitle = ($savedMilestone && !empty($savedMilestone['title']))
+                ? (string) $savedMilestone['title']
+                : ($pNum === 1
+                    ? 'Use ' . strtolower($primaryTopic) . ' independently'
+                    : ($pNum === 2
+                        ? 'Solve multi-concept ' . strtolower($primaryTopic) . ' sets without hints'
+                        : 'Complete timed mixed-topic rehearsal & error review'));
+
+            $milestoneTargetDate = ($savedMilestone && !empty($savedMilestone['target_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $savedMilestone['target_date']))
+                ? (string) $savedMilestone['target_date']
+                : $defaultTargetDate;
+            // Clamp target date inside Blueprint horizon if horizon changed
+            if ($milestoneTargetDate < $horizon['start_date']) {
+                $milestoneTargetDate = $hp['start_date'];
+            } elseif ($milestoneTargetDate > $horizon['end_date']) {
+                $milestoneTargetDate = $hp['end_date'];
+            }
+
+            $rawCriteria = ($savedMilestone && !empty($savedMilestone['criteria']) && is_array($savedMilestone['criteria']))
+                ? $savedMilestone['criteria']
+                : [
+                    [
+                        'criterion_id'  => "p{$pNum}_c1",
+                        'text'          => $pNum === 1
+                            ? "Explain the core method for {$primaryTopic} in your own words."
+                            : ($pNum === 2
+                                ? "Complete scheduled problem sets for {$primaryTopic} and log error notes."
+                                : 'Complete scheduled mixed-topic revision blocks in Weekly Planner.'),
+                        'evidence_type' => 'self_report',
+                    ],
+                    [
+                        'criterion_id'  => "p{$pNum}_c2",
+                        'text'          => $pNum === 3
+                            ? 'Solve 3 of 4 independent reassessment questions across weak topics without help.'
+                            : "Solve 3 of 4 reassessment questions on {$primaryTopic} without help.",
+                        'evidence_type' => 'independent_reassessment',
+                    ],
+                ];
+
+            $phaseTopicInfos = [];
+            foreach ($priorities as $pr) {
+                $phaseTopicInfos[] = [
+                    'chapter_id' => (string) ($pr['chapter_id'] ?? ''),
+                    'chapter'    => (string) ($pr['chapter'] ?? ($pr['display_topic'] ?? '')),
+                ];
+            }
+            $evaluatedCriteria = $this->evaluateMilestoneCriteria(
+                $studentId,
+                $rawCriteria,
+                $phaseTopicInfos,
+                $realCtx
+            );
+
+            $builtPhases[] = [
+                'phase_num'          => $pNum,
+                'badge_num'          => $hp['badge_num'],
+                'title'              => $phaseTitle,
+                'summary'            => $phaseSummary,
+                'days_count'         => (int) $hp['days_count'],
+                'day_start'          => (int) $hp['day_start'],
+                'day_end'            => (int) $hp['day_end'],
+                'days_label'         => $hp['days_label'],
+                'start_date'         => $hp['start_date'],
+                'end_date'           => $hp['end_date'],
+                'date_range_short'   => $hp['date_range_short'],
+                'is_current_phase'   => ($pNum === $currentPhaseNum),
+                'is_customized'      => $isCustomized,
+                'planning_window_note'=> 'Editable planning window — advancing dates never marks topics mastered automatically.',
+                'priorities'         => $priorities,
+                'milestone'          => [
+                    'title'             => $milestoneTitle,
+                    'target_date'       => $milestoneTargetDate,
+                    'target_date_label' => 'Target: ' . ($this->formatHumanDate($milestoneTargetDate, false, $tz) ?? $milestoneTargetDate),
+                    'criteria_note'     => 'Milestone criteria distinguish planned work, self-reported study, assisted practice, and independent reassessment.',
+                    'criteria'          => $evaluatedCriteria,
+                ],
+            ];
+        }
+
+        return $builtPhases;
+    }
+
+    /**
+     * Enrich a single phase priority item with honest Rank Snapshot rating/coverage,
+     * real prerequisite & teaching schedule checks ('unknown' when absent), internal weightage disclosure,
+     * and real entitled learning link (or explicit missing-lesson gap).
+     */
+    protected function enrichSinglePhasePriority(
+        string $chapId,
+        string $subject,
+        string $rawChapter,
+        string $rating,
+        string $coverageState,
+        ?array $liveProfile,
+        string $exam,
+        ?string $examDateStr,
+        array $realCtx,
+        ?string $customRecommendedWork = null,
+        ?string $customReason = null,
+        int $phaseNum = 1
+    ): array {
+        $displayTopic = self::cleanDisplayTopicName($rawChapter);
+        $subjectKey = self::resolveSubjectKey($subject);
+        $normChap = ChapterPriorityEngine::normalizeChapterName($rawChapter);
+
+        // Real lesson & prerequisite lookup
+        $matchedLessons = $this->matchRealLessonsForChapter($chapId, $rawChapter, $realCtx);
+        $preferredProduct = ($rating === 'C' || $rating === 'N/A') ? 'reconnect' : 'reinforce';
+        $chosenEntitledLesson = null;
+        $chosenUnentitledLesson = null;
+
+        foreach ($matchedLessons as $ml) {
+            if (!empty($ml['is_entitled'])) {
+                if ($chosenEntitledLesson === null || $ml['product_code'] === $preferredProduct) {
+                    $chosenEntitledLesson = $ml;
+                    if ($ml['product_code'] === $preferredProduct) {
+                        break;
+                    }
+                }
+            } elseif ($chosenUnentitledLesson === null) {
+                $chosenUnentitledLesson = $ml;
+            }
+        }
+
+        if ($chosenEntitledLesson !== null) {
+            $lid = (int) $chosenEntitledLesson['id'];
+            $prod = (string) $chosenEntitledLesson['product_code'];
+            $learningLink = [
+                'available'    => true,
+                'entitled'     => true,
+                'lesson_id'    => $lid,
+                'lesson_title' => (string) $chosenEntitledLesson['title'],
+                'product_code' => $prod,
+                'label'        => ($prod === 'reconnect') ? 'Open concept lesson →' : 'Open practice lesson →',
+                'url'          => function_exists('site_url')
+                    ? site_url("/dashboard/courses/lesson/{$lid}?return_to=blueprint")
+                    : "/dashboard/courses/lesson/{$lid}?return_to=blueprint",
+                'gap_label'    => null,
+            ];
+        } elseif ($chosenUnentitledLesson !== null) {
+            $prodUp = strtoupper((string) $chosenUnentitledLesson['product_code']);
+            $learningLink = [
+                'available'    => false,
+                'entitled'     => false,
+                'lesson_id'    => (int) $chosenUnentitledLesson['id'],
+                'lesson_title' => (string) $chosenUnentitledLesson['title'],
+                'product_code' => (string) $chosenUnentitledLesson['product_code'],
+                'label'        => null,
+                'url'          => null,
+                'gap_label'    => "{$prodUp} lesson published (enrollment required)",
+            ];
+        } else {
+            $learningLink = [
+                'available'    => false,
+                'entitled'     => false,
+                'lesson_id'    => null,
+                'lesson_title' => null,
+                'product_code' => null,
+                'label'        => null,
+                'url'          => null,
+                'gap_label'    => 'No linked lesson published yet',
+            ];
+        }
+
+        // Real authored prerequisite status (never fabricated; missing stays 'unknown')
+        $prereqStatus = 'unknown';
+        $prereqLabel = null;
+        foreach ($matchedLessons as $ml) {
+            $lid = (int) $ml['id'];
+            if (!empty($ml['linked_concept_lesson_id']) && isset($realCtx['lessons_by_id'][(int) $ml['linked_concept_lesson_id']])) {
+                $conceptLesson = $realCtx['lessons_by_id'][(int) $ml['linked_concept_lesson_id']];
+                $prereqStatus = 'authored';
+                $prereqLabel = 'After concept prerequisite: ' . self::cleanDisplayTopicName((string) $conceptLesson['title']);
+                break;
+            }
+            if (!empty($realCtx['downstream_by_concept'][$lid])) {
+                $down = $realCtx['downstream_by_concept'][$lid][0];
+                $prereqStatus = 'authored';
+                $prereqLabel = 'Why: prerequisite for ' . strtolower(self::cleanDisplayTopicName((string) $down['title']));
+                break;
+            }
+        }
+
+        // Real teaching schedule status (never fabricated; missing stays 'unknown')
+        $scheduleStatus = 'unknown';
+        $scheduleLabel = null;
+        if ($normChap !== '') {
+            foreach ($realCtx['live_by_norm_topic'] as $normLive => $liveInfo) {
+                if ($normLive === $normChap || (strlen($normChap) >= 6 && str_contains($normLive, $normChap))) {
+                    $scheduleStatus = 'scheduled';
+                    $scheduleLabel = 'Alongside scheduled live teaching: ' . $liveInfo['title'];
+                    break;
+                }
+            }
+        }
+
+        // Real deadline check (upcoming planner mock or imminent exam date)
+        $deadlineLabel = null;
+        if (!empty($realCtx['planner_by_norm_chap'][$normChap]['upcoming_mock_date'])) {
+            $mDate = $realCtx['planner_by_norm_chap'][$normChap]['upcoming_mock_date'];
+            $deadlineLabel = 'Scheduled assessment on ' . ($this->formatHumanDate($mDate, false, $this->timezone) ?? $mDate);
+        } elseif ($examDateStr) {
+            $deadlineLabel = 'Target exam ' . ($this->formatHumanDate($examDateStr, false, $this->timezone) ?? $examDateStr);
+        }
+
+        // Internal exam weightage assumption (explicitly labeled as planning assumption, never verified historical fact)
+        $weightInfo = ChapterWeightageData::getWeightage($exam, 'Class 11', $subject, $rawChapter);
+        if (empty($weightInfo['weightage_available'])) {
+            $weightInfo = ChapterWeightageData::getWeightage($exam, 'Class 12', $subject, $rawChapter);
+        }
+        $weightLabel = (!empty($weightInfo['weightage_available']) && !empty($weightInfo['weightage_label']))
+            ? "~{$weightInfo['weightage_label']} planning weightage assumption (" . ChapterWeightageData::DATASET_VERSION . ')'
+            : null;
+
+        // Recommended work label (honoring partial A != B, N/A != Unrated)
+        if ($customRecommendedWork !== null && trim($customRecommendedWork) !== '') {
+            $recommendedWork = trim(sanitize_text_field($customRecommendedWork));
+        } else {
+            if ($rating === 'C') {
+                $recommendedWork = 'Concept repair';
+            } elseif ($rating === 'B') {
+                $recommendedWork = 'Advanced application';
+            } elseif ($rating === 'N/A') {
+                $recommendedWork = 'First exposure';
+            } elseif ($rating === 'A') {
+                $recommendedWork = ($coverageState === 'partially_rated')
+                    ? 'Complete subtopic ratings & maintenance'
+                    : ($phaseNum === 3 ? 'Mixed timed rehearsal' : 'Timed maintenance check');
+            } else {
+                $recommendedWork = 'Diagnostic check';
+            }
+        }
+
+        // Reason text combining real authored relationships, weakness/untouched status, deadlines, and weightage assumption
+        if ($customReason !== null && trim($customReason) !== '') {
+            $reason = trim(sanitize_text_field($customReason));
+        } else {
+            $reasonParts = [];
+            if ($prereqStatus === 'authored' && $prereqLabel !== null) {
+                $reasonParts[] = $prereqLabel;
+            } elseif ($scheduleStatus === 'scheduled' && $scheduleLabel !== null) {
+                $reasonParts[] = $scheduleLabel;
+            } elseif ($rating === 'C') {
+                $cSubs = is_array($liveProfile['c_subtopics'] ?? null) ? array_slice($liveProfile['c_subtopics'], 0, 2) : [];
+                $reasonParts[] = !empty($cSubs)
+                    ? ('Why: concept gap in ' . implode(', ', $cSubs))
+                    : 'Why: blocking concept gap (rated C)';
+            } elseif ($rating === 'B') {
+                $bSubs = is_array($liveProfile['b_subtopics'] ?? null) ? array_slice($liveProfile['b_subtopics'], 0, 2) : [];
+                $reasonParts[] = !empty($bSubs)
+                    ? ('Strengthen independent solving in ' . implode(', ', $bSubs))
+                    : 'Build independent advanced problem solving (rated B)';
+            } elseif ($rating === 'N/A') {
+                $naSubs = is_array($liveProfile['na_subtopics'] ?? null) ? array_slice($liveProfile['na_subtopics'], 0, 2) : [];
+                $reasonParts[] = !empty($naSubs)
+                    ? ('Reserved untouched capacity: ' . implode(', ', $naSubs) . ' not started yet')
+                    : 'Reserved capacity for untouched topic (rated N/A)';
+            } elseif ($rating === 'A' && $coverageState === 'partially_rated') {
+                $rCnt = (int) ($liveProfile['rated_subtopics_count'] ?? 0);
+                $reqCnt = (int) ($liveProfile['required_subtopics_count'] ?? 0);
+                $reasonParts[] = ($reqCnt > 0)
+                    ? "Partly assessed ({$rCnt}/{$reqCnt} subtopics rated A; rest unrated — not treated as B)"
+                    : 'Partly assessed (A so far) — rate remaining subtopics';
+            } elseif ($rating === 'A') {
+                $reasonParts[] = 'Retain strong topic under timed mixed practice';
+            } else {
+                $reasonParts[] = 'Topic unrated — assess in Rank Snapshot';
+            }
+
+            if ($weightLabel !== null && count($reasonParts) < 2) {
+                $reasonParts[] = $weightLabel;
+            } elseif ($deadlineLabel !== null && count($reasonParts) < 2) {
+                $reasonParts[] = $deadlineLabel;
+            }
+            $reason = implode(' · ', $reasonParts);
+        }
+
+        $ratingDisplay = match ($rating) {
+            'A', 'B', 'C', 'N/A' => $rating,
+            default              => 'Unrated',
+        };
+        if ($ratingDisplay === 'A' && $coverageState === 'partially_rated') {
+            $ratingBadgeNote = 'Partly rated (A so far)';
+        } elseif ($ratingDisplay === 'N/A') {
+            $ratingBadgeNote = 'Not started';
+        } elseif ($ratingDisplay === 'Unrated') {
+            $ratingBadgeNote = 'Unknown';
+        } else {
+            $ratingBadgeNote = null;
+        }
+
+        return [
+            'chapter_id'               => $chapId,
+            'subject'                  => $subject,
+            'subject_key'              => $subjectKey,
+            'chapter'                  => $rawChapter,
+            'display_topic'            => $displayTopic,
+            'rating'                   => $ratingDisplay,
+            'rating_note'              => $ratingBadgeNote,
+            'coverage_state'           => $coverageState,
+            'recommended_work'         => $recommendedWork,
+            'reason'                   => $reason,
+            'prerequisite_status'      => $prereqStatus, // 'authored' | 'unknown'
+            'teaching_schedule_status' => $scheduleStatus, // 'scheduled' | 'unknown'
+            'weightage_assumption'     => $weightLabel,
+            'weightage_is_assumption'  => true,
+            'learning_link'            => $learningLink,
+        ];
+    }
+
+    /**
+     * Evaluate milestone completion criteria honestly against authoritative sources:
+     * - Distinguishes: Planned work, Self-reported completion, Independent reassessment, Assisted practice, Not attempted.
+     * - Watching a lecture, completing a focus timer, or self-reporting study NEVER establishes mastery
+     *   or marks an independent reassessment criterion complete.
+     * - Pending / unattempted criteria NEVER use a checked icon (`icon_kind` is `'circle_empty'` or `'document'`).
+     */
+    protected function evaluateMilestoneCriteria(
+        int $studentId,
+        array $rawCriteria,
+        array $phaseTopicInfos,
+        array $realCtx
+    ): array {
+        // Aggregate planner & reassessment evidence across the phase's priority topics
+        $scheduledBlocks = 0;
+        $selfReportedCompletedBlocks = 0;
+        $matchedLessonIds = [];
+
+        foreach ($phaseTopicInfos as $tInfo) {
+            $norm = ChapterPriorityEngine::normalizeChapterName((string) ($tInfo['chapter'] ?? ''));
+            if ($norm !== '' && isset($realCtx['planner_by_norm_chap'][$norm])) {
+                $scheduledBlocks += (int) $realCtx['planner_by_norm_chap'][$norm]['scheduled_count'];
+                $selfReportedCompletedBlocks += (int) $realCtx['planner_by_norm_chap'][$norm]['completed_count'];
+            }
+            $lessons = $this->matchRealLessonsForChapter((string) ($tInfo['chapter_id'] ?? ''), (string) ($tInfo['chapter'] ?? ''), $realCtx);
+            foreach ($lessons as $l) {
+                $matchedLessonIds[(int) $l['id']] = true;
+            }
+        }
+
+        $hasPublishedCheckpoint = false;
+        $pendingReassessCount = 0;
+        $failedReassessCount = 0;
+        $passedReassessCount = 0;
+        $completedAttemptsCount = 0;
+        $bestIndependentCorrect = 0;
+        $bestAssistedCorrect = 0;
+        $bestTotalQuestions = 0;
+
+        foreach (array_keys($matchedLessonIds) as $lid) {
+            if (!empty($realCtx['has_pub_chk_by_lesson'][$lid])) {
+                $hasPublishedCheckpoint = true;
+            }
+            if (!empty($realCtx['reassess_by_lesson_id'][$lid])) {
+                $hasPublishedCheckpoint = true;
+                $pendingReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['pending'];
+                $failedReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['failed'];
+                $passedReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['passed'];
+            }
+            if (!empty($realCtx['attempts_by_lesson_id'][$lid])) {
+                $completedAttemptsCount++;
+                $att = $realCtx['attempts_by_lesson_id'][$lid];
+                if ($att['independent_correct'] >= $bestIndependentCorrect) {
+                    $bestIndependentCorrect = (int) $att['independent_correct'];
+                    $bestAssistedCorrect = (int) $att['assisted_correct'];
+                    $bestTotalQuestions = (int) $att['total_questions'];
+                }
+            }
+        }
+
+        $evaluated = [];
+        foreach ($rawCriteria as $idx => $rc) {
+            if (!is_array($rc)) continue;
+            $text = trim(sanitize_text_field((string) ($rc['text'] ?? '')));
+            if ($text === '') continue;
+
+            $cid = !empty($rc['criterion_id']) ? sanitize_key((string) $rc['criterion_id']) : ('crit_' . ($idx + 1));
+            $evType = in_array($rc['evidence_type'] ?? '', ['planned_work', 'self_report', 'independent_reassessment', 'assisted_practice'], true)
+                ? (string) $rc['evidence_type']
+                : ($idx === 0 ? 'self_report' : 'independent_reassessment');
+
+            if ($evType === 'planned_work') {
+                if ($selfReportedCompletedBlocks > 0) {
+                    $statusKey = 'self_reported_complete';
+                    $statusLabel = 'Self-reported complete';
+                    $iconKind = 'document';
+                    $sourceLabel = 'Weekly Planner self-report (does not establish mastery)';
+                } elseif ($scheduledBlocks > 0) {
+                    $statusKey = 'planned_work';
+                    $statusLabel = 'Planned work';
+                    $iconKind = 'document';
+                    $sourceLabel = 'Scheduled in Weekly Planner';
+                } else {
+                    $statusKey = 'planned_unscheduled';
+                    $statusLabel = 'Not scheduled yet';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Planned work (apply via Plan this week)';
+                }
+            } elseif ($evType === 'self_report') {
+                if ($selfReportedCompletedBlocks > 0) {
+                    $statusKey = 'self_reported_complete';
+                    $statusLabel = 'Self-reported complete';
+                    $iconKind = 'document';
+                    $sourceLabel = 'Self-reported in Weekly Planner (unverified until reassessment)';
+                } else {
+                    $statusKey = 'self_report_pending';
+                    $statusLabel = 'Self-report pending';
+                    $iconKind = 'document';
+                    $sourceLabel = $scheduledBlocks > 0
+                        ? 'Planned in Weekly Planner · awaiting self-report'
+                        : 'Self-reported study criterion';
+                }
+            } elseif ($evType === 'assisted_practice') {
+                if ($bestAssistedCorrect > 0) {
+                    $statusKey = 'assisted_practice';
+                    $statusLabel = 'Assisted practice recorded';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Practice loop (hints/solutions used — distinct from independent mastery)';
+                } elseif (!$hasPublishedCheckpoint) {
+                    $statusKey = 'reassessment_unavailable';
+                    $statusLabel = 'No practice checkpoint yet';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Curriculum gap: no published checkpoint for this topic yet';
+                } else {
+                    $statusKey = 'not_attempted';
+                    $statusLabel = 'Not attempted';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Practice checkpoint';
+                }
+            } else {
+                // independent_reassessment
+                // Strictly immune to lecture watch progress, focus timer hours, or self-reported planner completion!
+                $requiredIndepRatio = 0.75;
+                $meetsIndependentThreshold = ($bestTotalQuestions > 0)
+                    && (($bestIndependentCorrect / $bestTotalQuestions) >= $requiredIndepRatio);
+
+                if (!$hasPublishedCheckpoint && $completedAttemptsCount === 0 && $passedReassessCount === 0 && $pendingReassessCount === 0) {
+                    $statusKey = 'reassessment_unavailable';
+                    $statusLabel = 'Not attempted · No reassessment yet';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Independent reassessment (not published for this topic yet)';
+                } elseif ($pendingReassessCount > 0 || $failedReassessCount > 0) {
+                    $statusKey = 'reassessment_pending';
+                    $statusLabel = 'Pending reassessment';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Independent reassessment queue (' . ($pendingReassessCount + $failedReassessCount) . ' pending)';
+                } elseif ($completedAttemptsCount === 0 && $passedReassessCount === 0) {
+                    $statusKey = 'not_attempted';
+                    $statusLabel = 'Not attempted';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Independent reassessment';
+                } elseif ($meetsIndependentThreshold || ($passedReassessCount > 0 && $completedAttemptsCount > 0 && $bestAssistedCorrect === 0)) {
+                    $ratioText = ($bestTotalQuestions > 0) ? " ({$bestIndependentCorrect}/{$bestTotalQuestions})" : '';
+                    $statusKey = 'independent_verified';
+                    $statusLabel = "Independent reassessment passed{$ratioText}";
+                    $iconKind = 'verified_check';
+                    $sourceLabel = 'Verified independent reassessment (no hints or solutions)';
+                } elseif ($bestAssistedCorrect > 0) {
+                    $statusKey = 'assisted_practice';
+                    $statusLabel = "Assisted practice ({$bestIndependentCorrect}/" . max(1, $bestTotalQuestions) . ' independent)';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Practice loop: hints/solution used — independent reassessment still pending';
+                } else {
+                    $statusKey = 'reassessment_pending';
+                    $statusLabel = "Pending ({$bestIndependentCorrect}/" . max(1, $bestTotalQuestions) . ' independent)';
+                    $iconKind = 'circle_empty';
+                    $sourceLabel = 'Independent reassessment attempt below target';
+                }
+            }
+
+            $evaluated[] = [
+                'criterion_id'          => $cid,
+                'text'                  => $text,
+                'evidence_type'         => $evType,
+                'evidence_source_label' => $sourceLabel,
+                'status_key'            => $statusKey,
+                'status_label'          => $statusLabel,
+                'icon_kind'             => $iconKind, // 'circle_empty' | 'document' | 'verified_check' (checked ONLY for independent_verified!)
+                'is_pending'            => ($statusKey !== 'independent_verified'),
+                'is_verified_mastery'   => ($statusKey === 'independent_verified'),
+            ];
+        }
+
+        return $evaluated;
+    }
+
+    /**
+     * Sanitize student-edited phase plans submitted via POST /blueprint/save.
+     * Client-supplied status fields are stripped so completion/mastery can never be spoofed.
+     */
+    protected function sanitizeSubmittedPhasePlans(array $rawPhases): array {
+        $clean = [];
+        foreach ($rawPhases as $idx => $rp) {
+            if (!is_array($rp)) continue;
+            $pNum = isset($rp['phase_num']) ? (int) $rp['phase_num'] : ($idx + 1);
+            if ($pNum < 1 || $pNum > 3) continue;
+
+            $priorities = [];
+            if (isset($rp['priorities']) && is_array($rp['priorities'])) {
+                foreach (array_slice($rp['priorities'], 0, 8) as $pr) {
+                    if (!is_array($pr)) continue;
+                    $chap = mb_substr(trim(sanitize_text_field((string) ($pr['chapter'] ?? ($pr['display_topic'] ?? '')))), 0, 140);
+                    if ($chap === '') continue;
+                    $subj = mb_substr(trim(sanitize_text_field((string) ($pr['subject'] ?? 'Physics'))), 0, 40);
+                    $priorities[] = [
+                        'chapter_id'       => !empty($pr['chapter_id']) ? sanitize_text_field((string) $pr['chapter_id']) : md5($chap),
+                        'subject'          => $subj !== '' ? $subj : 'Physics',
+                        'chapter'          => $chap,
+                        'display_topic'    => self::cleanDisplayTopicName($chap),
+                        'recommended_work' => mb_substr(trim(sanitize_text_field((string) ($pr['recommended_work'] ?? ''))), 0, 100),
+                        'reason'           => mb_substr(trim(sanitize_text_field((string) ($pr['reason'] ?? ''))), 0, 220),
+                    ];
+                }
+            }
+
+            $msIn = is_array($rp['milestone'] ?? null) ? $rp['milestone'] : [];
+            $criteria = [];
+            if (isset($msIn['criteria']) && is_array($msIn['criteria'])) {
+                foreach (array_slice($msIn['criteria'], 0, 6) as $cIdx => $cr) {
+                    if (!is_array($cr)) continue;
+                    $cText = mb_substr(trim(sanitize_text_field((string) ($cr['text'] ?? ''))), 0, 200);
+                    if ($cText === '') continue;
+                    $evType = in_array($cr['evidence_type'] ?? '', ['planned_work', 'self_report', 'independent_reassessment', 'assisted_practice'], true)
+                        ? (string) $cr['evidence_type']
+                        : 'self_report';
+                    $criteria[] = [
+                        'criterion_id'  => !empty($cr['criterion_id']) ? sanitize_key((string) $cr['criterion_id']) : "p{$pNum}_c" . ($cIdx + 1),
+                        'text'          => $cText,
+                        'evidence_type' => $evType,
+                    ];
+                }
+            }
+
+            $tDate = isset($msIn['target_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) $msIn['target_date']))
+                ? trim((string) $msIn['target_date'])
+                : null;
+
+            $clean[] = [
+                'phase_num'     => $pNum,
+                'title'         => mb_substr(trim(sanitize_text_field((string) ($rp['title'] ?? ''))), 0, 80),
+                'summary'       => mb_substr(trim(sanitize_text_field((string) ($rp['summary'] ?? ''))), 0, 200),
+                'is_customized' => array_key_exists('is_customized', $rp) ? !empty($rp['is_customized']) : true,
+                'priorities'    => $priorities,
+                'milestone'     => [
+                    'title'       => mb_substr(trim(sanitize_text_field((string) ($msIn['title'] ?? ''))), 0, 140),
+                    'target_date' => $tDate,
+                    'criteria'    => $criteria,
+                ],
+            ];
+        }
+        return $clean;
+    }
+
+    /**
+     * Strip live-evaluated status/link fields before persisting `phase_plans` to `wp_cnm_universal_tool_states`
+     * so reloads always re-evaluate live ratings, entitlements, and reassessment outcomes cleanly.
+     */
+    protected function stripDerivedFieldsFromPhasePlans(array $phasePlans): array {
+        $stored = [];
+        foreach ($phasePlans as $pp) {
+            $prios = [];
+            foreach (($pp['priorities'] ?? []) as $pr) {
+                $prios[] = [
+                    'chapter_id'       => $pr['chapter_id'] ?? null,
+                    'subject'          => $pr['subject'] ?? 'Physics',
+                    'chapter'          => $pr['chapter'] ?? ($pr['display_topic'] ?? ''),
+                    'display_topic'    => $pr['display_topic'] ?? '',
+                    'recommended_work' => $pr['recommended_work'] ?? '',
+                    'reason'           => $pr['reason'] ?? '',
+                ];
+            }
+            $crits = [];
+            foreach (($pp['milestone']['criteria'] ?? []) as $cr) {
+                $crits[] = [
+                    'criterion_id'  => $cr['criterion_id'] ?? '',
+                    'text'          => $cr['text'] ?? '',
+                    'evidence_type' => $cr['evidence_type'] ?? 'self_report',
+                ];
+            }
+            $stored[] = [
+                'phase_num'     => (int) ($pp['phase_num'] ?? 1),
+                'title'         => (string) ($pp['title'] ?? ''),
+                'summary'       => (string) ($pp['summary'] ?? ''),
+                'is_customized' => !empty($pp['is_customized']),
+                'priorities'    => $prios,
+                'milestone'     => [
+                    'title'       => (string) ($pp['milestone']['title'] ?? ''),
+                    'target_date' => $pp['milestone']['target_date'] ?? null,
+                    'criteria'    => $crits,
+                ],
+            ];
+        }
+        return $stored;
+    }
+
+    /**
+     * Build Capacity Card ("Your weekly commitment"):
+     * - Available study time, committed time (actually scheduled in `power_planner` for the 7-day window), and buffer.
+     * - Progress graphic percentages (`committed_bar_pct`, `buffer_bar_pct`, `overflow_bar_pct`) EXACTLY match their numbers
+     *   and include `graphic_measure_label` describing explicitly that it measures planned weekly capacity, NOT completed work or mastery.
+     * - Clearly separates `completed_work` (self-reported completed planner blocks + recorded Focus Block timer hours).
+     */
+    protected function buildCapacityCard(
+        int $studentId,
+        array $assumptions,
+        array $capacitySummary,
+        array $evidence,
+        string $windowStartStr
+    ): array {
+        $hasExplicitAvail = !empty($assumptions['has_explicit_availability']);
+        $availMinutes = $hasExplicitAvail ? (int) ($capacitySummary['declared_available_minutes'] ?? 0) : null;
+        $availHours = $availMinutes !== null ? round($availMinutes / 60, 1) : null;
+        $bufferPct = (float) ($assumptions['buffer_pct'] ?? 15.0);
+        $bufferMinutes = $availMinutes !== null ? (int) ($capacitySummary['buffer_minutes'] ?? 0) : null;
+        $bufferHours = $bufferMinutes !== null ? round($bufferMinutes / 60, 1) : null;
+
+        // Inspect actual scheduled blocks in power_planner across the 7-day window [windowStartStr .. windowStartStr+6]
+        $committedMinutes = 0;
+        $scheduledTasksCount = 0;
+        $selfReportedDoneCount = 0;
+        $selfReportedDoneMinutes = 0;
+
+        try {
+            $pState = $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+            if ($pState && isset($pState->data_decoded['planner']) && is_array($pState->data_decoded['planner'])) {
+                $pMap = $pState->data_decoded['planner'];
+                $wStart = new DateTimeImmutable($windowStartStr, $this->timezone);
+                $seenIds = [];
+                for ($d = 0; $d < 7; $d++) {
+                    $dKey = $wStart->modify("+{$d} days")->format('Y-m-d');
+                    foreach (($pMap[$dKey]['blocks'] ?? []) as $idx => $blk) {
+                        if (!is_array($blk) || strtolower((string) ($blk['status'] ?? '')) === 'cancelled') {
+                            continue;
+                        }
+                        $bid = !empty($blk['id']) ? (string) $blk['id'] : "{$dKey}_{$idx}";
+                        if (isset($seenIds[$bid])) continue;
+                        $seenIds[$bid] = true;
+
+                        $dur = isset($blk['duration']) && is_numeric($blk['duration']) ? max(0, (int) $blk['duration']) : 0;
+                        $committedMinutes += $dur;
+                        $scheduledTasksCount++;
+                        $isDone = !empty($blk['is_completed']) || in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true);
+                        if ($isDone) {
+                            $selfReportedDoneCount++;
+                            $selfReportedDoneMinutes += $dur;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {}
+
+        $committedHours = round($committedMinutes / 60, 1);
+        $recordedFocusHours = (float) ($evidence['inputs']['recorded_study']['timer_hours_last_7_days'] ?? 0.0);
+
+        $fmtHrs = static function (?float $h): string {
+            if ($h === null) return 'Not set';
+            $formatted = rtrim(rtrim(number_format($h, 1), '0'), '.');
+            return "{$formatted}h";
+        };
+
+        $isOverloaded = false;
+        $allocationPct = null;
+        $committedBarPct = 0.0;
+        $bufferBarPct = 0.0;
+        $unallocatedHours = null;
+
+        if ($availMinutes === null) {
+            $bufferLine = 'Weekly study hours not set yet.';
+            $sourceLine = 'Set your weekly hours to compare scheduled tasks against capacity.';
+            $graphicMeasureLabel = 'Planning capacity meter inactive until weekly study hours are set.';
+        } elseif ($availMinutes <= 0) {
+            $isOverloaded = ($committedMinutes > 0);
+            $allocationPct = $isOverloaded ? 100.0 : 0.0;
+            $committedBarPct = $isOverloaded ? 100.0 : 0.0;
+            $bufferLine = $isOverloaded
+                ? ($fmtHrs($committedHours) . ' committed above 0h saved availability.')
+                : '0h weekly study availability saved.';
+            $sourceLine = 'Based on your saved availability.';
+            $graphicMeasureLabel = "Measures planned schedule only: {$fmtHrs($committedHours)} committed of 0h available.";
+        } else {
+            $rawPct = round(($committedMinutes / $availMinutes) * 100, 1);
+            $allocationPct = $rawPct;
+            if ($committedMinutes > $availMinutes) {
+                $isOverloaded = true;
+                $committedBarPct = 100.0;
+                $bufferBarPct = 0.0;
+                $excessHrs = round(($committedMinutes - $availMinutes) / 60, 1);
+                $bufferLine = "Overcommitted by {$fmtHrs($excessHrs)} — no buffer remaining.";
+            } else {
+                $committedBarPct = $rawPct;
+                $remainingMin = max(0, $availMinutes - $committedMinutes);
+                $effectiveBufMin = min($remainingMin, (int) $bufferMinutes);
+                $bufferBarPct = round(($effectiveBufMin / $availMinutes) * 100, 1);
+                $unallocatedHours = round($remainingMin / 60, 1);
+                $bufferLine = "{$fmtHrs($bufferHours)} reserved for catch-up and rest"
+                    . ($unallocatedHours > $bufferHours ? (' · ' . $fmtHrs(round($unallocatedHours - $bufferHours, 1)) . ' open to plan.') : '.');
+            }
+            $sourceLine = 'Based on your saved availability (' . $assumptions['availability_source'] . ').';
+            $graphicMeasureLabel = "Planning allocation: {$fmtHrs($committedHours)} committed of {$fmtHrs($availHours)} available ({$rawPct}%). Measures scheduled time, not completed study.";
+        }
+
+        return [
+            'heading'                 => 'Your weekly commitment',
+            'has_explicit_availability'=> $hasExplicitAvail,
+            'available_minutes'       => $availMinutes,
+            'available_hours'         => $availHours,
+            'available_label'         => $fmtHrs($availHours),
+            'committed_minutes'       => $committedMinutes,
+            'committed_hours'         => $committedHours,
+            'committed_label'         => $fmtHrs($committedHours),
+            'buffer_pct'              => $bufferPct,
+            'buffer_minutes'          => $bufferMinutes,
+            'buffer_hours'            => $bufferHours,
+            'buffer_label'            => $fmtHrs($bufferHours),
+            'buffer_line'             => $bufferLine,
+            'source_line'             => $sourceLine,
+            'is_overloaded'           => $isOverloaded,
+            'allocation_pct'          => $allocationPct,
+            'committed_bar_pct'       => $committedBarPct,
+            'buffer_bar_pct'          => $bufferBarPct,
+            'graphic_measure_label'   => $graphicMeasureLabel,
+            'mobile_summary_label'    => $hasExplicitAvail
+                ? "{$fmtHrs($committedHours)} of {$fmtHrs($availHours)}"
+                : "{$fmtHrs($committedHours)} planned · hours not set",
+            'completed_work'          => [
+                'heading'                    => 'Recorded execution (separate from planned capacity)',
+                'scheduled_tasks_count'      => $scheduledTasksCount,
+                'self_reported_done_count'   => $selfReportedDoneCount,
+                'self_reported_done_hours'   => round($selfReportedDoneMinutes / 60, 1),
+                'recorded_focus_timer_hours' => $recordedFocusHours,
+                'summary_line'               => "{$selfReportedDoneCount}/{$scheduledTasksCount} scheduled tasks self-reported done · {$fmtHrs($recordedFocusHours)} Focus Block timer logged (last 7d)",
+            ],
+            'planner_url'             => function_exists('site_url')
+                ? site_url('/dashboard?from=blueprint&refocus_tab=week#plan')
+                : '/dashboard?from=blueprint&refocus_tab=week#plan',
+        ];
+    }
+
+    /**
+     * Build Separate Supporting Mentor Guidance Section:
+     * - Strips private mentor feedback for parent viewers (`visible => false`).
+     * - Never fabricates mentor names, initials, or quotes.
+     * - Explicitly confirms independent weekly planning remains available when no mentor is assigned.
+     */
+    protected function buildMentorGuidanceSection(int $studentId, bool $isParentViewer): array {
+        if ($isParentViewer) {
+            return [
+                'visible'         => false,
+                'state'           => 'parent_hidden',
+                'heading'         => 'Mentor guidance',
+                'mentor_assigned' => false,
+            ];
+        }
+
+        try {
+            $mentorRepo = function_exists('cnm_app') ? (cnm_app(MentorWorkflowRepository::class) ?: new MentorWorkflowRepository()) : new MentorWorkflowRepository();
+            $mentorSvc = function_exists('cnm_app')
+                ? (cnm_app(MentorWorkflowService::class) ?: new MentorWorkflowService($mentorRepo, null, null, null, $this->repository))
+                : new MentorWorkflowService($mentorRepo, null, null, null, $this->repository);
+
+            $assigned = $mentorSvc->getAssignedMentorForStudent($studentId);
+            if ($assigned === null || empty($assigned['mentor_id'])) {
+                return [
+                    'visible'         => true,
+                    'state'           => 'unassigned',
+                    'heading'         => 'Mentor guidance',
+                    'mentor_assigned' => false,
+                    'mentor_name'     => null,
+                    'mentor_initials' => null,
+                    'badge_label'     => 'No mentor assigned',
+                    'body'            => 'No mentor is assigned to your account yet. You can plan your week and adjust your 90-Day Blueprint independently at any time.',
+                    'action_label'    => null,
+                    'action_url'      => null,
+                ];
+            }
+
+            $mentorId = (int) $assigned['mentor_id'];
+            $mentorName = trim((string) ($assigned['mentor_name'] ?? 'Assigned Mentor'));
+            $parts = preg_split('/\s+/', $mentorName) ?: [];
+            $initials = '';
+            foreach (array_slice($parts, 0, 2) as $pt) {
+                $initials .= mb_strtoupper(mb_substr($pt, 0, 1));
+            }
+            if ($initials === '') {
+                $initials = 'M';
+            }
+
+            global $wpdb;
+            $latestFeedback = null;
+            if (isset($wpdb) && $wpdb instanceof \wpdb) {
+                $fbTable = $mentorRepo->getFeedbackTable();
+                if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $fbTable))) {
+                    $fbRow = $wpdb->get_row($wpdb->prepare(
+                        "SELECT id FROM {$fbTable}
+                         WHERE student_id = %d AND mentor_id = %d
+                         ORDER BY created_at DESC, id DESC
+                         LIMIT 1",
+                        $studentId,
+                        $mentorId
+                    ), ARRAY_A);
+                    if ($fbRow && !empty($fbRow['id'])) {
+                        $latestFeedback = $mentorRepo->getFeedbackById((int) $fbRow['id']);
+                    }
+                }
+            }
+
+            $reviewUrl = function_exists('site_url') ? site_url('/dashboard?refocus_tab=review#plan') : '/dashboard?refocus_tab=review#plan';
+
+            if (is_array($latestFeedback) && !empty($latestFeedback['feedback_text'])) {
+                $fbText = trim((string) $latestFeedback['feedback_text']);
+                $excerpt = mb_strlen($fbText) > 175 ? (mb_substr($fbText, 0, 172) . '...') : $fbText;
+                $weekKey = !empty($latestFeedback['week_key']) ? (string) $latestFeedback['week_key'] : 'Recent review';
+                return [
+                    'visible'         => true,
+                    'state'           => 'feedback_available',
+                    'heading'         => 'Mentor guidance',
+                    'mentor_assigned' => true,
+                    'mentor_name'     => $mentorName,
+                    'mentor_initials' => $initials,
+                    'badge_label'     => "{$mentorName} · {$weekKey}",
+                    'body'            => $excerpt,
+                    'action_label'    => 'View guidance →',
+                    'action_url'      => $reviewUrl,
+                ];
+            }
+
+            return [
+                'visible'         => true,
+                'state'           => 'assigned_no_feedback',
+                'heading'         => 'Mentor guidance',
+                'mentor_assigned' => true,
+                'mentor_name'     => $mentorName,
+                'mentor_initials' => $initials,
+                'badge_label'     => "Assigned: {$mentorName}",
+                'body'            => 'No mentor note recorded yet. Share a weekly review when ready — independent planning remains available below.',
+                'action_label'    => 'Open weekly review →',
+                'action_url'      => $reviewUrl,
+            ];
+        } catch (Throwable $e) {
+            return [
+                'visible'         => true,
+                'state'           => 'unavailable',
+                'heading'         => 'Mentor guidance',
+                'mentor_assigned' => false,
+                'mentor_name'     => null,
+                'mentor_initials' => null,
+                'badge_label'     => 'Supporting guidance',
+                'body'            => 'Mentor notes could not be loaded right now. Independent weekly planning remains available below.',
+                'action_label'    => null,
+                'action_url'      => null,
+            ];
+        }
+    }
+
+    /**
+     * Compute deterministic snapshot of upstream Rank Snapshot ratings + Weekly Planner availability
+     * at the moment a Blueprint is saved, so future page loads detect upstream changes without mutating state.
+     */
+    protected function computeUpstreamBaseline(int $studentId, array $assumptions): array {
+        $grades = [];
+        $updatedAt = null;
+        try {
+            $snap = $this->readAuthoritativeChapterAssessments($studentId, false);
+            $grades = $snap['grades'];
+            ksort($grades);
+            $updatedAt = $snap['updated_at'];
+        } catch (Throwable $e) {}
+
+        $plannerWeeklyHours = null;
+        try {
+            $pState = $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+            if ($pState && isset($pState->data_decoded['assumptions']['weekly_availability_hours'])
+                && is_numeric($pState->data_decoded['assumptions']['weekly_availability_hours'])) {
+                $plannerWeeklyHours = round((float) $pState->data_decoded['assumptions']['weekly_availability_hours'], 2);
+            }
+        } catch (Throwable $e) {}
+
+        return [
+            'ratings_hash'         => md5(json_encode($grades)),
+            'rated_count'          => count($grades),
+            'rank_snapshot_at'     => $updatedAt,
+            'weekly_hours'         => round((float) ($assumptions['weekly_availability_total_hours'] ?? 0.0), 2),
+            'planner_weekly_hours' => $plannerWeeklyHours,
+        ];
+    }
+
+    /**
+     * Detect whether Rank Snapshot ratings or Weekly Planner availability changed since the Blueprint was saved.
+     * Strictly read-only: surfaces a "Review proposed changes" banner instead of mutating on load.
+     */
+    protected function detectUpstreamChanges(
+        ?array $savedBlueprintState,
+        array $evidence,
+        array $assumptions,
+        bool $isSavedBlueprint
+    ): array {
+        if (!$isSavedBlueprint || empty($savedBlueprintState['upstream_baseline']) || !is_array($savedBlueprintState['upstream_baseline'])) {
+            return [
+                'has_changes'          => false,
+                'ratings_changed'      => false,
+                'availability_changed' => false,
+                'summary'              => null,
+            ];
+        }
+
+        $base = $savedBlueprintState['upstream_baseline'];
+        $current = $this->computeUpstreamBaseline((int) ($savedBlueprintState['student_id'] ?? 0), []);
+        // Re-read current grades hash directly from evidence/readAuthoritativeChapterAssessments
+        if (empty($current['ratings_hash']) || ($savedBlueprintState['blueprint_id'] ?? '') !== '') {
+            $stuId = (int) str_replace('bp_', '', (string) ($savedBlueprintState['blueprint_id'] ?? '0'));
+            if ($stuId > 0) {
+                $current = $this->computeUpstreamBaseline($stuId, $assumptions);
+            }
+        }
+
+        $ratingsChanged = !empty($base['ratings_hash']) && ($base['ratings_hash'] !== $current['ratings_hash']);
+        $basePlannerHrs = ($base['planner_weekly_hours'] ?? null) !== null ? (float) $base['planner_weekly_hours'] : null;
+        $currPlannerHrs = ($current['planner_weekly_hours'] ?? null) !== null ? (float) $current['planner_weekly_hours'] : null;
+        $plannerAvailChanged = ($currPlannerHrs !== null)
+            && ($basePlannerHrs === null || abs($currPlannerHrs - $basePlannerHrs) > 0.1)
+            && (abs($currPlannerHrs - (float) ($base['weekly_hours'] ?? 0.0)) > 0.1);
+
+        if (!$ratingsChanged && !$plannerAvailChanged) {
+            return [
+                'has_changes'          => false,
+                'ratings_changed'      => false,
+                'availability_changed' => false,
+                'summary'              => null,
+            ];
+        }
+
+        $reasons = [];
+        if ($ratingsChanged) {
+            $reasons[] = 'your Rank Snapshot topic ratings changed';
+        }
+        if ($plannerAvailChanged) {
+            $reasons[] = 'your Weekly Planner study hours changed to ' . $current['planner_weekly_hours'] . 'h/week';
+        }
+
+        return [
+            'has_changes'                  => true,
+            'ratings_changed'              => $ratingsChanged,
+            'availability_changed'         => $plannerAvailChanged,
+            'proposed_planner_weekly_hours'=> $plannerAvailChanged ? $current['planner_weekly_hours'] : null,
+            'summary'                      => 'Since you last saved this Blueprint, ' . implode(' and ', $reasons) . '. Preview proposed updates without overwriting your saved commitments.',
+        ];
+    }
+
+    /**
+     * Build compact topic catalog for the Phase Priority Editor modal.
+     */
+    protected function buildAssessedTopicCatalog(int $studentId, string $exam): array {
+        $examNorm = strtoupper(trim($exam)) === 'NEET' ? 'NEET' : 'JEE';
+        $subjects = ($examNorm === 'NEET')
+            ? ['Physics', 'Chemistry', 'Biology']
+            : ['Physics', 'Chemistry', 'Mathematics'];
+
+        $profiles = [];
+        if (!isset($this->simulatedFailures['rank_snapshot'])) {
+            try {
+                $snap = $this->readAuthoritativeChapterAssessments($studentId, false);
+                $profiles = $snap['profiles'];
+            } catch (Throwable $e) {}
+        }
+
+        $master = ChapterPriorityEngine::getMasterChaptersList();
+        $catalog = [];
+        foreach (['Class 11', 'Class 12'] as $cls) {
+            foreach ($subjects as $subj) {
+                foreach (($master[$cls][$subj] ?? []) as $cName) {
+                    $cid = md5("{$cls}_{$subj}_{$cName}");
+                    $prof = $profiles[$cid] ?? ($profiles[ChapterPriorityEngine::normalizeChapterName($cName)] ?? null);
+                    $grade = $prof['effective_grade'] ?? 'Unrated';
+                    $cov = $prof['coverage_state'] ?? ($grade === 'Unrated' ? 'unassessed' : 'fully_rated');
+                    $catalog[] = [
+                        'chapter_id'     => $cid,
+                        'class_level'    => $cls,
+                        'subject'        => $subj,
+                        'subject_key'    => self::resolveSubjectKey($subj),
+                        'chapter'        => $cName,
+                        'display_topic'  => self::cleanDisplayTopicName($cName),
+                        'rating'         => $grade,
+                        'coverage_state' => $cov,
+                    ];
+                }
+            }
+        }
+        return $catalog;
     }
 }

@@ -639,6 +639,41 @@ abstract class AbstractUniversalToolController {
     }
 
     /**
+     * Apply disposable fixture-only transient failure injection on Blueprint endpoints when armed for verification.
+     */
+    protected function applyBlueprintFixtureTransientFailureIfArmed(
+        int $studentId,
+        \CNM\Dashboard\Services\BlueprintReadModelService $service,
+        string $operation = 'read'
+    ): bool {
+        if ($studentId <= 0 || empty(get_user_meta($studentId, 'cnm_is_test_fixture', true))) {
+            return false;
+        }
+        $transientKey = 'cnm_test_bp_fail_' . $studentId;
+        $cfg = get_transient($transientKey);
+        if (!is_array($cfg) || (int) ($cfg['remaining'] ?? 0) <= 0) {
+            return false;
+        }
+        if (!empty($cfg['operation']) && (string) $cfg['operation'] !== 'any' && (string) $cfg['operation'] !== $operation) {
+            return false;
+        }
+
+        $remaining = (int) $cfg['remaining'] - 1;
+        if ($remaining <= 0) {
+            delete_transient($transientKey);
+        } else {
+            $cfg['remaining'] = $remaining;
+            set_transient($transientKey, $cfg, 120);
+        }
+
+        $defaultSource = ($operation === 'read') ? 'blueprint_state' : 'blueprint_write';
+        $source = !empty($cfg['source']) ? (string) $cfg['source'] : $defaultSource;
+        $message = !empty($cfg['message']) ? (string) $cfg['message'] : 'Simulated temporary Blueprint storage failure.';
+        $service->setSimulatedFailure($source, $message);
+        return true;
+    }
+
+    /**
      * GET REST API: Retrieve authoritative 90-Day Blueprint read model.
      *
      * @param WP_REST_Request $request
@@ -655,23 +690,42 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
         }
 
-        try {
-            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
-            if ($service) {
-                $blueprint = $service->buildBlueprint($targetStudentId);
-                return new WP_REST_Response([
-                    'success'   => true,
-                    'blueprint' => $blueprint,
-                ], 200);
-            }
+        $isParentCaller = ($studentId !== $targetStudentId) && (
+            $this->auth->isParentOf($studentId, $targetStudentId) ||
+            $this->auth->hasRole('parent') ||
+            (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true))
+        );
+
+        $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+        if (!$service) {
             return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
-        } catch (\Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        }
+
+        $armed = $this->applyBlueprintFixtureTransientFailureIfArmed($targetStudentId, $service, 'read');
+        try {
+            $blueprint = $service->buildBlueprint($targetStudentId, [
+                'is_parent_viewer'     => $isParentCaller,
+                'throw_on_state_error' => true,
+            ]);
+            return new WP_REST_Response([
+                'success'   => true,
+                'blueprint' => $blueprint,
+            ], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response([
+                'success'   => false,
+                'retryable' => true,
+                'error'     => 'We could not load your 90-Day Blueprint right now: ' . $e->getMessage(),
+            ], 503);
+        } finally {
+            if ($armed) {
+                $service->clearSimulatedFailures();
+            }
         }
     }
 
     /**
-     * POST REST API: Recalculate or generate draft Blueprint with modified assumptions.
+     * POST REST API: Recalculate or preview draft Blueprint with modified assumptions.
      *
      * @param WP_REST_Request $request
      * @return WP_REST_Response
@@ -690,12 +744,12 @@ abstract class AbstractUniversalToolController {
 
         // Server-side validation
         if (!empty($params['start_date'])) {
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $params['start_date'])) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $params['start_date'])) {
                 return new WP_REST_Response(['error' => 'Invalid start_date format (YYYY-MM-DD required).'], 400);
             }
         }
         if (!empty($params['exam_date'])) {
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $params['exam_date'])) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $params['exam_date'])) {
                 return new WP_REST_Response(['error' => 'Invalid exam_date format (YYYY-MM-DD required).'], 400);
             }
         }
@@ -710,22 +764,33 @@ abstract class AbstractUniversalToolController {
             }
         }
 
-        try {
-            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
-            if ($service) {
-                $result = $service->recalculate($targetStudentId, $params);
-                return new WP_REST_Response($result, 200);
-            }
+        $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+        if (!$service) {
             return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        }
+
+        $op = !empty($params['preview_only']) ? 'preview' : 'write';
+        $armed = $this->applyBlueprintFixtureTransientFailureIfArmed($targetStudentId, $service, $op);
+        try {
+            $result = $service->recalculate($targetStudentId, $params);
+            if (empty($result['success'])) {
+                $code = (int) ($result['code'] ?? (!empty($result['conflict']) ? 409 : 400));
+                return new WP_REST_Response($result, $code);
+            }
+            return new WP_REST_Response($result, 200);
         } catch (\RuntimeException $e) {
-            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 503);
+            return new WP_REST_Response(['success' => false, 'retryable' => true, 'error' => $e->getMessage()], 503);
         } catch (\Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } finally {
+            if ($armed) {
+                $service->clearSimulatedFailures();
+            }
         }
     }
 
     /**
-     * POST REST API: Save approved Blueprint state and assumptions.
+     * POST REST API: Save approved Blueprint state, assumptions, editable phase priorities & milestones.
      *
      * @param WP_REST_Request $request
      * @return WP_REST_Response
@@ -746,7 +811,7 @@ abstract class AbstractUniversalToolController {
         $stateData = $params['data'] ?? $params;
         if (isset($stateData['proposed_tasks_next_7_days']) && is_array($stateData['proposed_tasks_next_7_days'])) {
             foreach ($stateData['proposed_tasks_next_7_days'] as $task) {
-                if (!empty($task['planned_date']) && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $task['planned_date'])) {
+                if (!empty($task['planned_date']) && !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $task['planned_date'])) {
                     return new WP_REST_Response(['error' => 'Invalid task planned_date format.'], 400);
                 }
                 if (isset($task['estimated_minutes'])) {
@@ -758,31 +823,59 @@ abstract class AbstractUniversalToolController {
             }
         }
 
-        try {
-            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
-            if ($service) {
-                $savedOk = $service->saveRawBlueprintState($targetStudentId, $stateData);
-                if (!$savedOk) {
-                    return new WP_REST_Response([
-                        'success' => false,
-                        'error'   => 'Blueprint draft could not be saved right now due to a database error. Please retry.',
-                    ], 503);
-                }
-                $updatedBp = $service->buildBlueprint($targetStudentId);
-                return new WP_REST_Response([
-                    'success'   => true,
-                    'message'   => 'Blueprint saved successfully.',
-                    'blueprint' => $updatedBp,
-                ], 200);
-            }
+        $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+        if (!$service) {
             return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        }
+
+        $isStructuredV1Save = !isset($params['data']) && (
+            array_key_exists('expected_version', $params)
+            || isset($params['assumptions'])
+            || isset($params['phase_plans'])
+            || isset($params['goal_statement'])
+        );
+
+        $armed = $this->applyBlueprintFixtureTransientFailureIfArmed($targetStudentId, $service, 'write');
+        try {
+            if ($isStructuredV1Save) {
+                $expectedVersion = (array_key_exists('expected_version', $params)
+                    && $params['expected_version'] !== null
+                    && $params['expected_version'] !== '')
+                    ? (int) $params['expected_version']
+                    : null;
+                $res = $service->saveBlueprintValidated($targetStudentId, $params, $expectedVersion);
+                if (empty($res['success'])) {
+                    $code = (int) ($res['code'] ?? (!empty($res['conflict']) ? 409 : 503));
+                    return new WP_REST_Response($res, $code);
+                }
+                return new WP_REST_Response($res, 200);
+            }
+
+            $savedOk = $service->saveRawBlueprintState($targetStudentId, $stateData);
+            if (!$savedOk) {
+                return new WP_REST_Response([
+                    'success'   => false,
+                    'retryable' => true,
+                    'error'     => 'Blueprint draft could not be saved right now due to a database error. Please retry.',
+                ], 503);
+            }
+            $updatedBp = $service->buildBlueprint($targetStudentId);
+            return new WP_REST_Response([
+                'success'   => true,
+                'message'   => 'Blueprint saved successfully.',
+                'blueprint' => $updatedBp,
+            ], 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 503);
+            return new WP_REST_Response(['success' => false, 'retryable' => true, 'error' => $e->getMessage()], 503);
+        } finally {
+            if ($armed) {
+                $service->clearSimulatedFailures();
+            }
         }
     }
 
     /**
-     * POST REST API: Publish next 7 days proposed tasks directly to Power Planner and Daily Missions.
+     * POST REST API: Explicitly apply selected Blueprint tasks to Weekly Planner (`power_planner`) and Daily Missions.
      *
      * @param WP_REST_Request $request
      * @return WP_REST_Response
@@ -802,7 +895,7 @@ abstract class AbstractUniversalToolController {
         $customTasks = isset($params['tasks']) && is_array($params['tasks']) ? $params['tasks'] : null;
         if ($customTasks !== null) {
             foreach ($customTasks as $t) {
-                if (empty($t['planned_date']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $t['planned_date'])) {
+                if (empty($t['planned_date']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $t['planned_date'])) {
                     return new WP_REST_Response(['error' => 'Invalid or missing task planned_date.'], 400);
                 }
                 $dur = isset($t['estimated_minutes']) ? (int) $t['estimated_minutes'] : 60;
@@ -812,27 +905,38 @@ abstract class AbstractUniversalToolController {
             }
         }
 
-        try {
-            $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
-            if ($service) {
-                $options = [];
-                if (isset($params['base_revision'])) {
-                    $options['base_revision'] = (int) $params['base_revision'];
-                }
-                $publishResult = $service->publishToPlanner($targetStudentId, $customTasks, $options);
-                if (!$publishResult['success']) {
-                    $statusCode = (!empty($publishResult['conflict']) || !empty($publishResult['busy']))
-                        ? 409
-                        : (str_contains(strtolower((string) ($publishResult['error'] ?? '')), 'database error') ? 503 : 400);
-                    return new WP_REST_Response($publishResult, $statusCode);
-                }
-                $updatedBp = $service->buildBlueprint($targetStudentId);
-                $publishResult['blueprint'] = $updatedBp;
-                return new WP_REST_Response($publishResult, 200);
-            }
+        $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
+        if (!$service) {
             return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        }
+
+        $armed = $this->applyBlueprintFixtureTransientFailureIfArmed($targetStudentId, $service, 'publish');
+        try {
+            $options = [];
+            if (isset($params['base_revision'])) {
+                $options['base_revision'] = (int) $params['base_revision'];
+            }
+            if (array_key_exists('selected_task_ids', $params) && is_array($params['selected_task_ids'])) {
+                $options['selected_task_ids'] = $params['selected_task_ids'];
+            }
+            $publishResult = $service->publishToPlanner($targetStudentId, $customTasks, $options);
+            if (!$publishResult['success']) {
+                $statusCode = isset($publishResult['code'])
+                    ? (int) $publishResult['code']
+                    : ((!empty($publishResult['conflict']) || !empty($publishResult['busy']))
+                        ? 409
+                        : (str_contains(strtolower((string) ($publishResult['error'] ?? '')), 'database error') ? 503 : 400));
+                return new WP_REST_Response($publishResult, $statusCode);
+            }
+            $updatedBp = $service->buildBlueprint($targetStudentId);
+            $publishResult['blueprint'] = $updatedBp;
+            return new WP_REST_Response($publishResult, 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 503);
+            return new WP_REST_Response(['success' => false, 'retryable' => true, 'error' => $e->getMessage()], 503);
+        } finally {
+            if ($armed) {
+                $service->clearSimulatedFailures();
+            }
         }
     }
 

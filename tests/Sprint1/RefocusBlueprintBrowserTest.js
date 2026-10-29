@@ -1,4 +1,4 @@
-const { spawn, execSync } = require('child_process');
+const { spawn, execFileSync, execSync } = require('child_process');
 const http = require('http');
 const fs = require('fs');
 const os = require('os');
@@ -10,7 +10,12 @@ async function main() {
     let studentCookie = '';
     let parentCookie = '';
     let studentId = '';
+    let lessonId = '';
+    let unratedSubtopicId = '';
     let shortExamDate = '';
+    let phpExe = '';
+    let phpIni = '';
+    let runnerPhp = '';
     let artifactDir = '';
 
     for (let i = 0; i < args.length; i++) {
@@ -18,7 +23,12 @@ async function main() {
         if (args[i] === '--student-cookie') studentCookie = args[++i];
         if (args[i] === '--parent-cookie') parentCookie = args[++i];
         if (args[i] === '--student-id') studentId = args[++i];
+        if (args[i] === '--lesson-id') lessonId = args[++i];
+        if (args[i] === '--unrated-subtopic-id') unratedSubtopicId = args[++i];
         if (args[i] === '--short-exam-date') shortExamDate = args[++i];
+        if (args[i] === '--php-exe') phpExe = args[++i];
+        if (args[i] === '--php-ini') phpIni = args[++i];
+        if (args[i] === '--runner-php') runnerPhp = args[++i];
         if (args[i] === '--artifact-dir') artifactDir = args[++i];
     }
 
@@ -26,14 +36,26 @@ async function main() {
         fs.mkdirSync(artifactDir, { recursive: true });
     }
 
-    const tempProfileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cnm_blueprint_cdp_'));
+    function runPhpHelper(helperArgs) {
+        const cli = [];
+        if (phpIni) {
+            cli.push('-c', phpIni);
+        }
+        cli.push(runnerPhp, ...helperArgs);
+        const out = execFileSync(phpExe, cli, { encoding: 'utf8', timeout: 20000 });
+        console.log('  [PHP_HELPER]', out.trim());
+        return out.trim();
+    }
+
+    const tempProfileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cnm_blueprint_v1_cdp_'));
     const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-    const cdpPort = 9242;
+    const cdpPort = 9244;
 
     console.log(JSON.stringify({
-        step: 'init_blueprint_browser_journey',
+        step: 'init_blueprint_v1_browser_journey',
         siteUrl,
         studentId,
+        lessonId,
         shortExamDate,
         cdpPort,
         tempProfileDir
@@ -68,10 +90,10 @@ async function main() {
     }
 
     const hardOverallTimeout = setTimeout(() => {
-        console.error('FATAL: Inner journey deadline (180s) exceeded in RefocusBlueprintBrowserTest.js');
+        console.error('FATAL: Inner journey deadline (165s) exceeded in RefocusBlueprintBrowserTest.js');
         cleanup();
         process.exit(124);
-    }, 180000);
+    }, 165000);
     hardOverallTimeout.unref();
 
     process.on('exit', cleanup);
@@ -95,7 +117,7 @@ async function main() {
                 req.end();
             });
         } catch (e) {
-            await new Promise(r => setTimeout(r, 300));
+            await new Promise(r => setTimeout(r, 250));
         }
     }
     if (!targetData || !targetData.webSocketDebuggerUrl) {
@@ -227,22 +249,30 @@ async function main() {
         });
     }
 
-    async function captureViewportScreenshot(filename) {
+    async function captureViewportScreenshot(filename, fullPage = false) {
         await new Promise(r => setTimeout(r, 250));
-        const dims = await evalScript(`({ w: window.innerWidth, h: window.innerHeight })`);
-        const shot = await send('Page.captureScreenshot', {
+        const dims = await evalScript(`({
+            w: window.innerWidth,
+            h: window.innerHeight,
+            fullH: Math.max(window.innerHeight, Math.min(2600, document.documentElement.scrollHeight))
+        })`);
+        const params = {
             format: 'png',
-            captureBeyondViewport: false
-        }, 15000);
+            captureBeyondViewport: fullPage
+        };
+        if (fullPage) {
+            params.clip = { x: 0, y: 0, width: dims.w, height: dims.fullH, scale: 1 };
+        }
+        const shot = await send('Page.captureScreenshot', params, 15000);
         const buf = Buffer.from(shot.data, 'base64');
         if (artifactDir) fs.writeFileSync(path.join(artifactDir, filename), buf);
-        console.log(`  [SCREENSHOT] ${filename} (${dims.w}x${dims.h}, ${buf.length} bytes)`);
+        console.log(`  [SCREENSHOT] ${filename} (${dims.w}x${fullPage ? dims.fullH : dims.h}, ${buf.length} bytes)`);
     }
 
     // =========================================================================
-    // STEP 1: Upstream Navigation from REFOCUS Home -> 90-Day Blueprint
+    // STEP 1: REFOCUS Home -> Standalone 90-Day Blueprint v1 (1366x900 Desktop)
     // =========================================================================
-    logStep('1. Student opens REFOCUS Home (/dashboard/refocus) and navigates to 90-Day Blueprint');
+    logStep('1. Student opens REFOCUS Home (/dashboard/refocus) and navigates to /dashboard/refocus/blueprint');
     await setViewport(1366, 900, false);
     await setCookie(studentCookie);
     await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus` });
@@ -253,312 +283,517 @@ async function main() {
     );
 
     const bpHref = await evalScript(`document.querySelector('[data-rh-nav-key="blueprint"]').getAttribute('href')`);
-    assert(bpHref && bpHref.includes('#refocus-blueprint'), `REFOCUS Home ASSESS & PLAN nav links to #refocus-blueprint (${bpHref})`);
-
-    await evalScript(`document.querySelector('[data-rh-nav-key="blueprint"]').click()`);
-    await waitForCondition(
-        `document.readyState === 'complete'
-         && !!document.getElementById('refocusBlueprintWrapper')
-         && getComputedStyle(document.getElementById('refocusBlueprintWrapper')).display !== 'none'`,
-        20000,
-        '90-Day Blueprint view rendered and visible'
-    );
-
-    const initialState = await evalScript(`(() => {
-        const nav = document.getElementById('cnmBpJourneyNav');
-        const chapVal = document.getElementById('cnmBpParamChaptersVal');
-        const rsLink = document.getElementById('cnmBpOpenRankSnapshotLink');
-        const tasksEl = document.getElementById('cnmBpTasksContainer');
-        const overflowPx = document.documentElement.scrollWidth - window.innerWidth;
-        return {
-            hasJourneyNav: !!nav,
-            journeyText: nav ? nav.textContent.replace(/\\s+/g, ' ').trim() : '',
-            chaptersText: chapVal ? chapVal.textContent.replace(/\\s+/g, ' ').trim() : '',
-            rsLinkText: rsLink ? rsLink.textContent.replace(/\\s+/g, ' ').trim() : '',
-            rsLinkHref: rsLink ? rsLink.getAttribute('href') : '',
-            tasksText: tasksEl ? tasksEl.textContent.replace(/\\s+/g, ' ').trim() : '',
-            taskRowCount: document.querySelectorAll('#cnmBpTasksContainer .cnm-bp-task-row').length,
-            overflowPx
-        };
-    })()`);
-
     assert(
-        initialState.hasJourneyNav
-        && initialState.journeyText.includes('REFOCUS Overview')
-        && initialState.journeyText.includes('1. Rank Snapshot')
-        && initialState.journeyText.includes('2. 90-Day Blueprint')
-        && initialState.journeyText.includes('3. Weekly Planner')
-        && initialState.journeyText.includes('Today'),
-        'Connected REFOCUS Journey Nav Bar renders upstream & downstream planning steps'
-    );
-    assert(
-        initialState.chaptersText.includes('N/A (Not started): 1')
-        && initialState.chaptersText.includes('Unrated:')
-        && initialState.rsLinkHref.includes('/dashboard/refocus/rank-snapshot'),
-        `Chapter Preparation summary separates N/A (Not started) vs Unrated (${initialState.chaptersText}) and links to Rank Snapshot`
-    );
-    assert(
-        initialState.taskRowCount > 0
-        && initialState.tasksText.includes('08 Rotational Motion')
-        && initialState.tasksText.includes('09 Gravitation'),
-        `Subtopic-only C (08 Rotational Motion) and A+N/A (09 Gravitation) drive visible 7-day proposed tasks (${initialState.taskRowCount} tasks)`
-    );
-    assert(initialState.overflowPx <= 2, `Desktop 1366x900 layout has zero horizontal overflow (overflowPx=${initialState.overflowPx})`);
-
-    await captureViewportScreenshot('blueprint_main_desktop.png');
-
-    // =========================================================================
-    // STEP 2: Edit Assumptions & In-Place Recalculation (Zero Full-Page Reload)
-    // =========================================================================
-    logStep('2. Edit Assumptions & Save/Recalculate Blueprint in-place without full-page reload');
-    await evalScript(`(() => {
-        window.__cnmBpNoReloadSentinel = 'still_in_place';
-        document.getElementById('cnmBpOpenAssumptionsBtn').click();
-    })()`);
-
-    await waitForCondition(
-        `getComputedStyle(document.getElementById('cnmBpAssumptionsModal')).display !== 'none'`,
-        5000,
-        'Assumptions Modal opened'
-    );
-
-    await evalScript(`(() => {
-        const examDateInput = document.getElementById('cnmBpInputExamDate');
-        examDateInput.value = ${JSON.stringify(shortExamDate)};
-        examDateInput.dispatchEvent(new Event('change', { bubbles: true }));
-
-        document.querySelectorAll('.cnm-bp-day-avail-input').forEach(inp => {
-            inp.value = '4';
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-            inp.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-
-        document.getElementById('cnmBpModalSaveRecalcBtn').click();
-    })()`);
-
-    await waitForCondition(
-        `getComputedStyle(document.getElementById('cnmBpAssumptionsModal')).display === 'none'
-         && getComputedStyle(document.getElementById('cnmBpRevisionDiffBanner')).display !== 'none'`,
-        15000,
-        'Recalculation completed and updated DOM in-place'
-    );
-
-    const afterRecalc = await evalScript(`(() => {
-        return {
-            sentinel: window.__cnmBpNoReloadSentinel || 'reloaded',
-            hash: window.location.hash,
-            horizonText: (document.getElementById('cnmBpHorizonVal') || {}).textContent?.trim() || '',
-            shortenedVisible: getComputedStyle(document.getElementById('cnmBpShortenedAlert')).display !== 'none',
-            diffHeading: (document.getElementById('cnmBpRevisionDiffHeading') || {}).textContent?.replace(/\\s+/g, ' ').trim() || '',
-            diffPreserved: (document.getElementById('cnmBpRevisionDiffPreserved') || {}).textContent?.replace(/\\s+/g, ' ').trim() || '',
-            pastNoticeVisible: getComputedStyle(document.getElementById('cnmBpRevisionDiffPastNotice')).display !== 'none',
-            availText: (document.getElementById('cnmBpParamAvailVal') || {}).textContent?.replace(/\\s+/g, ' ').trim() || ''
-        };
-    })()`);
-
-    assert(afterRecalc.sentinel === 'still_in_place', 'Recalculation updated Blueprint DOM in-place with ZERO full-page reload');
-    assert(afterRecalc.hash === '#refocus-blueprint', `Browser stayed on #refocus-blueprint (actual=${afterRecalc.hash})`);
-    assert(
-        afterRecalc.shortenedVisible && afterRecalc.horizonText.includes('45 Days'),
-        `Shortened 45-day exam horizon updated in-place (${afterRecalc.horizonText})`
-    );
-    assert(
-        afterRecalc.diffHeading.includes('Recalculated Draft')
-        && afterRecalc.diffPreserved.includes('1 manual commitments preserved')
-        && afterRecalc.pastNoticeVisible,
-        `Revision diff banner displays preserved manual tasks & honest unfinished past-task notice (${afterRecalc.diffHeading})`
-    );
-    assert(afterRecalc.availText.includes('28'), `Declared weekly availability updated in-place (${afterRecalc.availText})`);
-
-    await captureViewportScreenshot('blueprint_recalculated_desktop.png');
-
-    // =========================================================================
-    // STEP 3: Publish Next 7 Days to Weekly Planner & Live Downstream Handoff
-    // =========================================================================
-    logStep('3. Publish Next 7 Days to Weekly Planner and verify live downstream handoff');
-    await evalScript(`document.getElementById('cnmBpPublishToPlannerBtn').click()`);
-
-    await waitForCondition(
-        `getComputedStyle(document.getElementById('cnmBpPublishHandoffBanner')).display !== 'none'
-         && ((document.getElementById('cnmBpPublishHandoffSummary') || {}).textContent || '').includes('Blueprint task(s) synced')`,
-        15000,
-        'Post-Publish Handoff Banner visible with synced task count'
-    );
-
-    const publishState = await evalScript(`(() => {
-        return {
-            handoffSummary: (document.getElementById('cnmBpPublishHandoffSummary') || {}).textContent?.replace(/\\s+/g, ' ').trim() || '',
-            chipVal: (document.getElementById('cnmBpTaskProgressVal') || {}).textContent?.replace(/\\s+/g, ' ').trim() || ''
-        };
-    })()`);
-    assert(
-        publishState.handoffSummary.includes('Blueprint task(s) synced')
-        && !publishState.chipVal.includes('No tasks published yet'),
-        `Publish handoff banner and header progress chip updated live (${publishState.handoffSummary} | chip=${publishState.chipVal})`
-    );
-
-    await captureViewportScreenshot('blueprint_published_handoff_desktop.png');
-
-    // Click downstream handoff CTA -> Open Weekly Planner
-    await evalScript(`document.getElementById('cnmBpHandoffWeeklyPlannerLink').click()`);
-    await waitForCondition(
-        `document.readyState === 'complete'
-         && !!document.getElementById('cnm-refocus-hub')
-         && getComputedStyle(document.getElementById('cnm-refocus-hub')).display !== 'none'`,
-        20000,
-        'Downstream Weekly Planner (#plan / #cnm-refocus-hub) loaded'
-    );
-
-    // Ensure Weekly Plan tab is active and check Blueprint provenance tags + clean task titles
-    await evalScript(`(() => {
-        const weekTab = document.querySelector('#cnm-refocus-tab-nav [data-refocus-tab="week"]');
-        if (weekTab) weekTab.click();
-    })()`);
-    await waitForCondition(
-        `getComputedStyle(document.getElementById('cnm-tab-pane-week')).display !== 'none'`,
-        5000,
-        'Weekly Plan tab active'
-    );
-
-    const downstreamWeek = await evalScript(`(() => {
-        const weekPane = document.getElementById('cnm-tab-pane-week');
-        const bpBtn = document.getElementById('cnm-btn-open-blueprint-from-plan');
-        const weekText = weekPane ? weekPane.textContent.replace(/\\s+/g, ' ').trim() : '';
-        return {
-            hasOpenBpBtn: !!bpBtn,
-            hasBlueprintBadge: weekText.includes('Blueprint'),
-            hasRotationalTask: weekText.includes('08 Rotational Motion'),
-            hasLegacyBracketNoise: weekText.includes('[Blueprint:')
-        };
-    })()`);
-
-    assert(downstreamWeek.hasOpenBpBtn, 'Weekly Planner renders "90-Day Blueprint ↗" quick-navigation button');
-    assert(
-        downstreamWeek.hasBlueprintBadge
-        && downstreamWeek.hasRotationalTask
-        && !downstreamWeek.hasLegacyBracketNoise,
-        'Weekly Planner displays synced Blueprint blocks with "Blueprint" provenance tag, clean chapter title, and zero [Blueprint: ...] clutter'
-    );
-
-    await captureViewportScreenshot('blueprint_downstream_weekly_planner_desktop.png');
-
-    // Switch to Today tab inside Weekly Planner hub and check Today's Execution Queue provenance badge
-    await evalScript(`(() => {
-        const todayTab = document.querySelector('#cnm-refocus-tab-nav [data-refocus-tab="today"]');
-        if (todayTab) todayTab.click();
-    })()`);
-    await waitForCondition(
-        `getComputedStyle(document.getElementById('cnm-tab-pane-today')).display !== 'none'`,
-        5000,
-        'Today Execution Queue tab active'
-    );
-    const downstreamToday = await evalScript(`(() => {
-        const todayPane = document.getElementById('cnm-tab-pane-today');
-        const txt = todayPane ? todayPane.textContent.replace(/\\s+/g, ' ').trim() : '';
-        return {
-            hasBpBadgeOrManual: txt.includes('90-Day Blueprint') || txt.includes('School Coaching Doubt Sheet'),
-            hasLegacyBracketNoise: txt.includes('[Blueprint:')
-        };
-    })()`);
-    assert(
-        downstreamToday.hasBpBadgeOrManual && !downstreamToday.hasLegacyBracketNoise,
-        'Today Execution Queue renders synced tasks cleanly with zero legacy bracket clutter'
-    );
-
-    // =========================================================================
-    // STEP 4: Mobile Responsive Check (390x844) on 90-Day Blueprint
-    // =========================================================================
-    logStep('4. Mobile 390x844 responsive check on 90-Day Blueprint');
-    await setViewport(390, 844, true);
-    await send('Page.navigate', { url: `${siteUrl}/dashboard#refocus-blueprint` });
-    await waitForCondition(
-        `document.readyState === 'complete'
-         && !!document.getElementById('refocusBlueprintWrapper')
-         && getComputedStyle(document.getElementById('refocusBlueprintWrapper')).display !== 'none'`,
-        20000,
-        'Mobile 90-Day Blueprint rendered'
-    );
-    const mobileMetrics = await evalScript(`({
-        overflowPx: document.documentElement.scrollWidth - window.innerWidth,
-        handoffVisible: getComputedStyle(document.getElementById('cnmBpPublishHandoffBanner')).display !== 'none'
-    })`);
-    assert(mobileMetrics.overflowPx <= 2, `Mobile 390x844 Blueprint has zero horizontal overflow (overflowPx=${mobileMetrics.overflowPx})`);
-    assert(mobileMetrics.handoffVisible, 'Published handoff banner persists across reloads on Mobile 390x844');
-
-    await captureViewportScreenshot('blueprint_main_mobile.png');
-
-    // =========================================================================
-    // STEP 5: Linked Parent Read-Only Session (REFOCUS Home -> /dashboard/refocus/blueprint?student_id=...)
-    // =========================================================================
-    logStep('5. Linked Parent navigates from REFOCUS Home to read-only 90-Day Blueprint');
-    await setViewport(1366, 900, false);
-    await setCookie(parentCookie);
-    await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus?student_id=${studentId}` });
-    await waitForCondition(
-        `document.readyState === 'complete' && !!document.querySelector('[data-rh-nav-key="blueprint"]')`,
-        15000,
-        'Linked parent REFOCUS Home loaded'
-    );
-
-    const parentBpHref = await evalScript(`document.querySelector('[data-rh-nav-key="blueprint"]').getAttribute('href')`);
-    assert(
-        parentBpHref && parentBpHref.includes('/dashboard/refocus/blueprint') && parentBpHref.includes(`student_id=${studentId}`),
-        `Parent REFOCUS Home links to parent-safe standalone Blueprint route (${parentBpHref})`
+        bpHref && bpHref.includes('/dashboard/refocus/blueprint'),
+        `REFOCUS Home nav links to standalone /dashboard/refocus/blueprint (${bpHref})`
     );
 
     await evalScript(`document.querySelector('[data-rh-nav-key="blueprint"]').click()`);
     await waitForCondition(
         `document.readyState === 'complete'
          && window.location.pathname.includes('/dashboard/refocus/blueprint')
-         && !!document.getElementById('refocusBlueprintWrapper')
-         && getComputedStyle(document.getElementById('refocusBlueprintWrapper')).display !== 'none'`,
+         && !!document.getElementById('cnmBpShell')
+         && !!document.getElementById('cnmBpDesktopRoot')`,
         20000,
-        'Linked parent 90-Day Blueprint rendered'
+        'Standalone 90-Day Blueprint v1 page rendered'
     );
 
-    const parentState = await evalScript(`(() => {
-        const badge = document.getElementById('cnmBpParentReadOnlyBadge');
-        const dateInputs = Array.from(document.querySelectorAll('#cnmBpTasksContainer .cnm-bp-date-input'));
-        const durInputs = Array.from(document.querySelectorAll('#cnmBpTasksContainer .cnm-bp-duration-input'));
-        const rsLink = document.getElementById('cnmBpOpenRankSnapshotLink');
+    const desktopCheck = await evalScript(`(() => {
+        const activeNavs = Array.from(document.querySelectorAll('.cnm-rh-nav-link.is-active'));
+        const bodyBg = getComputedStyle(document.body).backgroundColor;
+        const cardEl = document.getElementById('cnmBpDesktopGoalCard');
+        const cardStyle = cardEl ? getComputedStyle(cardEl) : null;
+        const planBtn = document.getElementById('cnmBpDesktopPlanWeekBtn');
+        const adjustBtn = document.getElementById('cnmBpDesktopAdjustBtn');
+        const statusPill = document.querySelector('#cnmBpDesktopGoalCard [data-plan-status-state]');
+        const phaseCards = Array.from(document.querySelectorAll('#cnmBpDesktopRoadmapCard [data-phase-card]'));
+        const prioText = (document.getElementById('cnmBpDesktopPrioritiesCard') || {}).textContent?.replace(/\\s+/g, ' ').trim() || '';
+        const lessonLinks = Array.from(document.querySelectorAll('#cnmBpDesktopPrioritiesCard .cnm-bp-lesson-link')).map(a => ({
+            text: a.textContent.trim(),
+            href: a.getAttribute('href') || ''
+        }));
+        const gapLabels = Array.from(document.querySelectorAll('#cnmBpDesktopPrioritiesCard .cnm-bp-lesson-gap')).map(s => s.textContent.trim());
+        const verifiedIcons = document.querySelectorAll('#cnmBpDesktopMilestoneCard .cnm-bp-crit-icon--verified').length;
+        const neutralIcons = document.querySelectorAll('#cnmBpDesktopMilestoneCard .cnm-bp-crit-icon--doc, #cnmBpDesktopMilestoneCard .cnm-bp-crit-icon--empty').length;
+        const meterFill = document.querySelector('#cnmBpDesktopCapacityCard .cnm-bp-meter-fill');
+        const capText = (document.getElementById('cnmBpDesktopCapacityCard') || {}).textContent?.replace(/\\s+/g, ' ').trim() || '';
+        const mentorText = (document.getElementById('cnmBpDesktopMentorCard') || {}).textContent?.replace(/\\s+/g, ' ').trim() || '';
+        const initialJson = JSON.parse(document.getElementById('cnmBpInitialStateJson').textContent);
+
         return {
-            hasReadOnlyBadge: !!badge && badge.textContent.includes('Read-Only Parent View'),
-            hasOpenAssumptionsBtn: !!document.getElementById('cnmBpOpenAssumptionsBtn'),
-            hasHeaderPublishBtn: !!document.getElementById('cnmBpHeaderPublishBtn'),
-            hasPublishBtn: !!document.getElementById('cnmBpPublishToPlannerBtn'),
-            hasSaveDraftBtn: !!document.getElementById('cnmBpSaveDraftBtn'),
-            hasRecalcBtn: !!document.getElementById('cnmBpRecalculateDraftBtn'),
-            allInputsDisabled: dateInputs.length > 0
-                && dateInputs.every(el => el.disabled)
-                && durInputs.every(el => el.disabled),
-            rsLinkText: rsLink ? rsLink.textContent.replace(/\\s+/g, ' ').trim() : '',
-            rsLinkHref: rsLink ? rsLink.getAttribute('href') : ''
+            overflowPx: document.documentElement.scrollWidth - window.innerWidth,
+            activeNavCount: activeNavs.length,
+            activeNavKey: activeNavs[0] ? activeNavs[0].getAttribute('data-rh-nav-key') : '',
+            bodyBg,
+            cardBg: cardStyle ? cardStyle.backgroundColor : '',
+            cardBorder: cardStyle ? cardStyle.borderTopColor : '',
+            planBtnBg: planBtn ? getComputedStyle(planBtn).backgroundColor : '',
+            planBtnHeight: planBtn ? planBtn.getBoundingClientRect().height : 0,
+            adjustBtnHeight: adjustBtn ? adjustBtn.getBoundingClientRect().height : 0,
+            statusPillHeight: statusPill ? statusPill.getBoundingClientRect().height : 0,
+            statusState: statusPill ? statusPill.getAttribute('data-plan-status-state') : '',
+            statusText: statusPill ? statusPill.textContent.replace(/\\s+/g, ' ').trim() : '',
+            heading: (document.getElementById('cnmBpPageHeading') || {}).textContent?.trim() || '',
+            phaseDaysLabels: phaseCards.map(c => c.textContent.replace(/\\s+/g, ' ').trim()),
+            prioText,
+            lessonLinks,
+            gapLabels,
+            verifiedIcons,
+            neutralIcons,
+            meterPctAttr: meterFill ? meterFill.getAttribute('data-committed-bar-pct') : '',
+            meterWidthStyle: meterFill ? meterFill.style.width : '',
+            capText,
+            mentorText,
+            initialVersion: initialJson.meta ? initialJson.meta.version : -1,
+            allPhaseTopicsJson: JSON.stringify(initialJson.phase_plans || [])
         };
     })()`);
 
-    assert(parentState.hasReadOnlyBadge, 'Linked parent sees "Read-Only Parent View" pill in Blueprint journey header');
+    assert(desktopCheck.overflowPx <= 2, `Desktop 1366x900 zero horizontal overflow (overflowPx=${desktopCheck.overflowPx})`);
     assert(
-        !parentState.hasOpenAssumptionsBtn
-        && !parentState.hasHeaderPublishBtn
-        && !parentState.hasPublishBtn
-        && !parentState.hasSaveDraftBtn
-        && !parentState.hasRecalcBtn,
-        'All Blueprint mutation buttons (Edit Assumptions, Save Draft, Recalculate, Publish) are hidden for linked parent'
+        desktopCheck.activeNavCount === 1 && desktopCheck.activeNavKey === 'blueprint',
+        `ONLY 90-Day Blueprint appears active in REFOCUS navigation (count=${desktopCheck.activeNavCount}, key=${desktopCheck.activeNavKey})`
     );
-    assert(parentState.allInputsDisabled, 'All inline task date and duration inputs are disabled for linked parent');
     assert(
-        parentState.rsLinkText.includes('View Topic Ratings in Rank Snapshot')
-        && parentState.rsLinkHref.includes(`student_id=${studentId}`),
-        `Parent Rank Snapshot link uses read-only copy and preserves student_id (${parentState.rsLinkHref})`
+        desktopCheck.bodyBg === 'rgb(7, 14, 27)'
+        && desktopCheck.cardBg === 'rgb(17, 26, 43)'
+        && desktopCheck.cardBorder === 'rgb(43, 59, 82)'
+        && desktopCheck.planBtnBg === 'rgb(242, 184, 75)',
+        `Approved navy-and-gold theme tokens applied (${desktopCheck.bodyBg}, ${desktopCheck.cardBg}, ${desktopCheck.cardBorder}, ${desktopCheck.planBtnBg})`
+    );
+    assert(
+        desktopCheck.planBtnHeight >= 44 && desktopCheck.adjustBtnHeight >= 44 && desktopCheck.statusPillHeight >= 44,
+        `Desktop interactive controls meet >= 44px touch target requirement (plan=${desktopCheck.planBtnHeight}px, adjust=${desktopCheck.adjustBtnHeight}px, status=${desktopCheck.statusPillHeight}px)`
+    );
+    assert(
+        desktopCheck.initialVersion === 0
+        && desktopCheck.statusState === 'provisional'
+        && desktopCheck.statusText.includes('Continue assessment'),
+        `Opening Blueprint did NOT mutate state (version=0) and displays honest provisional status ("${desktopCheck.statusText}")`
+    );
+    assert(
+        desktopCheck.phaseDaysLabels.length === 3
+        && desktopCheck.phaseDaysLabels[0].includes('Days 1 – 30')
+        && desktopCheck.phaseDaysLabels[1].includes('Days 31 – 60')
+        && desktopCheck.phaseDaysLabels[2].includes('Days 61 – 90'),
+        'Three phases render exact Days 1 – 30, Days 31 – 60, and Days 61 – 90 windows'
+    );
+    assert(
+        desktopCheck.prioText.includes('Rotational Motion')
+        && desktopCheck.prioText.includes('Gravitation')
+        && desktopCheck.prioText.indexOf('Rotational Motion') < desktopCheck.prioText.indexOf('Gravitation')
+        && desktopCheck.prioText.includes('internal planning assumptions')
+        && desktopCheck.allPhaseTopicsJson.includes('Partly rated (A so far)'),
+        'Phase priorities place C (Rotational Motion) before reserved untouched N/A (Gravitation), preserve partial A without false B, and label weightage as internal planning assumption'
+    );
+    assert(
+        desktopCheck.lessonLinks.some(l => l.href.includes(`/dashboard/courses/lesson/${lessonId}?return_to=blueprint`))
+        && desktopCheck.gapLabels.includes('No linked lesson published yet'),
+        'Current priorities render real entitled RECONNECT lesson link (?return_to=blueprint) AND honest missing-lesson gap without invented links'
+    );
+    assert(
+        desktopCheck.verifiedIcons === 0 && desktopCheck.neutralIcons >= 2,
+        `Pending milestone criteria use document/empty-circle icons (${desktopCheck.neutralIcons}) and zero checked icons (${desktopCheck.verifiedIcons})`
+    );
+    assert(
+        desktopCheck.meterWidthStyle === `${desktopCheck.meterPctAttr}%`
+        && desktopCheck.capText.includes('Measures scheduled time, not completed study')
+        && desktopCheck.capText.includes('Recorded execution (separate from planned capacity)'),
+        `Capacity meter width (${desktopCheck.meterWidthStyle}) matches exact data percentage (${desktopCheck.meterPctAttr}%) and distinguishes planned capacity from completed study`
+    );
+    assert(
+        desktopCheck.mentorText.includes('No mentor assigned') && desktopCheck.planBtnHeight >= 44,
+        'No mentor assigned state is honest while independent "Plan this week" action remains available'
     );
 
-    await captureViewportScreenshot('blueprint_parent_readonly_desktop.png');
+    await captureViewportScreenshot('blueprint_v1_provisional_desktop.png', true);
 
     // =========================================================================
-    // STEP 6: Zero Browser JS Exceptions Check
+    // STEP 2: Mobile 390x844 Layout, Priority Order, Stacked Criteria & Drawer
     // =========================================================================
-    logStep('6. Verify zero uncaught browser JS exceptions across entire journey');
-    assert(jsErrors.length === 0, `Zero uncaught JS exceptions in Chrome (count=${jsErrors.length})`);
+    logStep('2. Mobile 390x844 priority order (Current phase -> Milestone -> Plan this week), stacked criteria & drawer');
+    await setViewport(390, 844, true);
+    await waitForCondition(
+        `getComputedStyle(document.getElementById('cnmBpMobileRoot')).display !== 'none'
+         && getComputedStyle(document.getElementById('cnmBpDesktopRoot')).display === 'none'`,
+        5000,
+        'Mobile 390px layout active'
+    );
+
+    const mobileCheck = await evalScript(`(() => {
+        const phaseSec = document.querySelector('#cnmBpMobileRoot section[aria-label="Current phase"]');
+        const msSec = document.querySelector('#cnmBpMobileRoot section[aria-label="Next milestone"]');
+        const planBtn = document.getElementById('cnmBpMobilePlanWeekBtn');
+        const adjustBtn = document.getElementById('cnmBpMobileAdjustBtn');
+        const menuBtn = document.getElementById('cnmRhMenuBtn');
+        const accordions = Array.from(document.querySelectorAll('#cnmBpMobileRoot details.cnm-bp-mob-acc'));
+        const critCards = Array.from(document.querySelectorAll('#cnmBpMobileRoot [data-mobile-criterion-card]'));
+
+        const allStacked = critCards.length > 0 && critCards.every(card => {
+            const topPart = card.querySelector('.cnm-bp-mob-crit-top');
+            const pillPart = card.querySelector('.cnm-bp-mob-crit-status-wrap');
+            if (!topPart || !pillPart) return false;
+            return topPart.getBoundingClientRect().bottom <= pillPart.getBoundingClientRect().top + 4;
+        });
+
+        return {
+            overflowPx: document.documentElement.scrollWidth - window.innerWidth,
+            phaseTop: phaseSec ? phaseSec.getBoundingClientRect().top : 9999,
+            msTop: msSec ? msSec.getBoundingClientRect().top : 9999,
+            planTop: planBtn ? planBtn.getBoundingClientRect().top : 9999,
+            firstAccTop: accordions[0] ? accordions[0].getBoundingClientRect().top : 9999,
+            allAccordionsCollapsed: accordions.length >= 3 && accordions.every(d => !d.open),
+            allStacked,
+            critCount: critCards.length,
+            menuHeight: menuBtn ? menuBtn.getBoundingClientRect().height : 0,
+            planHeight: planBtn ? planBtn.getBoundingClientRect().height : 0,
+            adjustHeight: adjustBtn ? adjustBtn.getBoundingClientRect().height : 0
+        };
+    })()`);
+
+    assert(mobileCheck.overflowPx <= 2, `Mobile 390x844 has zero horizontal overflow (overflowPx=${mobileCheck.overflowPx})`);
+    assert(
+        mobileCheck.phaseTop < mobileCheck.msTop
+        && mobileCheck.msTop < mobileCheck.planTop
+        && mobileCheck.planTop < mobileCheck.firstAccTop
+        && mobileCheck.allAccordionsCollapsed,
+        `Mobile 390px prioritises Current phase (${Math.round(mobileCheck.phaseTop)}) -> Milestone (${Math.round(mobileCheck.msTop)}) -> Plan this week (${Math.round(mobileCheck.planTop)}) above collapsed supporting accordions (${Math.round(mobileCheck.firstAccTop)})`
+    );
+    assert(
+        mobileCheck.allStacked,
+        `All ${mobileCheck.critCount} mobile milestone criteria stack criterion text cleanly above status pill at 390px`
+    );
+    assert(
+        mobileCheck.menuHeight >= 44 && mobileCheck.planHeight >= 44 && mobileCheck.adjustHeight >= 44,
+        `Mobile touch targets >= 44px (menu=${mobileCheck.menuHeight}px, plan=${mobileCheck.planHeight}px, adjust=${mobileCheck.adjustHeight}px)`
+    );
+
+    await captureViewportScreenshot('blueprint_v1_provisional_mobile.png', true);
+
+    // Verify mobile REFOCUS navigation drawer opens & closes cleanly via Escape
+    await evalScript(`document.getElementById('cnmRhMenuBtn').click()`);
+    await waitForCondition(`document.getElementById('cnmRhNavDrawer').classList.contains('is-open')`, 4000, 'Mobile drawer opened');
+    await evalScript(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await waitForCondition(`!document.getElementById('cnmRhNavDrawer').classList.contains('is-open')`, 4000, 'Mobile drawer closed on Escape');
+
+    // =========================================================================
+    // STEP 3: Save Failure (HTTP 503), User-Scoped Recovery Draft & Retry Save
+    // =========================================================================
+    logStep('3. Simulated save failure (HTTP 503) preserves user-scoped unsaved draft + Retry save + Reload persistence');
+    await setViewport(1366, 900, false);
+    runPhpHelper(['--helper-action=arm_fail', `--student-id=${studentId}`, '--operation=write', '--count=1']);
+
+    const customGoalText = 'Master Rotational Motion and Chemical Bonding with verified independent reassessments.';
+    await evalScript(`document.getElementById('cnmBpDesktopAdjustBtn').click()`);
+    await waitForCondition(`!document.getElementById('cnmBpAdjustModal').hidden`, 4000, 'Adjust blueprint modal opened');
+
+    await evalScript(`(() => {
+        const goalEl = document.getElementById('cnmBpInputGoal');
+        goalEl.value = ${JSON.stringify(customGoalText)};
+        goalEl.dispatchEvent(new Event('input', { bubbles: true }));
+
+        const hrsEl = document.getElementById('cnmBpInputWeeklyHours');
+        hrsEl.value = '21';
+        hrsEl.dispatchEvent(new Event('input', { bubbles: true }));
+
+        document.getElementById('cnmBpSaveAdjustBtn').click();
+    })()`);
+
+    await waitForCondition(
+        `!document.getElementById('cnmBpAdjustModalError').hidden && !document.getElementById('cnmBpRecoveryBanner').hidden`,
+        10000,
+        'Save failure surfaced recovery banner and preserved edits'
+    );
+
+    const recoveryState = await evalScript(`(() => {
+        const raw = localStorage.getItem('cnm_bp_recovery_v1_u' + ${JSON.stringify(String(studentId))});
+        const parsed = raw ? JSON.parse(raw) : null;
+        return {
+            hasRaw: !!raw,
+            scopedStudentId: parsed ? parsed.student_id : null,
+            savedGoalDraft: parsed && parsed.payload && parsed.payload.assumptions ? parsed.payload.assumptions.goal_statement : '',
+            savedHoursDraft: parsed && parsed.payload && parsed.payload.assumptions ? parsed.payload.assumptions.weekly_availability_total_hours : null,
+            bannerTitle: (document.getElementById('cnmBpRecoveryTitle') || {}).textContent?.trim() || ''
+        };
+    })()`);
+
+    assert(
+        recoveryState.hasRaw
+        && Number(recoveryState.scopedStudentId) === Number(studentId)
+        && recoveryState.savedGoalDraft === customGoalText
+        && Number(recoveryState.savedHoursDraft) === 21
+        && recoveryState.bannerTitle.toLowerCase().includes('unsaved recovery draft'),
+        `Save failure preserved user-scoped unsaved recovery draft (cnm_bp_recovery_v1_u${studentId}) clearly marked unsaved`
+    );
+
+    // Close modal so full page recovery banner &Retry button are clearly visible in Desktop & Mobile screenshots
+    await evalScript(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await waitForCondition(`document.getElementById('cnmBpAdjustModal').hidden`, 4000, 'Adjust modal closed showing recovery banner');
+    await captureViewportScreenshot('blueprint_v1_save_failure_recovery_desktop.png');
+
+    await setViewport(390, 844, true);
+    const mobRecoveryOverflow = await evalScript(`document.documentElement.scrollWidth - window.innerWidth`);
+    assert(mobRecoveryOverflow <= 2, `Mobile 390px failure recovery state has zero horizontal overflow (${mobRecoveryOverflow})`);
+    await captureViewportScreenshot('blueprint_v1_save_failure_recovery_mobile.png');
+
+    // Switch back to Desktop, click Retry save (#cnmBpRetrySaveBtn), then reload page and confirm server persistence!
+    await setViewport(1366, 900, false);
+    await evalScript(`document.getElementById('cnmBpRetrySaveBtn').click()`);
+    await waitForCondition(
+        `document.getElementById('cnmBpRecoveryBanner').hidden
+         && !localStorage.getItem('cnm_bp_recovery_v1_u' + ${JSON.stringify(String(studentId))})`,
+        12000,
+        'Retry save succeeded and cleared temporary recovery draft'
+    );
+
+    await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/blueprint` });
+    await waitForCondition(
+        `document.readyState === 'complete' && !!document.getElementById('cnmBpDesktopGoalCard')`,
+        15000,
+        'Blueprint page reloaded from server'
+    );
+
+    const afterReloadCheck = await evalScript(`(() => {
+        return {
+            goalText: (document.querySelector('#cnmBpDesktopGoalCard .cnm-bp-goal-text') || {}).textContent?.trim() || '',
+            availText: (document.querySelector('#cnmBpDesktopCapacityCard .cnm-bp-cap-available') || {}).textContent?.trim() || '',
+            recoveryHidden: document.getElementById('cnmBpRecoveryBanner').hidden
+        };
+    })()`);
+    assert(
+        afterReloadCheck.goalText === customGoalText
+        && afterReloadCheck.availText === '21h'
+        && afterReloadCheck.recoveryHidden,
+        `Reload after Retry save restores authoritative server-saved goal and 21h availability (${afterReloadCheck.availText})`
+    );
+
+    // =========================================================================
+    // STEP 4: Edit Phase Priorities & Milestone Criteria + Shortened Horizon Preview
+    // =========================================================================
+    logStep('4. Edit Phase 1 priorities & milestone criteria, then Preview & Apply shortened 45-day exam horizon');
+    await evalScript(`document.querySelector('#cnmBpDesktopRoadmapCard [data-bp-action="open-phase-modal"][data-phase-num="1"]').click()`);
+    await waitForCondition(`!document.getElementById('cnmBpPhaseModal').hidden`, 4000, 'Phase & Milestone editor modal opened');
+
+    const customPhaseTitle = 'Repair Mechanics & Torque Foundations';
+    const customMsTitle = 'Solve rotational dynamics sets independently';
+    const customCritText = 'Derive parallel and perpendicular axis theorems without notes.';
+
+    await evalScript(`(() => {
+        const pTitle = document.getElementById('cnmBpPhaseTitleInput');
+        pTitle.value = ${JSON.stringify(customPhaseTitle)};
+        pTitle.dispatchEvent(new Event('input', { bubbles: true }));
+
+        const msTitle = document.getElementById('cnmBpMsTitleInput');
+        msTitle.value = ${JSON.stringify(customMsTitle)};
+        msTitle.dispatchEvent(new Event('input', { bubbles: true }));
+
+        const firstCrit = document.querySelector('#cnmBpMsCriteriaEditor [data-crit-field="text"]');
+        if (firstCrit) {
+            firstCrit.value = ${JSON.stringify(customCritText)};
+            firstCrit.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        document.getElementById('cnmBpSavePhaseBtn').click();
+    })()`);
+
+    await waitForCondition(
+        `document.getElementById('cnmBpPhaseModal').hidden
+         && (document.getElementById('cnmBpMilestoneHeading') || {}).textContent?.trim() === ${JSON.stringify(customMsTitle)}`,
+        12000,
+        'Edited phase title, milestone goal & criterion saved and rendered'
+    );
+
+    // Open Adjust blueprint, enter shortened exam date (+45d), click Preview proposed changes (non-mutating), then Apply
+    await evalScript(`document.getElementById('cnmBpDesktopAdjustBtn').click()`);
+    await waitForCondition(`!document.getElementById('cnmBpAdjustModal').hidden`, 4000, 'Adjust modal opened for shortened exam date');
+
+    await evalScript(`(() => {
+        const exInput = document.getElementById('cnmBpInputExamDate');
+        exInput.value = ${JSON.stringify(shortExamDate)};
+        exInput.dispatchEvent(new Event('input', { bubbles: true }));
+        exInput.dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('cnmBpPreviewAdjustBtn').click();
+    })()`);
+
+    await waitForCondition(
+        `!document.getElementById('cnmBpPreviewModal').hidden
+         && (document.getElementById('cnmBpPreviewBody') || {}).textContent?.includes('Existing Commitments Preserved')`,
+        12000,
+        'Non-mutating Preview proposed changes modal rendered'
+    );
+
+    const previewInspection = await evalScript(`(() => {
+        return {
+            bgHeadingStill90: (document.getElementById('cnmBpPageHeading') || {}).textContent?.trim() || '',
+            previewText: (document.getElementById('cnmBpPreviewBody') || {}).textContent?.replace(/\\s+/g, ' ').trim() || ''
+        };
+    })()`);
+    assert(
+        previewInspection.bgHeadingStill90 === 'Your next 90 days.'
+        && previewInspection.previewText.includes('1 manual Weekly Planner task(s)')
+        && previewInspection.previewText.includes('1 customized phase(s) are preserved'),
+        'Preview proposed changes inspects diff without mutating saved Blueprint and reports preserved manual commitments & custom phases'
+    );
+
+    await evalScript(`document.getElementById('cnmBpApplyPreviewBtn').click()`);
+    await waitForCondition(
+        `document.getElementById('cnmBpPreviewModal').hidden
+         && !(document.getElementById('cnmBpPageHeading') || {}).textContent?.includes('90 days')`,
+        12000,
+        'Shortened exam horizon applied'
+    );
+
+    const shortenedCheck = await evalScript(`(() => {
+        return {
+            heading: (document.getElementById('cnmBpPageHeading') || {}).textContent?.trim() || '',
+            goalCardText: (document.getElementById('cnmBpDesktopGoalCard') || {}).textContent?.replace(/\\s+/g, ' ').trim() || '',
+            roadmapText: (document.getElementById('cnmBpDesktopRoadmapCard') || {}).textContent?.replace(/\\s+/g, ' ').trim() || ''
+        };
+    })()`);
+    assert(
+        shortenedCheck.heading.startsWith('Your next 4')
+        && !shortenedCheck.heading.includes('90 days')
+        && shortenedCheck.goalCardText.includes('fewer than 90 days remain')
+        && (shortenedCheck.roadmapText.includes(customPhaseTitle.toUpperCase()) || shortenedCheck.roadmapText.includes(customPhaseTitle)),
+        `Shortened horizon displays "${shortenedCheck.heading}" without suggesting 90 days remain and preserves custom phase title`
+    );
+
+    await captureViewportScreenshot('blueprint_v1_shortened_horizon_desktop.png', true);
+
+    // =========================================================================
+    // STEP 5: Established State + Non-Auto-Scheduling "Plan this week" + Selective Apply
+    // =========================================================================
+    logStep('5. Complete topic ratings -> Established state -> Non-auto-scheduling Plan this week -> Selective apply -> Weekly Planner');
+    runPhpHelper([
+        '--helper-action=complete_all_ratings',
+        `--student-id=${studentId}`,
+        `--subtopic-id=${unratedSubtopicId}`
+    ]);
+
+    await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/blueprint` });
+    await waitForCondition(
+        `document.readyState === 'complete'
+         && !!document.querySelector('#cnmBpDesktopGoalCard [data-plan-status-state="established"]')`,
+        15000,
+        'Established Blueprint status rendered after completing ratings'
+    );
+
+    const publishCallsBeforeModal = apiStatuses.filter(s => s.url.includes('/blueprint/publish')).length;
+    await evalScript(`document.getElementById('cnmBpDesktopPlanWeekBtn').click()`);
+    await waitForCondition(`!document.getElementById('cnmBpPlanWeekModal').hidden`, 5000, 'Plan this week modal opened');
+    await new Promise(r => setTimeout(r, 300));
+    const publishCallsAfterModal = apiStatuses.filter(s => s.url.includes('/blueprint/publish')).length;
+    assert(
+        publishCallsAfterModal === publishCallsBeforeModal,
+        'Opening "Plan this week" modal did NOT silently schedule or publish tasks'
+    );
+
+    // Clear all, then explicitly select ONLY 2 tasks (re-querying live DOM after each change re-render)
+    const selectedTwoCount = await evalScript(`(() => {
+        const clearBtn = document.querySelector('#cnmBpPlanWeekModal [data-bp-action="clear-all-week-tasks"]');
+        if (clearBtn) clearBtn.click();
+        let picked = 0;
+        for (let i = 0; i < 2; i++) {
+            const unchecked = document.querySelector('#cnmBpPlanWeekTaskList input[data-week-task-checkbox]:not(:disabled):not(:checked)');
+            if (!unchecked) break;
+            unchecked.checked = true;
+            unchecked.dispatchEvent(new Event('change', { bubbles: true }));
+            picked++;
+        }
+        return picked;
+    })()`);
+    assert(selectedTwoCount === 2, `Explicitly selected ${selectedTwoCount} tasks in Plan this week modal`);
+
+    await captureViewportScreenshot('blueprint_v1_plan_this_week_desktop.png');
+
+    await evalScript(`document.getElementById('cnmBpApplyWeekTasksBtn').click()`);
+    await waitForCondition(
+        `document.querySelectorAll('#cnmBpPlanWeekTaskList .cnm-bp-task-scheduled-tag').length === 2`,
+        15000,
+        'Selected 2 tasks applied to Weekly Planner and marked "Already in Weekly Planner"'
+    );
+
+    await evalScript(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await waitForCondition(`document.getElementById('cnmBpPlanWeekModal').hidden`, 4000, 'Plan this week modal closed');
+
+    await captureViewportScreenshot('blueprint_v1_established_desktop.png', true);
+
+    await setViewport(390, 844, true);
+    const estMobOverflow = await evalScript(`document.documentElement.scrollWidth - window.innerWidth`);
+    assert(estMobOverflow <= 2, `Established mobile 390px layout has zero horizontal overflow (${estMobOverflow})`);
+    await captureViewportScreenshot('blueprint_v1_established_mobile.png', true);
+
+    // Navigate via "Open Weekly Planner ->" to verify downstream Weekly Planner handoff & manual task preservation
+    await setViewport(1366, 900, false);
+    await evalScript(`document.getElementById('cnmBpDesktopPlanWeekBtn').click()`);
+    await waitForCondition(`!document.getElementById('cnmBpPlanWeekModal').hidden`, 4000, 'Plan this week modal reopened for handoff link');
+    await evalScript(`document.getElementById('cnmBpOpenWeeklyPlannerLink').click()`);
+
+    await waitForCondition(
+        `window.location.hash === '#plan'
+         && !!document.getElementById('cnm-week-matrix')
+         && document.getElementById('cnm-week-matrix').textContent.includes('Blueprint')`,
+        20000,
+        'Weekly Planner (#plan) loaded showing synced Blueprint tasks'
+    );
+
+    const downstreamState = await evalScript(`(() => {
+        const bpBanner = document.getElementById('cnm-plan-blueprint-context-banner');
+        const weekGrid = document.getElementById('cnm-week-matrix');
+        return {
+            bannerVisible: bpBanner ? getComputedStyle(bpBanner).display !== 'none' : false,
+            weekText: weekGrid ? weekGrid.textContent.replace(/\\s+/g, ' ').trim() : ''
+        };
+    })()`);
+    assert(
+        downstreamState.bannerVisible
+        && downstreamState.weekText.includes('School Coaching Doubt Sheet')
+        && downstreamState.weekText.includes('Blueprint'),
+        'Weekly Planner displays Blueprint context banner, synced Blueprint tasks, and preserved manual task ("School Coaching Doubt Sheet")'
+    );
+
+    await captureViewportScreenshot('blueprint_v1_downstream_weekly_planner_desktop.png');
+
+    // =========================================================================
+    // STEP 6: Linked Parent Read-Only View (/dashboard/refocus/blueprint?student_id=...)
+    // =========================================================================
+    logStep('6. Linked Parent read-only view strips mutation actions and private mentor guidance');
+    await setCookie(parentCookie);
+    await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/blueprint?student_id=${studentId}` });
+    await waitForCondition(
+        `document.readyState === 'complete' && !!document.getElementById('cnmBpParentReadOnlyBadge')`,
+        15000,
+        'Parent read-only Blueprint view rendered'
+    );
+
+    const parentState = await evalScript(`(() => {
+        return {
+            overflowPx: document.documentElement.scrollWidth - window.innerWidth,
+            badgeText: (document.getElementById('cnmBpParentReadOnlyBadge') || {}).textContent?.trim() || '',
+            hasAdjustBtn: !!document.getElementById('cnmBpDesktopAdjustBtn'),
+            hasPlanWeekBtn: !!document.getElementById('cnmBpDesktopPlanWeekBtn'),
+            hasPhaseEditBtns: document.querySelectorAll('[data-bp-action="open-phase-modal"]').length,
+            hasMentorCard: !!document.getElementById('cnmBpDesktopMentorCard')
+        };
+    })()`);
+
+    assert(
+        parentState.overflowPx <= 2
+        && parentState.badgeText.includes('Parent read-only view')
+        && !parentState.hasAdjustBtn
+        && !parentState.hasPlanWeekBtn
+        && parentState.hasPhaseEditBtns === 0
+        && !parentState.hasMentorCard,
+        'Linked parent view is strictly read-only, has zero horizontal overflow, and strips private mentor guidance'
+    );
+
+    await captureViewportScreenshot('blueprint_v1_parent_readonly_desktop.png', true);
+
+    assert(jsErrors.length === 0, `Zero uncaught browser JS exceptions across entire journey (count=${jsErrors.length})`);
+
+    console.log('\n====================================================================');
+    console.log('  ALL HEADLESS CHROME BLUEPRINT V1 BROWSER CHECKS PASSED');
+    console.log('====================================================================');
 
     ws.close();
     cleanup();
@@ -566,6 +801,6 @@ async function main() {
 }
 
 main().catch(err => {
-    console.error('\n[FATAL BROWSER TEST ERROR]', err && err.stack ? err.stack : err);
+    console.error('\n[BROWSER_TEST_FAILURE]', err && err.stack ? err.stack : err);
     process.exit(1);
 });
