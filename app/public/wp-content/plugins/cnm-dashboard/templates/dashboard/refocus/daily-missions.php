@@ -55,12 +55,30 @@ $hasNotesCompleted = false;
 
 // Per-Subject Data Aggregator
 $subjectAggregator = [];
+$seenDailyMissionIds = [];
 
-foreach ($todayBlocks as $block) {
-    $dur = (int) ($block['duration'] ?? 60);
+foreach ($todayBlocks as $bIdx => $block) {
+    if (!is_array($block)) {
+        continue;
+    }
+    $statusRaw = trim((string) ($block['status'] ?? 'Not Started'));
+    if (strtolower($statusRaw) === 'cancelled') {
+        continue;
+    }
+    $mId = !empty($block['id']) ? (string) $block['id'] : ('legacy_' . $todayStr . '_' . $bIdx);
+    if (isset($seenDailyMissionIds[$mId])) {
+        continue;
+    }
+    $seenDailyMissionIds[$mId] = true;
+
+    $hasExplicitDur = isset($block['duration'])
+        && $block['duration'] !== ''
+        && is_numeric($block['duration'])
+        && (int) $block['duration'] > 0;
+    $dur = $hasExplicitDur ? (int) $block['duration'] : 0;
     $todayPlannedMins += $dur;
-    $status = $block['status'] ?? 'Not Started';
-    $isDone = ($status === 'Completed' || !empty($block['is_completed']));
+    $status = $statusRaw !== '' ? $statusRaw : 'Not Started';
+    $isDone = (in_array(strtolower($status), ['completed', 'done', 'complete'], true) || !empty($block['is_completed']));
     $subj = $block['subject'] ?? 'General';
     $ttLower = strtolower($block['task_type'] ?? '');
 
@@ -80,15 +98,16 @@ foreach ($todayBlocks as $block) {
     }
 
     $todayMissions[] = [
-        'id'          => $block['id'],
-        'subject'     => $subj,
-        'chapter'     => $block['chapter'] ?? ($subj . ' Focus'),
-        'task_type'   => $block['task_type'] ?? 'Theory',
-        'duration'    => $dur,
-        'priority'    => $block['priority'] ?? 'Medium',
-        'slot'        => $block['slot'] ?? 'Morning',
-        'status'      => $status,
-        'notes'       => $block['notes'] ?? '',
+        'id'           => $mId,
+        'subject'      => $subj,
+        'chapter'      => !empty($block['title']) ? $block['title'] : ($block['chapter'] ?? ($subj . ' Focus')),
+        'task_type'    => $block['task_type'] ?? 'Theory',
+        'duration'     => $dur,
+        'has_duration' => $hasExplicitDur,
+        'priority'     => $block['priority'] ?? 'Medium',
+        'slot'         => $block['slot'] ?? 'Morning',
+        'status'       => $status,
+        'notes'        => $block['notes'] ?? '',
         'review_item_uid' => $block['review_item_uid'] ?? null,
         'autopsy_entry_uid' => $block['autopsy_entry_uid'] ?? null,
         'is_autopsy_task'   => !empty($block['is_autopsy_task']) || !empty($block['autopsy_entry_uid'])
@@ -209,7 +228,7 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                                             <?php echo esc_html($m['chapter']); ?>
                                         </h4>
                                         <div style="display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;">
-                                            <span>⏱️ Duration: <strong><?php echo $m['duration']; ?> mins</strong></span>
+                                            <span>⏱️ Duration: <strong><?php echo !empty($m['has_duration']) ? ((int) $m['duration'] . ' mins') : 'Duration not set'; ?></strong></span>
                                             <span>Status: <strong style="color: <?php echo $isDone ? '#10b981' : ($isInProg ? '#60a5fa' : '#f59e0b'); ?>;"><?php echo ($isDone && !empty($m['is_autopsy_task'])) ? 'Corrective task completed' : esc_html($m['status']); ?></strong></span>
                                         </div>
                                         <?php if (!empty($m['notes'])): ?>
@@ -648,7 +667,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderDailyMissionsUI() {
         const todayDateStr = getTodayDateStr();
         const dateObj = allPlannerMap[todayDateStr] || { blocks: [] };
-        const blocks = dateObj.blocks || [];
+        const rawBlocks = Array.isArray(dateObj.blocks) ? dateObj.blocks : [];
+        const seenIds = {};
+        const blocks = [];
+        rawBlocks.forEach((rb, rIdx) => {
+            if (!rb || typeof rb !== 'object') return;
+            const st = String(rb.status || '').trim().toLowerCase();
+            if (st === 'cancelled') return;
+            const bid = rb.id ? String(rb.id) : ('legacy_' + todayDateStr + '_' + rIdx);
+            if (seenIds[bid]) return;
+            seenIds[bid] = true;
+            blocks.push(rb);
+        });
         const checklistState = dateObj.checklist || {};
 
         let completedCount = 0;
@@ -661,9 +691,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const subjectAggregator = {};
 
         blocks.forEach(b => {
-            const dur = parseInt(b.duration || 60, 10);
+            const parsedDur = (b.duration !== undefined && b.duration !== null && b.duration !== '' && !isNaN(Number(b.duration)) && Number(b.duration) > 0)
+                ? parseInt(b.duration, 10)
+                : 0;
+            const dur = parsedDur;
             todayPlannedMins += dur;
-            const isDone = (b.status === 'Completed' || !!b.is_completed);
+            const stLow = String(b.status || '').trim().toLowerCase();
+            const isDone = (stLow === 'completed' || stLow === 'done' || stLow === 'complete' || !!b.is_completed);
             const ttLower = (b.task_type || '').toLowerCase();
             const subj = b.subject || 'General';
 
@@ -822,14 +856,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     const titleH4 = document.createElement('h4');
                     titleH4.style.cssText = 'font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0;' + (isDone ? ' text-decoration: line-through; opacity: 0.6;' : '');
-                    titleH4.textContent = m.chapter || m.subject || 'Planned Study Mission';
+                    titleH4.textContent = m.title || m.chapter || m.subject || 'Planned Study Mission';
                     detailsCol.appendChild(titleH4);
 
                     const metaRow = document.createElement('div');
                     metaRow.style.cssText = 'display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;';
 
                     const durSpan = document.createElement('span');
-                    durSpan.textContent = '⏱️ Duration: ' + (m.duration || 60) + ' mins';
+                    const hasExplicitJsDur = (m.duration !== undefined && m.duration !== null && m.duration !== '' && !isNaN(Number(m.duration)) && Number(m.duration) > 0);
+                    durSpan.textContent = '⏱️ Duration: ' + (hasExplicitJsDur ? (parseInt(m.duration, 10) + ' mins') : 'Duration not set');
                     metaRow.appendChild(durSpan);
 
                     const statusWrap = document.createElement('span');

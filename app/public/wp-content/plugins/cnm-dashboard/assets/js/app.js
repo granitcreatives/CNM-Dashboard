@@ -175,6 +175,10 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = '/dashboard/live-sessions';
             return;
         }
+        if (targetId === 'refocus-overview' || targetId === 'refocus-home') {
+            window.location.href = '/dashboard/refocus';
+            return;
+        }
 
         // Enforce route restriction for disabled tools
         if (targetId && !ALLOWED_ROUTES.includes(targetId)) {

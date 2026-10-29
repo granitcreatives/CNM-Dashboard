@@ -26,7 +26,7 @@ The CNM Learning Operating System comprises five distinct, interlocking programs
 | :--- | :--- | :--- | :--- |
 | **RECONNECT** | **Animated concept teaching.** | Conceptual understanding through uploaded video lectures, downloadable theory notes, concept PDFs, derivation sheets, and checkpoint understanding checks. | `/dashboard/courses`, `/dashboard/courses/{id}`, `/dashboard/courses/lesson/{id}` |
 | **REINFORCE** | **Animated problem-solving teaching and independent practice.** | Problem application dexterity through animated problem-solving walkthroughs, stepwise solution explanations, graded exercises, timed sectional drills, and mistake capture. | `/dashboard#practice`, `/dashboard/courses/{id}` (`product_code=reinforce`) |
-| **REFOCUS** | **Study strategy, planning, execution and mentorship.** | Strategic execution framework: My Roadmap (goals, horizons, up to 3 concrete priorities) → Weekly Plan (7-day matrix, availability capacity warning) → Today's Work (execution queue, overdue separation, honest outcome confirmation) → Weekly Review (automated summaries, reflection, question for mentor). Revision queue is one connected activity within REFOCUS. | `/dashboard#plan`, `/dashboard#today`, `/dashboard#revision` |
+| **REFOCUS** | **Study strategy, planning, execution and mentorship.** | Strategic execution framework: REFOCUS Overview / Home (next canonical mission or setup state, data-backed priority explanation, weekly allocated capacity vs saved availability, strategy session / authorised mentor guidance, meaningful-study-day consistency & recent Win Vault strip) → My Roadmap (goals, horizons, up to 3 concrete priorities) → Weekly Plan (7-day matrix, availability capacity warning) → Today's Work (execution queue, overdue separation, honest outcome confirmation) → Weekly Review (automated summaries, reflection, question for mentor). Revision queue is one connected activity within REFOCUS. | `/dashboard/refocus`, `/dashboard#plan`, `/dashboard#today`, `/dashboard#revision` |
 | **REWIRE** | **Guided mindset and study-pattern work.** | Cognitive and psychological stabilization: identity audits, mindset reframing, barrier deconstruction, bug tracking, study-pattern consistency, and emotional reset engines. | `/dashboard#support`, `/dashboard#rewire` |
 | **RISE** | **Exam-performance preparation and rehearsal.** | Exam-performance preparation and rehearsal: rehearsal tests, weakness tracking, exam-pressure protocols, fear deconstruction, and panic trigger handling. Existing tool names do not authorise diagnostic claims. | `/dashboard#practice` (`#rise-card`), `/dashboard#progress` (`#exam-readiness`) |
 
@@ -70,8 +70,8 @@ The CNM platform is built as a single, connected workspace rather than fragmente
 4. **Honest Separation of Scores vs Outcomes**: Self-reported completion ("Done means..." confirmation + outcome notes) is strictly separated from assessed academic scores (`wp_cnm_test_scores`). Viewing hints or worked solutions is recorded separately from independent problem solving, and revealed reassessment feedback reschedules the next independent reassessment rather than permitting an immediate pass.
 5. **Video Playback Invariance**: Video playback progression, pause events, and timers **must never auto-complete tasks**. Task completion requires deliberate student outcome confirmation.
 6. **Connected Learning Loops**:
-   - Lessons opened from the plan include `?return_to=plan`.
-   - The Chapter Workspace renders an explicit `← Return to Plan` link.
+   - Lessons opened from the plan include `?return_to=plan` (`← Return to Plan`); lessons opened from REFOCUS Overview include `?return_to=refocus_home` (`← Return to REFOCUS`).
+   - Focus Block setup opened from REFOCUS Overview (`?focus_task_id={id}&return_to=refocus_home`) displays the canonical `power_planner` mission context and passes `mission_id` on deliberate session start without auto-starting timers or auto-completing tasks.
    - The Chapter Workspace provides a `📅 + Add to plan` action that idempotently schedules study/practice blocks with duration and explicit completion conditions into the canonical planner store.
 
 ---
@@ -148,6 +148,7 @@ flowchart TD
 | **Contextual Doubts Engine** | **Accepted (A)** | `/wp-json/cnm-dashboard/v1/courses/lesson/{id}/doubt` | `wp_cnm_doubts` | `DoubtResolutionBrowserJourneyTest.js`, `VideoLedChapterWorkspaceBrowserRunner.php` |
 | **Saved Moments (Bookmarks)** | **Accepted (A)** | `/wp-json/cnm-dashboard/v1/courses/lesson/{id}/bookmark` | `wp_cnm_lesson_bookmarks` | `VideoLedChapterWorkspaceBrowserRunner.php` |
 | **Conceptual Checkpoints** | **Accepted (A)** | `/courses/checkpoints/{id}/submit` | `wp_cnm_checkpoints`, `wp_cnm_checkpoint_questions`, `wp_cnm_checkpoint_attempts` | `PhaseCCheckpointBackendTest.php`, `PhaseCCheckpointBrowserJourneyTest.js` |
+| **REFOCUS Home (Overview)** | **Implemented & Verified — Under Source Review (C)** | `/dashboard/refocus`, `/wp-json/cnm-dashboard/v1/refocus/home` | `wp_cnm_universal_tool_states` (`power_planner`, `rank_snapshot`, `blueprint`), `wp_cnm_focus_sessions`, `wp_cnm_win_vault`, `wp_cnm_mentor_review_feedback`, `wp_cnm_live_sessions` | `RefocusHomeTest.php` (`57/57` pass), `RefocusHomeBrowserRunner.php` (`15/15` pass, `13.99s`, exit `0`) |
 | **Connected REFOCUS Hub** | **Focused closure source review complete; Local test logs reviewed; mentor delivery deferred to the mentor/tutor phase. (A)** | `/dashboard#plan` | `wp_cnm_universal_tool_states` (`power_planner`) | `RefocusPlanningJourneyTest.php` (71/71), `RefocusPrivacyScopingTest.php` (59/59), `RefocusPlanningBrowserRunner.php` (`30.21s`, exit `0`) |
 | **My Roadmap** | **Accepted (A)** | `/dashboard#plan` (Roadmap tab) | `wp_cnm_universal_tool_states` (`data.roadmap`) | `RefocusPlanningJourneyTest.php`, `RefocusPlanningBrowserTest.js` |
 | **Weekly Plan Matrix** | **Accepted (A)** | `/dashboard#plan` (Week tab) | `wp_cnm_universal_tool_states` (`data.planner`) | `RefocusPlanningJourneyTest.php`, `RefocusPlanningBrowserTest.js` |
@@ -184,6 +185,8 @@ flowchart TD
   - `5602120`: REINFORCE closure defect repairs: honest spaced reassessment rescheduling (`409` on immediate pass after reveal), atomic locked answer + progress recording & client identity+payload retry lock, atomic reassessment transaction & write checks, authoritative stored-item access scope, and direct file-redirected Windows bounded runners + synthetic stall verification (focused source review complete; supplied Local test evidence reviewed).
   - `e500c3e`: Baseline status update recording REINFORCE closure package state.
   - `1bdadbc`: Connected Mentor / Tutor Workflows implementation, schema `8.19.0`, assignment-enforced `/admin/mentoring` console, immutable weekly review sharing, separated learning evidence, connected contextual doubts, idempotent suggestion-to-planner scheduling, and bounded backend/browser verification suites.
+  - `38ccbbd`: Recorded Mentor / Tutor Workflows commit `1bdadbc` in `CNM_EXECUTION_BASELINE.md`.
+  - *(REFOCUS Home / Overview milestone)*: Server-authoritative REFOCUS Home (`Overview`) page at `/dashboard/refocus` and read-only view-model endpoint `GET /wp-json/cnm-dashboard/v1/refocus/home`, preserving `/dashboard#plan`, `#today`, `#revision`, and course links, with bounded backend (`RefocusHomeTest.php` `57/57`) and headless Chrome (`RefocusHomeBrowserRunner.php` `15/15`) verification suites.
 - **Latest SHA-256 Manifest**: `MANIFEST_REINFORCE_ACADEMIC_LOOP_SHA256.txt` (lists every file inside the package; package hash recorded in `CNM_REINFORCE_Academic_Loop_Review.zip.sha256`).
 - **Latest Review Archive**: `CNM_REINFORCE_Academic_Loop_Review.zip`. Status: **REINFORCE: five closure findings resolved in source review; supplied Local test evidence reviewed; content readiness remains pending.**
 
@@ -228,6 +231,28 @@ The **Mentor / Tutor Workflows** bounded build reuses existing mentor/tutor role
    - `tests/Sprint1/RefocusPlanningJourneyTest.php`: `71 / 71` passed (`2.65s`, exit `0`)
    - `tests/Sprint1/RefocusPlanningBrowserRunner.php`: passed (`42.60s`, exit `0`)
    - `tests/Sprint1/AdminNavigationWorkflowTest.php`: `83 / 83` passed (`32.24s`, exit `0`)
+
+### 8.1 Bounded Page Delivery: REFOCUS Home / Overview (Ready for Source Review)
+
+> [!NOTE]
+> This bounded delivery implements **REFOCUS Home (`Overview`) only** (`/dashboard/refocus`, `GET /wp-json/cnm-dashboard/v1/refocus/home`). **Mentor / Tutor Workflows (`1bdadbc`)** remains under source review, **REINFORCE (`5602120`)** remains source-review closed with content readiness pending, **Rank Snapshot** remains a separate page untouched by this build, and **REWIRE / RISE Integration** has not started.
+
+1. **Stable Route, Scoped UI & Preserved Workspace Links**:
+   - Dedicated server-rendered route `GET /dashboard/refocus` (`RefocusHomeController::showHomeWeb`) and read-only JSON endpoint `GET /wp-json/cnm-dashboard/v1/refocus/home` (`RefocusHomeController::getHomeData`) enforcing authentication (`401` / `/login`), student ownership or linked-parent delegation (`403`), and `refocus` product entitlement (`403`).
+   - Standalone `Overview` navigation item visibly separated above `ASSESS & PLAN` (`Rank Snapshot`, `90-Day Blueprint`, `Weekly Planner`), `EXECUTE` (`Daily Missions`, `Focus Blocks`), and `REVIEW & IMPROVE` (`Mock Autopsy`, `Weekly Review`, `Strategy Sessions`, `Progress & Wins`), mapped to real destinations with honest unavailable indicators where unentitled and zero broken `/dashboard#plan`, `#today`, `#revision`, `#refocus`, or course links.
+   - Scoped `.cnm-rh-*` responsive layout (`1366px` desktop 2-column grid + left rail; `390px` and `360px` mobile accessible drawer with `Escape` focus restoration, stacked mission CTAs, natural long-title wrapping, `16px` body text, `>= 14px` supporting copy, `>= 44×44px` interactive targets, `:focus-visible`, and `prefers-reduced-motion`).
+2. **Authoritative Read-Only Domain Model (`RefocusHomeService::getHomeViewModel`)**:
+   - Reads directly from canonical `wp_cnm_universal_tool_states` (`tool_type = 'power_planner'`, `rank_snapshot`, `blueprint`), `CourseRepository`, `ChapterPriorityEngine` / `ChapterWeightageData`, `StudyActivityService`, `wp_cnm_win_vault` (read-only), `MentorWorkflowService` (excluding private mentor feedback from parent views), and `LiveSessionRepository` (`program_slug = 'refocus'`).
+   - Strictly **zero database mutations on page load** (never creates tasks, completes work, awards points/wins, updates streaks, or modifies ratings).
+   - Implements States **A** (incomplete canonical mission today), **B** (first visit: no ratings and no plan), **C** (setup in progress: required-subtopic vs partially-rated chapters, explicit `N/A` vs unrated, independent availability & plan setup status, existing useful plans kept usable despite partial assessment), **D** (plan exists, nothing scheduled today), **E** (today's missions completed), and **`state_unavailable`** (`HTTP 503` distinct recovery state with bounded 3-attempt retry that never resembles a new student or empty plan).
+   - Connected canonical task handoffs across Lesson Player (`?return_to=refocus_home` → `← Return to REFOCUS`), Focus Block setup (`?focus_task_id={id}&return_to=refocus_home` passing `mission_id` without auto-starting timers or auto-completing missions), and Daily Missions (`Cancelled` exclusion, canonical ID deduplication, and explicit numeric duration summation matching Home 100%).
+3. **Focused Verification & Regression Evidence**:
+   - `tests/Sprint1/RefocusHomeTest.php`: `57 / 57` passed (`3.55s`, exit `0`)
+   - `tests/Sprint1/RefocusHomeBrowserRunner.php` + `RefocusHomeBrowserTest.js`: `15 / 15` runner checks + all headless Chrome desktop (`1366px`) & mobile (`390px`, `360px`) assertions and 6 screenshots passed (`13.99s`, exit `0`, `0` JS errors)
+   - `tests/Sprint1/RefocusPlanningJourneyTest.php`: `71 / 71` passed (`1.90s`, exit `0`)
+   - `tests/Sprint1/RefocusPrivacyScopingTest.php`: `59 / 59` passed (`1.50s`, exit `0`)
+   - `tests/Sprint1/MentorTutorWorkflowTest.php`: `70 / 70` passed (`2.69s`, exit `0`)
+   - `tests/Sprint1/RefocusPlanningBrowserRunner.php`: passed (`27.82s`, exit `0`)
 
 ---
 

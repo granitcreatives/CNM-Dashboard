@@ -37,6 +37,57 @@ $todayMission = $wpdb->get_row($wpdb->prepare(
     $studentId
 ), ARRAY_A);
 
+// Read-only lookup of canonical `power_planner` tasks for seamless REFOCUS Home -> Focus Block task handoff
+$canonicalFocusTasksMap = [];
+$linkedCanonicalTask = null;
+$requestedFocusTaskId = isset($_GET['focus_task_id']) ? sanitize_text_field(wp_unslash((string) $_GET['focus_task_id'])) : '';
+$requestedFocusSource = isset($_GET['focus_source']) ? sanitize_text_field(wp_unslash((string) $_GET['focus_source'])) : '';
+
+$focusToolRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class) : null;
+if (!$focusToolRepo && class_exists(\CNM\Dashboard\Database\UniversalToolRepository::class)) {
+    $focusToolRepo = new \CNM\Dashboard\Database\UniversalToolRepository();
+}
+if ($focusToolRepo) {
+    $rawFocusPlanner = $focusToolRepo->getCurrentState((int) $studentId, 'power_planner', 'default');
+    $decodedFocusPlanner = ($rawFocusPlanner && isset($rawFocusPlanner->data_decoded) && is_array($rawFocusPlanner->data_decoded))
+        ? $rawFocusPlanner->data_decoded
+        : [];
+    $focusPlannerDates = is_array($decodedFocusPlanner['planner'] ?? null) ? $decodedFocusPlanner['planner'] : [];
+    foreach ($focusPlannerDates as $fpDate => $fpDayObj) {
+        $fpBlocks = is_array($fpDayObj['blocks'] ?? null) ? $fpDayObj['blocks'] : [];
+        foreach ($fpBlocks as $fpIdx => $fpBlk) {
+            if (!is_array($fpBlk)) {
+                continue;
+            }
+            $fpStatus = strtolower(trim((string) ($fpBlk['status'] ?? '')));
+            if ($fpStatus === 'cancelled') {
+                continue;
+            }
+            $fpId = !empty($fpBlk['id']) ? (string) $fpBlk['id'] : ('legacy_' . $fpDate . '_' . $fpIdx);
+            $fpTitle = trim((string) ($fpBlk['title'] ?? ($fpBlk['chapter'] ?? 'Study mission')));
+            $fpSubject = trim((string) ($fpBlk['subject'] ?? 'General'));
+            $fpSource = trim((string) ($fpBlk['source'] ?? 'planner'));
+            $fpHasDur = isset($fpBlk['duration']) && $fpBlk['duration'] !== '' && is_numeric($fpBlk['duration']) && (int) $fpBlk['duration'] > 0;
+            $fpDur = $fpHasDur ? (int) $fpBlk['duration'] : null;
+            $fpCrit = trim((string) ($fpBlk['completion_criterion'] ?? ''));
+
+            $canonicalFocusTasksMap[$fpId] = [
+                'id'                   => $fpId,
+                'title'                => $fpTitle !== '' ? $fpTitle : 'Study mission',
+                'subject'              => $fpSubject !== '' ? $fpSubject : 'General',
+                'source'               => $fpSource !== '' ? $fpSource : 'planner',
+                'task_type'            => trim((string) ($fpBlk['task_type'] ?? 'Study')),
+                'duration'             => $fpDur,
+                'completion_criterion' => $fpCrit,
+                'scheduled_date'       => (string) $fpDate,
+            ];
+        }
+    }
+    if ($requestedFocusTaskId !== '' && isset($canonicalFocusTasksMap[$requestedFocusTaskId])) {
+        $linkedCanonicalTask = $canonicalFocusTasksMap[$requestedFocusTaskId];
+    }
+}
+
 // Fetch history from DB safely
 $dbHistory = $wpdb->get_results($wpdb->prepare(
     "SELECT * FROM {$tableSessions} WHERE student_id = %d ORDER BY session_id DESC LIMIT 10",
@@ -79,8 +130,8 @@ if ($completedCount >= 3) {
     <div class="cnm-focus-header" style="display:flex; justify-space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px;">
         <div>
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
-                <a href="#refocus-dashboard" onclick="if(window.switchPage) switchPage('refocus'); return false;" style="color:#F59E0B; text-decoration:none; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
-                    ← Back to REFOCUS Dashboard
+                <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" id="cnm-focus-back-refocus-link" style="color:#F59E0B; text-decoration:none; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
+                    ← Back to REFOCUS Overview
                 </a>
             </div>
             <h1 style="font-size:28px; font-weight:800; color:#FFFFFF; margin:0; letter-spacing:0.5px; line-height:1.2;">
@@ -182,18 +233,36 @@ if ($completedCount >= 3) {
         </div>
 
         <!-- TODAY'S FOCUS MISSION CARD -->
-        <div class="cnm-card cnm-glass-card" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+        <div class="cnm-card cnm-glass-card" id="focusLinkedMissionCard" data-canonical-task-id="<?php echo esc_attr($linkedCanonicalTask['id'] ?? ''); ?>" data-canonical-source="<?php echo esc_attr($linkedCanonicalTask['source'] ?? $requestedFocusSource); ?>" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
             <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <h3 style="font-size:15px; font-weight:800; color:#F59E0B; margin:0; letter-spacing:0.5px; text-transform:uppercase;">
                         TODAY'S FOCUS MISSION
                     </h3>
-                    <span style="font-size:10.5px; padding:3px 9px; border-radius:6px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#10B981; font-weight:700;">
-                        <?php echo $todayMission ? 'Daily Mission Linked' : 'Manual Objective'; ?>
+                    <span id="focusMissionSourceBadge" style="font-size:10.5px; padding:3px 9px; border-radius:6px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#10B981; font-weight:700;">
+                        <?php echo $linkedCanonicalTask ? 'REFOCUS Mission Linked' : ($todayMission ? 'Daily Mission Linked' : 'Manual Objective'); ?>
                     </span>
                 </div>
 
-                <?php if ($todayMission): ?>
+                <?php if ($linkedCanonicalTask): ?>
+                    <div id="focusCanonicalMissionBox" style="background:rgba(0,0,0,0.4); border:1px solid rgba(245,158,11,0.35); border-radius:8px; padding:14px; margin-bottom:12px;">
+                        <div id="focusCanonicalMissionMeta" style="font-size:11px; font-weight:700; color:#F59E0B; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">
+                            <?php echo esc_html($linkedCanonicalTask['subject']); ?> &middot; <?php echo esc_html($linkedCanonicalTask['task_type']); ?>
+                            <?php if (!empty($linkedCanonicalTask['duration'])): ?>
+                                &middot; <?php echo (int) $linkedCanonicalTask['duration']; ?>m planned
+                            <?php endif; ?>
+                        </div>
+                        <div id="focusCanonicalMissionTitle" style="font-size:14.5px; font-weight:800; color:#FFF; margin-bottom:6px; line-height:1.35;">
+                            <?php echo esc_html($linkedCanonicalTask['title']); ?>
+                        </div>
+                        <?php if (!empty($linkedCanonicalTask['completion_criterion'])): ?>
+                            <div id="focusCanonicalMissionCriterion" style="font-size:12px; color:rgba(255,255,255,0.75); line-height:1.4;">
+                                <strong style="color:#FDE68A;">Done means:</strong> <?php echo esc_html($linkedCanonicalTask['completion_criterion']); ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <input type="hidden" id="focusObjectiveInput" value="<?php echo esc_attr($linkedCanonicalTask['subject'] . ' — ' . $linkedCanonicalTask['title']); ?>">
+                <?php elseif ($todayMission): ?>
                     <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:14px; margin-bottom:12px;">
                         <div style="font-size:14px; font-weight:800; color:#FFF; margin-bottom:4px;">
                             <?php echo esc_html($todayMission['subject'] ?? 'Chemistry'); ?> — <?php echo esc_html($todayMission['title'] ?? 'Chemical Bonding Practice'); ?>
@@ -202,6 +271,7 @@ if ($completedCount >= 3) {
                             <?php echo esc_html($todayMission['notes'] ?? 'Master key concepts and build problem-solving speed.'); ?>
                         </div>
                     </div>
+                    <input type="hidden" id="focusObjectiveInput" value="<?php echo esc_attr(($todayMission['subject'] ?? 'Study') . ' — ' . ($todayMission['title'] ?? 'Focus Session')); ?>">
                 <?php else: ?>
                     <div style="margin-bottom:12px;">
                         <label for="focusObjectiveInput" style="font-size:11.5px; font-weight:700; color:rgba(255,255,255,0.85); display:block; margin-bottom:6px;">WHAT WILL YOU WORK ON?</label>
@@ -211,7 +281,7 @@ if ($completedCount >= 3) {
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:rgba(255,255,255,0.7); border-top:1px solid rgba(255,255,255,0.08); padding-top:10px;">
-                <span>Priority: <strong style="color:#F59E0B;">Priority 1</strong></span>
+                <span><?php echo $linkedCanonicalTask ? 'Outcome confirmation stays in your planner after timer completes.' : 'Priority: <strong style="color:#F59E0B;">Priority 1</strong>'; ?></span>
                 <span>Expected Reward: <strong style="color:#10B981;" id="lblExpectedXpReward">+50 XP</strong></span>
             </div>
         </div>
@@ -718,12 +788,17 @@ if ($completedCount >= 3) {
 
         const objInput = document.querySelector('#focusObjectiveInput');
         const objective = objInput ? objInput.value : 'Focus Block Session';
+        const linkedMissionCard = document.querySelector('#focusLinkedMissionCard');
+        const canonicalTaskId = linkedMissionCard ? (linkedMissionCard.getAttribute('data-canonical-task-id') || '') : '';
 
         const payload = {
             planned_duration_seconds: selectedDurationSeconds,
             planned_duration_minutes: selectedDurationMins,
             objective: objective
         };
+        if (canonicalTaskId) {
+            payload.mission_id = canonicalTaskId;
+        }
 
         const targetUrl = getRestUrl('refocus/session/start');
         console.log('[CNM Focus] Sending Start Session Request:', targetUrl, payload);

@@ -287,3 +287,9 @@ $router->web('/admin/mentoring', 'CNM\\Dashboard\\App\\Controllers\\MentorWorkfl
     LoginMiddleware::class,
     MentorRoleMiddleware::class
 ]);
+
+// 19. REFOCUS Home (Overview) Web & REST Routes
+$router->web('/dashboard/refocus', 'CNM\\Dashboard\\App\\Controllers\\RefocusHomeController@showHomeWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/home', \CNM\Dashboard\App\Controllers\RefocusHomeController::class . '@getHomeData');

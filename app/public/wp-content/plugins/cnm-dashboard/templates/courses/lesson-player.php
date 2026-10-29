@@ -93,6 +93,10 @@ $mediaMissing = empty($stream_url);
                 <a class="btn" id="cnm-btn-return-to-plan" href="<?php echo esc_url(site_url('/dashboard#plan')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Weekly Plan">
                     &larr; Return to Plan
                 </a>
+            <?php elseif (!empty($_GET['return_to']) && $_GET['return_to'] === 'refocus_home'): ?>
+                <a class="btn" id="cnm-btn-return-to-refocus" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to REFOCUS Overview">
+                    &larr; Return to REFOCUS
+                </a>
             <?php endif; ?>
             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">
                 ← Course Outline

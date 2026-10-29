@@ -47,6 +47,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             <p style="margin: 0; color: var(--muted); font-size: 14px;">Make room for learning&mdash;and for the rest of your day.</p>
         </div>
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <a class="btn" id="cnm-btn-back-refocus-overview" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" aria-label="Open REFOCUS Overview">
+                &larr; REFOCUS Overview
+            </a>
             <button type="button" class="btn" id="cnm-btn-open-availability" aria-label="Set declared study availability">
                 &#9889; Availability (<?php echo esc_html($declaredWeeklyHours); ?>h/wk)
             </button>
@@ -860,6 +863,17 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         if (restoreSubtab) {
             sessionStorage.removeItem('cnm_refocus_restore_subtab');
             switchRefocusTab(restoreSubtab);
+        } else if (typeof URLSearchParams !== 'undefined') {
+            var qParams = new URLSearchParams(window.location.search || '');
+            var requestedTab = qParams.get('refocus_tab');
+            if (requestedTab && ['today', 'week', 'roadmap', 'review'].indexOf(requestedTab) !== -1) {
+                switchRefocusTab(requestedTab);
+            }
+            if (qParams.get('open_availability') === '1') {
+                setTimeout(function() {
+                    openDialog('cnm-modal-refocus-availability');
+                }, 60);
+            }
         }
     } catch (e) {}
 

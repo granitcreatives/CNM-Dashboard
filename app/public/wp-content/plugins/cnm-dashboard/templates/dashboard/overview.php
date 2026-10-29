@@ -795,11 +795,25 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <strong style="font-size: 18px; color: var(--text);">REFOCUS</strong>
                                 <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">Plan, execute study sessions, and revisit what matters.</p>
                             </div>
-                            <div>
-                                <?php echo !empty($dto->entitledPrograms['refocus']) ? '<span class="tag">Active</span>' : '<span class="tag gold">Restricted</span>'; ?>
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <?php if (!empty($dto->entitledPrograms['refocus'])): ?>
+                                    <a class="btn primary" id="cnm-btn-open-refocus-overview" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="font-size: 12px; padding: 7px 14px;">Open REFOCUS Overview ↗</a>
+                                    <span class="tag">Active</span>
+                                <?php else: ?>
+                                    <span class="tag gold">Restricted</span>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px;">
+                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-size: 13px;">Overview</strong>
+                                    <?php if (!empty($dto->entitledPrograms['refocus'])): ?>
+                                        <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="font-size: 11px;">Open ↗</a>
+                                    <?php else: ?><span class="mini" style="color: var(--muted);">Locked</span><?php endif; ?>
+                                </div>
+                                <span class="mini" style="display: block; color: var(--muted); margin-top: 4px;">Your next mission, priority reason, weekly capacity, and guidance.</span>
+                            </div>
                             <div style="padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
                                     <strong style="font-size: 13px;">Weekly Power Planner</strong>
