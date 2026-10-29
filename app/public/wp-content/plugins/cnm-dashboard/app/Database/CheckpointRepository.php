@@ -291,8 +291,12 @@ class CheckpointRepository {
 
                 $qId = !empty($q['id']) ? (int) $q['id'] : 0;
 
+                // Optional REINFORCE hint. Omitted key preserves the existing hint on update.
+                $hasHintKey = array_key_exists('hint', $q);
+                $hintValue = $hasHintKey ? (trim((string) $q['hint']) !== '' ? trim((string) $q['hint']) : null) : null;
+
                 if ($qId > 0 && isset($existingMap[$qId])) {
-                    $res = $this->wpdb->update($this->tableQuestions, [
+                    $updateFields = [
                         'question_text'     => $qText,
                         'choices'           => json_encode($normalizedChoices),
                         'correct_choice_id' => $correctChoiceId,
@@ -302,7 +306,11 @@ class CheckpointRepository {
                         'topic_id'          => $topicId,
                         'sub_topic_id'      => $subTopicId,
                         'updated_at'        => $now,
-                    ], ['id' => $qId]);
+                    ];
+                    if ($hasHintKey) {
+                        $updateFields['hint'] = $hintValue;
+                    }
+                    $res = $this->wpdb->update($this->tableQuestions, $updateFields, ['id' => $qId]);
                     if ($res === false) {
                         throw new RuntimeException("Failed to update question #{$qId}.");
                     }
@@ -314,6 +322,7 @@ class CheckpointRepository {
                         'choices'           => json_encode($normalizedChoices),
                         'correct_choice_id' => $correctChoiceId,
                         'explanation'       => $explanation,
+                        'hint'              => $hintValue,
                         'sort_order'        => $sortOrder,
                         'subject_id'        => $subjectId,
                         'topic_id'          => $topicId,
@@ -489,6 +498,8 @@ class CheckpointRepository {
                 'subject_id'    => !empty($q['subject_id']) ? (int) $q['subject_id'] : null,
                 'topic_id'      => !empty($q['topic_id']) ? (int) $q['topic_id'] : null,
                 'sub_topic_id'  => !empty($q['sub_topic_id']) ? (int) $q['sub_topic_id'] : null,
+                // Flag only: the hint text itself is never exposed until the student reveals it (REINFORCE loop).
+                'has_hint'      => isset($q['hint']) && trim((string) $q['hint']) !== '',
             ];
         }
 
@@ -770,6 +781,7 @@ class CheckpointRepository {
                     'choices'           => $q['choices'],
                     'correct_choice_id' => $q['correct_choice_id'],
                     'explanation'       => $q['explanation'],
+                    'hint'              => isset($q['hint']) && trim((string) $q['hint']) !== '' ? (string) $q['hint'] : null,
                     'sort_order'        => (int) $q['sort_order'],
                     'subject_id'        => $q['subject_id'],
                     'topic_id'          => $q['topic_id'],

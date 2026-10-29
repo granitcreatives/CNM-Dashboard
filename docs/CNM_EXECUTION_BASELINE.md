@@ -98,7 +98,7 @@ Every test suite and deployment must audit and preserve these non-negotiable dat
 
 ## 4. Implementation Sequence & Roadmap
 
-- **Immediate Next Action**: Close REFOCUS (privacy scoping, parent API restrictions, honest review draft saving).
+- **Immediate Next Action**: Package REINFORCE Academic Loop for source review; prepare next bounded build (Mentor / Tutor Workflows).
 - **Next Bounded Build**: Connected REINFORCE Problem-Solving Journey (animated problem-solving teaching and independent practice).
 
 ```mermaid
@@ -125,7 +125,7 @@ flowchart TD
    Dominant 16:9 player, contextual timestamped doubts, saved moments (bookmarks), checkpoint evaluation, next learning action, retry submission identity preservation, keyboard operability (Tab/Enter/Space).
 2. **Connected REFOCUS: Study Strategy, Planning & Execution** `[REPAIRS IMPLEMENTED; LOCAL TESTS REPORTED PASSING; SOURCE REVIEW PENDING]`  
    My Roadmap (goal, horizon, 3 priorities) → Weekly Plan (7-day matrix, capacity warning) → Today's Work (overdue separation, "Done means..." condition, honest outcome notes, reopen, criterion-change reset) → Weekly Review (auto-summary, honest draft saving without false mentor sharing claims). Server data is authoritative; scoped recoverable browser drafts permitted. Parent API restricted: private review drafts, personal reflections, and mentor questions strictly excluded by default.
-3. **REINFORCE Academic Loop: Problem-Solving & Independent Practice** `[NEXT BOUNDED BUILD]`  
+3. **REINFORCE Academic Loop: Problem-Solving & Independent Practice** `[IMPLEMENTED & PASSING; BROWSER VERIFIED; SOURCE REVIEW PENDING]`
    Animated problem-solving teaching, independent practice, structured drill workflows, stepwise worked solutions, and question-level mistake capture to spaced repetition queue (`/dashboard#revision`).
 4. **Mentor / Tutor Workflows** `[PLANNED]`  
    Authorized tutor retrieval switchboard, student weekly review inspection, strategy feedback channel, and live mentorship session scheduling.
@@ -195,25 +195,22 @@ flowchart TD
 
 ---
 
-## 8. Next Bounded Build: REINFORCE Problem-Solving Journey
+## 8. Next Bounded Build: Mentor / Tutor Workflows
 
 > [!IMPORTANT]
 > **IMMEDIATE ACTION**: Complete REFOCUS closure repairs (parent API response scoping, private review draft protection, honest draft saving).
 > **NEXT BOUNDED BUILD**: Connected REINFORCE Problem-Solving Journey (animated problem-solving teaching and independent practice).
 
-The immediate next bounded engineering increment following REFOCUS closure is the **Connected REINFORCE Problem-Solving Journey**:
+With the **REINFORCE Academic Loop** implemented and verified (91/91 backend unit/integration tests passing, full browser attempt and reassessment journeys verified with exit code 0, additive schema v8.18.0, and protected invariants 100% intact), the next bounded engineering increment is **Mentor / Tutor Workflows**:
 
-1. **Animated Problem-Solving Teaching**:
-   - Deliver problem-led learning workspaces for enrolled REINFORCE lessons.
-   - Dedicated problem walkthrough video player with stepwise timestamp anchors.
-2. **Independent Practice & Sectional Drills**:
-   - Structured practice questions attached directly to chapter problem sets.
-   - Stepwise worked solutions revealed only after honest student attempt.
-3. **Mistake Capture to Spaced Revision Queue**:
-   - Incorrect answers in practice drills automatically capture mistakes into `wp_cnm_review_items` for scheduled recall in `/dashboard#revision`.
-4. **Preserve One-Workspace Architecture**:
-   - Seamless cross-linking between RECONNECT concept lectures and REINFORCE problem-solving lessons.
-   - Schedule practice drills directly into the canonical REFOCUS Weekly Plan via `📅 + Add to plan`.
+1. **Authorized Tutor Retrieval Switchboard**:
+   - Authorized mentors and tutors retrieve student study plans and weekly reviews.
+   - Transparent, role-based inspection with explicit authorization checks.
+2. **Student Weekly Review Inspection & Strategy Feedback**:
+   - Read-only review of student weekly submissions (reflections, adjustments, mentor questions).
+   - Direct feedback channel from mentors back into the student workspace.
+3. **Preserve One-Workspace Architecture**:
+   - Seamless progression across Chapter Workspace (RECONNECT), REFOCUS Study Strategy, REINFORCE Problem-Solving, and Mentor/Tutor workflows.
    - Continuous auditing of Student 96, Student 95, and founder database invariants.
 
 ---

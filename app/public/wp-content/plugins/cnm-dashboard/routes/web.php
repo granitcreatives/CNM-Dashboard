@@ -156,6 +156,13 @@ $router->post('/courses/checkpoints/{id}/save', \CNM\Dashboard\App\Controllers\C
 $router->post('/courses/checkpoints/{id}/submit', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@submitCheckpoint');
 $router->post('/courses/checkpoints/{id}/retake', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@retakeCheckpoint');
 $router->post('/courses/checkpoints/mistake/add-to-revision', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@addCheckpointMistakeToRevision');
+// REINFORCE academic loop (independent attempt vs assisted vs solution-viewed, mistake capture, reassessment)
+$router->post('/practice/answer', \CNM\Dashboard\App\Controllers\PracticeLoopController::class . '@recordAnswer');
+$router->post('/practice/reveal', \CNM\Dashboard\App\Controllers\PracticeLoopController::class . '@reveal');
+$router->get('/practice/state', \CNM\Dashboard\App\Controllers\PracticeLoopController::class . '@state');
+$router->post('/practice/capture', \CNM\Dashboard\App\Controllers\PracticeLoopController::class . '@capture');
+$router->get('/practice/reassessments', \CNM\Dashboard\App\Controllers\PracticeLoopController::class . '@reassessments');
+$router->post('/practice/reassess', \CNM\Dashboard\App\Controllers\PracticeLoopController::class . '@reassess');
 
 // 11. LMS Student Web Page Routes
 $router->web('/dashboard/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showCatalogueWeb', [

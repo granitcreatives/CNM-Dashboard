@@ -49,15 +49,28 @@ async function main() {
         '--no-sandbox',
         '--autoplay-policy=no-user-gesture-required',
         'about:blank'
-    ]);
+    ], { stdio: 'ignore' });
 
     let closed = false;
     function cleanup() {
         if (!closed) {
             closed = true;
-            try { chrome.kill(); } catch (e) {}
+            try {
+                if (process.platform === 'win32' && chrome.pid) {
+                    require('child_process').execSync(`taskkill /PID ${chrome.pid} /T /F`, { stdio: 'ignore' });
+                } else {
+                    chrome.kill('SIGKILL');
+                }
+            } catch (e) {}
         }
     }
+    const hardOverallTimeout = setTimeout(() => {
+        console.error('FATAL: Overall journey timeout (300s / 5 minutes) exceeded in RefocusPlanningBrowserTest.js');
+        cleanup();
+        process.exit(1);
+    }, 300000);
+    hardOverallTimeout.unref();
+
     process.on('exit', cleanup);
     process.on('SIGINT', cleanup);
 
@@ -151,8 +164,15 @@ async function main() {
         return res.result ? res.result.value : undefined;
     }
 
-    async function waitForCondition(conditionExpr, timeoutMs = 15000) {
+    let currentStep = 'init';
+    function logStep(step) {
+        currentStep = step;
+        console.log(`[${new Date().toISOString()}] ${step}`);
+    }
+
+    async function waitForCondition(conditionExpr, timeoutMs = 15000, desc = '') {
         const start = Date.now();
+        const stepDesc = desc || currentStep || conditionExpr;
         while (Date.now() - start < timeoutMs) {
             try {
                 const res = await evalScript(conditionExpr);
@@ -160,7 +180,13 @@ async function main() {
             } catch (e) {}
             await new Promise(r => setTimeout(r, 150));
         }
-        throw new Error(`Timeout waiting for condition: ${conditionExpr}`);
+        let curUrl = 'unknown';
+        try { curUrl = await evalScript('window.location.href'); } catch (e) {}
+        console.error(`\n[DIAGNOSTIC ON TIMEOUT] Step: "${stepDesc}", URL: "${curUrl}", Waited: ${timeoutMs}ms`);
+        try {
+            await captureScreenshot('refocus_timeout_failure.png');
+        } catch (e) {}
+        throw new Error(`Timeout waiting for condition: ${conditionExpr} (step: ${stepDesc}, url: ${curUrl})`);
     }
 
     async function setViewport(width, height, isMobile = false) {
@@ -304,9 +330,9 @@ async function main() {
         await captureScreenshot('refocus_plan_roadmap_desktop.png');
 
         // =========================================================================
-        // PART 6: WEEKLY REVIEW TAB (Auto-summary, Draft Save, Mentor Share)
+        // PART 6: WEEKLY REVIEW TAB (Auto-summary, Save Review Draft, reload)
         // =========================================================================
-        console.log('\n--- Part 6: Weekly Review Lifecycle (Draft -> Shared) ---');
+        console.log('\n--- Part 6: Weekly Review Lifecycle (Save Review Draft -> Reload) ---');
         await evalScript('document.querySelector(\'button[data-refocus-tab="review"]\').click()');
         await waitForCondition('window.getComputedStyle(document.getElementById("cnm-tab-pane-review")).display === "block"');
 
@@ -325,16 +351,31 @@ async function main() {
         await new Promise(r => setTimeout(r, 1000));
         await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub")');
 
-        // Switch back to review tab
+        // Reload and assert the draft persisted exactly, with honest draft status
+        console.log('  [BROWSER] Reloading to verify preserved review content and draft status...');
+        await evalScript('window.location.reload()');
+        await new Promise(r => setTimeout(r, 1500));
+        await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub")');
         await evalScript('document.querySelector(\'button[data-refocus-tab="review"]\').click()');
         await waitForCondition('window.getComputedStyle(document.getElementById("cnm-tab-pane-review")).display === "block"');
-
-        // Share Review with Mentor
-        console.log('  [BROWSER] Sharing weekly review with mentor...');
-        await evalScript('document.getElementById("cnm-btn-share-review").click()');
-        await new Promise(r => setTimeout(r, 1000));
-        await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub")');
-
+        const reviewState = await evalScript(`JSON.stringify({
+            worked: document.getElementById("cnm-review-worked").value,
+            obstacles: document.getElementById("cnm-review-obstacles").value,
+            adj0: document.getElementById("cnm-review-adj-0").value,
+            adj1: document.getElementById("cnm-review-adj-1").value,
+            mentorQ: document.getElementById("cnm-review-mentor-q").value,
+            shareButtonPresent: !!document.getElementById("cnm-btn-share-review"),
+            pageText: document.getElementById("cnm-tab-pane-review").innerText
+        })`);
+        const rs = JSON.parse(reviewState);
+        if (rs.worked !== 'Consistent morning study blocks before 11am worked best.') throw new Error('Review what_worked not preserved after reload');
+        if (rs.obstacles !== 'Late afternoon energy dip caused slight procrastination on Thursday.') throw new Error('Review obstacles not preserved after reload');
+        if (rs.adj0 !== 'Schedule high-difficulty math problems in morning blocks' || rs.adj1 !== 'Take a 15-minute brisk walk before starting afternoon physics') throw new Error('Review adjustments not preserved after reload');
+        if (rs.mentorQ !== 'Should I focus more on fluid dynamics derivations or timed problem sets at this point?') throw new Error('Mentor question not preserved after reload');
+        if (rs.shareButtonPresent) throw new Error('Obsolete Share with Mentor button must not exist');
+        if (!/Draft \(Saved to your workspace\)/.test(rs.pageText)) throw new Error('Draft status label not displayed after reload');
+        if (/Shared with mentor/i.test(rs.pageText)) throw new Error('Misleading shared-with-mentor claim displayed');
+        console.log('  [BROWSER] Review content preserved after reload; status is honest Draft; no Share button');
         // Switch to review tab to capture screenshot
         await evalScript('document.querySelector(\'button[data-refocus-tab="review"]\').click()');
         await waitForCondition('window.getComputedStyle(document.getElementById("cnm-tab-pane-review")).display === "block"');
@@ -403,8 +444,8 @@ async function main() {
             `);
             console.log('  [BROWSER] Submitting self-reported outcome completion...');
             await evalScript('document.getElementById("cnm-btn-confirm-complete").click()');
-            await new Promise(r => setTimeout(r, 1200));
-            await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub")');
+            await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub") && !!document.querySelector(\'.cnm-task-toggle-btn[data-is-done="1"]\')', 15000);
+            await new Promise(r => setTimeout(r, 1000));
 
             // Verify task shows completed badge
             const hasCompletedTask = await evalScript('!!document.querySelector(\'.cnm-task-toggle-btn[data-is-done="1"]\')');
@@ -416,8 +457,8 @@ async function main() {
                 const doneBtn = document.querySelector('.cnm-task-toggle-btn[data-is-done="1"]');
                 if (doneBtn) doneBtn.click();
             `);
-            await new Promise(r => setTimeout(r, 1200));
-            await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub")');
+            await waitForCondition('document.readyState === "complete" && !!document.getElementById("cnm-refocus-hub") && !document.querySelector(\'.cnm-task-toggle-btn[data-is-done="1"]\')', 15000);
+            await new Promise(r => setTimeout(r, 1000));
             console.log('  [BROWSER] Task successfully reopened to "Not Started"');
 
             // Complete again so persistent state records completion in DB

@@ -67,11 +67,20 @@ if (empty($allCourseLessons)) {
 }
 
 $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
+
+// REINFORCE academic loop state (server-authoritative; empty for other programs)
+$isReinforce = ($productCode === 'REINFORCE');
+$practice = is_array($practiceState ?? null) ? $practiceState : [];
+$practiceEngagement = is_array($practice['engagement'] ?? null) ? $practice['engagement'] : [];
+$practiceRevealed = is_array($practice['revealed'] ?? null) ? $practice['revealed'] : [];
+$linkedConceptId = (int) ($lesson['linked_concept_lesson_id'] ?? 0);
+$linkedConceptTitle = (string) ($lesson['linked_concept_lesson']['title'] ?? 'the matching concept lesson');
+$mediaMissing = empty($stream_url);
 ?>
 <div class="cnm-lms-player-container" data-lesson-id="<?php echo esc_attr($lesson['id']); ?>" data-student-id="<?php echo esc_attr($studentId); ?>" data-threshold="<?php echo esc_attr($threshold); ?>" data-saved-position="<?php echo esc_attr($lastPosition); ?>" data-is-completed="<?php echo $isCompleted ? '1' : '0'; ?>" data-coverage-percent="<?php echo esc_attr($coveragePercent); ?>">
 
     <!-- Top Header & Breadcrumb -->
-    <div class="title-row" style="margin-bottom: 24px; align-items: flex-start;">
+    <div class="title-row" style="margin-bottom: 24px; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
         <div>
             <div class="eyebrow" style="margin-bottom: 6px;"><?php echo esc_html($programBadgeLabel); ?><?php if ($subjectName !== ''): ?> / <?php echo esc_html($subjectName); ?><?php endif; ?></div>
             <h1 style="margin: 0 0 6px 0;"><?php echo esc_html($lesson['title']); ?></h1>
@@ -116,6 +125,22 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
             <?php endforeach; ?>
         </div>
     </details>
+
+    <?php if ($isReinforce): ?>
+        <!-- REINFORCE: how the practice loop works (the animated lecture below stays the primary teaching surface) -->
+        <div class="card" id="cnm-reinforce-flow" style="margin-bottom: 16px; padding: 14px 18px;">
+            <div class="eyebrow" style="margin-bottom: 6px;">Problem-solving loop</div>
+            <ol style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: var(--muted);">
+                <li><strong style="color: var(--text);">Watch</strong> the animated problem-solving walkthrough.</li>
+                <li><strong style="color: var(--text);">Try each question yourself first.</strong> Hints and the worked solution unlock after your attempt.</li>
+                <li>A hint is recorded as <em>assisted</em>; a viewed solution is recorded separately and never counts as solving it yourself.</li>
+                <li>Mistakes go to your Revision Queue and return later as a <strong style="color: var(--text);">reassessment</strong>.</li>
+            </ol>
+            <?php if ($linkedConceptId > 0): ?>
+                <p class="mini" style="margin: 10px 0 0;">Need the idea first? <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $linkedConceptId)); ?>" id="cnm-link-concept-lesson"><?php echo esc_html($linkedConceptTitle); ?> (RECONNECT) →</a></p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 
     <!-- Main Grid Layout -->
     <div class="grid">
@@ -217,7 +242,7 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                         <input type="number" id="cnm-plan-modal-duration" value="25" min="5" max="240" step="5" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
 
                         <label for="cnm-plan-modal-criterion" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;">Done means... (Explicit Completion Condition)</label>
-                        <textarea id="cnm-plan-modal-criterion" rows="2" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;">Complete concept explanation and solve Checkpoint understanding check</textarea>
+                        <textarea id="cnm-plan-modal-criterion" rows="2" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;"><?php echo $isReinforce ? 'Watch the walkthrough, then attempt every practice question yourself before any hint or solution' : 'Complete concept explanation and solve Checkpoint understanding check'; ?></textarea>
 
                         <div id="cnm-plan-modal-error" style="display: none; color: #f87171; font-size: 12px; margin-bottom: 12px;"></div>
 
@@ -229,8 +254,19 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
 
                     <!-- Playback Status Alerts -->
                     <div id="cnm-playback-status" role="status" aria-live="polite" class="mini" style="display: none; margin-top: 8px; color: #f0b36b;"></div>
+                    <?php if ($isReinforce && !empty($stream_url) && !empty($mediaPlaceholder)): ?>
+                        <div id="cnm-reinforce-media-placeholder" role="note" style="margin-top: 8px; padding: 10px 12px; border: 1px dashed #f0b36b; border-radius: 8px; color: #f0b36b; font-size: 12px; line-height: 1.5;">
+                            <strong>Placeholder clip:</strong> this site is still serving a local placeholder video, not the real animated problem-solving walkthrough. The real lecture has not been delivered yet.
+                        </div>
+                    <?php endif; ?>
                     <?php if (empty($stream_url)): ?>
-                        <div class="mini" style="margin-top: 8px; color: #f0b36b;">No video stream is configured for this lesson. Progress cannot be recorded.</div>
+                        <?php if ($isReinforce): ?>
+                            <div id="cnm-reinforce-media-gap" role="note" style="margin-top: 8px; padding: 10px 12px; border: 1px dashed #f0b36b; border-radius: 8px; color: #f0b36b; font-size: 12px; line-height: 1.5;">
+                                <strong>Content gap:</strong> the animated problem-solving lecture for this lesson has not been uploaded yet. You can still attempt the practice questions, but no walkthrough is available and progress cannot be recorded. A PDF is supplementary and does not replace the lecture.
+                            </div>
+                        <?php else: ?>
+                            <div class="mini" style="margin-top: 8px; color: #f0b36b;">No video stream is configured for this lesson. Progress cannot be recorded.</div>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
             </div>
@@ -240,7 +276,7 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                 <div class="tabs" id="cnm-lesson-tabs" role="tablist">
                     <button type="button" class="active" data-tab="key-idea" role="tab" aria-selected="true" id="tab-key-idea">Key idea</button>
                     <button type="button" data-tab="notes" role="tab" aria-selected="false" id="tab-notes">My notes</button>
-                    <button type="button" data-tab="checkpoint" role="tab" aria-selected="false" id="tab-checkpoint">Checkpoint</button>
+                    <button type="button" data-tab="checkpoint" role="tab" aria-selected="false" id="tab-checkpoint"><?php echo $isReinforce ? 'Practice' : 'Checkpoint'; ?></button>
                 </div>
 
                 <!-- Tab Pane 1: Key Idea -->
@@ -255,7 +291,7 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                     <?php if (!empty($lesson['resource_url'])): ?>
                         <div style="background: #111610; border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                             <div>
-                                <small style="letter-spacing: 0.5px; text-transform: uppercase;">Protected Study Material</small>
+                                <small style="letter-spacing: 0.5px; text-transform: uppercase;"><?php echo $isReinforce ? 'Supplementary material (PDF)' : 'Protected Study Material'; ?></small>
                                 <div style="font-weight: 600; color: var(--text); margin-top: 2px;">
                                     📄 <?php echo esc_html($lesson['resource_title'] ?: ($lesson['title'] . ' Notes')); ?>
                                 </div>
@@ -312,7 +348,7 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
                             <div>
                                 <h3 id="cnm-checkpoint-title" style="margin: 0;"><?php echo esc_html($chk['title']); ?></h3>
-                                <p class="mini" style="margin: 4px 0 0;">Topic Diagnostic &amp; Conceptual Validation Checkpoint</p>
+                                <p class="mini" style="margin: 4px 0 0;"><?php echo $isReinforce ? 'Independent practice &middot; attempt first, then hint, then worked solution' : 'Topic Diagnostic &amp; Conceptual Validation Checkpoint'; ?></p>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="tag">Passing: <?php echo esc_html($chk['passing_percentage']); ?>%</span>
@@ -348,16 +384,25 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                                 </div>
                             </div>
 
+                            <!-- REINFORCE evidence summary: independent / assisted / solution-viewed are reported separately -->
+                            <?php if ($isReinforce): ?>
+                                <div id="cnm-practice-summary" class="card" style="background: #111610; border: 1px solid var(--line); margin-bottom: 20px; display: none;" role="status" aria-live="polite"></div>
+                                <div id="cnm-practice-capture-status" class="mini" style="margin-bottom: 14px; display: none;" role="status" aria-live="polite">
+                                    <span id="cnm-practice-capture-text"></span>
+                                    <button type="button" id="cnm-practice-capture-retry" class="btn sm" style="display: none; margin-left: 8px;">Retry saving mistakes to Revision</button>
+                                </div>
+                            <?php endif; ?>
+
                             <!-- Detailed Review Breakdown -->
                             <div id="cnm-checkpoint-results-list" style="display: flex; flex-direction: column; gap: 14px;">
                                 <?php if (!empty($detailedResults)): ?>
                                     <?php foreach ($detailedResults as $qResult): 
                                         $qId = (int) $qResult['question_id'];
                                         $isQCorrect = !empty($qResult['is_correct']);
-                                        $userAns = $qResult['student_answer'] ?? '—';
-                                        $correctAns = $qResult['correct_answer'] ?? '';
+                                        $userAns = $qResult['student_answer'] ?? $qResult['user_choice'] ?? '—';
+                                        $correctAns = $qResult['correct_answer'] ?? $qResult['correct_choice'] ?? '';
                                     ?>
-                                        <div class="card" style="background: #141715; border-left: 3px solid <?php echo $isQCorrect ? 'var(--green)' : 'var(--gold)'; ?>;">
+                                        <div class="card" data-question-id="<?php echo esc_attr($qId); ?>" style="background: #141715; border-left: 3px solid <?php echo $isQCorrect ? 'var(--green)' : 'var(--gold)'; ?>;">
                                             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                                                 <strong>Question #<?php echo esc_html($qResult['order_index'] ?? $qId); ?></strong>
                                                 <span class="tag <?php echo $isQCorrect ? '' : 'gold'; ?>"><?php echo $isQCorrect ? 'Correct' : 'Incorrect'; ?></span>
@@ -411,6 +456,33 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                                                     </label>
                                                 <?php endforeach; ?>
                                             </div>
+                                            <?php if ($isReinforce):
+                                                $eng = $practiceEngagement[$qId] ?? [];
+                                                $rv = $practiceRevealed[$qId] ?? [];
+                                                $hintSeen = !empty($eng['hint_viewed']);
+                                                $solSeen  = !empty($eng['solution_viewed']);
+                                                $hasHint  = !empty($q['has_hint']);
+                                            ?>
+                                                <div class="cnm-practice-controls" data-question-id="<?php echo esc_attr($qId); ?>" data-locked="<?php echo !empty($eng['answer_locked']) ? '1' : '0'; ?>" data-hint-seen="<?php echo $hintSeen ? '1' : '0'; ?>" data-solution-seen="<?php echo $solSeen ? '1' : '0'; ?>" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);">
+                                                    <div class="cnm-practice-status mini" role="status" aria-live="polite" style="margin-bottom: 8px;"></div>
+                                                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                                        <?php if ($hasHint): ?>
+                                                            <button type="button" class="btn sm cnm-practice-reveal" data-kind="hint" style="min-height: 40px;">💡 Show hint</button>
+                                                        <?php endif; ?>
+                                                        <button type="button" class="btn sm cnm-practice-reveal" data-kind="solution" style="min-height: 40px;">📖 Show worked solution</button>
+                                                    </div>
+                                                    <div class="cnm-practice-gate mini" style="display: none; margin-top: 8px; color: #f0b36b;">
+                                                        <span>Try this one yourself first &mdash; pick your answer and hints unlock. If you reveal now it is recorded as assisted.</span>
+                                                        <button type="button" class="btn sm cnm-practice-skip" style="margin-left: 6px;">Reveal anyway (assisted)</button>
+                                                    </div>
+                                                    <div class="cnm-practice-error mini" style="display: none; margin-top: 8px; color: #f87171;">
+                                                        <span class="cnm-practice-error-text"></span>
+                                                        <button type="button" class="btn sm cnm-practice-retry" style="margin-left: 6px;">Retry</button>
+                                                    </div>
+                                                    <div class="feedback cnm-practice-hint" style="margin-top: 10px; font-size: 12px; <?php echo $hintSeen ? '' : 'display: none;'; ?>"><strong>Hint (assisted):</strong> <span class="cnm-practice-hint-text"><?php echo esc_html($rv['hint'] ?? ''); ?></span></div>
+                                                    <div class="feedback cnm-practice-solution" style="margin-top: 10px; font-size: 12px; <?php echo $solSeen ? '' : 'display: none;'; ?>"><strong>Worked solution (viewed &mdash; not counted as independent):</strong> <span class="cnm-practice-solution-text"><?php echo esc_html($rv['solution'] ?? ''); ?></span></div>
+                                                </div>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
@@ -432,6 +504,15 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
                                     </div>
                                 </div>
                             </form>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($isReinforce): ?>
+                        <!-- Reassessment of captured mistakes (rendered from server state; answers are checked on the server) -->
+                        <div id="cnm-reassess-card" class="card" style="margin-top: 20px; background: #111610; border: 1px solid var(--line); display: none;">
+                            <h4 style="margin: 0 0 6px 0;">Reassess your earlier mistakes</h4>
+                            <p class="mini" style="margin: 0 0 12px 0;">Each missed question comes back once for an independent attempt, after your revision. No hints are offered here.</p>
+                            <div id="cnm-reassess-list" style="display: flex; flex-direction: column; gap: 14px;"></div>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -536,6 +617,18 @@ $lessonBookmarks = is_array($bookmarks ?? null) ? $bookmarks : [];
 
 <script>
 window.cnm_rest = { nonce: '<?php echo esc_js($rest_nonce ?? wp_create_nonce("wp_rest")); ?>' };
+<?php if ($isReinforce): ?>
+window.CNM_PRACTICE = <?php echo wp_json_encode([
+    'enabled'        => true,
+    'checkpointId'   => (int) ($checkpoint['checkpoint_id'] ?? 0),
+    'attemptNumber'  => $practice['attempt_number'] ?? null,
+    'completed'      => !empty($practice['completed']),
+    'summary'        => $practice['summary'] ?? null,
+    'capturePending' => (int) ($practice['capture_pending'] ?? 0),
+    'reassessments'  => $practice['reassessments'] ?? [],
+    'mediaMissing'   => $mediaMissing,
+]); ?>;
+<?php endif; ?>
 
 document.addEventListener('DOMContentLoaded', function() {
     var playerWrapper = document.querySelector('.cnm-lms-player-container');
@@ -715,7 +808,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 title: lessonTitle,
                 subject: subjectName,
                 chapter: lessonTitle,
-                task_type: 'Theory',
+                task_type: <?php echo $isReinforce ? "'Practice'" : "'Theory'"; ?>,
                 date: targetDate,
                 duration: durationMins,
                 completion_criterion: criterionText,
@@ -1426,6 +1519,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         var card = document.createElement('div');
                         card.className = 'card';
                         card.style.background = '#141715';
+                        card.setAttribute('data-question-id', r.question_id || (idx + 1));
                         card.style.borderLeft = '3px solid ' + (r.is_correct ? 'var(--green)' : 'var(--gold)');
                         var currentAttemptId = (evalData.attempt && evalData.attempt.id) ? evalData.attempt.id : (typeof chkAttemptId !== 'undefined' ? chkAttemptId : 0);
                         var mistakeRevisionBtn = '';
@@ -1441,12 +1535,13 @@ document.addEventListener('DOMContentLoaded', function() {
                             '<span class="tag ' + (r.is_correct ? '' : 'gold') + '">' + (r.is_correct ? 'Correct' : 'Incorrect') + '</span>' +
                             '</div>' +
                             '<div style="font-size:13px; margin-bottom:8px;">' + (r.question_text || r.prompt || '') + '</div>' +
-                            '<div class="mini">Your answer: <strong style="color:var(--text);">' + (r.student_answer || '—') + '</strong> · Correct: <strong style="color:var(--gold);">' + (r.correct_answer || '') + '</strong></div>' +
+                            '<div class="mini">Your answer: <strong style="color:var(--text);">' + (r.student_answer || r.user_choice || '—') + '</strong> · Correct: <strong style="color:var(--gold);">' + (r.correct_answer || r.correct_choice || '') + '</strong></div>' +
                             (r.explanation ? '<div class="feedback" style="margin-top:10px; font-size:12px;">' + r.explanation + '</div>' : '') +
                             mistakeRevisionBtn;
                         listEl.appendChild(card);
                     });
                 }
+                if (typeof practiceAfterSubmit === 'function') { practiceAfterSubmit(data); }
             } else {
                 if (chkErrorBox) {
                     chkErrorBox.textContent = 'Submission error: ' + (data.message || data.error);
@@ -1526,6 +1621,343 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    // ------------------------------------------------------------------
+    // REINFORCE academic loop: independent attempt first, separate assisted / solution-viewed evidence,
+    // mistake-capture feedback and later reassessment. Evidence is recorded and decided on the server.
+    // ------------------------------------------------------------------
+    var practiceBoot = window.CNM_PRACTICE || null;
+    var PRACTICE_BASE = '/wp-json/cnm-dashboard/v1/practice/';
+
+    function practiceRandomId(prefix) {
+        return prefix + '_' + chkId + '_s' + studentId + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    }
+    function practiceRequest(method, path, body) {
+        var opts = { method: method, headers: { 'X-WP-Nonce': restNonce } };
+        if (body) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
+        }
+        return fetch(PRACTICE_BASE + path, opts).then(function(res) {
+            return res.text().then(function(t) {
+                var json;
+                try { json = JSON.parse(t); } catch (e) { json = { error: 'bad_response', message: 'Unexpected server response.' }; }
+                return { status: res.status, data: json };
+            });
+        });
+    }
+    function practicePendingKey(kind, id) { return 'cnm-practice-pending:' + studentId + ':' + lessonId + ':' + kind + ':' + id; }
+    // A pending action id survives failures and reloads so a retry is the same logical action (never a duplicate).
+    function practicePendingAction(kind, id, fingerprint) {
+        var key = practicePendingKey(kind, id), rec = null;
+        try { rec = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { rec = null; }
+        if (!rec || rec.fp !== (fingerprint || '')) {
+            rec = { id: practiceRandomId(kind), fp: fingerprint || '' };
+            try { sessionStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+        }
+        return rec.id;
+    }
+    function practiceClearPending(kind, id) { try { sessionStorage.removeItem(practicePendingKey(kind, id)); } catch (e) {} }
+
+    function practiceShowError(ctrl, message, retryFn) {
+        var box = ctrl.querySelector('.cnm-practice-error');
+        if (!box) return;
+        box.querySelector('.cnm-practice-error-text').textContent = message;
+        box.style.display = 'block';
+        ctrl._retry = retryFn;
+    }
+    function practiceHideError(ctrl) {
+        var box = ctrl.querySelector('.cnm-practice-error');
+        if (box) box.style.display = 'none';
+        ctrl._retry = null;
+    }
+
+    function renderPracticeStatus(ctrl) {
+        var el = ctrl.querySelector('.cnm-practice-status');
+        if (!el) return;
+        var locked = ctrl.getAttribute('data-locked') === '1';
+        var hint = ctrl.getAttribute('data-hint-seen') === '1';
+        var sol = ctrl.getAttribute('data-solution-seen') === '1';
+        var mode = sol ? 'solution_viewed' : (hint ? 'assisted' : (locked ? 'independent' : 'unanswered'));
+        var text = {
+            solution_viewed: 'Solution viewed \u2014 this question will not count as independently solved.',
+            assisted: 'Assisted \u2014 a hint was viewed for this question.',
+            independent: 'Independent attempt recorded \u2713 \u2014 hints and the worked solution are now available.',
+            unanswered: 'Not attempted yet \u2014 choose your answer to record your independent attempt.'
+        }[mode];
+        el.textContent = text;
+        el.style.color = (mode === 'independent') ? 'var(--green)' : (mode === 'unanswered' ? 'var(--muted)' : '#f0b36b');
+        ctrl.setAttribute('data-mode', mode);
+    }
+
+    function practiceRecordAnswer(qid, choice) {
+        var ctrl = document.querySelector('.cnm-practice-controls[data-question-id="' + qid + '"]');
+        if (!ctrl || ctrl.getAttribute('data-locked') === '1') return;
+        var retry = function() { practiceRecordAnswer(qid, choice); };
+        practiceRequest('POST', 'answer', {
+            checkpoint_id: chkId, question_id: parseInt(qid, 10), choice_id: choice,
+            attempt_number: chkAttemptNumber, student_id: studentId,
+            action_id: practicePendingAction('answer', qid, '')
+        }).then(function(r) {
+            if (r.data && r.data.success) {
+                practiceClearPending('answer', qid);
+                ctrl.setAttribute('data-locked', '1');
+                practiceHideError(ctrl);
+                renderPracticeStatus(ctrl);
+            } else {
+                practiceShowError(ctrl, (r.data && r.data.message) || 'Your attempt could not be recorded.', retry);
+            }
+        }).catch(function() {
+            practiceShowError(ctrl, 'Network problem: your attempt was not recorded yet.', retry);
+        });
+    }
+
+    function practiceReveal(ctrl, kind, skip) {
+        var qid = ctrl.getAttribute('data-question-id');
+        var gate = ctrl.querySelector('.cnm-practice-gate');
+        var locked = ctrl.getAttribute('data-locked') === '1';
+        if (!locked && !skip) {
+            gate.setAttribute('data-kind', kind);
+            gate.style.display = 'block';
+            return;
+        }
+        gate.style.display = 'none';
+        var retry = function() { practiceReveal(ctrl, kind, skip); };
+        practiceRequest('POST', 'reveal', {
+            checkpoint_id: chkId, question_id: parseInt(qid, 10), kind: kind, skip_attempt: !!skip,
+            attempt_number: chkAttemptNumber, student_id: studentId,
+            action_id: practicePendingAction(kind, qid, '')
+        }).then(function(r) {
+            var d = r.data || {};
+            if (d.success) {
+                practiceClearPending(kind, qid);
+                practiceHideError(ctrl);
+                var box = ctrl.querySelector(kind === 'hint' ? '.cnm-practice-hint' : '.cnm-practice-solution');
+                box.querySelector(kind === 'hint' ? '.cnm-practice-hint-text' : '.cnm-practice-solution-text').textContent = (kind === 'hint' ? d.hint : d.solution) || '';
+                box.style.display = 'block';
+                ctrl.setAttribute(kind === 'hint' ? 'data-hint-seen' : 'data-solution-seen', '1');
+                renderPracticeStatus(ctrl);
+            } else if (d.error === 'attempt_first') {
+                gate.setAttribute('data-kind', kind);
+                gate.style.display = 'block';
+            } else {
+                practiceShowError(ctrl, d.message || 'Could not reveal this. Nothing was recorded.', retry);
+            }
+        }).catch(function() {
+            practiceShowError(ctrl, 'Network problem: nothing was revealed or recorded. Retry to continue.', retry);
+        });
+    }
+
+    function renderPracticeSummary(summary) {
+        var box = document.getElementById('cnm-practice-summary');
+        if (!box || !summary) return;
+        var c = summary.counts || {};
+        var ind = (c.independent_correct || 0) + (c.independent_incorrect || 0);
+        var asst = (c.assisted_correct || 0) + (c.assisted_incorrect || 0);
+        var sv = (c.solution_viewed_correct || 0) + (c.solution_viewed_incorrect || 0);
+        box.textContent = '';
+        var h = document.createElement('div');
+        h.style.fontWeight = '700';
+        h.textContent = 'Practice evidence: ' + (summary.independently_solved || 0) + ' of ' + (summary.total_questions || 0) + ' solved independently';
+        var l = document.createElement('div');
+        l.className = 'mini';
+        l.style.marginTop = '6px';
+        l.id = 'cnm-practice-summary-breakdown';
+        l.textContent = 'Independent attempts: ' + ind + ' (' + (c.independent_correct || 0) + ' correct) \u00b7 Assisted (hint): ' + asst + ' \u00b7 Solution viewed: ' + sv + ' \u00b7 Not attempted: ' + (c.unanswered || 0);
+        var n = document.createElement('div');
+        n.className = 'mini';
+        n.style.marginTop = '6px';
+        n.textContent = summary.evidence_note || '';
+        box.appendChild(h); box.appendChild(l); box.appendChild(n);
+        box.style.display = 'block';
+
+        var labels = { independent: null, assisted: 'Assisted (hint)', solution_viewed: 'Solution viewed', unanswered: 'Not attempted' };
+        (summary.questions || []).forEach(function(q) {
+            var card = document.querySelector('#cnm-checkpoint-results-list [data-question-id="' + q.question_id + '"]');
+            if (!card) return;
+            var old = card.querySelector('.cnm-mode-badge');
+            if (old) old.parentNode.removeChild(old);
+            var label = labels[q.mode];
+            if (q.mode === 'independent') label = q.is_correct ? 'Solved independently' : 'Independent attempt';
+            var b = document.createElement('span');
+            b.className = 'tag cnm-mode-badge';
+            b.setAttribute('data-mode', q.mode);
+            b.setAttribute('data-independent-solve', q.counts_as_independent_solve ? '1' : '0');
+            b.style.marginLeft = '6px';
+            b.textContent = label;
+            var headerRow = card.firstElementChild;
+            if (headerRow) headerRow.appendChild(b);
+        });
+    }
+
+    function renderCapture(practice) {
+        var box = document.getElementById('cnm-practice-capture-status');
+        var txt = document.getElementById('cnm-practice-capture-text');
+        var retryBtn = document.getElementById('cnm-practice-capture-retry');
+        if (!box || !txt || !practice) return;
+        box.style.display = 'block';
+        var needRetry = false;
+        if (practice.error) {
+            txt.textContent = 'Your answers are saved, but adding mistakes to your Revision Queue did not finish.';
+            needRetry = true;
+        } else {
+            var c = practice.capture || {};
+            if (!c.missed) {
+                txt.textContent = 'No mistakes to review \u2014 nothing was added to your Revision Queue.';
+            } else {
+                txt.textContent = c.missed + ' mistake(s) captured: ' + c.newly_added + ' newly added, ' + c.already_in_revision + ' already in your Revision Queue. Each returns later as a reassessment.';
+                if (c.failed > 0) { txt.textContent += ' ' + c.failed + ' could not be saved yet.'; needRetry = true; }
+            }
+        }
+        if (retryBtn) retryBtn.style.display = needRetry ? 'inline-block' : 'none';
+    }
+
+    function renderReassessments(list) {
+        var card = document.getElementById('cnm-reassess-card');
+        var host = document.getElementById('cnm-reassess-list');
+        if (!card || !host) return;
+        host.textContent = '';
+        if (!list || !list.length) { card.style.display = 'none'; return; }
+        card.style.display = 'block';
+        list.forEach(function(item) {
+            var wrap = document.createElement('div');
+            wrap.className = 'cnm-reassess-item';
+            wrap.setAttribute('data-reassessment-id', item.id);
+            wrap.setAttribute('data-status', item.status);
+            wrap.style.cssText = 'background:#141715; border:1px solid var(--line); border-radius:8px; padding:12px 14px;';
+            var q = document.createElement('div');
+            q.style.cssText = 'font-weight:600; margin-bottom:8px;';
+            q.textContent = item.question_text;
+            wrap.appendChild(q);
+            var state = document.createElement('div');
+            state.className = 'mini cnm-reassess-state';
+            state.setAttribute('role', 'status');
+            wrap.appendChild(state);
+            if (item.status === 'passed') {
+                state.textContent = '\u2713 Passed independently';
+                state.style.color = 'var(--green)';
+            } else if (!item.is_due) {
+                state.textContent = 'Opens on ' + item.due_date + ' (after your revision).';
+            } else {
+                if (item.status === 'failed') { state.textContent = 'Not yet \u2014 review the explanation and try again.'; state.style.color = '#f0b36b'; }
+                var form = document.createElement('div');
+                form.style.cssText = 'display:flex; flex-direction:column; gap:8px; margin-top:8px;';
+                item.choices.forEach(function(ch) {
+                    var lab = document.createElement('label');
+                    lab.className = 'answer';
+                    lab.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; min-height:44px;';
+                    var inp = document.createElement('input');
+                    inp.type = 'radio';
+                    inp.name = 'reassess_' + item.id;
+                    inp.value = ch.id;
+                    inp.className = 'cnm-reassess-choice';
+                    inp.style.accentColor = 'var(--gold)';
+                    var s1 = document.createElement('strong'); s1.style.color = 'var(--gold)'; s1.textContent = ch.id + '.';
+                    var s2 = document.createElement('span'); s2.textContent = ch.text;
+                    lab.appendChild(inp); lab.appendChild(s1); lab.appendChild(s2);
+                    form.appendChild(lab);
+                });
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn primary cnm-reassess-submit';
+                btn.style.minHeight = '44px';
+                btn.textContent = 'Submit reassessment';
+                btn.addEventListener('click', function() { submitReassessment(item, wrap, btn); });
+                form.appendChild(btn);
+                wrap.appendChild(form);
+                var fb = document.createElement('div');
+                fb.className = 'feedback cnm-reassess-feedback';
+                fb.style.cssText = 'display:none; margin-top:10px; font-size:12px;';
+                wrap.appendChild(fb);
+            }
+            host.appendChild(wrap);
+        });
+    }
+
+    function submitReassessment(item, wrap, btn) {
+        var picked = wrap.querySelector('.cnm-reassess-choice:checked');
+        var state = wrap.querySelector('.cnm-reassess-state');
+        var fb = wrap.querySelector('.cnm-reassess-feedback');
+        if (!picked) { state.textContent = 'Choose an answer first.'; state.style.color = '#f0b36b'; return; }
+        btn.disabled = true;
+        state.textContent = 'Checking on the server...';
+        // Same logical answer => same action id (a lost response can be retried safely).
+        var actionId = practicePendingAction('reassess', item.id, picked.value);
+        practiceRequest('POST', 'reassess', {
+            reassessment_id: item.id, choice_id: picked.value, action_id: actionId, student_id: studentId
+        }).then(function(r) {
+            btn.disabled = false;
+            var d = r.data || {};
+            if (d.success) {
+                practiceClearPending('reassess', item.id);
+                state.style.color = d.is_correct ? 'var(--green)' : '#f0b36b';
+                state.textContent = d.is_correct ? '\u2713 Correct \u2014 passed independently.' : '\u2715 Not correct this time.';
+                fb.textContent = 'Correct answer: ' + d.correct_choice_id + '. ' + (d.explanation || '');
+                fb.style.display = 'block';
+                if (d.is_correct) { refreshReassessments(); }
+            } else {
+                state.style.color = '#f87171';
+                state.textContent = (d.message || 'Could not record your answer.') + ' Press submit again to retry.';
+            }
+        }).catch(function() {
+            btn.disabled = false;
+            state.style.color = '#f87171';
+            state.textContent = 'Network problem: your answer was not confirmed. Press submit again \u2014 it will not be counted twice.';
+        });
+    }
+
+    function refreshReassessments() {
+        return practiceRequest('GET', 'reassessments?lesson_id=' + lessonId + '&student_id=' + studentId).then(function(r) {
+            if (r.data && r.data.success) renderReassessments(r.data.reassessments || []);
+        }).catch(function() {});
+    }
+
+    function runCapture(attemptNumber) {
+        return practiceRequest('POST', 'capture', {
+            checkpoint_id: chkId, attempt_number: attemptNumber, student_id: studentId
+        }).then(function(r) {
+            if (r.data && r.data.success) {
+                renderCapture(r.data.practice);
+                return refreshReassessments();
+            }
+            renderCapture({ error: 'capture_failed' });
+        }).catch(function() { renderCapture({ error: 'capture_failed' }); });
+    }
+
+    function practiceAfterSubmit(data) {
+        if (!practiceBoot || !data) return;
+        var pr = data.practice || null;
+        if (pr && pr.summary) renderPracticeSummary(pr.summary);
+        if (pr) renderCapture(pr);
+        refreshReassessments();
+    }
+
+    if (practiceBoot && practiceBoot.enabled) {
+        document.querySelectorAll('.cnm-practice-controls').forEach(renderPracticeStatus);
+        document.querySelectorAll('.cnm-quiz-choice-input').forEach(function(input) {
+            input.addEventListener('change', function() {
+                var box = input.closest('.cnm-quiz-question-box');
+                if (box) practiceRecordAnswer(box.getAttribute('data-question-id'), input.value);
+            });
+        });
+        document.addEventListener('click', function(e) {
+            var rb = e.target.closest('.cnm-practice-reveal');
+            if (rb) { practiceReveal(rb.closest('.cnm-practice-controls'), rb.getAttribute('data-kind'), false); return; }
+            var sk = e.target.closest('.cnm-practice-skip');
+            if (sk) {
+                var c = sk.closest('.cnm-practice-controls');
+                practiceReveal(c, c.querySelector('.cnm-practice-gate').getAttribute('data-kind') || 'solution', true);
+                return;
+            }
+            var rt = e.target.closest('.cnm-practice-retry');
+            if (rt) { var c2 = rt.closest('.cnm-practice-controls'); if (c2 && c2._retry) c2._retry(); return; }
+            if (e.target.closest('#cnm-practice-capture-retry')) { runCapture(practiceBoot.attemptNumber || chkAttemptNumber); }
+        });
+        if (practiceBoot.summary) renderPracticeSummary(practiceBoot.summary);
+        renderReassessments(practiceBoot.reassessments || []);
+        if (practiceBoot.completed && practiceBoot.capturePending > 0) {
+            runCapture(practiceBoot.attemptNumber || chkAttemptNumber);
+        }
+    }
     // ------------------------------------------------------------------
     // Contextual Timestamped Doubts Form: Single Pending Action ID & Idempotent Submission Loop
     // ------------------------------------------------------------------

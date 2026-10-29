@@ -790,6 +790,15 @@ class CourseStudentController {
             $bookmarks = $this->getBookmarkRepo()->getBookmarksForLesson($studentId, $lessonId);
         } catch (\Throwable $e) {}
 
+        // REINFORCE: server-authoritative practice state (engagement, revealed hints/solutions, reassessments)
+        $practiceState = null;
+        if (strtolower((string) ($lesson['product_code'] ?? '')) === 'reinforce') {
+            try {
+                $practiceState = cnm_app(\CNM\Dashboard\App\Controllers\PracticeLoopController::class)->buildState($studentId, $lessonId);
+            } catch (\Throwable $e) {
+                $practiceState = ['error' => 'unavailable', 'engagement' => [], 'revealed' => [], 'reassessments' => [], 'attempt_number' => null];
+            }
+        }
         $nextAction = null;
         if (!empty($lesson['next_lesson'])) {
             $nextAction = [
@@ -826,6 +835,8 @@ class CourseStudentController {
             'existing_review_uids'    => $existingReviewUids,
             'doubts'                  => $doubts,
             'bookmarks'               => $bookmarks,
+            'practiceState'           => $practiceState,
+            'mediaPlaceholder'        => ($this->mediaProvider instanceof \CNM\Dashboard\Services\Media\LocalFixtureMediaProvider),
             'nextAction'              => $nextAction,
             'app_css_url'             => $assets ? $assets->getStyleUrl('css/app.css') : '',
             'app_js_url'              => $assets ? $assets->getScriptUrl('js/app.js') : '',
@@ -1152,6 +1163,20 @@ class CourseStudentController {
                 $attemptNumber,
                 $telemetry
             );
+
+            // REINFORCE academic loop: engagement evidence summary + idempotent mistake capture.
+            // A capture failure never invalidates the already-committed submission; it is reported
+            // so the client can offer a retry (POST /practice/capture).
+            if (strtolower((string) $course->product_code) === 'reinforce' && !empty($result['success'])) {
+                try {
+                    $completed = $this->findAttempt($targetStudentId, $checkpointId, $attemptNumber);
+                    $result['practice'] = $completed
+                        ? $this->afterPracticeAttempt($completed, $targetStudentId)
+                        : ['error' => 'attempt_not_found', 'retryable' => true];
+                } catch (\Throwable $practiceEx) {
+                    $result['practice'] = ['error' => 'capture_failed', 'retryable' => true, 'message' => 'Mistake capture will be retried.'];
+                }
+            }
             return new WP_REST_Response($result, 200);
         } catch (\InvalidArgumentException $e) {
             return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
@@ -1216,6 +1241,100 @@ class CourseStudentController {
             return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
         }
     }
+    /**
+     * Locate a student's attempt by checkpoint and number, formatted (frozen snapshot + results decoded).
+     */
+    protected function findAttempt(int $studentId, int $checkpointId, int $attemptNumber): ?array {
+        global $wpdb;
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM {$wpdb->prefix}cnm_checkpoint_attempts WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d LIMIT 1",
+            $studentId,
+            $checkpointId,
+            $attemptNumber
+        ), ARRAY_A);
+        return $row ? $this->getCheckpointRepo()->formatAttemptRow($row) : null;
+    }
+
+    /**
+     * REINFORCE: after a completed practice attempt, (1) summarise independent / assisted / solution-viewed
+     * evidence and (2) capture every missed or unattempted question into the Revision Queue and create its
+     * later reassessment. Reuses addCheckpointMistakeToRevision (stable item identity), so retries and
+     * re-submissions never create duplicate revision items or reassessments.
+     */
+    protected function afterPracticeAttempt(array $attempt, int $studentId): array {
+        $repo = function_exists('cnm_app')
+            ? cnm_app(\CNM\Dashboard\Database\PracticeLoopRepository::class)
+            : new \CNM\Dashboard\Database\PracticeLoopRepository();
+
+        $checkpointId  = (int) $attempt['checkpoint_id'];
+        $attemptNumber = (int) $attempt['attempt_number'];
+        $results       = is_array($attempt['detailed_results'] ?? null) ? $attempt['detailed_results'] : [];
+        $snapshot      = is_array($attempt['snapshot_data'] ?? null) ? $attempt['snapshot_data'] : [];
+        $version       = (int) ($snapshot['checkpoint_version'] ?? $attempt['checkpoint_version'] ?? 1);
+
+        $snapshotQuestions = [];
+        foreach (($snapshot['questions'] ?? []) as $sq) {
+            $snapshotQuestions[(int) $sq['id']] = $sq;
+        }
+
+        $dueDate = wp_date('Y-m-d', current_time('timestamp') + DAY_IN_SECONDS);
+        $capture = ['missed' => 0, 'newly_added' => 0, 'already_in_revision' => 0, 'failed' => 0, 'reassessments' => []];
+
+        foreach ($results as $res) {
+            if (!empty($res['is_correct'])) {
+                continue;
+            }
+            $qid = (int) ($res['question_id'] ?? 0);
+            if ($qid <= 0) {
+                continue;
+            }
+            $capture['missed']++;
+
+            $req = new WP_REST_Request('POST', '/cnm-dashboard/v1/courses/checkpoints/mistake/add-to-revision');
+            $req->set_param('attempt_id', (int) $attempt['id']);
+            $req->set_param('question_id', $qid);
+            $req->set_param('student_id', $studentId);
+            $resp = $this->addCheckpointMistakeToRevision($req);
+            $data = $resp->get_data();
+
+            if ($resp->get_status() !== 200 || empty($data['success'])) {
+                $capture['failed']++;
+                continue;
+            }
+            if (!empty($data['already_linked'])) {
+                $capture['already_in_revision']++;
+            } else {
+                $capture['newly_added']++;
+            }
+
+            $uid = $data['review_item']['item_uid'] ?? null;
+            $r = $repo->ensureReassessment(
+                $studentId,
+                $checkpointId,
+                (int) $attempt['lesson_id'],
+                $qid,
+                $version,
+                (int) $attempt['id'],
+                $uid ? (string) $uid : null,
+                $snapshotQuestions[$qid] ?? [],
+                $dueDate
+            );
+            $capture['reassessments'][] = [
+                'question_id'     => $qid,
+                'reassessment_id' => (int) $r['reassessment']['id'],
+                'created'         => (bool) $r['created'],
+                'due_date'        => (string) $r['reassessment']['due_date'],
+                'status'          => (string) $r['reassessment']['status'],
+            ];
+        }
+
+        return [
+            'summary'  => $repo->buildSummary($studentId, $checkpointId, $attemptNumber, $results),
+            'capture'  => $capture,
+            'retryable' => $capture['failed'] > 0,
+        ];
+    }
+
     /**
      * Add a missed checkpoint question to the student's Revision Queue.
      * Enforces:

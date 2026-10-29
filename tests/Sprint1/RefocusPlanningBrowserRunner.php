@@ -272,22 +272,63 @@ $descriptors = [
     2 => ['pipe', 'w'],
 ];
 $process = proc_open($cmd, $descriptors, $pipes);
-$stdout = stream_get_contents($pipes[1]);
-$stderr = stream_get_contents($pipes[2]);
+if (!is_resource($process)) {
+    die("FATAL: Failed to spawn node test process." . PHP_EOL);
+}
+stream_set_blocking($pipes[1], false);
+stream_set_blocking($pipes[2], false);
+
+$startTime = microtime(true);
+$maxExecutionSeconds = 300; // 5-minute hard limit
+$timedOut = false;
+$stdout = '';
+$stderr = '';
+
+while (true) {
+    $status = proc_get_status($process);
+    
+    $chunkOut = stream_get_contents($pipes[1]);
+    if ($chunkOut !== '' && $chunkOut !== false) {
+        $stdout .= $chunkOut;
+        echo $chunkOut;
+        flush();
+    }
+    
+    $chunkErr = stream_get_contents($pipes[2]);
+    if ($chunkErr !== '' && $chunkErr !== false) {
+        $stderr .= $chunkErr;
+        echo $chunkErr;
+        flush();
+    }
+    
+    if (!$status['running']) {
+        break;
+    }
+    
+    if ((microtime(true) - $startTime) > $maxExecutionSeconds) {
+        $timedOut = true;
+        echo PHP_EOL . "[RUNNER TIMEOUT] Hard limit of {$maxExecutionSeconds}s exceeded! Terminating child process..." . PHP_EOL;
+        $procPid = $status['pid'] ?? 0;
+        if ($procPid > 0 && strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+            @exec("taskkill /PID {$procPid} /T /F 2>&1");
+        } else {
+            @proc_terminate($process, 9);
+        }
+        break;
+    }
+    
+    usleep(100000); // 100ms
+}
+
 fclose($pipes[0]);
 fclose($pipes[1]);
 fclose($pipes[2]);
-$exitCode = proc_close($process);
-
-echo $stdout . PHP_EOL;
-if ($stderr) {
-    echo "STDERR: " . $stderr . PHP_EOL;
-}
+$exitCode = $timedOut ? 124 : proc_close($process);
 
 if ($exitCode !== 0) {
-    echo "X [FAIL] Headless Chrome test failed with exit code {$exitCode}" . PHP_EOL;
+    echo PHP_EOL . "X [FAIL] Headless Chrome test failed with exit code {$exitCode}" . PHP_EOL;
 } else {
-    echo "  [PASS] Headless Chrome real browser journey completed with exit code 0" . PHP_EOL;
+    echo PHP_EOL . "  [PASS] Headless Chrome real browser journey completed with exit code 0" . PHP_EOL;
 }
 
 // -----------------------------------------------------------------------------

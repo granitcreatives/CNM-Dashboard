@@ -436,8 +436,6 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <div class="cnm-refocus-tab-pane" id="cnm-tab-pane-review" role="tabpanel" style="display: none;">
         <?php 
         $summary = $weeklyReview['auto_summary'] ?? [];
-        $isShared = ($weeklyReview['status'] ?? '') === 'shared';
-        $sharedAt = $weeklyReview['shared_at'] ?? null;
         ?>
 
         <!-- Week Performance Summary live from Canonical Store -->
@@ -518,7 +516,6 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 <div style="display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
                     <span id="cnm-review-save-msg" class="mini" style="color: var(--gold); display: none;"></span>
                     <button type="button" class="btn primary" id="cnm-btn-save-review-draft">Save Review Draft</button>
-                    <button type="button" class="btn" id="cnm-btn-share-review" style="display: none;">Share with Mentor</button>
                 </div>
             </div>
 
@@ -1224,9 +1221,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     });
 
     // ------------------------------------------------------------------
-    // 11. Weekly Review Actions (Save Draft / Share with Mentor)
+    // 11. Weekly Review Actions (Save Review Draft)
     // ------------------------------------------------------------------
-    function saveReview(isShared) {
+    function saveReview() {
         var whatWorked = document.getElementById('cnm-review-worked').value.trim();
         var whatGotInWay = document.getElementById('cnm-review-obstacles').value.trim();
         var adj1 = document.getElementById('cnm-review-adj-0').value.trim();
@@ -1241,9 +1238,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         if (adj3) adjs.push(adj3);
 
         var btnDraft = document.getElementById('cnm-btn-save-review-draft');
-        var btnShare = document.getElementById('cnm-btn-share-review');
         if (btnDraft) btnDraft.disabled = true;
-        if (btnShare) btnShare.disabled = true;
 
         fetch('/wp-json/cnm-dashboard/v1/plan/review/save', {
             method: 'POST',
@@ -1253,14 +1248,12 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 what_worked: whatWorked,
                 what_got_in_way: whatGotInWay,
                 adjustments: adjs,
-                mentor_question: mentorQ,
-                is_shared: isShared
+                mentor_question: mentorQ
             })
         })
         .then(function(res) { return res.json(); })
         .then(function(d) {
             if (btnDraft) btnDraft.disabled = false;
-            if (btnShare) btnShare.disabled = false;
             if (d.success) {
                 if (msgEl) {
                     msgEl.textContent = '✓ Review draft saved.';
@@ -1276,11 +1269,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
 
     var btnSaveReviewDraft = document.getElementById('cnm-btn-save-review-draft');
     if (btnSaveReviewDraft) {
-        btnSaveReviewDraft.addEventListener('click', function() { saveReview(false); });
-    }
-    var btnShareReview = document.getElementById('cnm-btn-share-review');
-    if (btnShareReview) {
-        btnShareReview.addEventListener('click', function() { saveReview(true); });
+        btnSaveReviewDraft.addEventListener('click', function() { saveReview(); });
     }
 
     // ------------------------------------------------------------------

@@ -976,6 +976,8 @@ class CourseRepository {
 
         $res['course_title'] = $course->title;
         $res['course_slug'] = $course->slug;
+        // Program identity comes from the course (RECONNECT / REINFORCE ...), so the workspace labels itself truthfully.
+        $res['product_code'] = (string) $course->product_code;
         $res['effective_completion_threshold_pct'] = $effectiveThreshold;
         $res['previous_lesson'] = $prevLesson;
         $res['next_lesson'] = $nextLesson;
