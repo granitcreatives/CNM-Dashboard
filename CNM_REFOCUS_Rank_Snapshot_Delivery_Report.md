@@ -5,7 +5,7 @@
 **Active Site URL**: `http://cnm-student-dashboard.local`  
 **Branch**: `feat/connected-refocus-planning-journey`  
 **Preceding Baseline Commit**: `268f348` (`style(refocus-home): apply navy-and-gold theme, local Inter font, shortened copy, and honest weightage disclosure`)  
-**Core Implementation Commit**: Latest commit on `feat/connected-refocus-planning-journey` (`feat(rank-snapshot): implement REFOCUS Rank Snapshot topic readiness assessment, schema 8.20.0, and verification suites`)  
+**Core Implementation Commit**: `bef06b0` (`feat(rank-snapshot): implement REFOCUS Rank Snapshot topic readiness assessment, schema 8.20.0, and verification suites`)  
 **Target Schema Version**: `8.20.0` ([`AddRankSnapshotTaxonomyAndActionsMigration`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Database/Migrations/AddRankSnapshotTaxonomyAndActionsMigration.php))  
 **Status**: `Rank Snapshot implemented; Local tests reported passing; source/visual review pending.`  
 **Date**: 2026-10-29  
