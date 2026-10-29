@@ -7,6 +7,7 @@
 **Preceding Baseline Commit**: `38ccbbd` (`docs(mentoring): record commit 1bdadbc in CNM_EXECUTION_BASELINE.md`)  
 **Core Implementation Commit**: `ea620cf` (`feat(refocus-home): implement REFOCUS Home (Overview) page and verification suites`; recorded in `9412cb6`)  
 **Integration Closure Commit**: `1731a74` (`fix(refocus-home): resolve Mock Autopsy access, Strategy Sessions labelling, and legacy chapter ratings`)  
+**Theme & Presentation Commit**: Latest commit on `feat/connected-refocus-planning-journey` (scoped navy-and-gold `refocus-theme.css`, bundled local `Inter` variable font, shortened copy & accessible disclosures, honest `v2025.1` planning-model weightage disclosure, refreshed 6 PNG screenshots)  
 **Status**: `Implemented; Local tests reported passing; source/visual review pending.`  
 **Date**: 2026-10-29  
 
@@ -18,7 +19,7 @@ This bounded delivery implements and packages **REFOCUS Home (`Overview`) only**
 - **Primary Web Route**: `GET /dashboard/refocus` ([`RefocusHomeController::showHomeWeb()`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Controllers/RefocusHomeController.php))
 - **Read-Only View-Model Endpoint**: `GET /wp-json/cnm-dashboard/v1/refocus/home` ([`RefocusHomeController::getHomeData()`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Controllers/RefocusHomeController.php))
 - **Authoritative Server Read-Model**: [`RefocusHomeService::getHomeViewModel()`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Services/Refocus/RefocusHomeService.php)
-- **Scoped Responsive Template**: [`templates/dashboard/refocus/home.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/refocus/home.php)
+- **Scoped Navy-and-Gold Theme & Responsive Template**: [`assets/css/refocus-theme.css`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/assets/css/refocus-theme.css), [`assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2), and [`templates/dashboard/refocus/home.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/refocus/home.php)
 
 ### Strict Scope Preservation
 - **Rank Snapshot**: Remains a separate tool (`#refocus-rank-snapshot`) and is neither rebuilt nor embedded into Home.
@@ -88,7 +89,7 @@ This bounded delivery implements and packages **REFOCUS Home (`Overview`) only**
      - Priority 1: Authorised assigned-mentor feedback (`Mentor Guidance`, omitted for parent views).
      - Priority 2: Published taught REFOCUS strategy lesson (`eyebrow = 'STRATEGY LESSON'`, CTA `Open strategy lesson →` to `/dashboard/courses/lesson/{id}?return_to=refocus_home`, omitting duration when `duration_seconds = 0`).
      - Priority 3: Active/recorded REFOCUS live webinar (`eyebrow = 'LIVE STRATEGY WEBINAR'` or `'RECORDED LIVE WEBINAR'`, subtitle `Scheduled live webinar · X min scheduled`, CTA `View live webinar schedule →` to `/dashboard/live-sessions`, never exposing raw Zoom/Meet URLs and never rendering a fake video play-button `<polygon>`).
-     - Priority 4 (Honest Unavailable State): `eyebrow = 'STRATEGY GUIDANCE'`, `title = 'No REFOCUS strategy lessons published yet'`, `duration_minutes = null`, `action = null`, zero fabricated lessons or durations.
+     - Priority 4 (Honest Unavailable State): `eyebrow = 'STRATEGY GUIDANCE'`, `title = "Strategy guidance isn't available yet."`, `description = 'No published REFOCUS lessons or upcoming live sessions are available.'`, `meta_line = null`, `duration_minutes = null`, `action = null`, `has_playable_media = false`, zero play icons, watch actions, fabricated lessons, or durations.
 
 ---
 
@@ -103,9 +104,7 @@ This bounded delivery implements and packages **REFOCUS Home (`Overview`) only**
      - `subtopic_fully_rated_chapters`: chapters where every required subtopic has an explicit rating (`A`, `B`, `C`, or `N/A`)
      - `rated_subtopics_count`: strictly counts actual explicit subtopic ratings (**`0`** for legacy chapter-only assessments — never fabricates subtopic counts from chapter keys)
    - Students with legacy chapter-level `grades` and no plan enter **State C (`state_setup_in_progress`)** rather than **State B (`state_first_visit`)** — Home never calls them unassessed.
-   - In State C (`buildSetupInProgressCard`), pure legacy chapter assessments render:
-     - Subject row label: `"{Subject} chapters rated (chapter-level)"`
-     - Provenance note (`#cnmRhLegacyChapterNote`): `"Saved at chapter level (N chapters rated; 0 subtopics rated)."`
+   - In State C (`buildSetupInProgressCard`), setup progress displays concise coverage (`"4 of 15 chapters fully rated"`, or `"2 of 15 chapters rated (chapter-level)"` for pure legacy chapter assessments — never labelled mastery), separate partial count (`"1 chapter partially rated"`), concise copy (`"Rate a chapter at a time. Continue whenever you're ready."`), and an accessible `"How ratings are counted"` disclosure (`#cnmRhHowRatingsCounted`) detailing `N/A` vs unrated handling and chapter-level provenance (`"0 subtopics rated"`).
    - Explicit `N/A` counts as assessed (`explicit_na_count`) and never as learned/mastered (`mastered_ab_count`); unrated chapters remain unassessed.
    - Established students who already have a saved `power_planner` plan remain in operational States **A / D / E** even when topic assessment is partial or legacy chapter-level.
 3. **Documented Transition to Future Subtopic Assessment**:
@@ -122,8 +121,8 @@ This bounded delivery implements and packages **REFOCUS Home (`Overview`) only**
 
 | Suite | Log Path in Archive | Duration | Result |
 | :--- | :--- | :---: | :--- |
-| **REFOCUS Home Backend Acceptance & Integration Closure (`tests/Sprint1/RefocusHomeTest.php`)** | `scratch/refocus_home_backend_test.log` | `4.16s` | **Exit `0` — `64 passed, 0 failed`** (auth/ownership/entitlement, zero-mutation audit, States A–E + `HTTP 503` `state_unavailable`, Mock Autopsy `:rise,refocus` + ownership + RISE isolation, Strategy Sessions taught lesson vs live webinar vs unavailable, legacy chapter ratings + subtopic transition, weekly capacity edge cases, consistency/Win Vault provenance) |
-| **REFOCUS Home Real Headless Chrome Runner (`tests/Sprint1/RefocusHomeBrowserRunner.php` + `RefocusHomeBrowserTest.js`)** | `scratch/refocus_home_browser_test.log` | `14.68s` | **Exit `0` — `15 passed, 0 failed`** (`1366×900` desktop + `390×844` & `360×800` mobile, zero horizontal overflow, mobile drawer `Escape` focus return, stacked CTAs, `>= 44×44px` targets, `#refocus-autopsy` + `#rise-autopsy` + `/tests/add` + `/tests/history` REFOCUS-only verification, live webinar vs honest unavailable Strategy Sessions verification, 503 retry recovery, 0 JS errors) |
+| **REFOCUS Home Backend Acceptance & Integration Closure (`tests/Sprint1/RefocusHomeTest.php`)** | `scratch/refocus_home_backend_test.log` | `4.02s` | **Exit `0` — `67 passed, 0 failed`** (auth/ownership/entitlement, zero-mutation audit, States A–E + `HTTP 503` `state_unavailable`, shortened Priority B/C headlines & single-sentence support, honest `v2025.1` planning-model weightage disclosure without summary `%`, shortened Setup progress + `"How ratings are counted"` disclosure, shortened unavailable guidance without play button, Mock Autopsy `:rise,refocus` + ownership + RISE isolation, Strategy Sessions taught lesson vs live webinar vs unavailable, legacy chapter ratings + subtopic transition, weekly capacity edge cases, consistency/Win Vault provenance) |
+| **REFOCUS Home Real Headless Chrome Runner (`tests/Sprint1/RefocusHomeBrowserRunner.php` + `RefocusHomeBrowserTest.js`)** | `scratch/refocus_home_browser_test.log` | `14.17s` | **Exit `0` — `15 passed, 0 failed`** (`1366×900` desktop + `390×844` & `360×800` mobile, navy-and-gold theme tokens, bundled local `Inter` variable font verified via `document.fonts.check`, WCAG AA `>= 6.26:1` live DOM contrast, zero horizontal overflow, unclipped `900px` desktop rail, mobile drawer `Escape` focus return, stacked CTAs, `>= 44×44px` targets, `#cnmRhHowRatingsCounted` & `#cnmRhWeightageDisclosure` keyboard/toggle checks, `#refocus-autopsy` + `#rise-autopsy` + `/tests/add` + `/tests/history` REFOCUS-only verification, 503 retry recovery, 0 JS errors) |
 | **Connected REFOCUS Planning Regression (`tests/Sprint1/RefocusPlanningJourneyTest.php`)** | `scratch/refocus_home_reg_planning.log` | `1.90s` | **Exit `0` — `71 PASSED, 0 FAILED`** |
 | **REFOCUS Parent Privacy Scoping Regression (`tests/Sprint1/RefocusPrivacyScopingTest.php`)** | `scratch/refocus_home_reg_privacy.log` | `1.50s` | **Exit `0` — `59 PASSED, 0 FAILED`** |
 | **Mentor / Tutor Workflows Regression (`tests/Sprint1/MentorTutorWorkflowTest.php`)** | `scratch/refocus_home_reg_mentor.log` | `2.69s` | **Exit `0` — `70 PASSED, 0 FAILED`** |

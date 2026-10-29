@@ -3,7 +3,7 @@
  * Template: REFOCUS Home (Overview)
  *
  * Route: /dashboard/refocus
- * Scope: Standalone scoped REFOCUS Overview page.
+ * Scope: Standalone scoped REFOCUS Overview page (Navy-and-Gold REFOCUS Theme).
  *
  * Variables injected by RefocusHomeController:
  * @var array<string, mixed> $home
@@ -14,6 +14,14 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+
+$pluginMainFile = defined('CNM_DASHBOARD_DIR')
+    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+    : (dirname(__DIR__, 3) . '/cnm-dashboard.php');
+$themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
+$themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
+$interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
+$themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 
 $status = (string) ($home['status'] ?? 'ok');
 $homeState = (string) ($home['home_state'] ?? '');
@@ -61,11 +69,29 @@ $renderNavIcon = static function (string $key): string {
         'focus_blocks' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>',
         'mock_autopsy' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/></svg>',
         'weekly_review' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
-        'strategy_lessons' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+        'strategy_lessons' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 8h6"/><path d="M9 12h4"/></svg>',
         'strategy_sessions' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
         'progress_wins' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
         default => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>',
     };
+};
+
+/**
+ * Render small subject accent badge only when subject_key is known.
+ */
+$renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey, string $extraId = ''): string {
+    $validKeys = ['physics', 'chemistry', 'mathematics', 'biology'];
+    if ($subjectKey === null || !in_array($subjectKey, $validKeys, true) || trim((string) $subjectName) === '') {
+        return '';
+    }
+    $idAttr = $extraId !== '' ? (' id="' . esc_attr($extraId) . '"') : '';
+    return sprintf(
+        '<span class="cnm-refocus-subject-badge cnm-refocus-subject-badge--%s"%s data-subject-key="%s"><span class="cnm-refocus-subject-badge__dot" aria-hidden="true"></span><span>%s</span></span>',
+        esc_attr($subjectKey),
+        $idAttr,
+        esc_attr($subjectKey),
+        esc_html((string) $subjectName)
+    );
 };
 ?>
 <!DOCTYPE html>
@@ -74,40 +100,57 @@ $renderNavIcon = static function (string $key): string {
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS · Overview — CNM Student Workspace</title>
+    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <style>
-        :root {
-            --rh-bg: #0d1310;
-            --rh-rail-bg: #0a0f0d;
-            --rh-card: #131b17;
-            --rh-card-elev: #17211c;
-            --rh-inset: #0f1613;
-            --rh-border: #25332b;
-            --rh-border-strong: #374b3f;
-            --rh-text: #f3f2eb;
-            --rh-muted: #bbc4bd;
-            --rh-subtle: #a1aca3;
-            --rh-gold: #e3b959;
-            --rh-gold-hover: #ecc66d;
-            --rh-gold-text: #e7c267;
-            --rh-gold-ink: #161a14;
-            --rh-gold-soft: rgba(227, 185, 89, 0.16);
-            --rh-gold-border: rgba(227, 185, 89, 0.42);
-            --rh-emerald: #4ade80;
-            --rh-emerald-soft: rgba(74, 222, 128, 0.14);
-            --rh-overload: #f28b66;
-            --rh-overload-bg: rgba(242, 139, 102, 0.14);
-            --rh-overload-border: rgba(242, 139, 102, 0.48);
-            --rh-font: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            --rh-radius-lg: 16px;
-            --rh-radius-md: 12px;
+        .cnm-refocus-theme {
+            --rh-bg: var(--cnm-refocus-bg);
+            --rh-rail-bg: var(--cnm-refocus-sidebar-bg);
+            --rh-card: var(--cnm-refocus-card-bg);
+            --rh-card-elev: var(--cnm-refocus-surface-raised);
+            --rh-inset: var(--cnm-refocus-surface-raised);
+            --rh-border: var(--cnm-refocus-border);
+            --rh-border-strong: var(--cnm-refocus-border-strong);
+            --rh-text: var(--cnm-refocus-text-primary);
+            --rh-muted: var(--cnm-refocus-text-secondary);
+            --rh-subtle: var(--cnm-refocus-text-subtle);
+            --rh-gold: var(--cnm-refocus-gold);
+            --rh-gold-hover: var(--cnm-refocus-gold-hover);
+            --rh-gold-text: var(--cnm-refocus-gold);
+            --rh-gold-ink: var(--cnm-refocus-gold-ink);
+            --rh-gold-soft: var(--cnm-refocus-gold-soft);
+            --rh-gold-border: var(--cnm-refocus-gold-border);
+            --rh-emerald: var(--cnm-refocus-success);
+            --rh-emerald-soft: var(--cnm-refocus-success-soft);
+            --rh-emerald-border: var(--cnm-refocus-success-border);
+            --rh-attention: var(--cnm-refocus-attention);
+            --rh-attention-text: var(--cnm-refocus-attention-text);
+            --rh-attention-soft: var(--cnm-refocus-attention-soft);
+            --rh-attention-border: var(--cnm-refocus-attention-border);
+            --rh-overload: var(--cnm-refocus-danger);
+            --rh-overload-text: var(--cnm-refocus-danger-text);
+            --rh-overload-bg: var(--cnm-refocus-danger-soft);
+            --rh-overload-border: var(--cnm-refocus-danger-border);
+            --rh-font: var(--cnm-refocus-font-sans);
+            --rh-radius-lg: var(--cnm-refocus-radius-card);
+            --rh-radius-md: 11px;
             --rh-radius-sm: 9px;
         }
 
-        *, *::before, *::after {
+        .cnm-refocus-theme *,
+        .cnm-refocus-theme *::before,
+        .cnm-refocus-theme *::after {
             box-sizing: border-box;
         }
 
-        html, body {
+        html {
+            margin: 0;
+            padding: 0;
+            background: #070E1B;
+            overflow-x: clip;
+        }
+
+        body.cnm-refocus-theme {
             margin: 0;
             padding: 0;
             background: var(--rh-bg);
@@ -115,7 +158,6 @@ $renderNavIcon = static function (string $key): string {
             font-family: var(--rh-font);
             font-size: 16px;
             line-height: 1.55;
-            -webkit-font-smoothing: antialiased;
             overflow-x: clip;
         }
 
@@ -137,8 +179,8 @@ $renderNavIcon = static function (string $key): string {
             left: 12px;
         }
 
-        .cnm-rh-shell :focus-visible {
-            outline: 2px solid var(--rh-gold-text);
+        .cnm-refocus-theme :focus-visible {
+            outline: 2px solid var(--rh-gold);
             outline-offset: 2px;
         }
 
@@ -158,7 +200,7 @@ $renderNavIcon = static function (string $key): string {
             border-right: 1px solid var(--rh-border);
             display: flex;
             flex-direction: column;
-            padding: 22px 16px 18px;
+            padding: 16px 14px 14px;
             position: sticky;
             top: 0;
             height: 100vh;
@@ -167,10 +209,12 @@ $renderNavIcon = static function (string $key): string {
 
         .cnm-rh-rail-top {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: space-between;
             gap: 12px;
-            padding: 0 6px 14px;
+            padding: 0 8px 11px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid var(--rh-border);
         }
 
         .cnm-rh-brand {
@@ -182,17 +226,26 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rh-brand-mark {
             color: var(--rh-gold-text);
-            font-size: 24px;
+            font-size: 25px;
             font-weight: 800;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.03em;
             line-height: 1.05;
         }
         .cnm-rh-brand-sub {
             color: var(--rh-muted);
             font-size: 14px;
             font-weight: 600;
-            letter-spacing: 1.4px;
-            margin-top: 3px;
+            letter-spacing: 0.08em;
+            margin-top: 4px;
+            line-height: 1.25;
+        }
+        .cnm-rh-brand-prog {
+            color: var(--rh-text);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            margin-top: 1px;
+            line-height: 1.25;
         }
 
         .cnm-rh-drawer-close {
@@ -217,24 +270,24 @@ $renderNavIcon = static function (string $key): string {
             align-items: center;
             gap: 10px;
             min-height: 44px;
-            padding: 10px 12px;
+            padding: 8px 12px;
             border-radius: var(--rh-radius-sm);
             color: var(--rh-muted);
             text-decoration: none;
             font-size: 15px;
             font-weight: 500;
-            margin-bottom: 10px;
+            margin: 2px 0 4px;
             transition: background-color 0.15s ease, color 0.15s ease;
         }
         .cnm-rh-back-workspace:hover {
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--rh-card);
             color: var(--rh-text);
         }
 
         /* Standalone Overview Item — Visibly Separated Above Groups */
         .cnm-rh-overview-wrap {
-            padding-bottom: 16px;
-            margin-bottom: 16px;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
             border-bottom: 1px solid var(--rh-border);
         }
 
@@ -243,21 +296,31 @@ $renderNavIcon = static function (string $key): string {
             align-items: center;
             gap: 12px;
             min-height: 44px;
-            padding: 10px 12px;
+            padding: 8px 12px;
             border-radius: var(--rh-radius-sm);
+            border: 1px solid transparent;
             color: var(--rh-text);
             text-decoration: none;
             font-size: 15px;
             font-weight: 500;
-            transition: background-color 0.15s ease, color 0.15s ease;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+        .cnm-rh-nav-link svg {
+            color: var(--rh-muted);
+            flex-shrink: 0;
         }
         .cnm-rh-nav-link:hover {
-            background: rgba(255, 255, 255, 0.05);
+            background: var(--rh-card);
+            border-color: var(--rh-border);
+        }
+        .cnm-rh-nav-link:hover svg {
+            color: var(--rh-text);
         }
         .cnm-rh-nav-link.is-active {
             background: var(--rh-gold-soft);
-            border: 1px solid var(--rh-gold-border);
-            color: var(--rh-text);
+            border-color: var(--rh-gold-border);
+            box-shadow: inset 3px 0 0 var(--rh-gold);
+            color: var(--rh-gold-text);
             font-weight: 700;
         }
         .cnm-rh-nav-link.is-active svg {
@@ -267,9 +330,9 @@ $renderNavIcon = static function (string $key): string {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
+            gap: 6px;
             min-height: 44px;
-            padding: 10px 12px;
+            padding: 8px 12px;
             border-radius: var(--rh-radius-sm);
             color: var(--rh-subtle);
             font-size: 14px;
@@ -283,46 +346,47 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rh-nav-groups {
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 10px;
             flex: 1;
         }
         .cnm-rh-nav-group {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 2px;
         }
         .cnm-rh-nav-group + .cnm-rh-nav-group {
-            padding-top: 14px;
-            border-top: 1px solid rgba(37, 51, 43, 0.7);
+            padding-top: 10px;
+            border-top: 1px solid rgba(43, 59, 82, 0.72);
         }
         .cnm-rh-nav-heading {
-            padding: 0 12px 6px;
-            color: var(--rh-gold-text);
+            padding: 0 12px 4px;
+            color: var(--rh-muted);
             font-size: 14px;
             font-weight: 700;
-            letter-spacing: 0.9px;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
         }
 
         .cnm-rh-rail-footer {
-            margin-top: 18px;
-            padding-top: 14px;
+            margin-top: 10px;
+            padding-top: 10px;
             border-top: 1px solid var(--rh-border);
         }
         .cnm-rh-workspace-footer-link {
             display: flex;
             align-items: center;
             gap: 12px;
-            min-height: 48px;
-            padding: 8px 10px;
+            min-height: 46px;
+            padding: 6px 10px;
             border-radius: var(--rh-radius-sm);
             color: var(--rh-muted);
             text-decoration: none;
             font-size: 15px;
             font-weight: 500;
+            transition: background-color 0.15s ease, color 0.15s ease;
         }
         .cnm-rh-workspace-footer-link:hover {
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--rh-card);
             color: var(--rh-text);
         }
         .cnm-rh-avatar {
@@ -383,23 +447,24 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rh-mobile-brand {
             display: inline-flex;
-            flex-direction: column;
-            align-items: center;
+            align-items: baseline;
+            gap: 8px;
             text-decoration: none;
             min-height: 44px;
-            justify-content: center;
+            align-content: center;
+            padding: 8px 4px;
         }
         .cnm-rh-mobile-brand-mark {
             color: var(--rh-gold-text);
-            font-size: 19px;
+            font-size: 20px;
             font-weight: 800;
-            line-height: 1.05;
+            line-height: 1.1;
         }
         .cnm-rh-mobile-brand-sub {
             color: var(--rh-muted);
             font-size: 14px;
-            font-weight: 600;
-            letter-spacing: 0.8px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
         }
         .cnm-rh-mobile-avatar-link {
             display: inline-flex;
@@ -500,33 +565,33 @@ $renderNavIcon = static function (string $key): string {
             max-width: 1220px;
             width: 100%;
             margin: 0 auto;
-            padding: 20px 36px 44px;
+            padding: 18px 36px 44px;
         }
 
         /* Hero Heading */
         .cnm-rh-hero {
-            margin-bottom: 24px;
+            margin-bottom: 22px;
         }
         .cnm-rh-eyebrow {
             color: var(--rh-gold-text);
             font-size: 14px;
             font-weight: 700;
-            letter-spacing: 1.2px;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
             margin-bottom: 6px;
         }
         .cnm-rh-hero h1 {
             margin: 0 0 6px;
-            font-size: clamp(28px, 3.2vw, 40px);
+            font-size: clamp(28px, 3vw, 36px);
             font-weight: 800;
-            line-height: 1.15;
+            line-height: 1.16;
             letter-spacing: -0.02em;
             color: var(--rh-text);
             overflow-wrap: anywhere;
         }
         .cnm-rh-hero p {
             margin: 0;
-            font-size: 17px;
+            font-size: 16px;
             color: var(--rh-muted);
             max-width: 640px;
         }
@@ -561,13 +626,13 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rh-grid {
             display: grid;
             grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
-            gap: 24px;
+            gap: 22px;
             align-items: start;
         }
         .cnm-rh-col {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 18px;
             min-width: 0;
         }
 
@@ -576,35 +641,49 @@ $renderNavIcon = static function (string $key): string {
             background: var(--rh-card);
             border: 1px solid var(--rh-border);
             border-radius: var(--rh-radius-lg);
-            padding: 24px;
+            padding: 22px 24px;
             min-width: 0;
+            box-shadow: var(--cnm-refocus-shadow-card);
         }
         .cnm-rh-card-eyebrow {
             color: var(--rh-muted);
             font-size: 14px;
             font-weight: 700;
-            letter-spacing: 0.9px;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
             margin-bottom: 8px;
         }
         .cnm-rh-card-title {
-            margin: 0 0 8px;
-            font-size: 24px;
+            margin: 0 0 10px;
+            font-size: 22px;
             font-weight: 700;
             line-height: 1.28;
+            letter-spacing: -0.01em;
             color: var(--rh-text);
             overflow-wrap: anywhere;
         }
         .cnm-rh-card-title-sm {
             margin: 0;
-            font-size: 19px;
+            font-size: 18px;
             font-weight: 700;
-            line-height: 1.3;
+            line-height: 1.32;
+            letter-spacing: -0.01em;
             color: var(--rh-text);
             overflow-wrap: anywhere;
         }
 
         /* Next Mission Specifics */
+        .cnm-rh-mission-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .cnm-rh-mission-top-row .cnm-rh-card-eyebrow {
+            margin-bottom: 0;
+        }
         .cnm-rh-program-line {
             margin: 0 0 12px;
             font-size: 16px;
@@ -621,21 +700,21 @@ $renderNavIcon = static function (string $key): string {
             gap: 8px;
             font-size: 15px;
             color: var(--rh-muted);
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
         .cnm-rh-done-box {
             background: var(--rh-inset);
             border: 1px solid var(--rh-border);
             border-radius: var(--rh-radius-md);
-            padding: 14px 16px;
-            margin-bottom: 18px;
+            padding: 13px 16px;
+            margin-bottom: 16px;
         }
         .cnm-rh-done-label {
             display: block;
             font-size: 14px;
             font-weight: 700;
             color: var(--rh-text);
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
         .cnm-rh-done-text {
             margin: 0;
@@ -650,7 +729,7 @@ $renderNavIcon = static function (string $key): string {
             padding: 12px 14px;
             margin-bottom: 16px;
             font-size: 14px;
-            color: var(--rh-text);
+            color: var(--rh-overload-text);
         }
 
         /* Buttons & Action Rows (>= 44x44 CSS px) */
@@ -668,7 +747,7 @@ $renderNavIcon = static function (string $key): string {
             min-height: 46px;
             min-width: 44px;
             padding: 11px 20px;
-            border-radius: 10px;
+            border-radius: var(--cnm-refocus-radius-control);
             font-family: var(--rh-font);
             font-size: 15px;
             font-weight: 700;
@@ -676,7 +755,7 @@ $renderNavIcon = static function (string $key): string {
             cursor: pointer;
             border: 1px solid transparent;
             text-align: center;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
         .cnm-rh-btn-primary {
             background: var(--rh-gold);
@@ -689,13 +768,13 @@ $renderNavIcon = static function (string $key): string {
             border-color: var(--rh-gold-hover);
         }
         .cnm-rh-btn-secondary {
-            background: transparent;
+            background: var(--rh-inset);
             color: var(--rh-text);
             border-color: var(--rh-border-strong);
             flex: 1 1 190px;
         }
         .cnm-rh-btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.05);
+            background: var(--cnm-refocus-surface-hover);
             border-color: var(--rh-muted);
         }
         .cnm-rh-btn-outline-gold {
@@ -714,7 +793,7 @@ $renderNavIcon = static function (string $key): string {
         }
 
         .cnm-rh-quiet-link-wrap {
-            margin-top: 12px;
+            margin-top: 10px;
         }
         .cnm-rh-quiet-link {
             display: inline-flex;
@@ -723,6 +802,7 @@ $renderNavIcon = static function (string $key): string {
             min-height: 44px;
             color: var(--rh-muted);
             font-size: 15px;
+            font-weight: 500;
             text-decoration: underline;
             text-underline-offset: 4px;
         }
@@ -735,8 +815,9 @@ $renderNavIcon = static function (string $key): string {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            font-size: 15px;
-            color: var(--rh-muted);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--rh-emerald);
             margin-bottom: 14px;
         }
         .cnm-rh-saved-dot {
@@ -744,6 +825,7 @@ $renderNavIcon = static function (string $key): string {
             height: 22px;
             border-radius: 50%;
             background: var(--rh-emerald-soft);
+            border: 1px solid var(--rh-emerald-border);
             color: var(--rh-emerald);
             display: inline-flex;
             align-items: center;
@@ -753,22 +835,31 @@ $renderNavIcon = static function (string $key): string {
             flex-shrink: 0;
         }
         .cnm-rh-progress-block {
+            background: var(--rh-inset);
+            border: 1px solid var(--rh-border);
+            border-radius: var(--rh-radius-md);
+            padding: 14px 16px;
             margin-bottom: 18px;
         }
         .cnm-rh-progress-head {
             display: flex;
-            align-items: baseline;
+            align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .cnm-rh-coverage-text {
             font-size: 16px;
             font-weight: 700;
+            color: var(--rh-text);
         }
         .cnm-rh-track {
             width: 100%;
             height: 11px;
             border-radius: 999px;
-            background: #232d27;
+            background: var(--rh-bg);
+            border: 1px solid var(--rh-border);
             overflow: hidden;
             display: flex;
         }
@@ -790,7 +881,7 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rh-steps {
             list-style: none;
             padding: 0;
-            margin: 16px 0 20px;
+            margin: 14px 0 18px;
             display: flex;
             flex-direction: column;
             gap: 12px;
@@ -808,15 +899,15 @@ $renderNavIcon = static function (string $key): string {
             min-width: 0;
         }
         .cnm-rh-step-num {
-            width: 32px;
-            height: 32px;
+            width: 30px;
+            height: 30px;
             border-radius: 50%;
             border: 1.5px solid var(--rh-gold);
             color: var(--rh-gold-text);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 700;
             flex-shrink: 0;
         }
@@ -839,11 +930,12 @@ $renderNavIcon = static function (string $key): string {
             overflow-wrap: anywhere;
         }
         .cnm-rh-step-badge {
-            padding: 4px 10px;
+            padding: 3px 10px;
             border-radius: 8px;
             font-size: 14px;
             font-weight: 600;
-            border: 1px solid var(--rh-border-strong);
+            border: 1px solid var(--rh-border);
+            background: var(--rh-inset);
             color: var(--rh-muted);
             white-space: nowrap;
             flex-shrink: 0;
@@ -854,23 +946,85 @@ $renderNavIcon = static function (string $key): string {
             color: var(--rh-gold-text);
         }
         .cnm-rh-step.is-done .cnm-rh-step-badge {
-            border-color: rgba(74, 222, 128, 0.4);
+            border-color: var(--rh-emerald-border);
             background: var(--rh-emerald-soft);
             color: var(--rh-emerald);
         }
 
         .cnm-rh-secondary-copy {
-            margin: 14px 0 0;
+            margin: 12px 0 0;
             font-size: 15px;
             color: var(--rh-muted);
             text-align: center;
         }
         .cnm-rh-helper-note {
-            margin: 16px 0 0;
-            padding-top: 14px;
+            margin: 14px 0 0;
+            padding-top: 12px;
             border-top: 1px solid var(--rh-border);
             font-size: 14px;
             color: var(--rh-muted);
+        }
+
+        /* Accessible Disclosures (Priority Evidence/Model & Setup Rating Rules) */
+        .cnm-rh-disclosure {
+            margin-top: 10px;
+        }
+        .cnm-rh-disclosure summary {
+            list-style: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            min-width: 44px;
+            padding: 6px 4px;
+            border-radius: 6px;
+            color: var(--rh-gold-text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+        .cnm-rh-disclosure summary::-webkit-details-marker {
+            display: none;
+        }
+        .cnm-rh-disclosure summary:hover {
+            color: var(--rh-gold-hover);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .cnm-rh-disclosure-chevron {
+            display: inline-flex;
+            transition: transform 0.16s ease;
+            flex-shrink: 0;
+        }
+        .cnm-rh-disclosure[open] .cnm-rh-disclosure-chevron {
+            transform: rotate(90deg);
+        }
+        .cnm-rh-disclosure-panel {
+            margin-top: 6px;
+            padding: 12px 14px;
+            border-radius: var(--rh-radius-sm);
+            background: var(--rh-inset);
+            border: 1px solid var(--rh-border);
+            font-size: 14px;
+            color: var(--rh-muted);
+        }
+        .cnm-rh-disclosure-list {
+            margin: 0;
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .cnm-rh-disclosure-item--attention {
+            list-style: none;
+            margin-left: -18px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--rh-attention-soft);
+            border: 1px solid var(--rh-attention-border);
+            color: var(--rh-attention-text);
+            font-weight: 500;
         }
 
         /* Priority Explanation Card */
@@ -898,56 +1052,27 @@ $renderNavIcon = static function (string $key): string {
             align-items: center;
             padding: 3px 10px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--rh-border-strong);
+            background: var(--rh-inset);
+            border: 1px solid var(--rh-border);
             color: var(--rh-muted);
             font-size: 14px;
             font-weight: 600;
         }
         .cnm-rh-priority-headline {
-            margin: 0 0 6px;
+            margin: 0;
             font-size: 16px;
             font-weight: 600;
             color: var(--rh-text);
             overflow-wrap: anywhere;
         }
         .cnm-rh-priority-line {
-            margin: 4px 0 0;
+            margin: 6px 0 0;
             font-size: 15px;
             color: var(--rh-muted);
             overflow-wrap: anywhere;
         }
-        .cnm-rh-disagreement {
-            margin-top: 12px;
-            padding: 10px 14px;
-            border-radius: var(--rh-radius-sm);
-            background: rgba(227, 185, 89, 0.1);
-            border: 1px solid var(--rh-gold-border);
-            font-size: 14px;
-            color: var(--rh-text);
-        }
-        .cnm-rh-weightage-details {
-            margin-top: 10px;
-        }
-        .cnm-rh-weightage-details summary {
-            display: inline-flex;
-            align-items: center;
-            min-height: 44px;
-            color: var(--rh-gold-text);
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-        .cnm-rh-weightage-disclosure-box {
-            margin-top: 6px;
-            padding: 10px 14px;
-            border-radius: var(--rh-radius-sm);
-            background: var(--rh-inset);
-            border: 1px solid var(--rh-border);
-            font-size: 14px;
-            color: var(--rh-muted);
+        .cnm-rh-priority-line--attention {
+            color: var(--rh-attention-text);
         }
 
         /* Weekly Summary Card */
@@ -959,12 +1084,12 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rh-week-hours {
             margin: 0 0 12px;
-            font-size: 22px;
+            font-size: 20px;
             color: var(--rh-muted);
             line-height: 1.25;
         }
         .cnm-rh-week-hours strong {
-            font-size: 26px;
+            font-size: 24px;
             font-weight: 800;
             color: var(--rh-text);
         }
@@ -977,7 +1102,7 @@ $renderNavIcon = static function (string $key): string {
             border-radius: 8px;
             background: var(--rh-overload-bg);
             border: 1px solid var(--rh-overload-border);
-            color: #ffd7c9;
+            color: var(--rh-overload-text);
             font-size: 14px;
             font-weight: 700;
         }
@@ -987,8 +1112,8 @@ $renderNavIcon = static function (string $key): string {
             color: var(--rh-muted);
         }
         .cnm-rh-today-summary {
-            margin-top: 16px;
-            padding-top: 14px;
+            margin-top: 14px;
+            padding-top: 12px;
             border-top: 1px solid var(--rh-border);
             display: flex;
             align-items: center;
@@ -997,24 +1122,30 @@ $renderNavIcon = static function (string $key): string {
             color: var(--rh-text);
         }
         .cnm-rh-no-plan-box {
-            padding: 18px 0 6px;
+            padding: 12px 0 2px;
             text-align: left;
         }
+        .cnm-rh-no-plan-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
         .cnm-rh-no-plan-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
             background: var(--rh-inset);
             border: 1px solid var(--rh-border);
             color: var(--rh-muted);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 12px;
+            flex-shrink: 0;
         }
         .cnm-rh-no-plan-headline {
-            margin: 0 0 6px;
-            font-size: 18px;
+            margin: 0;
+            font-size: 17px;
             font-weight: 700;
             color: var(--rh-text);
         }
@@ -1022,11 +1153,11 @@ $renderNavIcon = static function (string $key): string {
         /* Guidance Card */
         .cnm-rh-guidance-visual {
             width: 100%;
-            height: 136px;
+            height: 132px;
             border-radius: var(--rh-radius-md);
-            background: linear-gradient(135deg, #f3efe3 0%, #e4decb 100%);
+            background: var(--rh-inset);
             border: 1px solid var(--rh-border);
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -1038,13 +1169,39 @@ $renderNavIcon = static function (string $key): string {
             height: 100%;
             object-fit: cover;
         }
+        .cnm-rh-guidance-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .cnm-rh-guidance-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--rh-inset);
+            border: 1px solid var(--rh-border);
+            color: var(--rh-gold-text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .cnm-rh-guidance-icon--unavailable {
+            color: var(--rh-muted);
+        }
+        .cnm-rh-guidance-body {
+            flex: 1;
+            min-width: 0;
+        }
         .cnm-rh-guidance-meta {
-            margin: 6px 0 0;
-            font-size: 15px;
+            margin: 5px 0 0;
+            font-size: 14px;
+            font-weight: 500;
             color: var(--rh-muted);
         }
         .cnm-rh-guidance-desc {
-            margin: 8px 0 0;
+            margin: 6px 0 0;
             font-size: 15px;
             color: var(--rh-muted);
             overflow-wrap: anywhere;
@@ -1067,16 +1224,17 @@ $renderNavIcon = static function (string $key): string {
 
         /* Momentum Strip */
         .cnm-rh-momentum {
-            margin-top: 24px;
+            margin-top: 22px;
             background: var(--rh-card);
             border: 1px solid var(--rh-border);
-            border-radius: var(--rh-radius-md);
+            border-radius: var(--rh-radius-lg);
             padding: 14px 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 14px;
+            box-shadow: var(--cnm-refocus-shadow-card);
         }
         .cnm-rh-momentum-items {
             display: flex;
@@ -1086,29 +1244,42 @@ $renderNavIcon = static function (string $key): string {
             min-width: 0;
         }
         .cnm-rh-momentum-item {
-            display: inline-flex;
-            align-items: center;
-            flex-wrap: wrap;
+            display: flex;
+            align-items: flex-start;
+            flex-wrap: nowrap;
             gap: 10px;
             font-size: 15px;
             color: var(--rh-text);
             min-width: 0;
             overflow-wrap: anywhere;
         }
+        .cnm-rh-momentum-icon {
+            display: inline-flex;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .cnm-rh-momentum-body {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
         .cnm-rh-momentum-divider {
             width: 1px;
             height: 20px;
-            background: var(--rh-border-strong);
+            background: var(--rh-border);
         }
         .cnm-rh-provenance-tag {
             display: inline-flex;
             align-items: center;
             white-space: nowrap;
             flex-shrink: 0;
-            padding: 2px 8px;
+            padding: 2px 9px;
             border-radius: 6px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--rh-border-strong);
+            background: var(--rh-inset);
+            border: 1px solid var(--rh-border);
             color: var(--rh-muted);
             font-size: 14px;
             font-weight: 600;
@@ -1132,7 +1303,7 @@ $renderNavIcon = static function (string $key): string {
                 z-index: 100;
                 transform: translateX(-105%);
                 transition: transform 0.22s ease;
-                box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+                box-shadow: 0 18px 48px rgba(2, 6, 15, 0.78);
             }
             .cnm-rh-rail.is-open {
                 transform: translateX(0);
@@ -1144,7 +1315,7 @@ $renderNavIcon = static function (string $key): string {
                 display: block;
                 position: fixed;
                 inset: 0;
-                background: rgba(5, 8, 7, 0.72);
+                background: rgba(3, 8, 18, 0.76);
                 z-index: 90;
             }
             .cnm-rh-main {
@@ -1152,20 +1323,14 @@ $renderNavIcon = static function (string $key): string {
             }
             .cnm-rh-grid {
                 grid-template-columns: 1fr;
-                gap: 18px;
+                gap: 16px;
             }
             .cnm-rh-col {
-                gap: 18px;
+                gap: 16px;
             }
             .cnm-rh-card {
                 padding: 20px 18px;
             }
-            .cnm-rh-momentum-divider {
-                display: none;
-            }
-        }
-
-        @media (max-width: 640px) {
             .cnm-rh-actions {
                 flex-direction: column;
             }
@@ -1173,11 +1338,17 @@ $renderNavIcon = static function (string $key): string {
                 width: 100%;
                 flex: 1 1 auto;
             }
+            .cnm-rh-momentum-divider {
+                display: none;
+            }
+        }
+
+        @media (max-width: 640px) {
             .cnm-rh-hero h1 {
-                font-size: 28px;
+                font-size: 27px;
             }
             .cnm-rh-card-title {
-                font-size: 21px;
+                font-size: 20px;
             }
         }
 
@@ -1191,7 +1362,7 @@ $renderNavIcon = static function (string $key): string {
         }
     </style>
 </head>
-<body>
+<body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmRhMainContent">Skip to REFOCUS Overview content</a>
 
 <div class="cnm-rh-shell"
@@ -1209,6 +1380,7 @@ $renderNavIcon = static function (string $key): string {
             <a class="cnm-rh-brand" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>">
                 <span class="cnm-rh-brand-mark">CNM</span>
                 <span class="cnm-rh-brand-sub">SYSTEM LABS</span>
+                <span class="cnm-rh-brand-prog">REFOCUS</span>
             </a>
             <button type="button" class="cnm-rh-drawer-close" id="cnmRhDrawerCloseBtn" aria-label="Close program menu">
                 &#10005; Close
@@ -1287,7 +1459,7 @@ $renderNavIcon = static function (string $key): string {
 
             <a class="cnm-rh-mobile-brand" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>">
                 <span class="cnm-rh-mobile-brand-mark">CNM</span>
-                <span class="cnm-rh-mobile-brand-sub">SYSTEM LABS</span>
+                <span class="cnm-rh-mobile-brand-sub">REFOCUS</span>
             </a>
 
             <a class="cnm-rh-mobile-avatar-link"
@@ -1393,17 +1565,32 @@ $renderNavIcon = static function (string $key): string {
 
                         <?php if ($homeState === 'state_a_today_active' && $nextMission !== null): ?>
                             <!-- STATE A: Existing plan with incomplete work for today -->
+                            <?php
+                            $missionSubjKey = isset($nextMission['subject_key']) && is_string($nextMission['subject_key'])
+                                ? $nextMission['subject_key']
+                                : null;
+                            $missionSubjName = isset($nextMission['subject']) ? (string) $nextMission['subject'] : '';
+                            $missionDesc = (string) ($nextMission['source_descriptor'] ?? '');
+                            if ($missionSubjKey !== null && $missionSubjName !== '' && stripos($missionDesc, $missionSubjName . ' · ') === 0) {
+                                $missionDesc = trim(substr($missionDesc, strlen($missionSubjName . ' · ')));
+                            }
+                            ?>
                             <section class="cnm-rh-card"
                                      id="cnmRhNextMissionCard"
                                      data-canonical-task-id="<?php echo esc_attr((string) $nextMission['task_id']); ?>"
                                      data-task-source="<?php echo esc_attr((string) $nextMission['source']); ?>"
                                      aria-labelledby="cnmRhMissionTitle">
-                                <div class="cnm-rh-card-eyebrow">YOUR NEXT MISSION</div>
+                                <div class="cnm-rh-mission-top-row">
+                                    <div class="cnm-rh-card-eyebrow">YOUR NEXT MISSION</div>
+                                    <?php echo $renderSubjectBadge($missionSubjName, $missionSubjKey, 'cnmRhMissionSubjectBadge'); ?>
+                                </div>
                                 <h2 class="cnm-rh-card-title" id="cnmRhMissionTitle"><?php echo esc_html((string) $nextMission['title']); ?></h2>
                                 <p class="cnm-rh-program-line">
                                     <strong><?php echo esc_html((string) $nextMission['program_label']); ?></strong>
-                                    &middot;
-                                    <?php echo esc_html((string) $nextMission['source_descriptor']); ?>
+                                    <?php if ($missionDesc !== ''): ?>
+                                        &middot;
+                                        <?php echo esc_html($missionDesc); ?>
+                                    <?php endif; ?>
                                 </p>
 
                                 <?php if (!empty($nextMission['has_duration']) && !empty($nextMission['duration_label'])): ?>
@@ -1466,7 +1653,7 @@ $renderNavIcon = static function (string $key): string {
                             <!-- STATE B: First visit, no ratings and no plan -->
                             <section class="cnm-rh-card" id="cnmRhFirstVisitCard" aria-labelledby="cnmRhFirstVisitTitle">
                                 <h2 class="cnm-rh-card-title" id="cnmRhFirstVisitTitle"><?php echo esc_html((string) $stateCard['heading']); ?></h2>
-                                <p style="margin: 0 0 18px; color: var(--rh-muted);">
+                                <p style="margin: 0 0 16px; color: var(--rh-muted);">
                                     <?php echo esc_html((string) $stateCard['copy']); ?>
                                 </p>
 
@@ -1498,7 +1685,22 @@ $renderNavIcon = static function (string $key): string {
                             </section>
 
                         <?php elseif ($homeState === 'state_c_setup_in_progress' && $stateCard !== null): ?>
-                            <!-- STATE C: Setup in progress -->
+                            <!-- STATE C: Setup in progress (Concise coverage + accessible counting disclosure) -->
+                            <?php
+                            $setupSubjName = (string) ($stateCard['focus_subject'] ?? 'Physics');
+                            $setupSubjKey = isset($stateCard['focus_subject_key']) && is_string($stateCard['focus_subject_key'])
+                                ? $stateCard['focus_subject_key']
+                                : null;
+                            $coverageText = !empty($stateCard['coverage_summary_text'])
+                                ? (string) $stateCard['coverage_summary_text']
+                                : ((int) ($stateCard['focus_fully_rated'] ?? 0) . ' of ' . (int) ($stateCard['focus_total_chapters'] ?? 0) . ' chapters fully rated');
+                            $partFocus = (int) ($stateCard['focus_partially_rated'] ?? 0);
+                            $partTotal = (int) ($stateCard['total_partially_rated'] ?? 0);
+                            $shownPart = $partFocus > 0 ? $partFocus : $partTotal;
+                            $partialText = !empty($stateCard['partial_summary_text'])
+                                ? (string) $stateCard['partial_summary_text']
+                                : ($shownPart > 0 ? sprintf('%d %s partially rated', $shownPart, $shownPart === 1 ? 'chapter' : 'chapters') : '');
+                            ?>
                             <section class="cnm-rh-card" id="cnmRhSetupInProgressCard" aria-labelledby="cnmRhSetupTitle">
                                 <h2 class="cnm-rh-card-title" id="cnmRhSetupTitle"><?php echo esc_html((string) $stateCard['heading']); ?></h2>
 
@@ -1509,46 +1711,20 @@ $renderNavIcon = static function (string $key): string {
 
                                 <div class="cnm-rh-progress-block">
                                     <div class="cnm-rh-progress-head">
-                                        <span><?php echo esc_html((string) $stateCard['focus_subject_label']); ?></span>
-                                        <span id="cnmRhSetupRatedCount"><?php echo esc_html((int) $stateCard['focus_fully_rated'] . ' of ' . (int) $stateCard['focus_total_chapters']); ?></span>
+                                        <?php echo $renderSubjectBadge($setupSubjName, $setupSubjKey, 'cnmRhSetupSubjectBadge'); ?>
+                                        <span class="cnm-rh-coverage-text" id="cnmRhSetupRatedCount"><?php echo esc_html($coverageText); ?></span>
                                     </div>
                                     <div class="cnm-rh-track"
                                          role="progressbar"
-                                         aria-label="<?php echo esc_attr((string) $stateCard['focus_subject_label']); ?>"
+                                         aria-label="<?php echo esc_attr($setupSubjName . ': ' . $coverageText); ?>"
                                          aria-valuemin="0"
                                          aria-valuemax="<?php echo esc_attr((string) ((int) $stateCard['focus_total_chapters'])); ?>"
                                          aria-valuenow="<?php echo esc_attr((string) ((int) $stateCard['focus_fully_rated'])); ?>">
                                         <div class="cnm-rh-track-fill" style="width: <?php echo esc_attr((string) $stateCard['focus_progress_pct']); ?>%;"></div>
                                     </div>
-                                    <?php if ((int) ($stateCard['focus_partially_rated'] ?? 0) > 0 || (int) ($stateCard['total_partially_rated'] ?? 0) > 0): ?>
+                                    <?php if ($partialText !== ''): ?>
                                         <p class="cnm-rh-partial-note" id="cnmRhPartiallyRatedNote">
-                                            <?php
-                                            $partFocus = (int) ($stateCard['focus_partially_rated'] ?? 0);
-                                            $partTotal = (int) ($stateCard['total_partially_rated'] ?? 0);
-                                            $shownPart = $partFocus > 0 ? $partFocus : $partTotal;
-                                            echo esc_html(sprintf(
-                                                '%d %s partially rated (all required subtopics must be rated before a chapter counts as fully rated).',
-                                                $shownPart,
-                                                $shownPart === 1 ? 'chapter' : 'chapters'
-                                            ));
-                                            ?>
-                                        </p>
-                                    <?php endif; ?>
-                                    <?php if (!empty($stateCard['legacy_chapter_note'])): ?>
-                                        <p class="cnm-rh-partial-note" id="cnmRhLegacyChapterNote">
-                                            <?php echo esc_html((string) $stateCard['legacy_chapter_note']); ?>
-                                        </p>
-                                    <?php endif; ?>
-                                    <?php if ((int) ($stateCard['total_explicit_na_ratings'] ?? 0) > 0): ?>
-                                        <p class="cnm-rh-partial-note" id="cnmRhExplicitNaNote">
-                                            <?php
-                                            $naCnt = (int) $stateCard['total_explicit_na_ratings'];
-                                            echo esc_html(sprintf(
-                                                'Includes %d explicit N/A %s (counted as rated, not as learned or mastered).',
-                                                $naCnt,
-                                                $naCnt === 1 ? 'rating' : 'ratings'
-                                            ));
-                                            ?>
+                                            <?php echo esc_html($partialText); ?>
                                         </p>
                                     <?php endif; ?>
                                 </div>
@@ -1562,7 +1738,7 @@ $renderNavIcon = static function (string $key): string {
                                     ?>
                                         <li class="cnm-rh-step <?php echo esc_attr($stepClass); ?>">
                                             <div class="cnm-rh-step-left">
-                                                <span class="cnm-rh-step-num"><?php echo esc_html((string) $step['number']); ?></span>
+                                                <span class="cnm-rh-step-num"><?php echo $stepState === 'done' ? '&#10003;' : esc_html((string) $step['number']); ?></span>
                                                 <span class="cnm-rh-step-label"><?php echo esc_html((string) $step['label']); ?></span>
                                             </div>
                                             <?php if (!empty($step['status_label'])): ?>
@@ -1594,7 +1770,23 @@ $renderNavIcon = static function (string $key): string {
                                 <?php endif; ?>
 
                                 <?php if (!empty($stateCard['helper_note'])): ?>
-                                    <p class="cnm-rh-helper-note"><?php echo esc_html((string) $stateCard['helper_note']); ?></p>
+                                    <p class="cnm-rh-helper-note" id="cnmRhSetupHelperNote"><?php echo esc_html((string) $stateCard['helper_note']); ?></p>
+                                <?php endif; ?>
+
+                                <?php if (!empty($stateCard['rating_disclosure']) && is_array($stateCard['rating_disclosure'])): ?>
+                                    <details class="cnm-rh-disclosure" id="cnmRhHowRatingsCounted">
+                                        <summary>
+                                            <span class="cnm-rh-disclosure-chevron" aria-hidden="true">&#9656;</span>
+                                            <span><?php echo esc_html((string) ($stateCard['rating_disclosure']['summary_label'] ?? 'How ratings are counted')); ?></span>
+                                        </summary>
+                                        <div class="cnm-rh-disclosure-panel">
+                                            <ul class="cnm-rh-disclosure-list">
+                                                <?php foreach (($stateCard['rating_disclosure']['items'] ?? []) as $ruleLine): ?>
+                                                    <li><?php echo esc_html((string) $ruleLine); ?></li>
+                                                <?php endforeach; ?>
+                                            </ul>
+                                        </div>
+                                    </details>
                                 <?php endif; ?>
                             </section>
 
@@ -1645,7 +1837,16 @@ $renderNavIcon = static function (string $key): string {
                         <?php endif; ?>
 
                         <?php if ($priorityExp !== null): ?>
-                            <!-- B. PRIORITY EXPLANATION ("Why this comes first", omitted when unsupported) -->
+                            <!-- B. PRIORITY EXPLANATION ("Why this comes first", concise summary + accessible disclosure) -->
+                            <?php
+                            $supportingFirst = !empty($priorityExp['supporting_lines'][0])
+                                ? (string) $priorityExp['supporting_lines'][0]
+                                : null;
+                            $hasDisagreement = !empty($priorityExp['disagreement_notice']);
+                            $priorityDisclosure = is_array($priorityExp['disclosure'] ?? null)
+                                ? $priorityExp['disclosure']
+                                : null;
+                            ?>
                             <section class="cnm-rh-card" id="cnmRhPriorityCard" aria-labelledby="cnmRhPriorityTitle">
                                 <div class="cnm-rh-priority-head">
                                     <div class="cnm-rh-priority-title-group">
@@ -1663,24 +1864,39 @@ $renderNavIcon = static function (string $key): string {
                                 </div>
 
                                 <?php if (!empty($priorityExp['headline'])): ?>
-                                    <p class="cnm-rh-priority-headline"><?php echo esc_html((string) $priorityExp['headline']); ?></p>
+                                    <p class="cnm-rh-priority-headline" id="cnmRhPriorityHeadline"><?php echo esc_html((string) $priorityExp['headline']); ?></p>
                                 <?php endif; ?>
 
-                                <?php foreach (($priorityExp['supporting_lines'] ?? []) as $line): ?>
-                                    <p class="cnm-rh-priority-line"><?php echo esc_html((string) $line); ?></p>
-                                <?php endforeach; ?>
-
-                                <?php if (!empty($priorityExp['disagreement_notice'])): ?>
-                                    <div class="cnm-rh-disagreement" id="cnmRhRatingDisagreement">
-                                        <?php echo esc_html((string) $priorityExp['disagreement_notice']); ?>
-                                    </div>
+                                <?php if ($supportingFirst !== null): ?>
+                                    <p class="cnm-rh-priority-line<?php echo ($hasDisagreement && str_contains($supportingFirst, 'test evidence')) ? ' cnm-rh-priority-line--attention' : ''; ?>"
+                                       id="cnmRhPrioritySupport">
+                                        <?php echo esc_html($supportingFirst); ?>
+                                    </p>
                                 <?php endif; ?>
 
-                                <?php if (!empty($priorityExp['weightage_disclosure']) && is_array($priorityExp['weightage_disclosure'])): ?>
-                                    <details class="cnm-rh-weightage-details" id="cnmRhWeightageDisclosure">
-                                        <summary><?php echo esc_html((string) $priorityExp['weightage_disclosure']['summary_label']); ?></summary>
-                                        <div class="cnm-rh-weightage-disclosure-box">
-                                            <?php echo esc_html((string) $priorityExp['weightage_disclosure']['citation']); ?>
+                                <?php if ($priorityDisclosure !== null && !empty($priorityDisclosure['items'])): ?>
+                                    <details class="cnm-rh-disclosure" id="cnmRhWeightageDisclosure">
+                                        <summary>
+                                            <span class="cnm-rh-disclosure-chevron" aria-hidden="true">&#9656;</span>
+                                            <span><?php echo esc_html((string) ($priorityDisclosure['summary_label'] ?? 'Source & planning model details')); ?></span>
+                                        </summary>
+                                        <div class="cnm-rh-disclosure-panel">
+                                            <ul class="cnm-rh-disclosure-list">
+                                                <?php foreach ($priorityDisclosure['items'] as $dItem):
+                                                    $dTone = (string) ($dItem['tone'] ?? 'neutral');
+                                                    $dText = (string) ($dItem['text'] ?? '');
+                                                    if ($dText === '') {
+                                                        continue;
+                                                    }
+                                                ?>
+                                                    <li<?php echo $dTone === 'attention' ? ' class="cnm-rh-disclosure-item--attention" id="cnmRhRatingDisagreement"' : ''; ?>>
+                                                        <?php if ($dTone === 'attention'): ?>
+                                                            <strong aria-hidden="true">&#9888; </strong>
+                                                        <?php endif; ?>
+                                                        <?php echo esc_html($dText); ?>
+                                                    </li>
+                                                <?php endforeach; ?>
+                                            </ul>
                                         </div>
                                     </details>
                                 <?php endif; ?>
@@ -1699,12 +1915,14 @@ $renderNavIcon = static function (string $key): string {
 
                                 <?php if (($weeklySummary['mode'] ?? '') === 'no_plan'): ?>
                                     <div class="cnm-rh-no-plan-box">
-                                        <div class="cnm-rh-no-plan-icon" aria-hidden="true">
-                                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/>
-                                            </svg>
+                                        <div class="cnm-rh-no-plan-row">
+                                            <div class="cnm-rh-no-plan-icon" aria-hidden="true">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/>
+                                                </svg>
+                                            </div>
+                                            <p class="cnm-rh-no-plan-headline" id="cnmRhNoPlanText"><?php echo esc_html((string) $weeklySummary['status_headline']); ?></p>
                                         </div>
-                                        <p class="cnm-rh-no-plan-headline" id="cnmRhNoPlanText"><?php echo esc_html((string) $weeklySummary['status_headline']); ?></p>
                                         <p class="cnm-rh-week-subcopy"><?php echo esc_html((string) $weeklySummary['status_subcopy']); ?></p>
                                     </div>
                                 <?php else: ?>
@@ -1727,7 +1945,8 @@ $renderNavIcon = static function (string $key): string {
 
                                     <?php if (!empty($weeklySummary['is_overloaded']) && !empty($weeklySummary['excess_label'])): ?>
                                         <div class="cnm-rh-overload-badge" id="cnmRhOverloadBadge">
-                                            <?php echo esc_html((string) $weeklySummary['excess_label']); ?>
+                                            <span aria-hidden="true">&#9888;</span>
+                                            <span><?php echo esc_html((string) $weeklySummary['excess_label']); ?></span>
                                         </div>
                                     <?php endif; ?>
 
@@ -1773,51 +1992,70 @@ $renderNavIcon = static function (string $key): string {
                         <?php endif; ?>
 
                         <?php if ($guidance !== null): ?>
-                            <!-- D. GUIDANCE CARD (Immediately below Weekly Summary on mobile) -->
-                            <section class="cnm-rh-card" id="cnmRhGuidanceCard" data-guidance-kind="<?php echo esc_attr((string) ($guidance['kind'] ?? '')); ?>" aria-labelledby="cnmRhGuidanceTitle">
+                            <!-- D. GUIDANCE CARD (Immediately below Weekly Summary on mobile; compact unavailable state, zero fake play controls) -->
+                            <?php
+                            $guidanceKind = (string) ($guidance['kind'] ?? 'strategy_unavailable');
+                            $isGuidanceUnavailable = in_array($guidanceKind, ['strategy_unavailable', 'unavailable'], true);
+                            $hasPlayableMedia = !empty($guidance['has_playable_media']);
+                            ?>
+                            <section class="cnm-rh-card"
+                                     id="cnmRhGuidanceCard"
+                                     data-guidance-kind="<?php echo esc_attr($guidanceKind); ?>"
+                                     data-has-playable-media="<?php echo $hasPlayableMedia ? '1' : '0'; ?>"
+                                     aria-labelledby="cnmRhGuidanceTitle">
                                 <?php if (!empty($guidance['eyebrow'])): ?>
                                     <div class="cnm-rh-card-eyebrow" id="cnmRhGuidanceEyebrow"><?php echo esc_html((string) $guidance['eyebrow']); ?></div>
                                 <?php endif; ?>
-                                <?php if (!empty($guidance['has_media']) && !empty($guidance['thumbnail_url'])): ?>
+
+                                <?php if (!$isGuidanceUnavailable && !empty($guidance['has_media']) && !empty($guidance['thumbnail_url'])): ?>
                                     <div class="cnm-rh-guidance-visual" aria-hidden="true">
                                         <img src="<?php echo esc_url((string) $guidance['thumbnail_url']); ?>" alt="">
                                     </div>
-                                <?php else: ?>
-                                    <!-- Honest neutral editorial planner & schedule illustration (zero fake video play affordance) -->
-                                    <div class="cnm-rh-guidance-visual" aria-hidden="true">
-                                        <svg width="240" height="96" viewBox="0 0 240 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <rect x="28" y="12" width="76" height="72" rx="6" fill="#faf7ee" stroke="#1e2822" stroke-width="2"/>
-                                            <line x1="40" y1="27" x2="76" y2="27" stroke="#1e2822" stroke-width="2" stroke-linecap="round"/>
-                                            <rect x="40" y="38" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
-                                            <line x1="54" y1="42" x2="90" y2="42" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
-                                            <rect x="40" y="52" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
-                                            <line x1="54" y1="56" x2="86" y2="56" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
-                                            <rect x="40" y="66" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
-                                            <line x1="54" y1="70" x2="80" y2="70" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
-                                            <circle cx="158" cy="38" r="22" fill="#faf7ee" stroke="#1e2822" stroke-width="2"/>
-                                            <path d="M158 25v13l8.5 5.5" stroke="#1e2822" stroke-width="2" stroke-linecap="round"/>
-                                            <ellipse cx="152" cy="76" rx="14" ry="5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
-                                            <ellipse cx="182" cy="69" rx="14" ry="5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
-                                            <ellipse cx="206" cy="60" rx="12" ry="4.5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
-                                        </svg>
-                                    </div>
                                 <?php endif; ?>
 
-                                <h2 class="cnm-rh-card-title-sm" id="cnmRhGuidanceTitle"><?php echo esc_html((string) $guidance['title']); ?></h2>
-                                <?php if (!empty($guidance['meta_line'])): ?>
-                                    <p class="cnm-rh-guidance-meta"><?php echo esc_html((string) $guidance['meta_line']); ?></p>
-                                <?php endif; ?>
-                                <?php if (!empty($guidance['description'])): ?>
-                                    <p class="cnm-rh-guidance-desc"><?php echo esc_html((string) $guidance['description']); ?></p>
-                                <?php endif; ?>
-                                <?php if (!empty($guidance['action'])): ?>
-                                    <a class="cnm-rh-gold-link"
-                                       id="cnmRhGuidanceLink"
-                                       href="<?php echo esc_url((string) $guidance['action']['url']); ?>">
-                                        <span><?php echo esc_html((string) $guidance['action']['label']); ?></span>
-                                        <span aria-hidden="true">&rarr;</span>
-                                    </a>
-                                <?php endif; ?>
+                                <div class="cnm-rh-guidance-header">
+                                    <span class="cnm-rh-guidance-icon<?php echo $isGuidanceUnavailable ? ' cnm-rh-guidance-icon--unavailable' : ''; ?>" aria-hidden="true">
+                                        <?php if ($isGuidanceUnavailable): ?>
+                                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/>
+                                            </svg>
+                                        <?php elseif ($guidanceKind === 'mentor_feedback' || $guidanceKind === 'mentor_available'): ?>
+                                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                            </svg>
+                                        <?php elseif ($guidanceKind === 'live_strategy_session'): ?>
+                                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/>
+                                            </svg>
+                                        <?php elseif ($hasPlayableMedia): ?>
+                                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polygon points="6 4 20 12 6 20 6 4"/>
+                                            </svg>
+                                        <?php else: ?>
+                                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                                            </svg>
+                                        <?php endif; ?>
+                                    </span>
+
+                                    <div class="cnm-rh-guidance-body">
+                                        <h2 class="cnm-rh-card-title-sm" id="cnmRhGuidanceTitle"><?php echo esc_html((string) $guidance['title']); ?></h2>
+                                        <?php if (!empty($guidance['meta_line'])): ?>
+                                            <p class="cnm-rh-guidance-meta" id="cnmRhGuidanceMeta"><?php echo esc_html((string) $guidance['meta_line']); ?></p>
+                                        <?php endif; ?>
+                                        <?php if (!empty($guidance['description'])): ?>
+                                            <p class="cnm-rh-guidance-desc" id="cnmRhGuidanceDesc"><?php echo esc_html((string) $guidance['description']); ?></p>
+                                        <?php endif; ?>
+                                        <?php if (!empty($guidance['action'])): ?>
+                                            <a class="cnm-rh-gold-link"
+                                               id="cnmRhGuidanceLink"
+                                               href="<?php echo esc_url((string) $guidance['action']['url']); ?>">
+                                                <span><?php echo esc_html((string) $guidance['action']['label']); ?></span>
+                                                <span aria-hidden="true">&rarr;</span>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
                             </section>
                         <?php endif; ?>
 
@@ -1831,12 +2069,14 @@ $renderNavIcon = static function (string $key): string {
                             <?php if (!empty($momentum['has_evidence'])): ?>
                                 <?php if (!empty($momentum['streak_label'])): ?>
                                     <div class="cnm-rh-momentum-item" id="cnmRhStreakText">
-                                        <span style="color: var(--rh-gold-text); display: inline-flex;" aria-hidden="true">
+                                        <span class="cnm-rh-momentum-icon" style="color: var(--rh-gold-text);" aria-hidden="true">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
                                             </svg>
                                         </span>
-                                        <span><?php echo esc_html((string) $momentum['streak_label']); ?></span>
+                                        <span class="cnm-rh-momentum-body">
+                                            <span><?php echo esc_html((string) $momentum['streak_label']); ?></span>
+                                        </span>
                                     </div>
                                 <?php endif; ?>
 
@@ -1846,25 +2086,29 @@ $renderNavIcon = static function (string $key): string {
 
                                 <?php if (!empty($momentum['recent_win']) && is_array($momentum['recent_win'])): ?>
                                     <div class="cnm-rh-momentum-item" id="cnmRhRecentWinText">
-                                        <span style="color: var(--rh-gold-text); display: inline-flex;" aria-hidden="true">
+                                        <span class="cnm-rh-momentum-icon" style="color: var(--rh-emerald);" aria-hidden="true">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
                                             </svg>
                                         </span>
-                                        <span>Recent win: <?php echo esc_html((string) $momentum['recent_win']['title']); ?></span>
-                                        <?php if (!empty($momentum['recent_win']['evidence_label'])): ?>
-                                            <span class="cnm-rh-provenance-tag"><?php echo esc_html((string) $momentum['recent_win']['evidence_label']); ?></span>
-                                        <?php endif; ?>
+                                        <span class="cnm-rh-momentum-body">
+                                            <span>Recent win: <?php echo esc_html((string) $momentum['recent_win']['title']); ?></span>
+                                            <?php if (!empty($momentum['recent_win']['evidence_label'])): ?>
+                                                <span class="cnm-rh-provenance-tag"><?php echo esc_html((string) $momentum['recent_win']['evidence_label']); ?></span>
+                                            <?php endif; ?>
+                                        </span>
                                     </div>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <div class="cnm-rh-momentum-item" id="cnmRhMomentumEmptyText">
-                                    <span style="color: var(--rh-gold-text); display: inline-flex;" aria-hidden="true">
+                                    <span class="cnm-rh-momentum-icon" style="color: var(--rh-gold-text);" aria-hidden="true">
                                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
                                         </svg>
                                     </span>
-                                    <span><?php echo esc_html((string) ($momentum['empty_copy'] ?? 'Your wins and consistency will appear as you begin.')); ?></span>
+                                    <span class="cnm-rh-momentum-body">
+                                        <span><?php echo esc_html((string) ($momentum['empty_copy'] ?? 'Your wins and consistency will appear as you begin.')); ?></span>
+                                    </span>
                                 </div>
                             <?php endif; ?>
                         </div>

@@ -1368,10 +1368,17 @@ class RefocusHomeService
             ];
         }
 
+        $effectiveSubject = $subject;
+        if (($effectiveSubject === '' || $effectiveSubject === 'General') && !empty($lessonContext['subject_name'])) {
+            $effectiveSubject = (string) $lessonContext['subject_name'];
+        }
+        $subjectKey = $this->resolveSubjectAccentKey($effectiveSubject);
+
         return [
             'task_id'                => $taskId,
             'title'                  => $title,
-            'subject'                => $subject,
+            'subject'                => $effectiveSubject,
+            'subject_key'            => $subjectKey,
             'chapter'                => (string) ($block['chapter'] ?? ''),
             'task_type'              => $taskType,
             'source'                 => $source,
@@ -1398,13 +1405,39 @@ class RefocusHomeService
     }
 
     /**
+     * Resolve canonical subject accent key for small labels/icons when subject is known.
+     */
+    protected function resolveSubjectAccentKey(?string $subject): ?string
+    {
+        $norm = strtolower(trim((string) $subject));
+        if ($norm === '' || $norm === 'general') {
+            return null;
+        }
+        if (str_contains($norm, 'physic')) {
+            return 'physics';
+        }
+        if (str_contains($norm, 'chem')) {
+            return 'chemistry';
+        }
+        if (str_contains($norm, 'math')) {
+            return 'mathematics';
+        }
+        if (str_contains($norm, 'bio')) {
+            return 'biology';
+        }
+        return null;
+    }
+
+    /**
      * Build a brief Priority Explanation ("Why this comes first") ONLY when supported
      * by real stored data (Section 8). Returns null to omit the card when unsupported.
      *
      * Rules enforced:
+     * - Keep one clear reason (`headline`) and at most one brief supporting sentence (`supporting_lines`).
      * - Never infer prerequisites from lesson titles; use only stored links/metadata.
      * - Never silently overwrite student's A/B/C/N/A rating using test scores; flag disagreements separately.
-     * - Where historical exam weightage is available, identify exam/source model via disclosure details.
+     * - Keep unsupported numeric weightage out of the Home summary; expose internal planning/model
+     *   assumptions honestly inside the accessible detail disclosure.
      * - State manual selection/ordering plainly when applicable.
      *
      * @param array<string, mixed> $block
@@ -1434,24 +1467,41 @@ class RefocusHomeService
 
         $tag = null;
         $headline = null;
-        $supportingLines = [];
+        $supportingSentence = null;
         $disagreementLine = null;
         $weightageDisclosure = null;
+        $disclosureItems = [];
 
         // 1. Student self-rating (never overwritten by test scores)
         if ($studentRating !== null) {
             if ($studentRating === 'C') {
                 $headline = 'Concept needs work · Your rating: C';
                 $tag = 'Topic rating';
+                $disclosureItems[] = [
+                    'tone' => 'neutral',
+                    'text' => 'Rating source: Saved Rank Snapshot rating C (core concept understanding needs work).',
+                ];
             } elseif ($studentRating === 'B') {
-                $headline = 'Needs consolidation · Your rating: B';
+                $headline = 'Advanced practice needed · Your rating: B';
                 $tag = 'Topic rating';
+                $disclosureItems[] = [
+                    'tone' => 'neutral',
+                    'text' => 'Rating source: Saved Rank Snapshot rating B (concepts understood, while advanced problem application needs work).',
+                ];
             } elseif ($studentRating === 'A') {
                 $headline = 'Maintenance review · Your rating: A';
                 $tag = 'Topic rating';
+                $disclosureItems[] = [
+                    'tone' => 'neutral',
+                    'text' => 'Rating source: Saved Rank Snapshot rating A (scheduled to maintain sharpness).',
+                ];
             } elseif ($studentRating === 'N/A') {
                 $headline = 'Not yet started · Your rating: N/A';
                 $tag = 'Topic rating';
+                $disclosureItems[] = [
+                    'tone' => 'neutral',
+                    'text' => 'Rating source: Saved Rank Snapshot rating N/A (marked not taught or started yet).',
+                ];
             }
 
             // Check separate recorded test/weakness evidence for disagreements without altering studentRating
@@ -1463,6 +1513,12 @@ class RefocusHomeService
                 $lessonCtx['topic_id'] ?? null,
                 $lessonCtx['sub_topic_id'] ?? null
             );
+            if ($disagreementLine !== null) {
+                $disclosureItems[] = [
+                    'tone' => 'attention',
+                    'text' => $disagreementLine,
+                ];
+            }
         }
 
         // 2. Stored prerequisite relationship, linked concept/practice lesson, or stored recommendation reason
@@ -1470,59 +1526,36 @@ class RefocusHomeService
         $storedRecReason = trim((string) ($block['priority_reason'] ?? ($block['recommendation_reason'] ?? '')));
 
         if ($storedPrereq !== '') {
-            $supportingLines[] = $storedPrereq;
+            $supportingSentence = $storedPrereq;
             $tag = 'Prerequisite';
         } elseif (!empty($lessonCtx['linked_practice_lesson_title'])) {
-            $supportingLines[] = 'Linked concept foundation for practice lesson: ' . $lessonCtx['linked_practice_lesson_title'] . '.';
+            $supportingSentence = 'Linked concept foundation for: ' . $lessonCtx['linked_practice_lesson_title'] . '.';
             $tag = 'Prerequisite';
         } elseif (!empty($lessonCtx['linked_concept_lesson_title'])) {
-            $supportingLines[] = 'Applies concepts from linked lesson: ' . $lessonCtx['linked_concept_lesson_title'] . '.';
+            $supportingSentence = 'Applies concepts from: ' . $lessonCtx['linked_concept_lesson_title'] . '.';
             $tag = $tag ?? 'Linked lesson';
         } elseif ($storedRecReason !== '') {
-            $supportingLines[] = $storedRecReason;
+            $supportingSentence = $storedRecReason;
             $tag = $tag ?? 'Recommended';
         } elseif (!empty($block['mentor_feedback_id'])) {
-            $supportingLines[] = 'Suggested by your assigned mentor from your shared weekly review.';
+            $supportingSentence = 'Suggested by your assigned mentor from your shared weekly review.';
             $tag = $tag ?? 'Mentor guidance';
         } elseif (($block['source'] ?? '') === 'review_queue' || !empty($block['review_item_uid'])) {
-            $supportingLines[] = 'Due in your spaced revision queue.';
+            $supportingSentence = 'Due in your spaced revision queue.';
             $tag = $tag ?? 'Spaced revision';
         } elseif (!empty($block['is_autopsy_task']) || !empty($block['autopsy_entry_uid'])) {
-            $supportingLines[] = 'Scheduled from a recorded Mock Autopsy gap.';
+            $supportingSentence = 'Scheduled from a recorded Mock Autopsy gap.';
             $tag = $tag ?? 'Mock Autopsy';
         }
 
-        // 3. Historical exam weightage (only when available in ChapterWeightageData; never invent percentages)
-        if ($chapterRaw !== '' && $subject !== '' && $subject !== 'General') {
-            $weightageInfo = $this->lookupChapterWeightage($examNorm, $rawClass, $subject, $chapterRaw);
-            if (!empty($weightageInfo['weightage_available'])) {
-                $wLabel = (string) $weightageInfo['weightage_label'];
-                $supportingLines[] = sprintf(
-                    'Historical %s syllabus weightage assumption: ~%s (%s).',
-                    $examNorm,
-                    $wLabel,
-                    (string) $weightageInfo['matched_chapter']
-                );
-                $weightageDisclosure = [
-                    'summary_label'   => 'Weightage source & model (' . $examNorm . ' · ' . ChapterWeightageData::DATASET_VERSION . ')',
-                    'exam'            => $examNorm,
-                    'matched_chapter' => (string) $weightageInfo['matched_chapter'],
-                    'weightage_label' => $wLabel,
-                    'dataset_version' => (string) $weightageInfo['dataset_version'],
-                    'citation'        => (string) $weightageInfo['source_citation'],
-                ];
-                $tag = $tag ?? 'Exam weightage';
-            }
-        }
-
-        // 4. Plain manual selection / ordering statement (only when explicitly manually selected/ordered)
+        // 3. Plain manual selection / ordering statement (only when explicitly manually selected/ordered)
         $isExplicitManual = !empty($block['manual_selection'])
             || !empty($block['manually_ordered'])
             || (($block['source'] ?? '') === 'manual')
             || (!empty($block['action_id']) && in_array((string) ($block['source'] ?? ''), ['external', 'planner'], true))
             || (strtoupper((string) ($block['raw_priority'] ?? '')) === 'HIGH' && in_array((string) ($block['source'] ?? ''), ['external', 'planner'], true));
 
-        if ($headline === null && empty($supportingLines) && $disagreementLine === null && $isExplicitManual) {
+        if ($headline === null && $supportingSentence === null && $disagreementLine === null && $isExplicitManual) {
             $tag = 'Your selection';
             if (strtoupper((string) ($block['raw_priority'] ?? '')) === 'HIGH') {
                 $headline = 'Marked High priority in your today\'s plan.';
@@ -1533,13 +1566,73 @@ class RefocusHomeService
             }
         }
 
-        if ($headline === null && empty($supportingLines) && $disagreementLine === null) {
+        // Do not manufacture a Priority card from unsupported internal weightage alone.
+        if ($headline === null && $supportingSentence === null && $disagreementLine === null) {
             return null;
         }
 
-        if ($headline === null && !empty($supportingLines)) {
-            $headline = array_shift($supportingLines);
+        if ($headline === null && $supportingSentence !== null) {
+            $headline = $supportingSentence;
+            $supportingSentence = null;
         }
+
+        // If no linked lesson / prerequisite took the single supporting-sentence slot:
+        if ($supportingSentence === null) {
+            if ($disagreementLine !== null) {
+                $supportingSentence = 'Recorded test evidence differs from your self-rating.';
+            } elseif ($studentRating === 'B') {
+                $supportingSentence = 'Concepts understood; focus on advanced problem application.';
+            }
+        }
+
+        // 4. Honest Weightage Handling (Section 5):
+        //    ChapterWeightageData v2025.1 is an internal planning model assumption (IS_VERIFIED_EXAM_FACT = false)
+        //    with no cited archival exam-paper source or covered year range. Keep unsupported numeric weightage
+        //    strictly out of the visible Home summary and label it explicitly as a planning assumption in disclosure.
+        if ($chapterRaw !== '' && $subject !== '' && $subject !== 'General') {
+            $weightageInfo = $this->lookupChapterWeightage($examNorm, $rawClass, $subject, $chapterRaw);
+            if (!empty($weightageInfo['weightage_available'])) {
+                $wLabel = (string) $weightageInfo['weightage_label'];
+                $matchedChapter = (string) $weightageInfo['matched_chapter'];
+                $datasetVersion = (string) ($weightageInfo['dataset_version'] ?? ChapterWeightageData::DATASET_VERSION);
+                $planningAssumptionText = sprintf(
+                    'Planning model assumption: ~%s weightage heuristic for %s (%s internal syllabus model %s). Used for planning order only — not measured historical exam weightage; no archival exam source or covered year range is cited.',
+                    $wLabel,
+                    $matchedChapter,
+                    $examNorm,
+                    $datasetVersion
+                );
+
+                $weightageDisclosure = [
+                    'summary_label'          => ($disagreementLine !== null)
+                        ? 'Evidence & planning model details'
+                        : 'Source & planning model details',
+                    'exam'                   => $examNorm,
+                    'matched_chapter'        => $matchedChapter,
+                    'weightage_label'        => $wLabel,
+                    'dataset_version'        => $datasetVersion,
+                    'is_planning_assumption' => true,
+                    'is_historical_fact'     => false,
+                    'historical_source'      => null,
+                    'covered_years'          => null,
+                    'citation'               => $planningAssumptionText,
+                ];
+                $disclosureItems[] = [
+                    'tone' => 'neutral',
+                    'text' => $planningAssumptionText,
+                ];
+            }
+        }
+
+        $supportingLines = $supportingSentence !== null ? [$supportingSentence] : [];
+        $hasAttention = ($disagreementLine !== null);
+        $disclosure = !empty($disclosureItems) ? [
+            'summary_label' => $hasAttention
+                ? 'Evidence & source details · Test score differs'
+                : 'Source & planning model details',
+            'has_attention' => $hasAttention,
+            'items'         => $disclosureItems,
+        ] : null;
 
         return [
             'heading'              => 'Why this comes first',
@@ -1549,6 +1642,7 @@ class RefocusHomeService
             'supporting_lines'     => $supportingLines,
             'disagreement_notice'  => $disagreementLine,
             'weightage_disclosure' => $weightageDisclosure,
+            'disclosure'           => $disclosure,
         ];
     }
 
@@ -1684,6 +1778,7 @@ class RefocusHomeService
         foreach ($assessment['subjects'] as $sName => $sInfo) {
             $subjectBreakdowns[] = [
                 'subject'                       => $sName,
+                'subject_key'                   => $this->resolveSubjectAccentKey((string) $sName),
                 'fully_rated_chapters'          => (int) $sInfo['fully_rated_chapters'],
                 'subtopic_fully_rated_chapters' => (int) ($sInfo['subtopic_fully_rated_chapters'] ?? 0),
                 'legacy_chapter_rated_chapters' => (int) ($sInfo['legacy_chapter_rated_chapters'] ?? 0),
@@ -1696,11 +1791,22 @@ class RefocusHomeService
 
         $totalRatedSubtopics = (int) ($assessment['rated_subtopics_count'] ?? 0);
         $totalLegacyChapRated = (int) ($assessment['legacy_chapter_rated_chapters'] ?? 0);
+        $totalSubtopicChapRated = (int) ($assessment['subtopic_fully_rated_chapters'] ?? 0);
+        $totalExplicitNa = (int) $assessment['total_explicit_na_ratings'];
         $granularity = (string) ($assessment['assessment_granularity'] ?? 'none');
 
-        $focusSubjectLabel = ($granularity === 'chapter_legacy' && $fullyRated > 0)
+        $isLegacyOnlyFocus = ($granularity === 'chapter_legacy' && $fullyRated > 0);
+        $focusSubjectLabel = $isLegacyOnlyFocus
             ? ($focusSubj . ' chapters rated (chapter-level)')
             : ($focusSubj . ' chapters fully rated');
+
+        $coverageSummaryText = $isLegacyOnlyFocus
+            ? sprintf('%d of %d chapters rated (chapter-level)', $fullyRated, $totalSubjChaps)
+            : sprintf('%d of %d chapters fully rated', $fullyRated, $totalSubjChaps);
+
+        $partialSummaryText = $partiallyRated > 0
+            ? sprintf('%d %s partially rated', $partiallyRated, $partiallyRated === 1 ? 'chapter' : 'chapters')
+            : null;
 
         $legacyChapterNote = null;
         if ($granularity === 'chapter_legacy' && $totalLegacyChapRated > 0) {
@@ -1711,24 +1817,56 @@ class RefocusHomeService
             );
         }
 
+        $ratingRules = [
+            'Coverage tracks rated topics, never mastery. Unrated chapters and subtopics remain unassessed.',
+            'A chapter counts as fully rated when every required subtopic has an explicit rating (A, B, C, or N/A). Chapters with some unrated subtopics appear separately as partially rated.',
+            sprintf(
+                'N/A means not taught or started yet—it counts toward rating coverage, never as learned or mastered.%s',
+                $totalExplicitNa > 0
+                    ? sprintf(' (%d explicit N/A %s saved.)', $totalExplicitNa, $totalExplicitNa === 1 ? 'rating' : 'ratings')
+                    : ''
+            ),
+        ];
+        if ($totalLegacyChapRated > 0) {
+            if ($granularity === 'chapter_legacy') {
+                $ratingRules[] = sprintf(
+                    'Saved at chapter level (%d %s rated; 0 subtopics rated). Subtopic ratings will refine this coverage as you assess individual subtopics.',
+                    $totalLegacyChapRated,
+                    $totalLegacyChapRated === 1 ? 'chapter' : 'chapters'
+                );
+            } else {
+                $ratingRules[] = sprintf(
+                    'Includes %d legacy chapter-level %s alongside %d subtopic-rated %s (%d subtopics rated).',
+                    $totalLegacyChapRated,
+                    $totalLegacyChapRated === 1 ? 'chapter' : 'chapters',
+                    $totalSubtopicChapRated,
+                    $totalSubtopicChapRated === 1 ? 'chapter' : 'chapters',
+                    $totalRatedSubtopics
+                );
+            }
+        }
+
         return [
             'state'                         => self::STATE_C_SETUP_IN_PROGRESS,
             'heading'                       => 'Continue your starting point',
             'saved_badge'                   => 'Saved to your workspace.',
             'assessment_granularity'        => $granularity,
             'focus_subject'                 => $focusSubj,
+            'focus_subject_key'             => $this->resolveSubjectAccentKey($focusSubj),
             'focus_subject_label'           => $focusSubjectLabel,
+            'coverage_summary_text'         => $coverageSummaryText,
+            'partial_summary_text'          => $partialSummaryText,
             'focus_fully_rated'             => $fullyRated,
             'focus_partially_rated'         => $partiallyRated,
             'focus_total_chapters'          => $totalSubjChaps,
             'focus_progress_pct'            => $barPct,
             'total_fully_rated_chapters'    => (int) $assessment['total_fully_rated_chapters'],
-            'subtopic_fully_rated_chapters' => (int) ($assessment['subtopic_fully_rated_chapters'] ?? 0),
+            'subtopic_fully_rated_chapters' => $totalSubtopicChapRated,
             'legacy_chapter_rated_chapters' => $totalLegacyChapRated,
             'rated_subtopics_count'         => $totalRatedSubtopics,
             'legacy_chapter_note'           => $legacyChapterNote,
             'total_partially_rated'         => (int) $assessment['total_partially_rated_chapters'],
-            'total_explicit_na_ratings'     => (int) $assessment['total_explicit_na_ratings'],
+            'total_explicit_na_ratings'     => $totalExplicitNa,
             'learned_familiar_a_chapters'   => (int) $assessment['learned_familiar_a_chapters'],
             'needs_work_bc_chapters'        => (int) $assessment['needs_work_bc_chapters'],
             'subject_breakdowns'            => $subjectBreakdowns,
@@ -1739,7 +1877,11 @@ class RefocusHomeService
             ],
             'primary_action'                => $primaryAction,
             'secondary_action'              => $secondaryAction,
-            'helper_note'                   => 'Continue chapter by chapter. Unrated topics remain unassessed. N/A counts as rated (not started), never as mastered.',
+            'helper_note'                   => 'Rate a chapter at a time. Continue whenever you\'re ready.',
+            'rating_disclosure'             => [
+                'summary_label' => 'How ratings are counted',
+                'items'         => $ratingRules,
+            ],
         ];
     }
 
@@ -2075,11 +2217,14 @@ class RefocusHomeService
     ): array {
         if (($sourceStatus['guidance']['status'] ?? 'available') !== 'available') {
             return [
-                'kind'        => 'unavailable',
-                'title'       => 'Guidance temporarily unavailable',
-                'meta_line'   => 'REFOCUS guidance',
-                'description' => 'Strategy sessions and mentor feedback could not be loaded right now.',
-                'action'      => null,
+                'kind'               => 'unavailable',
+                'eyebrow'            => 'STRATEGY GUIDANCE',
+                'title'              => 'Guidance temporarily unavailable',
+                'meta_line'          => null,
+                'description'        => 'Strategy sessions and mentor feedback could not be loaded right now.',
+                'has_media'          => false,
+                'has_playable_media' => false,
+                'action'             => null,
             ];
         }
 
@@ -2098,18 +2243,20 @@ class RefocusHomeService
                         : $feedbackText;
 
                     return [
-                        'kind'          => 'mentor_feedback',
-                        'eyebrow'       => 'MENTOR GUIDANCE',
-                        'title'         => $suggestedTitle !== '' ? $suggestedTitle : 'Mentor review feedback',
-                        'meta_line'     => sprintf(
+                        'kind'               => 'mentor_feedback',
+                        'content_type'       => 'mentor_feedback',
+                        'eyebrow'            => 'MENTOR GUIDANCE',
+                        'title'              => $suggestedTitle !== '' ? $suggestedTitle : 'Mentor review feedback',
+                        'meta_line'          => sprintf(
                             'From %s · %s',
                             (string) $assignedMentor['mentor_name'],
                             (string) $latestFeedback['week_key']
                         ),
-                        'description'   => $excerpt,
-                        'thumbnail_url' => null,
-                        'has_media'     => false,
-                        'action'        => [
+                        'description'        => $excerpt,
+                        'thumbnail_url'      => null,
+                        'has_media'          => false,
+                        'has_playable_media' => false,
+                        'action'             => [
                             'label' => 'Read mentor feedback',
                             'url'   => site_url('/dashboard?refocus_tab=review#plan'),
                         ],
@@ -2130,11 +2277,14 @@ class RefocusHomeService
                 'error'  => 'Guidance source unavailable.',
             ];
             return [
-                'kind'        => 'unavailable',
-                'title'       => 'Guidance temporarily unavailable',
-                'meta_line'   => 'REFOCUS guidance',
-                'description' => 'Strategy sessions and mentor feedback could not be loaded right now.',
-                'action'      => null,
+                'kind'               => 'unavailable',
+                'eyebrow'            => 'STRATEGY GUIDANCE',
+                'title'              => 'Guidance temporarily unavailable',
+                'meta_line'          => null,
+                'description'        => 'Strategy sessions and mentor feedback could not be loaded right now.',
+                'has_media'          => false,
+                'has_playable_media' => false,
+                'action'             => null,
             ];
         }
 
@@ -2142,16 +2292,17 @@ class RefocusHomeService
         //    never presents a meeting listing as a recorded strategy-lesson catalogue)
         if (!$isParentViewer && $assignedMentor !== null) {
             return [
-                'kind'             => 'mentor_available',
-                'content_type'     => 'mentor_prompt',
-                'eyebrow'          => 'GUIDANCE',
-                'title'            => 'Share your weekly review with ' . (string) $assignedMentor['mentor_name'],
-                'meta_line'        => 'Connected mentor guidance',
-                'duration_minutes' => null,
-                'description'      => 'When you share a weekly review, your mentor\'s feedback and suggested next action appear here.',
-                'thumbnail_url'    => null,
-                'has_media'        => false,
-                'action'           => [
+                'kind'               => 'mentor_available',
+                'content_type'       => 'mentor_prompt',
+                'eyebrow'            => 'GUIDANCE',
+                'title'              => 'Share your weekly review with ' . (string) $assignedMentor['mentor_name'],
+                'meta_line'          => 'Connected mentor guidance',
+                'duration_minutes'   => null,
+                'description'        => 'When you share a weekly review, your mentor\'s feedback and suggested next action appear here.',
+                'thumbnail_url'      => null,
+                'has_media'          => false,
+                'has_playable_media' => false,
+                'action'             => [
                     'label' => 'Open weekly review',
                     'url'   => site_url('/dashboard?refocus_tab=review#plan'),
                 ],
@@ -2159,16 +2310,17 @@ class RefocusHomeService
         }
 
         return [
-            'kind'             => 'strategy_unavailable',
-            'content_type'     => 'unavailable',
-            'eyebrow'          => 'STRATEGY GUIDANCE',
-            'title'            => 'No REFOCUS strategy lessons published yet',
-            'meta_line'        => 'Taught strategy lessons unavailable · No upcoming REFOCUS live webinar',
-            'duration_minutes' => null,
-            'description'      => 'Taught REFOCUS strategy lessons are not yet published, and no REFOCUS live webinar is currently scheduled.',
-            'thumbnail_url'    => null,
-            'has_media'        => false,
-            'action'           => null,
+            'kind'               => 'strategy_unavailable',
+            'content_type'       => 'unavailable',
+            'eyebrow'            => 'STRATEGY GUIDANCE',
+            'title'              => 'Strategy guidance isn\'t available yet.',
+            'meta_line'          => null,
+            'duration_minutes'   => null,
+            'description'        => 'No published REFOCUS lessons or upcoming live sessions are available.',
+            'thumbnail_url'      => null,
+            'has_media'          => false,
+            'has_playable_media' => false,
+            'action'             => null,
         ];
     }
 
@@ -2541,19 +2693,21 @@ class RefocusHomeService
                 $metaParts[] = $durMins . ' min';
             }
 
+            $hasPlayableLessonMedia = trim((string) ($lessonRow['media_reference'] ?? '')) !== '';
             return [
-                'kind'             => 'strategy_lesson',
-                'content_type'     => 'taught_lesson',
-                'lesson_id'        => (int) $lessonRow['id'],
-                'course_id'        => (int) $lessonRow['course_id'],
-                'eyebrow'          => 'STRATEGY LESSON',
-                'title'            => (string) $lessonRow['title'],
-                'meta_line'        => implode(' · ', $metaParts),
-                'duration_minutes' => $durMins,
-                'description'      => !empty($lessonRow['description']) ? wp_strip_all_tags((string) $lessonRow['description']) : null,
-                'thumbnail_url'    => null,
-                'has_media'        => false,
-                'action'           => [
+                'kind'               => 'strategy_lesson',
+                'content_type'       => 'taught_lesson',
+                'lesson_id'          => (int) $lessonRow['id'],
+                'course_id'          => (int) $lessonRow['course_id'],
+                'eyebrow'            => 'STRATEGY LESSON',
+                'title'              => (string) $lessonRow['title'],
+                'meta_line'          => implode(' · ', $metaParts),
+                'duration_minutes'   => $durMins,
+                'description'        => !empty($lessonRow['description']) ? wp_strip_all_tags((string) $lessonRow['description']) : null,
+                'thumbnail_url'      => null,
+                'has_media'          => false,
+                'has_playable_media' => $hasPlayableLessonMedia,
+                'action'             => [
                     'label' => 'Open strategy lesson',
                     'url'   => add_query_arg(['return_to' => 'refocus_home'], site_url('/dashboard/courses/lesson/' . (int) $lessonRow['id'])),
                 ],
@@ -2598,17 +2752,18 @@ class RefocusHomeService
                     $metaParts[] = $recordedDurationMins . ' min';
                 }
                 return [
-                    'kind'             => 'recorded_live_session',
-                    'content_type'     => 'recorded_live_session',
-                    'session_id'       => (int) $sess['id'],
-                    'eyebrow'          => 'RECORDED LIVE WEBINAR',
-                    'title'            => (string) $sess['title'],
-                    'meta_line'        => implode(' · ', $metaParts),
-                    'duration_minutes' => $recordedDurationMins,
-                    'description'      => !empty($sess['description']) ? wp_strip_all_tags((string) $sess['description']) : null,
-                    'thumbnail_url'    => $thumbnailUrl,
-                    'has_media'        => ($thumbnailUrl !== null),
-                    'action'           => [
+                    'kind'               => 'recorded_live_session',
+                    'content_type'       => 'recorded_live_session',
+                    'session_id'         => (int) $sess['id'],
+                    'eyebrow'            => 'RECORDED LIVE WEBINAR',
+                    'title'              => (string) $sess['title'],
+                    'meta_line'          => implode(' · ', $metaParts),
+                    'duration_minutes'   => $recordedDurationMins,
+                    'description'        => !empty($sess['description']) ? wp_strip_all_tags((string) $sess['description']) : null,
+                    'thumbnail_url'      => $thumbnailUrl,
+                    'has_media'          => ($thumbnailUrl !== null),
+                    'has_playable_media' => true,
+                    'action'             => [
                         'label' => 'Open webinar recording',
                         'url'   => site_url('/dashboard/live-sessions'),
                     ],
@@ -2621,17 +2776,18 @@ class RefocusHomeService
             }
 
             return [
-                'kind'             => 'live_strategy_session',
-                'content_type'     => 'scheduled_live_session',
-                'session_id'       => (int) $sess['id'],
-                'eyebrow'          => 'LIVE STRATEGY WEBINAR',
-                'title'            => (string) $sess['title'],
-                'meta_line'        => implode(' · ', $metaParts),
-                'duration_minutes' => $scheduledWindowMins,
-                'description'      => !empty($sess['description']) ? wp_strip_all_tags((string) $sess['description']) : null,
-                'thumbnail_url'    => $thumbnailUrl,
-                'has_media'        => ($thumbnailUrl !== null),
-                'action'           => [
+                'kind'               => 'live_strategy_session',
+                'content_type'       => 'scheduled_live_session',
+                'session_id'         => (int) $sess['id'],
+                'eyebrow'            => 'LIVE STRATEGY WEBINAR',
+                'title'              => (string) $sess['title'],
+                'meta_line'          => implode(' · ', $metaParts),
+                'duration_minutes'   => $scheduledWindowMins,
+                'description'        => !empty($sess['description']) ? wp_strip_all_tags((string) $sess['description']) : null,
+                'thumbnail_url'      => $thumbnailUrl,
+                'has_media'          => ($thumbnailUrl !== null),
+                'has_playable_media' => false,
+                'action'             => [
                     'label' => $status === 'live' ? 'Join live webinar' : 'View live webinar schedule',
                     'url'   => site_url('/dashboard/live-sessions'),
                 ],

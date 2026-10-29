@@ -353,11 +353,16 @@ try {
     );
     rhtOk(
         ($firstVm['guidance']['kind'] ?? '') === 'strategy_unavailable'
+        && ($firstVm['guidance']['title'] ?? '') === "Strategy guidance isn't available yet."
+        && ($firstVm['guidance']['description'] ?? '') === 'No published REFOCUS lessons or upcoming live sessions are available.'
+        && array_key_exists('meta_line', $firstVm['guidance'] ?? [])
+        && $firstVm['guidance']['meta_line'] === null
+        && empty($firstVm['guidance']['has_playable_media'])
         && array_key_exists('duration_minutes', $firstVm['guidance'] ?? [])
         && $firstVm['guidance']['duration_minutes'] === null
         && array_key_exists('action', $firstVm['guidance'] ?? [])
         && $firstVm['guidance']['action'] === null,
-        'When no REFOCUS taught lessons or live webinars exist, Guidance shows honest unavailable state with zero fabricated lessons or durations'
+        'When no REFOCUS taught lessons or live webinars exist, Guidance uses exact concise unavailable copy with zero metadata repetition, play controls, or fabricated durations'
     );
 
     // Verify ZERO DB writes occurred when loading Home!
@@ -456,6 +461,16 @@ try {
         && ($setupVm1['state_card']['steps'][2]['status_label'] ?? '') === 'Not created'
         && ($setupVm1['state_card']['primary_action']['label'] ?? '') === 'Continue Physics ratings',
         'State C shows Topic ratings / Availability / Suggested plan status independently and resumes "Continue Physics ratings"'
+    );
+    rhtOk(
+        ($setupVm1['state_card']['focus_subject_key'] ?? '') === 'physics'
+        && str_ends_with((string) ($setupVm1['state_card']['coverage_summary_text'] ?? ''), 'chapters fully rated')
+        && !str_contains(strtolower((string) ($setupVm1['state_card']['coverage_summary_text'] ?? '')), 'master')
+        && ($setupVm1['state_card']['partial_summary_text'] ?? '') === '1 chapter partially rated'
+        && ($setupVm1['state_card']['helper_note'] ?? '') === "Rate a chapter at a time. Continue whenever you're ready."
+        && ($setupVm1['state_card']['rating_disclosure']['summary_label'] ?? '') === 'How ratings are counted'
+        && str_contains(implode(' ', $setupVm1['state_card']['rating_disclosure']['items'] ?? []), 'explicit N/A'),
+        'State C displays concise coverage, separate partial chapters, exact concise helper copy, and "How ratings are counted" disclosure (never labelled mastery)'
     );
 
     // Now save weekly availability (15h/wk) + blueprint draft without publishing plan -> CTA advances to "Review your suggested plan"
@@ -687,9 +702,82 @@ try {
     );
     rhtOk(
         ($pe['headline'] ?? '') === 'Concept needs work · Your rating: C'
-        && !empty($pe['weightage_disclosure']['citation'])
-        && str_contains(implode(' ', $pe['supporting_lines'] ?? []), 'Angular Momentum Practice Set'),
-        'Priority explanation combines student C rating, stored linked-practice-lesson relationship, and cited historical JEE weightage'
+        && count($pe['supporting_lines'] ?? []) === 1
+        && str_contains((string) ($pe['supporting_lines'][0] ?? ''), 'Angular Momentum Practice Set')
+        && !str_contains((string) ($pe['headline'] ?? ''), 'Historical')
+        && !str_contains((string) ($pe['supporting_lines'][0] ?? ''), '6.00%')
+        && !str_contains((string) ($pe['supporting_lines'][0] ?? ''), 'Historical')
+        && ($pe['weightage_disclosure']['is_planning_assumption'] ?? false) === true
+        && ($pe['weightage_disclosure']['is_historical_fact'] ?? true) === false
+        && array_key_exists('covered_years', $pe['weightage_disclosure'] ?? [])
+        && $pe['weightage_disclosure']['covered_years'] === null
+        && array_key_exists('historical_source', $pe['weightage_disclosure'] ?? [])
+        && $pe['weightage_disclosure']['historical_source'] === null
+        && str_contains((string) ($pe['weightage_disclosure']['citation'] ?? ''), 'Planning model assumption')
+        && ($nm['subject_key'] ?? '') === 'physics',
+        'Priority explanation keeps 1 clear reason + 1 brief linked-lesson sentence, omits unsupported numeric weightage from Home summary, and labels v2025.1 as a planning model assumption in disclosure'
+    );
+
+    // 5b-2. Rating B exact copy ("Advanced practice needed · Your rating: B") + Weightage-only mission omission
+    $chapIdLawsOfMotion = md5('Class 11_Physics_04 Laws of Motion and Friction');
+    $toolRepo->saveState($studentActiveId, 'rank_snapshot', 'default', [
+        'total_assessed' => 3,
+        'grades'         => [
+            $chapIdRotational   => 'C',
+            $chapIdKinematics   => 'A',
+            $chapIdLawsOfMotion => 'B',
+        ],
+    ]);
+    rhtSavePlanner($toolRepo, $studentActiveId, [
+        'assumptions' => ['weekly_availability_hours' => 15.0],
+        'planner'     => [
+            $todayStr => [
+                'blocks' => [
+                    [
+                        'id'        => 'tsk_rating_b_lom',
+                        'title'     => 'Laws of Motion & Friction Multi-Block Application Set',
+                        'subject'   => 'Physics',
+                        'chapter'   => 'Laws of Motion and Friction',
+                        'task_type' => 'Practice',
+                        'source'    => 'planner',
+                        'duration'  => 45,
+                        'status'    => 'Not Started',
+                    ],
+                ],
+            ],
+        ],
+    ]);
+    $ratingBVm = rhtRest('GET', '/refocus/home', ['date' => $todayStr])['data'];
+    rhtOk(
+        ($ratingBVm['priority_explanation']['headline'] ?? '') === 'Advanced practice needed · Your rating: B'
+        && count($ratingBVm['priority_explanation']['supporting_lines'] ?? []) <= 1
+        && !str_contains(implode(' ', $ratingBVm['priority_explanation']['supporting_lines'] ?? []), '%'),
+        'Rating B mission uses exact headline "Advanced practice needed · Your rating: B" with at most 1 brief supporting sentence and no numeric weightage in summary'
+    );
+
+    rhtSavePlanner($toolRepo, $studentActiveId, [
+        'assumptions' => ['weekly_availability_hours' => 15.0],
+        'planner'     => [
+            $todayStr => [
+                'blocks' => [
+                    [
+                        'id'        => 'tsk_weightage_only_unrated',
+                        'title'     => 'Thermodynamics First Law Reading',
+                        'subject'   => 'Physics',
+                        'chapter'   => 'Thermodynamics', // Unrated chapter present in ChapterWeightageData
+                        'task_type' => 'Study',
+                        'source'    => 'planner',
+                        'duration'  => 40,
+                        'status'    => 'Not Started',
+                    ],
+                ],
+            ],
+        ],
+    ]);
+    $weightageOnlyVm = rhtRest('GET', '/refocus/home', ['date' => $todayStr])['data'];
+    rhtOk(
+        $weightageOnlyVm['priority_explanation'] === null,
+        'Unrated chapter with only an internal ChapterWeightageData lookup does NOT manufacture a weightage-only Priority card'
     );
 
     // 5c. Only an unentitled lesson scheduled today -> must NOT label primary action "Open lesson"

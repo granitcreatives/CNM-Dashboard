@@ -1,0 +1,144 @@
+/**
+ * CNM REFOCUS — Scoped Navy-and-Gold Design Tokens & Typography
+ *
+ * Scoped strictly to `.cnm-refocus-theme` so tokens and utilities can be reused
+ * by approved REFOCUS pages without altering other CNM programs or legacy tools.
+ */
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: block;
+    src: url('../fonts/inter/Inter-VariableFont_slnt,wght.woff2') format('woff2');
+}
+
+.cnm-refocus-theme {
+    /* Core Navy Surfaces & Borders */
+    --cnm-refocus-bg: #070E1B;
+    --cnm-refocus-sidebar-bg: #080F1D;
+    --cnm-refocus-card-bg: #111A2B;
+    --cnm-refocus-surface-raised: #162238;
+    --cnm-refocus-surface-hover: #1B2A44;
+    --cnm-refocus-border: #2B3B52;
+    --cnm-refocus-border-strong: #3B4F6B;
+
+    /* Typography Hierarchy (WCAG AA/AAA verified on #070E1B..#162238) */
+    --cnm-refocus-text-primary: #F4F7FC;
+    --cnm-refocus-text-secondary: #BBC7D8;
+    --cnm-refocus-text-subtle: #9FB0C7;
+
+    /* Restrained Gold Primary Action Tokens */
+    --cnm-refocus-gold: #F2B84B;
+    --cnm-refocus-gold-hover: #FFCA66;
+    --cnm-refocus-gold-ink: #17120A;
+    --cnm-refocus-gold-soft: rgba(242, 184, 75, 0.14);
+    --cnm-refocus-gold-border: rgba(242, 184, 75, 0.42);
+
+    /* Subject Accents (for small labels/icons only when subject is known) */
+    --cnm-refocus-subject-physics: #38BDF8;
+    --cnm-refocus-subject-physics-soft: rgba(56, 189, 248, 0.14);
+    --cnm-refocus-subject-physics-border: rgba(56, 189, 248, 0.38);
+
+    --cnm-refocus-subject-chemistry: #4ADE80;
+    --cnm-refocus-subject-chemistry-soft: rgba(74, 222, 128, 0.14);
+    --cnm-refocus-subject-chemistry-border: rgba(74, 222, 128, 0.38);
+
+    --cnm-refocus-subject-mathematics: #C084FC;
+    --cnm-refocus-subject-mathematics-soft: rgba(192, 132, 252, 0.15);
+    --cnm-refocus-subject-mathematics-border: rgba(192, 132, 252, 0.40);
+
+    --cnm-refocus-subject-biology: #34D399;
+    --cnm-refocus-subject-biology-soft: rgba(52, 211, 153, 0.14);
+    --cnm-refocus-subject-biology-border: rgba(52, 211, 153, 0.38);
+
+    /* Semantic Feedback Tokens (always paired with text/icons) */
+    --cnm-refocus-success: #4ADE80;
+    --cnm-refocus-success-soft: rgba(74, 222, 128, 0.14);
+    --cnm-refocus-success-border: rgba(74, 222, 128, 0.38);
+
+    --cnm-refocus-attention: #F2B84B;
+    --cnm-refocus-attention-text: #FDE68A;
+    --cnm-refocus-attention-soft: rgba(242, 184, 75, 0.13);
+    --cnm-refocus-attention-border: rgba(242, 184, 75, 0.44);
+
+    --cnm-refocus-danger: #F87171;
+    --cnm-refocus-danger-text: #FECACA;
+    --cnm-refocus-danger-soft: rgba(248, 113, 113, 0.14);
+    --cnm-refocus-danger-border: rgba(248, 113, 113, 0.48);
+
+    /* Clean Unified Sans-Serif Stack */
+    --cnm-refocus-font-sans: 'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --cnm-refocus-radius-card: 14px;
+    --cnm-refocus-radius-control: 10px;
+    --cnm-refocus-shadow-card: 0 12px 28px rgba(3, 8, 18, 0.42);
+
+    background-color: var(--cnm-refocus-bg);
+    color: var(--cnm-refocus-text-primary);
+    font-family: var(--cnm-refocus-font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+.cnm-refocus-theme button,
+.cnm-refocus-theme input,
+.cnm-refocus-theme select,
+.cnm-refocus-theme textarea,
+.cnm-refocus-theme summary {
+    font-family: inherit;
+}
+
+.cnm-refocus-theme :focus-visible {
+    outline: 2px solid var(--cnm-refocus-gold);
+    outline-offset: 2px;
+}
+
+/* Reusable Subject Pill Accents */
+.cnm-refocus-theme .cnm-refocus-subject-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    background: var(--cnm-refocus-surface-raised);
+    border: 1px solid var(--cnm-refocus-border);
+    color: var(--cnm-refocus-text-primary);
+}
+
+.cnm-refocus-theme .cnm-refocus-subject-badge__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.cnm-refocus-theme .cnm-refocus-subject-badge--physics {
+    color: var(--cnm-refocus-subject-physics);
+    background: var(--cnm-refocus-subject-physics-soft);
+    border-color: var(--cnm-refocus-subject-physics-border);
+}
+
+.cnm-refocus-theme .cnm-refocus-subject-badge--chemistry {
+    color: var(--cnm-refocus-subject-chemistry);
+    background: var(--cnm-refocus-subject-chemistry-soft);
+    border-color: var(--cnm-refocus-subject-chemistry-border);
+}
+
+.cnm-refocus-theme .cnm-refocus-subject-badge--mathematics {
+    color: var(--cnm-refocus-subject-mathematics);
+    background: var(--cnm-refocus-subject-mathematics-soft);
+    border-color: var(--cnm-refocus-subject-mathematics-border);
+}
+
+.cnm-refocus-theme .cnm-refocus-subject-badge--biology {
+    color: var(--cnm-refocus-subject-biology);
+    background: var(--cnm-refocus-subject-biology-soft);
+    border-color: var(--cnm-refocus-subject-biology-border);
+}

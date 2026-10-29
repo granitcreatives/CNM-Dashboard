@@ -251,18 +251,131 @@ async function main() {
         console.log(`  [SCREENSHOT] ${filename} (${dims.w}x${dims.h}, ${buf.length} bytes)`);
     }
 
-    // Shared layout, typography, contrast & touch-target audit helper
+    // Shared layout, navy-and-gold theme, local font-loading, WCAG contrast & touch-target audit helper
     async function runLayoutAndA11yAudit(viewportLabel, isMobile) {
-        const metrics = await evalScript(`(() => {
+        const metrics = await evalScript(`(async () => {
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+            const inter400Loaded = document.fonts ? document.fonts.check('400 16px "Inter"') : false;
+            const inter700Loaded = document.fonts ? document.fonts.check('700 22px "Inter"') : false;
+
             const docEl = document.documentElement;
             const bodyStyle = getComputedStyle(document.body);
             const overflowPx = docEl.scrollWidth - window.innerWidth;
+
+            // Verify uniform computed font-family across headings, metadata, buttons, disclosures & empty states
+            const fontSampleSelectors = [
+                'body',
+                '#cnmRhHeroHeading',
+                '.cnm-rh-card-title, .cnm-rh-card-title-sm',
+                '.cnm-rh-card-eyebrow, .cnm-rh-eyebrow',
+                '.cnm-rh-btn',
+                '.cnm-rh-disclosure summary',
+                '#cnmRhGuidanceDesc, .cnm-rh-week-subcopy',
+                '#cnmRhMomentumStrip'
+            ];
+            const nonInterElements = [];
+            fontSampleSelectors.forEach(sel => {
+                document.querySelectorAll(sel).forEach(el => {
+                    const st = getComputedStyle(el);
+                    if (st.display === 'none' || st.visibility === 'hidden') return;
+                    const ff = st.fontFamily || '';
+                    if (!ff.toLowerCase().startsWith('inter') && !ff.toLowerCase().startsWith('"inter"') && !ff.toLowerCase().startsWith("'inter'")) {
+                        nonInterElements.push({ sel, ff });
+                    }
+                });
+            });
+
+            // Parse rgb/rgba helper + WCAG 2.1 contrast ratio helper
+            function parseRgb(str) {
+                const m = (str || '').match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)(?:\\s*,\\s*([\\d.]+))?\\s*\\)/);
+                if (!m) return null;
+                return { r: +m[1], g: +m[2], b: +m[3], a: m[4] !== undefined ? +m[4] : 1 };
+            }
+            function blend(fg, bg) {
+                const a = fg.a;
+                return {
+                    r: Math.round(fg.r * a + bg.r * (1 - a)),
+                    g: Math.round(fg.g * a + bg.g * (1 - a)),
+                    b: Math.round(fg.b * a + bg.b * (1 - a)),
+                    a: 1
+                };
+            }
+            function effectiveBg(el) {
+                const chain = [];
+                let cur = el;
+                while (cur && cur.nodeType === 1) {
+                    const c = parseRgb(getComputedStyle(cur).backgroundColor);
+                    if (c && c.a > 0) chain.unshift(c);
+                    if (c && c.a === 1) break;
+                    cur = cur.parentElement;
+                }
+                let base = { r: 7, g: 14, b: 27, a: 1 };
+                for (const layer of chain) {
+                    base = layer.a >= 1 ? layer : blend(layer, base);
+                }
+                return base;
+            }
+            function relLum(c) {
+                const chan = [c.r, c.g, c.b].map(v => {
+                    const s = v / 255;
+                    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+                });
+                return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2];
+            }
+            function contrastRatio(fg, bg) {
+                const l1 = relLum(fg);
+                const l2 = relLum(bg);
+                return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+            }
+
+            // Verify navy-and-gold theme tokens on rendered surfaces
+            const railEl = document.getElementById('cnmRhNavDrawer');
+            const firstCard = document.querySelector('.cnm-rh-card');
+            const primaryBtn = document.querySelector('.cnm-rh-btn-primary');
+            const railBg = railEl ? getComputedStyle(railEl).backgroundColor : '';
+            const cardBg = firstCard ? getComputedStyle(firstCard).backgroundColor : '';
+            const cardBorder = firstCard ? getComputedStyle(firstCard).borderTopColor : '';
+            const primaryBtnBg = primaryBtn ? getComputedStyle(primaryBtn).backgroundColor : '';
+            const primaryBtnColor = primaryBtn ? getComputedStyle(primaryBtn).color : '';
+
+            // Live contrast audit across visible text & controls (must be >= 4.5:1)
+            const contrastSelectors = [
+                '#cnmRhHeroHeading',
+                '#cnmRhHeroSubtitle',
+                '.cnm-rh-card-title, .cnm-rh-card-title-sm',
+                '.cnm-rh-card-eyebrow',
+                '.cnm-rh-btn-primary',
+                '.cnm-rh-btn-secondary',
+                '.cnm-rh-week-subcopy, .cnm-rh-guidance-desc',
+                '.cnm-rh-disclosure summary',
+                '.cnm-refocus-subject-badge',
+                '.cnm-rh-nav-disabled'
+            ];
+            let minContrast = 999;
+            const lowContrastItems = [];
+            contrastSelectors.forEach(sel => {
+                document.querySelectorAll(sel).forEach(el => {
+                    const st = getComputedStyle(el);
+                    if (st.display === 'none' || st.visibility === 'hidden') return;
+                    const fg = parseRgb(st.color);
+                    if (!fg) return;
+                    const bg = effectiveBg(el);
+                    const ratio = Math.round(contrastRatio(fg, bg) * 100) / 100;
+                    if (ratio < minContrast) minContrast = ratio;
+                    if (ratio < 4.5) {
+                        lowContrastItems.push({ sel, text: el.textContent.trim().slice(0, 28), ratio });
+                    }
+                });
+            });
 
             // Check supporting text font sizes >= 14px
             const textNodes = document.querySelectorAll(
                 '.cnm-rh-eyebrow, .cnm-rh-card-eyebrow, .cnm-rh-nav-heading, .cnm-rh-partial-note, ' +
                 '.cnm-rh-done-label, .cnm-rh-done-text, .cnm-rh-week-subcopy, .cnm-rh-guidance-meta, ' +
-                '.cnm-rh-guidance-desc, .cnm-rh-step-badge, .cnm-rh-secondary-copy, .cnm-rh-helper-note'
+                '.cnm-rh-guidance-desc, .cnm-rh-step-badge, .cnm-rh-secondary-copy, .cnm-rh-helper-note, ' +
+                '.cnm-rh-disclosure summary, .cnm-refocus-subject-badge'
             );
             let minSupportFont = 999;
             textNodes.forEach(el => {
@@ -272,15 +385,17 @@ async function main() {
                 }
             });
 
-            // Check visible interactive targets >= 44x44 CSS pixels
-            const targets = document.querySelectorAll('.cnm-rh-btn, .cnm-rh-menu-btn, .cnm-rh-mobile-avatar-link, .cnm-rh-top-avatar, .cnm-rh-nav-link');
+            // Check visible interactive targets >= 44x44 CSS pixels (including disclosure summaries)
+            const targets = document.querySelectorAll(
+                '.cnm-rh-btn, .cnm-rh-menu-btn, .cnm-rh-mobile-avatar-link, .cnm-rh-top-avatar, ' +
+                '.cnm-rh-nav-link, .cnm-rh-disclosure > summary'
+            );
             let undersizedTargets = [];
             targets.forEach(el => {
                 const style = getComputedStyle(el);
                 if (style.display === 'none' || style.visibility === 'hidden') return;
                 const r = el.getBoundingClientRect();
                 if (r.width === 0 && r.height === 0) return;
-                // Only check elements inside currently visible containers (skip closed off-canvas mobile drawer links)
                 const drawer = el.closest('#cnmRhNavDrawer');
                 if (drawer && window.innerWidth <= 960 && !drawer.classList.contains('is-open')) return;
                 if (r.height < 43.5 || r.width < 43.5) {
@@ -288,26 +403,54 @@ async function main() {
                 }
             });
 
-            // Check Overview standalone separation above navigation groups
+            // Check Overview standalone separation above navigation groups + desktop rail 100vh fit
             const ovWrap = document.querySelector('.cnm-rh-overview-wrap');
             const navGroups = document.querySelector('.cnm-rh-nav-groups');
             const ovBorderBottom = ovWrap ? getComputedStyle(ovWrap).borderBottomWidth : '0px';
+            const railOverflowY = railEl ? (railEl.scrollHeight - railEl.clientHeight) : 0;
 
             return {
+                inter400Loaded,
+                inter700Loaded,
+                nonInterElements,
+                bodyBg: bodyStyle.backgroundColor,
+                railBg,
+                cardBg,
+                cardBorder,
+                primaryBtnBg,
+                primaryBtnColor,
+                minContrast: minContrast === 999 ? 10 : minContrast,
+                lowContrastItems,
                 bodyFontSize: parseFloat(bodyStyle.fontSize),
                 overflowPx,
                 minSupportFont: minSupportFont === 999 ? 14 : minSupportFont,
                 undersizedTargets,
                 hasOverviewWrap: !!ovWrap && !!navGroups,
-                ovBorderBottom
+                ovBorderBottom,
+                railOverflowY
             };
         })()`);
 
+        assert(metrics.inter400Loaded && metrics.inter700Loaded && metrics.nonInterElements.length === 0,
+            `${viewportLabel}: Local Inter variable font loaded & uniform across headings, metadata, buttons, disclosures & empty states (${JSON.stringify(metrics.nonInterElements)})`);
+        assert(
+            metrics.bodyBg === 'rgb(7, 14, 27)' &&
+            metrics.railBg === 'rgb(8, 15, 29)' &&
+            metrics.cardBg === 'rgb(17, 26, 43)' &&
+            metrics.cardBorder === 'rgb(43, 59, 82)' &&
+            (!metrics.primaryBtnBg || (metrics.primaryBtnBg === 'rgb(242, 184, 75)' && metrics.primaryBtnColor === 'rgb(23, 18, 10)')),
+            `${viewportLabel}: Navy-and-gold tokens verified (bg=${metrics.bodyBg}, rail=${metrics.railBg}, card=${metrics.cardBg}, border=${metrics.cardBorder}, goldBtn=${metrics.primaryBtnBg}/${metrics.primaryBtnColor})`
+        );
+        assert(metrics.lowContrastItems.length === 0 && metrics.minContrast >= 4.5,
+            `${viewportLabel}: WCAG AA contrast >= 4.5:1 verified across live DOM (min=${metrics.minContrast}:1, issues=${JSON.stringify(metrics.lowContrastItems)})`);
         assert(metrics.overflowPx <= 0, `${viewportLabel}: Zero horizontal overflow (scrollWidth - innerWidth = ${metrics.overflowPx}px)`);
         assert(Math.round(metrics.bodyFontSize) === 16, `${viewportLabel}: Body font-size is 16px (actual ${metrics.bodyFontSize}px)`);
         assert(metrics.minSupportFont >= 14, `${viewportLabel}: All visible supporting text >= 14px (min = ${metrics.minSupportFont}px)`);
         assert(metrics.undersizedTargets.length === 0, `${viewportLabel}: All visible interactive targets >= 44x44px (${JSON.stringify(metrics.undersizedTargets)})`);
         assert(metrics.hasOverviewWrap && parseFloat(metrics.ovBorderBottom) >= 1, `${viewportLabel}: Standalone Overview is visibly separated above navigation groups`);
+        if (!isMobile) {
+            assert(metrics.railOverflowY <= 1, `${viewportLabel}: Desktop navigation rail fits cleanly within 900px viewport without clipping Student workspace footer (overflowY=${metrics.railOverflowY}px)`);
+        }
     }
 
     try {
@@ -329,10 +472,17 @@ async function main() {
             const hasPriority = !!document.getElementById('cnmRhPriorityCard');
             const navText = document.getElementById('cnmRhNavDrawer')?.textContent || '';
             const guidanceKind = document.getElementById('cnmRhGuidanceCard')?.getAttribute('data-guidance-kind') || '';
+            const guidancePlayable = document.getElementById('cnmRhGuidanceCard')?.getAttribute('data-has-playable-media') || '';
             const guidanceTitle = document.getElementById('cnmRhGuidanceTitle')?.textContent.trim() || '';
+            const guidanceDesc = document.getElementById('cnmRhGuidanceDesc')?.textContent.trim() || '';
+            const hasGuidanceMeta = !!document.getElementById('cnmRhGuidanceMeta');
             const hasGuidanceAction = !!document.getElementById('cnmRhGuidanceLink');
-            const hasFakePlayPolygon = !!document.querySelector('#cnmRhGuidanceCard .cnm-rh-guidance-visual polygon');
-            return { hero, cardTitle, cta, noPlan, momEmpty, hasPriority, navText, guidanceKind, guidanceTitle, hasGuidanceAction, hasFakePlayPolygon };
+            const hasFakePlayPolygon = !!document.querySelector('#cnmRhGuidanceCard polygon');
+            return {
+                hero, cardTitle, cta, noPlan, momEmpty, hasPriority, navText,
+                guidanceKind, guidancePlayable, guidanceTitle, guidanceDesc,
+                hasGuidanceMeta, hasGuidanceAction, hasFakePlayPolygon
+            };
         })()`);
 
         assert(stateBInfo.hero === 'Welcome to REFOCUS.', 'State B desktop heading is "Welcome to REFOCUS."');
@@ -343,10 +493,13 @@ async function main() {
         assert(!stateBInfo.hasPriority, 'State B omits priority explanation card');
         assert(
             stateBInfo.guidanceKind === 'strategy_unavailable' &&
-            stateBInfo.guidanceTitle === 'No REFOCUS strategy lessons published yet' &&
+            stateBInfo.guidancePlayable === '0' &&
+            stateBInfo.guidanceTitle === "Strategy guidance isn't available yet." &&
+            stateBInfo.guidanceDesc === 'No published REFOCUS lessons or upcoming live sessions are available.' &&
+            !stateBInfo.hasGuidanceMeta &&
             !stateBInfo.hasGuidanceAction &&
             !stateBInfo.hasFakePlayPolygon,
-            'State B displays honest unavailable teaching-content state without fabricated lessons, durations, or fake video play affordance'
+            'State B displays exact shortened unavailable guidance copy without repeated metadata, watch action, or play button'
         );
         assert(
             stateBInfo.navText.includes('ASSESS & PLAN') &&
@@ -385,22 +538,49 @@ async function main() {
             const hero = document.getElementById('cnmRhHeroHeading')?.textContent.trim();
             const ratedCount = document.getElementById('cnmRhSetupRatedCount')?.textContent.trim();
             const partialNote = document.getElementById('cnmRhPartiallyRatedNote')?.textContent.trim() || '';
-            const naNote = document.getElementById('cnmRhExplicitNaNote')?.textContent.trim() || '';
+            const helperNote = document.getElementById('cnmRhSetupHelperNote')?.textContent.trim() || '';
+            const subjBadge = document.getElementById('cnmRhSetupSubjectBadge');
+            const subjColor = subjBadge ? getComputedStyle(subjBadge).color : '';
+            const disclosure = document.getElementById('cnmRhHowRatingsCounted');
+            const disclosureSummary = disclosure?.querySelector('summary')?.textContent.replace('▸', '').trim() || '';
             const primaryCta = document.getElementById('cnmRhSetupResumePrimary')?.textContent.replace('→', '').trim();
             const secondaryCta = document.getElementById('cnmRhSetupResumeSecondary')?.textContent.trim();
             const badges = Array.from(document.querySelectorAll('#cnmRhSetupInProgressCard .cnm-rh-step-badge')).map(b => b.textContent.trim());
-            return { hero, ratedCount, partialNote, naNote, primaryCta, secondaryCta, badges };
+            return {
+                hero, ratedCount, partialNote, helperNote, subjColor,
+                hasDisclosure: !!disclosure, disclosureOpen: !!disclosure?.open,
+                disclosureSummary, primaryCta, secondaryCta, badges
+            };
         })()`);
 
         assert(stateCInfo.hero === 'Welcome back to REFOCUS.', 'State C heading is "Welcome back to REFOCUS."');
-        assert(stateCInfo.ratedCount === '4 of 15', 'State C shows exact saved fully rated count "4 of 15" (not a guessed percentage)');
-        assert(stateCInfo.partialNote.includes('1 chapter partially rated'), 'State C displays partially rated chapters separately');
-        assert(stateCInfo.naNote.includes('1 explicit N/A rating'), 'State C clarifies explicit N/A counts as rated, not mastered');
+        assert(stateCInfo.ratedCount === '4 of 15 chapters fully rated', 'State C shows exact concise coverage "4 of 15 chapters fully rated" (never labelled mastery)');
+        assert(stateCInfo.subjColor === 'rgb(56, 189, 248)', 'State C Physics subject pill uses exact Physics accent #38BDF8');
+        assert(stateCInfo.partialNote === '1 chapter partially rated', 'State C displays partially rated chapters separately in concise copy');
+        assert(stateCInfo.helperNote === "Rate a chapter at a time. Continue whenever you're ready.", 'State C uses exact concise supporting copy');
+        assert(stateCInfo.hasDisclosure && !stateCInfo.disclosureOpen && stateCInfo.disclosureSummary === 'How ratings are counted', 'State C collapses detailed N/A & subtopic rules behind accessible "How ratings are counted" disclosure');
         assert(JSON.stringify(stateCInfo.badges) === JSON.stringify(['In progress', 'Not set', 'Not created']), 'State C displays independent Topic ratings / Weekly availability / Suggested plan badges');
         assert(stateCInfo.primaryCta === 'Continue Physics ratings' && stateCInfo.secondaryCta === 'Set weekly availability', 'State C resumes unfinished step ("Continue Physics ratings")');
 
         await runLayoutAndA11yAudit('Setup In Progress Desktop 1366px', false);
         await captureScreenshot('refocus_home_setup_in_progress_desktop.png');
+
+        // Verify "How ratings are counted" disclosure expands cleanly and contains N/A + unrated + subtopic explanation, then close before mobile capture
+        const setupDisclosureExpanded = await evalScript(`(() => {
+            const det = document.getElementById('cnmRhHowRatingsCounted');
+            det.querySelector('summary').click();
+            const isOpen = det.open;
+            const panelText = det.querySelector('.cnm-rh-disclosure-panel')?.textContent || '';
+            det.querySelector('summary').click();
+            return { isOpen, panelText, closedBack: !det.open };
+        })()`);
+        assert(
+            setupDisclosureExpanded.isOpen &&
+            setupDisclosureExpanded.closedBack &&
+            setupDisclosureExpanded.panelText.includes('never mastery') &&
+            setupDisclosureExpanded.panelText.includes('1 explicit N/A rating saved'),
+            'Accessible "How ratings are counted" disclosure expands and explains N/A vs unrated vs mastery rules'
+        );
 
         await setViewport(390, 844, true);
         await new Promise(r => setTimeout(r, 250));
@@ -419,20 +599,23 @@ async function main() {
         const stateADesktop = await evalScript(`(() => {
             const card = document.getElementById('cnmRhNextMissionCard');
             const title = document.getElementById('cnmRhMissionTitle')?.textContent.trim();
+            const missionSubj = document.getElementById('cnmRhMissionSubjectBadge');
+            const missionSubjColor = missionSubj ? getComputedStyle(missionSubj).color : '';
             const dur = document.getElementById('cnmRhMissionDuration')?.textContent.trim();
             const doneText = document.querySelector('#cnmRhDoneMeansBox .cnm-rh-done-text')?.textContent.trim();
             const pBtn = document.getElementById('cnmRhPrimaryMissionBtn');
             const sBtn = document.getElementById('cnmRhSecondaryMissionBtn');
             const viewToday = document.getElementById('cnmRhViewTodayMissionsLink')?.textContent.trim();
-            const priHeadline = document.querySelector('#cnmRhPriorityCard .cnm-rh-priority-headline')?.textContent.trim();
-            const hasWeightageDetails = !!document.getElementById('cnmRhWeightageDisclosure');
+            const priHeadline = document.getElementById('cnmRhPriorityHeadline')?.textContent.trim();
+            const priSupportLines = Array.from(document.querySelectorAll('#cnmRhPriorityCard .cnm-rh-priority-line')).map(el => el.textContent.trim());
+            const weightageDetails = document.getElementById('cnmRhWeightageDisclosure');
             const barLabel = document.getElementById('cnmRhTimeAllocatedLabel')?.textContent.trim();
             const weekHours = document.querySelector('#cnmRhWeeklyCard .cnm-rh-week-hours')?.textContent.replace(/\\s+/g, ' ').trim();
             const todayLine = document.getElementById('cnmRhTodaySummaryLine')?.textContent.trim();
             const guidanceTitle = document.getElementById('cnmRhGuidanceTitle')?.textContent.trim();
             const guidanceEyebrow = document.getElementById('cnmRhGuidanceEyebrow')?.textContent.trim();
             const guidanceMeta = document.querySelector('#cnmRhGuidanceCard .cnm-rh-guidance-meta')?.textContent.trim() || '';
-            const hasFakePlayPolygon = !!document.querySelector('#cnmRhGuidanceCard .cnm-rh-guidance-visual polygon');
+            const hasFakePlayPolygon = !!document.querySelector('#cnmRhGuidanceCard polygon');
             const navDrawerText = document.getElementById('cnmRhNavDrawer')?.textContent || '';
             const streakText = document.getElementById('cnmRhStreakText')?.textContent.trim();
             const winText = document.getElementById('cnmRhRecentWinText')?.textContent.replace(/\\s+/g, ' ').trim();
@@ -445,13 +628,17 @@ async function main() {
             return {
                 taskId: card?.getAttribute('data-canonical-task-id'),
                 title,
+                missionSubjText: missionSubj?.textContent.trim() || '',
+                missionSubjColor,
                 dur,
                 doneText,
                 primaryLabel: pBtn?.textContent.replace('→', '').trim(),
                 secondaryLabel: sBtn?.textContent.trim(),
                 viewToday,
                 priHeadline,
-                hasWeightageDetails,
+                priSupportLines,
+                hasWeightageDetails: !!weightageDetails,
+                weightageDefaultClosed: weightageDetails ? !weightageDetails.open : false,
                 barLabel,
                 weekHours,
                 todayLine,
@@ -469,11 +656,21 @@ async function main() {
 
         assert(stateADesktop.taskId === canonicalTaskId, `Next Mission carries canonical task ID (${canonicalTaskId})`);
         assert(stateADesktop.title === canonicalTaskTitle, `Next Mission displays real lesson title (${canonicalTaskTitle})`);
+        assert(stateADesktop.missionSubjText === 'Physics' && stateADesktop.missionSubjColor === 'rgb(56, 189, 248)', 'Next Mission displays small Physics accent badge (#38BDF8) without colouring whole card');
         assert(stateADesktop.dur === '35 min planned', 'Next Mission displays real planned duration ("35 min planned")');
         assert(stateADesktop.doneText === 'Watch the lesson and complete the 5-question check.', 'Next Mission displays explicit "Done means:" completion condition');
         assert(stateADesktop.primaryLabel === 'Open lesson' && stateADesktop.secondaryLabel === 'Study in a Focus Block', 'Lesson-backed mission shows "Open lesson" + "Study in a Focus Block"');
         assert(stateADesktop.viewToday === "View today's missions", 'Quiet "View today\'s missions" link present');
-        assert(stateADesktop.priHeadline === 'Concept needs work · Your rating: C' && stateADesktop.hasWeightageDetails, 'Priority explanation displays student rating C + expandable weightage source disclosure');
+        assert(
+            stateADesktop.priHeadline === 'Concept needs work · Your rating: C' &&
+            stateADesktop.priSupportLines.length === 1 &&
+            stateADesktop.priSupportLines[0].includes('Angular Momentum & Rotational Dynamics Problem Set') &&
+            !stateADesktop.priSupportLines[0].includes('6.00%') &&
+            !stateADesktop.priSupportLines[0].includes('Historical') &&
+            stateADesktop.hasWeightageDetails &&
+            stateADesktop.weightageDefaultClosed,
+            'Priority card keeps 1 clear reason + 1 brief linked-lesson sentence, omits unsupported numeric weightage from Home summary, and collapses model details into disclosure'
+        );
         assert(stateADesktop.barLabel === 'Time allocated' && stateADesktop.weekHours === '12h planned / 15h available', 'Weekly summary displays "Time allocated" and real "12h planned / 15h available"');
         assert(stateADesktop.todayLine === 'Today: 2 missions · 90 min', 'Weekly summary shows exact today mission count & minutes ("Today: 2 missions · 90 min")');
         assert(
@@ -489,6 +686,38 @@ async function main() {
 
         await runLayoutAndA11yAudit('Returning Student Desktop 1366px', false);
         await captureScreenshot('refocus_home_returning_desktop.png');
+
+        // Verify Priority disclosure opens cleanly with honest planning-model assumption copy, plus visible keyboard :focus-visible outline
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        const focusAndDisclosureCheck = await evalScript(`(() => {
+            const active = document.activeElement;
+            const outlineStyle = active ? getComputedStyle(active).outlineStyle : 'none';
+            const outlineWidth = active ? parseFloat(getComputedStyle(active).outlineWidth) : 0;
+            const outlineColor = active ? getComputedStyle(active).outlineColor : '';
+            const det = document.getElementById('cnmRhWeightageDisclosure');
+            det.querySelector('summary').click();
+            const isOpen = det.open;
+            const panelText = det.querySelector('.cnm-rh-disclosure-panel')?.textContent || '';
+            det.querySelector('summary').click();
+            if (active && typeof active.blur === 'function') active.blur();
+            return { outlineStyle, outlineWidth, outlineColor, isOpen, panelText, closedBack: !det.open };
+        })()`);
+        assert(
+            focusAndDisclosureCheck.outlineStyle === 'solid' &&
+            focusAndDisclosureCheck.outlineWidth >= 2 &&
+            focusAndDisclosureCheck.outlineColor === 'rgb(242, 184, 75)',
+            `Visible keyboard :focus-visible ring verified (${focusAndDisclosureCheck.outlineStyle}, ${focusAndDisclosureCheck.outlineWidth}px, ${focusAndDisclosureCheck.outlineColor})`
+        );
+        assert(
+            focusAndDisclosureCheck.isOpen &&
+            focusAndDisclosureCheck.closedBack &&
+            focusAndDisclosureCheck.panelText.includes('Planning model assumption') &&
+            focusAndDisclosureCheck.panelText.includes('not measured historical exam weightage'),
+            'Priority card disclosure expands cleanly and explicitly labels v2025.1 weightage as a planning model assumption'
+        );
 
         // Mobile 390x844: verify single-column order, stacked buttons, accessible drawer & Escape focus return
         await setViewport(390, 844, true);
