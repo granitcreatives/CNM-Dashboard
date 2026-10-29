@@ -97,6 +97,10 @@ $mediaMissing = empty($stream_url);
                 <a class="btn" id="cnm-btn-return-to-refocus" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to REFOCUS Overview">
                     &larr; Return to REFOCUS
                 </a>
+            <?php elseif (!empty($_GET['return_to']) && $_GET['return_to'] === 'rank_snapshot'): ?>
+                <a class="btn" id="cnm-btn-return-to-rank-snapshot" href="<?php echo esc_url(site_url('/dashboard/refocus/rank-snapshot')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Rank Snapshot">
+                    &larr; Return to Rank Snapshot
+                </a>
             <?php endif; ?>
             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">
                 ← Course Outline
@@ -406,7 +410,7 @@ $mediaMissing = empty($stream_url);
                                         $userAns = $qResult['student_answer'] ?? $qResult['user_choice'] ?? '—';
                                         $correctAns = $qResult['correct_answer'] ?? $qResult['correct_choice'] ?? '';
                                     ?>
-                                        <div class="card" data-question-id="<?php echo esc_attr($qId); ?>" style="background: #141715; border-left: 3px solid <?php echo $isQCorrect ? 'var(--green)' : 'var(--gold)'; ?>;">
+                                        <div class="card" id="checkpoint-q-<?php echo esc_attr($qId); ?>" data-question-id="<?php echo esc_attr($qId); ?>" style="background: #141715; border-left: 3px solid <?php echo $isQCorrect ? 'var(--green)' : 'var(--gold)'; ?>;">
                                             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                                                 <strong>Question #<?php echo esc_html($qResult['order_index'] ?? $qId); ?></strong>
                                                 <span class="tag <?php echo $isQCorrect ? '' : 'gold'; ?>"><?php echo $isQCorrect ? 'Correct' : 'Incorrect'; ?></span>
@@ -445,7 +449,7 @@ $mediaMissing = empty($stream_url);
                                         $qId = (int) $q['id'];
                                         $selectedChoice = $savedAnswers[$qId] ?? null;
                                     ?>
-                                        <div class="cnm-quiz-question-box" data-question-id="<?php echo esc_attr($qId); ?>">
+                                        <div class="cnm-quiz-question-box" id="checkpoint-active-q-<?php echo esc_attr($qId); ?>" data-question-id="<?php echo esc_attr($qId); ?>">
                                             <div style="font-weight: 600; margin-bottom: 10px; color: var(--text);">
                                                 <?php echo esc_html($qIdx + 1); ?>. <?php echo esc_html($q['question_text'] ?? $q['prompt'] ?? ''); ?>
                                             </div>

@@ -259,6 +259,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkActionUniqueIndexMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddReinforcePracticeLoopMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMentorWorkflowTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRankSnapshotTaxonomyAndActionsMigration());
             return $migrator;
         });
 
@@ -513,6 +514,21 @@ class DatabaseServiceProvider extends ServiceProvider {
                 $container->make(\CNM\Dashboard\App\View::class)
             );
         });
+
+        // REFOCUS Rank Snapshot
+        $this->container->singleton(\CNM\Dashboard\App\Services\Refocus\RankSnapshotService::class, function($container) {
+            return new \CNM\Dashboard\App\Services\Refocus\RankSnapshotService(
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController(
+                $container->make(\CNM\Dashboard\App\Services\Refocus\RankSnapshotService::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
     }
 
     /**
@@ -634,7 +650,10 @@ class DatabaseServiceProvider extends ServiceProvider {
                         $repo = $this->container->make(\CNM\Dashboard\Database\UniversalToolRepository::class);
                         $rankState = $repo->getCurrentState($studentId, 'rank_snapshot', 'default');
                         $rankData = ($rankState && isset($rankState->data_decoded)) ? $rankState->data_decoded : [];
-                        $savedGrades = $rankData['grades'] ?? (get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? []);
+                        $savedGrades = \CNM\Dashboard\Services\ChapterPriorityEngine::extractEffectiveChapterGrades($rankData, $studentId);
+                        if (empty($savedGrades)) {
+                            $savedGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? [];
+                        }
 
                         // If grades sent in POST body, merge them
                         $jsonParams = $request->get_json_params();

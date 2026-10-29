@@ -293,3 +293,15 @@ $router->web('/dashboard/refocus', 'CNM\\Dashboard\\App\\Controllers\\RefocusHom
     LoginMiddleware::class,
 ]);
 $router->get('/refocus/home', \CNM\Dashboard\App\Controllers\RefocusHomeController::class . '@getHomeData');
+
+// 20. REFOCUS Rank Snapshot ("Topic readiness assessment") Web, REST & Curriculum Subtopic Authoring Routes
+$router->web('/dashboard/refocus/rank-snapshot', 'CNM\\Dashboard\\App\\Controllers\\RefocusRankSnapshotController@showRankSnapshotWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/rank-snapshot', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@getSnapshotData');
+$router->post('/refocus/rank-snapshot/rate', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@rateItem');
+$router->post('/refocus/rank-snapshot/clear', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@clearItem');
+$router->post('/refocus/rank-snapshot/undo', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@undoClearItem');
+$router->get('/refocus/rank-snapshot/evidence', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@getEvidenceDetail');
+$router->get('/refocus/rank-snapshot/priorities-preview', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@getPrioritiesPreview');
+$router->post('/courses/admin/taxonomy/chapter-subtopics', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@upsertChapterSubtopics');

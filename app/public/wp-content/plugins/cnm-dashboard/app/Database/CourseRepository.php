@@ -1236,14 +1236,206 @@ class CourseRepository {
     /**
      * Get all academic taxonomy entities (subjects, topics, subtopics).
      */
-    public function getAllAcademicTaxonomy(): array {
+    public function getAllAcademicTaxonomy(bool $includeFixtures = false): array {
         $subjects = $this->wpdb->get_results("SELECT subject_id, subject_name FROM {$this->wpdb->prefix}cnm_academic_subjects ORDER BY subject_name ASC", ARRAY_A) ?: [];
-        $topics = $this->wpdb->get_results("SELECT topic_id, subject_id, topic_name FROM {$this->wpdb->prefix}cnm_academic_topics ORDER BY topic_name ASC", ARRAY_A) ?: [];
-        $subtopics = $this->wpdb->get_results("SELECT sub_topic_id, topic_id, sub_topic_name FROM {$this->wpdb->prefix}cnm_academic_sub_topics ORDER BY sub_topic_name ASC", ARRAY_A) ?: [];
+        $hasTopicFixtureCol = (bool) $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'is_test_fixture'",
+            $this->wpdb->prefix . 'cnm_academic_topics'
+        ));
+        $topicWhere = (!$includeFixtures && $hasTopicFixtureCol) ? 'WHERE COALESCE(is_test_fixture, 0) = 0' : '';
+        $subWhere = (!$includeFixtures && $hasTopicFixtureCol) ? 'WHERE COALESCE(is_test_fixture, 0) = 0' : '';
+        $topicSelect = $hasTopicFixtureCol
+            ? 'topic_id, subject_id, topic_name, chapter_key, class_level, exam_scope, sort_order, is_test_fixture'
+            : 'topic_id, subject_id, topic_name';
+        $subSelect = $hasTopicFixtureCol
+            ? 'sub_topic_id, topic_id, sub_topic_name, is_required, sort_order, is_test_fixture'
+            : 'sub_topic_id, topic_id, sub_topic_name';
+        $topics = $this->wpdb->get_results("SELECT {$topicSelect} FROM {$this->wpdb->prefix}cnm_academic_topics {$topicWhere} ORDER BY topic_name ASC", ARRAY_A) ?: [];
+        $subtopics = $this->wpdb->get_results("SELECT {$subSelect} FROM {$this->wpdb->prefix}cnm_academic_sub_topics {$subWhere} ORDER BY topic_id ASC, sub_topic_id ASC", ARRAY_A) ?: [];
         return [
             'subjects'  => $subjects,
             'topics'    => $topics,
             'subtopics' => $subtopics,
+        ];
+    }
+
+    /**
+     * Author or update canonical chapter topic and required subtopics in wp_cnm_academic_topics / wp_cnm_academic_sub_topics.
+     * Uses stable server-side identifiers (subject_id, chapter_key, topic_id, sub_topic_id).
+     *
+     * @param int                                          $subjectId
+     * @param string                                       $chapterKey     Canonical 32-char MD5 chapter identifier
+     * @param string                                       $topicName      Chapter/topic display title
+     * @param array<int, array<string, mixed>|string>      $subtopics      List of subtopics ([['sub_topic_id' => ?, 'name' => '...', 'is_required' => true, 'sort_order' => 1], ...])
+     * @param string|null                                  $classLevel     e.g. 'Class 11' | 'Class 12'
+     * @param string|null                                  $examScope      e.g. 'JEE' | 'NEET' | 'BOTH'
+     * @param bool                                         $isTestFixture  Mark authored records as disposable verification fixtures
+     * @return array<string, mixed>
+     */
+    public function upsertChapterSubtopics(
+        int $subjectId,
+        string $chapterKey,
+        string $topicName,
+        array $subtopics,
+        ?string $classLevel = null,
+        ?string $examScope = null,
+        bool $isTestFixture = false
+    ): array {
+        if ($subjectId <= 0) {
+            throw new \InvalidArgumentException('Valid subject_id is required.');
+        }
+        $chapterKey = trim($chapterKey);
+        $topicName = trim($topicName);
+        if ($chapterKey === '' || $topicName === '') {
+            throw new \InvalidArgumentException('Both chapter_key and topic_name are required.');
+        }
+        if (!$this->validateAcademicTaxonomy($subjectId, null, null)) {
+            throw new \InvalidArgumentException('Referenced academic subject does not exist.');
+        }
+
+        $topicsTable = $this->wpdb->prefix . 'cnm_academic_topics';
+        $subsTable = $this->wpdb->prefix . 'cnm_academic_sub_topics';
+        $fixtureFlag = $isTestFixture ? 1 : 0;
+
+        $existingTopic = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT * FROM {$topicsTable} WHERE subject_id = %d AND chapter_key = %s AND COALESCE(is_test_fixture, 0) = %d ORDER BY topic_id ASC LIMIT 1",
+            $subjectId,
+            $chapterKey,
+            $fixtureFlag
+        ), ARRAY_A);
+
+        if ($existingTopic) {
+            $topicId = (int) $existingTopic['topic_id'];
+            $this->wpdb->update(
+                $topicsTable,
+                [
+                    'topic_name'  => $topicName,
+                    'class_level' => $classLevel,
+                    'exam_scope'  => $examScope,
+                ],
+                ['topic_id' => $topicId],
+                ['%s', '%s', '%s'],
+                ['%d']
+            );
+        } else {
+            $inserted = $this->wpdb->insert(
+                $topicsTable,
+                [
+                    'subject_id'      => $subjectId,
+                    'topic_name'      => $topicName,
+                    'chapter_key'     => $chapterKey,
+                    'class_level'     => $classLevel,
+                    'exam_scope'      => $examScope,
+                    'sort_order'      => 0,
+                    'is_test_fixture' => $fixtureFlag,
+                ],
+                ['%d', '%s', '%s', '%s', '%s', '%d', '%d']
+            );
+            if ($inserted === false) {
+                throw new \RuntimeException('Failed to create chapter topic record: ' . $this->wpdb->last_error);
+            }
+            $topicId = (int) $this->wpdb->insert_id;
+        }
+
+        $authoredSubtopics = [];
+        foreach (array_values($subtopics) as $idx => $item) {
+            $subId = is_array($item) && !empty($item['sub_topic_id']) ? (int) $item['sub_topic_id'] : 0;
+            $subName = is_array($item)
+                ? trim((string) ($item['sub_topic_name'] ?? $item['name'] ?? ''))
+                : trim((string) $item);
+            if ($subName === '') {
+                continue;
+            }
+            $isRequired = is_array($item) && array_key_exists('is_required', $item) ? (!empty($item['is_required']) ? 1 : 0) : 1;
+            $sortOrder = is_array($item) && isset($item['sort_order']) ? (int) $item['sort_order'] : ($idx + 1);
+
+            if ($subId > 0) {
+                $owned = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$subsTable} WHERE sub_topic_id = %d AND topic_id = %d LIMIT 1",
+                    $subId,
+                    $topicId
+                ), ARRAY_A);
+                if ($owned) {
+                    $this->wpdb->update(
+                        $subsTable,
+                        [
+                            'sub_topic_name' => $subName,
+                            'is_required'    => $isRequired,
+                            'sort_order'     => $sortOrder,
+                        ],
+                        ['sub_topic_id' => $subId],
+                        ['%s', '%d', '%d'],
+                        ['%d']
+                    );
+                    $authoredSubtopics[] = [
+                        'sub_topic_id'    => $subId,
+                        'topic_id'        => $topicId,
+                        'sub_topic_name'  => $subName,
+                        'is_required'     => (bool) $isRequired,
+                        'sort_order'      => $sortOrder,
+                        'is_test_fixture' => (bool) $fixtureFlag,
+                    ];
+                    continue;
+                }
+            }
+
+            $existingSub = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$subsTable} WHERE topic_id = %d AND LOWER(sub_topic_name) = LOWER(%s) AND COALESCE(is_test_fixture, 0) = %d ORDER BY sub_topic_id ASC LIMIT 1",
+                $topicId,
+                $subName,
+                $fixtureFlag
+            ), ARRAY_A);
+
+            if ($existingSub) {
+                $resolvedSubId = (int) $existingSub['sub_topic_id'];
+                $this->wpdb->update(
+                    $subsTable,
+                    [
+                        'sub_topic_name' => $subName,
+                        'is_required'    => $isRequired,
+                        'sort_order'     => $sortOrder,
+                    ],
+                    ['sub_topic_id' => $resolvedSubId],
+                    ['%s', '%d', '%d'],
+                    ['%d']
+                );
+            } else {
+                $insSub = $this->wpdb->insert(
+                    $subsTable,
+                    [
+                        'topic_id'        => $topicId,
+                        'sub_topic_name'  => $subName,
+                        'is_required'     => $isRequired,
+                        'sort_order'      => $sortOrder,
+                        'is_test_fixture' => $fixtureFlag,
+                    ],
+                    ['%d', '%s', '%d', '%d', '%d']
+                );
+                if ($insSub === false) {
+                    throw new \RuntimeException('Failed to create subtopic record: ' . $this->wpdb->last_error);
+                }
+                $resolvedSubId = (int) $this->wpdb->insert_id;
+            }
+
+            $authoredSubtopics[] = [
+                'sub_topic_id'    => $resolvedSubId,
+                'topic_id'        => $topicId,
+                'sub_topic_name'  => $subName,
+                'is_required'     => (bool) $isRequired,
+                'sort_order'      => $sortOrder,
+                'is_test_fixture' => (bool) $fixtureFlag,
+            ];
+        }
+
+        return [
+            'topic_id'        => $topicId,
+            'subject_id'      => $subjectId,
+            'chapter_key'     => $chapterKey,
+            'topic_name'      => $topicName,
+            'class_level'     => $classLevel,
+            'exam_scope'      => $examScope,
+            'is_test_fixture' => (bool) $fixtureFlag,
+            'subtopics'       => $authoredSubtopics,
         ];
     }
 

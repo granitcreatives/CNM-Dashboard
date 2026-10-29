@@ -178,7 +178,10 @@ class ChapterPriorityEngine {
         if ($repo) {
             $rankState = $repo->getCurrentState($studentId, 'rank_snapshot', 'default');
             $rankData = ($rankState && isset($rankState->data_decoded)) ? $rankState->data_decoded : [];
-            $savedGrades = $rankData['grades'] ?? (get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? []);
+            $savedGrades = self::extractEffectiveChapterGrades($rankData, $studentId);
+            if (empty($savedGrades) && function_exists('get_user_meta')) {
+                $savedGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? [];
+            }
         } elseif (function_exists('get_user_meta')) {
             $savedGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? [];
         }
@@ -252,9 +255,193 @@ class ChapterPriorityEngine {
     }
 
     /**
+     * Derive effective chapter grades (`$chapId => 'A'|'B'|'C'|'N/A'`) from the single authoritative
+     * `rank_snapshot` document without duplicating chapter ratings onto subtopics or defaulting
+     * unrated chapters to `'N/A'`.
+     *
+     * @param array<string, mixed> $rankData
+     * @return array<string, string>
+     */
+    public static function extractEffectiveChapterGrades(array $rankData, int $studentId = 0): array {
+        $rawGrades = is_array($rankData['grades'] ?? null) ? $rankData['grades'] : [];
+        $rawSubGrades = is_array($rankData['subtopic_grades'] ?? null) ? $rankData['subtopic_grades'] : [];
+        $rawSubRatings = is_array($rankData['subtopic_ratings'] ?? null) ? $rankData['subtopic_ratings'] : [];
+        $rawReqSubs = is_array($rankData['required_subtopics'] ?? null) ? $rankData['required_subtopics'] : [];
+
+        // Guard against legacy untouched bulk-'N/A' initialization dumps (total_assessed === 0, >= 30 'N/A's, no explicit confirmation)
+        if (
+            !empty($rawGrades)
+            && empty($rawSubGrades)
+            && empty($rawSubRatings)
+            && empty($rankData['explicit_na_confirmed'])
+            && isset($rankData['total_assessed'])
+            && (int) $rankData['total_assessed'] === 0
+            && count($rawGrades) >= 30
+        ) {
+            $allNa = true;
+            foreach ($rawGrades as $v) {
+                $norm = strtoupper(trim((string) $v));
+                if ($norm !== 'N/A' && $norm !== 'NA') {
+                    $allNa = false;
+                    break;
+                }
+            }
+            if ($allNa) {
+                return [];
+            }
+        }
+
+        // Load configured required subtopics from wp_cnm_academic_topics / wp_cnm_academic_sub_topics
+        $taxByChapKey = [];
+        $taxBySubjNorm = [];
+        global $wpdb;
+        if (isset($wpdb) && $wpdb instanceof \wpdb) {
+            $tSubj = $wpdb->prefix . 'cnm_academic_subjects';
+            $tTop = $wpdb->prefix . 'cnm_academic_topics';
+            $tSub = $wpdb->prefix . 'cnm_academic_sub_topics';
+            $allowFixture = $studentId > 0 && function_exists('get_user_meta') && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
+            $hasChapKeyCol = (bool) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
+                $tTop
+            ));
+            if ($hasChapKeyCol) {
+                $whereSql = $allowFixture
+                    ? 'WHERE COALESCE(st.is_required, 1) = 1'
+                    : 'WHERE COALESCE(t.is_test_fixture, 0) = 0 AND COALESCE(st.is_test_fixture, 0) = 0 AND COALESCE(st.is_required, 1) = 1';
+                $rows = $wpdb->get_results(
+                    "SELECT s.subject_name, t.topic_id, t.topic_name, t.chapter_key, st.sub_topic_id, st.sub_topic_name
+                     FROM {$tTop} t
+                     INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
+                     INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
+                     {$whereSql}
+                     ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
+                    ARRAY_A
+                ) ?: [];
+            } else {
+                $rows = $wpdb->get_results(
+                    "SELECT s.subject_name, t.topic_id, t.topic_name, NULL AS chapter_key, st.sub_topic_id, st.sub_topic_name
+                     FROM {$tTop} t
+                     INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
+                     INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
+                     ORDER BY t.topic_id ASC, st.sub_topic_id ASC",
+                    ARRAY_A
+                ) ?: [];
+            }
+
+            foreach ($rows as $r) {
+                $sRaw = strtolower(trim((string) ($r['subject_name'] ?? '')));
+                $subj = ($sRaw === 'math' || $sRaw === 'maths' || str_contains($sRaw, 'mathemat'))
+                    ? 'Mathematics'
+                    : (str_contains($sRaw, 'phys') ? 'Physics' : (str_contains($sRaw, 'chem') ? 'Chemistry' : (str_contains($sRaw, 'bio') ? 'Biology' : (string) $r['subject_name'])));
+                $ck = trim((string) ($r['chapter_key'] ?? ''));
+                $subEntry = [
+                    'id'   => (string) $r['sub_topic_id'],
+                    'name' => (string) $r['sub_topic_name'],
+                ];
+                if ($ck !== '') {
+                    $taxByChapKey[$ck][] = $subEntry;
+                }
+                $normTop = self::normalizeChapterName((string) ($r['topic_name'] ?? ''));
+                if ($normTop !== '') {
+                    $taxBySubjNorm[$subj][$normTop][] = $subEntry;
+                }
+            }
+        }
+
+        $normalizeGrade = static function (mixed $val): ?string {
+            if (is_array($val)) {
+                $val = $val['rating'] ?? ($val['grade'] ?? null);
+            }
+            if (!is_string($val) && !is_numeric($val)) {
+                return null;
+            }
+            $u = strtoupper(trim((string) $val));
+            if ($u === 'NA') {
+                $u = 'N/A';
+            }
+            return in_array($u, ['A', 'B', 'C', 'N/A'], true) ? $u : null;
+        };
+
+        $effective = [];
+        // Preserve any explicit direct keys already present in $rawGrades first
+        foreach ($rawGrades as $k => $v) {
+            $g = $normalizeGrade($v);
+            if ($g !== null) {
+                $effective[(string) $k] = $g;
+            }
+        }
+
+        $master = self::getMasterChaptersList();
+        foreach ($master as $classNorm => $subjectsMap) {
+            foreach ($subjectsMap as $subject => $chapList) {
+                foreach ($chapList as $chapName) {
+                    $chapId = md5($classNorm . '_' . $subject . '_' . $chapName);
+                    $normChap = self::normalizeChapterName($chapName);
+                    $reqSubs = [];
+                    if (!empty($rawReqSubs[$chapId]) && is_array($rawReqSubs[$chapId])) {
+                        foreach ($rawReqSubs[$chapId] as $idx => $si) {
+                            $reqSubs[] = is_array($si)
+                                ? ['id' => (string) ($si['id'] ?? $si['sub_topic_id'] ?? $idx), 'name' => (string) ($si['name'] ?? $si['sub_topic_name'] ?? '')]
+                                : ['id' => (string) $si, 'name' => (string) $si];
+                        }
+                    } elseif (!empty($taxByChapKey[$chapId])) {
+                        $reqSubs = $taxByChapKey[$chapId];
+                    } elseif (!empty($taxBySubjNorm[$subject][$normChap])) {
+                        $reqSubs = $taxBySubjNorm[$subject][$normChap];
+                    }
+
+                    if (!empty($reqSubs)) {
+                        $subRatings = [];
+                        $chapNested = is_array($rawSubGrades[$chapId] ?? null) ? $rawSubGrades[$chapId] : [];
+                        foreach ($reqSubs as $sub) {
+                            $sid = (string) $sub['id'];
+                            $cand = $rawSubRatings[$sid]['rating']
+                                ?? ($rawSubGrades[$sid]
+                                    ?? ($chapNested[$sid]
+                                        ?? ($rawSubGrades[$chapId . ':' . $sid] ?? null)));
+                            $rg = $normalizeGrade($cand);
+                            if ($rg !== null) {
+                                $subRatings[] = $rg;
+                            }
+                        }
+                        if (!empty($subRatings)) {
+                            $allRated = (count($subRatings) === count($reqSubs));
+                            $allNa = true;
+                            $hasC = false;
+                            $hasBOrNa = false;
+                            foreach ($subRatings as $sr) {
+                                if ($sr !== 'N/A') {
+                                    $allNa = false;
+                                }
+                                if ($sr === 'C') {
+                                    $hasC = true;
+                                } elseif ($sr === 'B' || $sr === 'N/A') {
+                                    $hasBOrNa = true;
+                                }
+                            }
+                            if ($allNa) {
+                                $effective[$chapId] = 'N/A';
+                            } elseif ($hasC) {
+                                $effective[$chapId] = 'C';
+                            } elseif ($hasBOrNa || !$allRated) {
+                                // Partial subtopic coverage where rated subtopics are 'A' remains 'B' (not chapter-complete maintenance)
+                                $effective[$chapId] = 'B';
+                            } else {
+                                $effective[$chapId] = 'A';
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return $effective;
+    }
+
+    /**
      * Master Chapter Definition Map matching Rank Snapshot
      */
-    private static function getMasterChaptersList(): array {
+    public static function getMasterChaptersList(): array {
         return [
             'Class 11' => [
                 'Physics' => [

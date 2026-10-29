@@ -418,7 +418,7 @@ class RefocusHomeService
      *
      * @return array<string, mixed>
      */
-    protected function buildProgramNavigation(int $studentId, bool $isParentViewer): array
+    public function buildProgramNavigation(int $studentId, bool $isParentViewer, string $activeKey = 'overview'): array
     {
         $hasRefocus = $this->hasProductEntitlement($studentId, 'refocus');
         $strategyDest = ($hasRefocus && !$isParentViewer && $studentId > 0)
@@ -517,7 +517,7 @@ class RefocusHomeService
                 'key'        => 'overview',
                 'label'      => 'Overview',
                 'url'        => site_url('/dashboard/refocus'),
-                'active'     => true,
+                'active'     => ($activeKey === 'overview'),
                 'accessible' => $hasRefocus,
             ],
             'groups' => [
@@ -527,7 +527,8 @@ class RefocusHomeService
                         [
                             'key'        => 'rank_snapshot',
                             'label'      => 'Rank Snapshot',
-                            'url'        => site_url('/dashboard#refocus-rank-snapshot'),
+                            'url'        => site_url('/dashboard/refocus/rank-snapshot'),
+                            'active'     => ($activeKey === 'rank_snapshot'),
                             'accessible' => $hasRefocus,
                         ],
                         [
@@ -658,7 +659,8 @@ class RefocusHomeService
         }
 
         // Load academic taxonomy topics & subtopics from DB read-only
-        $taxonomyBySubjAndTopicNorm = $this->loadAcademicTaxonomySubtopics();
+        $taxonomyBySubjAndTopicNorm = $this->loadAcademicTaxonomySubtopics($studentId);
+        $taxonomyByChapterKey = $this->loadAcademicTaxonomyByChapterKey($studentId);
 
         $masterChapters = $this->getSyllabusChaptersList();
         $chapterLookupRatings = [];
@@ -726,8 +728,9 @@ class RefocusHomeService
                             }
                         }
                     }
-                    if (isset($taxonomyBySubjAndTopicNorm[$subjNormKey][$normChap])) {
-                        $taxTopic = $taxonomyBySubjAndTopicNorm[$subjNormKey][$normChap];
+                    $taxTopic = $taxonomyByChapterKey[$chapId]
+                        ?? ($taxonomyBySubjAndTopicNorm[$subjNormKey][$normChap] ?? null);
+                    if (is_array($taxTopic)) {
                         $matchedTaxonomyTopicIds[(int) $taxTopic['topic_id']] = true;
                         if (empty($requiredSubtopics)) {
                             $requiredSubtopics = $taxTopic['subtopics'];
@@ -1664,7 +1667,7 @@ class RefocusHomeService
             ],
             'primary_action' => [
                 'label' => 'Choose your first subject',
-                'url'   => site_url('/dashboard#refocus-rank-snapshot'),
+                'url'   => site_url('/dashboard/refocus/rank-snapshot'),
             ],
             'secondary_action' => null,
             'secondary_copy'   => 'Save and return whenever you need.',
@@ -1724,7 +1727,7 @@ class RefocusHomeService
         };
         $planState = ($planSetupStatus === 'created') ? 'done' : ($planSetupStatus === 'draft' ? 'active' : 'pending');
 
-        $rankSnapshotUrl = site_url('/dashboard#refocus-rank-snapshot');
+        $rankSnapshotUrl = site_url('/dashboard/refocus/rank-snapshot');
         $setAvailUrl = site_url('/dashboard?open_availability=1&refocus_tab=week#plan');
         $reviewPlanUrl = site_url('/dashboard#refocus-blueprint');
 
@@ -3157,7 +3160,7 @@ class RefocusHomeService
      *
      * @return array<string, array<string, array<string, mixed>>>
      */
-    protected function loadAcademicTaxonomySubtopics(): array
+    protected function loadAcademicTaxonomySubtopics(int $studentId = 0): array
     {
         $tSubj = $this->wpdb->prefix . 'cnm_academic_subjects';
         $tTop = $this->wpdb->prefix . 'cnm_academic_topics';
@@ -3167,14 +3170,34 @@ class RefocusHomeService
             return [];
         }
 
-        $rows = $this->wpdb->get_results(
-            "SELECT s.subject_name, t.topic_id, t.topic_name, st.sub_topic_id, st.sub_topic_name
-             FROM {$tTop} t
-             INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
-             INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
-             ORDER BY t.topic_id ASC, st.sub_topic_id ASC",
-            ARRAY_A
-        ) ?: [];
+        $allowFixture = $studentId > 0 && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
+        $hasChapKeyCol = (bool) $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
+            $tTop
+        ));
+        if ($hasChapKeyCol) {
+            $whereSql = $allowFixture
+                ? 'WHERE COALESCE(st.is_required, 1) = 1'
+                : 'WHERE COALESCE(t.is_test_fixture, 0) = 0 AND COALESCE(st.is_test_fixture, 0) = 0 AND COALESCE(st.is_required, 1) = 1';
+            $rows = $this->wpdb->get_results(
+                "SELECT s.subject_name, t.topic_id, t.topic_name, st.sub_topic_id, st.sub_topic_name
+                 FROM {$tTop} t
+                 INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
+                 INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
+                 {$whereSql}
+                 ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
+                ARRAY_A
+            ) ?: [];
+        } else {
+            $rows = $this->wpdb->get_results(
+                "SELECT s.subject_name, t.topic_id, t.topic_name, st.sub_topic_id, st.sub_topic_name
+                 FROM {$tTop} t
+                 INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
+                 INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
+                 ORDER BY t.topic_id ASC, st.sub_topic_id ASC",
+                ARRAY_A
+            ) ?: [];
+        }
 
         $map = [];
         foreach ($rows as $r) {
@@ -3191,6 +3214,65 @@ class RefocusHomeService
                 ];
             }
             $map[$subj][$normTop]['subtopics'][] = [
+                'id'   => (string) $r['sub_topic_id'],
+                'name' => (string) $r['sub_topic_name'],
+            ];
+        }
+
+        return $map;
+    }
+
+    /**
+     * Load required subtopics indexed directly by canonical `chapter_key` (`wp_cnm_academic_topics.chapter_key`).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    protected function loadAcademicTaxonomyByChapterKey(int $studentId = 0): array
+    {
+        $tSubj = $this->wpdb->prefix . 'cnm_academic_subjects';
+        $tTop = $this->wpdb->prefix . 'cnm_academic_topics';
+        $tSub = $this->wpdb->prefix . 'cnm_academic_sub_topics';
+
+        if (!$this->tableExists($tSubj) || !$this->tableExists($tTop) || !$this->tableExists($tSub)) {
+            return [];
+        }
+
+        $hasChapKeyCol = (bool) $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
+            $tTop
+        ));
+        if (!$hasChapKeyCol) {
+            return [];
+        }
+
+        $allowFixture = $studentId > 0 && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
+        $whereSql = $allowFixture
+            ? "WHERE t.chapter_key IS NOT NULL AND t.chapter_key != '' AND COALESCE(st.is_required, 1) = 1"
+            : "WHERE t.chapter_key IS NOT NULL AND t.chapter_key != '' AND COALESCE(t.is_test_fixture, 0) = 0 AND COALESCE(st.is_test_fixture, 0) = 0 AND COALESCE(st.is_required, 1) = 1";
+
+        $rows = $this->wpdb->get_results(
+            "SELECT t.chapter_key, t.topic_id, t.topic_name, st.sub_topic_id, st.sub_topic_name
+             FROM {$tTop} t
+             INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
+             {$whereSql}
+             ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
+            ARRAY_A
+        ) ?: [];
+
+        $map = [];
+        foreach ($rows as $r) {
+            $ck = trim((string) ($r['chapter_key'] ?? ''));
+            if ($ck === '') {
+                continue;
+            }
+            if (!isset($map[$ck])) {
+                $map[$ck] = [
+                    'topic_id'   => (int) $r['topic_id'],
+                    'topic_name' => (string) $r['topic_name'],
+                    'subtopics'  => [],
+                ];
+            }
+            $map[$ck]['subtopics'][] = [
                 'id'   => (string) $r['sub_topic_id'],
                 'name' => (string) $r['sub_topic_name'],
             ];

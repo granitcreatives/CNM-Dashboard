@@ -234,7 +234,7 @@ class BlueprintReadModelService {
                 $rankState = $this->repository ? $this->repository->getCurrentState($studentId, 'rank_snapshot', 'default') : null;
                 if ($rankState && isset($rankState->data_decoded)) {
                     $decoded = $rankState->data_decoded;
-                    $chapterGrades = $decoded['grades'] ?? [];
+                    $chapterGrades = ChapterPriorityEngine::extractEffectiveChapterGrades($decoded, $studentId);
                     $rankSnapshotUpdated = $rankState->updated_at;
                     if (!empty($decoded['origin'])) {
                         $chapterGradeOrigin = sanitize_key($decoded['origin']);

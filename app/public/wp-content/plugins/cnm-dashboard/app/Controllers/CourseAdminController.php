@@ -399,6 +399,44 @@ class CourseAdminController {
     }
 
     /**
+     * Author or update canonical chapter subtopics for curriculum management.
+     */
+    public function upsertChapterSubtopics(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $subjectId = (int) ($params['subject_id'] ?? 0);
+        $chapterKey = sanitize_text_field((string) ($params['chapter_key'] ?? ''));
+        $topicName = sanitize_text_field((string) ($params['topic_name'] ?? ''));
+        $subtopics = is_array($params['subtopics'] ?? null) ? $params['subtopics'] : [];
+        $classLevel = !empty($params['class_level']) ? sanitize_text_field((string) $params['class_level']) : null;
+        $examScope = !empty($params['exam_scope']) ? sanitize_text_field((string) $params['exam_scope']) : null;
+        $isFixture = !empty($params['is_test_fixture']);
+
+        try {
+            $authored = $this->courseRepo->upsertChapterSubtopics(
+                $subjectId,
+                $chapterKey,
+                $topicName,
+                $subtopics,
+                $classLevel,
+                $examScope,
+                $isFixture
+            );
+            return new WP_REST_Response([
+                'success' => true,
+                'chapter' => $authored,
+            ], 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
      * Get published lessons across courses for cross-program link dropdown.
      */
     public function getPublishedLessons(WP_REST_Request $request): WP_REST_Response {

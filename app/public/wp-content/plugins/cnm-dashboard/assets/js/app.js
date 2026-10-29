@@ -180,6 +180,10 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = '/dashboard/refocus';
             return;
         }
+        if (targetId === 'refocus-rank-snapshot') {
+            window.location.href = '/dashboard/refocus/rank-snapshot' + (window.location.search || '');
+            return;
+        }
 
         // Enforce route restriction for disabled tools
         if (targetId && !ALLOWED_ROUTES.includes(targetId)) {
