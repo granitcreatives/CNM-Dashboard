@@ -154,45 +154,83 @@ class RankSnapshotService
         $initials = $this->computeInitials($studentName);
 
         $syllabusMeta = $this->resolveStudentSyllabusMeta($studentId);
-        $navigation = $this->homeService->buildProgramNavigation($studentId, $isParentViewer, 'rank_snapshot');
-        $assignedMentor = !$isParentViewer ? $this->mentorService->getAssignedMentorForStudent($studentId) : null;
+        try {
+            $navigation = $this->homeService->buildProgramNavigation($studentId, $isParentViewer, 'rank_snapshot');
+        } catch (\Throwable $navErr) {
+            $navigation = [
+                'back_to_workspace' => ['label' => 'My workspace', 'url' => site_url('/dashboard#today')],
+                'overview'          => ['key' => 'overview', 'label' => 'Overview', 'url' => site_url('/dashboard/refocus'), 'active' => false, 'accessible' => true],
+                'groups'            => [],
+                'footer_workspace'  => ['label' => 'Student workspace', 'url' => site_url('/dashboard#today')],
+            ];
+        }
+        try {
+            $assignedMentor = !$isParentViewer ? $this->mentorService->getAssignedMentorForStudent($studentId) : null;
+        } catch (\Throwable $mentorErr) {
+            $assignedMentor = null;
+        }
         $mentorHeader = $this->buildMentorHeader($assignedMentor, $isParentViewer);
 
         if (isset($this->simulatedFailures['rank_snapshot']) || isset($this->simulatedFailures['all'])) {
             $err = $this->simulatedFailures['rank_snapshot'] ?? $this->simulatedFailures['all'];
-            return [
-                'status'        => 'unavailable',
-                'error_code'    => 'rank_snapshot_unavailable',
-                'error_message' => 'Your topic readiness assessment is temporarily unavailable. Please retry in a moment.',
-                'error_detail'  => $err,
-                'student'       => [
-                    'id'             => $studentId,
-                    'display_name'   => $studentName,
-                    'initials'       => $initials,
-                    'is_parent_view' => $isParentViewer,
-                    'exam'           => $syllabusMeta['exam'],
-                    'class_label'    => $syllabusMeta['class_label'],
-                ],
-                'navigation'    => $navigation,
-                'mentor_header' => $mentorHeader,
-                'rating_guide'  => [
-                    'options'          => self::getRatingDefinitions(),
-                    'unrated_note'     => 'Unrated is different from N/A.',
-                    'self_report_note' => 'These are student self-assessments, not verified mastery.',
-                ],
-            ];
+            return $this->buildUnavailableViewModel(
+                $studentId,
+                $studentName,
+                $initials,
+                $isParentViewer,
+                $syllabusMeta,
+                $navigation,
+                $mentorHeader,
+                $err
+            );
         }
 
-        $rawState = $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default');
-        $rankData = $this->decodeRankStateRow($rawState);
-        $docRevision = (int) ($rankData['revision'] ?? 0);
+        try {
+            $rawState = $this->runCheckedDbCall(
+                fn() => $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default'),
+                'Failed to read Rank Snapshot state'
+            );
+            $rankData = $this->decodeRankStateRow($rawState);
+            $docRevision = (int) ($rankData['revision'] ?? 0);
+        } catch (\Throwable $stateErr) {
+            return $this->buildUnavailableViewModel(
+                $studentId,
+                $studentName,
+                $initials,
+                $isParentViewer,
+                $syllabusMeta,
+                $navigation,
+                $mentorHeader,
+                $stateErr->getMessage()
+            );
+        }
 
         $evidenceUnavailable = isset($this->simulatedFailures['evidence']);
-        $evidenceMap = $evidenceUnavailable
-            ? ['by_subtopic' => [], 'by_topic' => [], 'unavailable' => true]
-            : $this->buildEvidenceMapForStudent($studentId);
+        if ($evidenceUnavailable) {
+            $evidenceMap = ['by_subtopic' => [], 'by_topic' => [], 'unavailable' => true];
+        } else {
+            try {
+                $evidenceMap = $this->buildEvidenceMapForStudent($studentId);
+            } catch (\Throwable $evErr) {
+                $evidenceUnavailable = true;
+                $evidenceMap = ['by_subtopic' => [], 'by_topic' => [], 'unavailable' => true];
+            }
+        }
 
-        $assessment = $this->buildSyllabusAssessmentTree($studentId, $syllabusMeta, $rankData, $evidenceMap);
+        try {
+            $assessment = $this->buildSyllabusAssessmentTree($studentId, $syllabusMeta, $rankData, $evidenceMap);
+        } catch (\Throwable $treeErr) {
+            return $this->buildUnavailableViewModel(
+                $studentId,
+                $studentName,
+                $initials,
+                $isParentViewer,
+                $syllabusMeta,
+                $navigation,
+                $mentorHeader,
+                $treeErr->getMessage()
+            );
+        }
 
         // Determine active subject & active chapter
         $subjects = $assessment['subjects'];
@@ -890,7 +928,10 @@ class RankSnapshotService
         }
 
         $canonical = $this->validateCanonicalAssessmentItem($studentId, $itemScope, $itemId);
-        $rawState = $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default');
+        $rawState = $this->runCheckedDbCall(
+            fn() => $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default'),
+            'Failed to read Rank Snapshot state for evidence detail'
+        );
         $rankData = $this->decodeRankStateRow($rawState);
         $currentEntry = $this->extractCurrentItemEntry($rankData, $itemScope, $itemId, $canonical);
 
@@ -1005,9 +1046,16 @@ class RankSnapshotService
         }
 
         $syllabusMeta = $this->resolveStudentSyllabusMeta($studentId);
-        $rawState = $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default');
+        $rawState = $this->runCheckedDbCall(
+            fn() => $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default'),
+            'Failed to read Rank Snapshot state for priorities preview'
+        );
         $rankData = $this->decodeRankStateRow($rawState);
-        $evidenceMap = $this->buildEvidenceMapForStudent($studentId);
+        try {
+            $evidenceMap = $this->buildEvidenceMapForStudent($studentId);
+        } catch (\Throwable $evErr) {
+            $evidenceMap = ['by_subtopic' => [], 'by_topic' => [], 'unavailable' => true];
+        }
         $tree = $this->buildSyllabusAssessmentTree($studentId, $syllabusMeta, $rankData, $evidenceMap);
 
         // Read existing planner & blueprint strictly read-only to respect scheduled blocks & real deadlines
@@ -1017,6 +1065,7 @@ class RankSnapshotService
         $eligibleGapCandidates = [];
         $untouchedNaCandidates = [];
         $maintenanceItems = [];
+        $incompleteAssessments = [];
 
         foreach ($tree['subjects'] as $subj) {
             foreach ($subj['chapters'] as $chap) {
@@ -1040,9 +1089,11 @@ class RankSnapshotService
 
                 $itemsToAssess = [];
                 if ($chap['subtopics_configured']) {
+                    $unratedSubTitles = [];
                     foreach ($chap['subtopics'] as $sub) {
                         if ($sub['rating'] === null) {
-                            continue; // Unrated remains unassessed
+                            $unratedSubTitles[] = (string) $sub['title'];
+                            continue; // Unrated remains unassessed — never manufacture a B rating
                         }
                         $itemsToAssess[] = [
                             'item_scope'   => 'subtopic',
@@ -1052,6 +1103,27 @@ class RankSnapshotService
                             'title'        => $sub['title'],
                             'rating'       => $sub['rating'],
                             'rated_date'   => $sub['rated_date_label'],
+                        ];
+                    }
+                    if (!empty($itemsToAssess) && !empty($unratedSubTitles)) {
+                        $unratedCount = count($unratedSubTitles);
+                        $sampleUnrated = implode(', ', array_slice($unratedSubTitles, 0, 2));
+                        $incompleteAssessments[] = [
+                            'chap_id'                  => $chap['chap_id'],
+                            'subject_name'             => $subj['subject_name'],
+                            'subject_key'              => $subj['subject_key'],
+                            'chapter_title'            => $chap['display_title'],
+                            'coverage_state'           => 'partially_rated',
+                            'rated_subtopics_count'    => (int) $chap['rated_subtopics_count'],
+                            'required_subtopics_count' => (int) $chap['required_subtopics_count'],
+                            'unrated_subtopics_count'  => $unratedCount,
+                            'unrated_subtopics'        => $unratedSubTitles,
+                            'recommended_action'       => sprintf(
+                                'Finish rating %d remaining %s (%s) so chapter readiness is complete.',
+                                $unratedCount,
+                                $unratedCount === 1 ? 'subtopic' : 'subtopics',
+                                $sampleUnrated
+                            ),
                         ];
                     }
                     // Legacy chapter rating when 0 subtopics rated so far
@@ -1237,13 +1309,20 @@ class RankSnapshotService
 
         $totals = $tree['totals'];
         $isPartialAssessment = ($totals['fully_rated_chapters'] < $totals['total_chapters']);
+        $partialNote = !empty($incompleteAssessments)
+            ? sprintf(
+                'Recommendations use assessed topics. Unrated topics remain unassessed — finish rating remaining subtopics in %d partly assessed %s.',
+                count($incompleteAssessments),
+                count($incompleteAssessments) === 1 ? 'chapter' : 'chapters'
+            )
+            : 'Recommendations use assessed topics. Unrated topics remain unassessed.';
 
         return [
             'status'                   => 'ok',
             'read_only_preview'        => true,
             'mutated_planner'          => false,
             'is_partial_assessment'    => $isPartialAssessment,
-            'partial_assessment_note'  => 'Recommendations use assessed topics. Unrated topics remain unassessed.',
+            'partial_assessment_note'  => $partialNote,
             'weightage_model_note'     => sprintf(
                 'Exam relevance uses internal planning weightage model %s (not verified historical exam analysis). Unknown weightages remain explicitly marked unavailable.',
                 ChapterWeightageData::DATASET_VERSION
@@ -1252,6 +1331,7 @@ class RankSnapshotService
             'coverage_summary'         => $totals,
             'recommended_focus'        => array_values($recommendedFocus),
             'maintenance_reassessment' => array_slice($maintenanceItems, 0, 5),
+            'incomplete_assessments'   => $incompleteAssessments,
             'total_assessed_items'     => count($eligibleGapCandidates) + count($untouchedNaCandidates) + count($maintenanceItems),
             'scheduled_today_date'     => (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d'),
             'links'                    => [
@@ -1629,16 +1709,19 @@ class RankSnapshotService
         $tSub = $this->wpdb->prefix . 'cnm_academic_sub_topics';
 
         $allowFixture = $studentId > 0 && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
-        $hasChapKey = (bool) $this->wpdb->get_var($this->wpdb->prepare(
-            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
-            $tTop
-        ));
+        $hasChapKey = (bool) $this->wpdbGetVarChecked(
+            $this->wpdb->prepare(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
+                $tTop
+            ),
+            'Failed to inspect academic taxonomy schema'
+        );
 
         if ($hasChapKey) {
             $whereSql = $allowFixture
                 ? 'WHERE COALESCE(st.is_required, 1) = 1'
                 : 'WHERE COALESCE(t.is_test_fixture, 0) = 0 AND COALESCE(st.is_test_fixture, 0) = 0 AND COALESCE(st.is_required, 1) = 1';
-            $rows = $this->wpdb->get_results(
+            $rows = $this->wpdbGetResultsChecked(
                 "SELECT s.subject_id, s.subject_name, t.topic_id, t.topic_name, t.chapter_key,
                         st.sub_topic_id, st.sub_topic_name, st.sort_order
                  FROM {$tTop} t
@@ -1646,18 +1729,18 @@ class RankSnapshotService
                  INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
                  {$whereSql}
                  ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
-                ARRAY_A
-            ) ?: [];
+                'Failed to load configured subtopic taxonomy'
+            );
         } else {
-            $rows = $this->wpdb->get_results(
+            $rows = $this->wpdbGetResultsChecked(
                 "SELECT s.subject_id, s.subject_name, t.topic_id, t.topic_name, NULL AS chapter_key,
                         st.sub_topic_id, st.sub_topic_name, 0 AS sort_order
                  FROM {$tTop} t
                  INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
                  INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
                  ORDER BY t.topic_id ASC, st.sub_topic_id ASC",
-                ARRAY_A
-            ) ?: [];
+                'Failed to load configured subtopic taxonomy'
+            );
         }
 
         $byChapterKey = [];
@@ -1715,7 +1798,10 @@ class RankSnapshotService
         $taxonomy = $this->loadConfiguredTaxonomyMap($studentId);
         $masterChapters = ChapterPriorityEngine::getMasterChaptersList();
 
-        $rawState = $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default');
+        $rawState = $this->runCheckedDbCall(
+            fn() => $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default'),
+            'Failed to read Rank Snapshot state during item validation'
+        );
         $rankData = $this->decodeRankStateRow($rawState);
         $rawReqSubs = is_array($rankData['required_subtopics'] ?? null) ? $rankData['required_subtopics'] : [];
 
@@ -1960,7 +2046,11 @@ class RankSnapshotService
         }
 
         // Enforce active REINFORCE course entitlement so restricted practice content/keys never leak
-        if (!$this->entitlementRepo->hasAccess($studentId, 'reinforce')) {
+        $hasReinforceAccess = (bool) $this->runCheckedDbCall(
+            fn() => $this->entitlementRepo->hasAccess($studentId, 'reinforce'),
+            'Failed to verify REINFORCE entitlement for practice evidence'
+        );
+        if (!$hasReinforceAccess) {
             return [
                 'questions'                 => [],
                 'latest_practice_name'      => null,
@@ -1975,18 +2065,21 @@ class RankSnapshotService
         $tLessons = $this->wpdb->prefix . 'cnm_course_lessons';
         $tCourses = $this->wpdb->prefix . 'cnm_courses';
 
-        $attempts = $this->wpdb->get_results($this->wpdb->prepare(
-            "SELECT a.id AS attempt_id, a.checkpoint_id, a.lesson_id, a.attempt_number, a.status,
-                    a.snapshot_data, a.detailed_results, a.saved_answers, a.submitted_at, a.updated_at, a.created_at,
-                    chk.title AS checkpoint_title, l.title AS lesson_title
-             FROM {$tAttempts} a
-             INNER JOIN {$tCheckpoints} chk ON chk.id = a.checkpoint_id AND chk.status = 'published'
-             INNER JOIN {$tLessons} l ON l.id = a.lesson_id AND l.status = 'published'
-             INNER JOIN {$tCourses} c ON c.id = l.course_id AND c.status = 'published' AND LOWER(c.product_code) = 'reinforce'
-             WHERE a.student_id = %d
-             ORDER BY COALESCE(a.submitted_at, a.updated_at, a.created_at) DESC, a.attempt_number DESC, a.id DESC",
-            $studentId
-        ), ARRAY_A) ?: [];
+        $attempts = $this->wpdbGetResultsChecked(
+            $this->wpdb->prepare(
+                "SELECT a.id AS attempt_id, a.checkpoint_id, a.lesson_id, a.attempt_number, a.status,
+                        a.snapshot_data, a.detailed_results, a.saved_answers, a.submitted_at, a.updated_at, a.created_at,
+                        chk.title AS checkpoint_title, l.title AS lesson_title
+                 FROM {$tAttempts} a
+                 INNER JOIN {$tCheckpoints} chk ON chk.id = a.checkpoint_id AND chk.status = 'published'
+                 INNER JOIN {$tLessons} l ON l.id = a.lesson_id AND l.status = 'published'
+                 INNER JOIN {$tCourses} c ON c.id = l.course_id AND c.status = 'published' AND LOWER(c.product_code) = 'reinforce'
+                 WHERE a.student_id = %d
+                 ORDER BY COALESCE(a.submitted_at, a.updated_at, a.created_at) DESC, a.attempt_number DESC, a.id DESC",
+                $studentId
+            ),
+            'Failed to query REINFORCE checkpoint attempts'
+        );
 
         if (empty($attempts)) {
             return [
@@ -2009,12 +2102,15 @@ class RankSnapshotService
         // Preload live question taxonomy tags only as fallback if frozen snapshot omitted sub_topic_id/topic_id
         $checkpointIds = array_keys($latestAttemptsByCheckpoint);
         $placeholders = implode(',', array_fill(0, count($checkpointIds), '%d'));
-        $liveTagRows = $this->wpdb->get_results($this->wpdb->prepare(
-            "SELECT id, checkpoint_id, subject_id, topic_id, sub_topic_id, sort_order
-             FROM {$tQuestions}
-             WHERE checkpoint_id IN ({$placeholders})",
-            ...$checkpointIds
-        ), ARRAY_A) ?: [];
+        $liveTagRows = $this->wpdbGetResultsChecked(
+            $this->wpdb->prepare(
+                "SELECT id, checkpoint_id, subject_id, topic_id, sub_topic_id, sort_order
+                 FROM {$tQuestions}
+                 WHERE checkpoint_id IN ({$placeholders})",
+                ...$checkpointIds
+            ),
+            'Failed to query REINFORCE checkpoint question tags'
+        );
         $liveTagsByQid = [];
         foreach ($liveTagRows as $ltr) {
             $liveTagsByQid[(int) $ltr['id']] = $ltr;
@@ -2201,7 +2297,10 @@ class RankSnapshotService
         $mondayStr = $today->setISODate($isoYear, $isoWeek, 1)->format('Y-m-d');
         $sundayStr = $today->setISODate($isoYear, $isoWeek, 7)->format('Y-m-d');
 
-        $pState = $this->toolRepo->getCurrentState($studentId, 'power_planner', 'default');
+        $pState = $this->runCheckedDbCall(
+            fn() => $this->toolRepo->getCurrentState($studentId, 'power_planner', 'default'),
+            'Failed to read planner context for priorities preview'
+        );
         $pData = $this->decodeRankStateRow($pState);
         $plannerMap = is_array($pData['planner'] ?? null) ? $pData['planner'] : [];
 
@@ -2238,7 +2337,10 @@ class RankSnapshotService
             }
         }
 
-        $bpState = $this->toolRepo->getCurrentState($studentId, 'blueprint', 'default');
+        $bpState = $this->runCheckedDbCall(
+            fn() => $this->toolRepo->getCurrentState($studentId, 'blueprint', 'default'),
+            'Failed to read blueprint context for priorities preview'
+        );
         $bpData = $this->decodeRankStateRow($bpState);
         $examDate = trim((string) (
             $bpData['assumptions']['exam_date']
@@ -2268,7 +2370,7 @@ class RankSnapshotService
         $tCourses = $this->wpdb->prefix . 'cnm_courses';
         $tProgress = $this->wpdb->prefix . 'cnm_lecture_progress';
 
-        $rows = $this->wpdb->get_results(
+        $rows = $this->wpdbGetResultsChecked(
             "SELECT l.id, l.course_id, l.title,
                     LOWER(c.product_code) AS product_code
              FROM {$tLessons} l
@@ -2276,16 +2378,25 @@ class RankSnapshotService
              WHERE l.status = 'published' AND c.status = 'published'
                AND LOWER(c.product_code) IN ('reconnect', 'reinforce')
              ORDER BY l.sort_order ASC, l.id ASC",
-            ARRAY_A
-        ) ?: [];
+            'Failed to load published academic lessons'
+        );
 
-        $hasReconnect = $this->entitlementRepo->hasAccess($studentId, 'reconnect');
-        $hasReinforce = $this->entitlementRepo->hasAccess($studentId, 'reinforce');
+        $hasReconnect = (bool) $this->runCheckedDbCall(
+            fn() => $this->entitlementRepo->hasAccess($studentId, 'reconnect'),
+            'Failed to verify RECONNECT entitlement'
+        );
+        $hasReinforce = (bool) $this->runCheckedDbCall(
+            fn() => $this->entitlementRepo->hasAccess($studentId, 'reinforce'),
+            'Failed to verify REINFORCE entitlement'
+        );
 
-        $completedRows = $this->wpdb->get_results($this->wpdb->prepare(
-            "SELECT lesson_id FROM {$tProgress} WHERE student_id = %d AND is_completed = 1",
-            $studentId
-        ), ARRAY_A) ?: [];
+        $completedRows = $this->wpdbGetResultsChecked(
+            $this->wpdb->prepare(
+                "SELECT lesson_id FROM {$tProgress} WHERE student_id = %d AND is_completed = 1",
+                $studentId
+            ),
+            'Failed to load completed lecture progress'
+        );
         $completedMap = [];
         foreach ($completedRows as $cr) {
             $completedMap[(int) $cr['lesson_id']] = true;
@@ -2418,7 +2529,11 @@ class RankSnapshotService
         array $extra = []
     ): array {
         $syllabusMeta = $this->resolveStudentSyllabusMeta($studentId);
-        $evidenceMap = $this->buildEvidenceMapForStudent($studentId);
+        try {
+            $evidenceMap = $this->buildEvidenceMapForStudent($studentId);
+        } catch (\Throwable $evErr) {
+            $evidenceMap = ['by_subtopic' => [], 'by_topic' => [], 'unavailable' => true];
+        }
         $tree = $this->buildSyllabusAssessmentTree($studentId, $syllabusMeta, $rankData, $evidenceMap);
 
         $updatedChapter = null;
@@ -2623,10 +2738,13 @@ class RankSnapshotService
     protected function lockCurrentRankStateRow(int $studentId): ?array
     {
         $table = $this->wpdb->prefix . 'cnm_universal_tool_states';
-        $row = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$table} WHERE student_id = %d AND tool_type = 'rank_snapshot' AND tool_key = 'default' LIMIT 1 FOR UPDATE",
-            $studentId
-        ), ARRAY_A);
+        $row = $this->wpdbGetRowChecked(
+            $this->wpdb->prepare(
+                "SELECT * FROM {$table} WHERE student_id = %d AND tool_type = 'rank_snapshot' AND tool_key = 'default' LIMIT 1 FOR UPDATE",
+                $studentId
+            ),
+            'Failed to lock Rank Snapshot state row'
+        );
 
         if (is_array($row)) {
             $decoded = json_decode((string) ($row['data'] ?? ''), true);
@@ -2674,11 +2792,14 @@ class RankSnapshotService
     ): ?array {
         $table = $this->wpdb->prefix . 'cnm_rank_snapshot_actions';
         $lockClause = $forUpdate ? ' FOR UPDATE' : '';
-        $row = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$table} WHERE student_id = %d AND action_id = %s LIMIT 1{$lockClause}",
-            $studentId,
-            $actionId
-        ), ARRAY_A);
+        $row = $this->wpdbGetRowChecked(
+            $this->wpdb->prepare(
+                "SELECT * FROM {$table} WHERE student_id = %d AND action_id = %s LIMIT 1{$lockClause}",
+                $studentId,
+                $actionId
+            ),
+            'Failed to query Rank Snapshot idempotent action ledger'
+        );
 
         if (!is_array($row)) {
             return null;
@@ -2882,5 +3003,126 @@ class RankSnapshotService
             'mentor_name' => null,
             'url'         => '',
         ];
+    }
+
+    /**
+     * Build consistent unavailable/retry Rank Snapshot view model when a core state or taxonomy query fails.
+     *
+     * @param array<string, mixed>      $syllabusMeta
+     * @param array<string, mixed>      $navigation
+     * @param array<string, mixed>|null $mentorHeader
+     * @return array<string, mixed>
+     */
+    protected function buildUnavailableViewModel(
+        int $studentId,
+        string $studentName,
+        string $initials,
+        bool $isParentViewer,
+        array $syllabusMeta,
+        array $navigation,
+        ?array $mentorHeader,
+        string $errorDetail
+    ): array {
+        return [
+            'status'        => 'unavailable',
+            'retryable'     => true,
+            'can_edit'      => false,
+            'error_code'    => 'rank_snapshot_unavailable',
+            'error_message' => 'Your topic readiness assessment is temporarily unavailable. Please retry in a moment.',
+            'error_detail'  => $errorDetail,
+            'student'       => [
+                'id'             => $studentId,
+                'display_name'   => $studentName,
+                'initials'       => $initials,
+                'is_parent_view' => $isParentViewer,
+                'exam'           => $syllabusMeta['exam'],
+                'class_label'    => $syllabusMeta['class_label'],
+            ],
+            'navigation'    => $navigation,
+            'mentor_header' => $mentorHeader,
+            'header'        => [
+                'breadcrumb_root'     => 'REFOCUS',
+                'breadcrumb_root_url' => site_url('/dashboard/refocus'),
+                'breadcrumb_leaf'     => 'Rank Snapshot',
+                'title'               => 'Rank Snapshot',
+                'subtitle'            => 'Topic readiness assessment',
+                'helper_copy'         => 'Rate one chapter at a time. Your ratings help shape your plan.',
+            ],
+            'rating_guide'  => [
+                'options'          => self::getRatingDefinitions(),
+                'unrated_note'     => 'Unrated is different from N/A.',
+                'self_report_note' => 'These are student self-assessments, not verified mastery.',
+            ],
+        ];
+    }
+
+    /**
+     * Execute a database/repository callback while suppressing raw HTML error printing
+     * and throwing a RuntimeException on any underlying MySQL query error (`$wpdb->last_error`).
+     *
+     * @template T
+     * @param callable():T $callback
+     * @return T
+     */
+    protected function runCheckedDbCall(callable $callback, string $contextMessage): mixed
+    {
+        $prevSuppress = $this->wpdb->suppress_errors(true);
+        $this->wpdb->last_error = '';
+        try {
+            $result = $callback();
+            $lastErr = (string) $this->wpdb->last_error;
+        } finally {
+            $this->wpdb->suppress_errors($prevSuppress);
+        }
+
+        if ($lastErr !== '') {
+            throw new RuntimeException($contextMessage . ': ' . $lastErr);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Execute `$wpdb->get_results($sql, ARRAY_A)` and distinguish genuine 0-row results (`[]`)
+     * from actual MySQL query failures (`null` or non-empty `$wpdb->last_error`).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function wpdbGetResultsChecked(string $sql, string $contextMessage): array
+    {
+        $rows = $this->runCheckedDbCall(
+            fn() => $this->wpdb->get_results($sql, ARRAY_A),
+            $contextMessage
+        );
+        if (!is_array($rows)) {
+            throw new RuntimeException($contextMessage . ': query returned non-array result.');
+        }
+        return $rows;
+    }
+
+    /**
+     * Execute `$wpdb->get_row($sql, ARRAY_A)` and distinguish `null` (no matching row)
+     * from actual MySQL query failures (`$wpdb->last_error !== ''`).
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function wpdbGetRowChecked(string $sql, string $contextMessage): ?array
+    {
+        $row = $this->runCheckedDbCall(
+            fn() => $this->wpdb->get_row($sql, ARRAY_A),
+            $contextMessage
+        );
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Execute `$wpdb->get_var($sql)` and throw on actual MySQL query failure.
+     */
+    protected function wpdbGetVarChecked(string $sql, string $contextMessage): mixed
+    {
+        return $this->runCheckedDbCall(
+            fn() => $this->wpdb->get_var($sql),
+            $contextMessage
+        );
     }
 }

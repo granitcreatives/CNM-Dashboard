@@ -1028,13 +1028,16 @@ try {
     // Compare coverage counts directly via RefocusHomeService + RankSnapshotService
     $rawRankRow = $toolRepo->getCurrentState($jeeStudentId, 'rank_snapshot', 'default');
     $rawRankDecoded = json_decode((string) ($rawRankRow->data ?? '{}'), true);
+    $effectiveProfiles = ChapterPriorityEngine::extractChapterAssessmentProfiles($rawRankDecoded, $jeeStudentId);
     $effectiveGrades = ChapterPriorityEngine::extractEffectiveChapterGrades($rawRankDecoded, $jeeStudentId);
 
     rstOk(
         ($effectiveGrades[$rotChap['chap_id']] ?? '') === 'C'
         && ($effectiveGrades[$firstPhysChap['chap_id']] ?? '') === 'B'
-        && ($effectiveGrades[$gravChap['chap_id']] ?? '') === 'B',
-        'ChapterPriorityEngine::extractEffectiveChapterGrades derives worst-gap C for Rotational Motion, B for direct chapter rating, and B (non-maintenance) for partly-rated Gravitation'
+        && ($effectiveGrades[$gravChap['chap_id']] ?? '') === 'A'
+        && (($effectiveProfiles[$gravChap['chap_id']]['coverage_state'] ?? '') === 'partially_rated')
+        && !empty($effectiveProfiles[$gravChap['chap_id']]['needs_assessment_completion']),
+        'ChapterPriorityEngine derives worst-gap C for Rotational Motion, B for direct chapter rating, and preserves actual A (zero invented B) with separate partially_rated coverage for Gravitation'
     );
 
     $blueprintSvc = new BlueprintReadModelService($toolRepo);
@@ -1048,6 +1051,313 @@ try {
         && (($homeAssess['total_fully_rated_chapters'] ?? -2) === ($rsTotals['fully_rated_chapters'] ?? -1))
         && (($homeAssess['total_partially_rated_chapters'] ?? -2) === ($rsTotals['partially_rated_chapters'] ?? -1)),
         'REFOCUS Home and Rank Snapshot agree 1:1 on 1 fully rated chapter (Units & Measurements) and 2 partly rated chapters (Rotational Motion, Gravitation)'
+    );
+
+    echo "\n--- 8B. Focused Source-Review Validation Cases (Blueprint Subtopic Tasks, No False B, A + N/A, & Real SQL Failures) ---\n";
+    $jeePlannerSavedRaw = (string) ($toolRepo->getCurrentState($jeeStudentId, 'power_planner', 'default')->data ?? '');
+
+    $reviewStudentId = $makeUser('student', 'review_stu', 'JEE', 'Class 11');
+    $entRepo->grantEntitlement($reviewStudentId, 'refocus', ['source' => 'rst_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($reviewStudentId, 'reinforce', ['source' => 'rst_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($reviewStudentId, 'reconnect', ['source' => 'rst_test', 'is_unlimited' => true]);
+
+    // Seed a saved weekly plan on reviewStudentId to verify Blueprint reads & preview checks never clobber saved plans
+    $reviewSavedPlan = [
+        'revision'    => 1,
+        'planner'     => [
+            $todayPlanDate => [
+                'blocks' => [[
+                    'id'                   => 'rev_saved_blk_' . $runTag,
+                    'title'                => 'Preserved Chemistry Revision',
+                    'subject'              => 'Chemistry',
+                    'chapter'              => '04 Chemical Bonding and Molecular Structure',
+                    'task_type'            => 'Revision',
+                    'scheduled_date'       => $todayPlanDate,
+                    'duration'             => 45,
+                    'status'               => 'Not Started',
+                    'completion_criterion' => 'Review hybridization notes',
+                ]],
+            ],
+        ],
+        'assumptions' => [
+            'weekly_availability_hours' => 16,
+            'target_exam_date'          => $futureExamDate,
+        ],
+    ];
+    $toolRepo->saveState($reviewStudentId, 'power_planner', 'default', $reviewSavedPlan);
+    $reviewPlannerBeforeRaw = (string) ($toolRepo->getCurrentState($reviewStudentId, 'power_planner', 'default')->data ?? '');
+
+    // CASE 1: Subtopic-only C affects Blueprint proposals (legacy `grades` map completely empty)
+    wp_set_current_user($reviewStudentId);
+    $subOnlyCRes = rstRest('POST', '/refocus/rank-snapshot/rate', [
+        'action_id'              => 'rev_sub_only_c_' . $runTag,
+        'item_scope'             => 'subtopic',
+        'item_id'                => $sub2Id, // Rotational Motion -> Moment of inertia
+        'rating'                 => 'C',
+        'expected_item_revision' => 0,
+    ]);
+    $subOnlyRow = json_decode((string) ($toolRepo->getCurrentState($reviewStudentId, 'rank_snapshot', 'default')->data ?? '{}'), true);
+    rstOk(
+        $subOnlyCRes['status'] === 200 && empty($subOnlyRow['grades']),
+        'Subtopic-only C fixture has empty legacy chapter `grades` map'
+    );
+
+    $bpSubOnlyC = $blueprintSvc->buildBlueprint($reviewStudentId, ['regenerate_draft' => true]);
+    $bpSubOnlyCounts = $bpSubOnlyC['evidence_inputs']['chapter_grades']['counts'] ?? [];
+    $foundRotationalCTask = false;
+    foreach (($bpSubOnlyC['proposed_tasks_next_7_days'] ?? []) as $pTask) {
+        if (
+            stripos((string) ($pTask['chapter'] ?? ''), 'Rotational Motion') !== false
+            && ($pTask['task_type'] ?? '') === 'Theory'
+            && stripos((string) ($pTask['priority_reason'] ?? ''), 'Moment of inertia') !== false
+        ) {
+            $foundRotationalCTask = true;
+            break;
+        }
+    }
+    rstOk(
+        $bpSubOnlyCounts === ['A' => 0, 'B' => 0, 'C' => 1, 'N/A' => 0] && $foundRotationalCTask,
+        'Subtopic-only C rating appears in Blueprint evidence_inputs (C=1, Unrated omitted) AND drives Blueprint proposed_tasks_next_7_days Theory task for Rotational Motion'
+    );
+
+    // CASE 2: Partial A (A + Unrated) creates NO false B and recommends finishing assessment
+    $clrSubOnlyC = rstRest('POST', '/refocus/rank-snapshot/clear', [
+        'action_id'              => 'rev_clr_sub_c_' . $runTag,
+        'item_scope'             => 'subtopic',
+        'item_id'                => $sub2Id,
+        'expected_item_revision' => 1,
+    ]);
+    rstOk($clrSubOnlyC['status'] === 200, 'Cleared Rotational Motion subtopic C cleanly');
+
+    $gravSub2Id = (string) $gravSubs[1]['sub_topic_id'];
+    $ratePartialA = rstRest('POST', '/refocus/rank-snapshot/rate', [
+        'action_id'              => 'rev_part_a_' . $runTag,
+        'item_scope'             => 'subtopic',
+        'item_id'                => $gravSub1Id, // Universal law of gravitation = A; Orbital velocity & satellites = Unrated
+        'rating'                 => 'A',
+        'expected_item_revision' => 0,
+    ]);
+    rstOk($ratePartialA['status'] === 200, 'Rated Gravitation Subtopic 1 = A while leaving Subtopic 2 Unrated');
+
+    $partARaw = json_decode((string) ($toolRepo->getCurrentState($reviewStudentId, 'rank_snapshot', 'default')->data ?? '{}'), true);
+    $partAProfiles = ChapterPriorityEngine::extractChapterAssessmentProfiles($partARaw, $reviewStudentId);
+    $partAGrades = ChapterPriorityEngine::extractEffectiveChapterGrades($partARaw, $reviewStudentId);
+    $partAEngineList = ChapterPriorityEngine::calculateAllPriorities($reviewStudentId, 'JEE', '11', $partAGrades, $partAProfiles);
+    $gravEngineRow = null;
+    foreach ($partAEngineList as $pItem) {
+        if ($pItem['chap_id'] === $gravChap['chap_id']) {
+            $gravEngineRow = $pItem;
+            break;
+        }
+    }
+    rstOk(
+        ($partAGrades[$gravChap['chap_id']] ?? '') === 'A'
+        && !in_array('B', $partAGrades, true)
+        && (($partAProfiles[$gravChap['chap_id']]['coverage_state'] ?? '') === 'partially_rated')
+        && (($gravEngineRow['priority_level'] ?? '') === 'INCOMPLETE_ASSESSMENT')
+        && str_contains((string) ($gravEngineRow['reason'] ?? ''), 'Finish rating the remaining subtopics'),
+        'Partial A (A + Unrated) produces zero false B in ChapterPriorityEngine, keeps grade A + partially_rated coverage, and marks INCOMPLETE_ASSESSMENT'
+    );
+
+    $partAPreview = rstRest('GET', '/refocus/rank-snapshot/priorities-preview');
+    $partAPreviewRatings = array_column($partAPreview['data']['recommended_focus'] ?? [], 'rating');
+    $partAIncomplete = $partAPreview['data']['incomplete_assessments'] ?? [];
+    rstOk(
+        $partAPreview['status'] === 200
+        && !in_array('B', $partAPreviewRatings, true)
+        && count($partAIncomplete) === 1
+        && ($partAIncomplete[0]['chap_id'] ?? '') === $gravChap['chap_id']
+        && str_contains((string) ($partAIncomplete[0]['recommended_action'] ?? ''), 'Orbital velocity & satellites'),
+        'Priorities preview for partial A invents zero B items and recommends finishing rating the unrated subtopic (Orbital velocity & satellites)'
+    );
+
+    $bpPartA = $blueprintSvc->buildBlueprint($reviewStudentId, ['regenerate_draft' => true]);
+    $bpPartACounts = $bpPartA['evidence_inputs']['chapter_grades']['counts'] ?? [];
+    $bpPartACov = $bpPartA['evidence_inputs']['chapter_grades']['coverage_counts'] ?? [];
+    $hasFalseBOnGrav = false;
+    $foundFinishAssessTask = false;
+    foreach (($bpPartA['proposed_tasks_next_7_days'] ?? []) as $pTask) {
+        if (stripos((string) ($pTask['chapter'] ?? ''), 'Gravitation') !== false) {
+            if (stripos((string) ($pTask['priority_reason'] ?? ''), 'Grade B') !== false) {
+                $hasFalseBOnGrav = true;
+            }
+            if (
+                ($pTask['task_type'] ?? '') === 'Revision'
+                && stripos((string) ($pTask['objective'] ?? ''), 'Finish rating remaining subtopics') !== false
+            ) {
+                $foundFinishAssessTask = true;
+            }
+        }
+    }
+    $homePartA = $homeService->getHomeViewModel($reviewStudentId);
+    rstOk(
+        $bpPartACounts === ['A' => 1, 'B' => 0, 'C' => 0, 'N/A' => 0]
+        && ($bpPartACov['partially_rated'] ?? 0) === 1
+        && !$hasFalseBOnGrav
+        && $foundFinishAssessTask
+        && (($homePartA['assessment_progress']['needs_work_bc_chapters'] ?? -1) === 0),
+        'Blueprint & REFOCUS Home report B=0 for partial A, preserve partially_rated=1, and recommend finishing subtopic assessment without diagnosing an application gap'
+    );
+
+    // CASE 3: A plus explicit N/A retains untouched-content needs (distinct from Unrated, no false B)
+    $rateExplicitNa = rstRest('POST', '/refocus/rank-snapshot/rate', [
+        'action_id'              => 'rev_a_plus_na_' . $runTag,
+        'item_scope'             => 'subtopic',
+        'item_id'                => $gravSub2Id, // Orbital velocity & satellites = N/A alongside Subtopic 1 = A
+        'rating'                 => 'N/A',
+        'expected_item_revision' => 0,
+    ]);
+    rstOk($rateExplicitNa['status'] === 200, 'Rated Gravitation Subtopic 2 = N/A alongside Subtopic 1 = A');
+
+    $aPlusNaRaw = json_decode((string) ($toolRepo->getCurrentState($reviewStudentId, 'rank_snapshot', 'default')->data ?? '{}'), true);
+    $aPlusNaProfiles = ChapterPriorityEngine::extractChapterAssessmentProfiles($aPlusNaRaw, $reviewStudentId);
+    $aPlusNaGrades = ChapterPriorityEngine::extractEffectiveChapterGrades($aPlusNaRaw, $reviewStudentId);
+    rstOk(
+        ($aPlusNaGrades[$gravChap['chap_id']] ?? '') === 'N/A'
+        && count($aPlusNaGrades) === 1
+        && !in_array('B', $aPlusNaGrades, true)
+        && (($aPlusNaProfiles[$gravChap['chap_id']]['coverage_state'] ?? '') === 'fully_rated')
+        && !empty($aPlusNaProfiles[$gravChap['chap_id']]['has_untouched_na']),
+        'A + explicit N/A yields effective N/A (untouched content retained, zero false B, and 30+ Unrated chapters remain strictly omitted)'
+    );
+
+    $aPlusNaPreview = rstRest('GET', '/refocus/rank-snapshot/priorities-preview');
+    $aPlusNaRec = $aPlusNaPreview['data']['recommended_focus'] ?? [];
+    $aPlusNaMaint = $aPlusNaPreview['data']['maintenance_reassessment'] ?? [];
+    rstOk(
+        count($aPlusNaRec) === 1
+        && ($aPlusNaRec[0]['item_id'] ?? '') === $gravSub2Id
+        && ($aPlusNaRec[0]['rating'] ?? '') === 'N/A'
+        && count($aPlusNaMaint) === 1
+        && ($aPlusNaMaint[0]['item_id'] ?? '') === $gravSub1Id
+        && ($aPlusNaMaint[0]['rating'] ?? '') === 'A',
+        'Priorities preview for A + N/A recommends first-time study for N/A subtopic and keeps A subtopic in maintenance (zero B)'
+    );
+
+    $bpAPlusNa = $blueprintSvc->buildBlueprint($reviewStudentId, ['regenerate_draft' => true]);
+    $bpAPlusNaCounts = $bpAPlusNa['evidence_inputs']['chapter_grades']['counts'] ?? [];
+    $foundUntouchedGravTask = false;
+    $hasFalseBOnAPlusNa = false;
+    foreach (($bpAPlusNa['proposed_tasks_next_7_days'] ?? []) as $pTask) {
+        if (stripos((string) ($pTask['chapter'] ?? ''), 'Gravitation') !== false) {
+            if (stripos((string) ($pTask['priority_reason'] ?? ''), 'Grade B') !== false) {
+                $hasFalseBOnAPlusNa = true;
+            }
+            if (
+                ($pTask['task_type'] ?? '') === 'Theory'
+                && stripos((string) ($pTask['objective'] ?? ''), 'Orbital velocity & satellites') !== false
+            ) {
+                $foundUntouchedGravTask = true;
+            }
+        }
+    }
+    rstOk(
+        $bpAPlusNaCounts === ['A' => 0, 'B' => 0, 'C' => 0, 'N/A' => 1]
+        && !$hasFalseBOnAPlusNa
+        && $foundUntouchedGravTask,
+        'Blueprint for A + N/A counts N/A=1 (B=0, Unrated=0) and proposes first-time Theory study for untouched Orbital velocity & satellites'
+    );
+
+    // CASE 4: Actual MySQL query failures vs empty evidence ("No recorded evidence yet") / unconfigured subtopics
+    wp_set_current_user($jeeStudentId);
+
+    // 4a. Real SQL error on `cnm_checkpoint_attempts` during GET /rank-snapshot and GET /rank-snapshot/evidence
+    $failAttemptsQueryFilter = static function (string $sql) use ($p): string {
+        if (stripos($sql, 'SELECT ') !== false && str_contains($sql, $p . 'cnm_checkpoint_attempts')) {
+            return "SELECT __BROKEN_EVIDENCE_ATTEMPTS_COLUMN__ FROM {$p}cnm_checkpoint_attempts";
+        }
+        return $sql;
+    };
+    add_filter('query', $failAttemptsQueryFilter, 9999);
+    try {
+        $vmSqlEvFail = rstRest('GET', '/refocus/rank-snapshot', ['subject' => 'physics', 'chapter' => $rotChap['chap_id']]);
+        $drawerSqlEvFail = rstRest('GET', '/refocus/rank-snapshot/evidence', [
+            'item_scope' => 'subtopic',
+            'item_id'    => $sub3Id, // Subtopic 3 has 0 mapped questions, so an unchecked `?: []` would falsely say "No recorded evidence yet"!
+        ]);
+    } finally {
+        remove_filter('query', $failAttemptsQueryFilter, 9999);
+        $wpdb->last_error = '';
+    }
+
+    $rotChapOnEvFail = null;
+    foreach (($vmSqlEvFail['data']['subjects'][0]['chapters'] ?? []) as $ch) {
+        if ($ch['chap_id'] === $rotChap['chap_id']) {
+            $rotChapOnEvFail = $ch;
+            break;
+        }
+    }
+    $sub3EvOnFail = $rotChapOnEvFail['subtopics'][2]['evidence'] ?? [];
+    rstOk(
+        $vmSqlEvFail['status'] === 200
+        && (($vmSqlEvFail['data']['evidence_unavailable'] ?? false) === true)
+        && (($sub3EvOnFail['unavailable'] ?? false) === true)
+        && (($sub3EvOnFail['error_message'] ?? '') === 'Test evidence unavailable')
+        && !isset($sub3EvOnFail['empty_label']),
+        'Actual SQL failure on cnm_checkpoint_attempts marks evidence_unavailable=true ("Test evidence unavailable") and NEVER displays "No recorded evidence yet"'
+    );
+    rstOk(
+        $drawerSqlEvFail['status'] === 503
+        && (($drawerSqlEvFail['data']['status'] ?? '') === 'unavailable')
+        && (($drawerSqlEvFail['data']['error_code'] ?? '') === 'evidence_unavailable')
+        && !str_contains(wp_json_encode($drawerSqlEvFail['data']), 'No recorded evidence yet'),
+        'Actual SQL failure on cnm_checkpoint_attempts in GET /evidence returns HTTP 503 evidence_unavailable (never 200 "No recorded evidence yet")'
+    );
+
+    // 4b. Real SQL error on `cnm_practice_events` inside PracticeLoopRepository::getEventsByQuestion
+    $failEventsQueryFilter = static function (string $sql) use ($p): string {
+        if (stripos($sql, 'SELECT ') !== false && str_contains($sql, $p . 'cnm_practice_events')) {
+            return "SELECT __BROKEN_PRACTICE_EVENTS_COLUMN__ FROM {$p}cnm_practice_events";
+        }
+        return $sql;
+    };
+    add_filter('query', $failEventsQueryFilter, 9999);
+    try {
+        $drawerEventsSqlFail = rstRest('GET', '/refocus/rank-snapshot/evidence', [
+            'item_scope' => 'subtopic',
+            'item_id'    => $sub2Id,
+        ]);
+    } finally {
+        remove_filter('query', $failEventsQueryFilter, 9999);
+        $wpdb->last_error = '';
+    }
+    rstOk(
+        $drawerEventsSqlFail['status'] === 503
+        && (($drawerEventsSqlFail['data']['error_code'] ?? '') === 'evidence_unavailable'),
+        'Actual SQL failure on cnm_practice_events returns HTTP 503 evidence_unavailable rather than silently misclassifying assisted attempts as independent'
+    );
+
+    // 4c. Real SQL error on `cnm_academic_sub_topics` taxonomy query never displays "Subtopics not configured"
+    $failTaxonomyQueryFilter = static function (string $sql) use ($p): string {
+        if (stripos($sql, 'SELECT ') !== false && str_contains($sql, $p . 'cnm_academic_sub_topics')) {
+            return "SELECT __BROKEN_TAXONOMY_COLUMN__ FROM {$p}cnm_academic_sub_topics";
+        }
+        return $sql;
+    };
+    add_filter('query', $failTaxonomyQueryFilter, 9999);
+    try {
+        $vmSqlTaxFail = rstRest('GET', '/refocus/rank-snapshot');
+        $prioSqlTaxFail = rstRest('GET', '/refocus/rank-snapshot/priorities-preview');
+    } finally {
+        remove_filter('query', $failTaxonomyQueryFilter, 9999);
+        $wpdb->last_error = '';
+    }
+    rstOk(
+        $vmSqlTaxFail['status'] === 503
+        && (($vmSqlTaxFail['data']['status'] ?? '') === 'unavailable')
+        && (($vmSqlTaxFail['data']['error_code'] ?? '') === 'rank_snapshot_unavailable')
+        && !str_contains(wp_json_encode($vmSqlTaxFail['data']), 'Subtopics not configured')
+        && $prioSqlTaxFail['status'] === 503
+        && (($prioSqlTaxFail['data']['error_code'] ?? '') === 'priorities_unavailable'),
+        'Actual SQL failure on cnm_academic_sub_topics returns HTTP 503 unavailable/retry and NEVER displays "Subtopics not configured"'
+    );
+
+    // Verify saved weekly plans remained 100% preserved across all Blueprint & failure checks
+    $jeePlannerAfterAllRaw = (string) ($toolRepo->getCurrentState($jeeStudentId, 'power_planner', 'default')->data ?? '');
+    $reviewPlannerAfterAllRaw = (string) ($toolRepo->getCurrentState($reviewStudentId, 'power_planner', 'default')->data ?? '');
+    rstOk(
+        $jeePlannerAfterAllRaw === $jeePlannerSavedRaw && $reviewPlannerAfterAllRaw === $reviewPlannerBeforeRaw,
+        'Saved power_planner plans remain 100% preserved byte-for-byte across all review validation checks'
     );
 
 } finally {

@@ -17,16 +17,22 @@ use CNM\Dashboard\Database\UniversalToolRepository;
 class ChapterPriorityEngine {
 
     /**
-     * Map Grade to Weakness Multiplier (Strictly A=0.00, B=0.25, C=0.50, N/A=0.00)
+     * Map explicit Grade to Priority Multiplier:
+     * - C   = 0.50 (Concept gap — highest recovery leverage)
+     * - N/A = 0.35 (Explicitly not started / untouched content — distinct from UNRATED)
+     * - B   = 0.25 (Actual reported application gap)
+     * - A   = 0.00 (Strong readiness / maintenance)
+     * - UNRATED = 0.00 (Unassessed)
      */
     public static function getWeaknessMultiplier(string $grade): float {
         $g = strtoupper(trim($grade));
         switch ($g) {
-            case 'A': return 0.00;
-            case 'B': return 0.25;
-            case 'C': return 0.50;
-            case 'N/A':
-            default:  return 0.00;
+            case 'C':   return 0.50;
+            case 'N/A': return 0.35;
+            case 'B':   return 0.25;
+            case 'A':
+            case 'UNRATED':
+            default:    return 0.00;
         }
     }
 
@@ -42,17 +48,35 @@ class ChapterPriorityEngine {
     }
 
     /**
-     * Compute full chapter priority objects for a student
+     * Compute full chapter priority objects for a student.
      *
-     * @param int $studentId
-     * @param string $exam (JEE or NEET)
-     * @param string $classKey (Class 11 or Class 12)
-     * @param array $savedGrades Map of chapId or chapName => grade ('A','B','C','N/A')
-     * @return array
+     * Strictly separates:
+     * - Explicit `'N/A'` ("not started" / untouched content) from `'UNRATED'` (no rating selected).
+     * - Actual reported ratings (`'C'`, `'B'`, `'N/A'`, `'A'`) from assessment coverage
+     *   (`'fully_rated'`, `'partially_rated'`, `'unrated'`), never inventing a `'B'` grade
+     *   from partial `'A'` assessments or `'A' + 'N/A'` combinations.
+     *
+     * @param int                  $studentId
+     * @param string               $exam            (JEE or NEET)
+     * @param string               $classKey        (Class 11, Class 12, or all)
+     * @param array<string, mixed> $savedGrades     Map of chapId or chapName => explicit grade ('A','B','C','N/A')
+     * @param array<string, array> $chapterProfiles Optional structured profiles from extractChapterAssessmentProfiles()
+     * @return array<int, array<string, mixed>>
      */
-    public static function calculateAllPriorities(int $studentId, string $exam, string $classKey = 'all', array $savedGrades = []): array {
+    public static function calculateAllPriorities(
+        int $studentId,
+        string $exam,
+        string $classKey = 'all',
+        array $savedGrades = [],
+        array $chapterProfiles = []
+    ): array {
         $examNorm = strtoupper(trim($exam));
-        
+        if (str_contains($examNorm, 'NEET')) {
+            $examNorm = 'NEET';
+        } elseif (str_contains($examNorm, 'JEE')) {
+            $examNorm = 'JEE';
+        }
+
         $classesToEvaluate = [];
         if ($classKey === '11' || $classKey === 'Class 11') {
             $classesToEvaluate[] = 'Class 11';
@@ -64,8 +88,8 @@ class ChapterPriorityEngine {
         }
 
         $showBio = ($examNorm === 'NEET');
-        $activeSubjects = $showBio 
-            ? ['Physics', 'Chemistry', 'Biology'] 
+        $activeSubjects = $showBio
+            ? ['Physics', 'Chemistry', 'Biology']
             : ['Physics', 'Chemistry', 'Mathematics'];
 
         // Get Master Chapters List from Rank Snapshot definition
@@ -78,12 +102,25 @@ class ChapterPriorityEngine {
                 $chapList = $chaptersMaster[$classNorm][$subject] ?? [];
                 foreach ($chapList as $chapName) {
                     $chapId = md5($classNorm . '_' . $subject . '_' . $chapName);
-                    
-                    // Lookup grade (by chapId or chapName fallback). Default is N/A (Unassessed)
-                    $grade = $savedGrades[$chapId] ?? ($savedGrades[$chapName] ?? 'N/A');
-                    if (!in_array($grade, ['A', 'B', 'C', 'N/A'], true)) {
-                        $grade = 'N/A';
+                    $profile = is_array($chapterProfiles[$chapId] ?? null) ? $chapterProfiles[$chapId] : null;
+
+                    // Lookup explicit grade (by profile, chapId, or chapName). Missing entries remain 'UNRATED', NEVER 'N/A'.
+                    $rawGrade = $profile['effective_grade'] ?? ($savedGrades[$chapId] ?? ($savedGrades[$chapName] ?? null));
+                    $grade = 'UNRATED';
+                    if (is_string($rawGrade) || is_numeric($rawGrade)) {
+                        $normG = strtoupper(trim((string) $rawGrade));
+                        if ($normG === 'NA') {
+                            $normG = 'N/A';
+                        }
+                        if (in_array($normG, ['A', 'B', 'C', 'N/A'], true)) {
+                            $grade = $normG;
+                        }
                     }
+
+                    $isRated = ($grade !== 'UNRATED');
+                    $coverageState = $profile['coverage_state'] ?? ($isRated ? 'fully_rated' : 'unrated');
+                    $needsAssessmentCompletion = !empty($profile['needs_assessment_completion']) || ($coverageState === 'partially_rated');
+                    $hasUntouchedNa = ($grade === 'N/A') || !empty($profile['has_untouched_na']);
 
                     // Lookup authoritative weightage
                     $wInfo = ChapterWeightageData::getWeightage($examNorm, $classNorm, $subject, $chapName);
@@ -93,29 +130,48 @@ class ChapterPriorityEngine {
                     $priorityScore = self::calculateScore($normWeightage, $grade);
 
                     $processedList[] = [
-                        'chap_id'              => $chapId,
-                        'chapter'              => $chapName,
-                        'subject'              => $subject,
-                        'class_level'          => $classNorm,
-                        'exam'                 => $examNorm,
-                        'grade'                => $grade,
-                        'weakness_multiplier'  => $weaknessMultiplier,
-                        'weightage_available'  => $wInfo['weightage_available'],
-                        'normalized_weightage' => $normWeightage,
-                        'raw_question_count'   => $wInfo['raw_question_count'],
-                        'weightage_label'      => $wInfo['weightage_label'],
-                        'source_metric'        => $wInfo['source_metric'],
-                        'priority_score'       => $priorityScore,
-                        'priority_level'       => ($grade === 'N/A') ? 'UNASSESSED' : 'MAINTENANCE',
-                        'reason'               => ''
+                        'chap_id'                     => $chapId,
+                        'chapter'                     => $chapName,
+                        'subject'                     => $subject,
+                        'class_level'                 => $classNorm,
+                        'exam'                        => $examNorm,
+                        'grade'                       => $grade,
+                        'is_rated'                    => $isRated,
+                        'coverage_state'              => $coverageState,
+                        'subtopics_configured'        => !empty($profile['subtopics_configured']),
+                        'required_subtopics_count'    => (int) ($profile['required_subtopics_count'] ?? 0),
+                        'rated_subtopics_count'       => (int) ($profile['rated_subtopics_count'] ?? 0),
+                        'unrated_subtopics_count'     => (int) ($profile['unrated_subtopics_count'] ?? 0),
+                        'needs_assessment_completion' => $needsAssessmentCompletion,
+                        'has_untouched_na'            => $hasUntouchedNa,
+                        'c_subtopics'                 => $profile['c_subtopics'] ?? [],
+                        'b_subtopics'                 => $profile['b_subtopics'] ?? [],
+                        'na_subtopics'                => $profile['na_subtopics'] ?? [],
+                        'a_subtopics'                 => $profile['a_subtopics'] ?? [],
+                        'unrated_subtopics'           => $profile['unrated_subtopics'] ?? [],
+                        'weakness_multiplier'         => $weaknessMultiplier,
+                        'weightage_available'         => $wInfo['weightage_available'],
+                        'normalized_weightage'        => $normWeightage,
+                        'raw_question_count'          => $wInfo['raw_question_count'],
+                        'weightage_label'             => $wInfo['weightage_label'],
+                        'source_metric'               => $wInfo['source_metric'],
+                        'priority_score'              => $priorityScore,
+                        'priority_level'              => !$isRated ? 'UNASSESSED' : 'MAINTENANCE',
+                        'reason'                      => '',
                     ];
                 }
             }
         }
 
-        // Sort by priority_score descending
-        usort($processedList, function($a, $b) {
+        // Sort by priority_score descending, keeping rated items ahead of unrated items
+        usort($processedList, function ($a, $b) {
             if ($a['priority_score'] == $b['priority_score']) {
+                if ((bool) $a['is_rated'] !== (bool) $b['is_rated']) {
+                    return $b['is_rated'] <=> $a['is_rated'];
+                }
+                if ((bool) $a['needs_assessment_completion'] !== (bool) $b['needs_assessment_completion']) {
+                    return $b['needs_assessment_completion'] <=> $a['needs_assessment_completion'];
+                }
                 // Secondary sort: higher weightage first
                 return ($b['normalized_weightage'] ?? 0) <=> ($a['normalized_weightage'] ?? 0);
             }
@@ -128,17 +184,42 @@ class ChapterPriorityEngine {
             $wLabel = $item['weightage_label'];
             $wAvailable = $item['weightage_available'];
 
-            if ($g === 'N/A') {
+            if ($g === 'UNRATED') {
                 $item['priority_level'] = 'UNASSESSED';
-                $item['reason'] = 'This chapter has not been assessed yet, so it is not assigned an intervention priority.';
+                $item['reason'] = 'This chapter is unrated. Complete readiness ratings in Rank Snapshot to include it in priority ordering.';
                 continue;
             }
 
             if ($g === 'A') {
-                $item['priority_level'] = 'MAINTENANCE';
-                $item['reason'] = $wAvailable 
-                    ? "Planning weightage assumption (~{$wLabel}; model " . ChapterWeightageData::DATASET_VERSION . "), and Grade A reflects reported preparation familiarity (not proven exam mastery); chapter is in maintenance mode."
-                    : 'Grade A reflects reported preparation familiarity (not proven exam mastery); chapter is in maintenance mode.';
+                if (!empty($item['needs_assessment_completion'])) {
+                    $ratedCnt = (int) $item['rated_subtopics_count'];
+                    $reqCnt = (int) $item['required_subtopics_count'];
+                    $item['priority_level'] = 'INCOMPLETE_ASSESSMENT';
+                    $item['reason'] = ($reqCnt > 0)
+                        ? "Rated A on assessed subtopics ({$ratedCnt} of {$reqCnt} rated), with remaining subtopics still unrated. Finish rating the remaining subtopics in Rank Snapshot rather than assuming an application gap."
+                        : 'Rated A with incomplete subtopic coverage; finish rating remaining subtopics in Rank Snapshot.';
+                } else {
+                    $item['priority_level'] = 'MAINTENANCE';
+                    $item['reason'] = $wAvailable
+                        ? "Planning weightage assumption (~{$wLabel}; model " . ChapterWeightageData::DATASET_VERSION . "), and Grade A reflects reported preparation familiarity (not proven exam mastery); chapter is in maintenance mode."
+                        : 'Grade A reflects reported preparation familiarity (not proven exam mastery); chapter is in maintenance mode.';
+                }
+                continue;
+            }
+
+            if ($g === 'N/A') {
+                $item['priority_level'] = 'NOT_STARTED';
+                if (!empty($item['a_subtopics']) && !empty($item['na_subtopics'])) {
+                    $naFocus = implode(', ', array_slice($item['na_subtopics'], 0, 3));
+                    $item['reason'] = "Assessed subtopics are rated A, while untouched subtopics ({$naFocus}) are explicitly marked N/A (not started) and require first-time foundational study.";
+                } elseif (!empty($item['na_subtopics'])) {
+                    $naFocus = implode(', ', array_slice($item['na_subtopics'], 0, 3));
+                    $item['reason'] = "Explicitly marked N/A (not yet taught, read, or started: {$naFocus}) — requires first-time foundational study.";
+                } else {
+                    $item['reason'] = $wAvailable
+                        ? "Explicitly marked N/A (not yet taught, read, or started; ~{$wLabel} planning weightage assumption, model " . ChapterWeightageData::DATASET_VERSION . ") — requires first-time foundational study."
+                        : 'Explicitly marked N/A (not yet taught, read, or started) — requires first-time foundational study.';
+                }
                 continue;
             }
 
@@ -148,7 +229,7 @@ class ChapterPriorityEngine {
                 continue;
             }
 
-            // Pure Deterministic Priority Classification based on Priority Score
+            // Pure Deterministic Priority Classification for reported C / B gaps
             if ($score >= 3.0) {
                 $item['priority_level'] = 'CRITICAL';
                 $item['reason'] = "~{$wLabel} planning weightage assumption (model " . ChapterWeightageData::DATASET_VERSION . ") + Grade {$g} makes this one of your highest-leverage gaps.";
@@ -163,6 +244,7 @@ class ChapterPriorityEngine {
                 $item['reason'] = "~{$wLabel} planning weightage assumption (model " . ChapterWeightageData::DATASET_VERSION . ") + Grade {$g} is lower priority relative to core gaps.";
             }
         }
+        unset($item);
 
         return $processedList;
     }
@@ -172,28 +254,38 @@ class ChapterPriorityEngine {
      */
     public static function getWeeklyRecommendations(int $studentId, string $exam, string $classKey = 'all', int $limit = 3): array {
         $repo = function_exists('cnm_app') ? \cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class) : null;
-        
+
         // 1. Fetch Rank Snapshot state
         $savedGrades = [];
+        $chapterProfiles = [];
         if ($repo) {
             $rankState = $repo->getCurrentState($studentId, 'rank_snapshot', 'default');
             $rankData = ($rankState && isset($rankState->data_decoded)) ? $rankState->data_decoded : [];
+            $chapterProfiles = self::extractChapterAssessmentProfiles($rankData, $studentId);
             $savedGrades = self::extractEffectiveChapterGrades($rankData, $studentId);
             if (empty($savedGrades) && function_exists('get_user_meta')) {
-                $savedGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? [];
+                $metaGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true);
+                if (is_array($metaGrades)) {
+                    $chapterProfiles = self::extractChapterAssessmentProfiles($metaGrades, $studentId);
+                    $savedGrades = self::extractEffectiveChapterGrades($metaGrades, $studentId);
+                }
             }
         } elseif (function_exists('get_user_meta')) {
-            $savedGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? [];
+            $metaGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true);
+            if (is_array($metaGrades)) {
+                $chapterProfiles = self::extractChapterAssessmentProfiles($metaGrades, $studentId);
+                $savedGrades = self::extractEffectiveChapterGrades($metaGrades, $studentId);
+            }
         }
 
         // 2. Compute all priorities
-        $allPriorities = self::calculateAllPriorities($studentId, $exam, $classKey, $savedGrades);
+        $allPriorities = self::calculateAllPriorities($studentId, $exam, $classKey, $savedGrades, $chapterProfiles);
 
-        // Filter for eligible candidates: ONLY Grade B and C with verified exam weightage and priority_score > 0
-        // Excludes Grade A (Maintenance), Grade N/A (Unassessed), and Weightage unavailable
-        $candidates = array_filter($allPriorities, function($item) {
-            return in_array($item['grade'], ['B', 'C'], true) 
-                && !empty($item['weightage_available']) 
+        // Filter for eligible candidates: Grade C, Grade B, and explicit N/A (untouched content) with weightage > 0.
+        // Excludes UNRATED (unassessed) and Grade A (maintenance / incomplete-only A without reported gaps).
+        $candidates = array_filter($allPriorities, function ($item) {
+            return in_array($item['grade'], ['C', 'B', 'N/A'], true)
+                && !empty($item['weightage_available'])
                 && ($item['priority_score'] ?? 0) > 0;
         });
 
@@ -255,24 +347,41 @@ class ChapterPriorityEngine {
     }
 
     /**
-     * Derive effective chapter grades (`$chapId => 'A'|'B'|'C'|'N/A'`) from the single authoritative
-     * `rank_snapshot` document without duplicating chapter ratings onto subtopics or defaulting
-     * unrated chapters to `'N/A'`.
+     * Extract structured per-chapter assessment & separate coverage profiles from the authoritative
+     * `rank_snapshot` document without inventing `'B'` ratings from incomplete `'A'` assessments
+     * or `'A' + 'N/A'` combinations, and without defaulting unrated chapters to `'N/A'`.
+     *
+     * Rules:
+     * - Unrated chapters are omitted (`!isset($profiles[$chapId])`), strictly distinct from `'N/A'`.
+     * - Actual worst reported rating determines `effective_grade`:
+     *     1. Any `'C'` subtopic -> `'C'`
+     *     2. Else any `'B'` subtopic -> `'B'` (ONLY when `'B'` was actually reported)
+     *     3. Else any explicit `'N/A'` subtopic (including `'A' + 'N/A'` or all `'N/A'`) -> `'N/A'`
+     *        (retains untouched-content study needs without manufacturing a `'B'` diagnosis)
+     *     4. Else (`>= 1` rated subtopic, all `'A'`) -> `'A'` (whether fully or partly rated)
+     * - Coverage is tracked separately via `coverage_state` (`'fully_rated' | 'partially_rated'`)
+     *   and `needs_assessment_completion`.
      *
      * @param array<string, mixed> $rankData
-     * @return array<string, string>
+     * @return array<string, array<string, mixed>>
      */
-    public static function extractEffectiveChapterGrades(array $rankData, int $studentId = 0): array {
+    public static function extractChapterAssessmentProfiles(
+        array $rankData,
+        int $studentId = 0,
+        bool $throwOnDbError = false
+    ): array {
         $rawGrades = is_array($rankData['grades'] ?? null) ? $rankData['grades'] : [];
         $rawSubGrades = is_array($rankData['subtopic_grades'] ?? null) ? $rankData['subtopic_grades'] : [];
         $rawSubRatings = is_array($rankData['subtopic_ratings'] ?? null) ? $rankData['subtopic_ratings'] : [];
         $rawReqSubs = is_array($rankData['required_subtopics'] ?? null) ? $rankData['required_subtopics'] : [];
+        $rawChaptersStruct = is_array($rankData['chapters'] ?? null) ? $rankData['chapters'] : [];
 
         // Guard against legacy untouched bulk-'N/A' initialization dumps (total_assessed === 0, >= 30 'N/A's, no explicit confirmation)
         if (
             !empty($rawGrades)
             && empty($rawSubGrades)
             && empty($rawSubRatings)
+            && empty($rawChaptersStruct)
             && empty($rankData['explicit_na_confirmed'])
             && isset($rankData['total_assessed'])
             && (int) $rankData['total_assessed'] === 0
@@ -280,7 +389,7 @@ class ChapterPriorityEngine {
         ) {
             $allNa = true;
             foreach ($rawGrades as $v) {
-                $norm = strtoupper(trim((string) $v));
+                $norm = strtoupper(trim((string) (is_array($v) ? ($v['rating'] ?? $v['grade'] ?? '') : $v)));
                 if ($norm !== 'N/A' && $norm !== 'NA') {
                     $allNa = false;
                     break;
@@ -300,32 +409,56 @@ class ChapterPriorityEngine {
             $tTop = $wpdb->prefix . 'cnm_academic_topics';
             $tSub = $wpdb->prefix . 'cnm_academic_sub_topics';
             $allowFixture = $studentId > 0 && function_exists('get_user_meta') && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
-            $hasChapKeyCol = (bool) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
-                $tTop
-            ));
-            if ($hasChapKeyCol) {
-                $whereSql = $allowFixture
-                    ? 'WHERE COALESCE(st.is_required, 1) = 1'
-                    : 'WHERE COALESCE(t.is_test_fixture, 0) = 0 AND COALESCE(st.is_test_fixture, 0) = 0 AND COALESCE(st.is_required, 1) = 1';
-                $rows = $wpdb->get_results(
-                    "SELECT s.subject_name, t.topic_id, t.topic_name, t.chapter_key, st.sub_topic_id, st.sub_topic_name
-                     FROM {$tTop} t
-                     INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
-                     INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
-                     {$whereSql}
-                     ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
-                    ARRAY_A
-                ) ?: [];
-            } else {
-                $rows = $wpdb->get_results(
-                    "SELECT s.subject_name, t.topic_id, t.topic_name, NULL AS chapter_key, st.sub_topic_id, st.sub_topic_name
-                     FROM {$tTop} t
-                     INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
-                     INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
-                     ORDER BY t.topic_id ASC, st.sub_topic_id ASC",
-                    ARRAY_A
-                ) ?: [];
+
+            $prevSuppress = $wpdb->suppress_errors(true);
+            try {
+                $wpdb->last_error = '';
+                $colRes = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
+                    $tTop
+                ));
+                if ($wpdb->last_error !== '') {
+                    if ($throwOnDbError) {
+                        throw new \RuntimeException('Failed inspecting academic taxonomy schema: ' . $wpdb->last_error);
+                    }
+                    $rows = [];
+                } else {
+                    $hasChapKeyCol = (bool) $colRes;
+                    $wpdb->last_error = '';
+                    if ($hasChapKeyCol) {
+                        $whereSql = $allowFixture
+                            ? 'WHERE COALESCE(st.is_required, 1) = 1'
+                            : 'WHERE COALESCE(t.is_test_fixture, 0) = 0 AND COALESCE(st.is_test_fixture, 0) = 0 AND COALESCE(st.is_required, 1) = 1';
+                        $qRes = $wpdb->get_results(
+                            "SELECT s.subject_name, t.topic_id, t.topic_name, t.chapter_key, st.sub_topic_id, st.sub_topic_name
+                             FROM {$tTop} t
+                             INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
+                             INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
+                             {$whereSql}
+                             ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
+                            ARRAY_A
+                        );
+                    } else {
+                        $qRes = $wpdb->get_results(
+                            "SELECT s.subject_name, t.topic_id, t.topic_name, NULL AS chapter_key, st.sub_topic_id, st.sub_topic_name
+                             FROM {$tTop} t
+                             INNER JOIN {$tSubj} s ON s.subject_id = t.subject_id
+                             INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
+                             ORDER BY t.topic_id ASC, st.sub_topic_id ASC",
+                            ARRAY_A
+                        );
+                    }
+                    if (!is_array($qRes) || $wpdb->last_error !== '') {
+                        if ($throwOnDbError) {
+                            throw new \RuntimeException('Failed loading academic subtopic taxonomy: ' . ($wpdb->last_error ?: 'Database error'));
+                        }
+                        $rows = [];
+                    } else {
+                        $rows = $qRes;
+                    }
+                }
+            } finally {
+                $wpdb->suppress_errors($prevSuppress);
             }
 
             foreach ($rows as $r) {
@@ -362,14 +495,8 @@ class ChapterPriorityEngine {
             return in_array($u, ['A', 'B', 'C', 'N/A'], true) ? $u : null;
         };
 
-        $effective = [];
-        // Preserve any explicit direct keys already present in $rawGrades first
-        foreach ($rawGrades as $k => $v) {
-            $g = $normalizeGrade($v);
-            if ($g !== null) {
-                $effective[(string) $k] = $g;
-            }
-        }
+        $profiles = [];
+        $matchedDirectKeys = [];
 
         $master = self::getMasterChaptersList();
         foreach ($master as $classNorm => $subjectsMap) {
@@ -377,11 +504,29 @@ class ChapterPriorityEngine {
                 foreach ($chapList as $chapName) {
                     $chapId = md5($classNorm . '_' . $subject . '_' . $chapName);
                     $normChap = self::normalizeChapterName($chapName);
+
+                    $directGrade = $normalizeGrade(
+                        $rawGrades[$chapId]
+                        ?? ($rawGrades[$chapName]
+                            ?? ($rawChaptersStruct[$chapId]['rating']
+                                ?? ($rawChaptersStruct[$chapId]['grade'] ?? null)))
+                    );
+                    if (array_key_exists($chapId, $rawGrades)) {
+                        $matchedDirectKeys[$chapId] = true;
+                    }
+                    if (array_key_exists($chapName, $rawGrades)) {
+                        $matchedDirectKeys[$chapName] = true;
+                    }
+
                     $reqSubs = [];
-                    if (!empty($rawReqSubs[$chapId]) && is_array($rawReqSubs[$chapId])) {
-                        foreach ($rawReqSubs[$chapId] as $idx => $si) {
+                    $customReq = $rawReqSubs[$chapId]
+                        ?? ($rawReqSubs[$chapName]
+                            ?? ($rawChaptersStruct[$chapId]['required_subtopics']
+                                ?? ($rawChaptersStruct[$chapName]['required_subtopics'] ?? null)));
+                    if (is_array($customReq) && !empty($customReq)) {
+                        foreach ($customReq as $idx => $si) {
                             $reqSubs[] = is_array($si)
-                                ? ['id' => (string) ($si['id'] ?? $si['sub_topic_id'] ?? $idx), 'name' => (string) ($si['name'] ?? $si['sub_topic_name'] ?? '')]
+                                ? ['id' => (string) ($si['id'] ?? $si['sub_topic_id'] ?? $idx), 'name' => (string) ($si['name'] ?? $si['sub_topic_name'] ?? ('Subtopic ' . ($idx + 1)))]
                                 : ['id' => (string) $si, 'name' => (string) $si];
                         }
                     } elseif (!empty($taxByChapKey[$chapId])) {
@@ -391,50 +536,176 @@ class ChapterPriorityEngine {
                     }
 
                     if (!empty($reqSubs)) {
-                        $subRatings = [];
+                        $reqCount = count($reqSubs);
+                        $cSubtopics = [];
+                        $bSubtopics = [];
+                        $naSubtopics = [];
+                        $aSubtopics = [];
+                        $unratedSubtopics = [];
                         $chapNested = is_array($rawSubGrades[$chapId] ?? null) ? $rawSubGrades[$chapId] : [];
+                        $chapNameNested = is_array($rawSubGrades[$chapName] ?? null) ? $rawSubGrades[$chapName] : [];
+
                         foreach ($reqSubs as $sub) {
                             $sid = (string) $sub['id'];
+                            $sname = (string) $sub['name'];
                             $cand = $rawSubRatings[$sid]['rating']
                                 ?? ($rawSubGrades[$sid]
                                     ?? ($chapNested[$sid]
-                                        ?? ($rawSubGrades[$chapId . ':' . $sid] ?? null)));
+                                        ?? ($chapNested[$sname]
+                                            ?? ($chapNameNested[$sid]
+                                                ?? ($rawSubGrades[$chapId . ':' . $sid] ?? null)))));
                             $rg = $normalizeGrade($cand);
-                            if ($rg !== null) {
-                                $subRatings[] = $rg;
-                            }
-                        }
-                        if (!empty($subRatings)) {
-                            $allRated = (count($subRatings) === count($reqSubs));
-                            $allNa = true;
-                            $hasC = false;
-                            $hasBOrNa = false;
-                            foreach ($subRatings as $sr) {
-                                if ($sr !== 'N/A') {
-                                    $allNa = false;
-                                }
-                                if ($sr === 'C') {
-                                    $hasC = true;
-                                } elseif ($sr === 'B' || $sr === 'N/A') {
-                                    $hasBOrNa = true;
-                                }
-                            }
-                            if ($allNa) {
-                                $effective[$chapId] = 'N/A';
-                            } elseif ($hasC) {
-                                $effective[$chapId] = 'C';
-                            } elseif ($hasBOrNa || !$allRated) {
-                                // Partial subtopic coverage where rated subtopics are 'A' remains 'B' (not chapter-complete maintenance)
-                                $effective[$chapId] = 'B';
+                            if ($rg === 'C') {
+                                $cSubtopics[] = $sname;
+                            } elseif ($rg === 'B') {
+                                $bSubtopics[] = $sname;
+                            } elseif ($rg === 'N/A') {
+                                $naSubtopics[] = $sname;
+                            } elseif ($rg === 'A') {
+                                $aSubtopics[] = $sname;
                             } else {
-                                $effective[$chapId] = 'A';
+                                $unratedSubtopics[] = $sname;
                             }
                         }
+
+                        $ratedCount = count($cSubtopics) + count($bSubtopics) + count($naSubtopics) + count($aSubtopics);
+
+                        if ($ratedCount > 0) {
+                            // Derive actual reported grade WITHOUT inventing 'B' from partial 'A' or 'A' + 'N/A'!
+                            if (!empty($cSubtopics)) {
+                                $effectiveGrade = 'C';
+                            } elseif (!empty($bSubtopics)) {
+                                $effectiveGrade = 'B';
+                            } elseif (!empty($naSubtopics)) {
+                                $effectiveGrade = 'N/A';
+                            } else {
+                                $effectiveGrade = 'A';
+                            }
+
+                            $coverageState = ($ratedCount === $reqCount) ? 'fully_rated' : 'partially_rated';
+                            $profiles[$chapId] = [
+                                'chap_id'                     => $chapId,
+                                'class_level'                 => $classNorm,
+                                'subject'                     => $subject,
+                                'chapter'                     => $chapName,
+                                'effective_grade'             => $effectiveGrade,
+                                'coverage_state'              => $coverageState,
+                                'subtopics_configured'        => true,
+                                'required_subtopics_count'    => $reqCount,
+                                'rated_subtopics_count'       => $ratedCount,
+                                'unrated_subtopics_count'     => max(0, $reqCount - $ratedCount),
+                                'is_legacy_chapter_only'      => false,
+                                'needs_assessment_completion' => ($coverageState === 'partially_rated'),
+                                'has_untouched_na'            => !empty($naSubtopics),
+                                'c_subtopics'                 => $cSubtopics,
+                                'b_subtopics'                 => $bSubtopics,
+                                'na_subtopics'                => $naSubtopics,
+                                'a_subtopics'                 => $aSubtopics,
+                                'unrated_subtopics'           => $unratedSubtopics,
+                            ];
+                        } elseif ($directGrade !== null) {
+                            // Legacy chapter-level rating preserved when 0 required subtopics are rated so far
+                            $profiles[$chapId] = [
+                                'chap_id'                     => $chapId,
+                                'class_level'                 => $classNorm,
+                                'subject'                     => $subject,
+                                'chapter'                     => $chapName,
+                                'effective_grade'             => $directGrade,
+                                'coverage_state'              => 'partially_rated',
+                                'subtopics_configured'        => true,
+                                'required_subtopics_count'    => $reqCount,
+                                'rated_subtopics_count'       => 0,
+                                'unrated_subtopics_count'     => $reqCount,
+                                'is_legacy_chapter_only'      => true,
+                                'needs_assessment_completion' => true,
+                                'has_untouched_na'            => ($directGrade === 'N/A'),
+                                'c_subtopics'                 => [],
+                                'b_subtopics'                 => [],
+                                'na_subtopics'                => [],
+                                'a_subtopics'                 => [],
+                                'unrated_subtopics'           => $unratedSubtopics,
+                            ];
+                        }
+                    } elseif ($directGrade !== null) {
+                        $profiles[$chapId] = [
+                            'chap_id'                     => $chapId,
+                            'class_level'                 => $classNorm,
+                            'subject'                     => $subject,
+                            'chapter'                     => $chapName,
+                            'effective_grade'             => $directGrade,
+                            'coverage_state'              => 'fully_rated',
+                            'subtopics_configured'        => false,
+                            'required_subtopics_count'    => 0,
+                            'rated_subtopics_count'       => 0,
+                            'unrated_subtopics_count'     => 0,
+                            'is_legacy_chapter_only'      => false,
+                            'needs_assessment_completion' => false,
+                            'has_untouched_na'            => ($directGrade === 'N/A'),
+                            'c_subtopics'                 => [],
+                            'b_subtopics'                 => [],
+                            'na_subtopics'                => [],
+                            'a_subtopics'                 => [],
+                            'unrated_subtopics'           => [],
+                        ];
                     }
                 }
             }
         }
 
+        // Preserve any extra explicit direct keys present in $rawGrades that did not match master chapters
+        foreach ($rawGrades as $k => $v) {
+            $kStr = (string) $k;
+            if (isset($matchedDirectKeys[$kStr]) || isset($profiles[$kStr])) {
+                continue;
+            }
+            $g = $normalizeGrade($v);
+            if ($g !== null) {
+                $profiles[$kStr] = [
+                    'chap_id'                     => $kStr,
+                    'class_level'                 => '',
+                    'subject'                     => '',
+                    'chapter'                     => $kStr,
+                    'effective_grade'             => $g,
+                    'coverage_state'              => 'fully_rated',
+                    'subtopics_configured'        => false,
+                    'required_subtopics_count'    => 0,
+                    'rated_subtopics_count'       => 0,
+                    'unrated_subtopics_count'     => 0,
+                    'is_legacy_chapter_only'      => false,
+                    'needs_assessment_completion' => false,
+                    'has_untouched_na'            => ($g === 'N/A'),
+                    'c_subtopics'                 => [],
+                    'b_subtopics'                 => [],
+                    'na_subtopics'                => [],
+                    'a_subtopics'                 => [],
+                    'unrated_subtopics'           => [],
+                ];
+            }
+        }
+
+        return $profiles;
+    }
+
+    /**
+     * Derive effective chapter grades (`$chapId => 'A'|'B'|'C'|'N/A'`) from the single authoritative
+     * `rank_snapshot` document without duplicating chapter ratings onto subtopics, inventing `'B'`
+     * from incomplete `'A'` or `'A' + 'N/A'` assessments, or defaulting unrated chapters to `'N/A'`.
+     *
+     * @param array<string, mixed> $rankData
+     * @return array<string, string>
+     */
+    public static function extractEffectiveChapterGrades(
+        array $rankData,
+        int $studentId = 0,
+        bool $throwOnDbError = false
+    ): array {
+        $profiles = self::extractChapterAssessmentProfiles($rankData, $studentId, $throwOnDbError);
+        $effective = [];
+        foreach ($profiles as $chapId => $profile) {
+            if (!empty($profile['effective_grade'])) {
+                $effective[(string) $chapId] = (string) $profile['effective_grade'];
+            }
+        }
         return $effective;
     }
 

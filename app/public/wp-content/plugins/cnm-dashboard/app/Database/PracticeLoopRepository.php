@@ -319,11 +319,25 @@ class PracticeLoopRepository {
 
     /** @return array<int,array> events grouped by question id, ordered by id */
     public function getEventsByQuestion(int $studentId, int $checkpointId, int $attemptNumber): array {
-        $rows = $this->wpdb->get_results($this->wpdb->prepare(
-            "SELECT * FROM {$this->tableEvents}
-             WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d ORDER BY id ASC",
-            $studentId, $checkpointId, $attemptNumber
-        ), ARRAY_A) ?: [];
+        $prevSuppress = $this->wpdb->suppress_errors(true);
+        $this->wpdb->last_error = '';
+        try {
+            $rows = $this->wpdb->get_results($this->wpdb->prepare(
+                "SELECT * FROM {$this->tableEvents}
+                 WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d ORDER BY id ASC",
+                $studentId, $checkpointId, $attemptNumber
+            ), ARRAY_A);
+            $lastErr = (string) $this->wpdb->last_error;
+        } finally {
+            $this->wpdb->suppress_errors($prevSuppress);
+        }
+
+        if (!is_array($rows) || $lastErr !== '') {
+            throw new RuntimeException(
+                'Failed to query practice engagement events: ' . ($lastErr !== '' ? $lastErr : 'Database query failed.')
+            );
+        }
+
         $grouped = [];
         foreach ($rows as $r) {
             $grouped[(int) $r['question_id']][] = $r;

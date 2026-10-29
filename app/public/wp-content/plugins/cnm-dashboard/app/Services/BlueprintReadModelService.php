@@ -4,6 +4,7 @@ namespace CNM\Dashboard\Services;
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
+use Throwable;
 use CNM\Dashboard\Database\UniversalToolRepository;
 
 /**
@@ -225,34 +226,21 @@ class BlueprintReadModelService {
             }
         }
 
-        // 3. Chapter Preparation Records (Rank Snapshot)
+        // 3. Chapter Preparation Records (Rank Snapshot — unified subtopic & chapter reader)
         $chapterGrades = [];
+        $chapterProfiles = [];
+        $coverageCounts = ['fully_rated' => 0, 'partially_rated' => 0];
         $rankSnapshotUpdated = null;
         $chapterGradeOrigin = 'student-reported';
         if ($sourceStatus['rank_snapshot']['status'] === 'available') {
             try {
-                $rankState = $this->repository ? $this->repository->getCurrentState($studentId, 'rank_snapshot', 'default') : null;
-                if ($rankState && isset($rankState->data_decoded)) {
-                    $decoded = $rankState->data_decoded;
-                    $chapterGrades = ChapterPriorityEngine::extractEffectiveChapterGrades($decoded, $studentId);
-                    $rankSnapshotUpdated = $rankState->updated_at;
-                    if (!empty($decoded['origin'])) {
-                        $chapterGradeOrigin = sanitize_key($decoded['origin']);
-                    } elseif (!empty($decoded['recorded_by']) && $decoded['recorded_by'] === 'mentor') {
-                        $chapterGradeOrigin = 'mentor-entered';
-                    } elseif (!empty($decoded['source']) && strpos(strtolower($decoded['source']), 'assessment') !== false) {
-                        $chapterGradeOrigin = 'assessment-derived';
-                    }
-                } else {
-                    $metaGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true);
-                    if (is_array($metaGrades) && isset($metaGrades['grades'])) {
-                        $chapterGrades = $metaGrades['grades'];
-                        if (!empty($metaGrades['origin'])) {
-                            $chapterGradeOrigin = sanitize_key($metaGrades['origin']);
-                        }
-                    }
-                }
-            } catch (Exception $e) {
+                $assessmentSnapshot = $this->readAuthoritativeChapterAssessments($studentId, true);
+                $chapterGrades = $assessmentSnapshot['grades'];
+                $chapterProfiles = $assessmentSnapshot['profiles'];
+                $coverageCounts = $assessmentSnapshot['coverage_counts'];
+                $rankSnapshotUpdated = $assessmentSnapshot['updated_at'];
+                $chapterGradeOrigin = $assessmentSnapshot['origin'];
+            } catch (Throwable $e) {
                 $sourceStatus['rank_snapshot'] = ['status' => 'source_unavailable', 'error' => $e->getMessage()];
                 $hasUnavailable = true;
             }
@@ -264,14 +252,15 @@ class BlueprintReadModelService {
             default              => 'Student-Reported'
         };
 
-        // Grade Counts
+        // Explicit Grade Counts (only explicitly assessed A/B/C/N/A items; Unrated chapters remain omitted/unassessed)
         $gradeCounts = ['A' => 0, 'B' => 0, 'C' => 0, 'N/A' => 0];
         foreach ($chapterGrades as $g) {
             $gNorm = strtoupper(trim((string)$g));
+            if ($gNorm === 'NA') {
+                $gNorm = 'N/A';
+            }
             if (isset($gradeCounts[$gNorm])) {
                 $gradeCounts[$gNorm]++;
-            } else {
-                $gradeCounts['N/A']++;
             }
         }
 
@@ -386,15 +375,16 @@ class BlueprintReadModelService {
                     'is_verified' => ($latestTest !== null),
                 ],
                 'chapter_grades' => [
-                    'has_records'    => (count($chapterGrades) > 0),
-                    'counts'         => $gradeCounts,
-                    'total_rated'    => count($chapterGrades),
-                    'origin'         => $chapterGradeOrigin,
-                    'origin_label'   => $originLabel,
-                    'mastery_notice' => 'Grade A reflects reported preparation familiarity, not proven exam mastery.',
-                    'source'         => $rankSnapshotUpdated ? "Rank Snapshot ({$originLabel}, {$rankSnapshotUpdated})" : 'Not assessed',
-                    'updated_at'     => $rankSnapshotUpdated,
-                    'is_verified'    => ($rankSnapshotUpdated !== null),
+                    'has_records'     => (count($chapterGrades) > 0),
+                    'counts'          => $gradeCounts,
+                    'coverage_counts' => $coverageCounts,
+                    'total_rated'     => count($chapterGrades),
+                    'origin'          => $chapterGradeOrigin,
+                    'origin_label'    => $originLabel,
+                    'mastery_notice'  => 'Grade A reflects reported preparation familiarity, not proven exam mastery. Explicit N/A denotes topics not started yet, distinct from Unrated.',
+                    'source'          => $rankSnapshotUpdated ? "Rank Snapshot ({$originLabel}, {$rankSnapshotUpdated})" : 'Not assessed',
+                    'updated_at'      => $rankSnapshotUpdated,
+                    'is_verified'     => ($rankSnapshotUpdated !== null),
                 ],
                 'planner_commitments' => [
                     'existing_blocks_next_7_days' => $plannerBlocksCountNext7Days,
@@ -838,77 +828,313 @@ class BlueprintReadModelService {
     }
 
     /**
-     * Get Candidate Chapters organized by Prerequisite Sequence & Assessment Diagnosis
+     * Unified reader for `rank_snapshot` (subtopic + chapter ratings & separate coverage) shared
+     * identically by `gatherEvidenceInputs()` and `getCandidateChaptersWithPrerequisites()`.
+     *
+     * @return array{
+     *   grades:array<string,string>,
+     *   profiles:array<string,array<string,mixed>>,
+     *   coverage_counts:array{fully_rated:int,partially_rated:int},
+     *   updated_at:?string,
+     *   origin:string,
+     *   origin_label:string
+     * }
      */
-    protected function getCandidateChaptersWithPrerequisites(int $studentId, string $exam): array {
-        // Check if student has saved chapter grades in rank_snapshot
-        $savedGrades = [];
-        $originLabel = 'Student-Reported';
+    protected function readAuthoritativeChapterAssessments(int $studentId, bool $throwOnDbError = false): array {
+        global $wpdb;
+
+        $grades = [];
+        $profiles = [];
+        $updatedAt = null;
+        $origin = 'student-reported';
+
+        $prevSuppress = isset($wpdb) && $wpdb instanceof \wpdb ? $wpdb->suppress_errors(true) : false;
         try {
+            if (isset($wpdb) && $wpdb instanceof \wpdb) {
+                $wpdb->last_error = '';
+            }
             $rankState = $this->repository ? $this->repository->getCurrentState($studentId, 'rank_snapshot', 'default') : null;
-            if ($rankState && isset($rankState->data_decoded)) {
-                $savedGrades = $rankState->data_decoded['grades'] ?? [];
-                $origin = $rankState->data_decoded['origin'] ?? ($rankState->data_decoded['recorded_by'] ?? 'student');
-                if ($origin === 'mentor' || $origin === 'mentor-entered') {
-                    $originLabel = 'Mentor-Entered';
-                } elseif ($origin === 'assessment' || $origin === 'assessment-derived') {
-                    $originLabel = 'Assessment-Derived';
+            if (isset($wpdb) && $wpdb instanceof \wpdb && $wpdb->last_error !== '') {
+                if ($throwOnDbError) {
+                    throw new \RuntimeException('Failed reading Rank Snapshot state: ' . $wpdb->last_error);
                 }
-            } else {
-                $metaGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true);
-                if (is_array($metaGrades) && isset($metaGrades['grades'])) {
-                    $savedGrades = $metaGrades['grades'];
-                    if (!empty($metaGrades['origin'])) {
-                        $originLabel = ucfirst(str_replace('-', ' ', $metaGrades['origin']));
-                    }
+                $rankState = null;
+            }
+        } finally {
+            if (isset($wpdb) && $wpdb instanceof \wpdb) {
+                $wpdb->suppress_errors($prevSuppress);
+            }
+        }
+
+        if ($rankState && isset($rankState->data_decoded) && is_array($rankState->data_decoded)) {
+            $decoded = $rankState->data_decoded;
+            $profiles = ChapterPriorityEngine::extractChapterAssessmentProfiles($decoded, $studentId, $throwOnDbError);
+            foreach ($profiles as $chapKey => $prof) {
+                if (!empty($prof['effective_grade'])) {
+                    $grades[(string) $chapKey] = (string) $prof['effective_grade'];
                 }
             }
-        } catch (Exception $e) {}
+            $updatedAt = $rankState->updated_at ?? null;
+            if (!empty($decoded['origin'])) {
+                $origin = sanitize_key((string) $decoded['origin']);
+            } elseif (!empty($decoded['recorded_by']) && $decoded['recorded_by'] === 'mentor') {
+                $origin = 'mentor-entered';
+            } elseif (!empty($decoded['source']) && strpos(strtolower((string) $decoded['source']), 'assessment') !== false) {
+                $origin = 'assessment-derived';
+            }
+        } else {
+            $metaGrades = get_user_meta($studentId, 'cnm_chapter_grades_data', true);
+            if (is_array($metaGrades)) {
+                $profiles = ChapterPriorityEngine::extractChapterAssessmentProfiles($metaGrades, $studentId, $throwOnDbError);
+                foreach ($profiles as $chapKey => $prof) {
+                    if (!empty($prof['effective_grade'])) {
+                        $grades[(string) $chapKey] = (string) $prof['effective_grade'];
+                    }
+                }
+                if (!empty($metaGrades['origin'])) {
+                    $origin = sanitize_key((string) $metaGrades['origin']);
+                }
+            }
+        }
 
-        $hasRatedGrades = false;
+        $coverageCounts = ['fully_rated' => 0, 'partially_rated' => 0];
+        foreach ($profiles as $prof) {
+            $cov = $prof['coverage_state'] ?? 'fully_rated';
+            if ($cov === 'partially_rated') {
+                $coverageCounts['partially_rated']++;
+            } else {
+                $coverageCounts['fully_rated']++;
+            }
+        }
+
+        $originLabel = match ($origin) {
+            'mentor'             => 'Mentor-Entered',
+            'mentor-entered'     => 'Mentor-Entered',
+            'assessment'         => 'Assessment-Derived',
+            'assessment-derived' => 'Assessment-Derived',
+            default              => 'Student-Reported',
+        };
+
+        return [
+            'grades'          => $grades,
+            'profiles'        => $profiles,
+            'coverage_counts' => $coverageCounts,
+            'updated_at'      => $updatedAt,
+            'origin'          => $origin,
+            'origin_label'    => $originLabel,
+        ];
+    }
+
+    /**
+     * Get Candidate Chapters organized by Prerequisite Sequence & Assessment Diagnosis.
+     *
+     * Connects to the exact same subtopic + chapter assessment interpretation as `gatherEvidenceInputs()`:
+     * - Subtopic-only `C` and `B` ratings drive task generation.
+     * - Explicit `N/A` (including `A + N/A` chapters with untouched subtopics) remains "not started",
+     *   distinct from `Unrated`, and generates foundational first-time study proposals without
+     *   manufacturing a Grade `B` application diagnosis.
+     * - Partly assessed `A`-only chapters (`A + Unrated`) never create a false `B` diagnosis;
+     *   they recommend completing the remaining unrated subtopic assessment while keeping rated
+     *   subtopics in maintenance.
+     */
+    protected function getCandidateChaptersWithPrerequisites(int $studentId, string $exam): array {
+        $savedGrades = [];
+        $chapterProfiles = [];
+        $originLabel = 'Student-Reported';
+        try {
+            $assessmentSnapshot = $this->readAuthoritativeChapterAssessments($studentId, false);
+            $savedGrades = $assessmentSnapshot['grades'];
+            $chapterProfiles = $assessmentSnapshot['profiles'];
+            $originLabel = $assessmentSnapshot['origin_label'];
+        } catch (Throwable $e) {}
+
+        $hasExplicitAssessment = false;
         foreach ($savedGrades as $g) {
-            if (in_array(strtoupper(trim((string)$g)), ['A', 'B', 'C'], true)) {
-                $hasRatedGrades = true;
+            $gNorm = strtoupper(trim((string) $g));
+            if ($gNorm === 'NA') {
+                $gNorm = 'N/A';
+            }
+            if (in_array($gNorm, ['A', 'B', 'C', 'N/A'], true)) {
+                $hasExplicitAssessment = true;
                 break;
             }
         }
 
-        // If sparse data / zero rated grades: produce Diagnostic Starter Plan
-        if (!$hasRatedGrades) {
+        // If completely unrated (zero explicit ratings): produce Diagnostic Starter Plan
+        if (!$hasExplicitAssessment) {
             return $this->getDiagnosticStarterPlan($exam);
         }
 
-        // Use ChapterPriorityEngine to evaluate prioritized gaps
-        $priorities = ChapterPriorityEngine::calculateAllPriorities($studentId, $exam, 'all', $savedGrades);
+        // Use ChapterPriorityEngine with structured subtopic/coverage profiles
+        $priorities = ChapterPriorityEngine::calculateAllPriorities($studentId, $exam, 'all', $savedGrades, $chapterProfiles);
 
-        // Filter Grade C (Critical) and B (High Priority)
-        $gapChapters = array_filter($priorities, function($item) {
-            return in_array($item['grade'], ['C', 'B'], true);
-        });
+        $gapCandidates = [];
+        $untouchedNaCandidates = [];
+        $incompleteACandidates = [];
+        $fullyRatedAChapterNorms = [];
 
-        // If gaps found, map them to actionable task items
-        $candidates = [];
-        foreach ($gapChapters as $item) {
+        foreach ($priorities as $item) {
             $g = $item['grade'];
-            $candidates[] = [
-                'chap_id'              => $item['chap_id'],
-                'subject'              => $item['subject'],
-                'chapter'              => $item['chapter'],
-                'task_type'            => ($g === 'C') ? 'Theory' : 'Problem Solving',
-                'objective'            => ($g === 'C') 
-                    ? "Establish conceptual clarity and core derivations for {$item['chapter']}."
-                    : "Execute 25 curated medium-difficulty problem sets for {$item['chapter']}.",
-                'completion_criterion' => ($g === 'C')
-                    ? "Summarize formula sheet and complete 15 foundational exercise questions."
-                    : "Complete 25 problem sets with self-scoring error audit.",
-                'priority_reason'      => "Grade {$g} gap from {$originLabel} records (~{$item['weightage_label']} planning weightage assumption; model " . ChapterWeightageData::DATASET_VERSION . ").",
-            ];
+            $wLabel = !empty($item['weightage_available']) && !empty($item['weightage_label'])
+                ? "~{$item['weightage_label']} planning weightage assumption; model " . ChapterWeightageData::DATASET_VERSION
+                : 'weightage model unavailable';
+
+            if ($g === 'C') {
+                $cFocus = !empty($item['c_subtopics'])
+                    ? ' (focus: ' . implode(', ', array_slice($item['c_subtopics'], 0, 3)) . ')'
+                    : '';
+                $gapCandidates[] = [
+                    'chap_id'              => $item['chap_id'],
+                    'subject'              => $item['subject'],
+                    'chapter'              => $item['chapter'],
+                    'grade'                => 'C',
+                    'task_type'            => 'Theory',
+                    'objective'            => "Establish conceptual clarity and core derivations for {$item['chapter']}{$cFocus}.",
+                    'completion_criterion' => 'Summarize formula sheet and complete 15 foundational exercise questions.',
+                    'priority_reason'      => !empty($item['c_subtopics'])
+                        ? "Grade C concept gap from {$originLabel} subtopic assessment (" . implode(', ', array_slice($item['c_subtopics'], 0, 2)) . "; {$wLabel})."
+                        : "Grade C gap from {$originLabel} records ({$wLabel}).",
+                ];
+            } elseif ($g === 'B') {
+                $bFocus = !empty($item['b_subtopics'])
+                    ? ' (focus: ' . implode(', ', array_slice($item['b_subtopics'], 0, 3)) . ')'
+                    : '';
+                $gapCandidates[] = [
+                    'chap_id'              => $item['chap_id'],
+                    'subject'              => $item['subject'],
+                    'chapter'              => $item['chapter'],
+                    'grade'                => 'B',
+                    'task_type'            => 'Problem Solving',
+                    'objective'            => "Execute 25 curated medium-difficulty problem sets for {$item['chapter']}{$bFocus}.",
+                    'completion_criterion' => 'Complete 25 problem sets with self-scoring error audit.',
+                    'priority_reason'      => !empty($item['b_subtopics'])
+                        ? "Grade B application gap from {$originLabel} subtopic assessment (" . implode(', ', array_slice($item['b_subtopics'], 0, 2)) . "; {$wLabel})."
+                        : "Grade B gap from {$originLabel} records ({$wLabel}).",
+                ];
+            } elseif ($g === 'N/A') {
+                $naFocusList = !empty($item['na_subtopics']) ? array_slice($item['na_subtopics'], 0, 3) : [];
+                $naFocusStr = !empty($naFocusList) ? implode(', ', $naFocusList) : '';
+                $hasRatedASiblings = !empty($item['a_subtopics']);
+
+                $untouchedNaCandidates[] = [
+                    'chap_id'              => $item['chap_id'],
+                    'subject'              => $item['subject'],
+                    'chapter'              => $item['chapter'],
+                    'grade'                => 'N/A',
+                    'task_type'            => 'Theory',
+                    'objective'            => $naFocusStr !== ''
+                        ? "Begin first-time foundational concept study for untouched subtopics in {$item['chapter']} ({$naFocusStr})."
+                        : "Begin first-time foundational concept study and core notes for {$item['chapter']}.",
+                    'completion_criterion' => $naFocusStr !== ''
+                        ? "Complete first-pass concept study, foundational notes, and 10 introductory check questions for {$naFocusStr}."
+                        : 'Complete first-pass concept study, core notes, and 10 introductory check questions.',
+                    'priority_reason'      => $hasRatedASiblings && $naFocusStr !== ''
+                        ? "Explicit N/A (not started) subtopics remaining in {$item['chapter']} ({$naFocusStr}) alongside Grade A assessed subtopics ({$wLabel})."
+                        : ($naFocusStr !== ''
+                            ? "Explicit N/A (not started) subtopic assessment from {$originLabel} records ({$naFocusStr}; {$wLabel})."
+                            : "Explicit N/A (not started) chapter from {$originLabel} records ({$wLabel})."),
+                ];
+            } elseif ($g === 'A') {
+                if (!empty($item['needs_assessment_completion'])) {
+                    $ratedCnt = (int) ($item['rated_subtopics_count'] ?? 0);
+                    $reqCnt = (int) ($item['required_subtopics_count'] ?? 0);
+                    $unratedFocus = !empty($item['unrated_subtopics'])
+                        ? implode(', ', array_slice($item['unrated_subtopics'], 0, 3))
+                        : 'remaining unrated subtopics';
+
+                    $incompleteACandidates[] = [
+                        'chap_id'              => $item['chap_id'],
+                        'subject'              => $item['subject'],
+                        'chapter'              => $item['chapter'],
+                        'grade'                => 'A',
+                        'task_type'            => 'Revision',
+                        'objective'            => "Finish rating remaining subtopics in Rank Snapshot ({$unratedFocus}) and run a brief maintenance check for {$item['chapter']}.",
+                        'completion_criterion' => ($reqCnt > 0)
+                            ? "Complete remaining subtopic readiness ratings ({$ratedCnt} of {$reqCnt} rated A so far) and review 10 maintenance questions."
+                            : 'Complete detailed subtopic readiness ratings in Rank Snapshot and review 10 maintenance questions.',
+                        'priority_reason'      => ($reqCnt > 0)
+                            ? "Partly assessed chapter ({$ratedCnt} of {$reqCnt} subtopics rated A; remaining unrated) — finish readiness assessment rather than assuming an application gap."
+                            : 'Partly assessed chapter rated A — finish subtopic readiness assessment in Rank Snapshot.',
+                    ];
+                } else {
+                    $fullyRatedAChapterNorms[ChapterPriorityEngine::normalizeChapterName($item['chapter'])] = true;
+                }
+            }
         }
 
-        // Fallback if not enough gaps: append foundational curriculum prerequisites
+        // Combine reported C/B gaps with reserved capacity for explicit untouched N/A content:
+        // - C gaps precede comparable N/A topics.
+        // - At least 1 untouched N/A topic is guaranteed within the top 4 candidates when explicit N/A exists.
+        $candidates = [];
+        if (empty($gapCandidates)) {
+            $candidates = $untouchedNaCandidates;
+        } elseif (empty($untouchedNaCandidates)) {
+            $candidates = $gapCandidates;
+        } else {
+            // Merge following ChapterPriorityEngine's priority order while guaranteeing >= 1 reserved N/A slot in top 4
+            $orderedActionIds = [];
+            foreach ($priorities as $pItem) {
+                if (in_array($pItem['grade'], ['C', 'B', 'N/A'], true)) {
+                    $orderedActionIds[] = $pItem['chap_id'];
+                }
+            }
+            $byChapId = [];
+            foreach ($gapCandidates as $gc) {
+                $byChapId[$gc['chap_id']] = $gc;
+            }
+            foreach ($untouchedNaCandidates as $nc) {
+                $byChapId[$nc['chap_id']] = $nc;
+            }
+            $mergedAction = [];
+            foreach ($orderedActionIds as $cid) {
+                if (isset($byChapId[$cid])) {
+                    $mergedAction[] = $byChapId[$cid];
+                }
+            }
+
+            $hasNaInTop4 = false;
+            foreach (array_slice($mergedAction, 0, 4) as $topItem) {
+                if (($topItem['grade'] ?? '') === 'N/A') {
+                    $hasNaInTop4 = true;
+                    break;
+                }
+            }
+
+            if (!$hasNaInTop4) {
+                $reservedNa = $untouchedNaCandidates[0];
+                $remaining = array_values(array_filter(
+                    $mergedAction,
+                    static fn($c) => ($c['chap_id'] ?? '') !== ($reservedNa['chap_id'] ?? '')
+                ));
+                $insertPos = min(2, count($remaining));
+                $candidates = array_merge(
+                    array_slice($remaining, 0, $insertPos),
+                    [$reservedNa],
+                    array_slice($remaining, $insertPos)
+                );
+            } else {
+                $candidates = $mergedAction;
+            }
+        }
+
+        // Append partly-assessed A-only chapters (finish assessment + maintenance, zero invented B)
+        foreach ($incompleteACandidates as $incCand) {
+            $candidates[] = $incCand;
+        }
+
+        // Fallback if not enough candidates: append foundational curriculum prerequisites without duplicating chapters
         if (count($candidates) < 14) {
+            $seenNormChapters = $fullyRatedAChapterNorms;
+            foreach ($candidates as $existingCand) {
+                $seenNormChapters[ChapterPriorityEngine::normalizeChapterName((string) ($existingCand['chapter'] ?? ''))] = true;
+            }
             $prereqList = $this->getPrerequisiteCurriculumList($exam);
             foreach ($prereqList as $p) {
+                $pNorm = ChapterPriorityEngine::normalizeChapterName((string) ($p['chapter'] ?? ''));
+                if ($pNorm !== '' && isset($seenNormChapters[$pNorm])) {
+                    continue;
+                }
+                $seenNormChapters[$pNorm] = true;
                 $candidates[] = $p;
                 if (count($candidates) >= 20) break;
             }

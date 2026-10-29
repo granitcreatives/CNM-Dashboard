@@ -664,6 +664,7 @@ class RefocusHomeService
 
         $masterChapters = $this->getSyllabusChaptersList();
         $chapterLookupRatings = [];
+        $chapterLookupCoverage = [];
 
         $subjectsSummary = [];
         foreach ($activeSubjects as $subj) {
@@ -780,6 +781,7 @@ class RefocusHomeService
                             $subjectsSummary[$subject]['subtopic_fully_rated_chapters']++;
                             $effectiveChapGrade = $this->summarizeSubtopicGrades($subRatings);
                             $chapterLookupRatings[$normChap] = $effectiveChapGrade;
+                            $chapterLookupCoverage[$normChap] = 'fully_rated';
                             $this->accumulateChapterMasteryBucket($effectiveChapGrade, $subjectsSummary[$subject], $totalLearnedFamiliarA, $totalNeedsWorkBC);
                         } elseif ($ratedSubCount > 0 || $chapterDirectRating !== null) {
                             // Chapter has required subtopics, and not all required subtopics have an explicit rating.
@@ -788,6 +790,7 @@ class RefocusHomeService
                             // without calling the student unassessed or claiming subtopics were rated.
                             $totalPartiallyRated++;
                             $subjectsSummary[$subject]['partially_rated_chapters']++;
+                            $chapterLookupCoverage[$normChap] = 'partially_rated';
                             if ($ratedSubCount === 0 && $chapterDirectRating !== null) {
                                 $totalLegacyChapterRated++;
                                 $subjectsSummary[$subject]['legacy_chapter_rated_chapters']++;
@@ -1002,6 +1005,7 @@ class RefocusHomeService
             'focus_subject'                  => $focusSubject,
             'subjects'                       => $subjectsSummary,
             'chapter_lookup_ratings'         => $chapterLookupRatings,
+            'chapter_lookup_coverage'        => $chapterLookupCoverage,
         ];
     }
 
@@ -1466,7 +1470,9 @@ class RefocusHomeService
         $subject = (string) ($block['subject'] ?? ($lessonCtx['subject_name'] ?? 'General'));
 
         $ratingMap = $assessmentProgress['chapter_lookup_ratings'] ?? [];
+        $coverageMap = $assessmentProgress['chapter_lookup_coverage'] ?? [];
         $studentRating = ($normChap !== '' && isset($ratingMap[$normChap])) ? (string) $ratingMap[$normChap] : null;
+        $chapterCoverage = ($normChap !== '' && isset($coverageMap[$normChap])) ? (string) $coverageMap[$normChap] : 'fully_rated';
 
         $tag = null;
         $headline = null;
@@ -1475,7 +1481,7 @@ class RefocusHomeService
         $weightageDisclosure = null;
         $disclosureItems = [];
 
-        // 1. Student self-rating (never overwritten by test scores)
+        // 1. Student self-rating (never overwritten by test scores, never inventing B from partial A or A+N/A)
         if ($studentRating !== null) {
             if ($studentRating === 'C') {
                 $headline = 'Concept needs work · Your rating: C';
@@ -1492,18 +1498,27 @@ class RefocusHomeService
                     'text' => 'Rating source: Saved Rank Snapshot rating B (concepts understood, while advanced problem application needs work).',
                 ];
             } elseif ($studentRating === 'A') {
-                $headline = 'Maintenance review · Your rating: A';
-                $tag = 'Topic rating';
-                $disclosureItems[] = [
-                    'tone' => 'neutral',
-                    'text' => 'Rating source: Saved Rank Snapshot rating A (scheduled to maintain sharpness).',
-                ];
+                if ($chapterCoverage === 'partially_rated') {
+                    $headline = 'Rated A on assessed subtopics · Finish chapter assessment';
+                    $tag = 'Partial assessment';
+                    $disclosureItems[] = [
+                        'tone' => 'neutral',
+                        'text' => 'Rating source: Saved Rank Snapshot rating A on assessed subtopics; remaining subtopics in this chapter are still unrated.',
+                    ];
+                } else {
+                    $headline = 'Maintenance review · Your rating: A';
+                    $tag = 'Topic rating';
+                    $disclosureItems[] = [
+                        'tone' => 'neutral',
+                        'text' => 'Rating source: Saved Rank Snapshot rating A (scheduled to maintain sharpness).',
+                    ];
+                }
             } elseif ($studentRating === 'N/A') {
                 $headline = 'Not yet started · Your rating: N/A';
                 $tag = 'Topic rating';
                 $disclosureItems[] = [
                     'tone' => 'neutral',
-                    'text' => 'Rating source: Saved Rank Snapshot rating N/A (marked not taught or started yet).',
+                    'text' => 'Rating source: Saved Rank Snapshot rating N/A (untouched content marked not taught or started yet).',
                 ];
             }
 
@@ -3375,35 +3390,38 @@ class RefocusHomeService
     }
 
     /**
-     * Conservative summary of fully-rated subtopic grades for a chapter:
-     * - If all subtopics are 'N/A', returns 'N/A' (explicitly rated not started, NOT mastered).
-     * - If any subtopic is 'C', returns 'C'; else if any is 'B' or 'N/A', returns 'B'; else 'A'.
+     * Honest summary of rated subtopic grades for a chapter without manufacturing Grade 'B'
+     * from 'A' + 'N/A' combinations:
+     * - If any subtopic is 'C', returns 'C';
+     * - Else if any subtopic is 'B', returns 'B' (only when 'B' was actually reported);
+     * - Else if any subtopic is explicit 'N/A' (including 'A' + 'N/A' or all 'N/A'), returns 'N/A'
+     *   (retains untouched-content needs without inventing a 'B' diagnosis);
+     * - Else returns 'A'.
      *
      * @param array<int, string> $subRatings
      */
     protected function summarizeSubtopicGrades(array $subRatings): string
     {
-        $allNa = true;
         $hasC = false;
-        $hasBOrPartialNa = false;
+        $hasB = false;
+        $hasNa = false;
         foreach ($subRatings as $r) {
-            if ($r !== 'N/A') {
-                $allNa = false;
-            }
             if ($r === 'C') {
                 $hasC = true;
-            } elseif ($r === 'B' || $r === 'N/A') {
-                $hasBOrPartialNa = true;
+            } elseif ($r === 'B') {
+                $hasB = true;
+            } elseif ($r === 'N/A') {
+                $hasNa = true;
             }
-        }
-        if ($allNa) {
-            return 'N/A';
         }
         if ($hasC) {
             return 'C';
         }
-        if ($hasBOrPartialNa) {
+        if ($hasB) {
             return 'B';
+        }
+        if ($hasNa) {
+            return 'N/A';
         }
         return 'A';
     }
