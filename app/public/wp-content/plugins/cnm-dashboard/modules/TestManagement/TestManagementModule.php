@@ -57,18 +57,19 @@ class TestManagementModule extends AbstractModule {
     public function boot(): void {
         $router = $this->container->make(Router::class);
 
-        // 1. Register Web page view endpoints
+        // 1. Register Web page view endpoints (underlying student test evidence shared by RISE Readiness & REFOCUS Mock Autopsy;
+        //    TestController::checkAccess() enforces readiness_meter || mock_autopsy tool access, parent read-only rules, and strict student ownership)
         $router->web('/tests/add', TestController::class . '@renderAddTestPage', [
             \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
-            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise,refocus'
         ]);
         $router->web('/tests/history', TestController::class . '@renderHistoryPage', [
             \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
-            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise,refocus'
         ]);
         $router->web('/tests/{id}', TestController::class . '@renderDetailsPage', [
             \CNM\Dashboard\Routing\Middleware\LoginMiddleware::class,
-            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise'
+            \CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class . ':rise,refocus'
         ]);
 
         // 2. Register REST API endpoints

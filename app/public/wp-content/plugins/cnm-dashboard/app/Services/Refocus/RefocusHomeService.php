@@ -421,6 +421,92 @@ class RefocusHomeService
     protected function buildProgramNavigation(int $studentId, bool $isParentViewer): array
     {
         $hasRefocus = $this->hasProductEntitlement($studentId, 'refocus');
+        $strategyDest = ($hasRefocus && !$isParentViewer && $studentId > 0)
+            ? $this->inspectRefocusStrategyDestinations($studentId)
+            : [
+                'taught_lessons_count' => 0,
+                'taught_course_id'     => null,
+                'live_sessions_count'  => 0,
+            ];
+
+        $strategyNavItems = [];
+        if (!$hasRefocus || $isParentViewer) {
+            $strategyNavItems[] = [
+                'key'                => 'strategy_sessions',
+                'label'              => 'Strategy Sessions',
+                'destination_kind'   => 'restricted',
+                'url'                => '',
+                'accessible'         => false,
+                'unavailable_badge'  => 'Unavailable',
+                'unavailable_reason' => $isParentViewer ? 'Strategy sessions are student-only' : 'Active REFOCUS entitlement required',
+            ];
+        } elseif ($strategyDest['taught_lessons_count'] > 0 && $strategyDest['live_sessions_count'] > 0) {
+            $strategyNavItems[] = [
+                'key'              => 'strategy_lessons',
+                'label'            => 'Strategy Lessons',
+                'destination_kind' => 'taught_lessons',
+                'url'              => site_url('/dashboard/courses/' . (int) $strategyDest['taught_course_id']),
+                'accessible'       => true,
+            ];
+            $strategyNavItems[] = [
+                'key'              => 'strategy_sessions',
+                'label'            => 'Strategy Sessions (Live)',
+                'destination_kind' => 'live_sessions',
+                'url'              => site_url('/dashboard/live-sessions'),
+                'accessible'       => true,
+            ];
+        } elseif ($strategyDest['taught_lessons_count'] > 0) {
+            $strategyNavItems[] = [
+                'key'              => 'strategy_sessions',
+                'label'            => 'Strategy Sessions · Lessons',
+                'destination_kind' => 'taught_lessons',
+                'url'              => site_url('/dashboard/courses/' . (int) $strategyDest['taught_course_id']),
+                'accessible'       => true,
+            ];
+        } elseif ($strategyDest['live_sessions_count'] > 0) {
+            $strategyNavItems[] = [
+                'key'              => 'strategy_sessions',
+                'label'            => 'Strategy Sessions (Live)',
+                'destination_kind' => 'live_sessions',
+                'url'              => site_url('/dashboard/live-sessions'),
+                'accessible'       => true,
+            ];
+        } else {
+            $strategyNavItems[] = [
+                'key'                => 'strategy_sessions',
+                'label'              => 'Strategy Sessions',
+                'destination_kind'   => 'unavailable',
+                'url'                => '',
+                'accessible'         => false,
+                'unavailable_badge'  => 'Unavailable',
+                'unavailable_reason' => 'No taught REFOCUS strategy lessons or live REFOCUS sessions are published yet',
+            ];
+        }
+
+        $reviewImproveItems = [
+            [
+                'key'        => 'mock_autopsy',
+                'label'      => 'Mock Autopsy',
+                'url'        => site_url('/dashboard#refocus-autopsy'),
+                'accessible' => $hasRefocus,
+            ],
+            [
+                'key'                => 'weekly_review',
+                'label'              => 'Weekly Review',
+                'url'                => site_url('/dashboard?refocus_tab=review#plan'),
+                'accessible'         => $hasRefocus && !$isParentViewer,
+                'unavailable_reason' => $isParentViewer ? 'Weekly reflections are private to the student' : null,
+            ],
+        ];
+        foreach ($strategyNavItems as $sNav) {
+            $reviewImproveItems[] = $sNav;
+        }
+        $reviewImproveItems[] = [
+            'key'        => 'progress_wins',
+            'label'      => 'Progress & Wins',
+            'url'        => site_url('/dashboard#refocus-win-vault'),
+            'accessible' => $hasRefocus,
+        ];
 
         return [
             'back_to_workspace' => [
@@ -479,34 +565,7 @@ class RefocusHomeService
                 ],
                 [
                     'heading' => 'REVIEW & IMPROVE',
-                    'items'   => [
-                        [
-                            'key'        => 'mock_autopsy',
-                            'label'      => 'Mock Autopsy',
-                            'url'        => site_url('/dashboard#refocus-autopsy'),
-                            'accessible' => $hasRefocus,
-                        ],
-                        [
-                            'key'        => 'weekly_review',
-                            'label'      => 'Weekly Review',
-                            'url'        => site_url('/dashboard?refocus_tab=review#plan'),
-                            'accessible' => $hasRefocus && !$isParentViewer,
-                            'unavailable_reason' => $isParentViewer ? 'Weekly reflections are private to the student' : null,
-                        ],
-                        [
-                            'key'        => 'strategy_sessions',
-                            'label'      => 'Strategy Sessions',
-                            'url'        => site_url('/dashboard/live-sessions'),
-                            'accessible' => !$isParentViewer,
-                            'unavailable_reason' => $isParentViewer ? 'Live sessions are student-only' : null,
-                        ],
-                        [
-                            'key'        => 'progress_wins',
-                            'label'      => 'Progress & Wins',
-                            'url'        => site_url('/dashboard#refocus-win-vault'),
-                            'accessible' => $hasRefocus,
-                        ],
-                    ],
+                    'items'   => $reviewImproveItems,
                 ],
             ],
             'footer_workspace' => [
@@ -607,19 +666,25 @@ class RefocusHomeService
         $subjectsSummary = [];
         foreach ($activeSubjects as $subj) {
             $subjectsSummary[$subj] = [
-                'subject'                  => $subj,
-                'total_chapters'           => 0,
-                'fully_rated_chapters'     => 0,
-                'partially_rated_chapters' => 0,
-                'unrated_chapters'         => 0,
-                'learned_familiar_a'       => 0,
-                'needs_work_bc'            => 0,
-                'explicit_na_chapters'     => 0,
+                'subject'                       => $subj,
+                'total_chapters'                => 0,
+                'fully_rated_chapters'          => 0,
+                'subtopic_fully_rated_chapters' => 0,
+                'legacy_chapter_rated_chapters' => 0,
+                'rated_subtopics_count'         => 0,
+                'partially_rated_chapters'      => 0,
+                'unrated_chapters'              => 0,
+                'learned_familiar_a'            => 0,
+                'needs_work_bc'                 => 0,
+                'explicit_na_chapters'          => 0,
             ];
         }
 
         $totalChapters = 0;
         $totalFullyRated = 0;
+        $totalSubtopicFullyRated = 0;
+        $totalLegacyChapterRated = 0;
+        $totalRatedSubtopics = 0;
         $totalPartiallyRated = 0;
         $totalUnrated = 0;
         $totalExplicitRatings = 0;
@@ -696,6 +761,8 @@ class RefocusHomeService
                             if ($subRating !== null) {
                                 $ratedSubCount++;
                                 $subRatings[] = $subRating;
+                                $totalRatedSubtopics++;
+                                $subjectsSummary[$subject]['rated_subtopics_count']++;
                                 $totalExplicitRatings++;
                                 if ($subRating === 'N/A') {
                                     $totalExplicitNa++;
@@ -705,15 +772,22 @@ class RefocusHomeService
 
                         if ($ratedSubCount === $reqCount && $reqCount > 0) {
                             $totalFullyRated++;
+                            $totalSubtopicFullyRated++;
                             $subjectsSummary[$subject]['fully_rated_chapters']++;
+                            $subjectsSummary[$subject]['subtopic_fully_rated_chapters']++;
                             $effectiveChapGrade = $this->summarizeSubtopicGrades($subRatings);
                             $chapterLookupRatings[$normChap] = $effectiveChapGrade;
                             $this->accumulateChapterMasteryBucket($effectiveChapGrade, $subjectsSummary[$subject], $totalLearnedFamiliarA, $totalNeedsWorkBC);
                         } elseif ($ratedSubCount > 0 || $chapterDirectRating !== null) {
-                            // Chapter has required subtopics, and not all required subtopics have an explicit rating
+                            // Chapter has required subtopics, and not all required subtopics have an explicit rating.
+                            // Legacy chapter-only ratings ($ratedSubCount === 0 && $chapterDirectRating !== null) are
+                            // recognised as chapter-level assessed (partially_rated_chapters + legacy_chapter_rated_chapters)
+                            // without calling the student unassessed or claiming subtopics were rated.
                             $totalPartiallyRated++;
                             $subjectsSummary[$subject]['partially_rated_chapters']++;
                             if ($ratedSubCount === 0 && $chapterDirectRating !== null) {
+                                $totalLegacyChapterRated++;
+                                $subjectsSummary[$subject]['legacy_chapter_rated_chapters']++;
                                 $totalExplicitRatings++;
                                 if ($chapterDirectRating === 'N/A') {
                                     $totalExplicitNa++;
@@ -741,6 +815,8 @@ class RefocusHomeService
                                 if ($r !== null) {
                                     $ratedSubCount++;
                                     $subRatings[] = $r;
+                                    $totalRatedSubtopics++;
+                                    $subjectsSummary[$subject]['rated_subtopics_count']++;
                                     $totalExplicitRatings++;
                                     if ($r === 'N/A') {
                                         $totalExplicitNa++;
@@ -749,21 +825,31 @@ class RefocusHomeService
                             }
                             if ($ratedSubCount === $reqCount) {
                                 $totalFullyRated++;
+                                $totalSubtopicFullyRated++;
                                 $subjectsSummary[$subject]['fully_rated_chapters']++;
+                                $subjectsSummary[$subject]['subtopic_fully_rated_chapters']++;
                                 $effectiveChapGrade = $this->summarizeSubtopicGrades($subRatings);
                                 $chapterLookupRatings[$normChap] = $effectiveChapGrade;
                                 $this->accumulateChapterMasteryBucket($effectiveChapGrade, $subjectsSummary[$subject], $totalLearnedFamiliarA, $totalNeedsWorkBC);
                             } elseif ($ratedSubCount > 0 || $chapterDirectRating !== null) {
                                 $totalPartiallyRated++;
                                 $subjectsSummary[$subject]['partially_rated_chapters']++;
+                                if ($ratedSubCount === 0 && $chapterDirectRating !== null) {
+                                    $totalLegacyChapterRated++;
+                                    $subjectsSummary[$subject]['legacy_chapter_rated_chapters']++;
+                                }
                             } else {
                                 $totalUnrated++;
                                 $subjectsSummary[$subject]['unrated_chapters']++;
                             }
                         } elseif ($chapterDirectRating !== null) {
+                            // Legacy chapter-level rating when no required subtopics are defined on the chapter:
+                            // Recognised as chapter-assessed without calling the student unassessed or claiming subtopics were rated.
                             $totalFullyRated++;
+                            $totalLegacyChapterRated++;
                             $totalExplicitRatings++;
                             $subjectsSummary[$subject]['fully_rated_chapters']++;
+                            $subjectsSummary[$subject]['legacy_chapter_rated_chapters']++;
                             $chapterLookupRatings[$normChap] = $chapterDirectRating;
                             if ($chapterDirectRating === 'N/A') {
                                 $totalExplicitNa++;
@@ -817,6 +903,8 @@ class RefocusHomeService
                 if ($ratedSubCount > 0 || $directTopicRating !== null) {
                     $totalChapters++;
                     $subjectsSummary[$subjNorm]['total_chapters']++;
+                    $totalRatedSubtopics += $ratedSubCount;
+                    $subjectsSummary[$subjNorm]['rated_subtopics_count'] += $ratedSubCount;
                     $totalExplicitRatings += $ratedSubCount > 0 ? $ratedSubCount : 1;
 
                     foreach ($subRatings as $sr) {
@@ -827,15 +915,21 @@ class RefocusHomeService
 
                     if ($ratedSubCount === $reqCount) {
                         $totalFullyRated++;
+                        $totalSubtopicFullyRated++;
                         $subjectsSummary[$subjNorm]['fully_rated_chapters']++;
+                        $subjectsSummary[$subjNorm]['subtopic_fully_rated_chapters']++;
                         $eff = $this->summarizeSubtopicGrades($subRatings);
                         $chapterLookupRatings[$normTop] = $eff;
                         $this->accumulateChapterMasteryBucket($eff, $subjectsSummary[$subjNorm], $totalLearnedFamiliarA, $totalNeedsWorkBC);
                     } else {
                         $totalPartiallyRated++;
                         $subjectsSummary[$subjNorm]['partially_rated_chapters']++;
-                        if ($ratedSubCount === 0 && $directTopicRating === 'N/A') {
-                            $totalExplicitNa++;
+                        if ($ratedSubCount === 0 && $directTopicRating !== null) {
+                            $totalLegacyChapterRated++;
+                            $subjectsSummary[$subjNorm]['legacy_chapter_rated_chapters']++;
+                            if ($directTopicRating === 'N/A') {
+                                $totalExplicitNa++;
+                            }
                         }
                         if (!empty($subRatings)) {
                             $chapterLookupRatings[$normTop] = $this->summarizeSubtopicGrades($subRatings);
@@ -877,11 +971,24 @@ class RefocusHomeService
             $topicStepStatus = 'in_progress';
         }
 
+        $assessmentGranularity = 'none';
+        if ($totalRatedSubtopics > 0 && $totalLegacyChapterRated > 0) {
+            $assessmentGranularity = 'mixed';
+        } elseif ($totalRatedSubtopics > 0) {
+            $assessmentGranularity = 'subtopic';
+        } elseif ($totalLegacyChapterRated > 0) {
+            $assessmentGranularity = 'chapter_legacy';
+        }
+
         return [
             'active_subjects'                => $activeSubjects,
             'classes_evaluated'              => $classesToEvaluate,
+            'assessment_granularity'         => $assessmentGranularity,
             'total_chapters'                 => $totalChapters,
             'total_fully_rated_chapters'     => $totalFullyRated,
+            'subtopic_fully_rated_chapters'  => $totalSubtopicFullyRated,
+            'legacy_chapter_rated_chapters'  => $totalLegacyChapterRated,
+            'rated_subtopics_count'          => $totalRatedSubtopics,
             'total_partially_rated_chapters' => $totalPartiallyRated,
             'total_unrated_chapters'         => $totalUnrated,
             'total_explicit_ratings'         => $totalExplicitRatings,
@@ -1576,38 +1683,63 @@ class RefocusHomeService
         $subjectBreakdowns = [];
         foreach ($assessment['subjects'] as $sName => $sInfo) {
             $subjectBreakdowns[] = [
-                'subject'                  => $sName,
-                'fully_rated_chapters'     => (int) $sInfo['fully_rated_chapters'],
-                'partially_rated_chapters' => (int) $sInfo['partially_rated_chapters'],
-                'total_chapters'           => (int) $sInfo['total_chapters'],
-                'unrated_chapters'         => (int) $sInfo['unrated_chapters'],
+                'subject'                       => $sName,
+                'fully_rated_chapters'          => (int) $sInfo['fully_rated_chapters'],
+                'subtopic_fully_rated_chapters' => (int) ($sInfo['subtopic_fully_rated_chapters'] ?? 0),
+                'legacy_chapter_rated_chapters' => (int) ($sInfo['legacy_chapter_rated_chapters'] ?? 0),
+                'rated_subtopics_count'         => (int) ($sInfo['rated_subtopics_count'] ?? 0),
+                'partially_rated_chapters'      => (int) $sInfo['partially_rated_chapters'],
+                'total_chapters'                => (int) $sInfo['total_chapters'],
+                'unrated_chapters'              => (int) $sInfo['unrated_chapters'],
             ];
         }
 
+        $totalRatedSubtopics = (int) ($assessment['rated_subtopics_count'] ?? 0);
+        $totalLegacyChapRated = (int) ($assessment['legacy_chapter_rated_chapters'] ?? 0);
+        $granularity = (string) ($assessment['assessment_granularity'] ?? 'none');
+
+        $focusSubjectLabel = ($granularity === 'chapter_legacy' && $fullyRated > 0)
+            ? ($focusSubj . ' chapters rated (chapter-level)')
+            : ($focusSubj . ' chapters fully rated');
+
+        $legacyChapterNote = null;
+        if ($granularity === 'chapter_legacy' && $totalLegacyChapRated > 0) {
+            $legacyChapterNote = sprintf(
+                'Saved at chapter level (%d %s rated; 0 subtopics rated).',
+                $totalLegacyChapRated,
+                $totalLegacyChapRated === 1 ? 'chapter' : 'chapters'
+            );
+        }
+
         return [
-            'state'                        => self::STATE_C_SETUP_IN_PROGRESS,
-            'heading'                      => 'Continue your starting point',
-            'saved_badge'                  => 'Saved to your workspace.',
-            'focus_subject'                => $focusSubj,
-            'focus_subject_label'          => $focusSubj . ' chapters fully rated',
-            'focus_fully_rated'            => $fullyRated,
-            'focus_partially_rated'        => $partiallyRated,
-            'focus_total_chapters'         => $totalSubjChaps,
-            'focus_progress_pct'           => $barPct,
-            'total_fully_rated_chapters'   => (int) $assessment['total_fully_rated_chapters'],
-            'total_partially_rated'        => (int) $assessment['total_partially_rated_chapters'],
-            'total_explicit_na_ratings'    => (int) $assessment['total_explicit_na_ratings'],
-            'learned_familiar_a_chapters'  => (int) $assessment['learned_familiar_a_chapters'],
-            'needs_work_bc_chapters'       => (int) $assessment['needs_work_bc_chapters'],
-            'subject_breakdowns'           => $subjectBreakdowns,
-            'steps'                        => [
+            'state'                         => self::STATE_C_SETUP_IN_PROGRESS,
+            'heading'                       => 'Continue your starting point',
+            'saved_badge'                   => 'Saved to your workspace.',
+            'assessment_granularity'        => $granularity,
+            'focus_subject'                 => $focusSubj,
+            'focus_subject_label'           => $focusSubjectLabel,
+            'focus_fully_rated'             => $fullyRated,
+            'focus_partially_rated'         => $partiallyRated,
+            'focus_total_chapters'          => $totalSubjChaps,
+            'focus_progress_pct'            => $barPct,
+            'total_fully_rated_chapters'    => (int) $assessment['total_fully_rated_chapters'],
+            'subtopic_fully_rated_chapters' => (int) ($assessment['subtopic_fully_rated_chapters'] ?? 0),
+            'legacy_chapter_rated_chapters' => $totalLegacyChapRated,
+            'rated_subtopics_count'         => $totalRatedSubtopics,
+            'legacy_chapter_note'           => $legacyChapterNote,
+            'total_partially_rated'         => (int) $assessment['total_partially_rated_chapters'],
+            'total_explicit_na_ratings'     => (int) $assessment['total_explicit_na_ratings'],
+            'learned_familiar_a_chapters'   => (int) $assessment['learned_familiar_a_chapters'],
+            'needs_work_bc_chapters'        => (int) $assessment['needs_work_bc_chapters'],
+            'subject_breakdowns'            => $subjectBreakdowns,
+            'steps'                         => [
                 ['number' => 1, 'label' => 'Topic ratings', 'status_label' => $topicBadge, 'state' => $topicState],
                 ['number' => 2, 'label' => 'Weekly availability', 'status_label' => $availBadge, 'state' => $availState],
                 ['number' => 3, 'label' => 'Suggested plan', 'status_label' => $planBadge, 'state' => $planState],
             ],
-            'primary_action'               => $primaryAction,
-            'secondary_action'             => $secondaryAction,
-            'helper_note'                  => 'Continue chapter by chapter. Unrated topics remain unassessed. N/A counts as rated (not started), never as mastered.',
+            'primary_action'                => $primaryAction,
+            'secondary_action'              => $secondaryAction,
+            'helper_note'                   => 'Continue chapter by chapter. Unrated topics remain unassessed. N/A counts as rated (not started), never as mastered.',
         ];
     }
 
@@ -2006,17 +2138,20 @@ class RefocusHomeService
             ];
         }
 
-        // 3. Honest neutral guidance fallback (no fabricated session title, mentor quote, or fake duration)
+        // 3. Honest neutral guidance fallback (no fabricated lesson title, mentor quote, or fake duration;
+        //    never presents a meeting listing as a recorded strategy-lesson catalogue)
         if (!$isParentViewer && $assignedMentor !== null) {
             return [
-                'kind'          => 'mentor_available',
-                'eyebrow'       => 'GUIDANCE',
-                'title'         => 'Share your weekly review with ' . (string) $assignedMentor['mentor_name'],
-                'meta_line'     => 'Connected mentor guidance',
-                'description'   => 'When you share a weekly review, your mentor\'s feedback and suggested next action appear here.',
-                'thumbnail_url' => null,
-                'has_media'     => false,
-                'action'        => [
+                'kind'             => 'mentor_available',
+                'content_type'     => 'mentor_prompt',
+                'eyebrow'          => 'GUIDANCE',
+                'title'            => 'Share your weekly review with ' . (string) $assignedMentor['mentor_name'],
+                'meta_line'        => 'Connected mentor guidance',
+                'duration_minutes' => null,
+                'description'      => 'When you share a weekly review, your mentor\'s feedback and suggested next action appear here.',
+                'thumbnail_url'    => null,
+                'has_media'        => false,
+                'action'           => [
                     'label' => 'Open weekly review',
                     'url'   => site_url('/dashboard?refocus_tab=review#plan'),
                 ],
@@ -2024,17 +2159,16 @@ class RefocusHomeService
         }
 
         return [
-            'kind'          => 'strategy_directory',
-            'eyebrow'       => 'STRATEGY SESSIONS',
-            'title'         => 'REFOCUS strategy sessions',
-            'meta_line'     => 'No published REFOCUS session right now',
-            'description'   => 'Published REFOCUS strategy webinars and recordings appear here when scheduled.',
-            'thumbnail_url' => null,
-            'has_media'     => false,
-            'action'        => !$isParentViewer ? [
-                'label' => 'View strategy sessions',
-                'url'   => site_url('/dashboard/live-sessions'),
-            ] : null,
+            'kind'             => 'strategy_unavailable',
+            'content_type'     => 'unavailable',
+            'eyebrow'          => 'STRATEGY GUIDANCE',
+            'title'            => 'No REFOCUS strategy lessons published yet',
+            'meta_line'        => 'Taught strategy lessons unavailable · No upcoming REFOCUS live webinar',
+            'duration_minutes' => null,
+            'description'      => 'Taught REFOCUS strategy lessons are not yet published, and no REFOCUS live webinar is currently scheduled.',
+            'thumbnail_url'    => null,
+            'has_media'        => false,
+            'action'           => null,
         ];
     }
 
@@ -2278,13 +2412,75 @@ class RefocusHomeService
     }
 
     /**
-     * Find one relevant published REFOCUS strategy session accessible to the student.
-     * Never leaks raw meeting links/passcodes and never invents a duration.
+     * Inspect both taught REFOCUS strategy lessons (`wp_cnm_courses` / `wp_cnm_course_lessons` with
+     * `product_code = 'refocus'`) and active/recorded REFOCUS live webinars (`wp_cnm_live_sessions`
+     * with `program_slug = 'refocus'`) so navigation and guidance label and route them accurately
+     * without conflating a meeting listing with a recorded strategy-lesson catalogue.
      *
-     * @return array<string, mixed>|null
+     * @return array{
+     *   taught_lessons_count:int,
+     *   taught_course_id:?int,
+     *   first_taught_lesson:?array<string,mixed>,
+     *   live_sessions_count:int,
+     *   first_live_session:?array<string,mixed>
+     * }
      */
-    protected function findPublishedRefocusStrategySession(int $studentId): ?array
+    protected function inspectRefocusStrategyDestinations(int $studentId): array
     {
+        $result = [
+            'taught_lessons_count' => 0,
+            'taught_course_id'     => null,
+            'first_taught_lesson'  => null,
+            'live_sessions_count'  => 0,
+            'first_live_session'   => null,
+        ];
+
+        if ($studentId <= 0 || !$this->hasProductEntitlement($studentId, 'refocus')) {
+            return $result;
+        }
+
+        // 1. Taught REFOCUS strategy lessons in wp_cnm_courses / wp_cnm_course_lessons
+        $coursesTable = $this->wpdb->prefix . 'cnm_courses';
+        $lessonsTable = $this->wpdb->prefix . 'cnm_course_lessons';
+        if ($this->tableExists($coursesTable) && $this->tableExists($lessonsTable)) {
+            $isFixtureStudent = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
+            $allowedFixtureCourseId = $isFixtureStudent ? (int) get_user_meta($studentId, 'cnm_test_refocus_course_id', true) : 0;
+            $fixtureClause = $allowedFixtureCourseId > 0
+                ? $this->wpdb->prepare('AND (c.is_test_fixture = 0 OR c.id = %d)', $allowedFixtureCourseId)
+                : 'AND c.is_test_fixture = 0';
+
+            $taughtCount = (int) $this->wpdb->get_var(
+                "SELECT COUNT(*)
+                 FROM {$lessonsTable} l
+                 INNER JOIN {$coursesTable} c ON c.id = l.course_id
+                 WHERE c.product_code = 'refocus'
+                   AND c.status = 'published'
+                   AND l.status = 'published'
+                   {$fixtureClause}"
+            );
+
+            if ($taughtCount > 0) {
+                $lessonRow = $this->wpdb->get_row(
+                    "SELECT l.id, l.course_id, l.title, l.description, l.duration_seconds, l.media_reference, c.title AS course_title
+                     FROM {$lessonsTable} l
+                     INNER JOIN {$coursesTable} c ON c.id = l.course_id
+                     WHERE c.product_code = 'refocus'
+                       AND c.status = 'published'
+                       AND l.status = 'published'
+                       {$fixtureClause}
+                     ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC
+                     LIMIT 1",
+                    ARRAY_A
+                );
+                if (is_array($lessonRow) && !empty($lessonRow['id'])) {
+                    $result['taught_lessons_count'] = $taughtCount;
+                    $result['taught_course_id'] = (int) $lessonRow['course_id'];
+                    $result['first_taught_lesson'] = $lessonRow;
+                }
+            }
+        }
+
+        // 2. Scheduled / Live / Recorded REFOCUS live webinars in wp_cnm_live_sessions
         $sessionsTable = $this->wpdb->prefix . 'cnm_live_sessions';
         if ($this->tableExists($sessionsTable)) {
             $sessions = $this->liveSessionRepo->listSessions([
@@ -2293,108 +2489,153 @@ class RefocusHomeService
             ]);
 
             $studentBatch = (string) (get_user_meta($studentId, 'cnm_batch_id', true) ?: '');
-            $hasRefocusAccess = $this->hasProductEntitlement($studentId, 'refocus');
+            $nowUtc = time();
 
             foreach ($sessions as $sess) {
-                if (!$hasRefocusAccess) {
+                if (strtolower((string) ($sess['program_slug'] ?? '')) !== 'refocus') {
                     continue;
                 }
                 if (!empty($sess['batch_id']) && (string) $sess['batch_id'] !== $studentBatch) {
                     continue;
                 }
 
-                $durationMins = null;
-                if (!empty($sess['start_time']) && !empty($sess['end_time'])) {
-                    $startTs = strtotime((string) $sess['start_time']);
-                    $endTs = strtotime((string) $sess['end_time']);
-                    if ($startTs !== false && $endTs !== false && $endTs > $startTs) {
-                        $durationMins = (int) round(($endTs - $startTs) / 60);
-                    }
+                $status = strtolower((string) ($sess['status'] ?? 'scheduled'));
+                $hasRecording = !empty($sess['recording_url']);
+                $endTs = !empty($sess['end_time']) ? strtotime((string) $sess['end_time'] . ' UTC') : false;
+                $isPastEnd = ($endTs !== false && $endTs <= $nowUtc);
+
+                // Exclude ended/completed sessions that have no recording_url so stale unrecorded meetings never appear
+                $isUsableLive = ($status === 'live') || ($status === 'scheduled' && !$isPastEnd);
+                if (!$isUsableLive && !$hasRecording) {
+                    continue;
                 }
 
-                $thumbnailUrl = null;
-                if (!empty($sess['provider_metadata'])) {
-                    $meta = is_array($sess['provider_metadata'])
-                        ? $sess['provider_metadata']
-                        : json_decode((string) $sess['provider_metadata'], true);
-                    if (is_array($meta) && !empty($meta['thumbnail_url'])) {
+                $result['live_sessions_count']++;
+                if ($result['first_live_session'] === null) {
+                    $result['first_live_session'] = $sess;
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Find one relevant published REFOCUS taught strategy lesson or scheduled/recorded live webinar
+     * accessible to the student. Labels and routes taught lessons vs live webinars explicitly,
+     * never leaks raw meeting links/passcodes, and never fabricates lessons or durations.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function findPublishedRefocusStrategySession(int $studentId): ?array
+    {
+        $dest = $this->inspectRefocusStrategyDestinations($studentId);
+
+        // 1. Prefer published taught REFOCUS strategy lessons when available
+        if (is_array($dest['first_taught_lesson']) && !empty($dest['first_taught_lesson']['id'])) {
+            $lessonRow = $dest['first_taught_lesson'];
+            $durSec = (int) ($lessonRow['duration_seconds'] ?? 0);
+            $durMins = $durSec > 0 ? max(1, (int) round($durSec / 60)) : null;
+            $metaParts = ['Taught REFOCUS strategy lesson'];
+            if ($durMins !== null) {
+                $metaParts[] = $durMins . ' min';
+            }
+
+            return [
+                'kind'             => 'strategy_lesson',
+                'content_type'     => 'taught_lesson',
+                'lesson_id'        => (int) $lessonRow['id'],
+                'course_id'        => (int) $lessonRow['course_id'],
+                'eyebrow'          => 'STRATEGY LESSON',
+                'title'            => (string) $lessonRow['title'],
+                'meta_line'        => implode(' · ', $metaParts),
+                'duration_minutes' => $durMins,
+                'description'      => !empty($lessonRow['description']) ? wp_strip_all_tags((string) $lessonRow['description']) : null,
+                'thumbnail_url'    => null,
+                'has_media'        => false,
+                'action'           => [
+                    'label' => 'Open strategy lesson',
+                    'url'   => add_query_arg(['return_to' => 'refocus_home'], site_url('/dashboard/courses/lesson/' . (int) $lessonRow['id'])),
+                ],
+            ];
+        }
+
+        // 2. Scheduled, live, or recorded REFOCUS live webinar (never presented as a recorded lesson catalogue)
+        if (is_array($dest['first_live_session']) && !empty($dest['first_live_session']['id'])) {
+            $sess = $dest['first_live_session'];
+            $status = strtolower((string) ($sess['status'] ?? 'scheduled'));
+            $hasRecording = !empty($sess['recording_url']);
+            $endTs = !empty($sess['end_time']) ? strtotime((string) $sess['end_time'] . ' UTC') : false;
+            $isPastEnd = ($endTs !== false && $endTs <= time());
+
+            $scheduledWindowMins = null;
+            if (!empty($sess['start_time']) && !empty($sess['end_time'])) {
+                $startTs = strtotime((string) $sess['start_time'] . ' UTC');
+                if ($startTs !== false && $endTs !== false && $endTs > $startTs) {
+                    $scheduledWindowMins = (int) round(($endTs - $startTs) / 60);
+                }
+            }
+
+            $thumbnailUrl = null;
+            $recordedDurationMins = null;
+            if (!empty($sess['provider_metadata'])) {
+                $meta = is_array($sess['provider_metadata'])
+                    ? $sess['provider_metadata']
+                    : json_decode((string) $sess['provider_metadata'], true);
+                if (is_array($meta)) {
+                    if (!empty($meta['thumbnail_url'])) {
                         $thumbnailUrl = esc_url_raw((string) $meta['thumbnail_url']);
                     }
+                    if (!empty($meta['recording_duration_minutes']) && (int) $meta['recording_duration_minutes'] > 0) {
+                        $recordedDurationMins = (int) $meta['recording_duration_minutes'];
+                    }
                 }
+            }
 
-                $hasRecording = !empty($sess['recording_url']);
-                $status = strtolower((string) ($sess['status'] ?? 'scheduled'));
-                $metaParts = ['REFOCUS strategy session'];
-                if ($durationMins !== null && $durationMins > 0) {
-                    $metaParts[] = $durationMins . ' min';
+            if ($hasRecording && ($status === 'completed' || $isPastEnd)) {
+                $metaParts = ['Recorded REFOCUS live webinar'];
+                if ($recordedDurationMins !== null) {
+                    $metaParts[] = $recordedDurationMins . ' min';
                 }
-
-                $actionLabel = ($status === 'completed' && $hasRecording)
-                    ? 'Watch session'
-                    : ($status === 'live' ? 'Open live session' : 'View strategy session');
-
                 return [
-                    'kind'             => 'strategy_session',
+                    'kind'             => 'recorded_live_session',
+                    'content_type'     => 'recorded_live_session',
                     'session_id'       => (int) $sess['id'],
-                    'eyebrow'          => 'STRATEGY SESSION',
+                    'eyebrow'          => 'RECORDED LIVE WEBINAR',
                     'title'            => (string) $sess['title'],
                     'meta_line'        => implode(' · ', $metaParts),
-                    'duration_minutes' => $durationMins,
+                    'duration_minutes' => $recordedDurationMins,
                     'description'      => !empty($sess['description']) ? wp_strip_all_tags((string) $sess['description']) : null,
                     'thumbnail_url'    => $thumbnailUrl,
                     'has_media'        => ($thumbnailUrl !== null),
                     'action'           => [
-                        'label' => $actionLabel,
+                        'label' => 'Open webinar recording',
                         'url'   => site_url('/dashboard/live-sessions'),
                     ],
                 ];
             }
-        }
 
-        // Fallback: check published REFOCUS course lessons matching student's fixture provenance
-        $coursesTable = $this->wpdb->prefix . 'cnm_courses';
-        $lessonsTable = $this->wpdb->prefix . 'cnm_course_lessons';
-        if ($this->tableExists($coursesTable) && $this->tableExists($lessonsTable) && $this->hasProductEntitlement($studentId, 'refocus')) {
-            $isFixtureStudent = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
-            $fixtureClause = $isFixtureStudent ? '' : 'AND c.is_test_fixture = 0';
-
-            $lessonRow = $this->wpdb->get_row(
-                "SELECT l.id, l.title, l.description, l.duration_seconds, c.title AS course_title
-                 FROM {$lessonsTable} l
-                 INNER JOIN {$coursesTable} c ON c.id = l.course_id
-                 WHERE c.product_code = 'refocus'
-                   AND c.status = 'published'
-                   AND l.status = 'published'
-                   {$fixtureClause}
-                 ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC
-                 LIMIT 1",
-                ARRAY_A
-            );
-
-            if (is_array($lessonRow) && !empty($lessonRow['id'])) {
-                $durSec = (int) ($lessonRow['duration_seconds'] ?? 0);
-                $durMins = $durSec > 0 ? max(1, (int) round($durSec / 60)) : null;
-                $metaParts = ['REFOCUS strategy session'];
-                if ($durMins !== null) {
-                    $metaParts[] = $durMins . ' min';
-                }
-
-                return [
-                    'kind'             => 'strategy_lesson',
-                    'lesson_id'        => (int) $lessonRow['id'],
-                    'eyebrow'          => 'STRATEGY SESSION',
-                    'title'            => (string) $lessonRow['title'],
-                    'meta_line'        => implode(' · ', $metaParts),
-                    'duration_minutes' => $durMins,
-                    'description'      => !empty($lessonRow['description']) ? wp_strip_all_tags((string) $lessonRow['description']) : null,
-                    'thumbnail_url'    => null,
-                    'has_media'        => false,
-                    'action'           => [
-                        'label' => 'Watch session',
-                        'url'   => add_query_arg(['return_to' => 'refocus_home'], site_url('/dashboard/courses/lesson/' . (int) $lessonRow['id'])),
-                    ],
-                ];
+            $metaParts = [$status === 'live' ? 'Live REFOCUS webinar now' : 'Scheduled live webinar'];
+            if ($scheduledWindowMins !== null && $scheduledWindowMins > 0) {
+                $metaParts[] = $scheduledWindowMins . ' min scheduled';
             }
+
+            return [
+                'kind'             => 'live_strategy_session',
+                'content_type'     => 'scheduled_live_session',
+                'session_id'       => (int) $sess['id'],
+                'eyebrow'          => 'LIVE STRATEGY WEBINAR',
+                'title'            => (string) $sess['title'],
+                'meta_line'        => implode(' · ', $metaParts),
+                'duration_minutes' => $scheduledWindowMins,
+                'description'      => !empty($sess['description']) ? wp_strip_all_tags((string) $sess['description']) : null,
+                'thumbnail_url'    => $thumbnailUrl,
+                'has_media'        => ($thumbnailUrl !== null),
+                'action'           => [
+                    'label' => $status === 'live' ? 'Join live webinar' : 'View live webinar schedule',
+                    'url'   => site_url('/dashboard/live-sessions'),
+                ],
+            ];
         }
 
         return null;

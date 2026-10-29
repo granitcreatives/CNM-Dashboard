@@ -351,6 +351,14 @@ try {
         && ($firstVm['momentum']['empty_copy'] ?? '') === 'Your wins and consistency will appear as you begin.',
         'State B momentum shows neutral encouraging copy with zero fabricated streaks or wins'
     );
+    rhtOk(
+        ($firstVm['guidance']['kind'] ?? '') === 'strategy_unavailable'
+        && array_key_exists('duration_minutes', $firstVm['guidance'] ?? [])
+        && $firstVm['guidance']['duration_minutes'] === null
+        && array_key_exists('action', $firstVm['guidance'] ?? [])
+        && $firstVm['guidance']['action'] === null,
+        'When no REFOCUS taught lessons or live webinars exist, Guidance shows honest unavailable state with zero fabricated lessons or durations'
+    );
 
     // Verify ZERO DB writes occurred when loading Home!
     $toolsCountAfterFirst = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_universal_tool_states WHERE student_id = %d", $studentFirstId));
@@ -465,6 +473,55 @@ try {
         && ($setupVm2['state_card']['steps'][2]['status_label'] ?? '') === 'Draft saved'
         && ($setupVm2['state_card']['primary_action']['label'] ?? '') === 'Review your suggested plan',
         'After saving 15h availability and draft plan, State C updates independent step badges and advances primary CTA to "Review your suggested plan"'
+    );
+
+    // 4b. Legacy chapter-only ratings (grades map without subtopic_grades) before & during future subtopic transition
+    $studentLegacyId = rhtCreateFixtureUser('rht_legacy', 'student', $suffix, $createdUsers);
+    update_user_meta($studentLegacyId, 'cnm_target_exam', 'JEE Main');
+    update_user_meta($studentLegacyId, 'cnm_academic_class', '11');
+    $entRepo->grantEntitlement($studentLegacyId, 'refocus', ['source' => 'rht_test', 'is_unlimited' => true]);
+    update_user_meta($studentLegacyId, 'cnm_student_entitlements', ['REFOCUS']);
+
+    $toolRepo->saveState($studentLegacyId, 'rank_snapshot', 'default', [
+        'grades' => [
+            $chapIdRotational => 'C',
+            $chapIdKinematics => 'B',
+        ],
+    ]);
+
+    wp_set_current_user($studentLegacyId);
+    $legacyBeforeSubsVm = rhtRest('GET', '/refocus/home')['data'];
+    rhtOk(
+        ($legacyBeforeSubsVm['home_state'] ?? '') === RefocusHomeService::STATE_C_SETUP_IN_PROGRESS
+        && ($legacyBeforeSubsVm['assessment_progress']['assessment_granularity'] ?? '') === 'chapter_legacy'
+        && (int) ($legacyBeforeSubsVm['assessment_progress']['legacy_chapter_rated_chapters'] ?? -1) === 2
+        && (int) ($legacyBeforeSubsVm['assessment_progress']['rated_subtopics_count'] ?? -1) === 0
+        && ($legacyBeforeSubsVm['state_card']['focus_subject_label'] ?? '') === 'Physics chapters rated (chapter-level)'
+        && str_contains((string) ($legacyBeforeSubsVm['state_card']['legacy_chapter_note'] ?? ''), '0 subtopics rated'),
+        'Legacy chapter-only ratings are recognised as chapter-assessed (not unassessed State B) and explicitly report 0 subtopics rated'
+    );
+
+    // Transition: when required subtopics are introduced on those chapters while student still has only legacy chapter ratings
+    $toolRepo->saveState($studentLegacyId, 'rank_snapshot', 'default', [
+        'required_subtopics' => [
+            $chapIdRotational => [
+                ['id' => 'rot_moi', 'name' => 'Moment of Inertia'],
+                ['id' => 'rot_ang', 'name' => 'Angular Momentum'],
+            ],
+        ],
+        'grades' => [
+            $chapIdRotational => 'C',
+        ],
+    ]);
+    $legacyTransitionVm = rhtRest('GET', '/refocus/home')['data'];
+    rhtOk(
+        ($legacyTransitionVm['home_state'] ?? '') === RefocusHomeService::STATE_C_SETUP_IN_PROGRESS
+        && (int) ($legacyTransitionVm['assessment_progress']['total_fully_rated_chapters'] ?? -1) === 0
+        && (int) ($legacyTransitionVm['assessment_progress']['total_partially_rated_chapters'] ?? -1) === 1
+        && (int) ($legacyTransitionVm['assessment_progress']['legacy_chapter_rated_chapters'] ?? -1) === 1
+        && (int) ($legacyTransitionVm['assessment_progress']['rated_subtopics_count'] ?? -1) === 0
+        && ($legacyTransitionVm['assessment_progress']['chapter_lookup_ratings']['rotational motion'] ?? '') === 'C',
+        'During transition to required subtopics, legacy chapter-rated chapter becomes partially rated (0 subtopics rated, not unassessed, chapter rating preserved)'
     );
 
     // ----------------------------------------------------------------------
@@ -926,12 +983,106 @@ try {
 
     wp_set_current_user($studentActiveId);
     $stratVm = rhtRest('GET', '/refocus/home', ['date' => $liveToday])['data'];
+    $revImpItemsLiveOnly = $stratVm['navigation']['groups'][2]['items'] ?? [];
+    $stratNavLiveOnly = null;
+    foreach ($revImpItemsLiveOnly as $navIt) {
+        if (($navIt['key'] ?? '') === 'strategy_sessions') {
+            $stratNavLiveOnly = $navIt;
+        }
+    }
     rhtOk(
-        ($stratVm['guidance']['kind'] ?? '') === 'strategy_session'
+        ($stratVm['guidance']['kind'] ?? '') === 'live_strategy_session'
+        && ($stratVm['guidance']['eyebrow'] ?? '') === 'LIVE STRATEGY WEBINAR'
         && ($stratVm['guidance']['title'] ?? '') === "How to Plan Around Weak Physics Chapters {$suffix}"
+        && str_contains((string) ($stratVm['guidance']['meta_line'] ?? ''), 'Scheduled live webinar')
         && (int) ($stratVm['guidance']['duration_minutes'] ?? 0) === 45
+        && ($stratVm['guidance']['action']['label'] ?? '') === 'View live webinar schedule'
+        && ($stratNavLiveOnly['label'] ?? '') === 'Strategy Sessions (Live)'
         && !str_contains(wp_json_encode($stratVm['guidance']), 'secret-room-should-never-leak'),
-        'Published REFOCUS strategy session appears in Guidance with real 45m duration and zero meeting-URL leakage'
+        'Scheduled REFOCUS live webinar is explicitly labeled as a live webinar (never a recorded lesson catalogue) with zero meeting-URL leakage'
+    );
+
+    // 7a-2. Seed a published taught REFOCUS strategy lesson (with duration_seconds = 0 to prove zero fabricated duration)
+    //       and verify both Guidance and Navigation separate taught strategy lessons from live webinars!
+    $refocusStrategyCourseId = $courseRepo->createCourse([
+        'title'           => "RHT Refocus Strategy Foundations {$suffix}",
+        'slug'            => "rht-refocus-strategy-{$suffix}",
+        'product_code'    => 'refocus',
+        'status'          => 'published',
+        'is_test_fixture' => 1,
+        'created_by'      => $adminId,
+    ]);
+    $createdCourses[] = (int) $refocusStrategyCourseId;
+    update_user_meta($studentActiveId, 'cnm_test_refocus_course_id', (int) $refocusStrategyCourseId);
+    $refStratSecId = $courseRepo->createSection(['course_id' => $refocusStrategyCourseId, 'title' => 'Planning Frameworks', 'sort_order' => 1]);
+    $refStratLessonId = $courseRepo->createLesson([
+        'course_id'        => $refocusStrategyCourseId,
+        'section_id'       => $refStratSecId,
+        'title'            => "Sequencing Weak C-Rated Chapters Without Overloading Your Week {$suffix}",
+        'description'      => 'Recorded strategy framework for weekly capacity allocation.',
+        'media_reference'  => 'sample.mp4',
+        'duration_seconds' => 0, // Intentionally 0 to verify duration is omitted rather than fabricated
+        'status'           => 'published',
+        'sort_order'       => 1,
+    ]);
+
+    $bothStratVm = rhtRest('GET', '/refocus/home', ['date' => $liveToday])['data'];
+    $bothNavLabels = array_column($bothStratVm['navigation']['groups'][2]['items'] ?? [], 'label');
+    rhtOk(
+        ($bothStratVm['guidance']['kind'] ?? '') === 'strategy_lesson'
+        && ($bothStratVm['guidance']['eyebrow'] ?? '') === 'STRATEGY LESSON'
+        && array_key_exists('duration_minutes', $bothStratVm['guidance'] ?? [])
+        && $bothStratVm['guidance']['duration_minutes'] === null
+        && ($bothStratVm['guidance']['action']['label'] ?? '') === 'Open strategy lesson'
+        && str_contains((string) ($bothStratVm['guidance']['action']['url'] ?? ''), '/dashboard/courses/lesson/' . $refStratLessonId)
+        && in_array('Strategy Lessons', $bothNavLabels, true)
+        && in_array('Strategy Sessions (Live)', $bothNavLabels, true),
+        'When both taught REFOCUS strategy lessons and live webinars exist, Home labels and routes both separately without fabricating lesson duration'
+    );
+
+    // 7a-3. Mock Autopsy & Underlying Test Evidence Access Policy (REFOCUS-only student WITHOUT RISE entitlement)
+    $authzService = $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class);
+    $prodMiddleware = $container->make(\CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware::class);
+    rhtOk(
+        $authzService->hasStudentProductAccess($studentActiveId, 'refocus') === true
+        && $authzService->hasStudentProductAccess($studentActiveId, 'rise') === false
+        && $prodMiddleware->handle([], ['rise,refocus']) === true,
+        'REFOCUS-only student has zero RISE entitlement yet passes ProductAccessMiddleware(:rise,refocus) for underlying test-evidence pages'
+    );
+
+    $otherScoreRes = $wpdb->insert("{$p}cnm_test_scores", [
+        'student_id'       => $studentOtherId,
+        'test_name_custom' => "Other Student Private Mock {$suffix}",
+        'test_scope'       => 'Electrostatics',
+        'score_obtained'   => 180.00,
+        'max_marks'        => 300.00,
+        'score_percentage' => 60.00,
+        'attempt_date'     => $yesterdayStr,
+    ]);
+    $otherStudentScoreId = (int) $wpdb->insert_id;
+    $createdScoreIds[] = $otherStudentScoreId;
+
+    $ownScoreId = (int) ($createdScoreIds[0] ?? 0);
+    $autopsyListRes = rhtRest('GET', '/mock-autopsy/tests');
+    $autopsyOwnDetailRes = rhtRest('GET', '/mock-autopsy/detail', ['score_id' => $ownScoreId]);
+    $autopsyOtherDetailRes = rhtRest('GET', '/mock-autopsy/detail', ['score_id' => $otherStudentScoreId]);
+    $ownTestDetailRes = rhtRest('GET', '/tests/' . $ownScoreId);
+    $otherTestDetailRes = rhtRest('GET', '/tests/' . $otherStudentScoreId);
+    $riseReadinessRes = rhtRest('GET', '/tools/state', ['tool_type' => 'exam_readiness']);
+    $riseBrainDumpRes = rhtRest('GET', '/tools/state', ['tool_type' => 'brain_dump']);
+
+    rhtOk(
+        $autopsyListRes['status'] === 200
+        && $autopsyOwnDetailRes['status'] === 200
+        && $ownTestDetailRes['status'] === 200,
+        'REFOCUS-only student can access Mock Autopsy and their own underlying test evidence without purchasing RISE'
+    );
+    rhtOk(
+        in_array($autopsyOtherDetailRes['status'], [403, 404], true)
+        && $otherTestDetailRes['status'] === 403
+        && $riseReadinessRes['status'] === 403
+        && $riseBrainDumpRes['status'] === 403,
+        'Mock Autopsy and TestController enforce strict student ownership over test evidence and keep genuinely RISE-specific features (exam_readiness, brain_dump) gated to RISE (403)'
     );
 
     // 7b. Share weekly review & submit authorised mentor feedback -> Guidance upgrades to mentor_feedback for student,

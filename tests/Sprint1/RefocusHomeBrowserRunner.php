@@ -337,18 +337,25 @@ try {
         'planner'     => $returningPlanner,
     ]);
 
-    // Seed published REFOCUS strategy session (30-min real duration)
-    $startUtc = gmdate('Y-m-d H:i:s', time() + 7200);
-    $endUtc   = gmdate('Y-m-d H:i:s', time() + 9000); // 30m
+    // Seed scheduled REFOCUS live strategy webinar (30-min real scheduled window) scoped to Returning Student's cohort
+    // so First Visit & Setup In Progress screenshots demonstrate the honest unavailable teaching-content state,
+    // while Returning Student screenshots demonstrate an active scheduled live REFOCUS webinar!
+    $returningBatchId = "rhb_ret_batch_{$suffix}";
+    update_user_meta($studentReturningId, 'cnm_batch_id', $returningBatchId);
+
+    // LiveSessionRepository::createSession parses wall-clock times in $timezone ('Asia/Kolkata') to UTC
+    $startIst = (new DateTimeImmutable('now', $tz))->modify('+2 hours')->format('Y-m-d H:i:s');
+    $endIst   = (new DateTimeImmutable('now', $tz))->modify('+150 minutes')->format('Y-m-d H:i:s'); // 30m
     $sessRow = $liveSessRepo->createSession([
         'title'        => 'How to plan around weak Physics chapters',
         'description'  => 'Practical strategy for balancing C-rated mechanics chapters within your weekly capacity.',
         'program_slug' => 'refocus',
         'session_type' => 'strategy',
+        'batch_id'     => $returningBatchId,
         'tutor_id'     => $mentorId,
         'tutor_name'   => 'Dr. Vikram Sethi',
-        'start_time'   => $startUtc,
-        'end_time'     => $endUtc,
+        'start_time'   => $startIst,
+        'end_time'     => $endIst,
         'timezone'     => 'Asia/Kolkata',
         'status'       => 'scheduled',
         'meeting_link' => 'https://zoom.example.test/refocus-strategy-private',

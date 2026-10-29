@@ -333,7 +333,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-refocus-autopsy" style="display:none;">
-                <?php echo cnm_view('dashboard/refocus/mock-autopsy', ['dto' => $dto]); ?>
+                <?php $shellAuthz = cnm_app(\CNM\Dashboard\Services\Auth\AuthorizationService::class); $shellSid = (int) ($dto->studentId ?? $dto->userId ?? get_current_user_id()); echo ($shellAuthz && $shellAuthz->hasStudentProductAccess($shellSid, 'refocus')) ? cnm_view('dashboard/refocus/mock-autopsy', ['dto' => $dto]) : '<div class="cnm-card" style="padding: 28px; text-align: center;"><span class="cnm-title-section">Mock Autopsy requires REFOCUS access</span><p class="cnm-text-body">Active REFOCUS enrollment is required to run structured Mock Autopsy analysis on your test attempts.</p></div>'; ?>
             </div>
 
             <div class="cnm-content-page" id="page-refocus-streak" style="display:none;">

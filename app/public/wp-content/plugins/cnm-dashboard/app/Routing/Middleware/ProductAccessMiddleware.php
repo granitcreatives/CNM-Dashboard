@@ -33,18 +33,31 @@ class ProductAccessMiddleware {
      * @return bool Returns true if authorized, blocks request otherwise.
      */
     public function handle(array $params = [], array $args = []): bool {
-        $product = isset($args[0]) ? sanitize_text_field($args[0]) : '';
-        if (empty($product)) {
+        $allowedProducts = [];
+        foreach ($args as $rawArg) {
+            foreach (explode(',', (string) $rawArg) as $piece) {
+                $clean = sanitize_text_field(trim($piece));
+                if ($clean !== '') {
+                    $allowedProducts[] = $clean;
+                }
+            }
+        }
+        if (empty($allowedProducts)) {
             return true;
         }
 
-        if (!$this->authz->hasProductAccess($product)) {
-            wp_die(
-                'Access Denied. You do not have the required product permissions to view the ' . strtoupper($product) . ' module.',
-                'Access Denied',
-                ['response' => 403]
-            );
+        foreach ($allowedProducts as $product) {
+            if ($this->authz->hasProductAccess($product)) {
+                return true;
+            }
         }
-        return true;
+
+        $moduleLabel = implode(' or ', array_map('strtoupper', array_values(array_unique($allowedProducts))));
+        wp_die(
+            'Access Denied. You do not have the required product permissions to view the ' . $moduleLabel . ' module.',
+            'Access Denied',
+            ['response' => 403]
+        );
+        return false;
     }
 }

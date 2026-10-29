@@ -61,6 +61,7 @@ $renderNavIcon = static function (string $key): string {
         'focus_blocks' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>',
         'mock_autopsy' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/></svg>',
         'weekly_review' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+        'strategy_lessons' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
         'strategy_sessions' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
         'progress_wins' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
         default => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>',
@@ -1250,7 +1251,7 @@ $renderNavIcon = static function (string $key): string {
                                         <?php echo $renderNavIcon((string) $item['key']); ?>
                                         <span><?php echo esc_html((string) $item['label']); ?></span>
                                     </span>
-                                    <span>Unavailable</span>
+                                    <span><?php echo esc_html((string) ($item['unavailable_badge'] ?? 'Unavailable')); ?></span>
                                 </div>
                             <?php endif; ?>
                         <?php endforeach; ?>
@@ -1533,6 +1534,11 @@ $renderNavIcon = static function (string $key): string {
                                             ?>
                                         </p>
                                     <?php endif; ?>
+                                    <?php if (!empty($stateCard['legacy_chapter_note'])): ?>
+                                        <p class="cnm-rh-partial-note" id="cnmRhLegacyChapterNote">
+                                            <?php echo esc_html((string) $stateCard['legacy_chapter_note']); ?>
+                                        </p>
+                                    <?php endif; ?>
                                     <?php if ((int) ($stateCard['total_explicit_na_ratings'] ?? 0) > 0): ?>
                                         <p class="cnm-rh-partial-note" id="cnmRhExplicitNaNote">
                                             <?php
@@ -1768,31 +1774,34 @@ $renderNavIcon = static function (string $key): string {
 
                         <?php if ($guidance !== null): ?>
                             <!-- D. GUIDANCE CARD (Immediately below Weekly Summary on mobile) -->
-                            <section class="cnm-rh-card" id="cnmRhGuidanceCard" aria-labelledby="cnmRhGuidanceTitle">
-                                <div class="cnm-rh-guidance-visual" aria-hidden="true">
-                                    <?php if (!empty($guidance['has_media']) && !empty($guidance['thumbnail_url'])): ?>
+                            <section class="cnm-rh-card" id="cnmRhGuidanceCard" data-guidance-kind="<?php echo esc_attr((string) ($guidance['kind'] ?? '')); ?>" aria-labelledby="cnmRhGuidanceTitle">
+                                <?php if (!empty($guidance['eyebrow'])): ?>
+                                    <div class="cnm-rh-card-eyebrow" id="cnmRhGuidanceEyebrow"><?php echo esc_html((string) $guidance['eyebrow']); ?></div>
+                                <?php endif; ?>
+                                <?php if (!empty($guidance['has_media']) && !empty($guidance['thumbnail_url'])): ?>
+                                    <div class="cnm-rh-guidance-visual" aria-hidden="true">
                                         <img src="<?php echo esc_url((string) $guidance['thumbnail_url']); ?>" alt="">
-                                    <?php else: ?>
-                                        <!-- Honest neutral editorial planner illustration -->
-                                        <svg width="240" height="106" viewBox="0 0 240 106" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <rect x="24" y="14" width="76" height="80" rx="6" fill="#faf7ee" stroke="#1e2822" stroke-width="2"/>
-                                            <line x1="36" y1="30" x2="72" y2="30" stroke="#1e2822" stroke-width="2" stroke-linecap="round"/>
-                                            <rect x="36" y="42" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
-                                            <line x1="50" y1="46" x2="86" y2="46" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
-                                            <rect x="36" y="57" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
-                                            <line x1="50" y1="61" x2="82" y2="61" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
-                                            <rect x="36" y="72" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
-                                            <line x1="50" y1="76" x2="76" y2="76" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
-                                            <circle cx="156" cy="40" r="23" fill="#faf7ee" stroke="#1e2822" stroke-width="2"/>
-                                            <path d="M156 26v14l9 6" stroke="#1e2822" stroke-width="2" stroke-linecap="round"/>
-                                            <ellipse cx="152" cy="82" rx="14" ry="5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
-                                            <ellipse cx="182" cy="74" rx="14" ry="5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
-                                            <ellipse cx="206" cy="64" rx="12" ry="4.5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
-                                            <circle cx="118" cy="54" r="20" fill="#131b17"/>
-                                            <polygon points="114,46 127,54 114,62" fill="#e3b959"/>
+                                    </div>
+                                <?php else: ?>
+                                    <!-- Honest neutral editorial planner & schedule illustration (zero fake video play affordance) -->
+                                    <div class="cnm-rh-guidance-visual" aria-hidden="true">
+                                        <svg width="240" height="96" viewBox="0 0 240 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <rect x="28" y="12" width="76" height="72" rx="6" fill="#faf7ee" stroke="#1e2822" stroke-width="2"/>
+                                            <line x1="40" y1="27" x2="76" y2="27" stroke="#1e2822" stroke-width="2" stroke-linecap="round"/>
+                                            <rect x="40" y="38" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
+                                            <line x1="54" y1="42" x2="90" y2="42" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
+                                            <rect x="40" y="52" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
+                                            <line x1="54" y1="56" x2="86" y2="56" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
+                                            <rect x="40" y="66" width="8" height="8" rx="1.5" stroke="#1e2822" stroke-width="1.6"/>
+                                            <line x1="54" y1="70" x2="80" y2="70" stroke="#536158" stroke-width="1.8" stroke-linecap="round"/>
+                                            <circle cx="158" cy="38" r="22" fill="#faf7ee" stroke="#1e2822" stroke-width="2"/>
+                                            <path d="M158 25v13l8.5 5.5" stroke="#1e2822" stroke-width="2" stroke-linecap="round"/>
+                                            <ellipse cx="152" cy="76" rx="14" ry="5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
+                                            <ellipse cx="182" cy="69" rx="14" ry="5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
+                                            <ellipse cx="206" cy="60" rx="12" ry="4.5" fill="#d8d1bc" stroke="#1e2822" stroke-width="1.6"/>
                                         </svg>
-                                    <?php endif; ?>
-                                </div>
+                                    </div>
+                                <?php endif; ?>
 
                                 <h2 class="cnm-rh-card-title-sm" id="cnmRhGuidanceTitle"><?php echo esc_html((string) $guidance['title']); ?></h2>
                                 <?php if (!empty($guidance['meta_line'])): ?>

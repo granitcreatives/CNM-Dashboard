@@ -328,7 +328,11 @@ async function main() {
             const momEmpty = document.getElementById('cnmRhMomentumEmptyText')?.textContent.trim();
             const hasPriority = !!document.getElementById('cnmRhPriorityCard');
             const navText = document.getElementById('cnmRhNavDrawer')?.textContent || '';
-            return { hero, cardTitle, cta, noPlan, momEmpty, hasPriority, navText };
+            const guidanceKind = document.getElementById('cnmRhGuidanceCard')?.getAttribute('data-guidance-kind') || '';
+            const guidanceTitle = document.getElementById('cnmRhGuidanceTitle')?.textContent.trim() || '';
+            const hasGuidanceAction = !!document.getElementById('cnmRhGuidanceLink');
+            const hasFakePlayPolygon = !!document.querySelector('#cnmRhGuidanceCard .cnm-rh-guidance-visual polygon');
+            return { hero, cardTitle, cta, noPlan, momEmpty, hasPriority, navText, guidanceKind, guidanceTitle, hasGuidanceAction, hasFakePlayPolygon };
         })()`);
 
         assert(stateBInfo.hero === 'Welcome to REFOCUS.', 'State B desktop heading is "Welcome to REFOCUS."');
@@ -337,6 +341,13 @@ async function main() {
         assert(stateBInfo.noPlan === 'No plan yet.', 'State B weekly summary shows "No plan yet."');
         assert(stateBInfo.momEmpty === 'Your wins and consistency will appear as you begin.', 'State B momentum shows neutral encouraging copy without fake stats');
         assert(!stateBInfo.hasPriority, 'State B omits priority explanation card');
+        assert(
+            stateBInfo.guidanceKind === 'strategy_unavailable' &&
+            stateBInfo.guidanceTitle === 'No REFOCUS strategy lessons published yet' &&
+            !stateBInfo.hasGuidanceAction &&
+            !stateBInfo.hasFakePlayPolygon,
+            'State B displays honest unavailable teaching-content state without fabricated lessons, durations, or fake video play affordance'
+        );
         assert(
             stateBInfo.navText.includes('ASSESS & PLAN') &&
             stateBInfo.navText.includes('Rank Snapshot') &&
@@ -419,6 +430,10 @@ async function main() {
             const weekHours = document.querySelector('#cnmRhWeeklyCard .cnm-rh-week-hours')?.textContent.replace(/\\s+/g, ' ').trim();
             const todayLine = document.getElementById('cnmRhTodaySummaryLine')?.textContent.trim();
             const guidanceTitle = document.getElementById('cnmRhGuidanceTitle')?.textContent.trim();
+            const guidanceEyebrow = document.getElementById('cnmRhGuidanceEyebrow')?.textContent.trim();
+            const guidanceMeta = document.querySelector('#cnmRhGuidanceCard .cnm-rh-guidance-meta')?.textContent.trim() || '';
+            const hasFakePlayPolygon = !!document.querySelector('#cnmRhGuidanceCard .cnm-rh-guidance-visual polygon');
+            const navDrawerText = document.getElementById('cnmRhNavDrawer')?.textContent || '';
             const streakText = document.getElementById('cnmRhStreakText')?.textContent.trim();
             const winText = document.getElementById('cnmRhRecentWinText')?.textContent.replace(/\\s+/g, ' ').trim();
 
@@ -441,6 +456,10 @@ async function main() {
                 weekHours,
                 todayLine,
                 guidanceTitle,
+                guidanceEyebrow,
+                guidanceMeta,
+                hasFakePlayPolygon,
+                navDrawerText,
                 streakText,
                 winText,
                 twoColumnsSideBySide: rightCol.left >= leftCol.right - 2,
@@ -457,7 +476,14 @@ async function main() {
         assert(stateADesktop.priHeadline === 'Concept needs work · Your rating: C' && stateADesktop.hasWeightageDetails, 'Priority explanation displays student rating C + expandable weightage source disclosure');
         assert(stateADesktop.barLabel === 'Time allocated' && stateADesktop.weekHours === '12h planned / 15h available', 'Weekly summary displays "Time allocated" and real "12h planned / 15h available"');
         assert(stateADesktop.todayLine === 'Today: 2 missions · 90 min', 'Weekly summary shows exact today mission count & minutes ("Today: 2 missions · 90 min")');
-        assert(stateADesktop.guidanceTitle.includes('How to plan around weak Physics chapters'), 'Guidance card displays published REFOCUS strategy session');
+        assert(
+            stateADesktop.guidanceTitle.includes('How to plan around weak Physics chapters') &&
+            stateADesktop.guidanceEyebrow === 'LIVE STRATEGY WEBINAR' &&
+            stateADesktop.guidanceMeta.includes('Scheduled live webinar') &&
+            !stateADesktop.hasFakePlayPolygon &&
+            stateADesktop.navDrawerText.includes('Strategy Sessions (Live)'),
+            'Guidance card and nav rail explicitly label scheduled REFOCUS live webinar without fake video-catalogue play affordance'
+        );
         assert(stateADesktop.streakText === '3 meaningful study days in a row' && stateADesktop.winText.includes('Assessed'), 'Momentum strip shows 3-day streak + Assessed Win Vault provenance');
         assert(stateADesktop.twoColumnsSideBySide && stateADesktop.momentumBelowMain, 'Desktop renders 2-column grid (left: mission+priority, right: weekly+guidance) with momentum strip below');
 

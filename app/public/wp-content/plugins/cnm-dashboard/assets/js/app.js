@@ -102,6 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'refocus-blueprint',
         'blueprint',
         'refocus-autopsy',
+        'rise-autopsy',
         'autopsy',
         'mock-autopsy'
     ];
@@ -153,7 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId === 'refocus-confidence' || targetId === 'confidence-dashboard' || targetId === 'confidence') return 'refocus-confidence';
         if (targetId === 'refocus-xp' || targetId === 'rank-xp' || targetId === 'xp') return 'refocus-xp';
         if (targetId === 'blueprint' || targetId === '90-day-blueprint' || targetId === 'refocus-blueprint') return 'refocus-blueprint';
-        if (targetId === 'autopsy' || targetId === 'mock-autopsy' || targetId === 'refocus-autopsy') return 'refocus-autopsy';
+        if (targetId === 'autopsy' || targetId === 'mock-autopsy' || targetId === 'refocus-autopsy' || targetId === 'rise-autopsy') return 'refocus-autopsy';
         if (targetId === 'focus' || targetId === 'refocus') return 'focus-block';
         if (targetId === 'refocus-win' || targetId === 'refocus-win-vault') return 'refocus-win-vault';
         if (targetId === 'missions' || targetId === 'refocus-missions') return 'daily-missions';
