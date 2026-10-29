@@ -154,16 +154,42 @@ ok($badAttempt->get_status() === 409, 'Manufactured attempt number rejected (409
 $badChoice = $ctl->recordAnswer(rq('POST', '/practice/answer', ['checkpoint_id' => $checkpointId, 'question_id' => $qid[0], 'choice_id' => 'Z', 'action_id' => 'a_badc', 'attempt_number' => 1]));
 ok($badChoice->get_status() === 400, 'Choice outside the question rejected (400)');
 
+class FailingUpdateWpdb extends \wpdb {
+    public ?string $failOnceOnTable = null;
+    public function __construct(\wpdb $real) {
+        foreach (get_object_vars($real) as $k => $v) {
+            $this->$k = $v;
+        }
+        $this->result = null;
+    }
+    public function update($table, $data, $where, $format = null, $where_format = null) {
+        if ($this->failOnceOnTable !== null && $table === $this->failOnceOnTable) {
+            $this->failOnceOnTable = null;
+            return false;
+        }
+        return parent::update($table, $data, $where, $format, $where_format);
+    }
+}
+$realPracticeRepo = $ctl->getPracticeRepo();
+
 // ---------------------------------------------------------------- Section 5
-echo "\n--- Section 5: Independent / assisted / solution-viewed recorded separately ---\n";
+echo "\n--- Section 5: Independent / assisted / solution-viewed & consistent answer recording ---\n";
 $ans = fn($q, $ch, $act) => $ctl->recordAnswer(rq('POST', '/practice/answer', ['checkpoint_id' => $checkpointId, 'question_id' => $q, 'choice_id' => $ch, 'action_id' => $act, 'attempt_number' => 1]));
 $rev = fn($q, $kind, $act, $skip = false) => $ctl->reveal(rq('POST', '/practice/reveal', ['checkpoint_id' => $checkpointId, 'question_id' => $q, 'kind' => $kind, 'action_id' => $act, 'attempt_number' => 1, 'skip_attempt' => $skip]));
 
-// Q1: independent, correct
-$r = $ans($qid[0], 'B', 'a_q1'); ok($r->get_status() === 200 && $r->get_data()['answer_locked'] === true, 'Q1 independent attempt recorded');
-$rr = $ans($qid[0], 'B', 'a_q1'); ok($rr->get_status() === 200 && $rr->get_data()['replayed'] === true, 'Replayed answer action is idempotent');
-$rr2 = $ans($qid[0], 'C', 'a_q1_changed'); ok($rr2->get_status() === 200 && $rr2->get_data()['replayed'] === true, 'A later change does not replace the first independent attempt');
-ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_events WHERE student_id={$studentId} AND question_id={$qid[0]} AND event_type='first_answer'") === 1, 'Exactly one first_answer event for Q1');
+// Q1: independent, correct + Defect 2 replay/changed-choice consistency checks
+$r = $ans($qid[0], 'B', 'a_q1');
+ok($r->get_status() === 200 && $r->get_data()['answer_locked'] === true && ($r->get_data()['choice_id'] ?? '') === 'B', 'Q1 independent attempt recorded with authoritative choice B');
+$rr = $ans($qid[0], 'B', 'a_q1');
+ok($rr->get_status() === 200 && $rr->get_data()['replayed'] === true && ($rr->get_data()['choice_id'] ?? '') === 'B', 'Identical replayed answer action is idempotent');
+$rrChangedSameAction = $ans($qid[0], 'C', 'a_q1');
+ok($rrChangedSameAction->get_status() === 409, 'Defect 2: same action_id replayed with changed choice is rejected (409)');
+$rr2 = $ans($qid[0], 'C', 'a_q1_changed');
+ok($rr2->get_status() === 200 && $rr2->get_data()['replayed'] === true && ($rr2->get_data()['choice_id'] ?? '') === 'B', 'Defect 2: new action_id on locked question returns original authoritative choice B');
+$q1SavedAfterReplays = $chkRepo->getLatestAttempt($studentId, $checkpointId)['saved_answers'][(string) $qid[0]] ?? null;
+ok($q1SavedAfterReplays === 'B', 'Defect 2: changed-choice replays did not mutate saved_answers for Q1 (still B)');
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_events WHERE student_id={$studentId} AND question_id={$qid[0]} AND event_type='first_answer' AND choice_id='B'") === 1, 'Exactly one first_answer event (choice B) for Q1');
+
 // Q2: attempt -> hint -> correct (assisted)
 $ans($qid[1], 'A', 'a_q2');
 $h = $rev($qid[1], 'hint', 'h_q2'); ok($h->get_status() === 200 && $h->get_data()['hint'] === 'HINT-Q2: vertical motion only' && $h->get_data()['mode'] === 'assisted' && $h->get_data()['counts_as_independent'] === false, 'Q2 hint revealed after attempt and flagged assisted');
@@ -173,8 +199,24 @@ $h2 = $rev($qid[1], 'hint', 'h_q2'); ok($h2->get_data()['replayed'] === true, 'R
 $ans($qid[2], 'B', 'a_q3');
 $sv = $rev($qid[2], 'solution', 's_q3'); ok($sv->get_status() === 200 && $sv->get_data()['solution'] === 'SOLUTION-Q3: H = u^2 sin^2(a)/2g' && $sv->get_data()['mode'] === 'solution_viewed', 'Q3 solution revealed after attempt and flagged solution_viewed');
 ok(!isset($sv->get_data()['correct_choice_id']) && !isset($sv->get_data()['correct_choice']), 'Solution reveal does not send the answer key field');
-// Q4: independent, wrong
-$ans($qid[3], 'A', 'a_q4');
+
+// Q4: Defect 2 injected failure between event insert and progress save -> atomic rollback + clean retry
+$failingWpdb = new FailingUpdateWpdb($wpdb);
+$failingWpdb->failOnceOnTable = "{$p}cnm_checkpoint_attempts";
+$ctl->setPracticeRepo(new \CNM\Dashboard\Database\PracticeLoopRepository($failingWpdb));
+try {
+    $q4FailedSave = $ans($qid[3], 'A', 'a_q4');
+} finally {
+    $ctl->setPracticeRepo($realPracticeRepo);
+}
+ok($q4FailedSave->get_status() === 500, 'Defect 2: failure during progress save after event insert returns 500');
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_events WHERE student_id={$studentId} AND checkpoint_id={$checkpointId} AND question_id={$qid[3]}") === 0, 'Defect 2: failed progress save rolled back the first_answer event row atomically');
+$q4SavedAfterFail = $chkRepo->getLatestAttempt($studentId, $checkpointId)['saved_answers'] ?? [];
+ok(!isset($q4SavedAfterFail[(string) $qid[3]]) && ($q4SavedAfterFail[(string) $qid[0]] ?? '') === 'B' && ($q4SavedAfterFail[(string) $qid[1]] ?? '') === 'A' && ($q4SavedAfterFail[(string) $qid[2]] ?? '') === 'B', 'Defect 2: prior saved answers preserved and failed Q4 absent after rollback');
+$q4Retry = $ans($qid[3], 'A', 'a_q4');
+ok($q4Retry->get_status() === 200 && $q4Retry->get_data()['replayed'] === false && ($q4Retry->get_data()['choice_id'] ?? '') === 'A', 'Defect 2: retry with original action_id and choice succeeds cleanly after rollback');
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_events WHERE student_id={$studentId} AND checkpoint_id={$checkpointId} AND question_id={$qid[3]} AND event_type='first_answer'") === 1, 'Defect 2: Q4 retry committed exactly one first_answer event');
+
 // Q5: skip attempt: reveal solution directly (bypass) -> assisted/solution_viewed, never independent
 $bp = $rev($qid[4], 'solution', 's_q5', true); ok($bp->get_status() === 200 && $bp->get_data()['mode'] === 'solution_viewed', 'Q5 explicit skip reveal allowed and recorded as solution_viewed');
 ok((int) $wpdb->get_var("SELECT bypassed_attempt FROM {$p}cnm_practice_events WHERE student_id={$studentId} AND question_id={$qid[4]} AND event_type='solution_viewed'") === 1, 'Q5 solution event records that no attempt preceded it');
@@ -247,12 +289,100 @@ ok($sub2['practice']['capture']['already_in_revision'] === 1 && $sub2['practice'
 ok($revCount() === 2 && $raCount() === 2, 'Still exactly 2 revision items and 2 reassessments after the retake');
 ok($sub2['practice']['summary']['counts']['assisted_correct'] === 0, 'Engagement is scoped per attempt: attempt #2 starts clean (no inherited hints)');
 
+echo "\n--- Section 6d: Concurrent answers to different questions (multi-process) ---\n";
+$lesson2 = $courseRepo->createLesson([
+    'course_id' => $pCourse, 'section_id' => $pSec, 'title' => 'Walkthrough: circular motion ' . $suffix,
+    'media_reference' => 'sample_lecture.mp4', 'duration_seconds' => 600, 'status' => 'published',
+    'sort_order' => 3, 'subject_id' => 3, 'topic_id' => 3, 'sub_topic_id' => 5,
+]);
+$cp2 = $chkRepo->createOrUpdateCheckpoint($lesson2, ['title' => 'Circular practice set', 'passing_percentage' => 50.00], $adminId);
+$checkpoint2 = (int) $cp2['id'];
+$chkRepo->saveQuestions($checkpoint2, [
+    $mkQ('CQ1 centripetal acceleration', 'B', 'SOL-CQ1', 'H-CQ1', 1),
+    $mkQ('CQ2 angular speed', 'C', 'SOL-CQ2', 'H-CQ2', 2),
+    $mkQ('CQ3 banking angle', 'A', 'SOL-CQ3', 'H-CQ3', 3),
+    $mkQ('CQ4 tension at top', 'D', 'SOL-CQ4', 'H-CQ4', 4),
+]);
+$chkRepo->publishCheckpoint($checkpoint2);
+$cqs = $chkRepo->getQuestions($checkpoint2);
+$cqid = array_column($cqs, 'id');
+$chkRepo->getOrCreateAttempt($studentId, $checkpoint2, false);
+
+$barrierDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'cnm_rl_conc_' . $suffix;
+if (!is_dir($barrierDir)) { @mkdir($barrierDir, 0777, true); }
+$startFile = $barrierDir . DIRECTORY_SEPARATOR . 'start.flag';
+$phpBin = PHP_BINARY;
+$phpIni = php_ini_loaded_file();
+$workerScript = __DIR__ . DIRECTORY_SEPARATOR . 'checkpoint_concurrency_worker.php';
+$expectedConc = [
+    (string) $cqid[0] => 'B',
+    (string) $cqid[1] => 'C',
+    (string) $cqid[2] => 'A',
+    (string) $cqid[3] => 'D',
+];
+$procs = [];
+$idxW = 0;
+foreach ($expectedConc as $qStr => $chVal) {
+    $readyFile = $barrierDir . DIRECTORY_SEPARATOR . "ready_{$idxW}.flag";
+    $cmd = '"' . $phpBin . '"'
+        . ($phpIni ? ' -c "' . $phpIni . '"' : '')
+        . ' "' . $workerScript . '"'
+        . ' --action=record_practice_answer'
+        . ' --student_id=' . $studentId
+        . ' --checkpoint_id=' . $checkpoint2
+        . ' --question_id=' . (int) $qStr
+        . ' --choice_id=' . $chVal
+        . ' --action_id=conc_ans_' . $suffix . '_' . $idxW
+        . ' --attempt_number=1'
+        . ' --ready_file="' . $readyFile . '"'
+        . ' --start_file="' . $startFile . '"';
+    $pHandle = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $wPipes);
+    $procs[$idxW] = ['proc' => $pHandle, 'pipes' => $wPipes, 'ready' => $readyFile];
+    $idxW++;
+}
+// Wait for all 4 workers to reach barrier
+$waitLoops = 0;
+while ($waitLoops < 100) {
+    $allReady = true;
+    foreach ($procs as $pr) { if (!file_exists($pr['ready'])) { $allReady = false; break; } }
+    if ($allReady) break;
+    usleep(50000);
+    $waitLoops++;
+}
+touch($startFile);
+$workerPassCount = 0;
+foreach ($procs as $pr) {
+    $wOut = stream_get_contents($pr['pipes'][1]);
+    $wErr = stream_get_contents($pr['pipes'][2]);
+    fclose($pr['pipes'][0]); fclose($pr['pipes'][1]); fclose($pr['pipes'][2]);
+    $wCode = proc_close($pr['proc']);
+    $wLines = array_values(array_filter(array_map('trim', preg_split('/\r?\n/', (string) $wOut))));
+    $wLastLine = !empty($wLines) ? (string) end($wLines) : '';
+    $wJson = json_decode($wLastLine, true);
+    if ($wCode === 0 && !empty($wJson['success'])) {
+        $workerPassCount++;
+    }
+    @unlink($pr['ready']);
+}
+@unlink($startFile);
+@rmdir($barrierDir);
+ok($workerPassCount === 4, "Defect 2: all 4 concurrent answer workers succeeded ({$workerPassCount}/4)");
+$concAttempt = $chkRepo->getLatestAttempt($studentId, $checkpoint2);
+$concSaved = $concAttempt['saved_answers'] ?? [];
+$allMerged = true;
+foreach ($expectedConc as $qStr => $chVal) {
+    if (($concSaved[$qStr] ?? null) !== $chVal) { $allMerged = false; }
+}
+ok($allMerged && count($concSaved) === 4, 'Defect 2: concurrent answers to 4 different questions merged cleanly without losing any answer: ' . wp_json_encode($concSaved));
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_events WHERE student_id={$studentId} AND checkpoint_id={$checkpoint2} AND event_type='first_answer'") === 4, 'Defect 2: 4 distinct first_answer events recorded concurrently');
+
 // ---------------------------------------------------------------- Section 7
-echo "\n--- Section 7: Reassessment ---\n";
+echo "\n--- Section 7: Honest & Atomic Reassessment + Authoritative Access Scope ---\n";
 $list = $ctl->reassessments(rq('GET', '/practice/reassessments', ['lesson_id' => $lessonId]))->get_data()['reassessments'];
 ok(count($list) === 2 && $list[0]['status'] === 'pending' && $list[0]['is_due'] === false, 'Two pending, not-yet-due reassessments listed');
 ok(empty(leaks($list, ['correct_choice_id', 'explanation', 'hint', 'question_snapshot'])), 'Reassessment list exposes no key or explanation');
 $raId = (int) $list[0]['id']; $raQ = (int) $list[0]['question_id'];
+$otherRaId = (int) $list[1]['id']; $otherRaQ = (int) $list[1]['question_id'];
 $early = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => 'A', 'action_id' => 'ra_early']));
 ok($early->get_status() === 409, 'Reassessment before its due date is refused (409)');
 $wpdb->query("UPDATE {$p}cnm_practice_reassessments SET due_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) WHERE student_id = {$studentId}");
@@ -263,17 +393,74 @@ ok($ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 
 wp_set_current_user($unentId);
 ok($ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $correctChoice, 'action_id' => 'ra_unent']))->get_status() === 404, 'Unentitled student cannot answer it either (404)');
 wp_set_current_user($studentId);
+
+// Defect 4: Authoritative access scope (stored lesson/checkpoint vs conflicting client parameters)
+$conflictChkResp = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $otherRaId, 'checkpoint_id' => $checkpoint2, 'choice_id' => 'A', 'action_id' => 'ra_scope_chk_conflict']));
+ok($conflictChkResp->get_status() === 400 && ($conflictChkResp->get_data()['error'] ?? '') === 'conflicting_scope', 'Defect 4: conflicting client checkpoint_id rejected (400 conflicting_scope)');
+$conflictLesResp = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $otherRaId, 'lesson_id' => $lesson2, 'choice_id' => 'A', 'action_id' => 'ra_scope_les_conflict']));
+ok($conflictLesResp->get_status() === 400 && ($conflictLesResp->get_data()['error'] ?? '') === 'conflicting_scope', 'Defect 4: conflicting client lesson_id rejected (400 conflicting_scope)');
+
+// Unpublish original lesson while supplying a different accessible published checkpoint_id ($checkpoint2)
+$wpdb->update("{$p}cnm_course_lessons", ['status' => 'draft'], ['id' => $lessonId]);
+$bypassUnpubLesson = $ctl->reassess(rq('POST', '/practice/reassess', [
+    'reassessment_id' => $otherRaId,
+    'checkpoint_id'   => $checkpoint2,
+    'choice_id'       => 'A',
+    'action_id'       => 'ra_bypass_unpub_lesson',
+]));
+ok($bypassUnpubLesson->get_status() === 403, 'Defect 4: owned reassessment on unpublished original lesson rejected (403) even when accessible checkpoint_id is supplied');
+$wpdb->update("{$p}cnm_course_lessons", ['status' => 'published'], ['id' => $lessonId]);
+
+// Also verify unpublishing the stored checkpoint itself cannot be bypassed by supplying $checkpoint2
+$wpdb->update("{$p}cnm_checkpoints", ['status' => 'draft'], ['id' => $checkpointId]);
+$bypassUnpubChk = $ctl->reassess(rq('POST', '/practice/reassess', [
+    'reassessment_id' => $otherRaId,
+    'checkpoint_id'   => $checkpoint2,
+    'choice_id'       => 'A',
+    'action_id'       => 'ra_bypass_unpub_chk',
+]));
+ok($bypassUnpubChk->get_status() === 403, 'Defect 4: owned reassessment on unpublished original checkpoint rejected (403) even when accessible checkpoint_id is supplied');
+$wpdb->update("{$p}cnm_checkpoints", ['status' => 'published'], ['id' => $checkpointId]);
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_reassessment_attempts WHERE reassessment_id={$otherRaId}") === 0, 'Defect 4: rejected scope-bypass calls recorded zero reassessment attempts');
+
+// Defect 1: Honest reassessment (wrong -> reveal -> reschedules; immediate pass refused server-side)
 $wrong = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $wrongChoice, 'action_id' => 'ra_1']))->get_data();
 ok(!empty($wrong['success']) && $wrong['is_correct'] === false && $wrong['status'] === 'failed' && $wrong['mode'] === 'independent' && !empty($wrong['explanation']), 'Wrong reassessment answer: marked on server, status failed, explanation revealed only after answering');
+ok(($wrong['is_due'] ?? true) === false && ($wrong['due_date'] ?? '') > wp_date('Y-m-d'), 'Defect 1: wrong reassessment answer reschedules due_date forward using revision policy (' . ($wrong['due_date'] ?? '') . ')');
 $wrongReplay = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $wrongChoice, 'action_id' => 'ra_1']))->get_data();
 ok($wrongReplay['idempotent_replay'] === true && (int) $wrongReplay['attempt_count'] === 1, 'Replay of the same reassessment answer is idempotent (attempt_count stays 1)');
 $rc = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $correctChoice, 'action_id' => 'ra_1']));
 ok($rc->get_status() === 409, 'Reusing an action id for a different answer conflicts (409)');
+
+// Immediate correct answer right after revealed feedback MUST NOT pass independently
+$immediateAfterReveal = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $correctChoice, 'action_id' => 'ra_immediate_after_reveal']));
+ok($immediateAfterReveal->get_status() === 409, 'Defect 1: immediate correct answer after revealed feedback is refused server-side (409)');
+$raAfterRefusal = $wpdb->get_row("SELECT status, attempt_count, passed_at, due_date FROM {$p}cnm_practice_reassessments WHERE id = {$raId}", ARRAY_A);
+ok($raAfterRefusal['status'] === 'failed' && (int) $raAfterRefusal['attempt_count'] === 1 && $raAfterRefusal['passed_at'] === null, 'Defect 1: failed attempt is preserved (status=failed, attempt_count=1, passed_at=null)');
+
+// Advance due_date to simulate the later scheduled reassessment day arriving
+$wpdb->query("UPDATE {$p}cnm_practice_reassessments SET due_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) WHERE id = {$raId}");
+
+// Defect 3: Atomic reassessment (injected status-update failure rolls back attempt insert; retry succeeds cleanly)
+$failingWpdb = new FailingUpdateWpdb($wpdb);
+$failingWpdb->failOnceOnTable = "{$p}cnm_practice_reassessments";
+$ctl->setPracticeRepo(new \CNM\Dashboard\Database\PracticeLoopRepository($failingWpdb));
+try {
+    $injectedFailRa = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $correctChoice, 'action_id' => 'ra_2']));
+} finally {
+    $ctl->setPracticeRepo($realPracticeRepo);
+}
+ok($injectedFailRa->get_status() === 500, 'Defect 3: injected status-update failure during reassessment returns 500');
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_reassessment_attempts WHERE student_id={$studentId} AND action_id='ra_2'") === 0, 'Defect 3: failed status update rolled back the reassessment attempt row atomically');
+$raAfterRollback = $wpdb->get_row("SELECT status, attempt_count FROM {$p}cnm_practice_reassessments WHERE id = {$raId}", ARRAY_A);
+ok($raAfterRollback['status'] === 'failed' && (int) $raAfterRollback['attempt_count'] === 1, 'Defect 3: reassessment status and attempt_count unchanged after rollback');
+
+// Retry the exact same reassessment request after the transient failure
 $right = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $correctChoice, 'action_id' => 'ra_2']))->get_data();
-ok($right['is_correct'] === true && $right['status'] === 'passed' && (int) $right['attempt_count'] === 2, 'Correct independent reassessment passes (attempt 2)');
+ok($right['is_correct'] === true && $right['status'] === 'passed' && (int) $right['attempt_count'] === 2, 'Defect 1 & 3: later scheduled reassessment retry succeeds atomically and passes independently (attempt 2)');
 $again = $ctl->reassess(rq('POST', '/practice/reassess', ['reassessment_id' => $raId, 'choice_id' => $wrongChoice, 'action_id' => 'ra_3']));
 ok($again->get_status() === 409, 'A passed reassessment is final (409)');
-ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_reassessment_attempts WHERE student_id={$studentId} AND reassessment_id={$raId}") === 2, 'Exactly two recorded reassessment answers (no duplicates from replays)');
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}cnm_practice_reassessment_attempts WHERE student_id={$studentId} AND reassessment_id={$raId}") === 2, 'Exactly two recorded reassessment answers (no duplicates from replays or rolled-back attempt)');
 $final = $ctl->reassessments(rq('GET', '/practice/reassessments', ['lesson_id' => $lessonId]))->get_data()['reassessments'];
 $statuses = array_column($final, 'status', 'id');
 ok($statuses[$raId] === 'passed' && count(array_filter($statuses, fn($s) => $s === 'pending')) === 1, 'List shows one passed and one pending reassessment');
@@ -292,7 +479,7 @@ echo "\n--- Section 9: Teardown and invariants ---\n";
 foreach (['cnm_practice_reassessment_attempts', 'cnm_practice_reassessments', 'cnm_practice_events', 'cnm_review_items', 'cnm_review_history', 'cnm_checkpoint_attempts', 'cnm_outbox_events', 'cnm_learning_ledger', 'cnm_entitlements'] as $t) {
     foreach ([$studentId, $otherId, $unentId, $reconOnlyId] as $uid) { $wpdb->delete("{$p}{$t}", ['student_id' => $uid]); }
 }
-foreach ([$checkpointId, (int) $conceptChk['id']] as $cid) {
+foreach ([$checkpointId, $checkpoint2, (int) $conceptChk['id']] as $cid) {
     $wpdb->delete("{$p}cnm_checkpoint_questions", ['checkpoint_id' => $cid]);
     $wpdb->delete("{$p}cnm_checkpoints", ['id' => $cid]);
 }

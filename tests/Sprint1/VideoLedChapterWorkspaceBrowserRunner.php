@@ -181,70 +181,151 @@ $cmd = 'node "' . $jsScript . '"'
     . ' --evidence-dir "' . $evidenceDir . '"'
     . ' --artifact-dir "' . $artifactDir . '"';
 
-$descriptors = [
-    0 => ['pipe', 'r'],
-    1 => ['pipe', 'w'],
-    2 => ['pipe', 'w'],
-];
-$process = proc_open($cmd, $descriptors, $pipes);
-if (!is_resource($process)) {
-    die("FATAL: Failed to spawn node test process." . PHP_EOL);
+$logDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'scratch';
+if (!is_dir($logDir)) {
+    @mkdir($logDir, 0777, true);
 }
-stream_set_blocking($pipes[1], false);
-stream_set_blocking($pipes[2], false);
+$childStdoutFile = $logDir . DIRECTORY_SEPARATOR . "chapter_ws_child_{$uidSuffix}.stdout.log";
+$childStderrFile = $logDir . DIRECTORY_SEPARATOR . "chapter_ws_child_{$uidSuffix}.stderr.log";
+@unlink($childStdoutFile);
+@unlink($childStderrFile);
 
-$startTime = microtime(true);
-$maxExecutionSeconds = 300; // 5-minute hard limit
-$timedOut = false;
-$stdout = '';
-$stderr = '';
-
-while (true) {
-    $status = proc_get_status($process);
-    
-    $chunkOut = stream_get_contents($pipes[1]);
-    if ($chunkOut !== '' && $chunkOut !== false) {
-        $stdout .= $chunkOut;
-        echo $chunkOut;
-        flush();
+$drainFileChunk = static function (string $filePath, &$reader, int &$offset, $targetStream): void {
+    clearstatcache(true, $filePath);
+    if (!is_file($filePath)) {
+        return;
     }
-    
-    $chunkErr = stream_get_contents($pipes[2]);
-    if ($chunkErr !== '' && $chunkErr !== false) {
-        $stderr .= $chunkErr;
-        echo $chunkErr;
-        flush();
+    $sz = @filesize($filePath);
+    if ($sz === false || $sz <= $offset) {
+        return;
     }
-    
-    if (!$status['running']) {
-        break;
-    }
-    
-    if ((microtime(true) - $startTime) > $maxExecutionSeconds) {
-        $timedOut = true;
-        echo PHP_EOL . "[RUNNER TIMEOUT] Hard limit of {$maxExecutionSeconds}s exceeded! Terminating child process..." . PHP_EOL;
-        $procPid = $status['pid'] ?? 0;
-        if ($procPid > 0 && strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-            @exec("taskkill /PID {$procPid} /T /F 2>&1");
-        } else {
-            @proc_terminate($process, 9);
+    if (!is_resource($reader)) {
+        $reader = @fopen($filePath, 'rb');
+        if (!is_resource($reader)) {
+            return;
         }
-        break;
     }
-    
-    usleep(100000); // 100ms
-}
+    @fseek($reader, $offset);
+    while ($offset < $sz) {
+        $chunk = @fread($reader, min(65536, $sz - $offset));
+        if ($chunk === false || $chunk === '') {
+            break;
+        }
+        $offset += strlen($chunk);
+        fwrite($targetStream, $chunk);
+        fflush($targetStream);
+    }
+};
 
-fclose($pipes[0]);
-fclose($pipes[1]);
-fclose($pipes[2]);
-$exitCode = $timedOut ? 124 : proc_close($process);
+$exitCode = 0;
+try {
+    $nullDev = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+    $descriptors = [
+        0 => ['file', $nullDev, 'r'],
+        1 => ['file', $childStdoutFile, 'wb'],
+        2 => ['file', $childStderrFile, 'wb'],
+    ];
+    $process = @proc_open($cmd, $descriptors, $pipes, null, null, ['bypass_shell' => true]);
+    if (!is_resource($process)) {
+        throw new RuntimeException('FATAL: Failed to spawn node test process.');
+    }
 
-if ($exitCode !== 0) {
-    echo PHP_EOL . "X [FAIL] Headless Chrome test failed with exit code {$exitCode}" . PHP_EOL;
-} else {
-    echo PHP_EOL . "  [PASS] Headless Chrome real browser journey completed with exit code 0" . PHP_EOL;
-}
+    $startTime = microtime(true);
+    $maxExecutionSeconds = 300; // 5-minute outer hard limit
+    $timedOut = false;
+    $outReader = null;
+    $errReader = null;
+    $outOffset = 0;
+    $errOffset = 0;
+    $lastChildExit = -1;
+    $initSt = proc_get_status($process);
+    $spawnedPid = (int) ($initSt['pid'] ?? 0);
+    echo '[' . gmdate('Y-m-d\TH:i:s\Z') . "] [CHILD_STARTUP] pid={$spawnedPid} | deadline_sec={$maxExecutionSeconds} | stdout={$childStdoutFile} | stderr={$childStderrFile}" . PHP_EOL;
+    flush();
+
+    while (true) {
+        $status = proc_get_status($process);
+        if (!$status['running'] && isset($status['exitcode']) && $status['exitcode'] >= 0) {
+            $lastChildExit = (int) $status['exitcode'];
+        }
+
+        $drainFileChunk($childStdoutFile, $outReader, $outOffset, STDOUT);
+        $drainFileChunk($childStderrFile, $errReader, $errOffset, STDERR);
+
+        if (!$status['running']) {
+            break;
+        }
+
+        if ((microtime(true) - $startTime) >= $maxExecutionSeconds) {
+            $timedOut = true;
+            $procPid = (int) ($status['pid'] ?? $spawnedPid);
+            echo PHP_EOL . '[' . gmdate('Y-m-d\TH:i:s\Z') . "] [RUNNER TIMEOUT] Hard limit of {$maxExecutionSeconds}s exceeded! Terminating child tree PID {$procPid}..." . PHP_EOL;
+            flush();
+            if ($procPid > 0 && PHP_OS_FAMILY === 'Windows') {
+                $tkOut = $logDir . DIRECTORY_SEPARATOR . "tk_ws_{$uidSuffix}.tmp";
+                $tkErr = $logDir . DIRECTORY_SEPARATOR . "tk_ws_{$uidSuffix}.err.tmp";
+                $tkP = @proc_open("taskkill.exe /PID {$procPid} /T /F", [
+                    0 => ['file', 'NUL', 'r'],
+                    1 => ['file', $tkOut, 'wb'],
+                    2 => ['file', $tkErr, 'wb'],
+                ], $tkPipes, null, null, ['bypass_shell' => true]);
+                if (is_resource($tkP)) {
+                    $tk0 = microtime(true);
+                    while (proc_get_status($tkP)['running'] && (microtime(true) - $tk0) < 5.0) {
+                        usleep(50000);
+                    }
+                    if (!proc_get_status($tkP)['running']) {
+                        @proc_close($tkP);
+                    } else {
+                        @proc_terminate($tkP, 9);
+                    }
+                }
+                @unlink($tkOut);
+                @unlink($tkErr);
+            } else {
+                @proc_terminate($process, 9);
+            }
+            for ($w = 0; $w < 20; $w++) {
+                if (!proc_get_status($process)['running']) {
+                    break;
+                }
+                usleep(100000);
+            }
+            break;
+        }
+
+        usleep(100000); // 100ms
+    }
+
+    $drainFileChunk($childStdoutFile, $outReader, $outOffset, STDOUT);
+    $drainFileChunk($childStderrFile, $errReader, $errOffset, STDERR);
+    if (is_resource($outReader)) {
+        @fclose($outReader);
+    }
+    if (is_resource($errReader)) {
+        @fclose($errReader);
+    }
+
+    $finalSt = proc_get_status($process);
+    if (!$finalSt['running']) {
+        if ($lastChildExit < 0 && isset($finalSt['exitcode']) && $finalSt['exitcode'] >= 0) {
+            $lastChildExit = (int) $finalSt['exitcode'];
+        }
+        $closeRc = @proc_close($process);
+        if (!$timedOut && $lastChildExit < 0) {
+            $lastChildExit = (int) $closeRc;
+        }
+    } else {
+        @proc_terminate($process, 9);
+    }
+
+    $exitCode = $timedOut ? 124 : ($lastChildExit >= 0 ? $lastChildExit : 1);
+
+    if ($exitCode !== 0) {
+        echo PHP_EOL . "X [FAIL] Headless Chrome test failed with exit code {$exitCode}" . PHP_EOL;
+    } else {
+        echo PHP_EOL . "  [PASS] Headless Chrome real browser journey completed with exit code 0" . PHP_EOL;
+    }
 
 // -----------------------------------------------------------------------------
 // STEP 5: Verify Database Persistence from Browser Journey
@@ -356,7 +437,12 @@ if (!empty($revRecord)) {
     echo "  X [FAIL] Spaced revision record not found in database!" . PHP_EOL;
     $exitCode = 1;
 }
-
+} catch (Throwable $runnerErr) {
+    echo PHP_EOL . 'RUNNER ERROR: ' . $runnerErr->getMessage() . PHP_EOL;
+    if ($exitCode === 0) {
+        $exitCode = 1;
+    }
+} finally {
 // -----------------------------------------------------------------------------
 // STEP 6: Cleanup Disposable Test Fixtures
 // -----------------------------------------------------------------------------
@@ -387,6 +473,7 @@ wp_delete_user($studentId);
 wp_delete_user($student2Id);
 
 echo "  [PASS] Cleaned up disposable users, course, lessons, checkpoint, bookmarks, doubts, and review items." . PHP_EOL;
+}
 
 // -----------------------------------------------------------------------------
 // STEP 7: Verify Post-Test Invariants

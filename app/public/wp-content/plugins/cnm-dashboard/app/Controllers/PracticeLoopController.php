@@ -39,31 +39,62 @@ class PracticeLoopController extends CourseStudentController {
         return new WP_REST_Response(['error' => $code, 'message' => $message], $status);
     }
 
+    protected function mapRuntimeException(\RuntimeException $ex, string $serverErrorMsg): WP_REST_Response {
+        $code = (int) $ex->getCode();
+        if ($code === 404) {
+            return $this->fail('not_found', $ex->getMessage(), 404);
+        }
+        if ($code === 403) {
+            return $this->fail('forbidden', $ex->getMessage(), 403);
+        }
+        if ($code >= 500) {
+            return $this->fail('server_error', $serverErrorMsg, 500);
+        }
+        return $this->fail('conflict', $ex->getMessage(), 409);
+    }
+
     /**
      * Shared gate for every practice endpoint.
      *
+     * When authoritative $authoritativeCheckpointId / $authoritativeLessonId are supplied (e.g. from a stored
+     * reassessment record), scope is derived strictly from those stored identifiers — never overridden by
+     * request parameters — and any conflicting client-supplied identifier is rejected.
+     *
      * @return array{0:?array,1:?WP_REST_Response}  [context, error]
      */
-    protected function practiceContext(WP_REST_Request $request, ?int $checkpointId = null, ?int $lessonId = null): array {
+    protected function practiceContext(
+        WP_REST_Request $request,
+        ?int $authoritativeCheckpointId = null,
+        ?int $authoritativeLessonId = null
+    ): array {
         $userId = get_current_user_id();
         if ($userId <= 0) {
             return [null, $this->fail('unauthorized', 'Login required.', 401)];
         }
 
         $params = $this->extractParams($request);
+        $hasAuthoritativeScope = ($authoritativeCheckpointId !== null || $authoritativeLessonId !== null);
+
+        $checkpointId = $hasAuthoritativeScope
+            ? (int) ($authoritativeCheckpointId ?? 0)
+            : (int) ($params['checkpoint_id'] ?? 0);
+        $lessonId = $hasAuthoritativeScope
+            ? (int) ($authoritativeLessonId ?? 0)
+            : (int) ($params['lesson_id'] ?? 0);
+
         $checkpoint = null;
-        if ($checkpointId === null) {
-            $checkpointId = (int) ($params['checkpoint_id'] ?? 0);
-        }
         if ($checkpointId > 0) {
             $checkpoint = $this->getCheckpointRepo()->getCheckpoint($checkpointId);
-            if (!$checkpoint || $checkpoint['status'] !== 'published') {
+            if (!$checkpoint) {
                 return [null, $this->fail('not_found', 'Practice set not found or not published.', 404)];
             }
+            if (!$hasAuthoritativeScope && $checkpoint['status'] !== 'published') {
+                return [null, $this->fail('not_found', 'Practice set not found or not published.', 404)];
+            }
+            if ($lessonId > 0 && (int) $checkpoint['lesson_id'] !== $lessonId) {
+                return [null, $this->fail('conflicting_scope', 'Checkpoint scope does not match lesson scope.', 400)];
+            }
             $lessonId = (int) $checkpoint['lesson_id'];
-        }
-        if (!$lessonId) {
-            $lessonId = (int) ($params['lesson_id'] ?? 0);
         }
         if ($lessonId <= 0) {
             return [null, $this->fail('validation_error', 'lesson_id or checkpoint_id is required.', 400)];
@@ -83,7 +114,11 @@ class PracticeLoopController extends CourseStudentController {
 
         $isAdmin = user_can($userId, 'manage_options') || current_user_can('manage_options');
         if (!$isAdmin) {
-            if ($lesson->status !== 'published' || $course->status !== 'published') {
+            if (
+                $lesson->status !== 'published' ||
+                $course->status !== 'published' ||
+                ($checkpoint && $checkpoint['status'] !== 'published')
+            ) {
                 return [null, $this->fail('forbidden', 'Practice content is not published.', 403)];
             }
             if (!$this->entitlementRepo->hasAccess($targetStudentId, $course->product_code)) {
@@ -93,6 +128,26 @@ class PracticeLoopController extends CourseStudentController {
 
         if (strtolower((string) $course->product_code) !== 'reinforce') {
             return [null, $this->fail('not_a_reinforce_lesson', 'The practice loop applies to REINFORCE lessons only.', 400)];
+        }
+
+        // Reject conflicting client-supplied identifiers against the resolved authoritative scope.
+        if (
+            isset($params['checkpoint_id']) && $params['checkpoint_id'] !== '' && $params['checkpoint_id'] !== null &&
+            $checkpoint && (int) $params['checkpoint_id'] !== (int) $checkpoint['id']
+        ) {
+            return [null, $this->fail('conflicting_scope', 'Client checkpoint_id conflicts with stored practice scope.', 400)];
+        }
+        if (
+            isset($params['lesson_id']) && $params['lesson_id'] !== '' && $params['lesson_id'] !== null &&
+            (int) $params['lesson_id'] !== (int) $lesson->id
+        ) {
+            return [null, $this->fail('conflicting_scope', 'Client lesson_id conflicts with stored practice scope.', 400)];
+        }
+        if (
+            isset($params['course_id']) && $params['course_id'] !== '' && $params['course_id'] !== null &&
+            (int) $params['course_id'] !== (int) $course->id
+        ) {
+            return [null, $this->fail('conflicting_scope', 'Client course_id conflicts with stored practice scope.', 400)];
         }
 
         return [[
@@ -131,7 +186,8 @@ class PracticeLoopController extends CourseStudentController {
 
     /**
      * POST /practice/answer — commit the student's independent first answer for one question.
-     * The first answer wins as attempt evidence; the answer is also saved so a reload resumes it.
+     * The first answer wins as attempt evidence and merges atomically into saved_answers under
+     * the shared checkpoint lock + database transaction.
      */
     public function recordAnswer(WP_REST_Request $request): WP_REST_Response {
         [$ctx, $err] = $this->practiceContext($request);
@@ -149,35 +205,36 @@ class PracticeLoopController extends CourseStudentController {
         }
 
         try {
-            [$attempt, $question, $e] = $this->activeAttemptQuestion($ctx, $questionId);
-            if ($e) return $e;
-
-            $validIds = array_map(fn($c) => (string) $c['id'], (array) $question['choices']);
-            if (!in_array($choiceId, $validIds, true)) {
-                return $this->fail('validation_error', 'Choice is not part of this question.', 400);
+            $checkpointId = (int) $ctx['checkpoint']['id'];
+            $latest = $this->getCheckpointRepo()->getLatestAttempt($ctx['student_id'], $checkpointId);
+            if (!$latest) {
+                $this->getCheckpointRepo()->getOrCreateAttempt($ctx['student_id'], $checkpointId, false);
             }
 
-            $res = $this->getPracticeRepo()->recordEvent(
-                $ctx['student_id'], (int) $ctx['lesson']->id, (int) $ctx['checkpoint']['id'],
-                (int) $attempt['attempt_number'], $questionId, PracticeLoopRepository::EVENT_FIRST_ANSWER, $actionId, $choiceId, false
+            $requestedAttemptNumber = isset($p['attempt_number']) ? (int) $p['attempt_number'] : null;
+            $res = $this->getPracticeRepo()->recordFirstAnswer(
+                $ctx['student_id'],
+                (int) $ctx['lesson']->id,
+                $checkpointId,
+                $requestedAttemptNumber,
+                $questionId,
+                $choiceId,
+                $actionId
             );
 
-            // Persist the working answer so resume restores it (merge, never drop other answers).
-            $saved = is_array($attempt['saved_answers'] ?? null) ? $attempt['saved_answers'] : [];
-            $saved[(string) $questionId] = $choiceId;
-            $this->getCheckpointRepo()->saveProgress($ctx['student_id'], (int) $ctx['checkpoint']['id'], $saved, (int) $attempt['attempt_number']);
-
             return new WP_REST_Response([
-                'success'       => true,
-                'replayed'      => $res['replayed'],
-                'question_id'   => $questionId,
-                'answer_locked' => true,
-                'message'       => 'Your independent attempt is recorded. Hints and the worked solution are now available.',
+                'success'         => true,
+                'replayed'        => $res['replayed'],
+                'question_id'     => $questionId,
+                'choice_id'       => $res['choice_id'],
+                'first_choice_id' => $res['choice_id'],
+                'answer_locked'   => true,
+                'message'         => 'Your independent attempt is recorded. Hints and the worked solution are now available.',
             ], 200);
         } catch (\InvalidArgumentException $ex) {
             return $this->fail('validation_error', $ex->getMessage(), 400);
         } catch (\RuntimeException $ex) {
-            return $this->fail('conflict', $ex->getMessage(), 409);
+            return $this->mapRuntimeException($ex, 'Could not record your attempt. Please retry.');
         } catch (Throwable $ex) {
             return $this->fail('server_error', 'Could not record your attempt. Please retry.', 500);
         }
@@ -252,7 +309,7 @@ class PracticeLoopController extends CourseStudentController {
         } catch (\InvalidArgumentException $ex) {
             return $this->fail('validation_error', $ex->getMessage(), 400);
         } catch (\RuntimeException $ex) {
-            return $this->fail('conflict', $ex->getMessage(), 409);
+            return $this->mapRuntimeException($ex, 'Could not record the reveal. Please retry.');
         } catch (Throwable $ex) {
             return $this->fail('server_error', 'Could not record the reveal. Please retry.', 500);
         }
@@ -343,8 +400,9 @@ class PracticeLoopController extends CourseStudentController {
             // Unknown or belonging to another student: indistinguishable on purpose.
             return $this->fail('not_found', 'Reassessment not found.', 404);
         }
-        // Re-run the full lesson gate (publication + current entitlement) for the item's lesson.
-        [$ctx, $err] = $this->practiceContext($request, null, (int) $item['lesson_id']);
+        // Derive reassessment lesson AND checkpoint scope strictly from the stored item;
+        // verify publication + active entitlement on stored scope and reject conflicting client identifiers.
+        [$ctx, $err] = $this->practiceContext($request, (int) $item['checkpoint_id'], (int) $item['lesson_id']);
         if ($err) return $err;
 
         try {
@@ -355,9 +413,7 @@ class PracticeLoopController extends CourseStudentController {
         } catch (\InvalidArgumentException $ex) {
             return $this->fail('validation_error', $ex->getMessage(), 400);
         } catch (\RuntimeException $ex) {
-            $code = (int) $ex->getCode();
-            if ($code === 404) return $this->fail('not_found', $ex->getMessage(), 404);
-            return $this->fail('conflict', $ex->getMessage(), 409);
+            return $this->mapRuntimeException($ex, 'Could not record your answer. Please retry.');
         } catch (Throwable $ex) {
             return $this->fail('server_error', 'Could not record your answer. Please retry.', 500);
         }

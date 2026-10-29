@@ -48,15 +48,27 @@ async function main() {
         '--no-sandbox',
         '--autoplay-policy=no-user-gesture-required',
         'about:blank'
-    ]);
+    ], { stdio: 'ignore', windowsHide: true });
 
     let closed = false;
     function cleanup() {
         if (!closed) {
             closed = true;
-            try { chrome.kill(); } catch (e) {}
+            try {
+                if (process.platform === 'win32' && chrome.pid) {
+                    require('child_process').execSync(`taskkill /PID ${chrome.pid} /T /F`, { stdio: 'ignore', timeout: 5000 });
+                } else {
+                    chrome.kill('SIGKILL');
+                }
+            } catch (e) {}
         }
     }
+    const hardOverallTimeout = setTimeout(() => {
+        console.error('FATAL: Inner journey deadline (240s / 4 minutes) exceeded in VideoLedChapterWorkspaceBrowserTest.js');
+        cleanup();
+        process.exit(124);
+    }, 240000);
+    hardOverallTimeout.unref();
     process.on('exit', cleanup);
     process.on('SIGINT', cleanup);
 

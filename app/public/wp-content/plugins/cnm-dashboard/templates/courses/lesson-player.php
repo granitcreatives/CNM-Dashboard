@@ -1387,7 +1387,6 @@ document.addEventListener('DOMContentLoaded', function() {
     var chkId = chkIdEl ? parseInt(chkIdEl.value, 10) : 0;
     var chkAttemptNumEl = document.getElementById('cnm-chk-quiz-attempt-number');
     var chkAttemptNumber = chkAttemptNumEl ? parseInt(chkAttemptNumEl.value, 10) : 1;
-    var pendingChkActionId = null;
 
     function gatherAnswers() {
         var ans = {};
@@ -1452,6 +1451,51 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    var CHK_SUBMIT_PENDING_KEY = 'cnm-chk-submit-pending:' + studentId + ':' + chkId + ':' + chkAttemptNumber;
+    var pendingChkSubmit = null;
+    try {
+        var rawChkPending = sessionStorage.getItem(CHK_SUBMIT_PENDING_KEY);
+        if (rawChkPending) {
+            var parsedChk = JSON.parse(rawChkPending);
+            if (parsedChk && parsedChk.actionId && parsedChk.answers && typeof parsedChk.answers === 'object') {
+                pendingChkSubmit = parsedChk;
+            }
+        }
+    } catch (e) {}
+
+    function setQuizInputsLockedForSubmit(locked, frozenAnswers) {
+        document.querySelectorAll('.cnm-quiz-question-box').forEach(function(box) {
+            var qId = box.getAttribute('data-question-id');
+            var targetVal = (frozenAnswers && frozenAnswers[qId] !== undefined) ? String(frozenAnswers[qId]) : null;
+            box.querySelectorAll('.cnm-quiz-choice-input').forEach(function(inp) {
+                if (targetVal !== null) {
+                    inp.checked = (inp.value === targetVal);
+                    var lbl = inp.closest('.answer');
+                    if (lbl) lbl.classList.toggle('selected', inp.checked);
+                }
+                inp.disabled = !!locked;
+            });
+        });
+    }
+
+    if (pendingChkSubmit && chkInteractivePanel && chkInteractivePanel.style.display !== 'none') {
+        setQuizInputsLockedForSubmit(true, pendingChkSubmit.answers);
+        if (chkErrorBox) {
+            chkErrorBox.textContent = 'Unresolved checkpoint submission preserved. Preserving retry identity and answers.';
+            chkErrorBox.style.display = 'block';
+        }
+        if (btnSubmitChk) btnSubmitChk.style.display = 'none';
+        if (btnRetryChk) {
+            btnRetryChk.style.display = 'inline-block';
+            btnRetryChk.onclick = submitCheckpointEval;
+        }
+    }
+
+    function clearPendingChkSubmit() {
+        pendingChkSubmit = null;
+        try { sessionStorage.removeItem(CHK_SUBMIT_PENDING_KEY); } catch (e) {}
+    }
+
     function submitCheckpointEval() {
         if (chkErrorBox) chkErrorBox.style.display = 'none';
         if (chkSuccessBox) chkSuccessBox.style.display = 'none';
@@ -1462,16 +1506,23 @@ document.addEventListener('DOMContentLoaded', function() {
             btnSubmitChk.textContent = 'Evaluating on server...';
         }
 
-        var answers = gatherAnswers();
-        if (!pendingChkActionId) {
-            pendingChkActionId = 'chk_sub_' + chkId + '_s' + studentId + '_a' + chkAttemptNumber + '_' + Date.now();
+        if (!pendingChkSubmit || !pendingChkSubmit.actionId || !pendingChkSubmit.answers) {
+            pendingChkSubmit = {
+                actionId: 'chk_sub_' + chkId + '_s' + studentId + '_a' + chkAttemptNumber + '_' + Date.now(),
+                answers: gatherAnswers(),
+                attemptNumber: chkAttemptNumber
+            };
+            try { sessionStorage.setItem(CHK_SUBMIT_PENDING_KEY, JSON.stringify(pendingChkSubmit)); } catch (e) {}
         }
+        var submitActionId = pendingChkSubmit.actionId;
+        var answers = pendingChkSubmit.answers;
+        setQuizInputsLockedForSubmit(true, answers);
 
         fetch('/wp-json/cnm-dashboard/v1/courses/checkpoints/' + chkId + '/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
             body: JSON.stringify({
-                action_id: pendingChkActionId,
+                action_id: submitActionId,
                 answers: answers,
                 attempt_number: chkAttemptNumber,
                 student_id: studentId
@@ -1479,19 +1530,16 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(function(res) {
             return res.text().then(function(t) {
-                try {
-                    var json = JSON.parse(t);
-                    if (!res.ok) throw new Error(json.message || json.error || 'Server error ' + res.status);
-                    return json;
-                } catch(e) {
-                    if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + t.substring(0, 100));
-                    throw e;
-                }
+                var json = null;
+                try { json = JSON.parse(t); } catch (e) { json = null; }
+                return { ok: res.ok, status: res.status, data: json, raw: t };
             });
         })
-        .then(function(data) {
-            pendingChkActionId = null;
-            if (data.success && (data.evaluation || data.score_percentage !== undefined)) {
+        .then(function(resp) {
+            var data = resp.data || {};
+            if (resp.ok && data.success && (data.evaluation || data.score_percentage !== undefined)) {
+                clearPendingChkSubmit();
+                setQuizInputsLockedForSubmit(false, null);
                 if (chkInteractivePanel) chkInteractivePanel.style.display = 'none';
                 if (chkResultsPanel) chkResultsPanel.style.display = 'block';
 
@@ -1542,9 +1590,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                 }
                 if (typeof practiceAfterSubmit === 'function') { practiceAfterSubmit(data); }
-            } else {
+            } else if (resp.status >= 500 || !resp.data) {
                 if (chkErrorBox) {
-                    chkErrorBox.textContent = 'Submission error: ' + (data.message || data.error);
+                    chkErrorBox.textContent = 'Server error (' + resp.status + '): ' + (data.message || data.error || 'Temporary failure') + '. Preserving retry identity and answers.';
+                    chkErrorBox.style.display = 'block';
+                }
+                if (btnSubmitChk) btnSubmitChk.style.display = 'none';
+                if (btnRetryChk) {
+                    btnRetryChk.style.display = 'inline-block';
+                    btnRetryChk.onclick = submitCheckpointEval;
+                }
+            } else {
+                clearPendingChkSubmit();
+                setQuizInputsLockedForSubmit(false, null);
+                if (chkErrorBox) {
+                    chkErrorBox.textContent = 'Submission error: ' + (data.message || data.error || ('HTTP ' + resp.status));
                     chkErrorBox.style.display = 'block';
                 }
                 if (btnSubmitChk) {
@@ -1555,7 +1615,7 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .catch(function(err) {
             if (chkErrorBox) {
-                chkErrorBox.textContent = 'Network or submission error: ' + err.message + '. Preserving retry identity.';
+                chkErrorBox.textContent = 'Network or submission error: ' + err.message + '. Preserving retry identity and answers.';
                 chkErrorBox.style.display = 'block';
             }
             if (btnSubmitChk) btnSubmitChk.style.display = 'none';
@@ -1646,17 +1706,34 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     function practicePendingKey(kind, id) { return 'cnm-practice-pending:' + studentId + ':' + lessonId + ':' + kind + ':' + id; }
-    // A pending action id survives failures and reloads so a retry is the same logical action (never a duplicate).
-    function practicePendingAction(kind, id, fingerprint) {
-        var key = practicePendingKey(kind, id), rec = null;
-        try { rec = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { rec = null; }
-        if (!rec || rec.fp !== (fingerprint || '')) {
-            rec = { id: practiceRandomId(kind), fp: fingerprint || '' };
-            try { sessionStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
-        }
-        return rec.id;
+    function practiceGetPending(kind, id) {
+        try {
+            var rec = JSON.parse(sessionStorage.getItem(practicePendingKey(kind, id)) || 'null');
+            return (rec && rec.id) ? rec : null;
+        } catch (e) { return null; }
+    }
+    // Unresolved requests retain BOTH their original action_id identity AND original payload across retries/reloads.
+    function practiceEnsurePending(kind, id, payload) {
+        var existing = practiceGetPending(kind, id);
+        if (existing) return existing;
+        var rec = { id: practiceRandomId(kind), payload: payload || {} };
+        try { sessionStorage.setItem(practicePendingKey(kind, id), JSON.stringify(rec)); } catch (e) {}
+        return rec;
     }
     function practiceClearPending(kind, id) { try { sessionStorage.removeItem(practicePendingKey(kind, id)); } catch (e) {} }
+
+    function practiceSetQuestionChoicesLocked(qid, locked, forcedChoice) {
+        var box = document.querySelector('.cnm-quiz-question-box[data-question-id="' + qid + '"]');
+        if (!box) return;
+        box.querySelectorAll('.cnm-quiz-choice-input').forEach(function(inp) {
+            if (forcedChoice !== null && forcedChoice !== undefined && forcedChoice !== '') {
+                inp.checked = (inp.value === String(forcedChoice));
+                var lbl = inp.closest('.answer');
+                if (lbl) lbl.classList.toggle('selected', inp.checked);
+            }
+            inp.disabled = !!locked;
+        });
+    }
 
     function practiceShowError(ctrl, message, retryFn) {
         var box = ctrl.querySelector('.cnm-practice-error');
@@ -1692,22 +1769,31 @@ document.addEventListener('DOMContentLoaded', function() {
     function practiceRecordAnswer(qid, choice) {
         var ctrl = document.querySelector('.cnm-practice-controls[data-question-id="' + qid + '"]');
         if (!ctrl || ctrl.getAttribute('data-locked') === '1') return;
-        var retry = function() { practiceRecordAnswer(qid, choice); };
+        var pending = practiceEnsurePending('answer', qid, { choice_id: choice, attempt_number: chkAttemptNumber });
+        var authoritativeChoice = (pending.payload && pending.payload.choice_id) ? pending.payload.choice_id : choice;
+        practiceSetQuestionChoicesLocked(qid, true, authoritativeChoice);
+        var retry = function() { practiceRecordAnswer(qid, authoritativeChoice); };
         practiceRequest('POST', 'answer', {
-            checkpoint_id: chkId, question_id: parseInt(qid, 10), choice_id: choice,
+            checkpoint_id: chkId, question_id: parseInt(qid, 10), choice_id: authoritativeChoice,
             attempt_number: chkAttemptNumber, student_id: studentId,
-            action_id: practicePendingAction('answer', qid, '')
+            action_id: pending.id
         }).then(function(r) {
             if (r.data && r.data.success) {
+                var serverChoice = r.data.choice_id || authoritativeChoice;
                 practiceClearPending('answer', qid);
                 ctrl.setAttribute('data-locked', '1');
+                practiceSetQuestionChoicesLocked(qid, false, serverChoice);
                 practiceHideError(ctrl);
                 renderPracticeStatus(ctrl);
-            } else {
+            } else if (r.status >= 400 && r.status < 500) {
+                practiceClearPending('answer', qid);
+                practiceSetQuestionChoicesLocked(qid, false, null);
                 practiceShowError(ctrl, (r.data && r.data.message) || 'Your attempt could not be recorded.', retry);
+            } else {
+                practiceShowError(ctrl, ((r.data && r.data.message) || 'Your attempt could not be confirmed.') + ' Original answer locked for retry.', retry);
             }
         }).catch(function() {
-            practiceShowError(ctrl, 'Network problem: your attempt was not recorded yet.', retry);
+            practiceShowError(ctrl, 'Network problem: your attempt was not recorded yet. Original answer locked for retry.', retry);
         });
     }
 
@@ -1721,11 +1807,13 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         gate.style.display = 'none';
-        var retry = function() { practiceReveal(ctrl, kind, skip); };
+        var pending = practiceEnsurePending(kind, qid, { kind: kind, skip_attempt: !!skip });
+        var effectiveSkip = (pending.payload && pending.payload.skip_attempt !== undefined) ? !!pending.payload.skip_attempt : !!skip;
+        var retry = function() { practiceReveal(ctrl, kind, effectiveSkip); };
         practiceRequest('POST', 'reveal', {
-            checkpoint_id: chkId, question_id: parseInt(qid, 10), kind: kind, skip_attempt: !!skip,
+            checkpoint_id: chkId, question_id: parseInt(qid, 10), kind: kind, skip_attempt: effectiveSkip,
             attempt_number: chkAttemptNumber, student_id: studentId,
-            action_id: practicePendingAction(kind, qid, '')
+            action_id: pending.id
         }).then(function(r) {
             var d = r.data || {};
             if (d.success) {
@@ -1737,9 +1825,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 ctrl.setAttribute(kind === 'hint' ? 'data-hint-seen' : 'data-solution-seen', '1');
                 renderPracticeStatus(ctrl);
             } else if (d.error === 'attempt_first') {
+                practiceClearPending(kind, qid);
                 gate.setAttribute('data-kind', kind);
                 gate.style.display = 'block';
             } else {
+                if (r.status >= 400 && r.status < 500) practiceClearPending(kind, qid);
                 practiceShowError(ctrl, d.message || 'Could not reveal this. Nothing was recorded.', retry);
             }
         }).catch(function() {
@@ -1833,13 +1923,29 @@ document.addEventListener('DOMContentLoaded', function() {
             state.setAttribute('role', 'status');
             wrap.appendChild(state);
             if (item.status === 'passed') {
+                practiceClearPending('reassess', item.id);
                 state.textContent = '\u2713 Passed independently';
                 state.style.color = 'var(--green)';
             } else if (!item.is_due) {
-                state.textContent = 'Opens on ' + item.due_date + ' (after your revision).';
+                practiceClearPending('reassess', item.id);
+                if (item.status === 'failed') {
+                    state.textContent = 'Not correct last time \u2014 rescheduled for ' + item.due_date + ' after revision.';
+                    state.style.color = '#f0b36b';
+                } else {
+                    state.textContent = 'Opens on ' + item.due_date + ' (after your revision).';
+                }
             } else {
-                if (item.status === 'failed') { state.textContent = 'Not yet \u2014 review the explanation and try again.'; state.style.color = '#f0b36b'; }
+                var pendingRa = practiceGetPending('reassess', item.id);
+                var lockedChoice = (pendingRa && pendingRa.payload && pendingRa.payload.choice_id) ? String(pendingRa.payload.choice_id) : null;
+                if (lockedChoice) {
+                    state.textContent = 'Unresolved answer preserved. Press submit again \u2014 it will not be counted twice.';
+                    state.style.color = '#f87171';
+                } else if (item.status === 'failed') {
+                    state.textContent = 'Scheduled reassessment ready \u2014 answer independently without hints.';
+                    state.style.color = '#f0b36b';
+                }
                 var form = document.createElement('div');
+                form.className = 'cnm-reassess-form';
                 form.style.cssText = 'display:flex; flex-direction:column; gap:8px; margin-top:8px;';
                 item.choices.forEach(function(ch) {
                     var lab = document.createElement('label');
@@ -1851,6 +1957,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     inp.value = ch.id;
                     inp.className = 'cnm-reassess-choice';
                     inp.style.accentColor = 'var(--gold)';
+                    if (lockedChoice !== null) {
+                        inp.checked = (ch.id === lockedChoice);
+                        inp.disabled = true;
+                    }
                     var s1 = document.createElement('strong'); s1.style.color = 'var(--gold)'; s1.textContent = ch.id + '.';
                     var s2 = document.createElement('span'); s2.textContent = ch.text;
                     lab.appendChild(inp); lab.appendChild(s1); lab.appendChild(s2);
@@ -1874,29 +1984,51 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function submitReassessment(item, wrap, btn) {
+        var existingPending = practiceGetPending('reassess', item.id);
         var picked = wrap.querySelector('.cnm-reassess-choice:checked');
         var state = wrap.querySelector('.cnm-reassess-state');
         var fb = wrap.querySelector('.cnm-reassess-feedback');
-        if (!picked) { state.textContent = 'Choose an answer first.'; state.style.color = '#f0b36b'; return; }
+        var chosenVal = (existingPending && existingPending.payload && existingPending.payload.choice_id)
+            ? String(existingPending.payload.choice_id)
+            : (picked ? picked.value : '');
+        if (!chosenVal) { state.textContent = 'Choose an answer first.'; state.style.color = '#f0b36b'; return; }
+        var pending = practiceEnsurePending('reassess', item.id, { choice_id: chosenVal });
+        chosenVal = (pending.payload && pending.payload.choice_id) ? String(pending.payload.choice_id) : chosenVal;
+        wrap.querySelectorAll('.cnm-reassess-choice').forEach(function(inp) {
+            inp.checked = (inp.value === chosenVal);
+            inp.disabled = true;
+        });
         btn.disabled = true;
         state.textContent = 'Checking on the server...';
-        // Same logical answer => same action id (a lost response can be retried safely).
-        var actionId = practicePendingAction('reassess', item.id, picked.value);
         practiceRequest('POST', 'reassess', {
-            reassessment_id: item.id, choice_id: picked.value, action_id: actionId, student_id: studentId
+            reassessment_id: item.id, choice_id: chosenVal, action_id: pending.id, student_id: studentId
         }).then(function(r) {
             btn.disabled = false;
             var d = r.data || {};
             if (d.success) {
                 practiceClearPending('reassess', item.id);
                 state.style.color = d.is_correct ? 'var(--green)' : '#f0b36b';
-                state.textContent = d.is_correct ? '\u2713 Correct \u2014 passed independently.' : '\u2715 Not correct this time.';
-                fb.textContent = 'Correct answer: ' + d.correct_choice_id + '. ' + (d.explanation || '');
-                fb.style.display = 'block';
-                if (d.is_correct) { refreshReassessments(); }
+                if (d.is_correct) {
+                    state.textContent = '\u2713 Correct \u2014 passed independently.';
+                    fb.textContent = 'Correct answer: ' + d.correct_choice_id + '. ' + (d.explanation || '');
+                    fb.style.display = 'block';
+                    refreshReassessments();
+                } else {
+                    state.textContent = '\u2715 Not correct this time \u2014 rescheduled for ' + (d.due_date || 'your next revision day') + ' after revision.';
+                    fb.textContent = 'Correct answer: ' + d.correct_choice_id + '. ' + (d.explanation || '');
+                    fb.style.display = 'block';
+                    // Feedback was revealed and reassessment is now rescheduled server-side: remove immediate retry form.
+                    btn.style.display = 'none';
+                    wrap.setAttribute('data-status', 'failed');
+                }
+            } else if (r.status >= 400 && r.status < 500) {
+                practiceClearPending('reassess', item.id);
+                wrap.querySelectorAll('.cnm-reassess-choice').forEach(function(inp) { inp.disabled = false; });
+                state.style.color = '#f87171';
+                state.textContent = (d.message || 'Could not record your answer.');
             } else {
                 state.style.color = '#f87171';
-                state.textContent = (d.message || 'Could not record your answer.') + ' Press submit again to retry.';
+                state.textContent = (d.message || 'Could not record your answer.') + ' Original answer locked; press submit again to retry.';
             }
         }).catch(function() {
             btn.disabled = false;
@@ -1932,7 +2064,22 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (practiceBoot && practiceBoot.enabled) {
-        document.querySelectorAll('.cnm-practice-controls').forEach(renderPracticeStatus);
+        document.querySelectorAll('.cnm-practice-controls').forEach(function(ctrl) {
+            renderPracticeStatus(ctrl);
+            var qid = ctrl.getAttribute('data-question-id');
+            if (ctrl.getAttribute('data-locked') === '1') {
+                practiceClearPending('answer', qid);
+            } else {
+                var pendingAns = practiceGetPending('answer', qid);
+                if (pendingAns && pendingAns.payload && pendingAns.payload.choice_id) {
+                    var lockedAns = String(pendingAns.payload.choice_id);
+                    practiceSetQuestionChoicesLocked(qid, true, lockedAns);
+                    practiceShowError(ctrl, 'Unresolved attempt preserved. Retry to confirm your locked answer.', function() {
+                        practiceRecordAnswer(qid, lockedAns);
+                    });
+                }
+            }
+        });
         document.querySelectorAll('.cnm-quiz-choice-input').forEach(function(input) {
             input.addEventListener('change', function() {
                 var box = input.closest('.cnm-quiz-question-box');

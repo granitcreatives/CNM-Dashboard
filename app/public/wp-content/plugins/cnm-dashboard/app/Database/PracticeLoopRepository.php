@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 namespace CNM\Dashboard\Database;
 
+use CNM\Dashboard\Services\RuntimeEngine;
+use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use RuntimeException;
+use Throwable;
 use wpdb;
 
 /**
@@ -33,18 +37,20 @@ class PracticeLoopRepository {
     protected string $tableEvents;
     protected string $tableReassess;
     protected string $tableReassessAttempts;
+    protected string $tableAttempts;
 
     public function __construct(?wpdb $wpdb = null) {
         $this->wpdb = $wpdb ?? $GLOBALS['wpdb'];
         $this->tableEvents           = $this->wpdb->prefix . 'cnm_practice_events';
         $this->tableReassess         = $this->wpdb->prefix . 'cnm_practice_reassessments';
         $this->tableReassessAttempts = $this->wpdb->prefix . 'cnm_practice_reassessment_attempts';
+        $this->tableAttempts         = $this->wpdb->prefix . 'cnm_checkpoint_attempts';
     }
 
     protected function withLock(string $key, callable $callback, int $timeout = 5) {
         $acquired = $this->wpdb->get_var($this->wpdb->prepare('SELECT GET_LOCK(%s, %d)', $key, $timeout));
         if ((int) $acquired !== 1) {
-            throw new RuntimeException('Practice loop is busy. Please retry.');
+            throw new RuntimeException('Practice loop is busy. Please retry.', 409);
         }
         try {
             return $callback();
@@ -59,10 +65,10 @@ class PracticeLoopRepository {
 
     /**
      * Record one engagement event idempotently.
-     * - Same action_id replayed: returns the original event (replayed = true).
-     * - Same action_id reused for a different scope/type: rejected.
+     * - Same action_id replayed with identical payload: returns the original event (replayed = true).
+     * - Same action_id reused for a different scope, type, or choice payload: rejected (409).
      * - first_answer / hint_viewed / solution_viewed are each recorded once per attempt+question;
-     *   a repeat under a new action_id returns the existing event.
+     *   a repeat under a new action_id returns the existing authoritative event without mutating it.
      *
      * @return array{replayed:bool,event:array}
      */
@@ -84,8 +90,12 @@ class PracticeLoopRepository {
         if ($actionId === '' || strlen($actionId) > 128) {
             throw new InvalidArgumentException('A valid action_id is required.');
         }
+        if ($choiceId !== null) {
+            $choiceId = trim($choiceId);
+        }
 
-        return $this->withLock("cnm_practice_{$studentId}_{$checkpointId}", function () use (
+        // Coordinate under the canonical student+checkpoint lock shared with CheckpointRepository.
+        return $this->withLock("cnm_chk_lock_{$studentId}_{$checkpointId}", function () use (
             $studentId, $lessonId, $checkpointId, $attemptNumber, $questionId, $eventType, $actionId, $choiceId, $bypassedAttempt
         ) {
             $byAction = $this->wpdb->get_row($this->wpdb->prepare(
@@ -96,9 +106,10 @@ class PracticeLoopRepository {
                 $same = (int) $byAction['checkpoint_id'] === $checkpointId
                     && (int) $byAction['attempt_number'] === $attemptNumber
                     && (int) $byAction['question_id'] === $questionId
-                    && $byAction['event_type'] === $eventType;
+                    && $byAction['event_type'] === $eventType
+                    && ((string) ($byAction['choice_id'] ?? '')) === ((string) ($choiceId ?? ''));
                 if (!$same) {
-                    throw new RuntimeException('Replay conflict: action_id was already used for a different practice event.');
+                    throw new RuntimeException('Replay conflict: action_id was already used for a different practice event or choice.', 409);
                 }
                 return ['replayed' => true, 'event' => $byAction];
             }
@@ -125,13 +136,184 @@ class PracticeLoopRepository {
                 'action_id'        => $actionId,
                 'created_at'       => current_time('mysql'),
             ]);
-            if ($ok === false) {
-                throw new RuntimeException('Failed to record practice event.');
+            if ($ok === false || (int) $this->wpdb->insert_id <= 0 || !empty($this->wpdb->last_error)) {
+                throw new RuntimeException('Failed to record practice event.', 500);
             }
             $row = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT * FROM {$this->tableEvents} WHERE id = %d", (int) $this->wpdb->insert_id
             ), ARRAY_A);
             return ['replayed' => false, 'event' => $row];
+        });
+    }
+
+    /**
+     * Atomically record a student's independent first answer AND merge it into current checkpoint saved_answers
+     * under the shared student+checkpoint lock and a single database transaction.
+     *
+     * Rules:
+     * - Same action_id with a changed choice/question/attempt conflicts (409) without altering saved state.
+     * - Same action_id with identical choice replays idempotently without clobbering concurrent answers.
+     * - A new action_id on an already-answered question returns the original authoritative first_answer choice
+     *   without overwriting saved_answers.
+     * - Any failure during event insert or progress save rolls back both writes atomically.
+     *
+     * @return array{replayed:bool,choice_id:string,event:array}
+     */
+    public function recordFirstAnswer(
+        int $studentId,
+        int $lessonId,
+        int $checkpointId,
+        ?int $requestedAttemptNumber,
+        int $questionId,
+        string $choiceId,
+        string $actionId
+    ): array {
+        $actionId = trim($actionId);
+        $choiceId = trim($choiceId);
+        if ($actionId === '' || strlen($actionId) > 128) {
+            throw new InvalidArgumentException('A valid action_id is required.');
+        }
+        if ($questionId <= 0 || $choiceId === '') {
+            throw new InvalidArgumentException('question_id and choice_id are required.');
+        }
+
+        return $this->withLock("cnm_chk_lock_{$studentId}_{$checkpointId}", function () use (
+            $studentId, $lessonId, $checkpointId, $requestedAttemptNumber, $questionId, $choiceId, $actionId
+        ) {
+            RuntimeEngine::beginTransaction();
+            try {
+                $attempt = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$this->tableAttempts}
+                     WHERE student_id = %d AND checkpoint_id = %d
+                     ORDER BY attempt_number DESC, id DESC
+                     LIMIT 1 FOR UPDATE",
+                    $studentId,
+                    $checkpointId
+                ), ARRAY_A);
+
+                if (!$attempt) {
+                    throw new RuntimeException('No active practice attempt exists.', 409);
+                }
+
+                $attemptNumber = (int) $attempt['attempt_number'];
+                if ($requestedAttemptNumber !== null && $requestedAttemptNumber !== $attemptNumber) {
+                    throw new RuntimeException('Attempt number does not match your current attempt.', 409);
+                }
+                if (($attempt['status'] ?? '') !== 'in_progress') {
+                    throw new RuntimeException('This attempt is already completed. Start a retake to practise again.', 409);
+                }
+
+                $snapshot = !empty($attempt['snapshot_data']) ? json_decode((string) $attempt['snapshot_data'], true) : [];
+                $question = null;
+                foreach (($snapshot['questions'] ?? []) as $q) {
+                    if ((int) ($q['id'] ?? 0) === $questionId) {
+                        $question = $q;
+                        break;
+                    }
+                }
+                if (!$question) {
+                    throw new RuntimeException('Question is not part of your current attempt.', 404);
+                }
+
+                $validIds = array_map(fn($c) => (string) ($c['id'] ?? ''), (array) ($question['choices'] ?? []));
+                if (!in_array($choiceId, $validIds, true)) {
+                    throw new InvalidArgumentException('Choice is not part of this question.');
+                }
+
+                // 1. Check action_id replay (reject changed payload under same action_id)
+                $byAction = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$this->tableEvents} WHERE student_id = %d AND action_id = %s LIMIT 1",
+                    $studentId, $actionId
+                ), ARRAY_A);
+                if ($byAction) {
+                    $same = (int) $byAction['checkpoint_id'] === $checkpointId
+                        && (int) $byAction['attempt_number'] === $attemptNumber
+                        && (int) $byAction['question_id'] === $questionId
+                        && $byAction['event_type'] === self::EVENT_FIRST_ANSWER
+                        && (string) ($byAction['choice_id'] ?? '') === $choiceId;
+                    if (!$same) {
+                        throw new RuntimeException('Replay conflict: action_id was already used for a different practice answer.', 409);
+                    }
+                    RuntimeEngine::commit();
+                    return [
+                        'replayed'  => true,
+                        'choice_id' => (string) $byAction['choice_id'],
+                        'event'     => $byAction,
+                    ];
+                }
+
+                // 2. Check if first_answer already exists for this question in this attempt:
+                // return the original authoritative answer without mutating saved_answers.
+                $existing = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$this->tableEvents}
+                     WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d AND question_id = %d AND event_type = %s
+                     ORDER BY id ASC LIMIT 1",
+                    $studentId, $checkpointId, $attemptNumber, $questionId, self::EVENT_FIRST_ANSWER
+                ), ARRAY_A);
+                if ($existing) {
+                    RuntimeEngine::commit();
+                    return [
+                        'replayed'  => true,
+                        'choice_id' => (string) $existing['choice_id'],
+                        'event'     => $existing,
+                    ];
+                }
+
+                // 3. Insert authoritative first_answer event
+                $now = current_time('mysql');
+                $ok = $this->wpdb->insert($this->tableEvents, [
+                    'student_id'       => $studentId,
+                    'lesson_id'        => $lessonId,
+                    'checkpoint_id'    => $checkpointId,
+                    'attempt_number'   => $attemptNumber,
+                    'question_id'      => $questionId,
+                    'event_type'       => self::EVENT_FIRST_ANSWER,
+                    'choice_id'        => $choiceId,
+                    'bypassed_attempt' => 0,
+                    'action_id'        => $actionId,
+                    'created_at'       => $now,
+                ]);
+                if ($ok === false || (int) $this->wpdb->insert_id <= 0 || !empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to record practice event.', 500);
+                }
+                $eventId = (int) $this->wpdb->insert_id;
+
+                // 4. Merge answer against freshly locked database state (preserving concurrent answers)
+                $currentSaved = !empty($attempt['saved_answers']) ? json_decode((string) $attempt['saved_answers'], true) : [];
+                if (!is_array($currentSaved)) {
+                    $currentSaved = [];
+                }
+                $currentSaved[(string) $questionId] = $choiceId;
+
+                $updated = $this->wpdb->update(
+                    $this->tableAttempts,
+                    [
+                        'saved_answers' => wp_json_encode($currentSaved),
+                        'updated_at'    => $now,
+                    ],
+                    [
+                        'id'     => (int) $attempt['id'],
+                        'status' => 'in_progress',
+                    ]
+                );
+                if ($updated === false || !empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to save working answer progress.', 500);
+                }
+
+                $row = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$this->tableEvents} WHERE id = %d", $eventId
+                ), ARRAY_A);
+
+                RuntimeEngine::commit();
+                return [
+                    'replayed'  => false,
+                    'choice_id' => $choiceId,
+                    'event'     => $row ?: [],
+                ];
+            } catch (Throwable $e) {
+                RuntimeEngine::rollback();
+                throw $e;
+            }
         });
     }
 
@@ -354,10 +536,18 @@ class PracticeLoopRepository {
     }
 
     /**
-     * Submit a reassessment answer. Always an independent attempt: no hint is offered, the solution
-     * is returned only after the answer. Idempotent by action_id (a lost response can be retried).
+     * Submit a reassessment answer. Always an independent attempt: no hint is offered, and the solution
+     * is returned only after the answer is recorded.
      *
-     * @throws RuntimeException with code 409 for not-due, 404 for unknown
+     * Honest reassessment policy:
+     *  - A wrong answer reveals feedback, preserves the failed attempt, and reschedules due_date forward
+     *    using the existing revision reset interval (ReviewQueueRepository::INTERVALS[0] = 1 day), so an
+     *    immediate follow-up answer after seeing feedback cannot pass independently (refused 409).
+     *  - Attempt insertion and reassessment status/count/due_date update commit atomically inside one
+     *    transaction with checked write results; any write failure rolls back cleanly.
+     *  - Idempotent by action_id (a lost response can be retried with identical payload).
+     *
+     * @throws RuntimeException with code 409 for not-due/conflict, 404 for unknown, 500 for DB failure
      */
     public function submitReassessment(int $studentId, int $reassessmentId, string $choiceId, string $actionId, ?string $today = null): array {
         $actionId = trim($actionId);
@@ -371,65 +561,99 @@ class PracticeLoopRepository {
         $today = $today ?: wp_date('Y-m-d');
 
         return $this->withLock("cnm_reassess_attempt_{$studentId}_{$reassessmentId}", function () use ($studentId, $reassessmentId, $choiceId, $actionId, $today) {
-            $item = $this->getReassessment($reassessmentId, $studentId);
-            if (!$item) {
-                throw new RuntimeException('Reassessment not found.', 404);
-            }
-
-            // Idempotent replay by action_id
-            $prior = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$this->tableReassessAttempts} WHERE student_id = %d AND action_id = %s LIMIT 1",
-                $studentId, $actionId
-            ), ARRAY_A);
-            if ($prior) {
-                if ((int) $prior['reassessment_id'] !== $reassessmentId || (string) $prior['choice_id'] !== $choiceId) {
-                    throw new RuntimeException('Replay conflict: action_id was already used for a different reassessment answer.', 409);
+            RuntimeEngine::beginTransaction();
+            try {
+                $item = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$this->tableReassess} WHERE id = %d AND student_id = %d LIMIT 1 FOR UPDATE",
+                    $reassessmentId,
+                    $studentId
+                ), ARRAY_A);
+                if (!$item) {
+                    throw new RuntimeException('Reassessment not found.', 404);
                 }
-                return $this->formatReassessmentResult($item, (bool) $prior['is_correct'], $choiceId, true);
-            }
 
-            if ($item['status'] === 'passed') {
-                throw new RuntimeException('This reassessment is already passed.', 409);
-            }
-            if ($item['due_date'] > $today) {
-                throw new RuntimeException('Reassessment is not due until ' . $item['due_date'] . '.', 409);
-            }
+                // Idempotent replay by action_id
+                $prior = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$this->tableReassessAttempts} WHERE student_id = %d AND action_id = %s LIMIT 1",
+                    $studentId, $actionId
+                ), ARRAY_A);
+                if ($prior) {
+                    if ((int) $prior['reassessment_id'] !== $reassessmentId || (string) $prior['choice_id'] !== $choiceId) {
+                        throw new RuntimeException('Replay conflict: action_id was already used for a different reassessment answer.', 409);
+                    }
+                    RuntimeEngine::commit();
+                    return $this->formatReassessmentResult($item, (bool) $prior['is_correct'], $choiceId, true, $today);
+                }
 
-            $snap = json_decode((string) $item['question_snapshot'], true) ?: [];
-            $validIds = array_map(fn($c) => (string) ($c['id'] ?? ''), (array) ($snap['choices'] ?? []));
-            if (!in_array($choiceId, $validIds, true)) {
-                throw new InvalidArgumentException('Choice is not part of this question.');
-            }
-            $isCorrect = ($choiceId === (string) ($snap['correct_choice_id'] ?? ''));
+                if ($item['status'] === 'passed') {
+                    throw new RuntimeException('This reassessment is already passed.', 409);
+                }
+                if ($item['due_date'] > $today) {
+                    $msg = ($item['status'] === 'failed')
+                        ? 'Feedback was already revealed for this reassessment. Next independent reassessment opens on ' . $item['due_date'] . ' after revision.'
+                        : 'Reassessment is not due until ' . $item['due_date'] . '.';
+                    throw new RuntimeException($msg, 409);
+                }
 
-            $ok = $this->wpdb->insert($this->tableReassessAttempts, [
-                'reassessment_id' => $reassessmentId,
-                'student_id'      => $studentId,
-                'action_id'       => $actionId,
-                'choice_id'       => $choiceId,
-                'is_correct'      => $isCorrect ? 1 : 0,
-                'created_at'      => current_time('mysql'),
-            ]);
-            if ($ok === false) {
-                throw new RuntimeException('Failed to record reassessment answer.');
-            }
+                $snap = json_decode((string) $item['question_snapshot'], true) ?: [];
+                $validIds = array_map(fn($c) => (string) ($c['id'] ?? ''), (array) ($snap['choices'] ?? []));
+                if (!in_array($choiceId, $validIds, true)) {
+                    throw new InvalidArgumentException('Choice is not part of this question.');
+                }
+                $isCorrect = ($choiceId === (string) ($snap['correct_choice_id'] ?? ''));
 
-            $update = [
-                'attempt_count' => (int) $item['attempt_count'] + 1,
-                'status'        => $isCorrect ? 'passed' : 'failed',
-            ];
-            if ($isCorrect) {
-                $update['passed_at'] = current_time('mysql');
-            }
-            $this->wpdb->update($this->tableReassess, $update, ['id' => $reassessmentId]);
-            $item = $this->getReassessment($reassessmentId, $studentId);
+                $ok = $this->wpdb->insert($this->tableReassessAttempts, [
+                    'reassessment_id' => $reassessmentId,
+                    'student_id'      => $studentId,
+                    'action_id'       => $actionId,
+                    'choice_id'       => $choiceId,
+                    'is_correct'      => $isCorrect ? 1 : 0,
+                    'created_at'      => current_time('mysql'),
+                ]);
+                if ($ok === false || (int) $this->wpdb->insert_id <= 0 || !empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to record reassessment answer.', 500);
+                }
 
-            return $this->formatReassessmentResult($item, $isCorrect, $choiceId, false);
+                $update = [
+                    'attempt_count' => (int) $item['attempt_count'] + 1,
+                    'status'        => $isCorrect ? 'passed' : 'failed',
+                ];
+                if ($isCorrect) {
+                    $update['passed_at'] = current_time('mysql');
+                } else {
+                    $intervalDays = ReviewQueueRepository::INTERVALS[0] ?? 1;
+                    $tz = new DateTimeZone('Asia/Kolkata');
+                    $update['due_date'] = (new DateTimeImmutable($today, $tz))
+                        ->modify("+{$intervalDays} days")
+                        ->format('Y-m-d');
+                }
+
+                $updated = $this->wpdb->update($this->tableReassess, $update, [
+                    'id'         => $reassessmentId,
+                    'student_id' => $studentId,
+                ]);
+                if ($updated === false || !empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to update reassessment status.', 500);
+                }
+
+                $freshItem = $this->getReassessment($reassessmentId, $studentId);
+                if (!$freshItem) {
+                    throw new RuntimeException('Failed to reload reassessment state after update.', 500);
+                }
+
+                RuntimeEngine::commit();
+                return $this->formatReassessmentResult($freshItem, $isCorrect, $choiceId, false, $today);
+            } catch (Throwable $e) {
+                RuntimeEngine::rollback();
+                throw $e;
+            }
         });
     }
 
-    protected function formatReassessmentResult(array $item, bool $isCorrect, string $choiceId, bool $replayed): array {
+    protected function formatReassessmentResult(array $item, bool $isCorrect, string $choiceId, bool $replayed, ?string $today = null): array {
+        $today = $today ?: wp_date('Y-m-d');
         $snap = json_decode((string) $item['question_snapshot'], true) ?: [];
+        $dueDate = (string) ($item['due_date'] ?? '');
         return [
             'success'           => true,
             'idempotent_replay' => $replayed,
@@ -438,6 +662,8 @@ class PracticeLoopRepository {
             'mode'              => self::MODE_INDEPENDENT,
             'is_correct'        => $isCorrect,
             'status'            => (string) $item['status'],
+            'due_date'          => $dueDate,
+            'is_due'            => ($dueDate !== '' && $dueDate <= $today),
             'attempt_count'     => (int) $item['attempt_count'],
             'your_choice_id'    => $choiceId,
             // Feedback is revealed only after the answer is recorded.
