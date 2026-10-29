@@ -33,6 +33,8 @@ if (empty($activeTab)) {
         $activeTab = 'orders';
     } elseif (strpos($currentUri, '/admin/doubts') !== false) {
         $activeTab = 'doubts';
+    } elseif (strpos($currentUri, '/admin/mentoring') !== false) {
+        $activeTab = 'mentoring';
     } elseif (strpos($currentUri, '/admin/live-sessions') !== false) {
         $activeTab = 'live-sessions';
     } elseif (strpos($currentUri, '/admin/beta') !== false) {
@@ -48,6 +50,14 @@ $roles = (array) ($currentUser ? $currentUser->roles : []);
 $isAdmin = current_user_can('manage_options') || in_array('administrator', $roles, true);
 $canCrm = $isAdmin || user_can($userId, 'manage_cnm_crm');
 $canDoubts = $isAdmin || user_can($userId, 'manage_cnm_doubts') || in_array('tutor', $roles, true) || in_array('cnm_tutor', $roles, true);
+$canMentoring = $isAdmin
+    || user_can($userId, 'manage_cnm_mentoring')
+    || user_can($userId, 'cnm_mentor')
+    || user_can($userId, 'manage_cnm_doubts')
+    || in_array('mentor', $roles, true)
+    || in_array('tutor', $roles, true)
+    || in_array('cnm_tutor', $roles, true)
+    || in_array('instructor', $roles, true);
 
 // Tab Definitions with explicit route mappings and capability gates
 $allNavItems = [
@@ -81,6 +91,12 @@ $allNavItems = [
         'visible' => $canDoubts,
         'icon' => '&#128172;',
     ],
+    'mentoring' => [
+        'label' => 'Mentoring',
+        'url' => home_url('/admin/mentoring'),
+        'visible' => $canMentoring,
+        'icon' => '&#127891;',
+    ],
     'live-sessions' => [
         'label' => 'Live Sessions',
         'url' => home_url('/admin/live-sessions'),
@@ -99,7 +115,7 @@ $allNavItems = [
 $roleBadge = 'Staff';
 if ($isAdmin) {
     $roleBadge = 'Administrator';
-} elseif ($canDoubts) {
+} elseif ($canDoubts || $canMentoring) {
     $roleBadge = 'Tutor / Mentor';
 } elseif ($canCrm) {
     $roleBadge = 'CRM Operator';

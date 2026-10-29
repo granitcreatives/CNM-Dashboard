@@ -47,6 +47,8 @@ class GuestMiddleware {
                 wp_redirect(home_url('/dashboard'));
             } elseif ($this->authz->hasRole('parent')) {
                 wp_redirect(home_url('/parent'));
+            } elseif ($this->authz->hasRole('mentor') || $this->authz->hasRole('tutor') || $this->authz->hasRole('cnm_tutor') || $this->authz->hasRole('instructor')) {
+                wp_redirect(home_url('/admin/mentoring'));
             } else {
                 wp_redirect(admin_url());
             }

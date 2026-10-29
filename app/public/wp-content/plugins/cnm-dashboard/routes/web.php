@@ -11,6 +11,7 @@ use CNM\Dashboard\Routing\Middleware\OnboardingMiddleware;
 use CNM\Dashboard\Routing\Middleware\AdminRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\DoubtStaffRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\CrmStaffRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\MentorRoleMiddleware;
 
 // 1. Guest Auth Pages (Redirect to dashboard/parent if already logged in)
 $router->web('/login', 'CNM\\Dashboard\\App\\Controllers\\AuthController@login', [GuestMiddleware::class]);
@@ -273,4 +274,16 @@ $router->web('/admin/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSess
 $router->web('/dashboard/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSessionStudentController@showStudentLiveSessionsWeb', [
     LoginMiddleware::class,
     StudentRoleMiddleware::class
+]);
+
+// 18. Connected Mentor / Tutor Workflows REST API & Web Routes
+$router->post('/mentoring/reviews/share', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@shareReview');
+$router->post('/mentoring/suggestions/{id}/add-to-plan', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@addSuggestionToPlan');
+$router->get('/mentoring/mentor/students', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@listAssignedStudents');
+$router->get('/mentoring/mentor/students/{id}', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@getAssignedStudentDetail');
+$router->post('/mentoring/mentor/reviews/{id}/feedback', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@submitFeedback');
+
+$router->web('/admin/mentoring', 'CNM\\Dashboard\\App\\Controllers\\MentorWorkflowController@showMentorWorkspaceWeb', [
+    LoginMiddleware::class,
+    MentorRoleMiddleware::class
 ]);

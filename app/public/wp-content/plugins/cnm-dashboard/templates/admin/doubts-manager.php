@@ -642,6 +642,15 @@ window.cnm_doubt_admin = {
         };
     }
 
+    // Prefill search filter when deep-linked from Mentoring Workspace
+    try {
+        var qsSearch = new URLSearchParams(window.location.search).get('search');
+        if (qsSearch) {
+            var searchEl = document.getElementById('filter-search');
+            if (searchEl) searchEl.value = qsSearch;
+        }
+    } catch (e) {}
+
     // Initial load
     fetchDoubts();
 })();

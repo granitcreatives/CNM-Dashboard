@@ -59,9 +59,13 @@ class OnboardingJourneyService {
         $hasMentorCap = $user->has_cap('manage_options')
             || $user->has_cap('edit_posts')
             || $user->has_cap('cnm_manage_crm')
-            || $user->has_cap('cnm_mentor');
+            || $user->has_cap('cnm_mentor')
+            || $user->has_cap('manage_cnm_mentoring')
+            || $user->has_cap('manage_cnm_doubts');
         $roles = (array)($user->roles ?? []);
-        $isEligibleRole = !empty(array_intersect($roles, ['administrator', 'mentor', 'instructor', 'editor', 'staff']));
+        $isEligibleRole = !empty(array_intersect($roles, [
+            'administrator', 'mentor', 'tutor', 'cnm_tutor', 'instructor', 'editor', 'staff',
+        ]));
         return ($hasMentorCap || $isEligibleRole);
     }
 

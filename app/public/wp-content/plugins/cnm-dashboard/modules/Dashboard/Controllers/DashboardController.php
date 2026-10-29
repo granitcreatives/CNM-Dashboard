@@ -74,7 +74,8 @@ class DashboardController {
         $dto->configuredDateFormatted = wp_date('l, j F');
         $dto->targetExam = get_user_meta($studentId, 'cnm_target_exam', true) ?: null;
         $dto->academicClass = get_user_meta($studentId, 'cnm_academic_class', true) ?: null;
-        $dto->mentorName = get_user_meta($studentId, 'cnm_mentor_name', true) ?: null;
+        $assignedMentorInfo = (new \CNM\Dashboard\Services\Mentoring\MentorWorkflowService())->getAssignedMentorForStudent($studentId);
+        $dto->mentorName = $assignedMentorInfo['mentor_name'] ?? (get_user_meta($studentId, 'cnm_mentor_name', true) ?: null);
 
         // Authoritative Entitlements (5 Canonical Programs)
         $dto->entitledPrograms = [

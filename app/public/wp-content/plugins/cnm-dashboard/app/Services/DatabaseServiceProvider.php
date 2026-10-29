@@ -257,6 +257,8 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCourseTestFixtureColumnMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarksMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkActionUniqueIndexMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddReinforcePracticeLoopMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMentorWorkflowTablesMigration());
             return $migrator;
         });
 
@@ -490,6 +492,24 @@ class DatabaseServiceProvider extends ServiceProvider {
             return new \CNM\Dashboard\App\Controllers\IdentityController(
                 $container->make(\CNM\Dashboard\App\Database\IdentityRepository::class),
                 $container->make(\CNM\Dashboard\App\Services\CRM\CrmImportService::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
+
+        // Mentor / Tutor Workflows
+        $this->container->singleton(\CNM\Dashboard\Database\MentorWorkflowRepository::class, function() {
+            return new \CNM\Dashboard\Database\MentorWorkflowRepository();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Services\Mentoring\MentorWorkflowService::class, function($container) {
+            return new \CNM\Dashboard\Services\Mentoring\MentorWorkflowService(
+                $container->make(\CNM\Dashboard\Database\MentorWorkflowRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\MentorWorkflowController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\MentorWorkflowController(
+                $container->make(\CNM\Dashboard\Services\Mentoring\MentorWorkflowService::class),
                 $container->make(\CNM\Dashboard\App\View::class)
             );
         });

@@ -53,7 +53,8 @@ The CNM platform is built as a single, connected workspace rather than fragmente
 |                                   CANONICAL PERSISTENCE LAYER                                   |
 |  - Relational Schema: wp_cnm_courses, wp_cnm_course_lessons, wp_cnm_lecture_progress,           |
 |    wp_cnm_lesson_bookmarks, wp_cnm_doubts, wp_cnm_checkpoint_attempts,                          |
-|    wp_cnm_practice_events, wp_cnm_practice_reassessments, wp_cnm_practice_reassessment_attempts |
+|    wp_cnm_practice_events, wp_cnm_practice_reassessments, wp_cnm_practice_reassessment_attempts,|
+|    wp_cnm_mentor_shared_reviews, wp_cnm_mentor_review_feedback (Schema 8.19.0)                   |
 |  - Canonical Planner Store: wp_cnm_universal_tool_states (tool_type = 'power_planner')           |
 |  - Spaced Repetition Queue: wp_cnm_review_items, wp_cnm_review_history                          |
 |  - Verified Academic Scores: wp_cnm_test_scores                                                 |
@@ -99,15 +100,15 @@ Every test suite and deployment must audit and preserve these non-negotiable dat
 
 ## 4. Implementation Sequence & Roadmap
 
-- **Current Phase Status**: **REINFORCE implemented; source-review defects pending.** (Five closure defect repairs delivered in commit `5602120` for founder source re-review.)
-- **Next Bounded Build (After REINFORCE Closure)**: **Mentor / Tutor Workflows** (do not begin before REINFORCE closure acceptance).
+- **Current Phase Status**: **Mentor / Tutor Workflows — Implemented & Verified on Local Site (Ready for Source Review).** (REINFORCE: five closure findings resolved in source review (`5602120`); supplied Local test evidence reviewed. Content readiness remains pending.)
+- **Next Bounded Build**: **REWIRE / RISE Integration** (planned after Mentor / Tutor Workflows source-review closure; not started).
 
 ```mermaid
 flowchart TD
     CW["1. Chapter Workspace<br/><b>[ACCEPTED & REPAIRED]</b>"] --> REF["2. Connected REFOCUS<br/><b>[FOCUSED CLOSURE SOURCE REVIEW COMPLETE]</b>"]
-    REF --> REN["3. REINFORCE Academic Loop<br/><b>[REINFORCE IMPLEMENTED; SOURCE-REVIEW DEFECTS PENDING]</b>"]
-    REN --> MEN["4. Mentor / Tutor Workflows<br/><b>[NEXT BUILD AFTER CLOSURE]</b>"]
-    MEN --> REW["5. REWIRE & RISE Integration<br/><b>[PLANNED]</b>"]
+    REF --> REN["3. REINFORCE Academic Loop<br/><b>[SOURCE REVIEW COMPLETE; CONTENT READINESS PENDING]</b>"]
+    REN --> MEN["4. Mentor / Tutor Workflows<br/><b>[IMPLEMENTED & VERIFIED — UNDER SOURCE REVIEW]</b>"]
+    MEN --> REW["5. REWIRE & RISE Integration<br/><b>[NEXT PLANNED BUILD — NOT STARTED]</b>"]
     REW --> PIL["6. Whole-Platform Readiness & Controlled Pilot<br/><b>[PLANNED]</b>"]
 
     classDef done fill:#1b3d22,stroke:#52c41a,color:#fff;
@@ -115,10 +116,10 @@ flowchart TD
     classDef next fill:#4d3b10,stroke:#faad14,color:#fff;
     classDef pending fill:#1f2421,stroke:#666,color:#aaa;
 
-    class CW,REF done;
-    class REN curr;
-    class MEN next;
-    class REW,PIL pending;
+    class CW,REF,REN done;
+    class MEN curr;
+    class REW next;
+    class PIL pending;
 ```
 
 ### Preserved Implementation Sequence:
@@ -126,11 +127,11 @@ flowchart TD
    Dominant 16:9 player, contextual timestamped doubts, saved moments (bookmarks), checkpoint evaluation, next learning action, retry submission identity preservation, keyboard operability (Tab/Enter/Space).
 2. **Connected REFOCUS: Study Strategy, Planning & Execution** `[Focused closure source review complete; Local test logs reviewed; mentor delivery deferred to the mentor/tutor phase.]`  
    My Roadmap (goal, horizon, 3 priorities) → Weekly Plan (7-day matrix, capacity warning) → Today's Work (overdue separation, "Done means..." condition, honest outcome notes, reopen, criterion-change reset) → Weekly Review (auto-summary, honest draft saving without false mentor sharing claims; obsolete hidden Share with Mentor control removed). Parent API restricted: private review drafts, personal reflections, and mentor questions strictly excluded by default.
-3. **REINFORCE Academic Loop: Problem-Solving & Independent Practice** `[REINFORCE implemented; source-review defects pending.]`  
+3. **REINFORCE Academic Loop: Problem-Solving & Independent Practice** `[Five closure findings resolved in source review; supplied Local test evidence reviewed. Content readiness remains pending.]`  
    Central animated problem-solving lecture player (PDFs supplementary; missing real media surfaced explicitly), independent-attempt-first gating, separate recording of independent / assisted / solution-viewed activity, atomic answer + progress recording under shared checkpoint lock, question-level mistake capture to `/dashboard#revision`, honest spaced reassessments (wrong + revealed feedback reschedules via revision policy and blocks immediate independent pass), authoritative stored-item access scope, and file-redirected bounded Windows browser runners (`5602120`).
-4. **Mentor / Tutor Workflows** `[NEXT BUILD AFTER REINFORCE CLOSURE]`  
-   Authorized tutor retrieval switchboard, student weekly review inspection, strategy feedback channel, and live mentorship session scheduling.
-5. **REWIRE / RISE Integration** `[PLANNED]`  
+4. **Mentor / Tutor Workflows** `[IMPLEMENTED & VERIFIED ON LOCAL SITE — READY FOR SOURCE REVIEW]`  
+   Schema `8.19.0` (`wp_cnm_mentor_shared_reviews`, `wp_cnm_mentor_review_feedback`); deliberate student weekly review sharing (immutable shared snapshots isolated from private working drafts and later draft edits; `"Shared"` shown only after persistence + assigned-mentor retrievability check; honest missing-assignment handling), assignment-enforced mentor retrieval (`/admin/mentoring`) clearly separating independent practice / assisted activity / self-reported task completion, mentor strategy feedback + concrete suggested next action, student deliberate idempotent scheduling into canonical `power_planner` without duplicate tasks, parent privacy stripping across all planner endpoints, and preserved contextual doubt connection (`/admin/doubts?search=...`).
+5. **REWIRE / RISE Integration** `[NEXT PLANNED BUILD — NOT STARTED]`  
    REWIRE guided mindset and study-pattern stabilization (identity audit, barrier deconstruction, bug tracker, reset engine) and RISE exam-performance preparation and rehearsal (rehearsal tests, weakness tracking, exam-pressure protocols). Existing tool names do not authorise diagnostic claims.
 6. **Whole-Platform Readiness & Controlled Pilot** `[PLANNED]`  
    Parent observability portal modernization, unified admin switchboard consolidation, multi-role integration hardening, end-to-end performance verification, and controlled student pilot launch.
@@ -152,7 +153,8 @@ flowchart TD
 | **Weekly Plan Matrix** | **Accepted (A)** | `/dashboard#plan` (Week tab) | `wp_cnm_universal_tool_states` (`data.planner`) | `RefocusPlanningJourneyTest.php`, `RefocusPlanningBrowserTest.js` |
 | **Weekly Review Lifecycle** | **Focused closure source review complete; Local test logs reviewed; mentor delivery deferred to the mentor/tutor phase. (A)** | `/dashboard#plan` (Review tab) | `wp_cnm_universal_tool_states` (`data.reviews`) | `RefocusPlanningJourneyTest.php`, `RefocusPrivacyScopingTest.php`, `RefocusPlanningBrowserRunner.php` |
 | **Spaced Repetition Queue** | **Accepted (A)** | `/dashboard#revision` | `wp_cnm_review_items`, `wp_cnm_review_history` | `ReinforceAcademicLoopTest.php`, `StudentExperienceIntegrationBrowserTest.js` |
-| **REINFORCE Problem-Solving** | **REINFORCE implemented; source-review defects pending. (C)** | `/dashboard#practice`, `/dashboard/courses/lesson/{id}` | `wp_cnm_courses` (`product_code=reinforce`), `wp_cnm_practice_events`, `wp_cnm_practice_reassessments`, `wp_cnm_practice_reassessment_attempts` | `ReinforceAcademicLoopTest.php` (`112/112` pass, `6.48s`), `ReinforceRunnerTimeoutTest.php` (`20/20` pass, `8.67s`), `ReinforceAcademicLoopBrowserRunner.php` (`31.88s`, exit `0`) |
+| **REINFORCE Problem-Solving** | **Five closure findings resolved in source review; supplied Local test evidence reviewed; content readiness pending. (A)** | `/dashboard#practice`, `/dashboard/courses/lesson/{id}` | `wp_cnm_courses` (`product_code=reinforce`), `wp_cnm_practice_events`, `wp_cnm_practice_reassessments`, `wp_cnm_practice_reassessment_attempts` | `ReinforceAcademicLoopTest.php` (`112/112` pass, `6.48s`), `ReinforceRunnerTimeoutTest.php` (`20/20` pass, `8.67s`), `ReinforceAcademicLoopBrowserRunner.php` (`31.88s`, exit `0`) |
+| **Mentor / Tutor Workflows** | **Implemented & Verified — Under Source Review (C)** | `/dashboard#plan` (Review tab), `/admin/mentoring`, `/mentoring/*` | `wp_usermeta` (`cnm_assigned_mentor_id`), `wp_cnm_mentor_shared_reviews`, `wp_cnm_mentor_review_feedback`, `wp_cnm_universal_tool_states` (`power_planner`), `wp_cnm_doubts` | `MentorTutorWorkflowTest.php` (`70/70` pass, `4.94s`), `MentorTutorWorkflowBrowserRunner.php` (`12/12` runner + `41/41` browser assertions pass, `31.33s`, exit `0`) |
 | **REWIRE Barrier & Mindset** | **Reported (B)** | `/dashboard#support`, `/dashboard#rewire` | `wp_cnm_universal_tool_states` (`tool_type IN ('bug_tracker', 'reset_engine', ...)`) | `RewireRiseJourneysBrowserTest.js` |
 | **RISE Exam Preparation** | **Reported (B)** | `/dashboard#progress` (`#exam-readiness`) | `wp_cnm_readiness_logs`, `wp_cnm_rise_card`, `wp_cnm_test_scores` | `RewireRiseJourneysBrowserTest.js` |
 | **Parent Observability Portal** | **Reported; Privacy Restricted (B)** | `/parent`, `/plan/full` (parent read) | `wp_cnm_parent_student_mappings` | `RefocusPrivacyScopingTest.php`, `AdminNavigationWorkflowTest.php` |
@@ -179,9 +181,10 @@ flowchart TD
   - `e19009a`: System execution baseline (`CNM_EXECUTION_BASELINE.md`) and agent operating instructions (`AGENTS.md`) documented and linked.
   - `a32aa20`: REFOCUS closure repair: parent API response restrictions, private review draft/reflection exclusion, and honest review draft saving (focused closure source review complete).
   - `b00e30e`: Initial REINFORCE Academic Loop implementation, practice events, mistake capture, and schema `8.18.0`.
-  - `5602120`: REINFORCE closure defect repairs: honest spaced reassessment rescheduling (`409` on immediate pass after reveal), atomic locked answer + progress recording & client identity+payload retry lock, atomic reassessment transaction & write checks, authoritative stored-item access scope, and direct file-redirected Windows bounded runners + synthetic stall verification.
+  - `5602120`: REINFORCE closure defect repairs: honest spaced reassessment rescheduling (`409` on immediate pass after reveal), atomic locked answer + progress recording & client identity+payload retry lock, atomic reassessment transaction & write checks, authoritative stored-item access scope, and direct file-redirected Windows bounded runners + synthetic stall verification (focused source review complete; supplied Local test evidence reviewed).
+  - `e500c3e`: Baseline status update recording REINFORCE closure package state.
 - **Latest SHA-256 Manifest**: `MANIFEST_REINFORCE_ACADEMIC_LOOP_SHA256.txt` (lists every file inside the package; package hash recorded in `CNM_REINFORCE_Academic_Loop_Review.zip.sha256`).
-- **Latest Review Archive**: `CNM_REINFORCE_Academic_Loop_Review.zip`. Status: **REINFORCE implemented; source-review defects pending.**
+- **Latest Review Archive**: `CNM_REINFORCE_Academic_Loop_Review.zip`. Status: **REINFORCE: five closure findings resolved in source review; supplied Local test evidence reviewed; content readiness remains pending.**
 
 ---
 
@@ -191,29 +194,39 @@ flowchart TD
 - **Service & Infrastructure Health**:
   - MySQL, PHP 8.2, and Nginx running cleanly under Local supervision (`http://cnm-student-dashboard.local` returning `HTTP 200 OK`).
   - Zero port collisions, zero orphan test processes, and zero leftover disposable fixtures.
-  - Schema `_cnm_db_version = 8.18.0` intact; all protected historical database invariants verified intact.
-- **Content Readiness Notes**:
-  - Existing non-fixture REINFORCE lessons (`0 / 5` content-ready; see [`docs/REINFORCE_CONTENT_READINESS_REPORT.md`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/docs/REINFORCE_CONTENT_READINESS_REPORT.md)) currently reference local placeholder clips (`sample_lecture.mp4` via `LocalFixtureMediaProvider`) and lack `linked_concept_lesson_id` links (four of the five belong to historical `draft` courses preserved untouched). Optional hints and supplementary PDFs remain optional, and no new third-party CDN purchase or arbitrary question-count requirement is introduced.
+  - All protected historical database invariants verified intact.
+- **Content Readiness Notes (Pending)**:
+  - **Content readiness remains pending.** Existing non-fixture REINFORCE lessons (`0 / 5` content-ready; see [`docs/REINFORCE_CONTENT_READINESS_REPORT.md`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/docs/REINFORCE_CONTENT_READINESS_REPORT.md)) currently reference local placeholder clips (`sample_lecture.mp4` via `LocalFixtureMediaProvider`) and lack `linked_concept_lesson_id` links (four of the five belong to historical `draft` courses preserved untouched). Optional hints and supplementary PDFs remain optional, and no new third-party CDN purchase or arbitrary question-count requirement is introduced.
 
 ---
 
-## 8. Next Bounded Build (After REINFORCE Closure): Mentor / Tutor Workflows
+## 8. Bounded Build Summary: Mentor / Tutor Workflows (Ready for Source Review)
 
 > [!IMPORTANT]
-> **CURRENT STATUS**: `REINFORCE implemented; source-review defects pending.` (Closure repair commit `5602120` packaged for founder re-review.)  
-> **NEXT BUILD AFTER CLOSURE**: **Mentor / Tutor Workflows** (do not start until REINFORCE closure review is accepted).
+> **REINFORCE CLOSURE STATUS**: `Five closure findings resolved in source review (5602120); supplied Local test evidence reviewed. Content readiness remains pending.`  
+> **MENTOR / TUTOR WORKFLOWS STATUS**: `Implemented & verified on active Local site (Schema 8.19.0); ready for focused source review.`  
+> **NEXT PLANNED BUILD (DO NOT START YET)**: **REWIRE / RISE Integration**
 
-Once REINFORCE closure is accepted by the founder, the next bounded engineering increment remains **Mentor / Tutor Workflows**:
+The **Mentor / Tutor Workflows** bounded build reuses existing mentor/tutor roles (`mentor`, `tutor`, `cnm_tutor`, `instructor`, `manage_cnm_doubts`), `cnm_assigned_mentor_id` student assignments (`OnboardingJourneyService::assignMentor`), contextual doubt workflows (`wp_cnm_doubts`), canonical planner/review storage (`power_planner`), and dashboard/admin components:
 
-1. **Authorized Tutor Retrieval Switchboard**:
-   - Authorized mentors and tutors retrieve student study plans and weekly reviews.
-   - Transparent, role-based inspection with explicit authorization checks.
-2. **Student Weekly Review Inspection & Strategy Feedback**:
-   - Read-only review of student weekly submissions (reflections, adjustments, mentor questions).
-   - Direct feedback channel from mentors back into the student workspace.
-3. **Preserve One-Workspace Architecture**:
-   - Seamless progression across Chapter Workspace (RECONNECT), REFOCUS Study Strategy, REINFORCE Problem-Solving, and Mentor/Tutor workflows.
-   - Continuous auditing of Student 96, Student 95, and founder database invariants.
+1. **Deliberate Weekly Review Sharing & Immutable Shared Snapshots (`wp_cnm_mentor_shared_reviews`)**:
+   - Private review drafts remain private in the student's workspace (`Save Review Draft`).
+   - Deliberate sharing (`POST /mentoring/reviews/share`) persists an immutable shared snapshot that later draft edits never silently alter, showing `"Shared"` only after server persistence and assigned-mentor retrievability verification (`getShareForAssignedMentor`).
+   - Missing mentor assignments are handled honestly (`409 no_mentor_assigned` server-side; `"No Mentor Assigned Yet"` notice and no share button client-side).
+2. **Assignment-Enforced Mentor Retrieval & Separated Learning Evidence (`/admin/mentoring`, `GET /mentoring/mentor/students/{id}`)**:
+   - Assigned mentors retrieve shared reviews and learning evidence clearly separating **independent practice** (server-assessed unaided solves, spaced reassessments, verified test scores), **assisted / solution-viewed activity** (never counted as independent solves), and **self-reported task completion** (`"Done means..."` planner blocks).
+   - Strict server-side assignment enforcement (`403` for unassigned mentors, other students, and parents; `401` for anonymous callers; `PlanJourneyService::filterPlanForParent` and `filterPlannerDataForParent` strip all mentoring/review/feedback data).
+3. **Mentor Strategy Feedback, Concrete Suggested Next Action & Connected Contextual Doubts (`wp_cnm_mentor_review_feedback`)**:
+   - Assigned mentors submit written feedback and a concrete suggested next action (`title`, `subject`, `task_type`, `duration_minutes`, `"Done means..."` `completion_criterion`, `target_date`, optional `lesson_id`).
+   - Students read feedback in `#plan` (`Weekly Review` tab) and deliberately schedule the action into canonical `power_planner` (`POST /mentoring/suggestions/{id}/add-to-plan`) without duplicate tasks across retries, reloads, or new `action_id`s.
+   - Contextual lesson doubts (`wp_cnm_doubts`) are surfaced with lecture/timestamp references and deep-linked directly into the existing `/admin/doubts?search=...` Doubt Desk rather than creating a disconnected second doubt inbox.
+4. **Local Verification Evidence Recorded**:
+   - `tests/Sprint1/MentorTutorWorkflowTest.php`: `70 / 70` passed (`4.94s`, exit `0`)
+   - `tests/Sprint1/MentorTutorWorkflowBrowserRunner.php`: `12 / 12` runner checks + `41 / 41` headless Chrome assertions passed (`31.33s`, exit `0`)
+   - `tests/Sprint1/RefocusPrivacyScopingTest.php`: `59 / 59` passed (`2.85s`, exit `0`)
+   - `tests/Sprint1/RefocusPlanningJourneyTest.php`: `71 / 71` passed (`2.65s`, exit `0`)
+   - `tests/Sprint1/RefocusPlanningBrowserRunner.php`: passed (`42.60s`, exit `0`)
+   - `tests/Sprint1/AdminNavigationWorkflowTest.php`: `83 / 83` passed (`32.24s`, exit `0`)
 
 ---
 

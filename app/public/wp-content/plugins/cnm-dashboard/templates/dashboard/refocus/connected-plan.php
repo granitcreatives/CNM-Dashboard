@@ -16,6 +16,12 @@ $weeklyCapacity = $plan['weekly_capacity'] ?? [];
 $roadmap = $plan['roadmap'] ?? ['goal' => 'Build stronger foundations.', 'horizon' => 'Target Exam 2027', 'priorities' => []];
 $weeklyReview = $plan['weekly_review'] ?? [];
 $refocusSessions = $plan['refocus_sessions'] ?? [];
+$mentoring = $plan['mentoring'] ?? [];
+$assignedMentor = $mentoring['assigned_mentor'] ?? null;
+$isReviewShared = !empty($mentoring['is_shared']) && !empty($mentoring['shared_review']);
+$sharedReviewMeta = $mentoring['shared_review'] ?? null;
+$hasUnsharedDraftChanges = !empty($mentoring['has_unshared_draft_changes']);
+$mentorFeedbackItems = is_array($mentoring['feedback_items'] ?? null) ? $mentoring['feedback_items'] : [];
 
 $todayStr = $plan['current_date'] ?? wp_date('Y-m-d');
 $activeWeekKey = $plan['active_week_key'] ?? wp_date('o-\WW');
@@ -445,9 +451,18 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                     <span class="tag gold" style="font-size: 10px;">WEEKLY EVIDENCE</span>
                     <h2 style="font-size: 20px; margin: 8px 0 0 0;">Weekly Summary &middot; <?php echo esc_html($activeWeekKey); ?></h2>
                 </div>
-                <div>
-                    <span class="tag" style="background: #222722; color: var(--muted); font-size: 11px;">
-                        Draft (Saved to your workspace)
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                    <?php if ($isReviewShared && $sharedReviewMeta && $assignedMentor): ?>
+                        <span id="cnm-review-status-badge" data-review-status="shared" class="tag" style="background: rgba(82, 196, 26, 0.16); color: var(--green); border: 1px solid rgba(82, 196, 26, 0.4); font-size: 11px;">
+                            Shared &middot; Version #<?php echo (int)($sharedReviewMeta['share_version'] ?? 1); ?> (Retrievable by <?php echo esc_html($assignedMentor['mentor_name']); ?>)
+                        </span>
+                    <?php else: ?>
+                        <span id="cnm-review-status-badge" data-review-status="draft" class="tag" style="background: #222722; color: var(--muted); font-size: 11px;">
+                            Draft (Saved to your workspace)
+                        </span>
+                    <?php endif; ?>
+                    <span id="cnm-review-unshared-changes-badge" class="tag" style="background: rgba(240, 179, 107, 0.16); color: #f0b36b; border: 1px solid rgba(240, 179, 107, 0.4); font-size: 10px; <?php echo ($isReviewShared && $hasUnsharedDraftChanges) ? '' : 'display: none;'; ?>">
+                        Draft edited since Version #<?php echo (int)($sharedReviewMeta['share_version'] ?? 1); ?> &mdash; earlier shared snapshot is unchanged
                     </span>
                 </div>
             </div>
@@ -513,25 +528,111 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 </label>
                 <textarea id="cnm-review-mentor-q" rows="2" placeholder="e.g. Should I revisit conservation of energy before advancing to rotational dynamics?" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 20px; box-sizing: border-box;"><?php echo esc_textarea($weeklyReview['mentor_question'] ?? ''); ?></textarea>
 
-                <div style="display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
+                <div id="cnm-review-share-error" role="alert" style="display: none; color: #f87171; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; padding: 10px 12px; font-size: 12px; margin-bottom: 14px;"></div>
+
+                <div style="display: flex; gap: 10px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
                     <span id="cnm-review-save-msg" class="mini" style="color: var(--gold); display: none;"></span>
-                    <button type="button" class="btn primary" id="cnm-btn-save-review-draft">Save Review Draft</button>
+                    <button type="button" class="btn sm text" id="cnm-btn-discard-pending-share" style="display: none; color: #f87171; font-size: 12px;">
+                        Discard Pending Retry
+                    </button>
+                    <button type="button" class="btn<?php echo $assignedMentor ? '' : ' primary'; ?>" id="cnm-btn-save-review-draft">Save Review Draft</button>
+                    <?php if ($assignedMentor): ?>
+                        <button type="button" class="btn primary" id="cnm-btn-share-with-mentor" data-mentor-name="<?php echo esc_attr($assignedMentor['mentor_name']); ?>">
+                            <?php if ($isReviewShared && $hasUnsharedDraftChanges): ?>
+                                Share Updated Snapshot with <?php echo esc_html($assignedMentor['mentor_name']); ?>
+                            <?php elseif ($isReviewShared): ?>
+                                Re-share Snapshot with <?php echo esc_html($assignedMentor['mentor_name']); ?>
+                            <?php else: ?>
+                                Share Review with <?php echo esc_html($assignedMentor['mentor_name']); ?>
+                            <?php endif; ?>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </div>
 
-            <!-- Mentor & Contextual REFOCUS Live Sessions -->
+            <!-- Mentor, Feedback & Contextual REFOCUS Live Sessions -->
             <div class="stack">
-                <div class="card">
+                <div class="card" id="cnm-study-mentor-card" data-has-mentor="<?php echo $assignedMentor ? '1' : '0'; ?>">
                     <div class="eyebrow" style="color: var(--gold); font-size: 10px;">STUDY MENTOR</div>
-                    <h3 style="margin: 12px 0 6px 0; font-size: 16px;">
-                        <?php echo esc_html($dto->mentorName ?: 'Faculty Advisory Team'); ?>
-                    </h3>
-                    <p class="mini" style="line-height: 1.6; margin-bottom: 14px;">
-                        Mentor review workflows will be available in the upcoming Mentor &amp; Tutor phase. Your weekly reflections and questions are saved privately in your personal workspace.
-                    </p>
-                    <button type="button" class="btn sm" onclick="alert('Mentor and tutor communication workflows will be enabled during the upcoming Mentor &amp; Tutor phase.')">
-                        Contact Mentor &nearr;
-                    </button>
+                    <?php if ($assignedMentor): ?>
+                        <h3 style="margin: 12px 0 6px 0; font-size: 16px;" id="cnm-assigned-mentor-name">
+                            <?php echo esc_html($assignedMentor['mentor_name']); ?>
+                        </h3>
+                        <p class="mini" style="line-height: 1.6; margin-bottom: 12px; color: var(--muted);">
+                            Private drafts stay in your workspace until you deliberately share a snapshot. Later draft edits never alter an already-shared review unless you explicitly share an updated snapshot.
+                        </p>
+                    <?php else: ?>
+                        <h3 style="margin: 12px 0 6px 0; font-size: 16px;" id="cnm-assigned-mentor-name">
+                            No Mentor Assigned Yet
+                        </h3>
+                        <p class="mini" style="line-height: 1.6; margin-bottom: 12px; color: var(--muted);" id="cnm-no-mentor-notice">
+                            No academic mentor is currently assigned to your account. Your weekly review drafts and reflections stay private in your personal workspace.
+                        </p>
+                    <?php endif; ?>
+                    <div style="padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span class="mini" style="color: var(--muted); font-size: 11px;">Have a lecture timestamp or practice question doubt?</span>
+                        <a class="btn sm text" href="<?php echo esc_url(home_url('/dashboard/courses')); ?>" style="font-size: 11px; padding: 2px 0; color: var(--gold);">
+                            Ask in Chapter Workspace &rarr;
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Mentor Feedback & Suggested Next Action Card -->
+                <div class="card" id="cnm-mentor-feedback-card" style="<?php echo !empty($mentorFeedbackItems) ? '' : 'display: none;'; ?>">
+                    <div class="eyebrow" style="color: var(--gold); font-size: 10px;">MENTOR FEEDBACK &amp; NEXT ACTION</div>
+                    <h3 style="margin: 10px 0 12px 0; font-size: 16px;">Guidance for <?php echo esc_html($activeWeekKey); ?></h3>
+
+                    <div id="cnm-mentor-feedback-list" style="display: flex; flex-direction: column; gap: 14px;">
+                        <?php foreach ($mentorFeedbackItems as $fb):
+                            $fbId = (int)($fb['id'] ?? 0);
+                            $sug = $fb['suggested_action'] ?? [];
+                            $isAdded = !empty($fb['is_added_to_plan']);
+                            $schedDate = $fb['scheduled_task']['scheduled_date'] ?? ($sug['target_date'] ?? $todayStr);
+                        ?>
+                            <div class="cnm-mentor-feedback-item" data-feedback-id="<?php echo esc_attr((string)$fbId); ?>" style="background: #111610; border: 1px solid var(--line); border-radius: 8px; padding: 14px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                    <strong style="font-size: 13px; color: var(--gold);"><?php echo esc_html($fb['mentor_name'] ?? 'Assigned Mentor'); ?></strong>
+                                    <span class="mini" style="font-size: 11px; color: var(--muted);"><?php echo esc_html($fb['created_at'] ?? ''); ?></span>
+                                </div>
+                                <p class="cnm-mentor-feedback-body" style="font-size: 13px; line-height: 1.55; color: var(--text); margin: 0 0 12px 0; white-space: pre-wrap;"><?php echo esc_html($fb['feedback_text'] ?? ''); ?></p>
+
+                                <div class="cnm-mentor-suggested-action" style="background: #171d16; border: 1px solid #2e382c; border-radius: 6px; padding: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                                        <div>
+                                            <span class="tag gold" style="font-size: 9px; margin-bottom: 4px; display: inline-block;">SUGGESTED NEXT ACTION</span>
+                                            <div class="cnm-mentor-action-title" style="font-size: 13px; font-weight: 700; color: var(--text);">
+                                                <?php echo esc_html($sug['title'] ?? ''); ?>
+                                            </div>
+                                        </div>
+                                        <span class="mini" style="font-size: 11px; color: var(--muted); white-space: nowrap;">
+                                            <?php echo esc_html(($sug['subject'] ?? 'General') . ' · ' . (int)($sug['duration_minutes'] ?? 30) . ' min'); ?>
+                                        </span>
+                                    </div>
+                                    <div class="mini cnm-mentor-action-criterion" style="color: #b7c3b2; font-size: 11.5px; margin-bottom: 10px;">
+                                        <strong>Done means:</strong> <?php echo esc_html($sug['completion_criterion'] ?? ''); ?>
+                                    </div>
+                                    <div class="cnm-mentor-add-error mini" role="alert" style="display: none; color: #f87171; margin-bottom: 8px;"></div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <span class="mini" style="font-size: 11px; color: var(--muted);">
+                                            Target date: <strong><?php echo esc_html($schedDate); ?></strong>
+                                        </span>
+                                        <button type="button"
+                                                class="btn sm <?php echo $isAdded ? '' : 'primary '; ?>cnm-btn-add-mentor-suggestion"
+                                                data-feedback-id="<?php echo esc_attr((string)$fbId); ?>"
+                                                data-target-date="<?php echo esc_attr($sug['target_date'] ?? $todayStr); ?>"
+                                                data-added="<?php echo $isAdded ? '1' : '0'; ?>"
+                                                <?php echo $isAdded ? 'disabled' : ''; ?>>
+                                            <?php if ($isAdded): ?>
+                                                &#10003; Added to Planner (<?php echo esc_html($schedDate); ?>)
+                                            <?php else: ?>
+                                                + Add Suggested Action to Plan
+                                            <?php endif; ?>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
 
                 <div class="card">
@@ -753,6 +854,14 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             switchRefocusTab(target);
         });
     });
+
+    try {
+        var restoreSubtab = sessionStorage.getItem('cnm_refocus_restore_subtab');
+        if (restoreSubtab) {
+            sessionStorage.removeItem('cnm_refocus_restore_subtab');
+            switchRefocusTab(restoreSubtab);
+        }
+    } catch (e) {}
 
     // ------------------------------------------------------------------
     // 2. Modals Management Helpers
@@ -1221,35 +1330,158 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     });
 
     // ------------------------------------------------------------------
-    // 11. Weekly Review Actions (Save Review Draft)
+    // 11. Weekly Review Actions (Save Draft, Deliberate Mentor Share & Add Suggested Action)
+    //     Preserves original action_id AND payload across unresolved network/server retries.
     // ------------------------------------------------------------------
-    function saveReview() {
+    var MENTOR_PENDING_STORE_KEY = 'cnm_mentor_student_pending:' + studentId;
+    var mentorPendingMem = {};
+
+    function mentorPendingReadAll() {
+        var map = {};
+        try {
+            var raw = sessionStorage.getItem(MENTOR_PENDING_STORE_KEY);
+            if (raw) {
+                var parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') map = parsed;
+            }
+        } catch (e) {}
+        Object.keys(mentorPendingMem).forEach(function(k) { map[k] = mentorPendingMem[k]; });
+        return map;
+    }
+
+    function mentorPendingWriteAll(map) {
+        mentorPendingMem = map;
+        try {
+            sessionStorage.setItem(MENTOR_PENDING_STORE_KEY, JSON.stringify(map));
+        } catch (e) {}
+    }
+
+    function mentorPendingGet(op, scopeKey) {
+        var all = mentorPendingReadAll();
+        return all[op + ':' + scopeKey] || null;
+    }
+
+    function mentorPendingEnsure(op, scopeKey, payload) {
+        var k = op + ':' + scopeKey;
+        var all = mentorPendingReadAll();
+        if (all[k] && all[k].actionId && all[k].payload) {
+            return all[k];
+        }
+        var entry = {
+            actionId: op + '_' + studentId + '_' + String(scopeKey).replace(/[^a-zA-Z0-9_-]/g, '') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+            payload: JSON.parse(JSON.stringify(payload))
+        };
+        all[k] = entry;
+        mentorPendingWriteAll(all);
+        return entry;
+    }
+
+    function mentorPendingClear(op, scopeKey) {
+        var k = op + ':' + scopeKey;
+        var all = mentorPendingReadAll();
+        delete all[k];
+        delete mentorPendingMem[k];
+        mentorPendingWriteAll(all);
+    }
+
+    function collectReviewDraftPayload() {
         var whatWorked = document.getElementById('cnm-review-worked').value.trim();
         var whatGotInWay = document.getElementById('cnm-review-obstacles').value.trim();
         var adj1 = document.getElementById('cnm-review-adj-0').value.trim();
         var adj2 = document.getElementById('cnm-review-adj-1').value.trim();
         var adj3 = document.getElementById('cnm-review-adj-2').value.trim();
         var mentorQ = document.getElementById('cnm-review-mentor-q').value.trim();
-        var msgEl = document.getElementById('cnm-review-save-msg');
-
         var adjs = [];
         if (adj1) adjs.push(adj1);
         if (adj2) adjs.push(adj2);
         if (adj3) adjs.push(adj3);
+        return {
+            week_key: activeWeek,
+            what_worked: whatWorked,
+            what_got_in_way: whatGotInWay,
+            adjustments: adjs,
+            mentor_question: mentorQ
+        };
+    }
 
+    function setReviewInputsLocked(locked, frozenPayload) {
+        var ids = ['cnm-review-worked', 'cnm-review-obstacles', 'cnm-review-adj-0', 'cnm-review-adj-1', 'cnm-review-adj-2', 'cnm-review-mentor-q'];
+        if (frozenPayload) {
+            var w = document.getElementById('cnm-review-worked');
+            var o = document.getElementById('cnm-review-obstacles');
+            var q = document.getElementById('cnm-review-mentor-q');
+            if (w) w.value = frozenPayload.what_worked || '';
+            if (o) o.value = frozenPayload.what_got_in_way || '';
+            if (q) q.value = frozenPayload.mentor_question || '';
+            var fa = frozenPayload.adjustments || [];
+            for (var i = 0; i < 3; i++) {
+                var aEl = document.getElementById('cnm-review-adj-' + i);
+                if (aEl) aEl.value = fa[i] || '';
+            }
+        }
+        ids.forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.readOnly = !!locked;
+        });
+        var btnDraft = document.getElementById('cnm-btn-save-review-draft');
+        if (btnDraft) btnDraft.disabled = !!locked;
+        var btnDiscard = document.getElementById('cnm-btn-discard-pending-share');
+        if (btnDiscard) btnDiscard.style.display = locked ? 'inline-block' : 'none';
+    }
+
+    function showReviewShareError(msg) {
+        var errEl = document.getElementById('cnm-review-share-error');
+        if (!errEl) return;
+        if (!msg) {
+            errEl.style.display = 'none';
+            errEl.textContent = '';
+            return;
+        }
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+    }
+
+    // Restore unresolved share retry state on load if present
+    (function restorePendingShareState() {
+        var pendingShare = mentorPendingGet('share', activeWeek);
+        var btnShare = document.getElementById('cnm-btn-share-with-mentor');
+        if (pendingShare && pendingShare.actionId && pendingShare.payload && btnShare) {
+            setReviewInputsLocked(true, pendingShare.payload);
+            btnShare.textContent = '↻ Retry Sharing Review';
+            showReviewShareError('Unresolved share request preserved. Click "Retry Sharing Review" to resend your exact original submission without duplicates, or "Discard Pending Retry" to unlock editing.');
+        }
+    })();
+
+    var btnDiscardPendingShare = document.getElementById('cnm-btn-discard-pending-share');
+    if (btnDiscardPendingShare) {
+        btnDiscardPendingShare.addEventListener('click', function() {
+            mentorPendingClear('share', activeWeek);
+            setReviewInputsLocked(false, null);
+            showReviewShareError('');
+            var btnShare = document.getElementById('cnm-btn-share-with-mentor');
+            if (btnShare) {
+                var mName = btnShare.getAttribute('data-mentor-name') || 'Assigned Mentor';
+                btnShare.textContent = 'Share Review with ' + mName;
+                btnShare.disabled = false;
+            }
+        });
+    }
+
+    function saveReview() {
+        if (mentorPendingGet('share', activeWeek)) {
+            showReviewShareError('Please finish or discard your pending mentor share retry before saving new draft edits.');
+            return;
+        }
+        var payload = collectReviewDraftPayload();
+        var msgEl = document.getElementById('cnm-review-save-msg');
         var btnDraft = document.getElementById('cnm-btn-save-review-draft');
         if (btnDraft) btnDraft.disabled = true;
+        showReviewShareError('');
 
         fetch('/wp-json/cnm-dashboard/v1/plan/review/save', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
-            body: JSON.stringify({
-                week_key: activeWeek,
-                what_worked: whatWorked,
-                what_got_in_way: whatGotInWay,
-                adjustments: adjs,
-                mentor_question: mentorQ
-            })
+            body: JSON.stringify(payload)
         })
         .then(function(res) { return res.json(); })
         .then(function(d) {
@@ -1262,8 +1494,12 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 }
                 window.location.reload();
             } else {
-                alert(d.error || 'Failed to save review.');
+                showReviewShareError(d.message || d.error || 'Failed to save review draft.');
             }
+        })
+        .catch(function() {
+            if (btnDraft) btnDraft.disabled = false;
+            showReviewShareError('Network error while saving review draft. Your typed text is still on screen.');
         });
     }
 
@@ -1271,6 +1507,165 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     if (btnSaveReviewDraft) {
         btnSaveReviewDraft.addEventListener('click', function() { saveReview(); });
     }
+
+    function shareReviewWithMentor() {
+        var btnShare = document.getElementById('cnm-btn-share-with-mentor');
+        if (!btnShare || btnShare.disabled) return;
+
+        var existingPending = mentorPendingGet('share', activeWeek);
+        var basePayload = (existingPending && existingPending.payload) ? existingPending.payload : collectReviewDraftPayload();
+        var pending = mentorPendingEnsure('share', activeWeek, basePayload);
+        var lockedPayload = pending.payload;
+
+        setReviewInputsLocked(true, lockedPayload);
+        btnShare.disabled = true;
+        btnShare.textContent = 'Sharing with Mentor...';
+        showReviewShareError('');
+
+        var reqBody = {
+            action_id: pending.actionId,
+            week_key: lockedPayload.week_key,
+            what_worked: lockedPayload.what_worked,
+            what_got_in_way: lockedPayload.what_got_in_way,
+            adjustments: lockedPayload.adjustments,
+            mentor_question: lockedPayload.mentor_question
+        };
+
+        fetch('/wp-json/cnm-dashboard/v1/mentoring/reviews/share', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+            body: JSON.stringify(reqBody)
+        })
+        .then(function(res) {
+            return res.json().then(function(data) {
+                return { ok: res.ok, status: res.status, data: data };
+            });
+        })
+        .then(function(r) {
+            var d = r.data || {};
+            if (r.ok && d.success && d.status === 'shared' && d.retrievable_by_mentor === true && d.shared_review) {
+                // Authoritative confirmation: persisted AND retrievable by assigned mentor
+                mentorPendingClear('share', activeWeek);
+                setReviewInputsLocked(false, null);
+                btnShare.disabled = false;
+
+                var mName = (d.assigned_mentor && d.assigned_mentor.mentor_name) ? d.assigned_mentor.mentor_name : (btnShare.getAttribute('data-mentor-name') || 'Assigned Mentor');
+                var ver = d.shared_review.share_version || 1;
+                var badge = document.getElementById('cnm-review-status-badge');
+                if (badge) {
+                    badge.setAttribute('data-review-status', 'shared');
+                    badge.style.background = 'rgba(82, 196, 26, 0.16)';
+                    badge.style.color = 'var(--green)';
+                    badge.style.border = '1px solid rgba(82, 196, 26, 0.4)';
+                    badge.textContent = 'Shared \u00b7 Version #' + ver + ' (Retrievable by ' + mName + ')';
+                }
+                var unsharedBadge = document.getElementById('cnm-review-unshared-changes-badge');
+                if (unsharedBadge) unsharedBadge.style.display = 'none';
+
+                btnShare.textContent = 'Re-share Snapshot with ' + mName;
+                var msgEl = document.getElementById('cnm-review-save-msg');
+                if (msgEl) {
+                    msgEl.textContent = '\u2713 Shared Version #' + ver + ' \u2014 retrievable by ' + mName + '.';
+                    msgEl.style.display = 'inline';
+                }
+                return;
+            }
+
+            btnShare.disabled = false;
+            if (r.status >= 400 && r.status < 500) {
+                // Authoritative validation / missing-assignment / conflict rejection: unlock inputs and keep honest Draft state
+                mentorPendingClear('share', activeWeek);
+                setReviewInputsLocked(false, null);
+                var mName4 = btnShare.getAttribute('data-mentor-name') || 'Assigned Mentor';
+                btnShare.textContent = 'Share Review with ' + mName4;
+                showReviewShareError(d.message || d.error || 'Review could not be shared.');
+            } else {
+                btnShare.textContent = '↻ Retry Sharing Review';
+                showReviewShareError((d.message || 'Server did not confirm sharing.') + ' Your review is NOT marked Shared yet; original submission is locked for safe retry.');
+            }
+        })
+        .catch(function() {
+            btnShare.disabled = false;
+            btnShare.textContent = '↻ Retry Sharing Review';
+            showReviewShareError('Network error: sharing was not confirmed. Your review is NOT marked Shared yet; click "Retry Sharing Review" to resend the preserved submission.');
+        });
+    }
+
+    var btnShareWithMentor = document.getElementById('cnm-btn-share-with-mentor');
+    if (btnShareWithMentor) {
+        btnShareWithMentor.addEventListener('click', function() { shareReviewWithMentor(); });
+    }
+
+    // Student deliberately adds mentor's suggested next action to canonical planner (idempotent, no duplicates)
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.cnm-btn-add-mentor-suggestion');
+        if (!btn || btn.disabled || btn.getAttribute('data-added') === '1') return;
+
+        var feedbackId = parseInt(btn.getAttribute('data-feedback-id'), 10) || 0;
+        if (!feedbackId) return;
+
+        var card = btn.closest('.cnm-mentor-feedback-item');
+        var errBox = card ? card.querySelector('.cnm-mentor-add-error') : null;
+        if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+
+        var defaultTargetDate = btn.getAttribute('data-target-date') || todayStr;
+        var pending = mentorPendingEnsure('add_plan', feedbackId, { target_date: defaultTargetDate });
+        var lockedDate = (pending.payload && pending.payload.target_date) ? pending.payload.target_date : defaultTargetDate;
+
+        btn.disabled = true;
+        btn.textContent = 'Scheduling in Planner...';
+
+        fetch('/wp-json/cnm-dashboard/v1/mentoring/suggestions/' + feedbackId + '/add-to-plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+            body: JSON.stringify({
+                action_id: pending.actionId,
+                target_date: lockedDate
+            })
+        })
+        .then(function(res) {
+            return res.json().then(function(data) {
+                return { ok: res.ok, status: res.status, data: data };
+            });
+        })
+        .then(function(r) {
+            var d = r.data || {};
+            if (r.ok && d.success && d.task) {
+                mentorPendingClear('add_plan', feedbackId);
+                btn.setAttribute('data-added', '1');
+                btn.classList.remove('primary');
+                btn.disabled = true;
+                btn.textContent = '\u2713 Added to Planner (' + (d.task.scheduled_date || lockedDate) + ')';
+                try { sessionStorage.setItem('cnm_refocus_restore_subtab', 'review'); } catch (ex) {}
+                window.location.reload();
+                return;
+            }
+
+            btn.disabled = false;
+            if (r.status >= 400 && r.status < 500) {
+                mentorPendingClear('add_plan', feedbackId);
+                btn.textContent = '+ Add Suggested Action to Plan';
+                if (errBox) {
+                    errBox.textContent = d.message || d.error || 'Could not add action to planner.';
+                    errBox.style.display = 'block';
+                }
+            } else {
+                btn.textContent = '↻ Retry Adding to Plan';
+                if (errBox) {
+                    errBox.textContent = (d.message || 'Server error while scheduling.') + ' Retry will reuse your preserved request without creating duplicate tasks.';
+                    errBox.style.display = 'block';
+                }
+            }
+        })
+        .catch(function() {
+            btn.disabled = false;
+            btn.textContent = '↻ Retry Adding to Plan';
+            if (errBox) {
+                errBox.textContent = 'Network error: task confirmation was not received. Click "Retry Adding to Plan" — duplicate tasks will never be created.';
+                errBox.style.display = 'block';
+            }
+        });
+    });
 
     // ------------------------------------------------------------------
     // 12. Availability Modal Actions

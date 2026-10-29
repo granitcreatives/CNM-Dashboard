@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.18.0';
+    public const TARGET_SCHEMA_VERSION = '8.19.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -97,6 +97,7 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarksMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkActionUniqueIndexMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddReinforcePracticeLoopMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMentorWorkflowTablesMigration());
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;

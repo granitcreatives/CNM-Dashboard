@@ -86,6 +86,8 @@ class AuthController {
                             wp_redirect(home_url('/admin'));
                         } elseif (in_array('parent', $user->roles, true)) {
                             wp_redirect(home_url('/parent'));
+                        } elseif (!empty(array_intersect((array) $user->roles, ['mentor', 'tutor', 'cnm_tutor', 'instructor']))) {
+                            wp_redirect(home_url('/admin/mentoring'));
                         } else {
                             // Check if student has finished onboarding
                             $completed = get_user_meta($user->ID, 'cnm_onboarding_completed', true);

@@ -1,0 +1,1064 @@
+<?php
+declare(strict_types=1);
+
+namespace CNM\Dashboard\Services\Mentoring;
+
+use CNM\Dashboard\App\Services\Refocus\PlanJourneyService;
+use CNM\Dashboard\Database\DoubtRepository;
+use CNM\Dashboard\Database\MentorWorkflowRepository;
+use CNM\Dashboard\Database\PracticeLoopRepository;
+use CNM\Dashboard\Database\UniversalToolRepository;
+use CNM\Dashboard\Services\Onboarding\OnboardingJourneyService;
+use InvalidArgumentException;
+use RuntimeException;
+use WP_User;
+use wpdb;
+
+/**
+ * Connected Mentoring Workflow Service
+ *
+ * Reuses:
+ *  - Authoritative student-to-mentor assignment (`cnm_assigned_mentor_id` + `OnboardingJourneyService::isEligibleMentor`)
+ *  - Canonical planner & working draft store (`power_planner` via `PlanJourneyService` / `UniversalToolRepository`)
+ *  - REINFORCE practice & reassessment evidence (`PracticeLoopRepository`, `wp_cnm_checkpoint_attempts`, `wp_cnm_practice_events`, `wp_cnm_practice_reassessments`, `wp_cnm_test_scores`)
+ *  - Contextual lesson doubts (`DoubtRepository`, `wp_cnm_doubts`)
+ */
+class MentorWorkflowService {
+    public const ERR_NO_MENTOR_ASSIGNED = 'NO_MENTOR_ASSIGNED';
+
+    protected wpdb $wpdb;
+    protected MentorWorkflowRepository $repo;
+    protected ?PlanJourneyService $planService;
+    protected ?PracticeLoopRepository $practiceRepo;
+    protected ?DoubtRepository $doubtRepo;
+    protected ?UniversalToolRepository $toolRepo;
+
+    public function __construct(
+        ?MentorWorkflowRepository $repo = null,
+        ?PlanJourneyService $planService = null,
+        ?PracticeLoopRepository $practiceRepo = null,
+        ?DoubtRepository $doubtRepo = null,
+        ?UniversalToolRepository $toolRepo = null,
+        ?wpdb $wpdb = null
+    ) {
+        $this->wpdb         = $wpdb ?? $GLOBALS['wpdb'];
+        $this->repo         = $repo ?? (function_exists('cnm_app') ? (cnm_app(MentorWorkflowRepository::class) ?: new MentorWorkflowRepository($this->wpdb)) : new MentorWorkflowRepository($this->wpdb));
+        $this->planService  = $planService;
+        $this->practiceRepo = $practiceRepo;
+        $this->doubtRepo    = $doubtRepo;
+        $this->toolRepo     = $toolRepo;
+    }
+
+    protected function getPlanService(): PlanJourneyService {
+        if ($this->planService === null) {
+            $this->planService = (function_exists('cnm_app') ? cnm_app(PlanJourneyService::class) : null) ?: new PlanJourneyService();
+        }
+        return $this->planService;
+    }
+
+    protected function getPracticeRepo(): PracticeLoopRepository {
+        if ($this->practiceRepo === null) {
+            $this->practiceRepo = (function_exists('cnm_app') ? cnm_app(PracticeLoopRepository::class) : null) ?: new PracticeLoopRepository($this->wpdb);
+        }
+        return $this->practiceRepo;
+    }
+
+    protected function getDoubtRepo(): DoubtRepository {
+        if ($this->doubtRepo === null) {
+            $this->doubtRepo = (function_exists('cnm_app') ? cnm_app(DoubtRepository::class) : null) ?: new DoubtRepository($this->wpdb);
+        }
+        return $this->doubtRepo;
+    }
+
+    protected function getToolRepo(): UniversalToolRepository {
+        if ($this->toolRepo === null) {
+            $this->toolRepo = (function_exists('cnm_app') ? cnm_app(UniversalToolRepository::class) : null) ?: new UniversalToolRepository();
+        }
+        return $this->toolRepo;
+    }
+
+    /**
+     * Resolve the student's currently assigned eligible mentor from `cnm_assigned_mentor_id`.
+     * Returns null when unassigned or when the referenced user no longer exists / lacks mentor eligibility.
+     */
+    public function getAssignedMentorForStudent(int $studentId): ?array {
+        if ($studentId <= 0) {
+            return null;
+        }
+        $mentorId = (int) get_user_meta($studentId, 'cnm_assigned_mentor_id', true);
+        if ($mentorId <= 0) {
+            return null;
+        }
+        $mentorUser = get_userdata($mentorId);
+        if (!$mentorUser || !OnboardingJourneyService::isEligibleMentor($mentorUser)) {
+            return null;
+        }
+        $assignedAt = get_user_meta($studentId, 'cnm_mentor_assigned_at', true);
+        return [
+            'mentor_id'    => (int) $mentorUser->ID,
+            'mentor_name'  => (string) $mentorUser->display_name,
+            'mentor_email' => (string) $mentorUser->user_email,
+            'assigned_at'  => !empty($assignedAt) ? (string) $assignedAt : null,
+        ];
+    }
+
+    /**
+     * Verify caller holds an eligible mentor/tutor account.
+     */
+    public function assertEligibleMentor(int $mentorUserId): WP_User {
+        if ($mentorUserId <= 0) {
+            throw new RuntimeException('Login required.', 401);
+        }
+        $user = get_userdata($mentorUserId);
+        if (!$user || !OnboardingJourneyService::isEligibleMentor($user)) {
+            throw new RuntimeException('Access denied: mentor or tutor permissions required.', 403);
+        }
+        return $user;
+    }
+
+    /**
+     * Enforce strict assignment-based access server-side.
+     * Unassigned mentors/tutors, other students, and parents never receive private or shared review content.
+     */
+    public function assertMentorAssignedToStudent(int $mentorUserId, int $studentId): array {
+        $this->assertEligibleMentor($mentorUserId);
+        if ($studentId <= 0) {
+            throw new InvalidArgumentException('Invalid student_id.');
+        }
+        $assigned = $this->getAssignedMentorForStudent($studentId);
+        if (!$assigned || (int) $assigned['mentor_id'] !== $mentorUserId) {
+            throw new RuntimeException('Access denied: you are not assigned as the mentor for this student.', 403);
+        }
+        return $assigned;
+    }
+
+    /**
+     * Normalize review fields consistently across draft comparison and shared snapshots.
+     */
+    public function normalizeReviewFields(array $input, array $fallback = []): array {
+        $whatWorked = array_key_exists('what_worked', $input)
+            ? trim(sanitize_textarea_field((string) $input['what_worked']))
+            : trim((string) ($fallback['what_worked'] ?? ''));
+
+        $whatGotInWay = array_key_exists('what_got_in_way', $input)
+            ? trim(sanitize_textarea_field((string) $input['what_got_in_way']))
+            : trim((string) ($fallback['what_got_in_way'] ?? ''));
+
+        $mentorQuestion = array_key_exists('mentor_question', $input)
+            ? trim(sanitize_textarea_field((string) $input['mentor_question']))
+            : trim((string) ($fallback['mentor_question'] ?? ''));
+
+        $rawAdjs = array_key_exists('adjustments', $input) && is_array($input['adjustments'])
+            ? $input['adjustments']
+            : (is_array($fallback['adjustments'] ?? null) ? $fallback['adjustments'] : []);
+
+        $cleanAdjustments = [];
+        foreach ($rawAdjs as $adj) {
+            $clean = trim(sanitize_text_field((string) $adj));
+            if ($clean !== '') {
+                $cleanAdjustments[] = $clean;
+            }
+        }
+        if (count($cleanAdjustments) > 3) {
+            $cleanAdjustments = array_slice($cleanAdjustments, 0, 3);
+        }
+
+        return [
+            'what_worked'     => $whatWorked,
+            'what_got_in_way' => $whatGotInWay,
+            'adjustments'     => $cleanAdjustments,
+            'mentor_question' => $mentorQuestion,
+        ];
+    }
+
+    protected function computeSharePayloadHash(string $weekKey, int $mentorId, array $fields): string {
+        return hash('sha256', (string) wp_json_encode([
+            'week_key'        => $weekKey,
+            'mentor_id'       => $mentorId,
+            'what_worked'     => $fields['what_worked'],
+            'what_got_in_way' => $fields['what_got_in_way'],
+            'adjustments'     => array_values($fields['adjustments']),
+            'mentor_question' => $fields['mentor_question'],
+        ]));
+    }
+
+    /**
+     * Compare a student's current working draft against the latest immutable shared snapshot.
+     */
+    public function hasUnsharedDraftChanges(array $draftReview, ?array $latestShare): bool {
+        if (!$latestShare || empty($latestShare['snapshot']) || !is_array($latestShare['snapshot'])) {
+            return false;
+        }
+        $normDraft = $this->normalizeReviewFields($draftReview);
+        $normSnap  = $this->normalizeReviewFields($latestShare['snapshot']);
+
+        return $normDraft['what_worked'] !== $normSnap['what_worked']
+            || $normDraft['what_got_in_way'] !== $normSnap['what_got_in_way']
+            || $normDraft['mentor_question'] !== $normSnap['mentor_question']
+            || $normDraft['adjustments'] !== $normSnap['adjustments'];
+    }
+
+    /**
+     * Student deliberately shares a weekly review with their assigned mentor.
+     *
+     * Guarantees:
+     *  - Rejects honestly (`409 no_mentor_assigned`) if no valid mentor is assigned.
+     *  - Persists an immutable shared snapshot separate from private working drafts.
+     *  - Confirms retrievability by the assigned mentor before returning `status = 'shared'`.
+     */
+    public function shareWeeklyReview(int $studentId, string $weekKey, array $reviewInput, string $actionId): array {
+        if ($studentId <= 0) {
+            throw new RuntimeException('Login required.', 401);
+        }
+        $weekKey = trim($weekKey);
+        if (!preg_match('/^\d{4}-W\d{2}$/', $weekKey)) {
+            throw new InvalidArgumentException('Invalid week_key. Expected format YYYY-Www.');
+        }
+        $actionId = trim($actionId);
+        if ($actionId === '' || strlen($actionId) > 128) {
+            throw new InvalidArgumentException('A valid action_id is required.');
+        }
+
+        $assignedMentor = $this->getAssignedMentorForStudent($studentId);
+        if ($assignedMentor === null) {
+            throw new RuntimeException(
+                self::ERR_NO_MENTOR_ASSIGNED . ': No mentor is currently assigned to your account. Your weekly review stays saved privately as a draft in your workspace.',
+                409
+            );
+        }
+
+        $mentorId = (int) $assignedMentor['mentor_id'];
+
+        // Fall back to existing working draft fields only when keys are omitted from request
+        $rawState = $this->getToolRepo()->getCurrentState($studentId, 'power_planner', 'default');
+        $rawData  = $rawState ? ($rawState->data_decoded ?? (json_decode($rawState->data ?? '', true) ?: [])) : [];
+        $existingDraft = is_array($rawData['reviews'][$weekKey] ?? null) ? $rawData['reviews'][$weekKey] : [];
+
+        $fields = $this->normalizeReviewFields($reviewInput, $existingDraft);
+        $payloadHash = $this->computeSharePayloadHash($weekKey, $mentorId, $fields);
+
+        // Fast-path replay check before mutating working draft
+        $existingByAction = $this->repo->findShareByStudentAction($studentId, $actionId);
+        if ($existingByAction) {
+            if ($existingByAction['payload_hash'] !== $payloadHash
+                || $existingByAction['week_key'] !== $weekKey
+                || (int) $existingByAction['mentor_id'] !== $mentorId
+            ) {
+                throw new RuntimeException(
+                    'Replay conflict: action_id was already used for a different weekly review share payload.',
+                    409
+                );
+            }
+            $retrieved = $this->repo->getShareForAssignedMentor((int) $existingByAction['id'], $mentorId, $studentId);
+            if ($retrieved === null) {
+                throw new RuntimeException('Shared review could not be verified as retrievable by your assigned mentor.', 500);
+            }
+            return [
+                'success'               => true,
+                'replayed'              => true,
+                'status'                => 'shared',
+                'retrievable_by_mentor' => true,
+                'share_version'         => (int) $retrieved['share_version'],
+                'assigned_mentor'       => $assignedMentor,
+                'shared_review'         => $retrieved,
+            ];
+        }
+
+        if ($fields['what_worked'] === ''
+            && $fields['what_got_in_way'] === ''
+            && empty($fields['adjustments'])
+            && $fields['mentor_question'] === ''
+        ) {
+            throw new InvalidArgumentException(
+                'Please enter at least one reflection, next-week adjustment, or mentor question before sharing.'
+            );
+        }
+
+        // Sync working draft in student workspace (`status` remains `'draft'` in raw planner state)
+        $this->getPlanService()->saveWeeklyReview($studentId, $weekKey, $fields, false);
+
+        // Freeze authoritative weekly execution summary into the immutable snapshot
+        $planView = $this->getPlanService()->getFullPlan($studentId, $weekKey, null, false);
+        $autoSummary = $planView['weekly_review']['auto_summary'] ?? [];
+
+        $snapshot = [
+            'what_worked'     => $fields['what_worked'],
+            'what_got_in_way' => $fields['what_got_in_way'],
+            'adjustments'     => $fields['adjustments'],
+            'mentor_question' => $fields['mentor_question'],
+            'auto_summary'    => $autoSummary,
+        ];
+
+        $isTestFixture = (bool) get_user_meta($studentId, 'cnm_is_test_fixture', true);
+        $created = $this->repo->createSharedSnapshot(
+            $studentId,
+            $mentorId,
+            $weekKey,
+            $snapshot,
+            $actionId,
+            $payloadHash,
+            $isTestFixture
+        );
+
+        // Confirm persisted review is retrievable through the assigned-mentor query before claiming "Shared"
+        $retrieved = $this->repo->getShareForAssignedMentor((int) $created['share']['id'], $mentorId, $studentId);
+        if ($retrieved === null) {
+            throw new RuntimeException(
+                'Weekly review was saved, but retrievability by your assigned mentor could not be verified.',
+                500
+            );
+        }
+
+        return [
+            'success'               => true,
+            'replayed'              => (bool) $created['replayed'],
+            'status'                => 'shared',
+            'retrievable_by_mentor' => true,
+            'share_version'         => (int) $retrieved['share_version'],
+            'assigned_mentor'       => $assignedMentor,
+            'shared_review'         => $retrieved,
+        ];
+    }
+
+    /**
+     * Build mentoring state embedded in `PlanJourneyService::getFullPlan()` for the student workspace.
+     * Note: Strictly stripped for parent callers via `PlanJourneyService::filterPlanForParent()`.
+     */
+    public function buildStudentPlanMentoringState(
+        int $studentId,
+        string $activeWeekKey,
+        array $draftReview,
+        array $allPlanner
+    ): array {
+        $assignedMentor = $this->getAssignedMentorForStudent($studentId);
+        $latestShare    = $this->repo->getLatestShareForStudentWeek($studentId, $activeWeekKey);
+        $feedbackRows   = $this->repo->listFeedbackForStudentWeek($studentId, $activeWeekKey);
+
+        $enrichedFeedback = [];
+        foreach ($feedbackRows as $fb) {
+            $matchTask = $this->findScheduledMentorTaskInPlanner($allPlanner, (int) $fb['id'], $fb['added_task_id']);
+            $fb['is_added_to_plan'] = ($matchTask !== null);
+            $fb['added_to_planner'] = ($matchTask !== null);
+            $fb['scheduled_task']   = $matchTask;
+            $enrichedFeedback[]     = $fb;
+        }
+
+        $hasUnsharedChanges = $this->hasUnsharedDraftChanges($draftReview, $latestShare);
+
+        // Verify current retrievability by the student's assigned mentor
+        $isRetrievableByCurrentMentor = false;
+        if ($latestShare && $assignedMentor) {
+            $check = $this->repo->getShareForAssignedMentor(
+                (int) $latestShare['id'],
+                (int) $assignedMentor['mentor_id'],
+                $studentId
+            );
+            $isRetrievableByCurrentMentor = ($check !== null);
+        }
+
+        return [
+            'assigned_mentor'              => $assignedMentor,
+            'has_assigned_mentor'          => ($assignedMentor !== null),
+            'is_shared'                    => ($latestShare !== null && $isRetrievableByCurrentMentor),
+            'has_unshared_draft_changes'   => $hasUnsharedChanges,
+            'shared_review'                => ($latestShare !== null && $isRetrievableByCurrentMentor) ? [
+                'id'            => (int) $latestShare['id'],
+                'week_key'      => (string) $latestShare['week_key'],
+                'share_version' => (int) $latestShare['share_version'],
+                'mentor_id'     => (int) $latestShare['mentor_id'],
+                'mentor_name'   => (string) $latestShare['mentor_name'],
+                'shared_at'     => (string) $latestShare['shared_at'],
+                'snapshot'      => $latestShare['snapshot'] ?? null,
+            ] : null,
+            'feedback_items'               => $enrichedFeedback,
+            'latest_feedback'              => $enrichedFeedback[0] ?? null,
+        ];
+    }
+
+    /**
+     * List students explicitly assigned to `$mentorUserId` (`cnm_assigned_mentor_id === $mentorUserId`).
+     * Never exposes private unshared drafts.
+     */
+    public function listAssignedStudentsForMentor(int $mentorUserId): array {
+        $this->assertEligibleMentor($mentorUserId);
+
+        $rows = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT u.ID, u.display_name, u.user_email
+             FROM {$this->wpdb->users} u
+             INNER JOIN {$this->wpdb->usermeta} um
+                ON um.user_id = u.ID
+               AND um.meta_key = 'cnm_assigned_mentor_id'
+             WHERE CAST(um.meta_value AS UNSIGNED) = %d
+             ORDER BY u.display_name ASC, u.ID ASC",
+            $mentorUserId
+        ), ARRAY_A) ?: [];
+
+        $doubtsTable = $this->wpdb->prefix . 'cnm_doubts';
+        $students = [];
+
+        foreach ($rows as $r) {
+            $sid = (int) $r['ID'];
+            // Authoritative meta check
+            if ((int) get_user_meta($sid, 'cnm_assigned_mentor_id', true) !== $mentorUserId) {
+                continue;
+            }
+            if (get_user_meta($sid, 'cnm_account_disabled', true)) {
+                continue;
+            }
+
+            $shares = $this->repo->listSharesForStudent($sid, 1);
+            $latestShare = $shares[0] ?? null;
+            $needsFeedback = false;
+            if ($latestShare) {
+                $fbForLatest = $this->repo->listFeedbackForShare((int) $latestShare['id']);
+                $needsFeedback = empty($fbForLatest);
+            }
+
+            $openDoubts = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$doubtsTable}
+                 WHERE student_id = %d AND status IN ('open', 'reopened')",
+                $sid
+            ));
+
+            $students[] = [
+                'student_id'             => $sid,
+                'display_name'           => (string) $r['display_name'],
+                'email'                  => (string) $r['user_email'],
+                'target_exam'            => get_user_meta($sid, 'cnm_target_exam', true) ?: null,
+                'academic_class'         => get_user_meta($sid, 'cnm_academic_class', true) ?: (get_user_meta($sid, 'cnm_class', true) ?: null),
+                'assigned_at'            => get_user_meta($sid, 'cnm_mentor_assigned_at', true) ?: null,
+                'has_shared_review'      => ($latestShare !== null),
+                'latest_shared_week_key' => $latestShare['week_key'] ?? null,
+                'latest_share_version'   => $latestShare ? (int) $latestShare['share_version'] : 0,
+                'latest_shared_at'       => $latestShare['shared_at'] ?? null,
+                'needs_feedback'         => $needsFeedback,
+                'open_doubts_count'      => $openDoubts,
+            ];
+        }
+
+        return $students;
+    }
+
+    /**
+     * Retrieve an assigned student's shared weekly review snapshot, feedback history,
+     * clearly separated learning evidence, and connected contextual doubts.
+     *
+     * Private unshared review drafts are NEVER accessed or returned here.
+     */
+    public function getStudentWorkspaceForMentor(int $mentorUserId, int $studentId, ?string $weekKey = null): array {
+        $assigned = $this->assertMentorAssignedToStudent($mentorUserId, $studentId);
+
+        $studentUser = get_userdata($studentId);
+        if (!$studentUser) {
+            throw new RuntimeException('Assigned student record not found.', 404);
+        }
+
+        $allShares = $this->repo->listSharesForStudent($studentId, 20);
+        if ($weekKey !== null && trim($weekKey) !== '') {
+            $weekKey = trim($weekKey);
+            if (!preg_match('/^\d{4}-W\d{2}$/', $weekKey)) {
+                throw new InvalidArgumentException('Invalid week_key. Expected format YYYY-Www.');
+            }
+            $effectiveWeekKey = $weekKey;
+        } elseif (!empty($allShares)) {
+            $effectiveWeekKey = (string) $allShares[0]['week_key'];
+        } else {
+            $effectiveWeekKey = wp_date('o-\WW');
+        }
+
+        $activeShare = $this->repo->getLatestShareForStudentWeek($studentId, $effectiveWeekKey);
+        $rawState    = $this->getToolRepo()->getCurrentState($studentId, 'power_planner', 'default');
+        $rawData     = $rawState ? ($rawState->data_decoded ?? (json_decode($rawState->data ?? '', true) ?: [])) : [];
+        $allPlanner  = is_array($rawData['planner'] ?? null) ? $rawData['planner'] : [];
+
+        $feedbackList = [];
+        if ($activeShare) {
+            foreach ($this->repo->listFeedbackForShare((int) $activeShare['id']) as $fb) {
+                $matchTask = $this->findScheduledMentorTaskInPlanner($allPlanner, (int) $fb['id'], $fb['added_task_id']);
+                $fb['is_added_to_plan'] = ($matchTask !== null);
+                $fb['scheduled_task']   = $matchTask ? [
+                    'id'             => $matchTask['id'],
+                    'title'          => $matchTask['title'],
+                    'scheduled_date' => $matchTask['scheduled_date'],
+                    'is_completed'   => $matchTask['is_completed'],
+                ] : null;
+                $feedbackList[] = $fb;
+            }
+        }
+
+        // Summarize available shared weeks (latest version per week)
+        $sharedWeeks = [];
+        $seenWeeks = [];
+        foreach ($allShares as $sh) {
+            $wk = (string) $sh['week_key'];
+            if (!isset($seenWeeks[$wk])) {
+                $seenWeeks[$wk] = true;
+                $sharedWeeks[] = [
+                    'week_key'      => $wk,
+                    'share_id'      => (int) $sh['id'],
+                    'share_version' => (int) $sh['share_version'],
+                    'shared_at'     => (string) $sh['shared_at'],
+                ];
+            }
+        }
+
+        $evidence = $this->buildSeparatedLearningEvidence($studentId, $effectiveWeekKey);
+
+        return [
+            'success'           => true,
+            'assigned_mentor'   => $assigned,
+            'student'           => [
+                'student_id'     => $studentId,
+                'display_name'   => (string) $studentUser->display_name,
+                'email'          => (string) $studentUser->user_email,
+                'target_exam'    => get_user_meta($studentId, 'cnm_target_exam', true) ?: null,
+                'academic_class' => get_user_meta($studentId, 'cnm_academic_class', true) ?: (get_user_meta($studentId, 'cnm_class', true) ?: null),
+            ],
+            'active_week_key'   => $effectiveWeekKey,
+            'shared_weeks'      => $sharedWeeks,
+            'shared_review'     => $activeShare,
+            'feedback_history'  => $feedbackList,
+            'learning_evidence' => $evidence,
+        ];
+    }
+
+    /**
+     * Build learning evidence strictly separating:
+     *  1. Independent practice (server-assessed independent solves, spaced reassessments, verified test scores)
+     *  2. Assisted activity (hint-assisted and solution-viewed practice — never counted as independent solves)
+     *  3. Self-reported task completion (canonical planner blocks completed against "Done means..." criteria)
+     *  4. Contextual lesson doubts (existing Chapter Workspace / Doubt Desk threads)
+     */
+    public function buildSeparatedLearningEvidence(int $studentId, string $weekKey): array {
+        $attemptsTable   = $this->wpdb->prefix . 'cnm_checkpoint_attempts';
+        $eventsTable     = $this->wpdb->prefix . 'cnm_practice_events';
+        $reassessTable   = $this->wpdb->prefix . 'cnm_practice_reassessments';
+        $scoresTable     = $this->wpdb->prefix . 'cnm_test_scores';
+        $recordsTable    = $this->wpdb->prefix . 'cnm_test_records';
+        $lessonsTable    = $this->wpdb->prefix . 'cnm_course_lessons';
+
+        // 1 & 2. Assessed Independent Practice vs Assisted / Solution-Viewed Activity
+        $completedAttempts = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT a.id, a.checkpoint_id, a.lesson_id, a.attempt_number, a.score_percentage,
+                    a.total_questions, a.correct_count, a.detailed_results, a.submitted_at,
+                    l.title AS lesson_title
+             FROM {$attemptsTable} a
+             LEFT JOIN {$lessonsTable} l ON l.id = a.lesson_id
+             WHERE a.student_id = %d AND a.status = 'completed'
+             ORDER BY a.submitted_at DESC, a.id DESC
+             LIMIT 30",
+            $studentId
+        ), ARRAY_A) ?: [];
+
+        $practiceRepo = $this->getPracticeRepo();
+        $latestPerCheckpoint = [];
+        foreach ($completedAttempts as $att) {
+            $cid = (int) $att['checkpoint_id'];
+            if (!isset($latestPerCheckpoint[$cid])) {
+                $latestPerCheckpoint[$cid] = $att;
+            }
+        }
+
+        $indSolvedTotal    = 0;
+        $indCorrectTotal   = 0;
+        $indIncorrectTotal = 0;
+        $asstCorrectTotal  = 0;
+        $asstIncorrectTotal= 0;
+        $solCorrectTotal   = 0;
+        $solIncorrectTotal = 0;
+        $attemptSummaries  = [];
+        $completedScopeKeys = [];
+
+        foreach ($latestPerCheckpoint as $cid => $att) {
+            $attNum = (int) $att['attempt_number'];
+            $completedScopeKeys[$cid . ':' . $attNum] = true;
+            $detailed = json_decode((string) ($att['detailed_results'] ?? '[]'), true);
+            if (!is_array($detailed)) {
+                $detailed = [];
+            }
+
+            $sum = $practiceRepo->buildSummary($studentId, $cid, $attNum, $detailed);
+            $c   = $sum['counts'] ?? [];
+
+            $indSolvedTotal     += (int) ($sum['independently_solved'] ?? 0);
+            $indCorrectTotal    += (int) ($c['independent_correct'] ?? 0);
+            $indIncorrectTotal  += (int) ($c['independent_incorrect'] ?? 0);
+            $asstCorrectTotal   += (int) ($c['assisted_correct'] ?? 0);
+            $asstIncorrectTotal += (int) ($c['assisted_incorrect'] ?? 0);
+            $solCorrectTotal    += (int) ($c['solution_viewed_correct'] ?? 0);
+            $solIncorrectTotal  += (int) ($c['solution_viewed_incorrect'] ?? 0);
+
+            $attemptSummaries[] = [
+                'checkpoint_id'        => $cid,
+                'lesson_id'            => (int) $att['lesson_id'],
+                'lesson_title'         => (string) ($att['lesson_title'] ?: ('Lesson #' . (int) $att['lesson_id'])),
+                'attempt_number'       => $attNum,
+                'total_questions'      => (int) ($sum['total_questions'] ?? $att['total_questions']),
+                'independently_solved' => (int) ($sum['independently_solved'] ?? 0),
+                'assisted_questions'   => (int) (($c['assisted_correct'] ?? 0) + ($c['assisted_incorrect'] ?? 0)),
+                'solution_viewed'      => (int) (($c['solution_viewed_correct'] ?? 0) + ($c['solution_viewed_incorrect'] ?? 0)),
+                'submitted_at'         => $att['submitted_at'] ?? null,
+            ];
+        }
+
+        // Also capture any in-progress hint/solution engagement events not yet submitted
+        $rawEvents = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT checkpoint_id, attempt_number, question_id, event_type, bypassed_attempt
+             FROM {$eventsTable}
+             WHERE student_id = %d",
+            $studentId
+        ), ARRAY_A) ?: [];
+
+        $inProgressHintQuestions = [];
+        $inProgressSolutionQuestions = [];
+        $bypassedAttemptEvents = 0;
+
+        foreach ($rawEvents as $ev) {
+            if (!empty($ev['bypassed_attempt'])) {
+                $bypassedAttemptEvents++;
+            }
+            $scopeKey = ((int) $ev['checkpoint_id']) . ':' . ((int) $ev['attempt_number']);
+            if (isset($completedScopeKeys[$scopeKey])) {
+                continue;
+            }
+            $qKey = $scopeKey . ':' . ((int) $ev['question_id']);
+            if ($ev['event_type'] === PracticeLoopRepository::EVENT_SOLUTION) {
+                $inProgressSolutionQuestions[$qKey] = true;
+                unset($inProgressHintQuestions[$qKey]);
+            } elseif ($ev['event_type'] === PracticeLoopRepository::EVENT_HINT && !isset($inProgressSolutionQuestions[$qKey])) {
+                $inProgressHintQuestions[$qKey] = true;
+            }
+        }
+
+        // Spaced reassessments (independent reassessment of captured mistakes)
+        $reassessRows = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT id, lesson_id, question_id, status, due_date, attempt_count, passed_at
+             FROM {$reassessTable}
+             WHERE student_id = %d
+             ORDER BY updated_at DESC, id DESC",
+            $studentId
+        ), ARRAY_A) ?: [];
+
+        $reassessPassed = 0;
+        $reassessPending = 0;
+        foreach ($reassessRows as $rr) {
+            if (($rr['status'] ?? '') === 'passed') {
+                $reassessPassed++;
+            } else {
+                $reassessPending++;
+            }
+        }
+
+        // Verified test scores (`wp_cnm_test_scores` uses PK `score_id`)
+        $testScores = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT s.score_id, s.score_obtained, s.max_marks, s.score_percentage,
+                    s.is_manual, s.submitted_at,
+                    COALESCE(r.test_name, s.test_name_custom, 'Assessment') AS test_name
+             FROM {$scoresTable} s
+             LEFT JOIN {$recordsTable} r ON r.test_id = s.test_id
+             WHERE s.student_id = %d
+             ORDER BY s.submitted_at DESC, s.score_id DESC
+             LIMIT 5",
+            $studentId
+        ), ARRAY_A) ?: [];
+
+        $formattedScores = array_map(static function (array $sc): array {
+            return [
+                'score_id'         => (int) $sc['score_id'],
+                'test_name'        => (string) $sc['test_name'],
+                'score_obtained'   => isset($sc['score_obtained']) ? (float) $sc['score_obtained'] : null,
+                'max_marks'        => isset($sc['max_marks']) ? (float) $sc['max_marks'] : null,
+                'score_percentage' => isset($sc['score_percentage']) ? (float) $sc['score_percentage'] : null,
+                'is_manual'        => !empty($sc['is_manual']),
+                'submitted_at'     => $sc['submitted_at'] ?? null,
+            ];
+        }, $testScores);
+
+        // 3. Self-Reported Task Completion (Canonical Planner — strictly excludes private review drafts & outcome notes)
+        $planView = $this->getPlanService()->getFullPlan($studentId, $weekKey, null, false);
+        $selfReportedTasks = [];
+        foreach (($planView['week_schedule'] ?? []) as $day) {
+            foreach (($day['blocks'] ?? []) as $blk) {
+                if (($blk['status'] ?? '') === 'Cancelled') {
+                    continue;
+                }
+                $selfReportedTasks[] = [
+                    'id'                   => (string) $blk['id'],
+                    'title'                => (string) $blk['title'],
+                    'subject'              => (string) $blk['subject'],
+                    'task_type'            => (string) $blk['task_type'],
+                    'scheduled_date'       => (string) $blk['scheduled_date'],
+                    'duration_minutes'     => (int) $blk['duration'],
+                    'completion_criterion' => (string) ($blk['completion_criterion'] ?? ''),
+                    'is_completed'         => !empty($blk['is_completed']),
+                    'completed_at'         => $blk['completed_at'] ?? null,
+                    'self_reported'        => true,
+                    'evidence_category'    => 'self_reported_task_completion',
+                ];
+            }
+        }
+        $autoSum = $planView['weekly_review']['auto_summary'] ?? [];
+
+        // 4. Connected Contextual Lesson Doubts (reusing canonical DoubtRepository — no second doubt inbox)
+        $rawDoubts = $this->getDoubtRepo()->getDoubtsForStudent($studentId, [], 15, 0);
+        $lessonTitleCache = [];
+        $contextualDoubts = [];
+        foreach ($rawDoubts as $dbt) {
+            $lid = (int) ($dbt['lesson_id'] ?? 0);
+            if ($lid > 0 && !array_key_exists($lid, $lessonTitleCache)) {
+                $lessonTitleCache[$lid] = (string) ($this->wpdb->get_var($this->wpdb->prepare(
+                    "SELECT title FROM {$lessonsTable} WHERE id = %d LIMIT 1",
+                    $lid
+                )) ?: ('Lesson #' . $lid));
+            }
+            $refType = (string) ($dbt['reference_type'] ?? 'general');
+            $refLabel = 'Lesson Concept';
+            if ($refType === 'video_timestamp' && isset($dbt['video_timestamp_seconds']) && $dbt['video_timestamp_seconds'] !== null) {
+                $sec = max(0, (int) $dbt['video_timestamp_seconds']);
+                $refLabel = sprintf('Video %02d:%02d', intdiv($sec, 60), $sec % 60);
+            } elseif ($refType === 'checkpoint_question' && !empty($dbt['question_id'])) {
+                $refLabel = 'Question #' . (int) $dbt['question_id'];
+            }
+
+            $contextualDoubts[] = [
+                'id'                      => (int) $dbt['id'],
+                'doubt_uid'               => (string) ($dbt['doubt_uid'] ?? ''),
+                'lesson_id'               => $lid,
+                'lesson_title'            => $lessonTitleCache[$lid] ?? 'Lesson',
+                'subject_name'            => (string) ($dbt['subject_name'] ?? 'General'),
+                'topic_name'              => (string) ($dbt['topic_name'] ?? ''),
+                'title'                   => (string) ($dbt['title'] ?? ''),
+                'reference_type'          => $refType,
+                'reference_label'         => $refLabel,
+                'video_timestamp_seconds' => $dbt['video_timestamp_seconds'] ?? null,
+                'status'                  => (string) ($dbt['status'] ?? 'open'),
+                'replies_count'           => (int) ($dbt['replies_count'] ?? 0),
+                'last_activity_at'        => $dbt['last_activity_at'] ?? null,
+                'doubt_desk_url'          => home_url('/admin/doubts?search=' . rawurlencode((string) ($dbt['title'] ?? ''))),
+            ];
+        }
+
+        $hintAssistedTotal = $asstCorrectTotal + $asstIncorrectTotal + count($inProgressHintQuestions);
+        $solutionViewedTotal = $solCorrectTotal + $solIncorrectTotal + count($inProgressSolutionQuestions);
+
+        return [
+            'independent_practice' => [
+                'evidence_type'                      => 'independent_practice',
+                'label'                              => 'Independent Practice (Assessed)',
+                'policy_note'                        => 'Counts only server-assessed questions answered without hints or viewing the worked solution, plus independent spaced reassessments and recorded test scores.',
+                'independently_solved_questions'     => $indSolvedTotal,
+                'independent_attempts_total'         => $indCorrectTotal + $indIncorrectTotal,
+                'independent_correct'                => $indCorrectTotal,
+                'independent_incorrect'              => $indIncorrectTotal,
+                'completed_practice_sets'            => count($attemptSummaries),
+                'reassessments_passed_independently' => $reassessPassed,
+                'reassessments_pending_or_scheduled' => $reassessPending,
+                'recent_practice_attempts'           => $attemptSummaries,
+                'recent_test_scores'                 => $formattedScores,
+            ],
+            'assisted_activity' => [
+                'evidence_type'                  => 'assisted_activity',
+                'label'                          => 'Assisted & Solution-Viewed Activity',
+                'policy_note'                    => 'Hint-assisted and solution-viewed questions are tracked separately and never count as independent solves.',
+                'hint_assisted_questions'        => $hintAssistedTotal,
+                'solution_viewed_questions'      => $solutionViewedTotal,
+                'assisted_correct'               => $asstCorrectTotal,
+                'assisted_incorrect'             => $asstIncorrectTotal,
+                'solution_viewed_correct'        => $solCorrectTotal,
+                'solution_viewed_incorrect'      => $solIncorrectTotal,
+                'in_progress_hint_questions'     => count($inProgressHintQuestions),
+                'in_progress_solution_questions' => count($inProgressSolutionQuestions),
+                'bypassed_attempt_events'        => $bypassedAttemptEvents,
+                'counts_as_independent_solve'    => false,
+            ],
+            'self_reported_execution' => [
+                'evidence_type'                => 'self_reported_task_completion',
+                'self_reported'                => true,
+                'label'                        => 'Self-Reported Study Task Completion',
+                'policy_note'                  => 'Student-confirmed planner tasks ("Done means..." criteria) for ' . $weekKey . '. Self-reported execution is separate from assessed practice scores.',
+                'week_key'                     => $weekKey,
+                'week_label'                   => (string) ($planView['week_bounds']['label'] ?? $weekKey),
+                'scheduled_tasks'              => (int) ($autoSum['total_scheduled'] ?? 0),
+                'self_reported_completed_tasks'=> (int) ($autoSum['total_completed'] ?? 0),
+                'unfinished_tasks'             => (int) ($autoSum['total_unfinished'] ?? 0),
+                'recorded_minutes'             => (int) ($autoSum['total_minutes'] ?? 0),
+                'recorded_hours'               => (float) ($autoSum['total_hours'] ?? 0.0),
+                'tasks'                        => $selfReportedTasks,
+            ],
+            'contextual_doubts' => [
+                'label'          => 'Contextual Lesson Doubts (Doubt Desk)',
+                'doubt_desk_url' => home_url('/admin/doubts'),
+                'total_count'    => count($contextualDoubts),
+                'open_count'     => count(array_filter($contextualDoubts, static fn($d) => in_array($d['status'], ['open', 'reopened'], true))),
+                'items'          => $contextualDoubts,
+            ],
+        ];
+    }
+
+    /**
+     * Assigned mentor submits strategy feedback and a concrete suggested next action for a shared review.
+     */
+    public function submitFeedback(int $mentorUserId, int $sharedReviewId, array $payload, string $actionId): array {
+        $this->assertEligibleMentor($mentorUserId);
+
+        if ($sharedReviewId <= 0) {
+            throw new InvalidArgumentException('Invalid shared_review_id.');
+        }
+        $actionId = trim($actionId);
+        if ($actionId === '' || strlen($actionId) > 128) {
+            throw new InvalidArgumentException('A valid action_id is required.');
+        }
+
+        $share = $this->repo->getShareById($sharedReviewId);
+        if (!$share) {
+            throw new RuntimeException('Shared weekly review not found.', 404);
+        }
+
+        $studentId = (int) $share['student_id'];
+        // Enforce assignment-based access server-side
+        $this->assertMentorAssignedToStudent($mentorUserId, $studentId);
+
+        $feedbackText = trim(sanitize_textarea_field((string) ($payload['feedback_text'] ?? '')));
+        if ($feedbackText === '') {
+            throw new InvalidArgumentException('Mentor feedback text is required.');
+        }
+
+        $rawAction = is_array($payload['suggested_action'] ?? null) ? $payload['suggested_action'] : [];
+        $title = trim(sanitize_text_field((string) ($rawAction['title'] ?? ($payload['action_title'] ?? ''))));
+        if ($title === '') {
+            throw new InvalidArgumentException('A concrete suggested next action title is required.');
+        }
+
+        $criterion = trim(sanitize_textarea_field((string) ($rawAction['completion_criterion'] ?? ($payload['completion_criterion'] ?? ''))));
+        if ($criterion === '') {
+            throw new InvalidArgumentException('Suggested next action requires an explicit "Done means..." completion criterion.');
+        }
+
+        $subject = trim(sanitize_text_field((string) ($rawAction['subject'] ?? 'General'))) ?: 'General';
+        $taskType = trim(sanitize_text_field((string) ($rawAction['task_type'] ?? 'Practice'))) ?: 'Practice';
+        $duration = isset($rawAction['duration_minutes']) ? (int) $rawAction['duration_minutes'] : 30;
+        if ($duration < 5 || $duration > 480) {
+            throw new InvalidArgumentException('Suggested action duration must be between 5 and 480 minutes.');
+        }
+
+        $targetDate = null;
+        if (!empty($rawAction['target_date'])) {
+            $candidateDate = trim(sanitize_text_field((string) $rawAction['target_date']));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $candidateDate)) {
+                throw new InvalidArgumentException('Suggested action target_date must use YYYY-MM-DD format.');
+            }
+            $parts = explode('-', $candidateDate);
+            if (!checkdate((int) $parts[1], (int) $parts[2], (int) $parts[0])) {
+                throw new InvalidArgumentException('Suggested action target_date is not a valid calendar date.');
+            }
+            $targetDate = $candidateDate;
+        }
+
+        $lessonId = !empty($rawAction['lesson_id']) ? (int) $rawAction['lesson_id'] : null;
+        if ($lessonId !== null && $lessonId <= 0) {
+            $lessonId = null;
+        }
+
+        $suggestedAction = [
+            'title'                => $title,
+            'subject'              => $subject,
+            'task_type'            => $taskType,
+            'duration_minutes'     => $duration,
+            'completion_criterion' => $criterion,
+            'target_date'          => $targetDate,
+            'lesson_id'            => $lessonId,
+        ];
+
+        $payloadHash = hash('sha256', (string) wp_json_encode([
+            'shared_review_id' => $sharedReviewId,
+            'feedback_text'    => $feedbackText,
+            'suggested_action' => $suggestedAction,
+        ]));
+
+        $isTestFixture = !empty($share['is_test_fixture']) || (bool) get_user_meta($studentId, 'cnm_is_test_fixture', true);
+
+        $created = $this->repo->createFeedback(
+            $sharedReviewId,
+            $studentId,
+            $mentorUserId,
+            (string) $share['week_key'],
+            $feedbackText,
+            $suggestedAction,
+            $actionId,
+            $payloadHash,
+            $isTestFixture
+        );
+
+        return [
+            'success'  => true,
+            'replayed' => (bool) $created['replayed'],
+            'feedback' => $created['feedback'],
+        ];
+    }
+
+    /**
+     * Student deliberately adds a mentor's suggested next action into the canonical planner (`power_planner`)
+     * without duplicate tasks across retries, double-clicks, reloads, or new action IDs.
+     */
+    public function addSuggestionToPlanner(
+        int $studentId,
+        int $feedbackId,
+        string $actionId,
+        ?string $targetDateOverride = null
+    ): array {
+        if ($studentId <= 0) {
+            throw new RuntimeException('Login required.', 401);
+        }
+        if ($feedbackId <= 0) {
+            throw new InvalidArgumentException('Invalid feedback_id.');
+        }
+        $actionId = trim($actionId);
+        if ($actionId === '' || strlen($actionId) > 128) {
+            throw new InvalidArgumentException('A valid action_id is required.');
+        }
+
+        $fb = $this->repo->getFeedbackById($feedbackId);
+        if (!$fb) {
+            throw new RuntimeException('Mentor suggestion not found.', 404);
+        }
+        if ((int) $fb['student_id'] !== $studentId) {
+            throw new RuntimeException('Access denied: this mentor suggestion belongs to another student.', 403);
+        }
+
+        $explicitDate = ($targetDateOverride !== null && trim($targetDateOverride) !== '')
+            ? trim(sanitize_text_field($targetDateOverride))
+            : null;
+        $effectiveDate = $explicitDate ?? ($fb['suggested_action']['target_date'] ?? null) ?? wp_date('Y-m-d');
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $effectiveDate)) {
+            throw new InvalidArgumentException('Invalid scheduled date. Expected YYYY-MM-DD.');
+        }
+        $parts = explode('-', $effectiveDate);
+        if (!checkdate((int) $parts[1], (int) $parts[2], (int) $parts[0])) {
+            throw new InvalidArgumentException('Invalid calendar date.');
+        }
+
+        return $this->repo->withLock("cnm_mentor_addplan_{$studentId}", function () use (
+            $studentId, $feedbackId, $actionId, $explicitDate, $effectiveDate
+        ) {
+            $lockedFb = $this->repo->getFeedbackById($feedbackId);
+            if (!$lockedFb || (int) $lockedFb['student_id'] !== $studentId) {
+                throw new RuntimeException('Mentor suggestion not found.', 404);
+            }
+
+            // Reject reuse of action_id across different mentor suggestions
+            $usedElsewhere = $this->repo->findFeedbackByStudentAddedAction($studentId, $actionId);
+            if ($usedElsewhere && (int) $usedElsewhere['id'] !== $feedbackId) {
+                throw new RuntimeException(
+                    'Replay conflict: action_id was already used to add a different mentor suggestion.',
+                    409
+                );
+            }
+
+            $rawState   = $this->getToolRepo()->getCurrentState($studentId, 'power_planner', 'default');
+            $rawData    = $rawState ? ($rawState->data_decoded ?? (json_decode($rawState->data ?? '', true) ?: [])) : [];
+            $allPlanner = is_array($rawData['planner'] ?? null) ? $rawData['planner'] : [];
+
+            $existingTask = $this->findScheduledMentorTaskInPlanner(
+                $allPlanner,
+                $feedbackId,
+                $lockedFb['added_task_id']
+            );
+
+            if ($existingTask !== null) {
+                $sameAction = ($lockedFb['added_action_id'] === $actionId)
+                    || (($existingTask['action_id'] ?? null) === $actionId);
+                if ($sameAction && $explicitDate !== null && $existingTask['scheduled_date'] !== $explicitDate) {
+                    throw new RuntimeException(
+                        'Replay conflict: action_id was already used with a different scheduled date.',
+                        409
+                    );
+                }
+                if (empty($lockedFb['added_task_id'])) {
+                    $this->repo->markFeedbackAddedToPlanner($feedbackId, (string) $existingTask['id'], $actionId);
+                }
+                return [
+                    'success'         => true,
+                    'already_existed' => true,
+                    'replayed'        => $sameAction,
+                    'task_id'         => (string) $existingTask['id'],
+                    'task'            => $existingTask,
+                    'message'         => 'Mentor suggested action is already in your planner.',
+                ];
+            }
+
+            $suggested = $lockedFb['suggested_action'];
+            $hasLesson = !empty($suggested['lesson_id']) && (int) $suggested['lesson_id'] > 0;
+
+            $created = $this->getPlanService()->createTask($studentId, [
+                'title'                => $suggested['title'],
+                'subject'              => $suggested['subject'] ?: 'General',
+                'task_type'            => $suggested['task_type'] ?: 'Practice',
+                'duration'             => (int) ($suggested['duration_minutes'] ?: 30),
+                'date'                 => $effectiveDate,
+                'completion_criterion' => $suggested['completion_criterion'],
+                'source'               => $hasLesson ? 'lesson' : 'mentor_suggestion',
+                'source_id'            => $hasLesson ? (int) $suggested['lesson_id'] : $feedbackId,
+                'source_title'         => 'Mentor Suggestion · ' . ($lockedFb['mentor_name'] ?? 'Assigned Mentor'),
+                'mentor_feedback_id'   => $feedbackId,
+                'mentor_id'            => (int) $lockedFb['mentor_id'],
+                'action_id'            => $actionId,
+            ]);
+
+            $task = $created['task'];
+            $this->repo->markFeedbackAddedToPlanner($feedbackId, (string) $task['id'], $actionId);
+
+            return [
+                'success'         => true,
+                'already_existed' => !empty($created['already_existed']),
+                'replayed'        => false,
+                'task_id'         => (string) $task['id'],
+                'task'            => $task,
+                'message'         => 'Suggested next action added to your study plan.',
+            ];
+        });
+    }
+
+    /**
+     * Locate an active (non-cancelled) task block in `power_planner` matching a mentor feedback suggestion.
+     */
+    public function findScheduledMentorTaskInPlanner(
+        array $allPlanner,
+        int $feedbackId,
+        ?string $addedTaskId = null
+    ): ?array {
+        foreach ($allPlanner as $dateStr => $dayObj) {
+            if (empty($dayObj['blocks']) || !is_array($dayObj['blocks'])) {
+                continue;
+            }
+            foreach ($dayObj['blocks'] as $blk) {
+                if (!is_array($blk)) {
+                    continue;
+                }
+                if (strtolower((string) ($blk['status'] ?? '')) === 'cancelled') {
+                    continue;
+                }
+                $matchesFeedback = !empty($blk['mentor_feedback_id']) && (int) $blk['mentor_feedback_id'] === $feedbackId;
+                $matchesTaskId   = ($addedTaskId !== null && $addedTaskId !== '' && (($blk['id'] ?? '') === $addedTaskId));
+                if ($matchesFeedback || $matchesTaskId) {
+                    $isDone = in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true)
+                        || !empty($blk['is_completed']);
+                    return [
+                        'id'                   => (string) ($blk['id'] ?? ''),
+                        'title'                => (string) ($blk['title'] ?? ''),
+                        'subject'              => (string) ($blk['subject'] ?? 'General'),
+                        'task_type'            => (string) ($blk['task_type'] ?? 'Practice'),
+                        'scheduled_date'       => (string) $dateStr,
+                        'duration'             => (int) ($blk['duration'] ?? 30),
+                        'completion_criterion' => (string) ($blk['completion_criterion'] ?? ''),
+                        'status'               => $isDone ? 'Completed' : (string) ($blk['status'] ?? 'Not Started'),
+                        'is_completed'         => $isDone,
+                        'mentor_feedback_id'   => $feedbackId,
+                        'action_id'            => $blk['action_id'] ?? null,
+                    ];
+                }
+            }
+        }
+        return null;
+    }
+}

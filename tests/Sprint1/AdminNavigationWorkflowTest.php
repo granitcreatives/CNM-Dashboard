@@ -405,14 +405,62 @@ try {
         . ' --evidence-dir "' . $evidenceDir . '"'
         . ' --port 9255';
 
-    $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
-    $process = proc_open($cmd, $descriptors, $pipes);
-    $stdout = stream_get_contents($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[0]);
-    fclose($pipes[1]);
-    fclose($pipes[2]);
-    $exitCode = proc_close($process);
+    $logDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'scratch';
+    if (!is_dir($logDir)) {
+        @mkdir($logDir, 0777, true);
+    }
+    $navSuffix = substr(md5(uniqid('adm_nav_', true)), 0, 8);
+    $navOutFile = $logDir . DIRECTORY_SEPARATOR . "admin_nav_child_{$navSuffix}.stdout.log";
+    $navErrFile = $logDir . DIRECTORY_SEPARATOR . "admin_nav_child_{$navSuffix}.stderr.log";
+    @unlink($navOutFile);
+    @unlink($navErrFile);
+
+    $nullDev = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+    $descriptors = [
+        0 => ['file', $nullDev, 'r'],
+        1 => ['file', $navOutFile, 'wb'],
+        2 => ['file', $navErrFile, 'wb'],
+    ];
+    $process = @proc_open($cmd, $descriptors, $pipes, null, null, ['bypass_shell' => true]);
+    $exitCode = 1;
+    $stdout = '';
+    $stderr = '';
+    if (is_resource($process)) {
+        $t0 = microtime(true);
+        $maxSec = 180;
+        $timedOut = false;
+        $lastChildExit = -1;
+        $initPid = (int) (proc_get_status($process)['pid'] ?? 0);
+        while (true) {
+            $st = proc_get_status($process);
+            if (!$st['running']) {
+                if (isset($st['exitcode']) && $st['exitcode'] >= 0) {
+                    $lastChildExit = (int) $st['exitcode'];
+                }
+                break;
+            }
+            if ((microtime(true) - $t0) >= $maxSec) {
+                $timedOut = true;
+                $killPid = (int) ($st['pid'] ?? $initPid);
+                if ($killPid > 0 && PHP_OS_FAMILY === 'Windows') {
+                    @exec("taskkill.exe /PID {$killPid} /T /F 2>NUL");
+                } else {
+                    @proc_terminate($process, 9);
+                }
+                break;
+            }
+            usleep(100000);
+        }
+        $closeRc = @proc_close($process);
+        if (!$timedOut && $lastChildExit < 0) {
+            $lastChildExit = (int) $closeRc;
+        }
+        $exitCode = $timedOut ? 124 : ($lastChildExit >= 0 ? $lastChildExit : 1);
+        $stdout = is_file($navOutFile) ? (string) file_get_contents($navOutFile) : '';
+        $stderr = is_file($navErrFile) ? (string) file_get_contents($navErrFile) : '';
+    }
+    @unlink($navOutFile);
+    @unlink($navErrFile);
 
     echo $stdout . "\n";
     if (!empty($stderr)) {

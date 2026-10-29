@@ -77,7 +77,7 @@ class PlanJourneyService {
     /**
      * Get the complete REFOCUS plan view model for a student.
      */
-    public function getFullPlan(int $studentId, ?string $weekKey = null, ?string $selectedDate = null): array {
+    public function getFullPlan(int $studentId, ?string $weekKey = null, ?string $selectedDate = null, bool $includeMentoring = true): array {
         [$data, $currentRevision] = $this->getPlannerState($studentId);
 
         $tzKolkata = new DateTimeZone('Asia/Kolkata');
@@ -242,7 +242,15 @@ class PlanJourneyService {
         // 6. Contextual REFOCUS Live Sessions
         $refocusSessions = $this->getRefocusSessionsForStudent($studentId);
 
-        return [
+        // 7. Connected Mentoring State (assigned mentor, immutable shared snapshot status, mentor feedback)
+        $mentoringState = null;
+        if ($includeMentoring) {
+            $mentorSvc = (function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Services\Mentoring\MentorWorkflowService::class) : null)
+                ?: new \CNM\Dashboard\Services\Mentoring\MentorWorkflowService(null, $this);
+            $mentoringState = $mentorSvc->buildStudentPlanMentoringState($studentId, $activeWeekKey, $reviewObj, $allPlanner);
+        }
+
+        $result = [
             'success'           => true,
             'student_id'        => $studentId,
             'current_date'      => $todayStr,
@@ -267,6 +275,10 @@ class PlanJourneyService {
             'refocus_sessions'  => $refocusSessions,
             'revision'          => $currentRevision,
         ];
+        if ($mentoringState !== null) {
+            $result['mentoring'] = $mentoringState;
+        }
+        return $result;
     }
 
     /**
@@ -312,6 +324,8 @@ class PlanJourneyService {
             'source_url'           => $sourceUrl,
             'source_title'         => $blk['source_title'] ?? ($source === 'lesson' ? $title : null),
             'roadmap_priority_id'  => $blk['roadmap_priority_id'] ?? null,
+            'mentor_feedback_id'   => !empty($blk['mentor_feedback_id']) ? (int)$blk['mentor_feedback_id'] : null,
+            'mentor_id'            => !empty($blk['mentor_id']) ? (int)$blk['mentor_id'] : null,
             'action_id'            => $blk['action_id'] ?? null,
             'created_at'           => $blk['created_at'] ?? null,
             'updated_at'           => $blk['updated_at'] ?? null,
@@ -350,7 +364,31 @@ class PlanJourneyService {
             $sourceUrl = '/dashboard/courses/lesson/' . $sourceId . '?return_to=plan';
         }
 
+        $mentorFeedbackId = !empty($payload['mentor_feedback_id']) ? (int)$payload['mentor_feedback_id'] : null;
+        $mentorId = !empty($payload['mentor_id']) ? (int)$payload['mentor_id'] : null;
+
         [$data, $currentRevision] = $this->getPlannerState($studentId);
+
+        // 0. Cross-date deduplication for mentor suggested next actions
+        if ($mentorFeedbackId !== null && $mentorFeedbackId > 0) {
+            foreach ($data['planner'] as $dStr => $dObj) {
+                if (!empty($dObj['blocks']) && is_array($dObj['blocks'])) {
+                    foreach ($dObj['blocks'] as $existingBlock) {
+                        if (strtolower((string)($existingBlock['status'] ?? '')) === 'cancelled') {
+                            continue;
+                        }
+                        if ((int)($existingBlock['mentor_feedback_id'] ?? 0) === $mentorFeedbackId) {
+                            return [
+                                'success'         => true,
+                                'task'            => $this->normalizeTaskBlock($existingBlock, (string)$dStr),
+                                'already_existed' => true,
+                                'message'         => 'Mentor suggested action is already scheduled.',
+                            ];
+                        }
+                    }
+                }
+            }
+        }
 
         // 1. Idempotency Check: if a task with the exact action_id already exists on this date, return it
         if (!empty($data['planner'][$date]['blocks']) && is_array($data['planner'][$date]['blocks'])) {
@@ -402,6 +440,8 @@ class PlanJourneyService {
             'source_url'           => $sourceUrl,
             'source_title'         => sanitize_text_field($payload['source_title'] ?? $title),
             'roadmap_priority_id'  => !empty($payload['roadmap_priority_id']) ? sanitize_text_field((string)$payload['roadmap_priority_id']) : null,
+            'mentor_feedback_id'   => $mentorFeedbackId,
+            'mentor_id'            => $mentorId,
             'action_id'            => $actionId,
             'created_at'           => $now,
             'updated_at'           => $now,
@@ -947,13 +987,18 @@ class PlanJourneyService {
      * @return array
      */
     public static function filterPlanForParent(array $planData): array {
+        // 0. Mentoring channel: exclude shared review snapshots and mentor feedback from parent API responses
+        unset($planData['mentoring']);
+
         // 1. Weekly review: sanitize personal reflections and mentor questions
         if (isset($planData['weekly_review']) && is_array($planData['weekly_review'])) {
             unset(
                 $planData['weekly_review']['what_worked'],
                 $planData['weekly_review']['what_got_in_way'],
                 $planData['weekly_review']['mentor_question'],
-                $planData['weekly_review']['adjustments']
+                $planData['weekly_review']['adjustments'],
+                $planData['weekly_review']['shared_review'],
+                $planData['weekly_review']['mentor_feedback']
             );
             $planData['weekly_review']['is_private'] = true;
         }
@@ -1025,6 +1070,8 @@ class PlanJourneyService {
      * @return array
      */
     public static function filterPlannerDataForParent(array $plannerData): array {
+        unset($plannerData['mentoring']);
+
         // Exclude private review drafts, personal reflections, and mentor questions
         if (isset($plannerData['reviews']) && is_array($plannerData['reviews'])) {
             foreach ($plannerData['reviews'] as $wk => &$rev) {
