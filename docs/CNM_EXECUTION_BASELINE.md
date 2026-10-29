@@ -4,7 +4,7 @@
 **Active Plugin**: `app/public/wp-content/plugins/cnm-dashboard`  
 **Active Site URL**: `http://cnm-student-dashboard.local`  
 **Document Status**: Active System Authority · Mandatory Pre-Implementation Reading  
-**Last Updated**: 2026-10-29  
+**Last Updated**: 2026-10-30  
 
 ---
 
@@ -102,26 +102,29 @@ Every test suite and deployment must audit and preserve these non-negotiable dat
 
 ## 4. Implementation Sequence & Roadmap
 
-- **Current Phase Status**: **Mentor / Tutor Workflows — Implemented & Verified on Local Site (Ready for Source Review).** (REINFORCE: five closure findings resolved in source review (`5602120`); supplied Local test evidence reviewed. Content readiness remains pending.)
-- **Next Bounded Build**: **REWIRE / RISE Integration** (planned after Mentor / Tutor Workflows source-review closure; not started).
+- **Current Active Work**: **Agreed REFOCUS Pages & Connected Behaviour.**
+  - **REFOCUS Rank Snapshot** (`b44ad5a` / `660dfe8`): **Repairs implemented; local tests reported passing; final source review pending.**
+  - **REFOCUS Home / Overview** (`268f348`): **Implemented; Local tests reported passing; source/visual review pending.**
+  - **REFOCUS Daily Missions**: **Designed; not yet implemented through a new instruction.**
+  - *(Prior milestones: Mentor / Tutor Workflows `1bdadbc` — Implemented & Verified on Local Site, under source review; REINFORCE `5602120` — five closure findings resolved in source review, supplied Local test evidence reviewed, content readiness remains pending.)*
+- **Phase Progression Gate (Do Not Auto-Advance)**: **Do NOT automatically advance to REWIRE / RISE Integration.** Current work remains the agreed REFOCUS pages and their connected behaviour (including Daily Missions once explicitly instructed). REWIRE / RISE Integration is a later planned phase and must not begin without an explicit founder instruction.
 
 ```mermaid
 flowchart TD
-    CW["1. Chapter Workspace<br/><b>[ACCEPTED & REPAIRED]</b>"] --> REF["2. Connected REFOCUS<br/><b>[FOCUSED CLOSURE SOURCE REVIEW COMPLETE]</b>"]
+    CW["1. Chapter Workspace<br/><b>[ACCEPTED & REPAIRED]</b>"] --> REF["2. Connected REFOCUS Hub<br/><b>[FOCUSED CLOSURE SOURCE REVIEW COMPLETE]</b>"]
     REF --> REN["3. REINFORCE Academic Loop<br/><b>[SOURCE REVIEW COMPLETE; CONTENT READINESS PENDING]</b>"]
     REN --> MEN["4. Mentor / Tutor Workflows<br/><b>[IMPLEMENTED & VERIFIED — UNDER SOURCE REVIEW]</b>"]
-    MEN --> REW["5. REWIRE & RISE Integration<br/><b>[NEXT PLANNED BUILD — NOT STARTED]</b>"]
+    MEN --> REFP["4B. Agreed REFOCUS Pages & Connected Behaviour<br/>Home + Rank Snapshot: <b>[SOURCE REVIEW PENDING]</b><br/>Daily Missions: <b>[DESIGNED — NOT YET IMPLEMENTED]</b>"]
+    REFP --> REW["5. REWIRE & RISE Integration<br/><b>[LATER PLANNED PHASE — DO NOT AUTO-ADVANCE]</b>"]
     REW --> PIL["6. Whole-Platform Readiness & Controlled Pilot<br/><b>[PLANNED]</b>"]
 
     classDef done fill:#1b3d22,stroke:#52c41a,color:#fff;
     classDef curr fill:#1a365d,stroke:#3182ce,color:#fff;
-    classDef next fill:#4d3b10,stroke:#faad14,color:#fff;
     classDef pending fill:#1f2421,stroke:#666,color:#aaa;
 
     class CW,REF,REN done;
-    class MEN curr;
-    class REW next;
-    class PIL pending;
+    class MEN,REFP curr;
+    class REW,PIL pending;
 ```
 
 ### Preserved Implementation Sequence:
@@ -133,8 +136,10 @@ flowchart TD
    Central animated problem-solving lecture player (PDFs supplementary; missing real media surfaced explicitly), independent-attempt-first gating, separate recording of independent / assisted / solution-viewed activity, atomic answer + progress recording under shared checkpoint lock, question-level mistake capture to `/dashboard#revision`, honest spaced reassessments (wrong + revealed feedback reschedules via revision policy and blocks immediate independent pass), authoritative stored-item access scope, and file-redirected bounded Windows browser runners (`5602120`).
 4. **Mentor / Tutor Workflows** `[IMPLEMENTED & VERIFIED ON LOCAL SITE — READY FOR SOURCE REVIEW]`  
    Schema `8.19.0` (`wp_cnm_mentor_shared_reviews`, `wp_cnm_mentor_review_feedback`); deliberate student weekly review sharing (immutable shared snapshots isolated from private working drafts and later draft edits; `"Shared"` shown only after persistence + assigned-mentor retrievability check; honest missing-assignment handling), assignment-enforced mentor retrieval (`/admin/mentoring`) clearly separating independent practice / assisted activity / self-reported task completion, mentor strategy feedback + concrete suggested next action, student deliberate idempotent scheduling into canonical `power_planner` without duplicate tasks, parent privacy stripping across all planner endpoints, and preserved contextual doubt connection (`/admin/doubts?search=...`).
-5. **REWIRE / RISE Integration** `[NEXT PLANNED BUILD — NOT STARTED]`  
-   REWIRE guided mindset and study-pattern stabilization (identity audit, barrier deconstruction, bug tracker, reset engine) and RISE exam-performance preparation and rehearsal (rehearsal tests, weakness tracking, exam-pressure protocols). Existing tool names do not authorise diagnostic claims.
+4B. **Agreed REFOCUS Pages & Connected Behaviour** `[ACTIVE WORK — DO NOT AUTO-ADVANCE TO REWIRE / RISE]`  
+   Scoped navy-and-gold REFOCUS page upgrades connected directly to canonical stores: **REFOCUS Home (`Overview`)** (`/dashboard/refocus`, `268f348` — `Implemented; Local tests reported passing; source/visual review pending.`), **REFOCUS Rank Snapshot** (`/dashboard/refocus/rank-snapshot`, `b44ad5a` / `660dfe8` — `Repairs implemented; local tests reported passing; final source review pending.`), and **REFOCUS Daily Missions** (`Designed; not yet implemented through a new instruction.`). Separate content-readiness gaps (real syllabus subtopic authoring and verified historical exam-weightage data) remain open and are not marked complete because software tests pass.
+5. **REWIRE / RISE Integration** `[LATER PLANNED PHASE — NOT STARTED; DO NOT AUTO-ADVANCE]`  
+   REWIRE guided mindset and study-pattern stabilization (identity audit, barrier deconstruction, bug tracker, reset engine) and RISE exam-performance preparation and rehearsal (rehearsal tests, weakness tracking, exam-pressure protocols). Existing tool names do not authorise diagnostic claims. Do not start automatically; awaits completion of agreed REFOCUS page work and explicit instruction.
 6. **Whole-Platform Readiness & Controlled Pilot** `[PLANNED]`  
    Parent observability portal modernization, unified admin switchboard consolidation, multi-role integration hardening, end-to-end performance verification, and controlled student pilot launch.
 
@@ -151,7 +156,8 @@ flowchart TD
 | **Saved Moments (Bookmarks)** | **Accepted (A)** | `/wp-json/cnm-dashboard/v1/courses/lesson/{id}/bookmark` | `wp_cnm_lesson_bookmarks` | `VideoLedChapterWorkspaceBrowserRunner.php` |
 | **Conceptual Checkpoints** | **Accepted (A)** | `/courses/checkpoints/{id}/submit` | `wp_cnm_checkpoints`, `wp_cnm_checkpoint_questions`, `wp_cnm_checkpoint_attempts` | `PhaseCCheckpointBackendTest.php`, `PhaseCCheckpointBrowserJourneyTest.js` |
 | **REFOCUS Home (Overview)** | **Implemented; Local tests reported passing; source/visual review pending.** | `/dashboard/refocus`, `/wp-json/cnm-dashboard/v1/refocus/home` | `wp_cnm_universal_tool_states` (`power_planner`, `rank_snapshot`, `blueprint`), `wp_cnm_focus_sessions`, `wp_cnm_win_vault`, `wp_cnm_mentor_review_feedback`, `wp_cnm_courses`, `wp_cnm_live_sessions` | `RefocusHomeTest.php` (`67/67` pass, `4.19s`), `RefocusHomeBrowserRunner.php` (`15/15` pass, `14.17s`, exit `0`) |
-| **REFOCUS Rank Snapshot** | **Implemented; 3 source-review findings resolved; Local tests reported passing; source/visual review pending.** | `/dashboard/refocus/rank-snapshot`, `/dashboard#refocus-rank-snapshot`, `/wp-json/cnm-dashboard/v1/refocus/rank-snapshot/*` | `wp_cnm_universal_tool_states` (`rank_snapshot`), `wp_cnm_rank_snapshot_actions`, `wp_cnm_academic_subjects`, `wp_cnm_academic_topics`, `wp_cnm_academic_sub_topics`, `wp_cnm_practice_events`, `wp_cnm_checkpoint_attempts` | `RefocusRankSnapshotTest.php` (`101/101` pass, `3.36s`), `RefocusRankSnapshotBrowserRunner.php` (`23/23` pass, `17.15s`, exit `0`) |
+| **REFOCUS Rank Snapshot** | **Repairs implemented; local tests reported passing; final source review pending.** | `/dashboard/refocus/rank-snapshot`, `/dashboard#refocus-rank-snapshot`, `/wp-json/cnm-dashboard/v1/refocus/rank-snapshot/*` | `wp_cnm_universal_tool_states` (`rank_snapshot`), `wp_cnm_rank_snapshot_actions`, `wp_cnm_academic_subjects`, `wp_cnm_academic_topics`, `wp_cnm_academic_sub_topics`, `wp_cnm_practice_events`, `wp_cnm_checkpoint_attempts` | `RefocusRankSnapshotTest.php` (`101/101` pass, `3.36s`), `RefocusRankSnapshotBrowserRunner.php` (`23/23` pass, `17.15s`, exit `0`) |
+| **REFOCUS Daily Missions (Dedicated Page)** | **Designed; not yet implemented (awaits new instruction).** |*(Currently routes to `/dashboard#today` execution queue)* | `wp_cnm_universal_tool_states` (`power_planner`) | — *(Not yet instructed)* |
 | **Connected REFOCUS Hub** | **Focused closure source review complete; Local test logs reviewed; mentor delivery deferred to the mentor/tutor phase. (A)** | `/dashboard#plan` | `wp_cnm_universal_tool_states` (`power_planner`) | `RefocusPlanningJourneyTest.php` (71/71), `RefocusPrivacyScopingTest.php` (59/59), `RefocusPlanningBrowserRunner.php` (`30.21s`, exit `0`) |
 | **My Roadmap** | **Accepted (A)** | `/dashboard#plan` (Roadmap tab) | `wp_cnm_universal_tool_states` (`data.roadmap`) | `RefocusPlanningJourneyTest.php`, `RefocusPlanningBrowserTest.js` |
 | **Weekly Plan Matrix** | **Accepted (A)** | `/dashboard#plan` (Week tab) | `wp_cnm_universal_tool_states` (`data.planner`) | `RefocusPlanningJourneyTest.php`, `RefocusPlanningBrowserTest.js` |
@@ -194,9 +200,9 @@ flowchart TD
   - `1731a74`: Narrow REFOCUS Home integration corrections resolving Mock Autopsy access for REFOCUS-only students (`ProductAccessMiddleware` `:rise,refocus` on `/tests/add`, `/tests/history`, `/tests/{id}` + `#rise-autopsy` → `refocus-autopsy` alias + `$showRefocus` view gating without broadly granting RISE), Strategy Sessions taught-lesson vs live-webinar separation & honest unavailable state, and legacy chapter-level `rank_snapshot` rating recognition (`RefocusHomeTest.php` `64/64`, `RefocusHomeBrowserRunner.php` `15/15`, refreshed 6 PNG screenshots).
   - `268f348`: Scoped navy-and-gold REFOCUS Home theme (`assets/css/refocus-theme.css` under `.cnm-refocus-theme`), bundled local `Inter` variable font (`assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2`), subject accent pills (`#38BDF8` Physics, `#4ADE80` Chemistry, `#C084FC` Mathematics), shortened Priority / Setup / Unavailable Guidance copy with accessible disclosures (`#cnmRhWeightageDisclosure`, `#cnmRhHowRatingsCounted`), honest labelling of `ChapterWeightageData` `v2025.1` as an internal planning model assumption (removing unsupported numeric weightage from the Home summary), and refreshed 6 desktop/mobile PNG screenshots (`RefocusHomeTest.php` `67/67`, `RefocusHomeBrowserRunner.php` `15/15`).
   - `bef06b0` / `28de8ce`: REFOCUS Rank Snapshot (`Title: Rank Snapshot`, `Subtitle: Topic readiness assessment`) implemented at `/dashboard/refocus/rank-snapshot` (retaining `/dashboard#refocus-rank-snapshot` alias) as a backward-compatible upgrade of canonical `wp_cnm_universal_tool_states` (`tool_type = 'rank_snapshot'`), forward migration `8.20.0` (`wp_cnm_rank_snapshot_actions` idempotency ledger + additive `chapter_key`/`is_required`/`sort_order`/`is_test_fixture` taxonomy columns), curriculum subtopic authoring endpoint `POST /courses/admin/taxonomy/chapter-subtopics`, exact `N/A → C → B → A` self-assessments (`Unrated != N/A`), per-item optimistic concurrency (`409`) & idempotent retries, Clear + Undo, separate question-level REINFORCE evidence drawer, read-only suggested priorities preview with reserved `N/A` capacity, `ChapterPriorityEngine` / `BlueprintReadModelService` / `RefocusHomeService` 1:1 coverage sync, and bounded backend & headless Chrome verification suites.
-  - `b44ad5a`: Resolved three Rank Snapshot source-review findings while keeping the Rank Snapshot milestone open for review: (1) connected `BlueprintReadModelService::getCandidateChaptersWithPrerequisites()` and `gatherEvidenceInputs()` to the unified `readAuthoritativeChapterAssessments()` / `ChapterPriorityEngine::extractChapterAssessmentProfiles()` subtopic-and-chapter reader so subtopic-only `C`/`B`/`N/A` ratings drive Blueprint task proposals while keeping explicit `N/A` (`"not started"`) strictly distinct from `Unrated`; (2) removed invented `B` ratings from incomplete `A` assessments (`A + Unrated` stays `A` with separate `partially_rated` coverage and `INCOMPLETE_ASSESSMENT` completion guidance) and from `A + N/A` combinations (retains `N/A` untouched-content study needs across `ChapterPriorityEngine`, `BlueprintReadModelService`, `RefocusHomeService`, and `RankSnapshotService::getPrioritiesPreview()`); and (3) replaced unchecked `get_results(...) ?: []` / `get_row` / `get_var` / `getCurrentState` calls in `RankSnapshotService` and `PracticeLoopRepository::getEventsByQuestion()` with checked `$wpdb->last_error` query guards so real MySQL failures return `HTTP 503` unavailable/retry or `evidence_unavailable = true` (`"Test evidence unavailable"`) and never masquerade as `"No recorded evidence yet"` or `"Subtopics not configured"` (`RefocusRankSnapshotTest.php` `101/101`, `RefocusRankSnapshotBrowserRunner.php` `23/23`).
-- **Latest SHA-256 Manifest**: `MANIFEST_REFOCUS_RANK_SNAPSHOT_SHA256.txt` (lists every file inside `CNM_REFOCUS_Rank_Snapshot_Review.zip`; package hash recorded in `CNM_REFOCUS_Rank_Snapshot_Review.zip.sha256`; prior manifests preserved at `MANIFEST_REFOCUS_HOME_SHA256.txt` and `MANIFEST_REINFORCE_ACADEMIC_LOOP_SHA256.txt`).
-- **Latest Review Archive**: `CNM_REFOCUS_Rank_Snapshot_Review.zip`. Status: **Rank Snapshot implemented; Local tests reported passing; source/visual review pending.** (REFOCUS Home archive `CNM_REFOCUS_Home_Review.zip` `268f348`: Implemented; Local tests reported passing; source/visual review pending. Mentor / Tutor Workflows `1bdadbc`: Implemented & Verified — Under Source Review. REINFORCE archive `CNM_REINFORCE_Academic_Loop_Review.zip` `5602120`: five closure findings resolved in source review; supplied Local test evidence reviewed; content readiness remains pending.)
+  - `b44ad5a` / `660dfe8`: Resolved three Rank Snapshot source-review findings while keeping the Rank Snapshot milestone open (`Repairs implemented; local tests reported passing; final source review pending.`): (1) connected `BlueprintReadModelService::getCandidateChaptersWithPrerequisites()` and `gatherEvidenceInputs()` to the unified `readAuthoritativeChapterAssessments()` / `ChapterPriorityEngine::extractChapterAssessmentProfiles()` subtopic-and-chapter reader so subtopic-only `C`/`B`/`N/A` ratings drive Blueprint task proposals while keeping explicit `N/A` (`"not started"`) strictly distinct from `Unrated`; (2) removed invented `B` ratings from incomplete `A` assessments (`A + Unrated` stays `A` with separate `partially_rated` coverage and `INCOMPLETE_ASSESSMENT` completion guidance) and from `A + N/A` combinations (retains `N/A` untouched-content study needs across `ChapterPriorityEngine`, `BlueprintReadModelService`, `RefocusHomeService`, and `RankSnapshotService::getPrioritiesPreview()`); and (3) replaced unchecked `get_results(...) ?: []` / `get_row` / `get_var` / `getCurrentState` calls in `RankSnapshotService` and `PracticeLoopRepository::getEventsByQuestion()` with checked `$wpdb->last_error` query guards so real MySQL failures return `HTTP 503` unavailable/retry or `evidence_unavailable = true` (`"Test evidence unavailable"`) and never masquerade as `"No recorded evidence yet"` or `"Subtopics not configured"` (`RefocusRankSnapshotTest.php` `101/101`, `RefocusRankSnapshotBrowserRunner.php` `23/23`).
+- **Latest SHA-256 Manifest**: `MANIFEST_REFOCUS_RANK_SNAPSHOT_REPAIR_SHA256.txt` (lists every file inside `CNM_REFOCUS_Rank_Snapshot_Repair_Review.zip`; package hash recorded in `CNM_REFOCUS_Rank_Snapshot_Repair_Review.zip.sha256`; prior manifests preserved at `MANIFEST_REFOCUS_RANK_SNAPSHOT_SHA256.txt`, `MANIFEST_REFOCUS_HOME_SHA256.txt`, and `MANIFEST_REINFORCE_ACADEMIC_LOOP_SHA256.txt`).
+- **Latest Review Archive**: `CNM_REFOCUS_Rank_Snapshot_Repair_Review.zip`. Status: **Repairs implemented; local tests reported passing; final source review pending.** (Initial Rank Snapshot archive `CNM_REFOCUS_Rank_Snapshot_Review.zip` `28de8ce` preserved. REFOCUS Home archive `CNM_REFOCUS_Home_Review.zip` `268f348`: Implemented; Local tests reported passing; source/visual review pending. REFOCUS Daily Missions: Designed; not yet implemented through a new instruction. Mentor / Tutor Workflows `1bdadbc`: Implemented & Verified — Under Source Review. REINFORCE archive `CNM_REINFORCE_Academic_Loop_Review.zip` `5602120`: five closure findings resolved in source review; supplied Local test evidence reviewed; content readiness remains pending.)
 
 ---
 
@@ -207,14 +213,14 @@ flowchart TD
   - MySQL, PHP 8.2, and Nginx running cleanly under Local supervision (`http://cnm-student-dashboard.local` returning `HTTP 200 OK`).
   - Zero port collisions, zero orphan test processes, and zero leftover disposable fixtures.
   - All protected historical database invariants verified intact.
-- **Content & Source Limitations (Pending)**:
+- **Content & Source Limitations (Pending — Not Marked Complete by Passing Software Tests)**:
   - **REINFORCE content readiness remains pending.** Existing non-fixture REINFORCE lessons (`0 / 5` content-ready; see [`docs/REINFORCE_CONTENT_READINESS_REPORT.md`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/docs/REINFORCE_CONTENT_READINESS_REPORT.md)) currently reference local placeholder clips (`sample_lecture.mp4` via `LocalFixtureMediaProvider`) and lack `linked_concept_lesson_id` links (four of the five belong to historical `draft` courses preserved untouched). Optional hints and supplementary PDFs remain optional, and no new third-party CDN purchase or arbitrary question-count requirement is introduced.
-  - **REFOCUS Home content & weightage-citation limitations**:
-    - `ChapterWeightageData` (`DATASET_VERSION = 'v2025.1'`, `IS_VERIFIED_EXAM_FACT = false`) carries no archival exam-paper source or covered year range. Numeric weightage percentages are omitted from the REFOCUS Home summary and explicitly disclosed in `#cnmRhWeightageDisclosure` as an internal planning model assumption rather than measured historical exam weightage.
+  - **Verified historical exam-weightage data gap (pending — separate from software completion)**:
+    - `ChapterWeightageData` (`DATASET_VERSION = 'v2025.1'`, `IS_VERIFIED_EXAM_FACT = false`) carries no archival exam-paper source or covered year range. Passing software tests verifies only that the UI and planning readers label `v2025.1` honestly as an internal planning model assumption (and omit unsupported numeric weightage from the REFOCUS Home summary); **verified historical exam-weightage data remains pending**.
     - Non-fixture taught REFOCUS strategy lessons (`wp_cnm_courses.product_code = 'refocus'` with published `wp_cnm_course_lessons`) and upcoming/recorded REFOCUS live webinars (`wp_cnm_live_sessions.program_slug = 'refocus'`) are not yet published in the live Local DB; Home renders the concise honest unavailable state (`"Strategy guidance isn't available yet."` / `"No published REFOCUS lessons or upcoming live sessions are available."`) without play icons or watch links.
-  - **REFOCUS Rank Snapshot syllabus taxonomy & question-mapping content gap (reported separately from software completion)**:
+  - **Real syllabus subtopic authoring & question-mapping content gap (pending — separate from software completion)**:
     - Live non-fixture academic taxonomy tables (`wp_cnm_academic_subjects`, `wp_cnm_academic_topics`, `wp_cnm_academic_sub_topics`) currently contain `4` subjects (`Mathematics`, `Physics`, `Chemistry`, `Biology`), `3` generic topics (`Algebra`, `Mechanics`, `Physical Chemistry`), and `5` generic subtopics — **`0 / 78` JEE and `0 / 89` NEET canonical syllabus chapters currently have authored required subtopics in production tables**, and existing non-fixture REINFORCE checkpoint lessons lack `sub_topic_id` subtopic taxonomy mappings.
-    - Rank Snapshot renders an honest `"Subtopics not configured"` banner on unauthored chapters while preserving chapter-level readiness assessment (`A`, `B`, `C`, `N/A`) without fabricating subtopics, renders `"No recorded evidence yet"` where no mapped REINFORCE question records exist, and provides `POST /wp-json/cnm-dashboard/v1/courses/admin/taxonomy/chapter-subtopics` (`CourseRepository::upsertChapterSubtopics`) so curriculum authors can populate chapter subtopics incrementally.
+    - Passing software tests used disposable `is_test_fixture = 1` taxonomy fixtures that are cleaned up post-run; **real syllabus subtopic authoring remains pending**. Rank Snapshot renders an honest `"Subtopics not configured"` banner on unauthored chapters while preserving chapter-level readiness assessment (`A`, `B`, `C`, `N/A`) without fabricating subtopics, renders `"No recorded evidence yet"` where no mapped REINFORCE question records exist, and provides `POST /wp-json/cnm-dashboard/v1/courses/admin/taxonomy/chapter-subtopics` (`CourseRepository::upsertChapterSubtopics`) so curriculum authors can populate real chapter subtopics incrementally.
 
 ---
 
@@ -223,7 +229,7 @@ flowchart TD
 > [!IMPORTANT]
 > **REINFORCE CLOSURE STATUS**: `Five closure findings resolved in source review (5602120); supplied Local test evidence reviewed. Content readiness remains pending.`  
 > **MENTOR / TUTOR WORKFLOWS STATUS**: `Implemented & verified on active Local site (Schema 8.19.0); ready for focused source review.`  
-> **NEXT PLANNED BUILD (DO NOT START YET)**: **REWIRE / RISE Integration**
+> **ACTIVE WORK & PROGRESSION GATE**: Current work remains the agreed **REFOCUS** pages and their connected behaviour (**REFOCUS Home** `268f348`; **REFOCUS Rank Snapshot** `b44ad5a` / `660dfe8` — `Repairs implemented; local tests reported passing; final source review pending.`; **REFOCUS Daily Missions** is designed but has not yet been implemented through a new instruction). **Do NOT automatically advance to REWIRE / RISE Integration.**
 
 The **Mentor / Tutor Workflows** bounded build reuses existing mentor/tutor roles (`mentor`, `tutor`, `cnm_tutor`, `instructor`, `manage_cnm_doubts`), `cnm_assigned_mentor_id` student assignments (`OnboardingJourneyService::assignMentor`), contextual doubt workflows (`wp_cnm_doubts`), canonical planner/review storage (`power_planner`), and dashboard/admin components:
 
@@ -250,7 +256,7 @@ The **Mentor / Tutor Workflows** bounded build reuses existing mentor/tutor role
 
 > [!NOTE]
 > **REFOCUS HOME STATUS**: `Implemented; Local tests reported passing; source/visual review pending.` (`268f348`)  
-> This bounded delivery implements **REFOCUS Home (`Overview`)** (`/dashboard/refocus`, `GET /wp-json/cnm-dashboard/v1/refocus/home`). **Mentor / Tutor Workflows (`1bdadbc`)** remains under source review, **REINFORCE (`5602120`)** remains source-review closed with content readiness pending, **REFOCUS Rank Snapshot** is tracked separately in Section 8.2 below, and **REWIRE / RISE Integration** has not started.
+> This bounded delivery implements **REFOCUS Home (`Overview`)** (`/dashboard/refocus`, `GET /wp-json/cnm-dashboard/v1/refocus/home`). **REFOCUS Rank Snapshot** is tracked in Section 8.2 below (`Repairs implemented; local tests reported passing; final source review pending.`), **REFOCUS Daily Missions** is designed and awaits a new implementation instruction, **Mentor / Tutor Workflows (`1bdadbc`)** remains under source review, **REINFORCE (`5602120`)** remains source-review closed with content readiness pending, and **do not automatically advance to REWIRE / RISE Integration**.
 
 1. **Stable Route, Scoped UI & Preserved Workspace Links**:
    - Dedicated server-rendered route `GET /dashboard/refocus` (`RefocusHomeController::showHomeWeb`) and read-only JSON endpoint `GET /wp-json/cnm-dashboard/v1/refocus/home` (`RefocusHomeController::getHomeData`) enforcing authentication (`401` / `/login`), student ownership or linked-parent delegation (`403`), and `refocus` product entitlement (`403`).
@@ -274,11 +280,11 @@ The **Mentor / Tutor Workflows** bounded build reuses existing mentor/tutor role
    - `tests/Sprint1/MentorTutorWorkflowTest.php`: `70 / 70` passed (`2.69s`, exit `0`)
    - `tests/Sprint1/RefocusPlanningBrowserRunner.php`: passed (`27.82s`, exit `0`)
 
-### 8.2 Bounded Page Delivery: REFOCUS Rank Snapshot (`Rank Snapshot implemented; 3 source-review findings resolved; Local tests reported passing; source/visual review pending.`)
+### 8.2 Bounded Page Delivery: REFOCUS Rank Snapshot (`Repairs implemented; local tests reported passing; final source review pending.`)
 
 > [!NOTE]
-> **REFOCUS RANK SNAPSHOT STATUS**: `Rank Snapshot implemented; 3 source-review findings resolved; Local tests reported passing; source/visual review pending.` (Milestone remains open until reviewed; next phase not started.)  
-> This bounded delivery upgrades the existing **`rank_snapshot`** universal tool into the standalone **REFOCUS Rank Snapshot** page (`/dashboard/refocus/rank-snapshot` + `/dashboard#refocus-rank-snapshot` alias). **REFOCUS Home (`268f348`)** remains `Implemented; Local tests reported passing; source/visual review pending.`, **Mentor / Tutor Workflows (`1bdadbc`)** remains `Implemented & Verified — Under Source Review`, **REINFORCE (`5602120`)** remains `Five closure findings resolved in source review; supplied Local test evidence reviewed; content readiness pending.`, and **REWIRE / RISE Integration** has not started.
+> **REFOCUS RANK SNAPSHOT STATUS**: `Repairs implemented; local tests reported passing; final source review pending.`  
+> This bounded delivery upgrades the existing **`rank_snapshot`** universal tool into the standalone **REFOCUS Rank Snapshot** page (`/dashboard/refocus/rank-snapshot` + `/dashboard#refocus-rank-snapshot` alias) while preserving the existing visual design. Current work remains the agreed **REFOCUS** pages and their connected behaviour (**REFOCUS Home `268f348`**: `Implemented; Local tests reported passing; source/visual review pending.`; **REFOCUS Daily Missions**: designed, not yet implemented through a new instruction). **Do NOT automatically advance to REWIRE / RISE Integration.**
 
 1. **Authoritative Data Contract & Forward Migration `8.20.0` (`AddRankSnapshotTaxonomyAndActionsMigration`)**:
    - Upgrades canonical `wp_cnm_universal_tool_states` (`tool_type = 'rank_snapshot'`, `tool_key = 'default'`) without introducing a competing rating store:
@@ -304,6 +310,8 @@ The **Mentor / Tutor Workflows** bounded build reuses existing mentor/tutor role
    - `tests/Sprint1/RefocusRankSnapshotBrowserRunner.php` + `RefocusRankSnapshotBrowserTest.js`: `23 / 23` runner checks + all 11 headless Chrome desktop (`1366×900`) & mobile (`390×844`, `360×800`) steps and 12 binary PNG screenshots passed (`17.15s`, exit `0`, `0` JS errors; logs: `scratch/refocus_rank_snapshot_review_fixes_browser.stdout.log`, `.stderr.log`)
    - `tests/Sprint1/RefocusHomeTest.php`: `67 / 67` passed (`4.07s`, exit `0`; logs: `scratch/refocus_rank_snapshot_review_reg_home.stdout.log`, `.stderr.log`)
    - `tests/Sprint1/RefocusPlanningJourneyTest.php`: `71 / 71` passed (`1.60s`, exit `0`; logs: `scratch/refocus_rank_snapshot_review_reg_plan.stdout.log`, `.stderr.log`)
+5. **Separate Content-Readiness Gaps Retained (Not Complete)**:
+   - **Real syllabus subtopic authoring** (`0 / 78` JEE and `0 / 89` NEET canonical syllabus chapters authored in production academic tables; REINFORCE subtopic question mappings pending) and **verified historical exam-weightage data** (`ChapterWeightageData` `v2025.1`, `IS_VERIFIED_EXAM_FACT = false`, lacking archival exam-paper source and covered year range) remain open content-readiness work and are **not** marked complete because the software tests pass.
 
 ---
 
