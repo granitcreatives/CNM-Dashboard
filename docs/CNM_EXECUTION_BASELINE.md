@@ -186,7 +186,7 @@ flowchart TD
   - `e500c3e`: Baseline status update recording REINFORCE closure package state.
   - `1bdadbc`: Connected Mentor / Tutor Workflows implementation, schema `8.19.0`, assignment-enforced `/admin/mentoring` console, immutable weekly review sharing, separated learning evidence, connected contextual doubts, idempotent suggestion-to-planner scheduling, and bounded backend/browser verification suites.
   - `38ccbbd`: Recorded Mentor / Tutor Workflows commit `1bdadbc` in `CNM_EXECUTION_BASELINE.md`.
-  - *(REFOCUS Home / Overview milestone)*: Server-authoritative REFOCUS Home (`Overview`) page at `/dashboard/refocus` and read-only view-model endpoint `GET /wp-json/cnm-dashboard/v1/refocus/home`, preserving `/dashboard#plan`, `#today`, `#revision`, and course links, with bounded backend (`RefocusHomeTest.php` `57/57`) and headless Chrome (`RefocusHomeBrowserRunner.php` `15/15`) verification suites.
+  - `ea620cf`: Server-authoritative REFOCUS Home (`Overview`) page at `/dashboard/refocus` and read-only view-model endpoint `GET /wp-json/cnm-dashboard/v1/refocus/home`, preserving `/dashboard#plan`, `#today`, `#revision`, and course links, with bounded backend (`RefocusHomeTest.php` `57/57`) and headless Chrome (`RefocusHomeBrowserRunner.php` `15/15`) verification suites.
 - **Latest SHA-256 Manifest**: `MANIFEST_REINFORCE_ACADEMIC_LOOP_SHA256.txt` (lists every file inside the package; package hash recorded in `CNM_REINFORCE_Academic_Loop_Review.zip.sha256`).
 - **Latest Review Archive**: `CNM_REINFORCE_Academic_Loop_Review.zip`. Status: **REINFORCE: five closure findings resolved in source review; supplied Local test evidence reviewed; content readiness remains pending.**
 
