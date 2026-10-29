@@ -177,8 +177,10 @@ flowchart TD
   - `70400ee`: Concurrency guard preventing simultaneous task-toggle race condition; final evidence screenshots.
   - `e19009a`: System execution baseline (`CNM_EXECUTION_BASELINE.md`) and agent operating instructions (`AGENTS.md`) documented and linked.
   - `a32aa20`: REFOCUS closure repair: parent API response restrictions, private review draft/reflection exclusion, and honest review draft saving.
-- **Latest SHA-256 Manifest**: `MANIFEST_REFOCUS_CLOSURE_SOURCE_REVIEW_SHA256.txt` (lists every file inside the package; the package hash is recorded in the sidecar `CNM_REFOCUS_Closure_Source_Review.zip.sha256`, since a package cannot contain its own hash).
-- **Latest Review Archive**: `CNM_REFOCUS_Closure_Source_Review.zip` (REFOCUS closure repair source-review package; supersedes `CNM_Connected_Refocus_Planning_Journey_Review.zip`). REFOCUS status: **Repairs implemented; local tests reported passing; source review pending.**
+  - `b00e30e`: REINFORCE Academic Loop implementation, practice events, mistake capture, and bounded runner hardening.
+- **Latest SHA-256 Manifest**: `MANIFEST_REINFORCE_ACADEMIC_LOOP_SHA256.txt` (lists every file inside the package; package hash recorded in the sidecar `CNM_REINFORCE_Academic_Loop_Review.zip.sha256`).
+- **Latest Review Archive**: `CNM_REINFORCE_Academic_Loop_Review.zip` (REINFORCE Academic Loop source-review package; SHA-256: `997c8dde5895c13e34814246af8c6ce01e0ac4650ae53c163521a0ee780fbe73`). Status: **Implemented; Local tests reported passing; source review pending.**
+- **Prior Review Archive**: `CNM_REFOCUS_Closure_Source_Review.zip` (REFOCUS closure repair; SHA-256 manifest: `MANIFEST_REFOCUS_CLOSURE_SOURCE_REVIEW_SHA256.txt`).
 
 ---
 
