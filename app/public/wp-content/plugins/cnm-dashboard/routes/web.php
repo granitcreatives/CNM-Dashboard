@@ -288,8 +288,11 @@ $router->web('/admin/mentoring', 'CNM\\Dashboard\\App\\Controllers\\MentorWorkfl
     MentorRoleMiddleware::class
 ]);
 
-// 19. REFOCUS Home (Overview) Web & REST Routes
+// 19. REFOCUS Home (Overview) & Standalone Read-Only/Parent-Safe 90-Day Blueprint Web Routes
 $router->web('/dashboard/refocus', 'CNM\\Dashboard\\App\\Controllers\\RefocusHomeController@showHomeWeb', [
+    LoginMiddleware::class,
+]);
+$router->web('/dashboard/refocus/blueprint', 'CNM\\Dashboard\\App\\Controllers\\RefocusHomeController@showBlueprintWeb', [
     LoginMiddleware::class,
 ]);
 $router->get('/refocus/home', \CNM\Dashboard\App\Controllers\RefocusHomeController::class . '@getHomeData');

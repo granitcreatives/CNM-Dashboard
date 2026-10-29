@@ -508,15 +508,34 @@ class RefocusHomeService
             'accessible' => $hasRefocus,
         ];
 
+        $isScopedParent = ($isParentViewer && $studentId > 0);
+        $overviewUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus'))
+            : site_url('/dashboard/refocus');
+        $rankSnapshotUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/rank-snapshot'))
+            : site_url('/dashboard/refocus/rank-snapshot');
+        $blueprintUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/blueprint'))
+            : site_url('/dashboard#refocus-blueprint');
+        $weeklyPlannerUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/parent'))
+            : site_url('/dashboard?refocus_tab=week#plan');
+        $workspaceUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/parent'))
+            : site_url('/dashboard#today');
+        $workspaceLabel = $isScopedParent ? 'Parent portal' : 'My workspace';
+        $footerLabel = $isScopedParent ? 'Parent portal' : 'Student workspace';
+
         return [
             'back_to_workspace' => [
-                'label' => 'My workspace',
-                'url'   => site_url('/dashboard#today'),
+                'label' => $workspaceLabel,
+                'url'   => $workspaceUrl,
             ],
             'overview' => [
                 'key'        => 'overview',
                 'label'      => 'Overview',
-                'url'        => site_url('/dashboard/refocus'),
+                'url'        => $overviewUrl,
                 'active'     => ($activeKey === 'overview'),
                 'accessible' => $hasRefocus,
             ],
@@ -527,20 +546,20 @@ class RefocusHomeService
                         [
                             'key'        => 'rank_snapshot',
                             'label'      => 'Rank Snapshot',
-                            'url'        => site_url('/dashboard/refocus/rank-snapshot'),
+                            'url'        => $rankSnapshotUrl,
                             'active'     => ($activeKey === 'rank_snapshot'),
                             'accessible' => $hasRefocus,
                         ],
                         [
                             'key'        => 'blueprint',
                             'label'      => '90-Day Blueprint',
-                            'url'        => site_url('/dashboard#refocus-blueprint'),
+                            'url'        => $blueprintUrl,
                             'accessible' => $hasRefocus,
                         ],
                         [
                             'key'        => 'weekly_planner',
                             'label'      => 'Weekly Planner',
-                            'url'        => site_url('/dashboard?refocus_tab=week#plan'),
+                            'url'        => $weeklyPlannerUrl,
                             'accessible' => $hasRefocus,
                         ],
                     ],
@@ -570,8 +589,8 @@ class RefocusHomeService
                 ],
             ],
             'footer_workspace' => [
-                'label' => 'Student workspace',
-                'url'   => site_url('/dashboard#today'),
+                'label' => $footerLabel,
+                'url'   => $workspaceUrl,
             ],
         ];
     }
@@ -1026,10 +1045,39 @@ class RefocusHomeService
             && $plannerAssumptions['weekly_availability_hours'] !== ''
             && is_numeric($plannerAssumptions['weekly_availability_hours']);
 
-        $hasExplicitBlueprintAvail = array_key_exists('weekly_availability_hours', $blueprintAssumptions)
+        $hasExplicitBlueprintAvail = false;
+        $blueprintWeeklyHours = 0.0;
+        if (
+            array_key_exists('weekly_availability_hours', $blueprintAssumptions)
             && $blueprintAssumptions['weekly_availability_hours'] !== null
             && $blueprintAssumptions['weekly_availability_hours'] !== ''
-            && is_numeric($blueprintAssumptions['weekly_availability_hours']);
+        ) {
+            if (is_numeric($blueprintAssumptions['weekly_availability_hours'])) {
+                $hasExplicitBlueprintAvail = true;
+                $blueprintWeeklyHours = max(0.0, round((float) $blueprintAssumptions['weekly_availability_hours'], 2));
+            } elseif (is_array($blueprintAssumptions['weekly_availability_hours'])) {
+                $sum = 0.0;
+                $hasAnyNumericDay = false;
+                foreach ($blueprintAssumptions['weekly_availability_hours'] as $dayVal) {
+                    if ($dayVal !== null && $dayVal !== '' && is_numeric($dayVal)) {
+                        $sum += max(0.0, (float) $dayVal);
+                        $hasAnyNumericDay = true;
+                    }
+                }
+                if ($hasAnyNumericDay) {
+                    $hasExplicitBlueprintAvail = true;
+                    $blueprintWeeklyHours = round($sum, 2);
+                }
+            }
+        } elseif (
+            array_key_exists('weekly_availability_total_hours', $blueprintAssumptions)
+            && $blueprintAssumptions['weekly_availability_total_hours'] !== null
+            && $blueprintAssumptions['weekly_availability_total_hours'] !== ''
+            && is_numeric($blueprintAssumptions['weekly_availability_total_hours'])
+        ) {
+            $hasExplicitBlueprintAvail = true;
+            $blueprintWeeklyHours = max(0.0, round((float) $blueprintAssumptions['weekly_availability_total_hours'], 2));
+        }
 
         if ($hasExplicitPlannerAvail) {
             $hours = max(0.0, round((float) $plannerAssumptions['weekly_availability_hours'], 2));
@@ -1043,7 +1091,7 @@ class RefocusHomeService
         }
 
         if ($hasExplicitBlueprintAvail) {
-            $hours = max(0.0, round((float) $blueprintAssumptions['weekly_availability_hours'], 2));
+            $hours = $blueprintWeeklyHours;
             return [
                 'is_set'            => true,
                 'source'            => 'blueprint',

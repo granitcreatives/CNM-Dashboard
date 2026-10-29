@@ -274,19 +274,20 @@ class DashboardController {
                 if (isset($pData['planner'][$dto->configuredDate]['blocks'])) {
                     foreach ($pData['planner'][$dto->configuredDate]['blocks'] as $blk) {
                         $isDone = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
-                        $source = $blk['source'] ?? 'planner';
+                        $isBlueprintBlock = (($blk['source'] ?? '') === 'blueprint') || (($blk['origin'] ?? '') === 'blueprint') || !empty($blk['blueprint_task_id']);
+                        $source = $isBlueprintBlock ? 'blueprint' : ($blk['source'] ?? 'planner');
                         $sourceId = !empty($blk['source_id']) ? (int)$blk['source_id'] : null;
                         $sourceUrl = $blk['source_url'] ?? null;
                         if ($source === 'lesson' && $sourceId && empty($sourceUrl)) {
                             $sourceUrl = '/dashboard/courses/lesson/' . $sourceId . '?return_to=plan';
                         }
-                        $route = !empty($sourceUrl) ? $sourceUrl : (strtolower($blk['task_type'] ?? '') === 'revision' ? 'revision' : (strtolower($blk['task_type'] ?? '') === 'theory' ? 'learn' : 'practice'));
+                        $route = !empty($sourceUrl) ? $sourceUrl : ($isBlueprintBlock ? 'refocus-blueprint' : (strtolower($blk['task_type'] ?? '') === 'revision' ? 'revision' : (strtolower($blk['task_type'] ?? '') === 'theory' ? 'learn' : 'practice')));
                         $title = !empty($blk['title']) ? $blk['title'] : (!empty($blk['chapter']) ? $blk['chapter'] : 'Study block');
                         $duration = (int)(!empty($blk['duration']) ? $blk['duration'] : 25);
                         $plannedTasks[] = [
                             'id'                   => $blk['id'] ?? ('task_' . uniqid()),
                             'title'                => $title,
-                            'sub'                  => (!empty($blk['subject']) ? $blk['subject'] : 'General') . ' · ' . (!empty($blk['task_type']) ? $blk['task_type'] : 'Study'),
+                            'sub'                  => (!empty($blk['subject']) ? $blk['subject'] : 'General') . ' · ' . (!empty($blk['task_type']) ? $blk['task_type'] : 'Study') . ($isBlueprintBlock ? ' · 90-Day Blueprint' : ''),
                             'time'                 => $duration . ' min',
                             'duration'             => $duration,
                             'route'                => $route,

@@ -378,4 +378,70 @@ class RefocusHomeController
             include $file;
         }
     }
+
+    /**
+     * Web route: GET /dashboard/refocus/blueprint
+     *
+     * Standalone REFOCUS 90-Day Blueprint route supporting both entitled students
+     * and verified linked parents (read-only) without exposing student-only tabs in /dashboard.
+     */
+    public function showBlueprintWeb(): void
+    {
+        if (get_current_user_id() <= 0) {
+            wp_safe_redirect(home_url('/login'));
+            exit;
+        }
+
+        [$targetStudentId, $errResponse, $isParentViewer] = $this->authorizeHomeAccess(null);
+        if ($errResponse !== null) {
+            $errData = $errResponse->get_data();
+            $statusCode = $errResponse->get_status();
+            status_header($statusCode);
+            nocache_headers();
+            wp_die(
+                esc_html((string) ($errData['error'] ?? 'Access denied.')),
+                'Unauthorized Access',
+                ['response' => $statusCode]
+            );
+        }
+
+        status_header(200);
+        nocache_headers();
+
+        $pluginRootUrl = plugin_dir_url(dirname(__DIR__, 2) . '/cnm-dashboard.php');
+        $appCssUrl     = $pluginRootUrl . 'assets/css/app.css';
+        $themeCssUrl   = $pluginRootUrl . 'assets/css/refocus-theme.css';
+        $restBaseUrl   = esc_url_raw(rest_url('cnm-dashboard/v1'));
+        $restNonce     = wp_create_nonce('wp_rest');
+        $dto           = (object) [
+            'studentId'      => $targetStudentId,
+            'isParentViewer' => $isParentViewer,
+        ];
+
+        ?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+    <meta charset="<?php bloginfo('charset'); ?>">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REFOCUS &middot; 90-Day Blueprint &mdash; CNM Workspace</title>
+    <link rel="stylesheet" href="<?php echo esc_url($appCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
+    <script>
+        window.CNM_DASHBOARD_CONFIG = {
+            restUrl: <?php echo wp_json_encode($restBaseUrl); ?>,
+            nonce: <?php echo wp_json_encode($restNonce); ?>,
+            studentId: <?php echo (int) $targetStudentId; ?>,
+            isParentViewer: <?php echo $isParentViewer ? 'true' : 'false'; ?>
+        };
+    </script>
+</head>
+<body class="cnm-refocus-theme" style="margin: 0; background: #070E1B; color: #F4F7FC; min-height: 100vh;">
+    <main style="max-width: 1380px; margin: 0 auto; padding: 20px 18px 48px;">
+        <?php include dirname(__DIR__, 2) . '/templates/dashboard/refocus/blueprint.php'; ?>
+    </main>
+</body>
+</html>
+        <?php
+    }
 }

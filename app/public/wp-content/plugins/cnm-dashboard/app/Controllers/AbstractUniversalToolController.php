@@ -682,7 +682,7 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
 
-        $params = $request->get_json_params() ?: $request->get_body_params();
+        $params = $this->extractRequestParams($request) ?: $request->get_params();
         $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
         if (!$this->checkAccess($studentId, $targetStudentId, 'blueprint', 'POST')) {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
@@ -717,6 +717,8 @@ abstract class AbstractUniversalToolController {
                 return new WP_REST_Response($result, 200);
             }
             return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
+        } catch (\RuntimeException $e) {
+            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 503);
         } catch (\Exception $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         }
@@ -734,7 +736,7 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
 
-        $params = $request->get_json_params() ?: $request->get_body_params();
+        $params = $this->extractRequestParams($request) ?: $request->get_params();
         $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
         if (!$this->checkAccess($studentId, $targetStudentId, 'blueprint', 'POST')) {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
@@ -759,7 +761,13 @@ abstract class AbstractUniversalToolController {
         try {
             $service = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
             if ($service) {
-                $service->saveRawBlueprintState($targetStudentId, $stateData);
+                $savedOk = $service->saveRawBlueprintState($targetStudentId, $stateData);
+                if (!$savedOk) {
+                    return new WP_REST_Response([
+                        'success' => false,
+                        'error'   => 'Blueprint draft could not be saved right now due to a database error. Please retry.',
+                    ], 503);
+                }
                 $updatedBp = $service->buildBlueprint($targetStudentId);
                 return new WP_REST_Response([
                     'success'   => true,
@@ -768,8 +776,8 @@ abstract class AbstractUniversalToolController {
                 ], 200);
             }
             return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
-        } catch (\Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 503);
         }
     }
 
@@ -785,7 +793,7 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => 'Unauthorized user.'], 401);
         }
 
-        $params = $request->get_json_params() ?: $request->get_body_params();
+        $params = $this->extractRequestParams($request) ?: $request->get_params();
         $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
         if (!$this->checkAccess($studentId, $targetStudentId, 'blueprint', 'POST')) {
             return new WP_REST_Response(['error' => 'Permission denied.'], 403);
@@ -813,15 +821,18 @@ abstract class AbstractUniversalToolController {
                 }
                 $publishResult = $service->publishToPlanner($targetStudentId, $customTasks, $options);
                 if (!$publishResult['success']) {
-                    return new WP_REST_Response($publishResult, 400);
+                    $statusCode = (!empty($publishResult['conflict']) || !empty($publishResult['busy']))
+                        ? 409
+                        : (str_contains(strtolower((string) ($publishResult['error'] ?? '')), 'database error') ? 503 : 400);
+                    return new WP_REST_Response($publishResult, $statusCode);
                 }
                 $updatedBp = $service->buildBlueprint($targetStudentId);
                 $publishResult['blueprint'] = $updatedBp;
                 return new WP_REST_Response($publishResult, 200);
             }
             return new WP_REST_Response(['error' => 'Blueprint service unavailable.'], 500);
-        } catch (\Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => $e->getMessage()], 503);
         }
     }
 

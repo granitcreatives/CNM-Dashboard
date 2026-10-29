@@ -1581,7 +1581,15 @@ if (current_user_can('manage_options') && $switchedStudentId):
             </div>
 
             <div class="cnm-content-page" id="page-refocus-blueprint" style="display:none;">
-                <?php echo cnm_view('dashboard/refocus/blueprint', ['dto' => $dto]); ?>
+                <?php if ($showRefocus): ?>
+                    <?php echo cnm_view('dashboard/refocus/blueprint', ['dto' => $dto]); ?>
+                <?php else: ?>
+                    <div class="card" style="padding: 28px; text-align: center;">
+                        <div class="eyebrow">REFOCUS · STRATEGIC ROADMAP</div>
+                        <h2 style="margin: 8px 0 10px;">90-Day Blueprint requires REFOCUS access</h2>
+                        <p style="color: var(--muted); margin: 0;">Active REFOCUS enrollment is required to build and publish your 90-Day Blueprint.</p>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div class="cnm-content-page" id="page-refocus-power-planner" style="display:none;">

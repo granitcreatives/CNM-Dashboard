@@ -56,6 +56,81 @@ class BlueprintReadModelService {
     }
 
     /**
+     * Execute a database callback while suppressing raw HTML error output and checking `$wpdb->last_error`.
+     *
+     * @template T
+     * @param callable(\wpdb):T $callback
+     * @param string            $context
+     * @return T
+     */
+    protected function runCheckedDbCall(callable $callback, string $context) {
+        global $wpdb;
+        if (!isset($wpdb) || !($wpdb instanceof \wpdb)) {
+            throw new \RuntimeException("{$context}: Database connection unavailable.");
+        }
+        $prevSuppress = $wpdb->suppress_errors(true);
+        $wpdb->last_error = '';
+        try {
+            $result = $callback($wpdb);
+            if ($wpdb->last_error !== '') {
+                throw new \RuntimeException("{$context}: {$wpdb->last_error}");
+            }
+            return $result;
+        } finally {
+            $wpdb->suppress_errors($prevSuppress);
+        }
+    }
+
+    /**
+     * Count canonical syllabus chapters for the resolved exam and class scope so
+     * explicit `N/A` ("Not started") is strictly separated from `Unrated` ("Unassessed").
+     *
+     * @param array<string, array<string, mixed>> $chapterProfiles
+     */
+    protected function countCanonicalSyllabusChapters(string $exam, string $classLevel, array $chapterProfiles = []): int {
+        $examNorm = strtoupper(trim($exam)) === 'NEET' ? 'NEET' : 'JEE';
+        $activeSubjects = ($examNorm === 'NEET')
+            ? ['Physics', 'Chemistry', 'Biology']
+            : ['Physics', 'Chemistry', 'Mathematics'];
+
+        $cleanClass = strtolower(trim($classLevel));
+        $has11 = str_contains($cleanClass, '11');
+        $has12 = str_contains($cleanClass, '12');
+        if ($has11 && !$has12) {
+            $classes = ['Class 11'];
+        } elseif ($has12 && !$has11) {
+            $classes = ['Class 12'];
+        } else {
+            $classes = ['Class 11', 'Class 12'];
+        }
+
+        $master = ChapterPriorityEngine::getMasterChaptersList();
+
+        // If the student explicitly assessed chapters across both Class 11 and Class 12,
+        // evaluate against the combined 11 & 12 syllabus so unassessed count never underflows.
+        if (count($classes) === 1 && !empty($chapterProfiles)) {
+            $otherClass = ($classes[0] === 'Class 11') ? 'Class 12' : 'Class 11';
+            foreach ($activeSubjects as $subj) {
+                foreach (($master[$otherClass][$subj] ?? []) as $cName) {
+                    $otherId = md5("{$otherClass}_{$subj}_{$cName}");
+                    if (isset($chapterProfiles[$otherId])) {
+                        $classes = ['Class 11', 'Class 12'];
+                        break 2;
+                    }
+                }
+            }
+        }
+
+        $total = 0;
+        foreach ($classes as $cls) {
+            foreach ($activeSubjects as $subj) {
+                $total += count($master[$cls][$subj] ?? []);
+            }
+        }
+        return $total;
+    }
+
+    /**
      * Main Entrypoint: Build authoritative Blueprint read model
      *
      * @param int $studentId
@@ -147,6 +222,7 @@ class BlueprintReadModelService {
             'weekly_milestones'         => $weeklyMilestones,
             'proposed_tasks_next_7_days'=> $proposedTasks,
             'published_info'            => $publishedInfo,
+            'revision_diff'             => $savedBlueprintState['revision_diff'] ?? null,
             'weekly_review'             => $weeklyReview,
             'evidence_ledger'           => $this->buildEvidenceLedger($evidence, $assumptions, $horizon),
         ];
@@ -194,18 +270,20 @@ class BlueprintReadModelService {
             }
         }
 
-        // 2. Dated Assessment Baseline
+        // 2. Dated Assessment Baseline (checked DB query: real query errors never masquerade as "No assessments recorded")
         $latestTest = null;
         if ($sourceStatus['test_scores']['status'] === 'available') {
             try {
-                $row = $wpdb->get_row($wpdb->prepare(
-                    "SELECT score_id, test_name_custom, test_type, test_scope, attempt_date, score_obtained, max_marks, score_percentage, subject_id
-                     FROM {$wpdb->prefix}cnm_test_scores
-                     WHERE student_id = %d
-                     ORDER BY attempt_date DESC, score_id DESC
-                     LIMIT 1",
-                    $studentId
-                ), ARRAY_A);
+                $row = $this->runCheckedDbCall(function (\wpdb $db) use ($studentId) {
+                    return $db->get_row($db->prepare(
+                        "SELECT score_id, test_name_custom, test_type, test_scope, attempt_date, score_obtained, max_marks, score_percentage, subject_id
+                         FROM {$db->prefix}cnm_test_scores
+                         WHERE student_id = %d
+                         ORDER BY attempt_date DESC, score_id DESC
+                         LIMIT 1",
+                        $studentId
+                    ), ARRAY_A);
+                }, 'Failed reading test_scores baseline');
                 if ($row) {
                     $latestTest = [
                         'score_id'         => (int) $row['score_id'],
@@ -220,7 +298,7 @@ class BlueprintReadModelService {
                         'source'           => "Test Scores ({$row['attempt_date']})",
                     ];
                 }
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 $sourceStatus['test_scores'] = ['status' => 'source_unavailable', 'error' => $e->getMessage()];
                 $hasUnavailable = true;
             }
@@ -264,20 +342,62 @@ class BlueprintReadModelService {
             }
         }
 
-        // 4. Existing Planner Commitments
+        $totalSyllabusChapters = $this->countCanonicalSyllabusChapters($savedExam, $savedClass, $chapterProfiles);
+        $totalAssessedChapters = (int) ($coverageCounts['fully_rated'] ?? 0) + (int) ($coverageCounts['partially_rated'] ?? 0);
+        if ($totalAssessedChapters === 0 && count($chapterGrades) > 0) {
+            $totalAssessedChapters = count($chapterGrades);
+        }
+        $unassessedChapters = max(0, $totalSyllabusChapters - $totalAssessedChapters);
+        $coverageCounts['unassessed'] = $unassessedChapters;
+        $coverageCounts['total_syllabus_chapters'] = $totalSyllabusChapters;
+
+        $chapterDisplaySummary = ($sourceStatus['rank_snapshot']['status'] === 'available')
+            ? sprintf(
+                'A: %d | B: %d | C: %d | N/A (Not started): %d | Unrated: %d%s',
+                $gradeCounts['A'],
+                $gradeCounts['B'],
+                $gradeCounts['C'],
+                $gradeCounts['N/A'],
+                $unassessedChapters,
+                ((int) ($coverageCounts['partially_rated'] ?? 0) > 0)
+                    ? sprintf(' (%d partly rated)', (int) $coverageCounts['partially_rated'])
+                    : ''
+            )
+            : 'Rank Snapshot source temporarily unavailable';
+
+        // 4. Existing Planner Commitments & Saved Planner Availability
         $plannerBlocksCountNext7Days = 0;
         $plannerMinutesNext7Days = 0;
         $untimedBlocksCountNext7Days = 0;
         $plannerLastUpdated = null;
         $plannerRevision = 0;
+        $plannerSavedDailyAvailability = null;
+        $plannerSavedWeeklyAvailability = null;
         if ($sourceStatus['power_planner']['status'] === 'available') {
             try {
-                $pState = $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+                $pState = $this->runCheckedDbCall(function () use ($studentId) {
+                    return $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+                }, 'Failed reading power_planner state');
                 if ($pState && isset($pState->data_decoded)) {
                     $pData = $pState->data_decoded;
                     $plannerLastUpdated = $pState->updated_at;
                     $plannerRevision = isset($pData['revision']) ? (int) $pData['revision'] : 0;
                     $plannerMap = $pData['planner'] ?? [];
+
+                    if (isset($pData['assumptions']) && is_array($pData['assumptions'])) {
+                        $pAssump = $pData['assumptions'];
+                        if (isset($pAssump['daily_availability_hours']) && is_array($pAssump['daily_availability_hours'])) {
+                            $plannerSavedDailyAvailability = $pAssump['daily_availability_hours'];
+                        }
+                        if (
+                            array_key_exists('weekly_availability_hours', $pAssump)
+                            && $pAssump['weekly_availability_hours'] !== null
+                            && $pAssump['weekly_availability_hours'] !== ''
+                            && is_numeric($pAssump['weekly_availability_hours'])
+                        ) {
+                            $plannerSavedWeeklyAvailability = max(0.0, (float) $pAssump['weekly_availability_hours']);
+                        }
+                    }
 
                     $tz = $this->timezone;
                     $startObj = new DateTimeImmutable($todayStr, $tz);
@@ -302,7 +422,7 @@ class BlueprintReadModelService {
                         }
                     }
                 }
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 $sourceStatus['power_planner'] = ['status' => 'source_unavailable', 'error' => $e->getMessage()];
                 $hasUnavailable = true;
             }
@@ -317,14 +437,17 @@ class BlueprintReadModelService {
             try {
                 $sevenDaysAgo = (new DateTimeImmutable($todayStr, $this->timezone))->modify('-7 days')->format('Y-m-d 00:00:00');
                 $yesterdayEnd = (new DateTimeImmutable($todayStr, $this->timezone))->modify('-1 day')->format('Y-m-d 23:59:59');
-                $sessions = $wpdb->get_results($wpdb->prepare(
-                    "SELECT session_id, duration_seconds, is_manual, completion_status, completed_at
-                     FROM {$wpdb->prefix}cnm_focus_sessions
-                     WHERE student_id = %d AND completed_at >= %s AND completed_at <= %s AND completion_status != 'abandoned'",
-                    $studentId,
-                    $sevenDaysAgo,
-                    $yesterdayEnd
-                ), ARRAY_A);
+                $sessions = $this->runCheckedDbCall(function (\wpdb $db) use ($studentId, $sevenDaysAgo, $yesterdayEnd) {
+                    $rows = $db->get_results($db->prepare(
+                        "SELECT session_id, duration_seconds, is_manual, completion_status, completed_at
+                         FROM {$db->prefix}cnm_focus_sessions
+                         WHERE student_id = %d AND completed_at >= %s AND completed_at <= %s AND completion_status != 'abandoned'",
+                        $studentId,
+                        $sevenDaysAgo,
+                        $yesterdayEnd
+                    ), ARRAY_A);
+                    return is_array($rows) ? $rows : [];
+                }, 'Failed reading focus_sessions telemetry');
                 $timerSecs = 0;
                 $manualSecs = 0;
                 foreach ($sessions as $s) {
@@ -339,11 +462,16 @@ class BlueprintReadModelService {
                 }
                 $recordedTimerHoursLast7Days = round($timerSecs / 3600, 1);
                 $recordedManualHoursLast7Days = round($manualSecs / 3600, 1);
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 $sourceStatus['focus_sessions'] = ['status' => 'source_unavailable', 'error' => $e->getMessage()];
                 $hasUnavailable = true;
             }
         }
+
+        $testScoresAvailable = ($sourceStatus['test_scores']['status'] === 'available');
+        $rankSnapshotAvailable = ($sourceStatus['rank_snapshot']['status'] === 'available');
+        $plannerAvailable = ($sourceStatus['power_planner']['status'] === 'available');
+        $focusSessionsAvailable = ($sourceStatus['focus_sessions']['status'] === 'available');
 
         return [
             'has_unavailable_sources' => $hasUnavailable,
@@ -368,33 +496,47 @@ class BlueprintReadModelService {
                     'is_verified' => !empty($savedExamDate),
                 ],
                 'latest_assessment' => [
-                    'has_test'    => ($latestTest !== null),
-                    'test'        => $latestTest,
-                    'source'      => $latestTest ? $latestTest['source'] : 'No assessments recorded',
-                    'updated_at'  => $latestTest['attempt_date'] ?? null,
-                    'is_verified' => ($latestTest !== null),
+                    'has_test'           => ($latestTest !== null),
+                    'source_unavailable' => !$testScoresAvailable,
+                    'test'               => $latestTest,
+                    'source'             => !$testScoresAvailable
+                        ? 'Source Unavailable'
+                        : ($latestTest ? $latestTest['source'] : 'No assessments recorded'),
+                    'updated_at'         => $latestTest['attempt_date'] ?? null,
+                    'is_verified'        => $testScoresAvailable && ($latestTest !== null),
                 ],
                 'chapter_grades' => [
-                    'has_records'     => (count($chapterGrades) > 0),
-                    'counts'          => $gradeCounts,
-                    'coverage_counts' => $coverageCounts,
-                    'total_rated'     => count($chapterGrades),
-                    'origin'          => $chapterGradeOrigin,
-                    'origin_label'    => $originLabel,
-                    'mastery_notice'  => 'Grade A reflects reported preparation familiarity, not proven exam mastery. Explicit N/A denotes topics not started yet, distinct from Unrated.',
-                    'source'          => $rankSnapshotUpdated ? "Rank Snapshot ({$originLabel}, {$rankSnapshotUpdated})" : 'Not assessed',
-                    'updated_at'      => $rankSnapshotUpdated,
-                    'is_verified'     => ($rankSnapshotUpdated !== null),
+                    'has_records'             => (count($chapterGrades) > 0),
+                    'source_unavailable'      => !$rankSnapshotAvailable,
+                    'counts'                  => $gradeCounts,
+                    'coverage_counts'         => $coverageCounts,
+                    'unassessed_count'        => $unassessedChapters,
+                    'total_syllabus_chapters' => $totalSyllabusChapters,
+                    'display_summary'         => $chapterDisplaySummary,
+                    'total_rated'             => count($chapterGrades),
+                    'origin'                  => $chapterGradeOrigin,
+                    'origin_label'            => $originLabel,
+                    'mastery_notice'          => 'Grade A reflects reported preparation familiarity, not proven exam mastery. Explicit N/A denotes topics not started yet, distinct from Unrated.',
+                    'source'                  => !$rankSnapshotAvailable
+                        ? 'Source Unavailable'
+                        : ($rankSnapshotUpdated ? "Rank Snapshot ({$originLabel}, {$rankSnapshotUpdated})" : 'Not assessed'),
+                    'updated_at'              => $rankSnapshotUpdated,
+                    'is_verified'             => $rankSnapshotAvailable && ($rankSnapshotUpdated !== null),
                 ],
                 'planner_commitments' => [
-                    'existing_blocks_next_7_days' => $plannerBlocksCountNext7Days,
-                    'existing_minutes_next_7_days'=> $plannerMinutesNext7Days,
-                    'existing_hours_next_7_days'  => round($plannerMinutesNext7Days / 60, 1),
-                    'untimed_blocks_count'        => $untimedBlocksCountNext7Days,
-                    'source'                      => $plannerLastUpdated ? "Power Planner ({$plannerLastUpdated})" : 'Power Planner',
-                    'updated_at'                  => $plannerLastUpdated,
-                    'revision'                    => $plannerRevision,
-                    'is_verified'                 => true,
+                    'existing_blocks_next_7_days'    => $plannerBlocksCountNext7Days,
+                    'existing_minutes_next_7_days'   => $plannerMinutesNext7Days,
+                    'existing_hours_next_7_days'     => round($plannerMinutesNext7Days / 60, 1),
+                    'untimed_blocks_count'           => $untimedBlocksCountNext7Days,
+                    'saved_daily_availability_hours' => $plannerSavedDailyAvailability,
+                    'saved_weekly_availability_hours'=> $plannerSavedWeeklyAvailability,
+                    'source_unavailable'             => !$plannerAvailable,
+                    'source'                         => !$plannerAvailable
+                        ? 'Source Unavailable'
+                        : ($plannerLastUpdated ? "Power Planner ({$plannerLastUpdated})" : 'Power Planner'),
+                    'updated_at'                     => $plannerLastUpdated,
+                    'revision'                       => $plannerRevision,
+                    'is_verified'                    => $plannerAvailable,
                 ],
                 'recorded_study' => [
                     'timer_hours_last_7_days'  => $recordedTimerHoursLast7Days,
@@ -402,11 +544,14 @@ class BlueprintReadModelService {
                     'manual_hours_last_7_days' => $recordedManualHoursLast7Days,
                     'manual_session_count'     => $manualSessionsCountLast7Days,
                     'total_observed_hours'     => round($recordedTimerHoursLast7Days + $recordedManualHoursLast7Days, 1),
+                    'source_unavailable'       => !$focusSessionsAvailable,
                     'source_table'             => $wpdb->prefix . 'cnm_focus_sessions',
                     'fields_used'              => ['session_id', 'student_id', 'duration_seconds', 'is_manual', 'completion_status', 'completed_at'],
                     'timezone'                 => 'Asia/Kolkata',
-                    'source'                   => 'Focus Sessions Telemetry (wp_cnm_focus_sessions)',
-                    'is_verified'              => true,
+                    'source'                   => $focusSessionsAvailable
+                        ? 'Focus Sessions Telemetry (wp_cnm_focus_sessions)'
+                        : 'Source Unavailable',
+                    'is_verified'              => $focusSessionsAvailable,
                     'note'                     => 'Observed study history from wp_cnm_focus_sessions. Duration reflects net duration_seconds with pauses pre-subtracted by the Focus Block controller in Asia/Kolkata timestamps.',
                 ]
             ]
@@ -445,7 +590,7 @@ class BlueprintReadModelService {
             ? min($maxScore, max(1, (int)$overrides['target_score'])) 
             : (isset($savedAssumptions['target_score']) ? (int)$savedAssumptions['target_score'] : $defaultTarget);
 
-        // Weekly Availability by Day (Hours per day)
+        // Weekly Availability by Day (Hours per day) — connected with Power Planner saved availability
         $defaultAvailability = [
             'Monday'    => 4.5,
             'Tuesday'   => 4.5,
@@ -456,19 +601,71 @@ class BlueprintReadModelService {
             'Sunday'    => 6.0,
         ];
         $weeklyAvailability = $defaultAvailability;
+        $availabilitySource = 'Default Planning Assumption';
+
+        $plannerDailyAvail = $inputs['planner_commitments']['saved_daily_availability_hours'] ?? null;
+        $plannerWeeklyAvail = $inputs['planner_commitments']['saved_weekly_availability_hours'] ?? null;
+
         if (isset($overrides['weekly_availability_hours']) && is_array($overrides['weekly_availability_hours'])) {
             foreach ($defaultAvailability as $day => $defVal) {
                 if (isset($overrides['weekly_availability_hours'][$day])) {
                     $weeklyAvailability[$day] = max(0.0, min(16.0, (float)$overrides['weekly_availability_hours'][$day]));
                 }
             }
+            $availabilitySource = 'Blueprint Assumptions';
         } elseif (isset($savedAssumptions['weekly_availability_hours']) && is_array($savedAssumptions['weekly_availability_hours'])) {
             foreach ($defaultAvailability as $day => $defVal) {
                 if (isset($savedAssumptions['weekly_availability_hours'][$day])) {
                     $weeklyAvailability[$day] = max(0.0, min(16.0, (float)$savedAssumptions['weekly_availability_hours'][$day]));
                 }
             }
+            $availabilitySource = !empty($savedAssumptions['availability_source'])
+                ? (string) $savedAssumptions['availability_source']
+                : 'Blueprint Assumptions';
+        } elseif (is_array($plannerDailyAvail) && !empty($plannerDailyAvail)) {
+            $dailySum = 0.0;
+            foreach ($defaultAvailability as $day => $defVal) {
+                if (isset($plannerDailyAvail[$day]) && is_numeric($plannerDailyAvail[$day])) {
+                    $weeklyAvailability[$day] = max(0.0, min(16.0, (float) $plannerDailyAvail[$day]));
+                }
+                $dailySum += $weeklyAvailability[$day];
+            }
+            // If Power Planner saved a scalar weekly_availability_hours (via PlanJourneyService::saveAvailability)
+            // without recalculating daily_availability_hours, scale daily slots proportionally so weekly totals match.
+            if ($plannerWeeklyAvail !== null && abs($dailySum - (float) $plannerWeeklyAvail) > 0.1) {
+                if ((float) $plannerWeeklyAvail <= 0.0) {
+                    foreach ($defaultAvailability as $day => $defVal) {
+                        $weeklyAvailability[$day] = 0.0;
+                    }
+                } elseif ($dailySum > 0.0) {
+                    $ratio = (float) $plannerWeeklyAvail / $dailySum;
+                    foreach ($defaultAvailability as $day => $defVal) {
+                        $weeklyAvailability[$day] = round(max(0.0, min(16.0, $weeklyAvailability[$day] * $ratio)), 2);
+                    }
+                } else {
+                    $perDay = round(max(0.0, min(16.0, (float) $plannerWeeklyAvail / 7.0)), 2);
+                    foreach ($defaultAvailability as $day => $defVal) {
+                        $weeklyAvailability[$day] = $perDay;
+                    }
+                }
+            }
+            $availabilitySource = 'Power Planner';
+        } elseif ($plannerWeeklyAvail !== null) {
+            $defaultSum = array_sum($defaultAvailability);
+            if ((float) $plannerWeeklyAvail <= 0.0) {
+                foreach ($defaultAvailability as $day => $defVal) {
+                    $weeklyAvailability[$day] = 0.0;
+                }
+            } else {
+                $ratio = (float) $plannerWeeklyAvail / $defaultSum;
+                foreach ($defaultAvailability as $day => $defVal) {
+                    $weeklyAvailability[$day] = round(max(0.0, min(16.0, $defVal * $ratio)), 2);
+                }
+            }
+            $availabilitySource = 'Power Planner';
         }
+
+        $weeklyAvailabilityTotalHours = round(array_sum($weeklyAvailability), 2);
 
         // Buffer Percentage (Editable 0% to 50%, default 15%)
         $bufferPct = 15.0;
@@ -494,17 +691,19 @@ class BlueprintReadModelService {
         $unavailableDates = array_values(array_unique($unavailableDates));
 
         return [
-            'target_exam'               => $exam,
-            'class_level'               => $classLevel,
-            'start_date'                => $startDate,
-            'exam_date'                 => $examDate,
-            'target_score'              => $targetScore,
-            'max_score'                 => $maxScore,
-            'target_score_label'        => "{$targetScore} / {$maxScore} (Student Goal)",
-            'weekly_availability_hours' => $weeklyAvailability,
-            'buffer_pct'                => $bufferPct,
-            'priority_topics'           => $priorityTopics,
-            'unavailable_dates'         => $unavailableDates,
+            'target_exam'                     => $exam,
+            'class_level'                     => $classLevel,
+            'start_date'                      => $startDate,
+            'exam_date'                       => $examDate,
+            'target_score'                    => $targetScore,
+            'max_score'                       => $maxScore,
+            'target_score_label'              => "{$targetScore} / {$maxScore} (Student Goal)",
+            'weekly_availability_hours'       => $weeklyAvailability,
+            'weekly_availability_total_hours' => $weeklyAvailabilityTotalHours,
+            'availability_source'             => $availabilitySource,
+            'buffer_pct'                      => $bufferPct,
+            'priority_topics'                 => $priorityTopics,
+            'unavailable_dates'               => $unavailableDates,
         ];
     }
 
@@ -941,12 +1140,14 @@ class BlueprintReadModelService {
         $savedGrades = [];
         $chapterProfiles = [];
         $originLabel = 'Student-Reported';
-        try {
-            $assessmentSnapshot = $this->readAuthoritativeChapterAssessments($studentId, false);
-            $savedGrades = $assessmentSnapshot['grades'];
-            $chapterProfiles = $assessmentSnapshot['profiles'];
-            $originLabel = $assessmentSnapshot['origin_label'];
-        } catch (Throwable $e) {}
+        if (!isset($this->simulatedFailures['rank_snapshot'])) {
+            try {
+                $assessmentSnapshot = $this->readAuthoritativeChapterAssessments($studentId, false);
+                $savedGrades = $assessmentSnapshot['grades'];
+                $chapterProfiles = $assessmentSnapshot['profiles'];
+                $originLabel = $assessmentSnapshot['origin_label'];
+            } catch (Throwable $e) {}
+        }
 
         $hasExplicitAssessment = false;
         foreach ($savedGrades as $g) {
@@ -1547,23 +1748,30 @@ class BlueprintReadModelService {
     protected function buildEvidenceLedger(array $evidence, array $assumptions, array $horizon): array {
         $originLabel = $evidence['inputs']['chapter_grades']['origin_label'] ?? 'Student-Reported';
         $weightageCitation = ChapterWeightageData::DATASET_CITATION;
-        $weightageStatus = ChapterWeightageData::IS_VERIFIED_EXAM_FACT ? 'Verified' : 'Planning Assumption';
+        $weightageStatus = ChapterWeightageData::IS_VERIFIED_EXAM_FACT ? 'Verified' : 'Internal Planning Model Assumption';
+        $srcStatus = $evidence['source_status'] ?? [];
+
+        $profileOk = ($srcStatus['profile_meta']['status'] ?? 'available') === 'available';
+        $testOk = ($srcStatus['test_scores']['status'] ?? 'available') === 'available';
+        $rankOk = ($srcStatus['rank_snapshot']['status'] ?? 'available') === 'available';
+        $plannerOk = ($srcStatus['power_planner']['status'] ?? 'available') === 'available';
+        $focusOk = ($srcStatus['focus_sessions']['status'] ?? 'available') === 'available';
 
         return [
             'source_citations' => [
-                ['name' => 'Target Exam & Stream', 'source' => $evidence['inputs']['target_exam']['source'], 'status' => 'Verified'],
-                ['name' => 'Class / Preparation Stage', 'source' => $evidence['inputs']['class_level']['source'], 'status' => 'Verified'],
+                ['name' => 'Target Exam & Stream', 'source' => $profileOk ? $evidence['inputs']['target_exam']['source'] : 'Source Unavailable', 'status' => $profileOk ? 'Verified' : 'Source Unavailable'],
+                ['name' => 'Class / Preparation Stage', 'source' => $profileOk ? $evidence['inputs']['class_level']['source'] : 'Source Unavailable', 'status' => $profileOk ? 'Verified' : 'Source Unavailable'],
                 ['name' => 'Target Score Goal', 'source' => 'Student Declared Goal', 'status' => 'User Input'],
-                ['name' => 'Diagnostic Baseline Test', 'source' => $evidence['inputs']['latest_assessment']['source'], 'status' => $evidence['inputs']['latest_assessment']['has_test'] ? 'Verified' : 'Sparse Baseline'],
-                ['name' => 'Chapter Preparation Ratings', 'source' => "{$evidence['inputs']['chapter_grades']['source']} ({$originLabel})", 'status' => $evidence['inputs']['chapter_grades']['has_records'] ? 'Verified' : 'Unassessed'],
+                ['name' => 'Diagnostic Baseline Test', 'source' => $evidence['inputs']['latest_assessment']['source'], 'status' => !$testOk ? 'Source Unavailable' : ($evidence['inputs']['latest_assessment']['has_test'] ? 'Verified' : 'Sparse Baseline')],
+                ['name' => 'Chapter Preparation Ratings', 'source' => $rankOk ? "{$evidence['inputs']['chapter_grades']['source']} ({$originLabel})" : 'Source Unavailable', 'status' => !$rankOk ? 'Source Unavailable' : ($evidence['inputs']['chapter_grades']['has_records'] ? 'Self-Assessment Recorded' : 'Unassessed')],
                 ['name' => 'Chapter Syllabus Weightages', 'source' => "{$weightageCitation} ({$weightageStatus})", 'status' => $weightageStatus],
-                ['name' => 'Existing Planner Commitments', 'source' => $evidence['inputs']['planner_commitments']['source'], 'status' => 'Verified'],
-                ['name' => 'Recorded Study Telemetry', 'source' => $evidence['inputs']['recorded_study']['source'], 'status' => 'Verified'],
+                ['name' => 'Existing Planner Commitments', 'source' => $evidence['inputs']['planner_commitments']['source'], 'status' => $plannerOk ? 'Verified' : 'Source Unavailable'],
+                ['name' => 'Recorded Study Telemetry', 'source' => $evidence['inputs']['recorded_study']['source'], 'status' => $focusOk ? 'Verified' : 'Source Unavailable'],
             ],
             'integrity_guarantees' => [
                 'Capacity Bounded: Never schedules tasks exceeding net study capacity.',
-                'Honest Mastery: Grade A reflects reported preparation familiarity, not proven exam mastery. Missing chapter evidence indicates "Not assessed", not "Weak".',
-                'Weightage Transparency: Chapter weightages are planning assumptions derived from curated historical question frequency models (v2025.1), not official exam guarantees.',
+                'Honest Mastery & Coverage: Grade A reflects reported preparation familiarity, not proven exam mastery. Explicit N/A denotes topics not started yet, distinct from Unrated.',
+                'Weightage Transparency: Chapter weightages (model ' . ChapterWeightageData::DATASET_VERSION . ') are internal planning model assumptions, not measured archival exam facts or official guarantees.',
                 'No Synthetic Trajectory: Phase distribution is a planning heuristic, not a guaranteed outcome.',
                 'Zero Automatic Rollover: Incomplete work is never silently added to subsequent weeks.',
             ]
@@ -1599,16 +1807,14 @@ class BlueprintReadModelService {
         $nowKolkata = new DateTimeImmutable('now', $this->timezone);
         $todayStr = $nowKolkata->format('Y-m-d');
 
-        // Fetch student's blueprint assumptions (weekly availability, buffer, unavailable dates)
+        // Fetch student's resolved blueprint assumptions (honoring Power Planner availability prefill when Blueprint has no saved override)
         $savedBpState = $this->loadSavedBlueprintState($studentId) ?: [];
-        $assumptions = $savedBpState['assumptions'] ?? [
-            'weekly_availability_hours' => [
-                'Monday' => 4.5, 'Tuesday' => 4.5, 'Wednesday' => 4.5,
-                'Thursday' => 4.5, 'Friday' => 4.5, 'Saturday' => 6.0, 'Sunday' => 6.0
-            ],
-            'buffer_pct' => 15.0,
-            'unavailable_dates' => []
-        ];
+        if (!empty($savedBpState['assumptions']) && is_array($savedBpState['assumptions'])) {
+            $assumptions = $savedBpState['assumptions'];
+        } else {
+            $evidenceForAssumptions = $this->gatherEvidenceInputs($studentId, $todayStr);
+            $assumptions = $this->resolveAssumptions($evidenceForAssumptions, [], [], $todayStr);
+        }
 
         // Group valid tasks to publish by date
         $tasksByDate = [];
@@ -1819,23 +2025,37 @@ class BlueprintReadModelService {
                     }
                 }
 
+                $prevBlk = ($existingBlockIndex >= 0) ? $pData['planner'][$dateKey]['blocks'][$existingBlockIndex] : [];
+                $chapterVal = $task['chapter'] ?? 'Core Concepts';
+                $taskTypeVal = $task['task_type'] ?? 'Problem Solving';
+                $titleVal = !empty($task['title']) ? $task['title'] : "{$chapterVal} — {$taskTypeVal}";
+                $objectiveNotes = trim((string) ($task['objective'] ?? ''));
+
                 $blockData = [
-                    'id'                   => ($existingBlockIndex >= 0) 
-                        ? ($pData['planner'][$dateKey]['blocks'][$existingBlockIndex]['id']) 
+                    'id'                   => ($existingBlockIndex >= 0 && !empty($prevBlk['id']))
+                        ? $prevBlk['id']
                         : ('blk_bp_' . substr(md5($taskId), 0, 12)),
+                    'title'                => $titleVal,
                     'blueprint_task_id'    => $taskId,
                     'blueprint_id'         => $blueprintId,
+                    'scheduled_date'       => $dateKey,
                     'day'                  => $task['day_name'] ?? (new DateTimeImmutable($dateKey, $this->timezone))->format('l'),
                     'slot'                 => $task['slot'] ?? 'Morning',
                     'subject'              => $task['subject'] ?? 'General',
-                    'chapter'              => $task['chapter'] ?? 'Core Concepts',
-                    'task_type'            => $task['task_type'] ?? 'Problem Solving',
+                    'chapter'              => $chapterVal,
+                    'task_type'            => $taskTypeVal,
                     'duration'             => (int) ($task['estimated_minutes'] ?? 60),
                     'priority'             => 'High',
-                    'status'               => ($existingBlockIndex >= 0) ? ($pData['planner'][$dateKey]['blocks'][$existingBlockIndex]['status'] ?? 'Not Started') : 'Not Started',
-                    'is_completed'         => ($existingBlockIndex >= 0) ? (!empty($pData['planner'][$dateKey]['blocks'][$existingBlockIndex]['is_completed'])) : false,
-                    'notes'                => ($task['objective'] ?? '') . " [Blueprint: {$taskId}]",
+                    'status'               => ($existingBlockIndex >= 0) ? ($prevBlk['status'] ?? 'Not Started') : 'Not Started',
+                    'is_completed'         => ($existingBlockIndex >= 0) ? (!empty($prevBlk['is_completed'])) : false,
+                    'completion_note'      => ($existingBlockIndex >= 0) ? ($prevBlk['completion_note'] ?? '') : '',
+                    'completed_at'         => ($existingBlockIndex >= 0) ? ($prevBlk['completed_at'] ?? null) : null,
+                    'completion_history'   => ($existingBlockIndex >= 0 && is_array($prevBlk['completion_history'] ?? null)) ? $prevBlk['completion_history'] : [],
+                    'notes'                => $objectiveNotes,
                     'completion_criterion' => $task['completion_criterion'] ?? '',
+                    'priority_reason'      => $task['priority_reason'] ?? '',
+                    'source'               => 'blueprint',
+                    'source_title'         => '90-Day Blueprint',
                     'origin'               => 'blueprint',
                 ];
 
@@ -1921,7 +2141,9 @@ class BlueprintReadModelService {
             ];
             $savedBpState['status'] = 'active';
 
-            $this->saveRawBlueprintState($studentId, $savedBpState);
+            if (!$this->saveRawBlueprintState($studentId, $savedBpState)) {
+                throw new \Exception('Failed persisting updated Blueprint publication metadata: ' . ($wpdb->last_error ?: 'Database write failed'));
+            }
 
             // Explicit database error check before COMMIT
             if (!empty($wpdb->last_error)) {
@@ -2075,7 +2297,7 @@ class BlueprintReadModelService {
         $currentBp['meta']['status'] = 'draft';
         $currentBp['revision_diff'] = $revisionDiff;
 
-        $this->saveRawBlueprintState($studentId, [
+        $savedOk = $this->saveRawBlueprintState($studentId, [
             'blueprint_id'               => $currentBp['meta']['blueprint_id'],
             'version'                    => $newVersion,
             'status'                     => 'draft',
@@ -2084,6 +2306,9 @@ class BlueprintReadModelService {
             'published_info'             => $currentBp['published_info'],
             'revision_diff'              => $revisionDiff,
         ]);
+        if (!$savedOk) {
+            throw new \RuntimeException('Unable to persist recalculated Blueprint draft due to a database error. Please retry.');
+        }
 
         return [
             'success'                   => true,
@@ -2097,64 +2322,112 @@ class BlueprintReadModelService {
     }
 
     /**
-     * Save Raw Blueprint State to Universal Tool States
+     * Save Raw Blueprint State to Universal Tool States (checked DB write)
      */
     public function saveRawBlueprintState(int $studentId, array $stateData): bool {
         global $wpdb;
 
-        $runtime = function_exists('cnm_app') ? cnm_app(RuntimeEngine::class) : null;
-        if ($runtime) {
-            $res = $runtime->autosave($studentId, 'blueprint', 'default', $stateData, 0.0, null, 'active');
-            return !empty($res['success']);
+        if (!empty($this->simulatedFailures['blueprint_write'])) {
+            return false;
         }
 
-        $existingRow = $wpdb->get_row($wpdb->prepare(
-            "SELECT id FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = %d AND tool_type = 'blueprint' AND tool_key = 'default'",
-            $studentId
-        ));
+        $prevSuppress = isset($wpdb) && $wpdb instanceof \wpdb ? $wpdb->suppress_errors(true) : false;
+        try {
+            if (isset($wpdb) && $wpdb instanceof \wpdb) {
+                $wpdb->last_error = '';
+            }
+            $runtime = function_exists('cnm_app') ? cnm_app(RuntimeEngine::class) : null;
+            if ($runtime && !RuntimeEngine::isRawExternalTransactionActive()) {
+                $res = $runtime->autosave($studentId, 'blueprint', 'default', $stateData, 0.0, null, 'active');
+                if (isset($wpdb) && $wpdb instanceof \wpdb && $wpdb->last_error !== '') {
+                    return false;
+                }
+                return !empty($res['success']);
+            }
 
-        if ($existingRow) {
-            $updated = $wpdb->update(
-                $wpdb->prefix . 'cnm_universal_tool_states',
-                ['data' => json_encode($stateData), 'updated_at' => current_time('mysql')],
-                ['id' => $existingRow->id]
+            if (!isset($wpdb) || !($wpdb instanceof \wpdb)) {
+                return false;
+            }
+
+            $nowMysql = current_time('mysql');
+            $encodedData = json_encode($stateData);
+
+            $existingRow = $wpdb->get_row($wpdb->prepare(
+                "SELECT id FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id = %d AND tool_type = 'blueprint' AND tool_key = 'default'",
+                $studentId
+            ));
+            if ($wpdb->last_error !== '') {
+                return false;
+            }
+
+            if ($existingRow) {
+                $updated = $wpdb->update(
+                    $wpdb->prefix . 'cnm_universal_tool_states',
+                    ['data' => $encodedData, 'updated_at' => $nowMysql],
+                    ['id' => $existingRow->id]
+                );
+                if ($updated === false || $wpdb->last_error !== '') {
+                    return false;
+                }
+            } else {
+                $inserted = $wpdb->insert(
+                    $wpdb->prefix . 'cnm_universal_tool_states',
+                    [
+                        'student_id' => $studentId,
+                        'tool_type'  => 'blueprint',
+                        'tool_key'   => 'default',
+                        'status'     => 'active',
+                        'progress'   => 0.0,
+                        'data'       => $encodedData,
+                        'created_at' => $nowMysql,
+                        'updated_at' => $nowMysql,
+                    ]
+                );
+                if ($inserted === false || $wpdb->last_error !== '') {
+                    return false;
+                }
+            }
+
+            $wpdb->insert(
+                $wpdb->prefix . 'cnm_universal_tool_history',
+                [
+                    'student_id' => $studentId,
+                    'tool_type'  => 'blueprint',
+                    'tool_key'   => 'default',
+                    'status'     => 'active',
+                    'progress'   => 0.0,
+                    'data'       => $encodedData,
+                    'created_at' => $nowMysql,
+                ]
             );
-            return $updated !== false;
+            return ($wpdb->last_error === '');
+        } catch (Throwable $e) {
+            return false;
+        } finally {
+            if (isset($wpdb) && $wpdb instanceof \wpdb) {
+                $wpdb->suppress_errors($prevSuppress);
+            }
         }
-
-        $inserted = $wpdb->insert(
-            $wpdb->prefix . 'cnm_universal_tool_states',
-            [
-                'student_id' => $studentId,
-                'tool_type'  => 'blueprint',
-                'tool_key'   => 'default',
-                'status'     => 'active',
-                'progress'   => 0.0,
-                'data'       => json_encode($stateData),
-                'created_at' => current_time('mysql'),
-                'updated_at' => current_time('mysql'),
-            ]
-        );
-        return $inserted !== false;
     }
 
     /**
-     * Load Saved Blueprint State from DB
+     * Load Saved Blueprint State from DB (checked DB read)
      */
     public function loadSavedBlueprintState(int $studentId): ?array {
-        global $wpdb;
-
         try {
-            $row = $wpdb->get_row($wpdb->prepare(
-                "SELECT id, data FROM {$wpdb->prefix}cnm_universal_tool_states
-                 WHERE student_id = %d AND tool_type = 'blueprint' AND tool_key = 'default'",
-                $studentId
-            ), ARRAY_A);
+            $row = $this->runCheckedDbCall(function (\wpdb $db) use ($studentId) {
+                return $db->get_row($db->prepare(
+                    "SELECT id, data FROM {$db->prefix}cnm_universal_tool_states
+                     WHERE student_id = %d AND tool_type = 'blueprint' AND tool_key = 'default'",
+                    $studentId
+                ), ARRAY_A);
+            }, 'Failed loading saved blueprint state');
 
             if ($row && !empty($row['data'])) {
-                return json_decode($row['data'], true);
+                $decoded = json_decode($row['data'], true);
+                return is_array($decoded) ? $decoded : null;
             }
-        } catch (Exception $e) {}
+        } catch (Throwable $e) {}
 
         return null;
     }

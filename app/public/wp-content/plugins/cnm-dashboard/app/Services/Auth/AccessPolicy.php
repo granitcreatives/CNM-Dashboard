@@ -122,6 +122,8 @@ class AccessPolicy {
         'dashboard',
         'progress_radar',
         'rank_snapshot',
+        'blueprint',
+        '90_day_blueprint',
         'power_planner',
         'study_planner',
         'mock_autopsy',

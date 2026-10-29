@@ -9,6 +9,9 @@
  */
 
 $studentId = (int) ($dto->studentId ?? get_current_user_id());
+$currentViewerId = (int) get_current_user_id();
+$isParentViewer = ($currentViewerId > 0 && $currentViewerId !== $studentId && !user_can($currentViewerId, 'manage_options'));
+
 $blueprintService = cnm_app(\CNM\Dashboard\Services\BlueprintReadModelService::class);
 $blueprintData = $blueprintService ? $blueprintService->buildBlueprint($studentId) : [];
 
@@ -22,6 +25,7 @@ $dailyCapacity    = $capacitySummary['daily_ledger'] ?? [];
 $proposedTasks    = $blueprintData['proposed_tasks_next_7_days'] ?? [];
 $weeklyMilestones = $blueprintData['weekly_milestones'] ?? [];
 $publishedInfo    = $blueprintData['published_info'] ?? [];
+$revisionDiff     = $blueprintData['revision_diff'] ?? null;
 $progress         = $blueprintData['progress'] ?? [];
 $calPos           = $progress['calendar_position'] ?? [];
 $taskComp         = $progress['task_completion'] ?? [];
@@ -33,9 +37,53 @@ $hasStaleSources  = !empty($meta['has_unavailable_sources']);
 
 $targetExam       = $assumptions['target_exam'] ?? 'JEE';
 $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
+
+$refocusHomeUrl   = site_url('/dashboard/refocus');
+$rankSnapshotUrl  = site_url('/dashboard/refocus/rank-snapshot');
+$weeklyPlannerUrl = site_url('/dashboard?refocus_tab=week#plan');
+$todayWorkUrl     = site_url('/dashboard#today');
+$weeklyNavLabel   = '3. Weekly Planner';
+$todayNavLabel    = "Today’s Work";
+if ($isParentViewer && $studentId > 0) {
+    $refocusHomeUrl   = add_query_arg('student_id', $studentId, $refocusHomeUrl);
+    $rankSnapshotUrl  = add_query_arg('student_id', $studentId, $rankSnapshotUrl);
+    $weeklyPlannerUrl = add_query_arg('student_id', $studentId, site_url('/parent'));
+    $todayWorkUrl     = add_query_arg('student_id', $studentId, site_url('/parent'));
+    $weeklyNavLabel   = '3. Parent Plan View';
+    $todayNavLabel    = 'Parent Portal';
+}
 ?>
 
-<div class="cnm-blueprint-wrapper" id="refocusBlueprintWrapper">
+<div class="cnm-blueprint-wrapper" id="refocusBlueprintWrapper" data-is-parent-viewer="<?php echo $isParentViewer ? '1' : '0'; ?>">
+
+    <!-- Connected REFOCUS Planning Journey Navigation -->
+    <nav class="cnm-bp-journey-nav" id="cnmBpJourneyNav" aria-label="REFOCUS Assess &amp; Plan Journey">
+        <div class="cnm-bp-journey-links">
+            <a href="<?php echo esc_url($refocusHomeUrl); ?>" class="cnm-bp-journey-link" id="cnmBpNavRefocusHome">
+                &larr; REFOCUS Overview
+            </a>
+            <span class="cnm-bp-journey-sep">/</span>
+            <a href="<?php echo esc_url($rankSnapshotUrl); ?>" class="cnm-bp-journey-link" id="cnmBpNavRankSnapshot">
+                1. Rank Snapshot
+            </a>
+            <span class="cnm-bp-journey-sep">&rarr;</span>
+            <span class="cnm-bp-journey-pill-active" aria-current="page">
+                2. 90-Day Blueprint
+            </span>
+            <span class="cnm-bp-journey-sep">&rarr;</span>
+            <a href="<?php echo esc_url($weeklyPlannerUrl); ?>" class="cnm-bp-journey-link" id="cnmBpNavWeeklyPlanner" data-bp-downstream-nav="week">
+                <?php echo esc_html($weeklyNavLabel); ?> &rarr;
+            </a>
+        </div>
+        <div class="cnm-bp-journey-right">
+            <?php if ($isParentViewer): ?>
+                <span class="cnm-bp-readonly-pill" id="cnmBpParentReadOnlyBadge">Read-Only Parent View</span>
+            <?php endif; ?>
+            <a href="<?php echo esc_url($todayWorkUrl); ?>" class="cnm-bp-journey-link cnm-bp-journey-link-gold" id="cnmBpNavTodayWork" data-bp-downstream-nav="today">
+                <?php echo esc_html($todayNavLabel); ?> &nearr;
+            </a>
+        </div>
+    </nav>
 
     <!-- 1. Header Bar -->
     <div class="cnm-blueprint-header-bar">
@@ -45,7 +93,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 <div class="cnm-blueprint-icon-badge">📐</div>
                 <div>
                     <h1 class="cnm-blueprint-main-title">90-Day Blueprint</h1>
-                    <p class="cnm-blueprint-sub-title">
+                    <p class="cnm-blueprint-sub-title" id="cnmBpMainSubtitle">
                         Strategic execution roadmap for <?php echo esc_html($targetExam); ?>: capacity-bounded weekly tasks, milestone tracking, and weekly reviews.
                     </p>
                 </div>
@@ -70,7 +118,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 <span class="cnm-blueprint-chip-val" id="cnmBpTaskProgressVal" style="color: #10B981;">
                     <?php echo esc_html($taskComp['display_label'] ?? 'No tasks published yet'); ?>
                 </span>
-                <span style="font-size: 10px; color: #9CA3AF;">Power Planner sync</span>
+                <span style="font-size: 10px; color: #9CA3AF;">Weekly Planner sync</span>
             </div>
 
             <!-- Plan Horizon Chip -->
@@ -84,12 +132,16 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 </span>
             </div>
 
-            <!-- Stale Badge -->
-            <div class="cnm-op-meta-pill cnm-op-pill-stale" id="cnmBpStaleBadge" style="<?php echo $hasStaleSources ? 'display: inline-flex;' : 'display: none;'; ?> border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.12); color: #f87171;">
+            <!-- Stale Badge + Retry -->
+            <div class="cnm-op-meta-pill cnm-op-pill-stale" id="cnmBpStaleBadge" style="<?php echo $hasStaleSources ? 'display: inline-flex;' : 'display: none;'; ?> align-items: center; gap: 8px; border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.12); color: #f87171;">
                 <span class="cnm-op-pill-label" style="color: #f87171;">⚠️</span>
-                <span class="cnm-op-pill-val" style="color: #fca5a5; font-weight: 600;">Data Stale (Source Unavailable)</span>
+                <span class="cnm-op-pill-val" style="color: #fca5a5; font-weight: 600;">Source Unavailable</span>
+                <button type="button" id="cnmBpRetryRefreshBtn" onclick="window.refreshBlueprintReadModel && window.refreshBlueprintReadModel()" style="background: rgba(239, 68, 68, 0.25); color: #fff; border: 1px solid rgba(239, 68, 68, 0.5); border-radius: 5px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                    Retry
+                </button>
             </div>
 
+            <?php if (!$isParentViewer): ?>
             <!-- Edit Assumptions CTA -->
             <button type="button" class="cnm-btn-secondary" id="cnmBpOpenAssumptionsBtn" style="padding: 8px 14px; font-size: 12.5px; border-radius: 8px; font-weight: 600; cursor: pointer;">
                 ⚙️ Edit Assumptions
@@ -99,19 +151,18 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
             <button type="button" class="cnm-btn-primary" id="cnmBpHeaderPublishBtn" style="padding: 8px 16px; font-size: 13px; border-radius: 8px; font-weight: 700; background: #D6AF36; color: #000; border: none; cursor: pointer;">
                 ⚡ Add Next 7 Days to Planner
             </button>
+            <?php endif; ?>
         </div>
     </div>
 
     <!-- Shortened Horizon Alert Banner (If exam precedes 90 days) -->
-    <?php if (!empty($horizon['is_shortened'])): ?>
-    <div class="cnm-bp-alert-banner" id="cnmBpShortenedAlert">
+    <div class="cnm-bp-alert-banner" id="cnmBpShortenedAlert" style="<?php echo !empty($horizon['is_shortened']) ? 'display: flex;' : 'display: none;'; ?>">
         <span style="font-size: 18px;">⏳</span>
         <div>
             <strong>Shortened Planning Horizon:</strong>
-            <?php echo esc_html($horizon['shortened_reason']); ?>
+            <span id="cnmBpShortenedReasonText"><?php echo esc_html($horizon['shortened_reason'] ?? ''); ?></span>
         </div>
     </div>
-    <?php endif; ?>
 
     <!-- 2. Main 2-Column Layout (Left: Assumptions & Evidence | Right: Workspace & Roadmap) -->
     <div class="cnm-blueprint-main-layout">
@@ -166,7 +217,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                         <?php echo esc_html($capacitySummary['declared_available_hours'] ?? 0); ?> hrs / week
                     </div>
                     <span class="cnm-param-sub" id="cnmBpParamBufferSub">
-                        Buffer: <?php echo (float)($assumptions['buffer_pct'] ?? 15); ?>% (<?php echo esc_html($capacitySummary['buffer_hours'] ?? 0); ?>h unscheduled margin)
+                        Buffer: <?php echo (float)($assumptions['buffer_pct'] ?? 15); ?>% (<?php echo esc_html($capacitySummary['buffer_hours'] ?? 0); ?>h margin) • Source: <?php echo esc_html($assumptions['availability_source'] ?? 'Default Planning Assumption'); ?>
                     </span>
                 </div>
 
@@ -174,7 +225,9 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 <div class="cnm-param-box">
                     <span class="cnm-param-label">Dated Assessment Baseline</span>
                     <div style="font-size: 13px; font-weight: 700; color: #E5E7EB; margin-top: 2px;" id="cnmBpParamBaselineVal">
-                        <?php if (!empty($evidenceInputs['latest_assessment']['has_test'])): ?>
+                        <?php if (!empty($evidenceInputs['latest_assessment']['source_unavailable'])): ?>
+                            <span style="color: #FCA5A5;">Source temporarily unavailable</span>
+                        <?php elseif (!empty($evidenceInputs['latest_assessment']['has_test'])): ?>
                             <?php echo esc_html($evidenceInputs['latest_assessment']['test']['score_percentage']); ?>% • <?php echo esc_html($evidenceInputs['latest_assessment']['test']['test_name']); ?>
                         <?php else: ?>
                             <span style="color: #9CA3AF;">Sparse baseline (Diagnostic tasks included)</span>
@@ -187,23 +240,37 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
 
                 <!-- Parameter 6: Chapter Preparation Records -->
                 <div class="cnm-param-box">
-                    <span class="cnm-param-label">Chapter Preparation (<?php echo esc_html($evidenceInputs['chapter_grades']['origin_label'] ?? 'Student-Reported'); ?>)</span>
-                    <div style="font-size: 13px; font-weight: 700; color: #E5E7EB; margin-top: 2px;" id="cnmBpParamChaptersVal">
-                        <?php
-                        $counts = $evidenceInputs['chapter_grades']['counts'] ?? ['A'=>0,'B'=>0,'C'=>0,'N/A'=>0];
-                        echo "A: {$counts['A']} | B: {$counts['B']} | C: {$counts['C']} | Unassessed: {$counts['N/A']}";
-                        ?>
+                    <span class="cnm-param-label" id="cnmBpParamChaptersLabel">Chapter Preparation (<?php echo esc_html($evidenceInputs['chapter_grades']['origin_label'] ?? 'Student-Reported'); ?>)</span>
+                    <div style="font-size: 12.5px; font-weight: 700; color: #E5E7EB; margin-top: 2px; line-height: 1.45;" id="cnmBpParamChaptersVal">
+                        <?php if (!empty($evidenceInputs['chapter_grades']['source_unavailable'])): ?>
+                            <span style="color: #FCA5A5;">Rank Snapshot source temporarily unavailable</span>
+                        <?php else: ?>
+                            <?php
+                            $counts = $evidenceInputs['chapter_grades']['counts'] ?? ['A' => 0, 'B' => 0, 'C' => 0, 'N/A' => 0];
+                            $unassessedCount = (int) ($evidenceInputs['chapter_grades']['unassessed_count'] ?? 0);
+                            $displaySummary = $evidenceInputs['chapter_grades']['display_summary']
+                                ?? "A: {$counts['A']} | B: {$counts['B']} | C: {$counts['C']} | N/A (Not started): {$counts['N/A']} | Unrated: {$unassessedCount}";
+                            echo esc_html($displaySummary);
+                            ?>
+                        <?php endif; ?>
                     </div>
-                    <span class="cnm-param-sub">
-                        Origin: <?php echo esc_html($evidenceInputs['chapter_grades']['origin_label'] ?? 'Student-Reported'); ?>. Grade A reflects reported familiarity, not proven mastery.
+                    <span class="cnm-param-sub" id="cnmBpParamChaptersOriginSub">
+                        Origin: <?php echo esc_html($evidenceInputs['chapter_grades']['origin_label'] ?? 'Student-Reported'); ?>. Grade A reflects reported familiarity, not proven mastery; explicit N/A means not started yet.
                     </span>
+                    <a href="<?php echo esc_url($rankSnapshotUrl); ?>" id="cnmBpOpenRankSnapshotLink" style="color: #D6AF36; font-size: 11px; font-weight: 700; text-decoration: none; margin-top: 3px; display: inline-block;">
+                        <?php echo $isParentViewer ? 'View Topic Ratings in Rank Snapshot &rarr;' : 'Update Topic Ratings in Rank Snapshot &rarr;'; ?>
+                    </a>
                 </div>
 
                 <!-- Parameter 7: Existing Commitments in Planner -->
                 <div class="cnm-param-box">
                     <span class="cnm-param-label">Existing Planner Commitments</span>
                     <div style="font-size: 13px; font-weight: 700; color: #E5E7EB; margin-top: 2px;" id="cnmBpParamCommitmentsVal">
-                        <?php echo (int)($capacitySummary['existing_commitments_hours'] ?? 0); ?>h (<?php echo (int)($evidenceInputs['planner_commitments']['existing_blocks_next_7_days'] ?? 0); ?> manual tasks)
+                        <?php if (!empty($evidenceInputs['planner_commitments']['source_unavailable'])): ?>
+                            <span style="color: #FCA5A5;">Planner source temporarily unavailable</span>
+                        <?php else: ?>
+                            <?php echo esc_html($capacitySummary['existing_commitments_hours'] ?? 0); ?>h (<?php echo (int)($evidenceInputs['planner_commitments']['existing_blocks_next_7_days'] ?? 0); ?> manual tasks)
+                        <?php endif; ?>
                     </div>
                     <span class="cnm-param-sub">
                         Deducted from available study hours to prevent overloading.
@@ -214,17 +281,23 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 <div class="cnm-param-box">
                     <span class="cnm-param-label">Observed Study History (7d)</span>
                     <div style="font-size: 13px; font-weight: 700; color: #E5E7EB; margin-top: 2px;" id="cnmBpParamObservedStudyVal">
-                        <?php echo (float)($evidenceInputs['recorded_study']['timer_hours_last_7_days'] ?? 0); ?>h timer study logged
+                        <?php if (!empty($evidenceInputs['recorded_study']['source_unavailable'])): ?>
+                            <span style="color: #FCA5A5;">Focus telemetry temporarily unavailable</span>
+                        <?php else: ?>
+                            <?php echo (float)($evidenceInputs['recorded_study']['timer_hours_last_7_days'] ?? 0); ?>h timer study logged
+                        <?php endif; ?>
                     </div>
                     <span class="cnm-param-sub">
                         Telemetry evidence, not a hard upper limit on capacity.
                     </span>
                 </div>
 
+                <?php if (!$isParentViewer): ?>
                 <!-- Edit Button in Sidebar Panel -->
                 <button type="button" class="cnm-btn-secondary" id="cnmBpSidebarEditBtn" style="width: 100%; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 8px;">
                     ✏️ Edit Assumptions & Availability
                 </button>
+                <?php endif; ?>
 
                 <!-- Expandable Evidence Sources Drawer -->
                 <details class="cnm-bp-details-drawer">
@@ -233,7 +306,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                         <span class="cnm-op-drawer-arrow">▼</span>
                     </summary>
                     <div class="cnm-bp-details-body">
-                        <ul style="margin: 0; padding-left: 16px; font-size: 11.5px; color: #9CA3AF; line-height: 1.6;">
+                        <ul id="cnmBpSourceStatusList" style="margin: 0; padding-left: 16px; font-size: 11.5px; color: #9CA3AF; line-height: 1.6;">
                             <?php foreach (($meta['source_status'] ?? []) as $srcKey => $sInfo): ?>
                                 <li>
                                     <strong><?php echo esc_html($srcKey); ?>:</strong>
@@ -306,12 +379,38 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
             </div>
 
             <!-- Untimed commitments warning banner if present -->
-            <?php if (!empty($capacitySummary['untimed_warning'])): ?>
-            <div class="cnm-bp-warning-box" id="cnmBpUntimedWarning">
+            <div class="cnm-bp-warning-box" id="cnmBpUntimedWarning" style="<?php echo !empty($capacitySummary['untimed_warning']) ? 'display: flex;' : 'display: none;'; ?>">
                 <span>⚠️</span>
-                <span><?php echo esc_html($capacitySummary['untimed_warning']); ?></span>
+                <span id="cnmBpUntimedWarningText"><?php echo esc_html($capacitySummary['untimed_warning'] ?? ''); ?></span>
             </div>
-            <?php endif; ?>
+
+            <!-- Post-Publish Connected Handoff Banner -->
+            <?php
+            $hasPublishedTasks = !empty($taskComp['has_published_tasks']);
+            $pubCount = (int) ($taskComp['published_tasks_count'] ?? 0);
+            $pubThrough = $publishedInfo['published_through_date'] ?? null;
+            ?>
+            <div class="cnm-bp-handoff-banner" id="cnmBpPublishHandoffBanner" style="<?php echo $hasPublishedTasks ? 'display: flex;' : 'display: none;'; ?>">
+                <div class="cnm-bp-handoff-copy">
+                    <span class="cnm-bp-handoff-badge">✓ Connected to Weekly Planner</span>
+                    <div class="cnm-bp-handoff-summary" id="cnmBpPublishHandoffSummary">
+                        <?php
+                        echo esc_html($pubCount . ' Blueprint task(s) synced into your canonical Weekly Planner' . ($pubThrough ? " (through {$pubThrough})" : '') . '.');
+                        ?>
+                    </div>
+                </div>
+                <div class="cnm-bp-handoff-actions">
+                    <a href="<?php echo esc_url($weeklyPlannerUrl); ?>" class="cnm-bp-handoff-btn cnm-bp-handoff-btn-primary" id="cnmBpHandoffWeeklyPlannerLink" data-bp-downstream-nav="week">
+                        Open Weekly Planner &rarr;
+                    </a>
+                    <a href="<?php echo esc_url($todayWorkUrl); ?>" class="cnm-bp-handoff-btn" id="cnmBpHandoffTodayLink" data-bp-downstream-nav="today">
+                        Open Today&rsquo;s Work &rarr;
+                    </a>
+                    <a href="<?php echo esc_url($refocusHomeUrl); ?>" class="cnm-bp-handoff-btn" id="cnmBpHandoffOverviewLink">
+                        REFOCUS Overview
+                    </a>
+                </div>
+            </div>
 
             <!-- 2. 3-Phase Execution Roadmap Cards -->
             <div class="cnm-card cnm-glass-card" style="margin-bottom: 20px;">
@@ -358,10 +457,11 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                             <h3 class="cnm-title-section" style="margin: 0; font-size: 15px; font-weight: 700;">Next 7 Days Task Proposals</h3>
                         </div>
                         <p style="margin: 2px 0 0 0; font-size: 12px; color: #9CA3AF;">
-                            Capacity-bounded daily study blocks ready to be added into your Power Planner & Daily Missions.
+                            Capacity-bounded daily study blocks ready to be added into your Weekly Planner &amp; Today&rsquo;s Work.
                         </p>
                     </div>
-                    <div style="display: flex; gap: 10px; align-items: center;">
+                    <?php if (!$isParentViewer): ?>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <button type="button" class="cnm-btn-secondary" id="cnmBpSaveDraftBtn" style="padding: 7px 12px; font-size: 12px; border-radius: 6px; cursor: pointer;">
                             💾 Save Draft
                         </button>
@@ -371,6 +471,34 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                         <button type="button" class="cnm-btn-primary" id="cnmBpPublishToPlannerBtn" style="padding: 8px 16px; font-size: 13px; font-weight: 700; background: #D6AF36; color: #000; border: none; border-radius: 6px; cursor: pointer;">
                             ⚡ Add Next 7 Days to Planner
                         </button>
+                    </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Recalculation Revision Diff Banner -->
+                <?php
+                $hasRevisionDiff = is_array($revisionDiff);
+                $diffAddCount  = $hasRevisionDiff ? count($revisionDiff['additions'] ?? []) : 0;
+                $diffRemCount  = $hasRevisionDiff ? count($revisionDiff['removals'] ?? []) : 0;
+                $diffMoveCount = $hasRevisionDiff ? count($revisionDiff['moves'] ?? []) : 0;
+                $diffPastTasks = $hasRevisionDiff ? ($revisionDiff['uncompleted_past_tasks'] ?? []) : [];
+                $diffPresComp  = $hasRevisionDiff ? (int) ($revisionDiff['preserved_completed_count'] ?? 0) : 0;
+                $diffPresMan   = $hasRevisionDiff ? (int) ($revisionDiff['preserved_manual_count'] ?? 0) : 0;
+                ?>
+                <div class="cnm-bp-revision-diff-banner" id="cnmBpRevisionDiffBanner" style="<?php echo $hasRevisionDiff ? 'display: block;' : 'display: none;'; ?>">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <strong style="color: #D6AF36; font-size: 12.5px;" id="cnmBpRevisionDiffHeading">
+                            🔄 Recalculated Draft v<?php echo (int) ($meta['version'] ?? 1); ?> — Review Changes Before Publishing
+                        </strong>
+                        <span style="font-size: 11px; color: #9CA3AF;" id="cnmBpRevisionDiffPreserved">
+                            ✓ <?php echo $diffPresComp; ?> completed preserved &middot; 🔒 <?php echo $diffPresMan; ?> manual commitments preserved
+                        </span>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 12px; color: #E5E7EB;" id="cnmBpRevisionDiffCounts">
+                        +<?php echo $diffAddCount; ?> added &middot; &minus;<?php echo $diffRemCount; ?> removed &middot; &#8644; <?php echo $diffMoveCount; ?> rescheduled/adjusted
+                    </div>
+                    <div id="cnmBpRevisionDiffPastNotice" style="<?php echo !empty($diffPastTasks) ? 'display: block;' : 'display: none;'; ?> margin-top: 6px; font-size: 11.5px; color: #FCD34D;">
+                        ⚠️ <?php echo count($diffPastTasks); ?> unfinished past task(s) kept visible honestly in history &mdash; never silently rolled forward to inflate this week&rsquo;s capacity.
                     </div>
                 </div>
 
@@ -461,10 +589,10 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
 
                                         <div class="cnm-bp-task-col-actions" style="display: flex; gap: 8px; align-items: center;">
                                             <div class="cnm-bp-date-control" style="display: flex; align-items: center; gap: 4px;">
-                                                <input type="date" class="cnm-bp-date-input" value="<?php echo esc_attr($task['planned_date'] ?? $dt); ?>" data-task-id="<?php echo esc_attr($task['task_id']); ?>" style="padding: 4px 6px; background: #141414; border: 1px solid #2B2B2B; border-radius: 4px; color: #FFF; font-size: 11.5px;" />
+                                                <input type="date" class="cnm-bp-date-input" value="<?php echo esc_attr($task['planned_date'] ?? $dt); ?>" data-task-id="<?php echo esc_attr($task['task_id']); ?>" <?php echo $isParentViewer ? 'disabled' : ''; ?> style="padding: 4px 6px; background: #141414; border: 1px solid #2B2B2B; border-radius: 4px; color: #FFF; font-size: 11.5px;" />
                                             </div>
                                             <div class="cnm-bp-duration-control" style="display: flex; align-items: center; gap: 4px;">
-                                                <input type="number" class="cnm-bp-duration-input" min="15" max="240" step="15" value="<?php echo (int)($task['estimated_minutes'] ?? 60); ?>" data-task-id="<?php echo esc_attr($task['task_id']); ?>" />
+                                                <input type="number" class="cnm-bp-duration-input" min="15" max="240" step="15" value="<?php echo (int)($task['estimated_minutes'] ?? 60); ?>" data-task-id="<?php echo esc_attr($task['task_id']); ?>" <?php echo $isParentViewer ? 'disabled' : ''; ?> />
                                                 <span style="font-size: 11px; color: #9CA3AF;">min</span>
                                             </div>
                                         </div>
@@ -478,20 +606,18 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 </div>
 
                 <!-- Unscheduled Tasks Box (if any) -->
-                <?php if (!empty($capacitySummary['unscheduled_tasks'])): ?>
-                <div class="cnm-bp-unscheduled-box" style="margin-top: 14px; padding: 12px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.15); border-radius: 8px;">
+                <div class="cnm-bp-unscheduled-box" id="cnmBpUnscheduledBox" style="<?php echo !empty($capacitySummary['unscheduled_tasks']) ? 'display: block;' : 'display: none;'; ?> margin-top: 14px; padding: 12px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.15); border-radius: 8px;">
                     <div style="font-size: 12.5px; font-weight: 700; color: #F59E0B; margin-bottom: 6px;">
                         📌 Unscheduled Priority Topics (Postponed due to 7-day capacity bounds):
                     </div>
-                    <ul style="margin: 0; padding-left: 18px; font-size: 11.5px; color: #9CA3AF;">
-                        <?php foreach ($capacitySummary['unscheduled_tasks'] as $uTask): ?>
+                    <ul id="cnmBpUnscheduledList" style="margin: 0; padding-left: 18px; font-size: 11.5px; color: #9CA3AF;">
+                        <?php foreach (($capacitySummary['unscheduled_tasks'] ?? []) as $uTask): ?>
                             <li>
                                 <strong><?php echo esc_html($uTask['subject']); ?>:</strong> <?php echo esc_html($uTask['chapter']); ?> (<?php echo esc_html($uTask['task_type']); ?>) — <?php echo esc_html($uTask['reason_unscheduled']); ?>
                             </li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
-                <?php endif; ?>
             </div>
 
             <!-- 4. 13-Week Strategic Milestone Roadmap (All Days Rendered) -->
@@ -608,7 +734,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
                         <div>
                             <h4 class="cnm-op-drawer-subtitle">Source Citations & Dates</h4>
-                            <ul class="cnm-op-drawer-list">
+                            <ul class="cnm-op-drawer-list" id="cnmBpLedgerCitationsList">
                                 <?php foreach (($evidenceLedger['source_citations'] ?? []) as $cite): ?>
                                     <li><strong><?php echo esc_html($cite['name']); ?>:</strong> <?php echo esc_html($cite['source']); ?> (<?php echo esc_html($cite['status']); ?>)</li>
                                 <?php endforeach; ?>
@@ -616,7 +742,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                         </div>
                         <div>
                             <h4 class="cnm-op-drawer-subtitle">Planning Integrity Guarantees</h4>
-                            <ul class="cnm-op-drawer-list">
+                            <ul class="cnm-op-drawer-list" id="cnmBpLedgerGuaranteesList">
                                 <?php foreach (($evidenceLedger['integrity_guarantees'] ?? []) as $g): ?>
                                     <li><?php echo esc_html($g); ?></li>
                                 <?php endforeach; ?>
@@ -1228,6 +1354,147 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
     box-sizing: border-box;
 }
 
+.cnm-bp-journey-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: #090909;
+    border: 1px solid #1A1A1A;
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    font-size: 12px;
+}
+
+.cnm-bp-journey-links,
+.cnm-bp-journey-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cnm-bp-journey-link {
+    color: #9CA3AF;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+
+.cnm-bp-journey-link:hover {
+    color: #FFF;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.cnm-bp-journey-link-gold {
+    color: #D6AF36;
+}
+
+.cnm-bp-journey-sep {
+    color: #4B5563;
+    font-size: 11px;
+}
+
+.cnm-bp-journey-pill-active {
+    background: rgba(214, 175, 54, 0.14);
+    border: 1px solid rgba(214, 175, 54, 0.35);
+    color: #D6AF36;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+
+.cnm-bp-readonly-pill {
+    background: rgba(214, 175, 54, 0.12);
+    border: 1px solid rgba(214, 175, 54, 0.35);
+    color: #FCD34D;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.cnm-bp-handoff-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+}
+
+.cnm-bp-handoff-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.cnm-bp-handoff-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #34D399;
+}
+
+.cnm-bp-handoff-summary {
+    font-size: 12.5px;
+    color: #E5E7EB;
+    font-weight: 600;
+}
+
+.cnm-bp-handoff-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cnm-bp-handoff-btn {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #141414;
+    border: 1px solid #2B2B2B;
+    color: #E5E7EB;
+}
+
+.cnm-bp-handoff-btn:hover {
+    border-color: #D6AF36;
+    color: #FFF;
+}
+
+.cnm-bp-handoff-btn-primary {
+    background: #D6AF36;
+    border-color: #D6AF36;
+    color: #000;
+}
+
+.cnm-bp-handoff-btn-primary:hover {
+    color: #000;
+    opacity: 0.92;
+}
+
+.cnm-bp-revision-diff-banner {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: rgba(214, 175, 54, 0.08);
+    border: 1px solid rgba(214, 175, 54, 0.35);
+    border-radius: 8px;
+}
+
 .cnm-bp-toast {
     position: fixed;
     bottom: 24px;
@@ -1257,10 +1524,22 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
 <script>
 (function() {
     const studentId = <?php echo (int) $studentId; ?>;
+    const isParentViewer = <?php echo $isParentViewer ? 'true' : 'false'; ?>;
     const restNonce = (typeof wpApiSettings !== 'undefined' && wpApiSettings.nonce) ? wpApiSettings.nonce : '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
     let cachedBlueprintData = <?php echo json_encode($blueprintData); ?>;
     let isRefreshing = false;
     let refreshQueued = false;
+    let plannerMutatedSinceLoad = false;
+
+    function escHtml(val) {
+        const str = String(val === null || val === undefined ? '' : val);
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     // Toast helper
     function showToast(message, isError = false) {
@@ -1290,7 +1569,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
             const data = await resp.json();
             if (data.success && data.blueprint) {
                 cachedBlueprintData = data.blueprint;
-                renderBlueprint(cachedBlueprintData);
+                renderBlueprint(cachedBlueprintData, data.blueprint.revision_diff || null);
             }
         } catch (err) {
             console.error('[Blueprint Refresh Error]', err);
@@ -1305,46 +1584,171 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
         }
     };
 
-    // Render Blueprint DOM updates
-    function renderBlueprint(bp) {
+    // Complete In-Place Blueprint DOM Re-Render (no full-page reload required)
+    function renderBlueprint(bp, explicitRevisionDiff) {
         if (!bp) return;
 
-        // Meta & Header
+        const meta = bp.meta || {};
+        const assump = bp.assumptions || {};
+        const ev = bp.evidence_inputs || {};
         const cal = bp.progress?.calendar_position;
         const comp = bp.progress?.task_completion;
-        const horiz = bp.horizon;
-        const cap = bp.capacity_summary;
+        const horiz = bp.horizon || {};
+        const cap = bp.capacity_summary || {};
+        const pubInfo = bp.published_info || {};
+        const revDiff = (explicitRevisionDiff !== undefined) ? explicitRevisionDiff : (bp.revision_diff || null);
+        const wkRev = bp.weekly_review || {};
+        const ledger = bp.evidence_ledger || {};
+
+        // 1. Header & Stale Badge
+        const subTitle = document.getElementById('cnmBpMainSubtitle');
+        if (subTitle && assump.target_exam) {
+            subTitle.textContent = `Strategic execution roadmap for ${assump.target_exam}: capacity-bounded weekly tasks, milestone tracking, and weekly reviews.`;
+        }
 
         const dayVal = document.getElementById('cnmBpExecutionDayVal');
         if (dayVal && cal) dayVal.textContent = cal.display || 'Day 1 / 90';
+
+        const todayLbl = document.getElementById('cnmBpTodayDateLabel');
+        if (todayLbl && meta.today_date) todayLbl.textContent = meta.today_date;
 
         const taskProgVal = document.getElementById('cnmBpTaskProgressVal');
         if (taskProgVal && comp) taskProgVal.textContent = comp.display_label || 'No tasks published yet';
 
         const horizVal = document.getElementById('cnmBpHorizonVal');
-        if (horizVal && horiz) horizVal.textContent = (horiz.total_days || 90) + ' Days';
+        if (horizVal) horizVal.textContent = (horiz.total_days || 90) + ' Days';
 
         const horizDates = document.getElementById('cnmBpHorizonDates');
-        if (horizDates && horiz) horizDates.textContent = (horiz.start_date || '') + ' to ' + (horiz.end_date || '');
+        if (horizDates) horizDates.textContent = (horiz.start_date || '') + ' to ' + (horiz.end_date || '');
 
-        // Capacity
+        const staleBadge = document.getElementById('cnmBpStaleBadge');
+        if (staleBadge) {
+            staleBadge.style.display = meta.has_unavailable_sources ? 'inline-flex' : 'none';
+        }
+
+        const shortenedAlert = document.getElementById('cnmBpShortenedAlert');
+        const shortenedReason = document.getElementById('cnmBpShortenedReasonText');
+        if (shortenedAlert) {
+            shortenedAlert.style.display = horiz.is_shortened ? 'flex' : 'none';
+        }
+        if (shortenedReason) {
+            shortenedReason.textContent = horiz.shortened_reason || '';
+        }
+
+        // 2. Left Sidebar Planning Assumptions & Evidence
+        const examVal = document.getElementById('cnmBpParamExamVal');
+        if (examVal) examVal.textContent = (assump.target_exam || 'JEE') + ' Aspirant Track';
+
+        const classSub = document.getElementById('cnmBpParamClassSub');
+        if (classSub) classSub.textContent = `${assump.class_level || 'Class 12'} • Source: ${ev.target_exam?.source || 'Profile'}`;
+
+        const scoreVal = document.getElementById('cnmBpParamTargetScoreVal');
+        if (scoreVal) scoreVal.textContent = assump.target_score_label || `${assump.target_score || 210} / ${assump.max_score || 300} (Student Goal)`;
+
+        const datesVal = document.getElementById('cnmBpParamDatesVal');
+        if (datesVal) datesVal.textContent = 'Start: ' + (assump.start_date || '');
+
+        const examDateSub = document.getElementById('cnmBpParamExamDateSub');
+        if (examDateSub) {
+            examDateSub.textContent = assump.exam_date
+                ? `Exam: ${assump.exam_date} (Source: ${ev.exam_date?.source || 'Goal'})`
+                : 'Exam Date: Not specified (Default 90-day window applied)';
+        }
+
+        const availVal = document.getElementById('cnmBpParamAvailVal');
+        if (availVal) availVal.textContent = (cap.declared_available_hours ?? 0) + ' hrs / week';
+
+        const bufSub = document.getElementById('cnmBpParamBufferSub');
+        if (bufSub) {
+            bufSub.textContent = `Buffer: ${assump.buffer_pct ?? 15}% (${cap.buffer_hours ?? 0}h margin) • Source: ${assump.availability_source || 'Default Planning Assumption'}`;
+        }
+
+        const baseVal = document.getElementById('cnmBpParamBaselineVal');
+        if (baseVal) {
+            if (ev.latest_assessment?.source_unavailable) {
+                baseVal.innerHTML = '<span style="color: #FCA5A5;">Source temporarily unavailable</span>';
+            } else if (ev.latest_assessment?.has_test && ev.latest_assessment?.test) {
+                baseVal.textContent = `${ev.latest_assessment.test.score_percentage}% • ${ev.latest_assessment.test.test_name}`;
+            } else {
+                baseVal.innerHTML = '<span style="color: #9CA3AF;">Sparse baseline (Diagnostic tasks included)</span>';
+            }
+        }
+        const baseSub = document.getElementById('cnmBpParamBaselineSub');
+        if (baseSub) baseSub.textContent = 'Source: ' + (ev.latest_assessment?.source || 'No assessments');
+
+        const chapLbl = document.getElementById('cnmBpParamChaptersLabel');
+        if (chapLbl) chapLbl.textContent = `Chapter Preparation (${ev.chapter_grades?.origin_label || 'Student-Reported'})`;
+
+        const chapVal = document.getElementById('cnmBpParamChaptersVal');
+        if (chapVal) {
+            if (ev.chapter_grades?.source_unavailable) {
+                chapVal.innerHTML = '<span style="color: #FCA5A5;">Rank Snapshot source temporarily unavailable</span>';
+            } else {
+                const counts = ev.chapter_grades?.counts || { A: 0, B: 0, C: 0, 'N/A': 0 };
+                const unrated = ev.chapter_grades?.unassessed_count ?? 0;
+                chapVal.textContent = ev.chapter_grades?.display_summary
+                    || `A: ${counts.A || 0} | B: ${counts.B || 0} | C: ${counts.C || 0} | N/A (Not started): ${counts['N/A'] || 0} | Unrated: ${unrated}`;
+            }
+        }
+
+        const commitVal = document.getElementById('cnmBpParamCommitmentsVal');
+        if (commitVal) {
+            if (ev.planner_commitments?.source_unavailable) {
+                commitVal.innerHTML = '<span style="color: #FCA5A5;">Planner source temporarily unavailable</span>';
+            } else {
+                commitVal.textContent = `${cap.existing_commitments_hours ?? 0}h (${ev.planner_commitments?.existing_blocks_next_7_days ?? 0} manual tasks)`;
+            }
+        }
+
+        const obsVal = document.getElementById('cnmBpParamObservedStudyVal');
+        if (obsVal) {
+            if (ev.recorded_study?.source_unavailable) {
+                obsVal.innerHTML = '<span style="color: #FCA5A5;">Focus telemetry temporarily unavailable</span>';
+            } else {
+                obsVal.textContent = `${ev.recorded_study?.timer_hours_last_7_days ?? 0}h timer study logged`;
+            }
+        }
+
+        const srcStatusList = document.getElementById('cnmBpSourceStatusList');
+        if (srcStatusList && meta.source_status) {
+            srcStatusList.innerHTML = Object.keys(meta.source_status).map(k => {
+                const st = meta.source_status[k]?.status || 'unknown';
+                const col = st === 'available' ? '#10B981' : '#EF4444';
+                return `<li><strong>${escHtml(k)}:</strong> <span style="color: ${col};">${escHtml(st)}</span></li>`;
+            }).join('');
+        }
+
+        // 3. Top Stat Strip & Capacity Alerts
+        const phases = horiz.phases || [];
+        if (phases.length > 0) {
+            const pTitle = document.getElementById('cnmBpActivePhaseTitle');
+            const pDates = document.getElementById('cnmBpActivePhaseDates');
+            if (pTitle) pTitle.textContent = `Phase ${phases[0].phase_num}: ${phases[0].name}`;
+            if (pDates) pDates.textContent = `${phases[0].start_date || ''} to ${phases[0].end_date || ''}`;
+        }
+
         const netCapVal = document.getElementById('cnmBpNetCapacityVal');
-        if (netCapVal && cap) netCapVal.textContent = (cap.net_capacity_hours || 0) + ' hrs';
+        if (netCapVal) netCapVal.textContent = (cap.net_capacity_hours ?? 0) + ' hrs';
+
+        const capSub = document.getElementById('cnmBpCapacitySub');
+        if (capSub) {
+            capSub.textContent = `Declared ${cap.declared_available_hours ?? 0}h − ${assump.buffer_pct ?? 15}% buffer − commitments`;
+        }
 
         const proposedVal = document.getElementById('cnmBpProposedWorkloadVal');
-        if (proposedVal && cap) proposedVal.textContent = (Math.round((cap.proposed_workload_minutes || 0) / 6) / 10) + ' hrs';
+        if (proposedVal) proposedVal.textContent = (Math.round((cap.proposed_workload_minutes || 0) / 6) / 10) + ' hrs';
 
         const statusBadge = document.getElementById('cnmBpCapacityStatusBadge');
         const alertBox = document.getElementById('cnmBpOverCapacityAlert');
-        if (cap && cap.is_over_capacity) {
+        if (cap.is_over_capacity) {
             if (statusBadge) {
                 statusBadge.className = 'cnm-bp-badge-overcapacity';
-                statusBadge.textContent = `⚠️ Over Capacity by ${(Math.round(cap.capacity_shortfall_minutes / 6) / 10)}h`;
+                statusBadge.textContent = `⚠️ Over Capacity by ${(Math.round((cap.capacity_shortfall_minutes || 0) / 6) / 10)}h`;
             }
             if (alertBox) {
                 alertBox.style.display = 'block';
                 const sfText = document.getElementById('cnmBpShortfallMinText');
-                if (sfText) sfText.textContent = cap.capacity_shortfall_minutes;
+                if (sfText) sfText.textContent = cap.capacity_shortfall_minutes || 0;
             }
         } else {
             if (statusBadge) {
@@ -1356,25 +1760,257 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
 
         const pubExec = document.getElementById('cnmBpPublishedExecVal');
         if (pubExec && comp) pubExec.textContent = comp.display_label || 'No tasks published yet';
+
+        const untimedBox = document.getElementById('cnmBpUntimedWarning');
+        const untimedTxt = document.getElementById('cnmBpUntimedWarningText');
+        if (untimedBox) untimedBox.style.display = cap.untimed_warning ? 'flex' : 'none';
+        if (untimedTxt) untimedTxt.textContent = cap.untimed_warning || '';
+
+        // 4. Post-Publish Connected Handoff Banner
+        const handoffBanner = document.getElementById('cnmBpPublishHandoffBanner');
+        const handoffSummary = document.getElementById('cnmBpPublishHandoffSummary');
+        if (handoffBanner) {
+            const hasPub = Boolean(comp && comp.has_published_tasks);
+            handoffBanner.style.display = hasPub ? 'flex' : 'none';
+            if (hasPub && handoffSummary) {
+                const cnt = comp.published_tasks_count || 0;
+                const through = pubInfo.published_through_date ? ` (through ${pubInfo.published_through_date})` : '';
+                handoffSummary.textContent = `${cnt} Blueprint task(s) synced into your canonical Weekly Planner${through}.`;
+            }
+        }
+
+        // 5. 3-Phase Roadmap Cards
+        const phasesGrid = document.getElementById('cnmBpPhasesGrid');
+        if (phasesGrid && Array.isArray(phases)) {
+            const calPct = cal?.percent ?? 0;
+            phasesGrid.innerHTML = phases.map(ph => `
+                <div class="cnm-phase-card">
+                    <div class="cnm-phase-header">
+                        <span class="cnm-phase-tag">Phase ${escHtml(ph.phase_num)} (${escHtml(ph.days_count)} Days)</span>
+                        <span class="cnm-phase-badge status-inprogress">Active Track</span>
+                    </div>
+                    <h4 class="cnm-phase-title" style="color: #D6AF36;">${escHtml(ph.name)}</h4>
+                    <div style="font-size: 11.5px; color: #E5E7EB; font-weight: 600;">
+                        📅 ${escHtml(ph.start_date)} to ${escHtml(ph.end_date)}
+                    </div>
+                    <p class="cnm-phase-desc">${escHtml(ph.description)}</p>
+                    <div class="cnm-phase-circle-wrap">
+                        <div class="cnm-phase-circle">
+                            <span>${ph.phase_num === 1 ? escHtml(calPct) + '%' : '0%'}</span>
+                        </div>
+                        <span style="font-size: 11px; color: #9CA3AF;">Calendar Progress</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 6. Recalculation Revision Diff Banner
+        const diffBanner = document.getElementById('cnmBpRevisionDiffBanner');
+        if (diffBanner) {
+            if (revDiff && typeof revDiff === 'object') {
+                diffBanner.style.display = 'block';
+                const heading = document.getElementById('cnmBpRevisionDiffHeading');
+                const pres = document.getElementById('cnmBpRevisionDiffPreserved');
+                const countsEl = document.getElementById('cnmBpRevisionDiffCounts');
+                const pastEl = document.getElementById('cnmBpRevisionDiffPastNotice');
+                if (heading) {
+                    heading.textContent = `🔄 Recalculated Draft v${meta.version || 1} — Review Changes Before Publishing`;
+                }
+                if (pres) {
+                    pres.textContent = `✓ ${revDiff.preserved_completed_count || 0} completed preserved · 🔒 ${revDiff.preserved_manual_count || 0} manual commitments preserved`;
+                }
+                if (countsEl) {
+                    const addLen = Array.isArray(revDiff.additions) ? revDiff.additions.length : 0;
+                    const remLen = Array.isArray(revDiff.removals) ? revDiff.removals.length : 0;
+                    const movLen = Array.isArray(revDiff.moves) ? revDiff.moves.length : 0;
+                    countsEl.textContent = `+${addLen} added · −${remLen} removed · ⇄ ${movLen} rescheduled/adjusted`;
+                }
+                if (pastEl) {
+                    const pastLen = Array.isArray(revDiff.uncompleted_past_tasks) ? revDiff.uncompleted_past_tasks.length : 0;
+                    pastEl.style.display = pastLen > 0 ? 'block' : 'none';
+                    if (pastLen > 0) {
+                        pastEl.textContent = `⚠️ ${pastLen} unfinished past task(s) kept visible honestly in history — never silently rolled forward to inflate this week's capacity.`;
+                    }
+                }
+            } else {
+                diffBanner.style.display = 'none';
+            }
+        }
+
+        // 7. Proposed Next 7 Days Tasks Container & Unscheduled Box
+        const tasksContainer = document.getElementById('cnmBpTasksContainer');
+        const proposedTasks = Array.isArray(bp.proposed_tasks_next_7_days) ? bp.proposed_tasks_next_7_days : [];
+        const dailyLedger = Array.isArray(cap.daily_ledger) ? cap.daily_ledger : [];
+        if (tasksContainer) {
+            if (proposedTasks.length === 0) {
+                tasksContainer.innerHTML = `
+                    <div class="cnm-radar-empty-state-card">
+                        <span class="cnm-radar-empty-icon">📅</span>
+                        <p class="cnm-radar-empty-title">No proposed tasks generated for the current window.</p>
+                        <p class="cnm-radar-empty-subtitle">Click "Recalculate Draft" to evaluate your availability and generate fresh capacity-bounded tasks.</p>
+                    </div>
+                `;
+            } else {
+                const tasksByDate = {};
+                proposedTasks.forEach(pt => {
+                    const dt = pt.planned_date || 'unscheduled';
+                    if (!tasksByDate[dt]) tasksByDate[dt] = [];
+                    tasksByDate[dt].push(pt);
+                });
+                const disabledAttr = isParentViewer ? 'disabled' : '';
+                tasksContainer.innerHTML = dailyLedger.map(dc => {
+                    const dt = dc.date;
+                    const dayTasks = tasksByDate[dt] || [];
+                    const dayAllocatedMin = dayTasks.reduce((acc, t) => acc + (parseInt(t.estimated_minutes, 10) || 60), 0);
+                    const dayOver = dayAllocatedMin > (dc.net_capacity_minutes || 0);
+                    const allocHrs = Math.round(dayAllocatedMin / 6) / 10;
+                    const overSuffix = dayOver ? ` (Over by ${dayAllocatedMin - (dc.net_capacity_minutes || 0)}m)` : '';
+
+                    const rowsHtml = dayTasks.length === 0
+                        ? `<div style="font-size: 12px; color: #6B7280; padding: 10px; font-style: italic;">No tasks scheduled for this day (Capacity available: ${escHtml(dc.net_capacity_hours)}h).</div>`
+                        : dayTasks.map(task => {
+                            const subjClass = String(task.subject || 'general').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+                            return `
+                                <div class="cnm-bp-task-row" data-task-id="${escHtml(task.task_id)}">
+                                    <div class="cnm-bp-task-col-subject">
+                                        <span class="cnm-bp-subj-badge badge-${subjClass}">${escHtml(task.subject)}</span>
+                                        <span class="cnm-bp-type-badge">${escHtml(task.task_type)}</span>
+                                        <span class="cnm-bp-slot-badge">${escHtml(task.slot)}</span>
+                                    </div>
+                                    <div class="cnm-bp-task-col-info">
+                                        <div class="cnm-bp-task-chapter">${escHtml(task.chapter)}</div>
+                                        <div class="cnm-bp-task-objective">🎯 ${escHtml(task.objective)}</div>
+                                        <div class="cnm-bp-task-criterion">✓ Criterion: ${escHtml(task.completion_criterion)}</div>
+                                        <div class="cnm-bp-task-reason">💡 ${escHtml(task.priority_reason)}</div>
+                                    </div>
+                                    <div class="cnm-bp-task-col-actions" style="display: flex; gap: 8px; align-items: center;">
+                                        <div class="cnm-bp-date-control" style="display: flex; align-items: center; gap: 4px;">
+                                            <input type="date" class="cnm-bp-date-input" value="${escHtml(task.planned_date || dt)}" data-task-id="${escHtml(task.task_id)}" ${disabledAttr} style="padding: 4px 6px; background: #141414; border: 1px solid #2B2B2B; border-radius: 4px; color: #FFF; font-size: 11.5px;" />
+                                        </div>
+                                        <div class="cnm-bp-duration-control" style="display: flex; align-items: center; gap: 4px;">
+                                            <input type="number" class="cnm-bp-duration-input" min="15" max="240" step="15" value="${parseInt(task.estimated_minutes, 10) || 60}" data-task-id="${escHtml(task.task_id)}" ${disabledAttr} />
+                                            <span style="font-size: 11px; color: #9CA3AF;">min</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+
+                    return `
+                        <div class="cnm-bp-day-block ${dayOver ? 'is-day-overcapacity' : ''}" data-date="${escHtml(dt)}">
+                            <div class="cnm-bp-day-header">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span class="cnm-bp-day-title">${escHtml(dc.day_name)}, ${escHtml(dt)}</span>
+                                    <span class="cnm-bp-day-cap-badge ${dayOver ? 'badge-danger' : 'badge-neutral'}">
+                                        Net Capacity: ${escHtml(dc.net_capacity_hours)}h
+                                    </span>
+                                </div>
+                                <div style="font-size: 11.5px; color: ${dayOver ? '#EF4444' : '#9CA3AF'}; font-weight: 600;">
+                                    Allocated: ${allocHrs}h / ${escHtml(dc.net_capacity_hours)}h${escHtml(overSuffix)}
+                                </div>
+                            </div>
+                            <div class="cnm-bp-day-task-list">${rowsHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        const unschBox = document.getElementById('cnmBpUnscheduledBox');
+        const unschList = document.getElementById('cnmBpUnscheduledList');
+        const unscheduled = Array.isArray(cap.unscheduled_tasks) ? cap.unscheduled_tasks : [];
+        if (unschBox) {
+            unschBox.style.display = unscheduled.length > 0 ? 'block' : 'none';
+        }
+        if (unschList) {
+            unschList.innerHTML = unscheduled.map(u =>
+                `<li><strong>${escHtml(u.subject)}:</strong> ${escHtml(u.chapter)} (${escHtml(u.task_type)}) — ${escHtml(u.reason_unscheduled)}</li>`
+            ).join('');
+        }
+
+        // 8. 13-Week Milestones Grid
+        const milestonesGrid = document.getElementById('cnmBpMilestonesGrid');
+        if (milestonesGrid && Array.isArray(bp.weekly_milestones)) {
+            milestonesGrid.innerHTML = bp.weekly_milestones.map(m => `
+                <div class="cnm-bp-milestone-card ${m.week_number === 1 ? 'is-active-week' : ''}">
+                    <div class="cnm-bp-milestone-header">
+                        <span class="cnm-bp-week-tag">Week ${escHtml(m.week_number)} (${escHtml(m.days_count)} days)</span>
+                        <span class="cnm-bp-phase-tag phase-${escHtml(m.phase_num)}">Phase ${escHtml(m.phase_num)}</span>
+                    </div>
+                    <div class="cnm-bp-milestone-dates">📅 ${escHtml(m.start_date)} to ${escHtml(m.end_date)}</div>
+                    <div class="cnm-bp-milestone-title">${escHtml(m.milestone_title)}</div>
+                    <div class="cnm-bp-milestone-outcome">🎯 ${escHtml(m.outcome)}</div>
+                    <div class="cnm-bp-milestone-footer">
+                        <span>Target: ${escHtml(m.target_hours)}h</span>
+                        <span style="color: ${m.status === 'active' ? '#D6AF36' : '#6B7280'}; font-weight: 600;">
+                            ${m.status === 'active' ? '● In Progress' : 'Milestone Draft'}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 9. Weekly Execution Review
+        const revPlanned = document.getElementById('cnmBpReviewPlannedHrs');
+        if (revPlanned) revPlanned.innerHTML = `${escHtml(wkRev.planned_weekly_hours ?? 0)}<span class="cnm-op-stat-unit">h</span>`;
+
+        const revRecorded = document.getElementById('cnmBpReviewRecordedHrs');
+        if (revRecorded) revRecorded.innerHTML = `${escHtml(wkRev.recorded_weekly_hours ?? 0)}<span class="cnm-op-stat-unit">h</span>`;
+
+        const revFid = document.getElementById('cnmBpReviewFidelity');
+        if (revFid) revFid.innerHTML = `${escHtml(wkRev.execution_ratio ?? 0)}<span class="cnm-op-stat-unit">%</span>`;
+
+        const revTasks = document.getElementById('cnmBpReviewTasks');
+        if (revTasks) revTasks.textContent = String(wkRev.published_tasks_count ?? 0);
+
+        // 10. Evidence Ledger Citations
+        const citeList = document.getElementById('cnmBpLedgerCitationsList');
+        if (citeList && Array.isArray(ledger.source_citations)) {
+            citeList.innerHTML = ledger.source_citations.map(c =>
+                `<li><strong>${escHtml(c.name)}:</strong> ${escHtml(c.source)} (${escHtml(c.status)})</li>`
+            ).join('');
+        }
+
+        // 11. Sync Modal Inputs with Latest Assumptions
+        const inStart = document.getElementById('cnmBpInputStartDate');
+        if (inStart && assump.start_date) inStart.value = assump.start_date;
+        const inExamDate = document.getElementById('cnmBpInputExamDate');
+        if (inExamDate) inExamDate.value = assump.exam_date || '';
+        const inExam = document.getElementById('cnmBpInputExam');
+        if (inExam && assump.target_exam) inExam.value = assump.target_exam;
+        const inScore = document.getElementById('cnmBpInputTargetScore');
+        if (inScore && assump.target_score) {
+            inScore.max = String(assump.max_score || (assump.target_exam === 'NEET' ? 720 : 300));
+            inScore.value = String(assump.target_score);
+        }
+        if (assump.weekly_availability_hours && typeof assump.weekly_availability_hours === 'object') {
+            document.querySelectorAll('.cnm-bp-day-avail-input').forEach(inp => {
+                const day = inp.getAttribute('data-day');
+                if (day && assump.weekly_availability_hours[day] !== undefined) {
+                    inp.value = String(assump.weekly_availability_hours[day]);
+                }
+            });
+        }
     }
 
     // Publish Next 7 Days to Planner
     async function publishNext7Days() {
+        if (isParentViewer) return;
         const btn = document.getElementById('cnmBpPublishToPlannerBtn');
         const headerBtn = document.getElementById('cnmBpHeaderPublishBtn');
         [btn, headerBtn].forEach(b => { if (b) { b.disabled = true; b.textContent = 'Publishing...'; } });
 
         // Collect proposed tasks from DOM (respecting any inline date and duration edits)
-        const taskRows = document.querySelectorAll('.cnm-bp-task-row');
         const tasks = (cachedBlueprintData.proposed_tasks_next_7_days || []).map(t => {
+            const copy = Object.assign({}, t);
             const row = document.querySelector(`.cnm-bp-task-row[data-task-id="${t.task_id}"]`);
             if (row) {
                 const durInput = row.querySelector('.cnm-bp-duration-input');
-                if (durInput) t.estimated_minutes = parseInt(durInput.value, 10) || 60;
+                if (durInput) copy.estimated_minutes = parseInt(durInput.value, 10) || 60;
                 const dateInput = row.querySelector('.cnm-bp-date-input');
-                if (dateInput && dateInput.value) t.planned_date = dateInput.value;
+                if (dateInput && dateInput.value) copy.planned_date = dateInput.value;
             }
-            return t;
+            return copy;
         });
 
         try {
@@ -1401,15 +2037,20 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 throw new Error(data.error || data.message || 'Failed to publish to planner');
             }
 
-            showToast(`Success! ${data.published_count} task(s) added to Power Planner & Daily Missions.`);
+            plannerMutatedSinceLoad = true;
+            showToast(`Success! ${data.published_count} task(s) synced to Weekly Planner & Today's Work.`);
 
             // Trigger global planner updated event for SPA synchronization
             window.dispatchEvent(new CustomEvent('cnm:planner-updated', {
                 detail: { planner: data.planner || null }
             }));
 
-            // Refresh blueprint
-            window.refreshBlueprintReadModel();
+            if (data.blueprint) {
+                cachedBlueprintData = data.blueprint;
+                renderBlueprint(cachedBlueprintData, data.blueprint.revision_diff || null);
+            } else {
+                window.refreshBlueprintReadModel();
+            }
 
         } catch (err) {
             console.error('[Blueprint Publish Error]', err);
@@ -1426,18 +2067,20 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
 
     // Save Blueprint Draft (persisting edited dates & durations)
     async function saveBlueprintDraft() {
+        if (isParentViewer) return;
         const btn = document.getElementById('cnmBpSaveDraftBtn');
         if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
 
         const tasks = (cachedBlueprintData.proposed_tasks_next_7_days || []).map(t => {
+            const copy = Object.assign({}, t);
             const row = document.querySelector(`.cnm-bp-task-row[data-task-id="${t.task_id}"]`);
             if (row) {
                 const durInput = row.querySelector('.cnm-bp-duration-input');
-                if (durInput) t.estimated_minutes = parseInt(durInput.value, 10) || 60;
+                if (durInput) copy.estimated_minutes = parseInt(durInput.value, 10) || 60;
                 const dateInput = row.querySelector('.cnm-bp-date-input');
-                if (dateInput && dateInput.value) t.planned_date = dateInput.value;
+                if (dateInput && dateInput.value) copy.planned_date = dateInput.value;
             }
-            return t;
+            return copy;
         });
 
         try {
@@ -1455,7 +2098,8 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                         status: 'draft',
                         assumptions: cachedBlueprintData.assumptions || {},
                         proposed_tasks_next_7_days: tasks,
-                        published_info: cachedBlueprintData.published_info || {}
+                        published_info: cachedBlueprintData.published_info || {},
+                        revision_diff: cachedBlueprintData.revision_diff || null
                     }
                 })
             });
@@ -1463,7 +2107,12 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
             if (!resp.ok || !data.success) {
                 throw new Error(data.error || 'Failed to save blueprint draft');
             }
-            cachedBlueprintData.proposed_tasks_next_7_days = tasks;
+            if (data.blueprint) {
+                cachedBlueprintData = data.blueprint;
+                renderBlueprint(cachedBlueprintData, data.blueprint.revision_diff || null);
+            } else {
+                cachedBlueprintData.proposed_tasks_next_7_days = tasks;
+            }
             showToast('Blueprint draft saved successfully.');
         } catch (err) {
             console.error('[Blueprint Save Error]', err);
@@ -1482,8 +2131,10 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
     const saveRecalcBtn = document.getElementById('cnmBpModalSaveRecalcBtn');
     const bufferRange = document.getElementById('cnmBpInputBufferPct');
     const bufferDisplay = document.getElementById('cnmBpBufferPctDisplay');
+    const examSelect = document.getElementById('cnmBpInputExam');
+    const scoreInput = document.getElementById('cnmBpInputTargetScore');
 
-    function openModal() { if (modal) modal.style.display = 'flex'; }
+    function openModal() { if (!isParentViewer && modal) modal.style.display = 'flex'; }
     function closeModal() { if (modal) modal.style.display = 'none'; }
 
     if (openBtn) openBtn.addEventListener('click', openModal);
@@ -1497,9 +2148,20 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
         });
     }
 
-    // Save & Recalculate Blueprint
+    if (examSelect && scoreInput) {
+        examSelect.addEventListener('change', function() {
+            const maxVal = (this.value === 'NEET') ? 720 : 300;
+            scoreInput.max = String(maxVal);
+            if ((parseInt(scoreInput.value, 10) || 0) > maxVal) {
+                scoreInput.value = String(this.value === 'NEET' ? 650 : 210);
+            }
+        });
+    }
+
+    // Save & Recalculate Blueprint (In-Place Update Without Page Reload)
     if (saveRecalcBtn) {
         saveRecalcBtn.addEventListener('click', async function() {
+            if (isParentViewer) return;
             saveRecalcBtn.disabled = true;
             saveRecalcBtn.textContent = 'Recalculating...';
             const modalErr = document.getElementById('cnmBpModalError');
@@ -1508,7 +2170,7 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
             const startDate = document.getElementById('cnmBpInputStartDate')?.value || '';
             const examDate = document.getElementById('cnmBpInputExamDate')?.value || '';
             const exam = document.getElementById('cnmBpInputExam')?.value || 'JEE';
-            const targetScore = parseInt(document.getElementById('cnmBpInputTargetScore')?.value, 10) || 650;
+            const targetScore = parseInt(document.getElementById('cnmBpInputTargetScore')?.value, 10) || (exam === 'NEET' ? 650 : 210);
             const bufferPct = parseFloat(bufferRange?.value || 15);
 
             // Day availability inputs
@@ -1557,8 +2219,13 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 }
 
                 closeModal();
+                if (data.blueprint) {
+                    cachedBlueprintData = data.blueprint;
+                    renderBlueprint(cachedBlueprintData, data.revision_diff || data.blueprint.revision_diff || null);
+                } else {
+                    await window.refreshBlueprintReadModel();
+                }
                 showToast('Blueprint recalculated into a new reviewable draft.');
-                window.location.reload(); // Clean re-render of full horizon and task rows
 
             } catch (err) {
                 if (modalErr) {
@@ -1585,6 +2252,31 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
     const recalcDraftBtn = document.getElementById('cnmBpRecalculateDraftBtn');
     if (recalcDraftBtn) recalcDraftBtn.addEventListener('click', openModal);
 
+    // Downstream navigation links (Weekly Planner & Today's Work):
+    // Ensure server-rendered sibling views refresh cleanly if Blueprint just published new tasks
+    document.querySelectorAll('#refocusBlueprintWrapper [data-bp-downstream-nav]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            const kind = this.getAttribute('data-bp-downstream-nav');
+            const href = this.getAttribute('href') || '';
+            if (kind === 'week') {
+                try { sessionStorage.setItem('cnm_refocus_restore_subtab', 'week'); } catch (ex) {}
+            }
+            if (plannerMutatedSinceLoad && href) {
+                e.preventDefault();
+                try {
+                    const targetUrl = new URL(href, window.location.origin);
+                    const sameDoc = (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search);
+                    window.location.href = targetUrl.toString();
+                    if (sameDoc) {
+                        window.location.reload();
+                    }
+                } catch (ex) {
+                    window.location.href = href;
+                }
+            }
+        });
+    });
+
     // Dynamic duration input edits live-update day allocation and capacity warning
     document.addEventListener('input', function(e) {
         if (e.target && e.target.classList.contains('cnm-bp-duration-input')) {
@@ -1594,7 +2286,6 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
                 dayBlock.querySelectorAll('.cnm-bp-duration-input').forEach(inp => {
                     daySum += parseInt(inp.value, 10) || 0;
                 });
-                // Find day net capacity from cached data
                 const dateKey = dayBlock.getAttribute('data-date');
                 const dayMeta = cachedBlueprintData.capacity_summary?.daily_ledger?.find(d => d.date === dateKey);
                 const netCap = dayMeta ? dayMeta.net_capacity_minutes : 240;
@@ -1612,6 +2303,8 @@ $examMaxScore     = ($targetExam === 'NEET') ? 720 : 300;
         const targetId = e?.detail?.targetId || '';
         if (targetId === 'refocus-blueprint' || targetId === 'blueprint') {
             window.refreshBlueprintReadModel();
+        } else if (plannerMutatedSinceLoad && (targetId === 'plan' || targetId === 'today')) {
+            window.location.reload();
         }
     });
 

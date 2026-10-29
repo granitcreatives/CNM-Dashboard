@@ -42,13 +42,25 @@ $savedData = ($savedState && isset($savedState->data_decoded)) ? $savedState->da
 $schemaVersion = $savedData['schemaVersion'] ?? 1;
 $allPlannerMap = $savedData['planner'] ?? [];
 
-// Load Rank Snapshot grades for Weak Node Recovery Rule
+// Load Rank Snapshot grades (unified subtopic & chapter assessment profiles) for Weak Node Recovery Rule
 $rankState = $repo->getCurrentState($studentId, 'rank_snapshot', 'default');
-$rankData = ($rankState && isset($rankState->data_decoded)) ? $rankState->data_decoded : [];
-$rankSnapshotGrades = $rankData['grades'] ?? (get_user_meta($studentId, 'cnm_chapter_grades_data', true)['grades'] ?? []);
+$rankData = ($rankState && isset($rankState->data_decoded) && is_array($rankState->data_decoded)) ? $rankState->data_decoded : [];
+if (empty($rankData)) {
+    $metaRankData = get_user_meta($studentId, 'cnm_chapter_grades_data', true);
+    if (is_array($metaRankData)) {
+        $rankData = $metaRankData;
+    }
+}
+$rankProfiles = \CNM\Dashboard\Services\ChapterPriorityEngine::extractChapterAssessmentProfiles($rankData, (int) $studentId);
+$rankSnapshotGrades = [];
+foreach ($rankProfiles as $chapKey => $prof) {
+    if (!empty($prof['effective_grade'])) {
+        $rankSnapshotGrades[(string) $chapKey] = (string) $prof['effective_grade'];
+    }
+}
 
-// Load AI Weekly Focus Recommendations from ChapterPriorityEngine
-$allPrioritiesForCheck = \CNM\Dashboard\Services\ChapterPriorityEngine::calculateAllPriorities($studentId, $targetExam, 'all', $rankSnapshotGrades);
+// Load Weekly Focus Recommendations from ChapterPriorityEngine using unified profiles
+$allPrioritiesForCheck = \CNM\Dashboard\Services\ChapterPriorityEngine::calculateAllPriorities($studentId, $targetExam, 'all', $rankSnapshotGrades, $rankProfiles);
 $hasBcCandidates = !empty(array_filter($allPrioritiesForCheck, function($item) {
     return in_array($item['grade'], ['B', 'C'], true) && !empty($item['weightage_available']) && ($item['priority_score'] ?? 0) > 0;
 }));
@@ -99,9 +111,13 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
      data-today-kolkata="<?php echo esc_attr($todayDateKolkata); ?>"
      data-default-review-date="<?php echo esc_attr($defaultReviewDate); ?>">
 
-    <!-- Return to Plan Navigation -->
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line);">
-        <a class="btn text" href="#plan" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← Back to Plan & Revise</a>
+    <!-- Return to Plan & REFOCUS Navigation -->
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← REFOCUS Overview</a>
+            <a class="btn text" href="#plan" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← Weekly Planner Hub</a>
+            <a class="btn text" href="#refocus-blueprint" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('refocus-blueprint');return false;}" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gold);">90-Day Blueprint ↗</a>
+        </div>
         <span class="tag gold">REFOCUS · POWER PLANNER</span>
     </div>
 

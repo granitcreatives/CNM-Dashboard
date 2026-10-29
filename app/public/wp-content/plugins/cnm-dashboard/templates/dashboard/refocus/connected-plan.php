@@ -66,7 +66,10 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         <button type="button" data-refocus-tab="roadmap" role="tab" aria-selected="false" aria-controls="cnm-tab-pane-roadmap">My Roadmap</button>
         <button type="button" data-refocus-tab="review" role="tab" aria-selected="false" aria-controls="cnm-tab-pane-review">Weekly Review</button>
         
-        <div style="margin-left: auto; display: flex; gap: 10px; align-items: center;">
+        <div style="margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" onclick="window.cnmNavigateTo('refocus-blueprint')" class="btn text" id="cnm-btn-open-blueprint-from-plan" style="font-size: 12px; color: var(--gold);">
+                90-Day Blueprint &nearr;
+            </button>
             <button type="button" onclick="window.cnmNavigateTo('revision')" class="btn text" style="font-size: 12px; color: var(--gold);">
                 Review Queue (<?php echo count($dto->dueReviewItems); ?>) &nearr;
             </button>
@@ -178,6 +181,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                                                 <?php echo esc_html($t['title']); ?> &nearr;
                                             </a>
                                             <span class="tag blue" style="font-size: 9px;">Review Queue</span>
+                                        <?php elseif ($source === 'blueprint' || (!empty($t['origin']) && $t['origin'] === 'blueprint') || !empty($t['blueprint_task_id'])): ?>
+                                            <strong style="font-size: 14px; color: var(--text);"><?php echo esc_html($t['title']); ?></strong>
+                                            <a href="#refocus-blueprint" onclick="window.cnmNavigateTo('refocus-blueprint')" class="tag gold" style="font-size: 9px; text-decoration: none;">90-Day Blueprint</a>
                                         <?php else: ?>
                                             <strong style="font-size: 14px; color: var(--text);"><?php echo esc_html($t['title']); ?></strong>
                                             <span class="tag" style="font-size: 9px; background: #222722;">External / Study</span>
@@ -327,8 +333,11 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                                     <strong style="color: var(--text);"><?php echo $bDone ? '&#10003; ' : ''; ?><?php echo esc_html($blk['title']); ?></strong>
                                     <span style="font-size: 9px; color: var(--muted);"><?php echo esc_html($blk['duration']); ?>m</span>
                                 </div>
-                                <div class="mini" style="font-size: 10px; color: var(--muted); margin-top: 4px;">
-                                    <?php echo esc_html($blk['subject']); ?>
+                                <div class="mini" style="font-size: 10px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap;">
+                                    <span><?php echo esc_html($blk['subject']); ?></span>
+                                    <?php if (($blk['source'] ?? '') === 'blueprint' || (!empty($blk['origin']) && $blk['origin'] === 'blueprint') || !empty($blk['blueprint_task_id'])): ?>
+                                        <span class="tag gold" style="font-size: 8px; padding: 1px 4px;">Blueprint</span>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>

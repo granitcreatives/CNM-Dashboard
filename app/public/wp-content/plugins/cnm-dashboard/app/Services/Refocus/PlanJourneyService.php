@@ -291,22 +291,29 @@ class PlanJourneyService {
             $status = 'Completed';
         }
 
-        $source = $blk['source'] ?? 'planner';
+        $isBlueprintBlock = (!empty($blk['origin']) && $blk['origin'] === 'blueprint') || !empty($blk['blueprint_task_id']);
+        $source = !empty($blk['source']) ? $blk['source'] : ($isBlueprintBlock ? 'blueprint' : 'planner');
         $sourceId = !empty($blk['source_id']) ? (int)$blk['source_id'] : null;
         $sourceUrl = $blk['source_url'] ?? null;
         if ($source === 'lesson' && $sourceId && empty($sourceUrl)) {
             $sourceUrl = '/dashboard/courses/lesson/' . $sourceId . '?return_to=plan';
         }
 
-        $title = !empty($blk['title']) ? $blk['title'] : (!empty($blk['chapter']) ? $blk['chapter'] : 'Study block');
+        $chapterLabel = !empty($blk['chapter']) ? $blk['chapter'] : '';
+        $taskTypeLabel = !empty($blk['task_type']) ? $blk['task_type'] : 'Study';
+        $title = !empty($blk['title'])
+            ? $blk['title']
+            : ($chapterLabel !== '' ? ($isBlueprintBlock ? "{$chapterLabel} — {$taskTypeLabel}" : $chapterLabel) : 'Study block');
         $duration = (int)(!empty($blk['duration']) ? $blk['duration'] : 25);
+
+        $cleanNotes = isset($blk['notes']) ? trim((string) preg_replace('/\s*\[Blueprint:\s*[^\]]+\]\s*/', ' ', (string) $blk['notes'])) : '';
 
         return [
             'id'                   => $blk['id'] ?? ('tsk_' . uniqid()),
             'title'                => $title,
             'subject'              => !empty($blk['subject']) ? $blk['subject'] : 'General',
-            'chapter'              => !empty($blk['chapter']) ? $blk['chapter'] : $title,
-            'task_type'            => !empty($blk['task_type']) ? $blk['task_type'] : 'Study',
+            'chapter'              => $chapterLabel !== '' ? $chapterLabel : $title,
+            'task_type'            => $taskTypeLabel,
             'scheduled_date'       => $scheduledDate,
             'day'                  => $blk['day'] ?? date('l', strtotime($scheduledDate)),
             'slot'                 => $blk['slot'] ?? 'Flexible',
@@ -319,10 +326,14 @@ class PlanJourneyService {
             'completion_note'      => $blk['completion_note'] ?? '',
             'completed_at'         => $blk['completed_at'] ?? null,
             'completion_history'   => $blk['completion_history'] ?? [],
+            'notes'                => $cleanNotes,
+            'origin'               => $blk['origin'] ?? ($isBlueprintBlock ? 'blueprint' : null),
+            'blueprint_task_id'    => $blk['blueprint_task_id'] ?? null,
+            'priority_reason'      => $blk['priority_reason'] ?? null,
             'source'               => $source,
             'source_id'            => $sourceId,
             'source_url'           => $sourceUrl,
-            'source_title'         => $blk['source_title'] ?? ($source === 'lesson' ? $title : null),
+            'source_title'         => $blk['source_title'] ?? ($source === 'lesson' ? $title : ($source === 'blueprint' ? '90-Day Blueprint' : null)),
             'roadmap_priority_id'  => $blk['roadmap_priority_id'] ?? null,
             'mentor_feedback_id'   => !empty($blk['mentor_feedback_id']) ? (int)$blk['mentor_feedback_id'] : null,
             'mentor_id'            => !empty($blk['mentor_id']) ? (int)$blk['mentor_id'] : null,

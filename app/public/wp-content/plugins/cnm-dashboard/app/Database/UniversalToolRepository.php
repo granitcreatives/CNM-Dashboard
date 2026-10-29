@@ -209,6 +209,13 @@ class UniversalToolRepository extends BaseRepository {
 
                         // 4. Exact match: expected_revision === currentRevision
                         // Monotonically increment revision for legitimate replacement write
+                        if (empty($options['allow_key_deletion']) && array_key_exists('schemaVersion', $data)) {
+                            foreach (['roadmap', 'reviews', 'assumptions'] as $preservedKey) {
+                                if (array_key_exists($preservedKey, $currentData) && !array_key_exists($preservedKey, $data)) {
+                                    $data[$preservedKey] = $currentData[$preservedKey];
+                                }
+                            }
+                        }
                         $data['revision'] = $currentRevision + 1;
                     } else {
                         // First-time planner creation starts at revision 1
