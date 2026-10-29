@@ -1,133 +1,97 @@
-# CNM LMS: REINFORCE Academic Loop Delivery & Source Review Report
+# CNM LMS: REINFORCE Academic Loop Delivery & Closure Repair Report
 
 **Repository**: `C:\Users\Preoator\Local Sites\cnm-student-dashboard`  
 **Active Plugin**: `app/public/wp-content/plugins/cnm-dashboard`  
 **Active Site URL**: `http://cnm-student-dashboard.local`  
-**Schema Version**: `8.18.0`  
-**Commit Milestone**: `b00e30e` (`feat(reinforce): implement REINFORCE academic loop, practice events, mistake capture, and bounded runners`)  
-**Document Status**: Final Deliverable for Founder Source Review  
+**Schema Version**: `8.18.0` (`AddReinforcePracticeLoopMigration` preserved intact; all four tables use `InnoDB`)  
+**Implementation Commit**: `b00e30e` (`feat(reinforce): implement REINFORCE academic loop, practice events, mistake capture, and bounded runners`)  
+**Closure Repair Commit**: `5602120` (`fix(reinforce): repair five REINFORCE closure defects and Windows runner pipe blocking`)  
+**Status**: `REINFORCE implemented; source-review defects pending.` (Closure repairs delivered for founder re-review; next build after closure remains mentor/tutor workflows.)  
 **Date**: 2026-10-29  
 
 ---
 
-## 1. Executive Summary
+## 1. Five Source-Review Closure Defects & Implemented Fixes
 
-This deliverable implements the complete **REINFORCE Academic Loop** directly within the active local WordPress installation, upholding the authoritative five-program taxonomy and single connected student workspace architecture:
+### Defect 1 — Honest Reassessment (No Immediate Independent Pass After Revealed Feedback)
+- **Server-Side Enforcement ([`PracticeLoopRepository.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Database/PracticeLoopRepository.php), [`PracticeLoopController.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Controllers/PracticeLoopController.php))**:
+  - When a due reassessment attempt is answered wrongly, the failed attempt is preserved (`status = 'failed'`, `attempt_count` incremented, `passed_at = null`), the worked `explanation` is revealed only after committing the failed attempt, and `due_date` is rescheduled forward by `ReviewQueueRepository::INTERVALS[0]` (`+1` day in `Asia/Kolkata`).
+  - Any immediate follow-up `POST /practice/reassess` on the same question after revealed feedback is refused server-side with **HTTP `409`** (`This reassessment is scheduled for YYYY-MM-DD — complete your revision first.`).
+- **Client UI ([`lesson-player.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/templates/courses/lesson-player.php))**:
+  - On a wrong reassessment answer, the UI displays the revealed explanation and the rescheduled date, disables radio inputs, and hides the submit button so an immediate retry cannot be submitted in-page. On reload while not yet due, it displays `Not correct last time — rescheduled for YYYY-MM-DD after revision.` with no answer controls.
+- **Tests Updated ([`ReinforceAcademicLoopTest.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/tests/Sprint1/ReinforceAcademicLoopTest.php), [`ReinforceAcademicLoopBrowserRunner.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/tests/Sprint1/ReinforceAcademicLoopBrowserRunner.php), [`ReinforceAcademicLoopBrowserTest.js`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/tests/Sprint1/ReinforceAcademicLoopBrowserTest.js))**:
+  - Replaced the previous `wrong -> reveal -> immediate correct answer` expectation with two-day verification: `wrong -> reveal -> due_date rescheduled -> immediate correct answer refused 409 (both backend and browser fetch) -> due_date advanced to next scheduled review day -> independent pass`.
 
-1. **Central Problem-Solving Lecture & Supplementary PDFs**:
-   - The matching animated problem-solving lecture player is central in the layout, sitting directly above the practice problem set.
-   - Supplementary materials (PDF theory notes, derivation sheets) are positioned as supplementary resources.
-   - Missing real lecture media is explicitly surfaced with a clear gap banner stating that PDFs do not replace the video lecture.
-2. **Honest Gated Independent Practice**:
-   - Students must make an independent attempt before hints or stepwise solutions can be viewed.
-   - Viewing a hint flags the question as **Assisted**.
-   - Viewing a stepwise worked solution flags the question as **Solution Viewed**.
-   - Watching or reading a solution is strictly prevented from counting as an independent solve.
-3. **Automated Mistake Capture to Spaced Repetition Queue**:
-   - Incorrect submissions in practice drills automatically capture mistakes into `wp_cnm_review_items` for scheduled recall in `/dashboard#revision`.
-   - Each mistake schedules a subsequent spaced reassessment in `wp_cnm_practice_reassessments`.
-   - Retries, replays, and duplicate submissions are strictly idempotent, preventing duplicate attempt records or duplicate revision items.
-4. **Two-Way Connected Navigation**:
-   - Seamless cross-linking between RECONNECT concept lectures and REINFORCE problem sets (`linked_concept_lesson_id`).
-   - `Add to Plan` schedules practice blocks with explicit duration and independent-practice conditions into the canonical planner store.
-   - `Return to Plan` navigates back to the Weekly Plan.
-5. **Bounded Runner Hardening**:
-   - Resolved the 30-minute runner hang via non-blocking stream pipe reads, incremental flushing, explicit per-assertion deadlines with diagnostic capture, and 300s outer wall-clock timeouts with Windows process-tree kills (`taskkill /PID <pid> /T /F`).
+### Defect 2 — Consistent Answer Recording & Client Retry Payload Retention
+- **Server-Side Locking, Replay Integrity & Atomic Merge ([`PracticeLoopRepository.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Database/PracticeLoopRepository.php))**:
+  - Unified checkpoint advisory lock key to `cnm_chk_lock_{$studentId}_{$checkpointId}` across `PracticeLoopRepository` and `CheckpointRepository`.
+  - Added atomic `recordFirstAnswer()`: acquires `cnm_chk_lock_{$studentId}_{$checkpointId}`, opens `RuntimeEngine::beginTransaction()`, locks the active `wp_cnm_checkpoint_attempts` row `FOR UPDATE`, and checks existing `first_answer` events:
+    - Same `action_id` with identical `choice_id` -> idempotent `200` replay.
+    - Same `action_id` with changed `choice_id` -> rejected with **HTTP `409`**.
+    - New `action_id` on an already-answered question -> returns the original authoritative `choice_id` (`replayed = true`) **without mutating `saved_answers`**.
+    - New question -> inserts `first_answer` event and merges `[$questionId => $choiceId]` into freshly locked `saved_answers`, checking `$ok === false` and `$updated === false` and rolling back both writes on failure (`HTTP 500`).
+- **Client Retry Path ([`lesson-player.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/templates/courses/lesson-player.php))**:
+  - Replaced `practicePendingAction()` with `practiceGetPending()` / `practiceEnsurePending(kind, id, payload)` storing **both** `action_id` (`id`) and the original payload (`{ choice_id }`) in `sessionStorage`, and keeping radio inputs `disabled` while an unresolved `/practice/answer` or `/practice/reassess` retry is pending.
+  - Hardened `submitCheckpointEval()` (`CHK_SUBMIT_PENDING_KEY`) to store and lock **both** `actionId` and frozen `answers` across lost-response/network retries and reloads.
+- **Tests Verified**:
+  - Same-`action_id` changed-choice replay (`409`), new-`action_id` authoritative choice preservation (`saved_answers` unmodified), **4 parallel worker processes** (`checkpoint_concurrency_worker.php --action=record_practice_answer`) answering 4 different questions simultaneously with 0 lost answers, injected failure between event insert and `saved_answers` update (atomic rollback + clean retry), and browser `sessionStorage` + disabled-radio assertions across lost responses.
 
----
+### Defect 3 — Atomic Reassessment Commit & Write-Result Checking
+- **Server-Side Transaction ([`PracticeLoopRepository.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Database/PracticeLoopRepository.php))**:
+  - `submitReassessment()` acquires `cnm_ra_lock_{$studentId}_{$reassessmentId}`, opens `RuntimeEngine::beginTransaction()`, locks `wp_cnm_practice_reassessments` `FOR UPDATE`, inserts into `wp_cnm_practice_reassessment_attempts` (checking `$ok === false`), updates `wp_cnm_practice_reassessments` (`status`, `attempt_count`, `due_date`, `passed_at`, `last_attempt_at`) checking `$updated === false`, and rolls back cleanly on any write error before throwing (`HTTP 500`).
+- **Tests Verified**:
+  - Fault-injection test (`FailingUpdateWpdb` failing `update()` once on `wp_cnm_practice_reassessments`) verifies `HTTP 500`, `0` persisted attempt rows after rollback, unchanged `status`/`attempt_count`, and clean `200` pass on subsequent retry with the same `action_id` and `choice_id`.
 
-## 2. Inner and Outer Runner Timeouts & Drainage Details
+### Defect 4 — Authoritative Reassessment Access Scope
+- **Server-Side Scope Derivation ([`PracticeLoopController.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Controllers/PracticeLoopController.php))**:
+  - `reassess()` loads the stored reassessment item first and passes **both** `(int) $item['checkpoint_id']` and `(int) $item['lesson_id']` as authoritative parameters to `practiceContext()`.
+  - `practiceContext()` never allows request parameters to override authoritative `$authoritativeCheckpointId` / `$authoritativeLessonId`, rejects any conflicting client `checkpoint_id`, `lesson_id`, or `course_id` with **HTTP `400` (`conflicting_scope`)**, and enforces that the stored course, stored lesson, and stored checkpoint are all `published` (`403` otherwise).
+- **Tests Verified**:
+  - Conflicting client `checkpoint_id` (`400 conflicting_scope`) and `lesson_id` (`400 conflicting_scope`).
+  - Owned reassessment whose original lesson is unpublished (`draft`) while a different accessible published `checkpoint_id` is supplied in the request -> **HTTP `403`** (`0` attempts recorded).
+  - Owned reassessment whose original checkpoint is unpublished (`draft`) while a different accessible published `checkpoint_id` is supplied -> **HTTP `403`**.
 
-As required by founder directives, the runner timeout architecture and stream drainage are documented below without claiming unimplemented controls:
+### Defect 5 — Actually Bounded Windows-Safe Runners & Short Timeout Demonstration
+- **Root Cause Eliminated**:
+  - On Windows PHP (`8.2.29` Win64), `proc_open` anonymous pipes (`['pipe', 'w']`) reject `stream_set_blocking(..., false)` (returning `false` and leaving `blocked = true`), causing `fread()` / `stream_get_contents()` to block inside Win32 `ReadFile()` whenever a stalled child keeps stdout/stderr open.
+  - Replaced anonymous pipes across [`ReinforceAcademicLoopBrowserRunner.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/tests/Sprint1/ReinforceAcademicLoopBrowserRunner.php), [`VideoLedChapterWorkspaceBrowserRunner.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/tests/Sprint1/VideoLedChapterWorkspaceBrowserRunner.php), and [`RefocusPlanningBrowserRunner.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/tests/Sprint1/RefocusPlanningBrowserRunner.php) by redirecting child `stdout` and `stderr` **directly to separate log files from process start** (`['file', $stdoutLog, 'wb']`, `['file', $stderrLog, 'wb']`) with `['bypass_shell' => true]`.
 
-| Component | Stream Drainage / Redirection | Actual Timeout Value | Diagnostic Deadline / Action on Timeout |
+| Component | Stream Handling | Actual Enforced Deadline | Diagnostic / Termination Controls |
 | :--- | :--- | :---: | :--- |
-| **PHP Outer Runner (`RefocusPlanningBrowserRunner.php`)** | `stream_set_blocking($pipes[1], false)` and `stream_set_blocking($pipes[2], false)`. Both stdout and stderr drained incrementally in a 100ms non-blocking polling loop and flushed in real time. | **300 seconds** (5 minutes wall clock) | On timeout, logs `[RUNNER TIMEOUT]`, identifies child PID, and executes `taskkill /PID <pid> /T /F` on Windows before exiting with code 124. |
-| **PHP Outer Runner (`VideoLedChapterWorkspaceBrowserRunner.php`)** | Identical non-blocking stream draining for both `pipes[1]` and `pipes[2]`. Incremental chunk output and flush. | **300 seconds** (5 minutes wall clock) | Same process-tree termination via `taskkill /PID <pid> /T /F` on Windows; exits with code 124 on timeout. |
-| **PHP Outer Runner (`ReinforceAcademicLoopBrowserRunner.php`)** | Subprocess spawned for phase `attempt` and phase `reassess`. Non-blocking streams drained per phase. | **300 seconds** per phase | Subprocess monitored in a 100ms loop; terminates child process tree with `taskkill /PID <pid> /T /F` if 300s limit is exceeded. |
-| **Node Inner Browser Test (`RefocusPlanningBrowserTest.js`)** | Chrome spawned with `--headless=new`, `stdio: 'ignore'` on Chrome to prevent child stdio pipe deadlocks. Real-time test log lines written to Node's stdout. | **300 seconds** overall journey timeout (`setTimeout`) | On overall timeout: calls `cleanup()` which executes `taskkill /PID ${chrome.pid} /T /F` on Windows, then exits with code 124. |
-| **Node Inner Browser Test (`ReinforceAcademicLoopBrowserTest.js`)** | Chrome spawned with `--headless=new`, `stdio: 'ignore'`. Structured progress emitted to stdout. | **300 seconds** overall journey timeout (`setTimeout`) | On overall timeout or uncaught error: calls `cleanup()` which executes `taskkill /PID ${chrome.pid} /T /F` to destroy orphaned Chrome sub-processes. |
-| **Assertion & Condition Waits (`waitForCondition`)** | Evaluates CDP expressions in a 250ms polling loop. | **15 seconds** default per wait (`timeoutMs = 15000`) | On condition deadline: queries `window.location.href`, captures failure screenshot (e.g. `refocus_timeout_failure.png`), logs pending step name, and rejects promise with detailed failure context. |
+| **PHP Outer Browser Runners (`ReinforceAcademicLoopBrowserRunner.php`, `VideoLedChapterWorkspaceBrowserRunner.php`, `RefocusPlanningBrowserRunner.php`)** | Child `stdout` and `stderr` redirected directly to separate files from process start (`proc_open` `'file'` descriptors + `bypass_shell = true`). Tailed incrementally every `100ms` via non-blocking disk `fopen(..., 'rb')` + `fseek` + `fread`. | **300 seconds** (5 minutes) outer journey deadline (overridable via `--outer-timeout-sec` for focused timeout testing) | Logs timestamped `[DEADLINE_DETECTED]` and `[CHILD_TERMINATION_START]`, terminates ONLY the spawned child tree via file-redirected `taskkill.exe /PID <pid> /T /F` (`5s` ceiling), never calls `proc_close()` on a still-running handle, runs `finally` fixture cleanup, and exits `124`. |
+| **Node Inner Browser Tests (`ReinforceAcademicLoopBrowserTest.js`, `VideoLedChapterWorkspaceBrowserTest.js`, `RefocusPlanningBrowserTest.js`)** | Headless Chrome spawned with `{ stdio: 'ignore', windowsHide: true }` so Chrome never inherits Node stdio handles. Progress written with ISO timestamps. | **240 seconds** (4 minutes) inner journey deadline (`240000ms`) | In `ReinforceAcademicLoopBrowserTest.js`: captures current URL, pending step, console JS errors, recent network statuses, and failure screenshot under **`3,000ms` per-call `withDeadline()`** limits; kills ONLY `chrome.pid` tree (`taskkill /PID <pid> /T /F`, `timeout: 5000ms`) and exits `124`. |
+| **Per-Navigation / Assertion Waits (`waitFor`)** | Evaluates CDP predicates every `150ms`–`250ms` with bounded `Runtime.evaluate` deadlines. | **15 seconds** default (`WAIT_DEADLINE_MS = 15000`) | Throws step-labelled timeout error triggering bounded diagnostic capture and guaranteed Chrome child cleanup. |
+| **External PowerShell Watchdogs (`run_reinforce_timeout_demo.ps1`, `run_bounded_php_runner.ps1`)** | `Start-Process -RedirectStandardOutput ... -RedirectStandardError ...` writing directly to separate files from start; native `.Handle` retained immediately for reliable `.ExitCode` validation. | **30 seconds** for short timeout demo; **360 seconds** for full browser journeys | Kills PHP runner tree on watchdog expiry and exits **`125`** (never counted as pass); missing/null or nonzero exit codes explicitly fail. |
 
 ---
 
-## 3. Database Schema Migration (v8.18.0) & Protected Invariants
+## 2. Database Schema (v8.18.0) & Protected Invariants
 
-### 3.1 Forward Migration: `AddReinforcePracticeLoopMigration`
-Applied through the standard plugin migration mechanism via `TableInstaller` and registered with schema version `8.18.0`:
-- **`wp_cnm_practice_events`**: Tracks granular question-level practice interactions (`first_answer`, `hint_viewed`, `solution_viewed`). Enforces that watching a solution does not count as an independent solve.
-- **`wp_cnm_practice_reassessments`**: Stores scheduled spaced reassessments stemming from missed practice questions (`status`, `due_date`, `attempt_count`, `last_attempt_at`).
-- **`wp_cnm_practice_reassessment_attempts`**: Records individual student reassessment submissions with idempotency protection.
-- **Additive Column**: Added nullable `hint TEXT NULL DEFAULT NULL` column to `wp_cnm_checkpoint_questions`.
-
-### 3.2 Non-Negotiable Invariants Verified Intact
-All protected academic invariants were audited directly via raw SQL queries before and after all test runs:
-1. **Student 96 score row 167**: Must exist with `score_obtained = 175.00` in `wp_cnm_test_scores` → **VERIFIED: 175.00**
-2. **Student 96 universal tool states**: Must contain **exactly 17 rows** in `wp_cnm_universal_tool_states` → **VERIFIED: 17 rows**
-3. **Student 95 invariant row 24**: Must remain present and unmodified (`tool_type = power_planner`) → **VERIFIED: INTACT**
-4. **Founder review records**: Historical review IDs `336` and `337` in `wp_cnm_review_history` must remain untouched → **VERIFIED: INTACT**
+- **Schema Preservation**: Migration `8.18.0` ([`AddReinforcePracticeLoopMigration.php`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/app/public/wp-content/plugins/cnm-dashboard/app/Database/Migrations/AddReinforcePracticeLoopMigration.php)) was preserved without modification. All four tables (`wp_cnm_checkpoint_attempts`, `wp_cnm_practice_events`, `wp_cnm_practice_reassessments`, `wp_cnm_practice_reassessment_attempts`) are `InnoDB`, supporting full transactional rollback via `RuntimeEngine`.
+- **Protected Academic Invariants (Verified Intact Before & After All Runs)**:
+  1. `wp_cnm_test_scores` (`student_id = 96`, `score_id = 167`): **`175.00`**
+  2. `wp_cnm_universal_tool_states` (`student_id = 96` row count): **`17`**
+  3. `wp_cnm_universal_tool_states` (`student_id = 95`, `id = 24`): **`2026-10-24 01:36:31` (unmodified)**
+  4. `wp_cnm_review_history` (`id IN (336, 337)` count): **`2` (untouched)**
 
 ---
 
-## 4. Verification Evidence & Automated Test Results
+## 3. Final Verification Logs & Measured Durations
 
-### 4.1 Backend Acceptance Suite (`tests/Sprint1/ReinforceAcademicLoopTest.php`)
-- **Execution Time**: 5.17 seconds
-- **Pass Rate**: **91 passed, 0 failed (100%)**
-- **Areas Covered**:
-  - Protected invariants verification (before/after).
-  - Schema v8.18.0 and table existence.
-  - Access restrictions (anonymous 401, unentitled 403, RECONNECT-only 403, parent write/read 403, cross-student 403).
-  - Independent attempt gating (no answer leakage before attempt; hint/solution requests before attempt rejected with 409).
-  - Separate recording of independent, assisted, and solution-viewed interactions.
-  - Mid-attempt reload / resume without data loss.
-  - Server-side marking and honest summary (independent solve counts excluded if hint or solution was viewed).
-  - Automatic mistake capture to revision queue and reassessment scheduling.
-  - Failed-capture retry healing without duplication.
-  - Retake isolation (attempt #2 starts clean without inherited hints).
-  - Reassessment workflow (due date gating, failure explanation reveal, passing attempt finalization).
-  - Revoked course access handling.
-
-### 4.2 Real Headless Chrome Browser Journey (`tests/Sprint1/ReinforceAcademicLoopBrowserRunner.php`)
-- **Execution Status**: **ALL CHECKS PASSED [SUCCESS] (Exit code 0)**
-- **Phases Verified**:
-  - **Phase 1: Attempt Journey**:
-    - Central lecture player and problem loop guidance.
-    - Explicit placeholder notice when media is missing.
-    - Independent attempt gating (hint gated before answer).
-    - Q1 independent answer + hint reveal → flagged **Assisted**.
-    - Q2 worked solution reveal → flagged **Solution Viewed**.
-    - Lost-response network simulation on Q3 with preserved action identity.
-    - Mid-attempt page reload restoring state from server.
-    - Practice submission with server marking and summary.
-    - 1 mistake captured to Spaced Repetition Queue.
-    - Mobile usability verified (390x844 viewport, no horizontal overflow, 99px touch target).
-    - `Add to Plan` and `Return to Plan` integration.
-    - Missing media gap banner verified on media-less lesson.
-  - **Phase 2: Reassessment Journey**:
-    - Reassessment rendered when due.
-    - Answer recorded, explanation revealed post-submission.
-    - Retry idempotency verified.
-    - Reassessment passed and locked as final.
-
-### 4.3 Regressions Verified
-- **REFOCUS Planning Browser Journey (`RefocusPlanningBrowserRunner.php`)**: **Exit code 0** (Parts 1–9 pass).
-- **Chapter Workspace Browser Regression (`VideoLedChapterWorkspaceBrowserRunner.php`)**: **Exit code 0** (Playback, doubts, moments, drawer pass).
-- **REFOCUS Privacy Scoping Test (`RefocusPrivacyScopingTest.php`)**: **59 passed, 0 failed**.
-- **REFOCUS Acceptance Suite (`RefocusPlanningJourneyTest.php`)**: **71 passed, 0 failed**.
+| Suite / Verification Script | Log File | Duration | Exit / Result |
+| :--- | :--- | :---: | :--- |
+| **REINFORCE Backend Acceptance & Closure Defects (`ReinforceAcademicLoopTest.php`)** | [`scratch/reinforce_academic_loop_backend_test.log`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/scratch/reinforce_academic_loop_backend_test.log) | **`6.48s`** | **Exit `0` — `112 PASSED, 0 FAILED`** (includes 4-worker concurrency, fault-injected atomic rollbacks, honest reassessment 409, and unpublished-lesson scope checks) |
+| **Short Stalled-Child Timeout Demo (`run_reinforce_timeout_demo.ps1` -> `ReinforceRunnerTimeoutTest.php`)** | [`scratch/reinforce_timeout_demo.stdout.log`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/scratch/reinforce_timeout_demo.stdout.log), [`scratch/reinforce_timeout_runner.stdout.log`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/scratch/reinforce_timeout_runner.stdout.log) | **`8.67s`** (`< 20s` budget; runner timeout at `5.22s`) | **Exit `0` — `20 PASSED, 0 FAILED`** (runner exited `124`, synthetic child + descendant terminated, Local services + `54/54` interactive Chrome PIDs untouched, `HTTP 200 OK`) |
+| **REINFORCE Real Browser Journey (`ReinforceAcademicLoopBrowserRunner.php`)** | [`scratch/reinforce_academic_loop_browser_test.log`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/scratch/reinforce_academic_loop_browser_test.log) | **`31.88s`** | **Exit `0` — `ALL CHECKS PASSED [SUCCESS]`** (`attempt` + `reassess_fail` + `reassess_pass`) |
+| **Chapter Workspace Browser Regression (`VideoLedChapterWorkspaceBrowserRunner.php`)** | [`scratch/chapter_workspace_browser_regression.log`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/scratch/chapter_workspace_browser_regression.log) | **`19.77s`** | **Exit `0` — `ALL CHECKS PASSED`** |
+| **Connected REFOCUS Browser Regression (`RefocusPlanningBrowserRunner.php`)** | [`scratch/refocus_planning_browser_regression.log`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/scratch/refocus_planning_browser_regression.log) | **`30.21s`** | **Exit `0` — `ALL CHECKS PASSED [SUCCESS]`** |
+| **Read-Only Content Readiness & Provenance (`ReinforceContentReadinessReport.php`)** | [`scratch/reinforce_content_readiness.log`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/scratch/reinforce_content_readiness.log) | **`1.21s`** | **Exit `0`** (`13` total courses: `8` flagged fixtures, `5` non-fixture preserved untouched; `0/5` content-ready) |
 
 ---
 
-## 5. Content Readiness Summary
+## 4. Content Readiness & Provenance Summary
 
-Running `tests/Sprint1/ReinforceContentReadinessReport.php` identified the following production content readiness requirements:
-- **Active Media Provider**: `LocalFixtureMediaProvider` (local placeholders). Production rollout requires configuring signed Cloudflare Stream / BunnyCDN streams.
-- **Existing REINFORCE Lessons**: 5 non-fixture lessons currently in database (#32, #37, #39, #43, #105).
-- **Content-Ready Lessons**: **0 / 5 (0%)**.
-- **Identified Gaps**: Missing real animated problem walkthrough lectures, complete authored practice question sets, pedagogical hints, and bidirectional links to matching RECONNECT concept lessons. See [`REINFORCE_CONTENT_READINESS_REPORT.md`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/REINFORCE_CONTENT_READINESS_REPORT.md) for full per-lesson breakdown.
-
----
-
-## 6. Packaged Files & Source Manifest
-
-The package `CNM_REINFORCE_Academic_Loop_Review.zip` contains all source files, migrations, test runners, tests, evidence screenshots, logs, diffs, and reports. Its integrity is verified by the standalone sidecar `CNM_REINFORCE_Academic_Loop_Review.zip.sha256` and the internal manifest `MANIFEST_REINFORCE_ACADEMIC_LOOP_SHA256.txt`.
+Full per-course and per-lesson provenance is recorded in [`REINFORCE_CONTENT_READINESS_REPORT.md`](file:///C:/Users/Preoator/Local%20Sites/cnm-student-dashboard/REINFORCE_CONTENT_READINESS_REPORT.md):
+- **Courses `#51` (Lesson `#109`), `#53` (Lesson `#112`), `#55` (Lesson `#115`), `#57` (Lesson `#118`)**: `status = draft`, `is_test_fixture = 0`, created `2026-10-23` (`created_by = 0`), `0` checkpoints/questions, `LocalFixtureMediaProvider` placeholder (`sample_lecture.mp4`). Preserved untouched (never deleted based on names alone).
+- **Course `#293` (`Advanced Physics Problem Solving [Founder Demo]`, `status = published`) / Lesson `#437` (`Applied Mechanics Practice Problems [Founder Demo]`, `status = published`)**: Published Checkpoint `#100` with `2` authored questions and `2` authored worked solutions, `0` optional hints, `LocalFixtureMediaProvider` placeholder (`sample_lecture.mp4`), and no `linked_concept_lesson_id`.
+- **Policy Guardrails**: Optional hints (`hint`) and supplementary PDFs are reported as optional and never treated as blocking gaps; no arbitrary question-count minimum and no new third-party CDN purchase requirement are introduced.
