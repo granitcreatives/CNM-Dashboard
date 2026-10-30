@@ -1,0 +1,38 @@
+﻿# CNM REFOCUS Weekly Planner v1 — Focused Correctness Repair Package Manifest (SHA-256)
+# Generated: 2026-10-30T22:58:45+05:30
+# Branch: feat/connected-refocus-planning-journey
+# Repair Commit: a5a284663436c2072c1f46df2860f8b64f0d8b57
+# Baseline Commit: b3f307b
+# Base v1 Build: 7318ea8 (Frozen Blueprint Closure: acb2d10)
+# Status: Implemented; focused correctness repairs pending review.
+
+98c8c8a9f6628a669406223e27342855b3bfe488932915e450c87cbd4db5c8b9  changed_files/app/public/wp-content/plugins/cnm-dashboard/app/Controllers/RefocusPlanController.php  (15338 bytes)
+75d0b74b3a9ed982f6b6ddcc2eee8c537683a17a786b97ea8ae11f6edeccc0df  changed_files/app/public/wp-content/plugins/cnm-dashboard/app/Controllers/RefocusWeeklyPlannerController.php  (41071 bytes)
+2371b3a32d2654bbe73ff8a4bfc914e62ab6e25c4659ccf64d479de1800ff232  changed_files/app/public/wp-content/plugins/cnm-dashboard/app/Services/Refocus/PlanJourneyService.php  (101461 bytes)
+c8efa7248a1462b814f971c07303dd11cb9285639df19010fc08e0abf3127554  changed_files/app/public/wp-content/plugins/cnm-dashboard/assets/js/refocus-weekly-planner.js  (123324 bytes)
+3a5b36149aee59fbda692d6c8843daa020a813d4ceb2ef1fbd6e92c944d9c1ff  changed_files/app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/refocus/weekly-planner-page.php  (108851 bytes)
+2d210923202069acef11f0905b6b208e65afd78f406c243658f8773cb1b5701d  changed_files/docs/CNM_EXECUTION_BASELINE.md  (105038 bytes)
+9b27e68ea6e7ad056c1458ff4d0f0e631dfc945fb232f9bcb8d1f6306a411a4a  changed_files/tests/Sprint1/RefocusWeeklyPlannerBrowserRunner.php  (38969 bytes)
+1153dcc4907c8a744fd3e9aeee73dfd5242c126afdaa171d9aa8cefbde8280cf  changed_files/tests/Sprint1/RefocusWeeklyPlannerBrowserTest.js  (69913 bytes)
+b25baae68e5ace872ce5ca838bfaafc06813b9ba11ffcbc2985e1adba435f110  changed_files/tests/Sprint1/RefocusWeeklyPlannerTest.php  (73972 bytes)
+ec78d7ce2c0a357a4461e99b9efb0f178e2f1c04b33ec45e3ed5dfe900424afb  diffs/refocus_weekly_planner_v1_focused_repair.diff  (96174 bytes)
+0fb9020215f03a708bbebb2d47d28449dc6a1eeb392d36d2d8f820ff9dd44f65  diffs/refocus_weekly_planner_v1_repair_commits.txt  (3972 bytes)
+b10116793468b45f71232d2bd583062a3e49b703cc2c10e89fcf36316b0b115f  diffs/refocus_weekly_planner_v1_repair_with_baseline.diff  (140675 bytes)
+0d159c5881319d8d20ad0e5d49f2f8f0152736ea632de1d481b344cd04073318  logs/MentorTutorWorkflowTest.log  (6854 bytes)
+2a636f07c70188a80a428cf58a2a6fac9e363c80e4a5600b5555c51f2272e46c  logs/RefocusAffectedRegressions.log  (49527 bytes)
+4b8478d87658be4405ffc8659e3a0a7e5506becdaa26682b565252f107cc0506  logs/RefocusBlueprintTest.log  (12416 bytes)
+b070ec7363d2b48b802989004b8cebd093be4206678edef21ad97256a8fab571  logs/RefocusHomeTest.log  (8354 bytes)
+02551f4a331cf0fc1534aa897ba3cfba41a1035b9a9a39d494214910bb4c4c89  logs/RefocusPlanningJourneyTest.log  (5464 bytes)
+662c915f79c77f5d02f7ff947eef3d4dba7698e1e3fbf57f4d385ff7f2efdebd  logs/RefocusPrivacyScopingTest.log  (4472 bytes)
+5e9a4f0278c32b0b80554a8ab5c03efb2e65d0fc546d10f9a0b26b0263dcad0b  logs/RefocusRankSnapshotTest.log  (10801 bytes)
+17de55fd65b2d4fffd6c3a8ae56bd22fa271af9096ab4b6d90dded9ab0a2f1ba  logs/RefocusWeeklyPlannerBrowserRunner.log  (17627 bytes)
+2c2bcd525b44fd854ca809c6dd1bd4d58b9115641324ee775cba0525f50b1da4  logs/RefocusWeeklyPlannerTest.log  (8546 bytes)
+4c69200ab04b75cce59c44f7ff4536dfeb096f9c70320bcf2883afd472ca068e  screenshots/weekly_planner_v1_daily_missions_handoff.png  (147978 bytes)
+12063d9c417f858f20d16fdc4856fcff8e688a762d2a8e8f6973fa5d0c0dca6b  screenshots/weekly_planner_v1_desktop_calendar.png  (205823 bytes)
+f14f02f10fe4490d0bfe50167c5e34f5a861b51efeebb6d1f3e2652c2f4c4fcc  screenshots/weekly_planner_v1_desktop_calendar_grid.png  (166937 bytes)
+03c28fd6fba8cb42e8edc8c6a6c7b15c925167560aeecd506211626843cf475d  screenshots/weekly_planner_v1_failed_move_recovery_desktop.png  (203170 bytes)
+7c2cb7fc4b9967292178ad0c7e4acda7979cfbd2a22eb021df94ac19a0670bbf  screenshots/weekly_planner_v1_focus_block_handoff.png  (184135 bytes)
+97ce01ff4516fc1c1def63a5263a3f4b9880584aed21f651a5a2052617be6848  screenshots/weekly_planner_v1_mobile_agenda.png  (72646 bytes)
+6d9d67f2ce92fb6521629bd9188f842f146872a48edb8f4d73a5b378d720c89c  screenshots/weekly_planner_v1_mobile_drawer.png  (55974 bytes)
+44773bad29c0d4f9acd99882f5f92a1ec9804be5228b402467f624d2c21bf9ef  screenshots/weekly_planner_v1_parent_readonly_desktop.png  (199801 bytes)
+da72ada4a6d86ad4e562b7f5efea83b8d662e650a41325c5eb5879a3f623b538  screenshots/weekly_planner_v1_task_drawer_desktop.png  (209604 bytes)
