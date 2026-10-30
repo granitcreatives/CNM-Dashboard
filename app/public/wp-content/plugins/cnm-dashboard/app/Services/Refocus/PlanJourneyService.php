@@ -481,6 +481,62 @@ class PlanJourneyService {
     }
 
     /**
+     * Authoritative completion-reset provenance rule shared across Weekly Planner (`updateTask`)
+     * and 90-Day Blueprint handoffs (`BlueprintReadModelService::publishToPlanner`).
+     *
+     * When a completed task's objective (`title`) or `completion_criterion` changes,
+     * the previous self-reported outcome is archived into `completion_history` and the task
+     * resets to incomplete (`is_completed = false`, `status = 'Not Started'`), requiring fresh completion.
+     *
+     * @return array{block:array<string,mixed>,reset_completion:bool}
+     */
+    public static function applyCriterionChangeReset(
+        array $targetBlock,
+        string $newTitle,
+        string $newCriterion,
+        string $now
+    ): array {
+        $isCompleted = !empty($targetBlock['is_completed'])
+            || in_array(strtolower((string) ($targetBlock['status'] ?? '')), ['completed', 'done', 'complete'], true);
+        $resetCompletion = false;
+
+        if ($isCompleted) {
+            $titleChanged = ($newTitle !== (string) ($targetBlock['title'] ?? ''));
+            $criterionChanged = ($newCriterion !== (string) ($targetBlock['completion_criterion'] ?? ''));
+
+            if ($titleChanged || $criterionChanged) {
+                if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
+                    $targetBlock['completion_history'] = [];
+                }
+                $targetBlock['completion_history'][] = [
+                    'timestamp'          => $targetBlock['completed_at'] ?? $now,
+                    'action'             => 'completed',
+                    'outcome'            => $targetBlock['completion_note'] ?? '',
+                    'previous_criterion' => $targetBlock['completion_criterion'] ?? '',
+                    'confirmed'          => true,
+                    'self_reported'      => true,
+                ];
+                $targetBlock['completion_history'][] = [
+                    'timestamp' => $now,
+                    'action'    => 'criterion_modified_reopened',
+                    'note'      => 'Objective or completion condition updated; fresh completion required.',
+                ];
+
+                $targetBlock['is_completed'] = false;
+                $targetBlock['status'] = 'Not Started';
+                $targetBlock['completed_at'] = null;
+                $targetBlock['completion_note'] = '';
+                $resetCompletion = true;
+            }
+        }
+
+        return [
+            'block'            => $targetBlock,
+            'reset_completion' => $resetCompletion,
+        ];
+    }
+
+    /**
      * Edit a task. If completed task's title or completion condition changes,
      * retain previous outcome in history and require fresh completion.
      */
@@ -514,42 +570,13 @@ class PlanJourneyService {
         }
 
         $now = wp_date('Y-m-d H:i:s');
-        $isCompleted = !empty($targetBlock['is_completed']) || strtolower($targetBlock['status'] ?? '') === 'completed';
-        $resetCompletion = false;
-
         $newTitle = isset($payload['title']) ? trim(sanitize_text_field($payload['title'])) : ($targetBlock['title'] ?? '');
         $newCriterion = isset($payload['completion_criterion']) ? trim(sanitize_textarea_field($payload['completion_criterion'])) : ($targetBlock['completion_criterion'] ?? '');
 
         // If completed task's objective or completion criterion changed, reset completion and log history
-        if ($isCompleted) {
-            $titleChanged = ($newTitle !== ($targetBlock['title'] ?? ''));
-            $criterionChanged = ($newCriterion !== ($targetBlock['completion_criterion'] ?? ''));
-
-            if ($titleChanged || $criterionChanged) {
-                if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
-                    $targetBlock['completion_history'] = [];
-                }
-                $targetBlock['completion_history'][] = [
-                    'timestamp'          => $targetBlock['completed_at'] ?? $now,
-                    'action'             => 'completed',
-                    'outcome'            => $targetBlock['completion_note'] ?? '',
-                    'previous_criterion' => $targetBlock['completion_criterion'] ?? '',
-                    'confirmed'          => true,
-                    'self_reported'      => true,
-                ];
-                $targetBlock['completion_history'][] = [
-                    'timestamp' => $now,
-                    'action'    => 'criterion_modified_reopened',
-                    'note'      => 'Objective or completion condition updated; fresh completion required.',
-                ];
-
-                $targetBlock['is_completed'] = false;
-                $targetBlock['status'] = 'Not Started';
-                $targetBlock['completed_at'] = null;
-                $targetBlock['completion_note'] = '';
-                $resetCompletion = true;
-            }
-        }
+        $resetOutcome = self::applyCriterionChangeReset($targetBlock, (string) $newTitle, (string) $newCriterion, $now);
+        $targetBlock = $resetOutcome['block'];
+        $resetCompletion = $resetOutcome['reset_completion'];
 
         // Apply field updates
         if (isset($payload['title'])) {
@@ -564,6 +591,21 @@ class PlanJourneyService {
             if ($dur >= 5 && $dur <= 480) {
                 $targetBlock['duration'] = $dur;
             }
+        }
+        if (isset($payload['slot'])) {
+            $slotVal = trim(sanitize_text_field((string) $payload['slot']));
+            if ($slotVal !== '') {
+                $targetBlock['slot'] = $slotVal;
+            }
+        }
+        if (isset($payload['priority'])) {
+            $prioVal = trim(sanitize_text_field((string) $payload['priority']));
+            if ($prioVal !== '') {
+                $targetBlock['priority'] = $prioVal;
+            }
+        }
+        if (isset($payload['notes'])) {
+            $targetBlock['notes'] = trim(sanitize_textarea_field((string) $payload['notes']));
         }
         if (isset($payload['completion_criterion'])) {
             $targetBlock['completion_criterion'] = $newCriterion;

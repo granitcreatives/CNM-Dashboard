@@ -1322,6 +1322,624 @@ try {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // 6C. Focused Verification for Source-Review Correctness Repairs (Findings 1–4)
+    // -------------------------------------------------------------------------
+    echo "\n--- 6C. Source-Review Correctness Repairs (Findings 1–4) ---\n";
+    $repStuId = $makeUser('student', 'rep_v1_stu', 'JEE', 'Class 11');
+    $entRepo->grantEntitlement($repStuId, 'refocus', ['source' => 'rbt_rep', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($repStuId, 'reconnect', ['source' => 'rbt_rep', 'is_unlimited' => true]);
+    update_user_meta($repStuId, 'cnm_student_entitlements', ['REFOCUS', 'RECONNECT']);
+
+    $repCourseIds = [];
+    $repLessonIds = [];
+    $repCheckpointIds = [];
+    $failPracticeEventsFilter = null;
+
+    try {
+        wp_set_current_user($repStuId);
+        $repToday = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        $repDayName = (new DateTimeImmutable($repToday, new DateTimeZone('Asia/Kolkata')))->format('l');
+
+        // Resolve authoritative Physics & Chemistry subject_ids from wp_cnm_academic_subjects
+        $physSubjId = (int) ($wpdb->get_var("SELECT subject_id FROM {$p}cnm_academic_subjects WHERE LOWER(subject_name) = 'physics' LIMIT 1") ?: 2);
+        $chemSubjId = (int) ($wpdb->get_var("SELECT subject_id FROM {$p}cnm_academic_subjects WHERE LOWER(subject_name) = 'chemistry' LIMIT 1") ?: 3);
+
+        // Author disposable Physics & Chemistry topics/subtopics/lessons/checkpoints
+        $repPhysChapKey = md5('Class 11_Physics_08 Rotational Motion');
+        $repPhysTax = $courseRepo->upsertChapterSubtopics(
+            $physSubjId,
+            $repPhysChapKey,
+            '08 Rotational Motion',
+            [
+                ['sub_topic_name' => 'Torque and angular acceleration', 'is_required' => 1, 'sort_order' => 1],
+                ['sub_topic_name' => 'Moment of inertia', 'is_required' => 1, 'sort_order' => 2],
+            ],
+            'Class 11',
+            'BOTH',
+            true
+        );
+        $createdTopicIds[] = (int) $repPhysTax['topic_id'];
+        foreach ($repPhysTax['subtopics'] as $st) {
+            $createdSubTopicIds[] = (int) $st['sub_topic_id'];
+        }
+
+        $repChemChapKey = md5('Class 11_Chemistry_04 Chemical Bonding and Molecular Structure');
+        $repChemTax = $courseRepo->upsertChapterSubtopics(
+            $chemSubjId,
+            $repChemChapKey,
+            '04 Chemical Bonding and Molecular Structure',
+            [
+                ['sub_topic_name' => 'VSEPR and hybridization', 'is_required' => 1, 'sort_order' => 1],
+                ['sub_topic_name' => 'Molecular orbital theory', 'is_required' => 1, 'sort_order' => 2],
+            ],
+            'Class 11',
+            'BOTH',
+            true
+        );
+        $createdTopicIds[] = (int) $repChemTax['topic_id'];
+        foreach ($repChemTax['subtopics'] as $st) {
+            $createdSubTopicIds[] = (int) $st['sub_topic_id'];
+        }
+
+        $hasCourseFixCol = (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'is_test_fixture'",
+            $p . 'cnm_courses'
+        ));
+        $repCourseRow = [
+            'title'        => 'Fixture Repair Verification ' . $runTag,
+            'slug'         => 'fixture-repair-verif-' . strtolower($runTag),
+            'product_code' => 'reconnect',
+            'status'       => 'published',
+            'sort_order'   => 1,
+            'created_at'   => current_time('mysql'),
+            'updated_at'   => current_time('mysql'),
+        ];
+        if ($hasCourseFixCol) {
+            $repCourseRow['is_test_fixture'] = 1;
+        }
+        $wpdb->insert($p . 'cnm_courses', $repCourseRow);
+        $repCourseId = (int) $wpdb->insert_id;
+        $repCourseIds[] = $repCourseId;
+
+        // Physics lesson + published checkpoint
+        $wpdb->insert($p . 'cnm_course_lessons', [
+            'course_id'  => $repCourseId,
+            'title'      => '08 Rotational Motion Reassessment Lesson',
+            'slug'       => 'rep-rotational-motion-' . strtolower($runTag),
+            'status'     => 'published',
+            'sort_order' => 1,
+            'created_at' => current_time('mysql'),
+            'updated_at' => current_time('mysql'),
+        ]);
+        $repPhysLessonId = (int) $wpdb->insert_id;
+        $repLessonIds[] = $repPhysLessonId;
+        update_option("cnm_lesson_meta_{$repPhysLessonId}", [
+            'subject_id' => $physSubjId,
+            'topic_id'   => (int) $repPhysTax['topic_id'],
+        ], false);
+
+        $wpdb->insert($p . 'cnm_checkpoints', [
+            'lesson_id'          => $repPhysLessonId,
+            'title'              => 'Physics Rotational Reassessment',
+            'description'        => 'Physics fixture checkpoint',
+            'status'             => 'published',
+            'passing_percentage' => 75.00,
+            'version'            => 1,
+            'created_by'         => $repStuId,
+            'created_at'         => current_time('mysql'),
+            'updated_at'         => current_time('mysql'),
+        ]);
+        $repPhysChkId = (int) $wpdb->insert_id;
+        $repCheckpointIds[] = $repPhysChkId;
+
+        // Chemistry lesson + published checkpoint
+        $wpdb->insert($p . 'cnm_course_lessons', [
+            'course_id'  => $repCourseId,
+            'title'      => '04 Chemical Bonding and Molecular Structure Lesson',
+            'slug'       => 'rep-chemical-bonding-' . strtolower($runTag),
+            'status'     => 'published',
+            'sort_order' => 2,
+            'created_at' => current_time('mysql'),
+            'updated_at' => current_time('mysql'),
+        ]);
+        $repChemLessonId = (int) $wpdb->insert_id;
+        $repLessonIds[] = $repChemLessonId;
+        update_option("cnm_lesson_meta_{$repChemLessonId}", [
+            'subject_id' => $chemSubjId,
+            'topic_id'   => (int) $repChemTax['topic_id'],
+        ], false);
+
+        $wpdb->insert($p . 'cnm_checkpoints', [
+            'lesson_id'          => $repChemLessonId,
+            'title'              => 'Chemistry Bonding Reassessment',
+            'description'        => 'Chemistry fixture checkpoint',
+            'status'             => 'published',
+            'passing_percentage' => 75.00,
+            'version'            => 1,
+            'created_by'         => $repStuId,
+            'created_at'         => current_time('mysql'),
+            'updated_at'         => current_time('mysql'),
+        ]);
+        $repChemChkId = (int) $wpdb->insert_id;
+        $repCheckpointIds[] = $repChemChkId;
+
+        // ---------------------------------------------------------------------
+        // Finding 1: Sequential publish A -> B on same day cannot exceed capacity;
+        //            retrying A does not count it twice.
+        // ---------------------------------------------------------------------
+        // Configure exact 90m/day net capacity (1.5h/day = 10.5h/week, 0% buffer)
+        $repInitSave = rbtRest('POST', '/blueprint/save', [
+            'expected_version' => 0,
+            'assumptions'      => [
+                'target_exam'               => 'JEE',
+                'start_date'                => $repToday,
+                'buffer_pct'                => 0.0,
+                'weekly_availability_hours' => [
+                    'Monday' => 1.5, 'Tuesday' => 1.5, 'Wednesday' => 1.5,
+                    'Thursday' => 1.5, 'Friday' => 1.5, 'Saturday' => 1.5, 'Sunday' => 1.5,
+                ],
+            ],
+        ]);
+        rbtOk($repInitSave['status'] === 200, 'Finding 1 setup: saved Blueprint with exact 90m/day net capacity (1.5h/day, 0% buffer)');
+
+        $taskA = [
+            'task_id'              => 'bp_task_rep_A_' . $runTag,
+            'planned_date'         => $repToday,
+            'day_name'             => $repDayName,
+            'slot'                 => 'Morning',
+            'subject'              => 'Physics',
+            'chapter'              => '08 Rotational Motion',
+            'task_type'            => 'Theory',
+            'objective'            => 'Derive moment of inertia theorems',
+            'estimated_minutes'    => 60,
+            'completion_criterion' => 'Explain moment of inertia theorems in your own words.',
+            'priority_reason'      => 'Blocking Physics C gap',
+            'origin'               => 'blueprint',
+        ];
+        $taskB = [
+            'task_id'              => 'bp_task_rep_B_' . $runTag,
+            'planned_date'         => $repToday,
+            'day_name'             => $repDayName,
+            'slot'                 => 'Afternoon',
+            'subject'              => 'Physics',
+            'chapter'              => '09 Gravitation',
+            'task_type'            => 'Problem Solving',
+            'objective'            => 'Solve orbital mechanics drill',
+            'estimated_minutes'    => 60,
+            'completion_criterion' => 'Solve 10 orbital speed problems independently.',
+            'priority_reason'      => 'Untouched Physics N/A slot',
+            'origin'               => 'blueprint',
+        ];
+
+        $pubA1 = $bpService->publishToPlanner($repStuId, [$taskA]);
+        $pubB1 = $bpService->publishToPlanner($repStuId, [$taskB]);
+
+        // Tighten day capacity to exact 60m/day (1.0h/day, 0% buffer) so Task A fills 100% of capacity, then retry Task A!
+        $tightSave = rbtRest('POST', '/blueprint/save', [
+            'expected_version' => 1,
+            'assumptions'      => [
+                'buffer_pct'                => 0.0,
+                'weekly_availability_hours' => [
+                    'Monday' => 1.0, 'Tuesday' => 1.0, 'Wednesday' => 1.0,
+                    'Thursday' => 1.0, 'Friday' => 1.0, 'Saturday' => 1.0, 'Sunday' => 1.0,
+                ],
+            ],
+        ]);
+        $retryA = $bpService->publishToPlanner($repStuId, [$taskA]);
+        $pubBAfterTight = $bpService->publishToPlanner($repStuId, [$taskB]);
+
+        $plannerAfterF1 = $toolRepo->getCurrentState($repStuId, 'power_planner', 'default')->data_decoded['planner'][$repToday]['blocks'] ?? [];
+        $totalMinAfterF1 = 0;
+        foreach ($plannerAfterF1 as $b) {
+            $totalMinAfterF1 += (int) ($b['duration'] ?? 0);
+        }
+
+        rbtOk(
+            !empty($pubA1['success'])
+            && (int) ($pubA1['published_tasks_count'] ?? 0) === 1
+            && empty($pubB1['success'])
+            && !empty($pubB1['conflict'])
+            && (int) ($pubB1['code'] ?? 0) === 409
+            && !empty($retryA['success'])
+            && (int) ($retryA['published_tasks_count'] ?? -1) === 0
+            && (int) ($retryA['skipped_duplicates'] ?? 0) === 1
+            && empty($pubBAfterTight['success'])
+            && (int) ($pubBAfterTight['code'] ?? 0) === 409
+            && count($plannerAfterF1) === 1
+            && $totalMinAfterF1 === 60,
+            'Finding 1: Publishing task A (60m) then task B (60m) on a 90m day rejects B with 409; retrying A on a 60m day does not count A twice (stays 1 block = 60m)'
+        );
+
+        // ---------------------------------------------------------------------
+        // Finding 2: Retrying publication preserves student edits; a changed
+        //            completion criterion cannot remain completed using old outcome.
+        // ---------------------------------------------------------------------
+        // Raise capacity to 180m/day (3.0h/day, 0% buffer) so student can lengthen Task A to 90m
+        rbtRest('POST', '/blueprint/save', [
+            'expected_version' => 2,
+            'assumptions'      => [
+                'buffer_pct'                => 0.0,
+                'weekly_availability_hours' => [
+                    'Monday' => 3.0, 'Tuesday' => 3.0, 'Wednesday' => 3.0,
+                    'Thursday' => 3.0, 'Friday' => 3.0, 'Saturday' => 3.0, 'Sunday' => 3.0,
+                ],
+            ],
+        ]);
+
+        $taskABlockId = (string) ($plannerAfterF1[0]['id'] ?? '');
+        $editRes = $planService->updateTask($repStuId, [
+            'task_id'              => $taskABlockId,
+            'title'                => 'Student Edited Rotational Deep-Dive',
+            'duration'             => 90,
+            'slot'                 => 'Evening',
+            'notes'                => 'Student personal derivation checklist',
+            'completion_criterion' => 'Student custom criterion: derive parallel-axis theorem from scratch.',
+        ]);
+        rbtOk(!empty($editRes['success']), 'Finding 2 setup: student edited published Blueprint task in Weekly Planner');
+
+        // Retry publishing original Task A -> ALL student edits must be preserved
+        $retryAfterStudentEdit = $bpService->publishToPlanner($repStuId, [$taskA]);
+        $blkAfterRetryEdit = $toolRepo->getCurrentState($repStuId, 'power_planner', 'default')->data_decoded['planner'][$repToday]['blocks'][0] ?? [];
+        rbtOk(
+            !empty($retryAfterStudentEdit['success'])
+            && ($blkAfterRetryEdit['title'] ?? '') === 'Student Edited Rotational Deep-Dive'
+            && (int) ($blkAfterRetryEdit['duration'] ?? 0) === 90
+            && ($blkAfterRetryEdit['slot'] ?? '') === 'Evening'
+            && ($blkAfterRetryEdit['notes'] ?? '') === 'Student personal derivation checklist'
+            && ($blkAfterRetryEdit['completion_criterion'] ?? '') === 'Student custom criterion: derive parallel-axis theorem from scratch.',
+            'Finding 2a: Retrying Blueprint publication preserves student edits (title, duration=90m, slot, notes, custom completion_criterion)'
+        );
+
+        // Complete Task A, then (i) change task completion_criterion in Weekly Planner -> must reset completion
+        $planService->recordCompletion($repStuId, $taskABlockId, $repToday, 'Derived parallel-axis theorem cleanly.', true);
+        $critChangePlanner = $planService->updateTask($repStuId, [
+            'task_id'              => $taskABlockId,
+            'completion_criterion' => 'Derive BOTH parallel and perpendicular axis theorems and solve 6 numericals.',
+        ]);
+        $blkAfterPlannerCritChange = $toolRepo->getCurrentState($repStuId, 'power_planner', 'default')->data_decoded['planner'][$repToday]['blocks'][0] ?? [];
+        $reopenEventsAfterPlannerEdit = array_values(array_filter(
+            $blkAfterPlannerCritChange['completion_history'] ?? [],
+            static fn($h) => is_array($h) && ($h['action'] ?? '') === 'criterion_modified_reopened'
+        ));
+        rbtOk(
+            !empty($critChangePlanner['reset_completion'])
+            && empty($blkAfterPlannerCritChange['is_completed'])
+            && ($blkAfterPlannerCritChange['status'] ?? '') === 'Not Started'
+            && ($blkAfterPlannerCritChange['completion_note'] ?? '') === ''
+            && count($reopenEventsAfterPlannerEdit) === 1,
+            'Finding 2b(i): Changing a completed task completion_criterion in Weekly Planner resets completion and archives old outcome'
+        );
+
+        // Re-complete Task A, then (ii) republish Task A with a genuinely changed Blueprint completion_criterion -> must reset completion while keeping unrelated edits
+        $planService->recordCompletion($repStuId, $taskABlockId, $repToday, 'Completed both theorems + 6 numericals.', true);
+        $taskANewBpCriterion = $taskA;
+        $taskANewBpCriterion['completion_criterion'] = 'Blueprint updated criterion: solve 12 mixed rotational dynamics problems.';
+        $repubChangedCrit = $bpService->publishToPlanner($repStuId, [$taskANewBpCriterion]);
+        $blkAfterBpCritChange = $toolRepo->getCurrentState($repStuId, 'power_planner', 'default')->data_decoded['planner'][$repToday]['blocks'][0] ?? [];
+        $reopenEventsAfterBpRepub = array_values(array_filter(
+            $blkAfterBpCritChange['completion_history'] ?? [],
+            static fn($h) => is_array($h) && ($h['action'] ?? '') === 'criterion_modified_reopened'
+        ));
+        rbtOk(
+            !empty($repubChangedCrit['success'])
+            && (int) ($repubChangedCrit['criterion_reset_count'] ?? 0) === 1
+            && empty($blkAfterBpCritChange['is_completed'])
+            && ($blkAfterBpCritChange['status'] ?? '') === 'Not Started'
+            && ($blkAfterBpCritChange['completion_criterion'] ?? '') === 'Blueprint updated criterion: solve 12 mixed rotational dynamics problems.'
+            && ($blkAfterBpCritChange['title'] ?? '') === 'Student Edited Rotational Deep-Dive'
+            && (int) ($blkAfterBpCritChange['duration'] ?? 0) === 90
+            && count($reopenEventsAfterBpRepub) === 2,
+            'Finding 2b(ii): Republishing with a changed Blueprint completion_criterion resets task completion (cannot stay completed with old outcome) while preserving student title/duration edits'
+        );
+
+        // ---------------------------------------------------------------------
+        // Finding 3: Completing Chemistry work cannot satisfy a Physics milestone.
+        //            A criterion requiring 4/4 cannot pass at 3/4.
+        //            Unmapped custom criteria remain pending.
+        // ---------------------------------------------------------------------
+        $curVerF3 = (int) (rbtRest('GET', '/blueprint/state')['data']['blueprint']['meta']['version'] ?? 3);
+        $f3PhasePlans = [
+            [
+                'phase_num'     => 1,
+                'title'         => 'Physics Mechanics Foundation',
+                'summary'       => 'Master Rotational Motion with mixed-subject phase queue.',
+                'is_customized' => true,
+                'priorities'    => [
+                    [
+                        'chapter_id'       => $repPhysChapKey,
+                        'subject'          => 'Physics',
+                        'chapter'          => '08 Rotational Motion',
+                        'recommended_work' => 'Concept repair',
+                        'reason'           => 'Primary Physics target',
+                    ],
+                    [
+                        'chapter_id'       => $repChemChapKey,
+                        'subject'          => 'Chemistry',
+                        'chapter'          => '04 Chemical Bonding and Molecular Structure',
+                        'recommended_work' => 'Concept repair',
+                        'reason'           => 'Secondary Chemistry priority in same phase',
+                    ],
+                ],
+                'milestone'     => [
+                    'title'       => 'Use rotational motion independently',
+                    'target_date' => (new DateTimeImmutable($repToday, new DateTimeZone('Asia/Kolkata')))->modify('+10 days')->format('Y-m-d'),
+                    'criteria'    => [
+                        [
+                            'criterion_id'  => 'p1_c1',
+                            'text'          => 'Explain moment of inertia theorems in your own words.',
+                            'evidence_type' => 'self_report',
+                        ],
+                        [
+                            'criterion_id'  => 'p1_c2',
+                            'text'          => 'Solve 4/4 reassessment questions on Rotational Motion without help.',
+                            'evidence_type' => 'independent_reassessment',
+                        ],
+                        [
+                            'criterion_id'  => 'p1_c3',
+                            'text'          => 'Review handwritten flashcards in physical binder.',
+                            'evidence_type' => 'self_report',
+                        ],
+                        [
+                            'criterion_id'  => 'p1_c4',
+                            'text'          => 'Complete offline coaching worksheet.',
+                            'evidence_type' => 'independent_reassessment',
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $f3SaveRes = rbtRest('POST', '/blueprint/save', [
+            'expected_version' => $curVerF3,
+            'phase_plans'      => $f3PhasePlans,
+        ]);
+        rbtOk($f3SaveRes['status'] === 200, 'Finding 3 setup: saved Physics milestone with 4/4 threshold, mixed Chemistry phase priority, and unmapped custom criteria');
+
+        // Schedule & complete Chemistry planner work AND pass a clean 4/4 independent Chemistry checkpoint attempt
+        $chemTask = [
+            'task_id'              => 'bp_task_rep_chem_' . $runTag,
+            'planned_date'         => $repToday,
+            'day_name'             => $repDayName,
+            'slot'                 => 'Afternoon',
+            'subject'              => 'Chemistry',
+            'chapter'              => '04 Chemical Bonding and Molecular Structure',
+            'task_type'            => 'Theory',
+            'objective'            => 'Hybridization & MOT',
+            'estimated_minutes'    => 60,
+            'completion_criterion' => 'Complete VSEPR & MOT summary.',
+            'priority_reason'      => 'Chemistry C gap',
+            'origin'               => 'blueprint',
+        ];
+        $pubChem = $bpService->publishToPlanner($repStuId, [$chemTask]);
+        $chemBlkId = '';
+        foreach (($toolRepo->getCurrentState($repStuId, 'power_planner', 'default')->data_decoded['planner'][$repToday]['blocks'] ?? []) as $blk) {
+            if (($blk['blueprint_task_id'] ?? '') === $chemTask['task_id']) {
+                $chemBlkId = (string) ($blk['id'] ?? '');
+                break;
+            }
+        }
+        $planService->recordCompletion($repStuId, $chemBlkId, $repToday, 'Completed all Chemistry bonding problems.', true);
+
+        $chemDetailed4of4 = [
+            ['question_id' => 9101, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9102, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9103, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9104, 'is_correct' => true, 'is_unattempted' => false],
+        ];
+        $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+            'attempt_uuid'       => wp_generate_uuid4(),
+            'checkpoint_id'      => $repChemChkId,
+            'lesson_id'          => $repChemLessonId,
+            'student_id'         => $repStuId,
+            'attempt_number'     => 1,
+            'checkpoint_version' => 1,
+            'status'             => 'completed',
+            'total_questions'    => 4,
+            'correct_count'      => 4,
+            'incorrect_count'    => 0,
+            'unattempted_count'  => 0,
+            'score_percentage'   => 100.00,
+            'score_obtained'     => 4.00,
+            'detailed_results'   => wp_json_encode($chemDetailed4of4),
+            'action_id'          => 'rep_chem_4of4_' . $runTag,
+            'submitted_at'       => current_time('mysql'),
+            'created_at'         => current_time('mysql'),
+            'updated_at'         => current_time('mysql'),
+        ]);
+
+        $bpAfterChemWork = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $critsAfterChem = $bpAfterChemWork['phase_plans'][0]['milestone']['criteria'] ?? [];
+        rbtOk(
+            !empty($pubChem['success'])
+            && ($critsAfterChem[0]['status_key'] ?? '') === 'self_report_pending'
+            && !empty($critsAfterChem[0]['is_pending'])
+            && ($critsAfterChem[1]['status_key'] ?? '') === 'not_attempted'
+            && !empty($critsAfterChem[1]['is_pending'])
+            && empty($critsAfterChem[1]['is_verified_mastery']),
+            'Finding 3a: Completing Chemistry planner work and passing a 4/4 Chemistry checkpoint CANNOT satisfy a Physics milestone'
+        );
+
+        // Now complete Physics 3/4 independent attempt (+ even a passed row in wp_cnm_practice_reassessments!) -> 4/4 criterion MUST NOT pass at 3/4!
+        $reaTableName = $p . 'cnm_practice_reassessments';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $reaTableName)) === $reaTableName) {
+            $wpdb->insert($reaTableName, [
+                'student_id'        => $repStuId,
+                'checkpoint_id'     => $repPhysChkId,
+                'lesson_id'         => $repPhysLessonId,
+                'question_id'       => 9204,
+                'question_version'  => 1,
+                'source_attempt_id' => 1,
+                'question_snapshot' => wp_json_encode(['question_id' => 9204, 'question_text' => 'MOI disc']),
+                'status'            => 'passed',
+                'attempt_count'     => 1,
+                'due_date'          => $repToday,
+                'created_at'        => current_time('mysql'),
+            ]);
+        }
+
+        $physDetailed3of4 = [
+            ['question_id' => 9201, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9202, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9203, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9204, 'is_correct' => false, 'is_unattempted' => false],
+        ];
+        $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+            'attempt_uuid'       => wp_generate_uuid4(),
+            'checkpoint_id'      => $repPhysChkId,
+            'lesson_id'          => $repPhysLessonId,
+            'student_id'         => $repStuId,
+            'attempt_number'     => 1,
+            'checkpoint_version' => 1,
+            'status'             => 'completed',
+            'total_questions'    => 4,
+            'correct_count'      => 3,
+            'incorrect_count'    => 1,
+            'unattempted_count'  => 0,
+            'score_percentage'   => 75.00,
+            'score_obtained'     => 3.00,
+            'detailed_results'   => wp_json_encode($physDetailed3of4),
+            'action_id'          => 'rep_phys_3of4_' . $runTag,
+            'submitted_at'       => current_time('mysql'),
+            'created_at'         => current_time('mysql'),
+            'updated_at'         => current_time('mysql'),
+        ]);
+
+        $bpAfter3of4 = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c2At3of4 = $bpAfter3of4['phase_plans'][0]['milestone']['criteria'][1] ?? [];
+        rbtOk(
+            ($c2At3of4['status_key'] ?? '') === 'reassessment_pending'
+            && ($c2At3of4['icon_kind'] ?? '') === 'circle_empty'
+            && !empty($c2At3of4['is_pending'])
+            && empty($c2At3of4['is_verified_mastery']),
+            'Finding 3b(i): A criterion requiring 4/4 remains pending at 3/4 independent (status=' . ($c2At3of4['status_key'] ?? 'none') . ')'
+        );
+
+        // Complete Physics planner Task A AND complete clean 4/4 independent Physics checkpoint attempt -> mapped criteria complete, unmapped custom criteria remain pending!
+        $planService->recordCompletion($repStuId, $taskABlockId, $repToday, 'Solved all 12 rotational problems and explained MOI theorems.', true);
+        $physDetailed4of4 = [
+            ['question_id' => 9201, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9202, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9203, 'is_correct' => true, 'is_unattempted' => false],
+            ['question_id' => 9204, 'is_correct' => true, 'is_unattempted' => false],
+        ];
+        $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+            'attempt_uuid'       => wp_generate_uuid4(),
+            'checkpoint_id'      => $repPhysChkId,
+            'lesson_id'          => $repPhysLessonId,
+            'student_id'         => $repStuId,
+            'attempt_number'     => 2,
+            'checkpoint_version' => 1,
+            'status'             => 'completed',
+            'total_questions'    => 4,
+            'correct_count'      => 4,
+            'incorrect_count'    => 0,
+            'unattempted_count'  => 0,
+            'score_percentage'   => 100.00,
+            'score_obtained'     => 4.00,
+            'detailed_results'   => wp_json_encode($physDetailed4of4),
+            'action_id'          => 'rep_phys_4of4_' . $runTag,
+            'submitted_at'       => current_time('mysql'),
+            'created_at'         => current_time('mysql'),
+            'updated_at'         => current_time('mysql'),
+        ]);
+
+        $bpAfter4of4 = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $critsAfter4of4 = $bpAfter4of4['phase_plans'][0]['milestone']['criteria'] ?? [];
+        rbtOk(
+            ($critsAfter4of4[0]['status_key'] ?? '') === 'self_reported_complete'
+            && ($critsAfter4of4[1]['status_key'] ?? '') === 'independent_verified'
+            && ($critsAfter4of4[1]['icon_kind'] ?? '') === 'verified_check'
+            && !empty($critsAfter4of4[1]['is_verified_mastery'])
+            && str_contains((string) ($critsAfter4of4[1]['status_label'] ?? ''), '(4/4)'),
+            'Finding 3b(ii): Clean 4/4 independent Physics attempt satisfies 4/4 Physics milestone criterion'
+        );
+        rbtOk(
+            ($critsAfter4of4[2]['status_key'] ?? '') === 'custom_criterion_pending'
+            && !empty($critsAfter4of4[2]['is_pending'])
+            && empty($critsAfter4of4[2]['is_verified_mastery'])
+            && ($critsAfter4of4[2]['icon_kind'] ?? '') === 'document'
+            && ($critsAfter4of4[3]['status_key'] ?? '') === 'custom_criterion_pending'
+            && !empty($critsAfter4of4[3]['is_pending'])
+            && empty($critsAfter4of4[3]['is_verified_mastery'])
+            && ($critsAfter4of4[3]['icon_kind'] ?? '') === 'circle_empty',
+            'Finding 3c: Unmapped custom criteria (self_report & independent_reassessment) remain strictly pending even after mapped topic tasks and 4/4 checkpoints complete'
+        );
+
+        // ---------------------------------------------------------------------
+        // Finding 4: An actual practice-event query failure produces unavailable
+        //            evidence, NEVER independent verification.
+        // ---------------------------------------------------------------------
+        $evtTableForFilter = $p . 'cnm_practice_events';
+        $failPracticeEventsFilter = static function (string $sql) use ($evtTableForFilter): string {
+            if (stripos($sql, $evtTableForFilter) !== false && stripos($sql, 'SELECT') === 0) {
+                return "SELECT __simulated_broken_practice_events_column__ FROM {$evtTableForFilter}";
+            }
+            return $sql;
+        };
+        add_filter('query', $failPracticeEventsFilter, 999);
+        try {
+            $bpOnEvtFailureRes = rbtRest('GET', '/blueprint/state');
+        } finally {
+            remove_filter('query', $failPracticeEventsFilter, 999);
+            $failPracticeEventsFilter = null;
+        }
+
+        $bpOnEvtFailure = $bpOnEvtFailureRes['data']['blueprint'] ?? [];
+        $c2OnEvtFailure = $bpOnEvtFailure['phase_plans'][0]['milestone']['criteria'][1] ?? [];
+        rbtOk(
+            $bpOnEvtFailureRes['status'] === 200
+            && !empty($bpOnEvtFailure['meta']['has_unavailable_sources'])
+            && (($bpOnEvtFailure['meta']['source_status']['practice_events']['status'] ?? '') === 'source_unavailable')
+            && ($c2OnEvtFailure['status_key'] ?? '') === 'evidence_unavailable'
+            && ($c2OnEvtFailure['status_label'] ?? '') === 'Evidence unavailable'
+            && ($c2OnEvtFailure['icon_kind'] ?? '') === 'circle_empty'
+            && !empty($c2OnEvtFailure['is_pending'])
+            && empty($c2OnEvtFailure['is_verified_mastery']),
+            'Finding 4: Actual SQL query failure on wp_cnm_practice_events produces unavailable evidence (status_key=evidence_unavailable), NEVER independent_verified'
+        );
+
+        // Finding 2c: Editing completed Blueprint milestone criteria via POST /blueprint/save invalidates old completion/attempt outcomes
+        $verBeforeCritEdit = (int) (rbtRest('GET', '/blueprint/state')['data']['blueprint']['meta']['version'] ?? 4);
+        $editedCritPhases = $f3PhasePlans;
+        $editedCritPhases[0]['milestone']['criteria'][0]['text'] = 'Derive perpendicular-axis theorem for Rotational Motion without notes.';
+        $editedCritPhases[0]['milestone']['criteria'][1]['text'] = 'Solve 3 of 4 reassessment questions on Rotational Motion under 6 minutes without help.';
+        $saveEditedCrits = rbtRest('POST', '/blueprint/save', [
+            'expected_version' => $verBeforeCritEdit,
+            'phase_plans'      => $editedCritPhases,
+        ]);
+        $bpAfterMilestoneCritEdit = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $critsAfterEdit = $bpAfterMilestoneCritEdit['phase_plans'][0]['milestone']['criteria'] ?? [];
+        rbtOk(
+            $saveEditedCrits['status'] === 200
+            && ($critsAfterEdit[0]['status_key'] ?? '') === 'self_report_pending'
+            && !empty($critsAfterEdit[0]['is_pending'])
+            && ($critsAfterEdit[1]['status_key'] ?? '') === 'not_attempted'
+            && ($critsAfterEdit[1]['icon_kind'] ?? '') === 'circle_empty'
+            && !empty($critsAfterEdit[1]['is_pending'])
+            && empty($critsAfterEdit[1]['is_verified_mastery']),
+            'Finding 2c: Changing completed Blueprint milestone criteria invalidates prior planner/attempt outcomes so changed criteria cannot remain completed'
+        );
+    } finally {
+        if ($failPracticeEventsFilter !== null) {
+            remove_filter('query', $failPracticeEventsFilter, 999);
+        }
+        $wpdb->delete($p . 'cnm_practice_events', ['student_id' => $repStuId]);
+        $wpdb->delete($p . 'cnm_checkpoint_attempts', ['student_id' => $repStuId]);
+        if (($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $p . 'cnm_practice_reassessments'))) === ($p . 'cnm_practice_reassessments')) {
+            $wpdb->delete($p . 'cnm_practice_reassessments', ['student_id' => $repStuId]);
+        }
+        foreach ($repCheckpointIds as $cid) {
+            $wpdb->delete($p . 'cnm_checkpoints', ['id' => $cid]);
+        }
+        foreach ($repLessonIds as $lid) {
+            delete_option("cnm_lesson_meta_{$lid}");
+            $wpdb->delete($p . 'cnm_course_lessons', ['id' => $lid]);
+        }
+        foreach ($repCourseIds as $crsId) {
+            $wpdb->delete($p . 'cnm_courses', ['id' => $crsId]);
+        }
+    }
+
 } finally {
     echo "\n--- 7. Guaranteed Fixture Cleanup & Post-Run Invariant Verification ---\n";
     wp_set_current_user(0);

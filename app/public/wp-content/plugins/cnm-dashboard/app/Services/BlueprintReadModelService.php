@@ -11,6 +11,7 @@ use CNM\Dashboard\Database\MentorWorkflowRepository;
 use CNM\Dashboard\Database\PracticeLoopRepository;
 use CNM\Dashboard\Database\UniversalToolRepository;
 use CNM\Dashboard\Services\Mentoring\MentorWorkflowService;
+use CNM\Dashboard\App\Services\Refocus\PlanJourneyService;
 
 /**
  * BlueprintReadModelService
@@ -284,7 +285,9 @@ class BlueprintReadModelService {
         $weeklyReview = $this->calculateWeeklyReview($studentId, $assumptions['start_date'], $publishedInfo, $evidence, $capacitySummary);
 
         // 10. Build v1 3-Phase Plans (Editable Priorities + Honest Milestone Criteria & Learning Links)
-        $overridePhasePlans = is_array($overrides['phase_plans'] ?? null) ? $overrides['phase_plans'] : null;
+        $overridePhasePlans = is_array($overrides['phase_plans'] ?? null)
+            ? $this->stampCriteriaChangeLineage($studentId, $overrides['phase_plans'], $savedPhasePlans)
+            : null;
         $phasePlans = $this->buildPhasePlans(
             $studentId,
             $assumptions,
@@ -349,11 +352,12 @@ class BlueprintReadModelService {
         global $wpdb;
 
         $sourceStatus = [
-            'profile_meta'   => ['status' => 'available', 'error' => null],
-            'test_scores'    => ['status' => 'available', 'error' => null],
-            'rank_snapshot'  => ['status' => 'available', 'error' => null],
-            'power_planner'  => ['status' => 'available', 'error' => null],
-            'focus_sessions' => ['status' => 'available', 'error' => null],
+            'profile_meta'    => ['status' => 'available', 'error' => null],
+            'test_scores'     => ['status' => 'available', 'error' => null],
+            'rank_snapshot'   => ['status' => 'available', 'error' => null],
+            'power_planner'   => ['status' => 'available', 'error' => null],
+            'focus_sessions'  => ['status' => 'available', 'error' => null],
+            'practice_events' => ['status' => 'available', 'error' => null],
         ];
         $hasUnavailable = false;
 
@@ -2096,23 +2100,37 @@ class BlueprintReadModelService {
             $assumptions = $this->resolveAssumptions($evidenceForAssumptions, [], [], $todayStr);
         }
 
-        // Group valid tasks to publish by date
+        // Deduplicate incoming tasks by task_id (or date + semantic topic/type) and group future tasks by date
         $tasksByDate = [];
+        $dedupedTasksToPublish = [];
+        $seenIncomingKeys = [];
         foreach ($tasksToPublish as $task) {
-            $dateKey = $task['planned_date'] ?? null;
-            $taskId = $task['task_id'] ?? null;
-            if (!$dateKey || !$taskId) continue;
+            if (!is_array($task)) {
+                continue;
+            }
+            $dateKey = isset($task['planned_date']) ? trim((string) $task['planned_date']) : '';
+            $taskId = isset($task['task_id']) ? trim((string) $task['task_id']) : '';
+            if ($dateKey === '' || $taskId === '') {
+                continue;
+            }
 
             // Past-start plans must not publish new tasks into elapsed dates:
             if ($dateKey < $todayStr) {
                 continue;
             }
 
+            if (isset($seenIncomingKeys[$taskId])) {
+                continue;
+            }
+            $seenIncomingKeys[$taskId] = true;
+
             if (!isset($tasksByDate[$dateKey])) {
                 $tasksByDate[$dateKey] = [];
             }
             $tasksByDate[$dateKey][] = $task;
+            $dedupedTasksToPublish[] = $task;
         }
+        $tasksToPublish = $dedupedTasksToPublish;
 
         if (empty($tasksByDate)) {
             return [
@@ -2122,8 +2140,16 @@ class BlueprintReadModelService {
             ];
         }
 
-        // Helper: Validate capacity against a given planner state array
+        // Helper: Validate capacity against a given planner state array.
+        // Counts ALL non-cancelled existing blocks on each target day (both manual commitments
+        // AND previously published Blueprint blocks), while counting any matched existing block
+        // being retried/updated at most ONCE at its preserved duration.
         $validateCapacity = function(array $plannerData) use ($tasksByDate, $assumptions): ?array {
+            $plannerMap = (isset($plannerData['planner']) && is_array($plannerData['planner']))
+                ? $plannerData['planner']
+                : [];
+            $claimedBlockKeys = [];
+
             foreach ($tasksByDate as $dateKey => $dateTasks) {
                 $dayObj = new DateTimeImmutable($dateKey, $this->timezone);
                 $dayName = $dayObj->format('l');
@@ -2134,28 +2160,61 @@ class BlueprintReadModelService {
                 $bufMin = $isUnavailable ? 0 : (int) round($declaredMin * (($assumptions['buffer_pct'] ?? 15.0) / 100));
                 $netLimit = max(0, $declaredMin - $bufMin);
 
-                // Calculate current manual (non-blueprint) commitments
-                $existingManualMin = 0;
-                $existingBlocks = $plannerData['planner'][$dateKey]['blocks'] ?? [];
-                foreach ($existingBlocks as $eb) {
-                    if (!empty($eb['origin']) && $eb['origin'] === 'blueprint') continue;
-                    if (!empty($eb['blueprint_task_id'])) continue;
-                    $existingManualMin += (int) ($eb['duration'] ?? 0);
-                }
+                $matchedSameDateIndices = [];
+                $newAttemptedMin = 0;
 
-                $availableForBlueprint = max(0, $netLimit - $existingManualMin);
-
-                $attemptedMinutes = 0;
                 foreach ($dateTasks as $dt) {
-                    $attemptedMinutes += (int) ($dt['estimated_minutes'] ?? 60);
+                    $match = $this->findMatchingPublishedBlueprintBlock($plannerMap, $dt, $dateKey, $claimedBlockKeys);
+                    if ($match !== null) {
+                        $claimKey = $match['date'] . '::' . $match['index'];
+                        $claimedBlockKeys[$claimKey] = true;
+                        if ($match['date'] === $dateKey) {
+                            $matchedSameDateIndices[$match['index']] = true;
+                        }
+                    } else {
+                        $newAttemptedMin += max(0, (int) ($dt['estimated_minutes'] ?? 60));
+                    }
                 }
 
-                if ($attemptedMinutes > $availableForBlueprint) {
+                $unmatchedExistingMin = 0;
+                $matchedOnSameDateMin = 0;
+                $existingManualMin = 0;
+                $existingBlocks = $plannerMap[$dateKey]['blocks'] ?? [];
+                if (is_array($existingBlocks)) {
+                    foreach ($existingBlocks as $idx => $eb) {
+                        if (!is_array($eb) || strtolower((string) ($eb['status'] ?? '')) === 'cancelled') {
+                            continue;
+                        }
+                        $ebDur = max(0, (int) ($eb['duration'] ?? 0));
+                        $isBpBlock = (($eb['origin'] ?? '') === 'blueprint')
+                            || (($eb['source'] ?? '') === 'blueprint')
+                            || !empty($eb['blueprint_task_id']);
+                        if (!$isBpBlock) {
+                            $existingManualMin += $ebDur;
+                        }
+                        if (isset($matchedSameDateIndices[$idx])) {
+                            $matchedOnSameDateMin += $ebDur;
+                        } else {
+                            $unmatchedExistingMin += $ebDur;
+                        }
+                    }
+                }
+
+                $availableForIncoming = max(0, $netLimit - $unmatchedExistingMin);
+                $effectiveIncomingMin = $matchedOnSameDateMin + $newAttemptedMin;
+                $totalCommittedOnDate = $unmatchedExistingMin + $effectiveIncomingMin;
+
+                if ($effectiveIncomingMin > 0 && $totalCommittedOnDate > $netLimit) {
+                    $attemptedDisplay = ($newAttemptedMin > 0) ? $newAttemptedMin : $effectiveIncomingMin;
+                    $availableDisplay = ($newAttemptedMin > 0)
+                        ? max(0, $netLimit - ($unmatchedExistingMin + $matchedOnSameDateMin))
+                        : $availableForIncoming;
                     return [
                         'dateKey'               => $dateKey,
-                        'availableForBlueprint' => $availableForBlueprint,
-                        'attemptedMinutes'      => $attemptedMinutes,
+                        'availableForBlueprint' => $availableDisplay,
+                        'attemptedMinutes'      => $attemptedDisplay,
                         'existingManualMin'     => $existingManualMin,
+                        'existingTotalMin'      => $unmatchedExistingMin + $matchedOnSameDateMin,
                     ];
                 }
             }
@@ -2178,12 +2237,14 @@ class BlueprintReadModelService {
             return [
                 'success'                    => false,
                 'conflict'                   => true,
-                'error'                      => "Capacity conflict on {$initialConflict['dateKey']}: Manual planner commitments have reduced available study time ({$initialConflict['availableForBlueprint']}m available vs {$initialConflict['attemptedMinutes']}m proposed). Please re-preview to adjust.",
-                'message'                    => "Capacity conflict on {$initialConflict['dateKey']}: Manual planner commitments have reduced available study time ({$initialConflict['availableForBlueprint']}m available vs {$initialConflict['attemptedMinutes']}m proposed). Please re-preview to adjust.",
+                'code'                       => 409,
+                'error'                      => "Capacity conflict on {$initialConflict['dateKey']}: Scheduled planner commitments leave {$initialConflict['availableForBlueprint']}m available vs {$initialConflict['attemptedMinutes']}m proposed. Please adjust selection or capacity.",
+                'message'                    => "Capacity conflict on {$initialConflict['dateKey']}: Scheduled planner commitments leave {$initialConflict['availableForBlueprint']}m available vs {$initialConflict['attemptedMinutes']}m proposed. Please adjust selection or capacity.",
                 'conflicting_date'           => $initialConflict['dateKey'],
                 'available_minutes'          => $initialConflict['availableForBlueprint'],
                 'attempted_minutes'          => $initialConflict['attemptedMinutes'],
                 'manual_commitments_minutes' => $initialConflict['existingManualMin'],
+                'existing_committed_minutes' => $initialConflict['existingTotalMin'],
                 'published_count'            => 0,
             ];
         }
@@ -2249,36 +2310,42 @@ class BlueprintReadModelService {
             // Detect concurrent modifications occurring between read and lock
             $hasConcurrentChange = ($currentRevision !== $baseRevision) || ($currentHash !== $baseHash);
 
-            if ($hasConcurrentChange) {
-                // ATOMIC RE-VALIDATION: Re-check capacity against the fresh locked planner data
-                $freshConflict = $validateCapacity($currentLockedData);
-                if ($freshConflict !== null) {
-                    // Capacity conflict occurred due to concurrent manual changes!
-                    // ROLLBACK immediately - do not overwrite manual changes!
-                    $wpdb->query('ROLLBACK');
-                    return [
-                        'success'                    => false,
-                        'conflict'                   => true,
-                        'concurrent_race_detected'   => true,
-                        'error'                      => "Capacity conflict on {$freshConflict['dateKey']}: A concurrent planner update reduced available study time ({$freshConflict['availableForBlueprint']}m available vs {$freshConflict['attemptedMinutes']}m proposed). Manual commitments were preserved.",
-                        'message'                    => "Capacity conflict on {$freshConflict['dateKey']}: A concurrent planner update reduced available study time ({$freshConflict['availableForBlueprint']}m available vs {$freshConflict['attemptedMinutes']}m proposed). Manual commitments were preserved.",
-                        'conflicting_date'           => $freshConflict['dateKey'],
-                        'available_minutes'          => $freshConflict['availableForBlueprint'],
-                        'attempted_minutes'          => $freshConflict['attemptedMinutes'],
-                        'manual_commitments_minutes' => $freshConflict['existingManualMin'],
-                        'published_count'            => 0,
-                    ];
-                }
+            // ATOMIC RE-VALIDATION: Always re-check capacity against the fresh locked planner data
+            $freshConflict = $validateCapacity($currentLockedData);
+            if ($freshConflict !== null) {
+                $wpdb->query('ROLLBACK');
+                return [
+                    'success'                    => false,
+                    'conflict'                   => true,
+                    'code'                       => 409,
+                    'concurrent_race_detected'   => $hasConcurrentChange,
+                    'error'                      => $hasConcurrentChange
+                        ? "Capacity conflict on {$freshConflict['dateKey']}: A concurrent planner update reduced available study time ({$freshConflict['availableForBlueprint']}m available vs {$freshConflict['attemptedMinutes']}m proposed). Manual commitments were preserved."
+                        : "Capacity conflict on {$freshConflict['dateKey']}: Scheduled planner commitments leave {$freshConflict['availableForBlueprint']}m available vs {$freshConflict['attemptedMinutes']}m proposed.",
+                    'message'                    => $hasConcurrentChange
+                        ? "Capacity conflict on {$freshConflict['dateKey']}: A concurrent planner update reduced available study time ({$freshConflict['availableForBlueprint']}m available vs {$freshConflict['attemptedMinutes']}m proposed). Manual commitments were preserved."
+                        : "Capacity conflict on {$freshConflict['dateKey']}: Scheduled planner commitments leave {$freshConflict['availableForBlueprint']}m available vs {$freshConflict['attemptedMinutes']}m proposed.",
+                    'conflicting_date'           => $freshConflict['dateKey'],
+                    'available_minutes'          => $freshConflict['availableForBlueprint'],
+                    'attempted_minutes'          => $freshConflict['attemptedMinutes'],
+                    'manual_commitments_minutes' => $freshConflict['existingManualMin'],
+                    'existing_committed_minutes' => $freshConflict['existingTotalMin'],
+                    'published_count'            => 0,
+                ];
             }
 
             // 3. Merge proposed tasks safely onto the fresh locked state
-            // (Ensures manual blocks added concurrently are preserved and never overwritten)
+            // Preserves manual blocks, preserves student edits on retry, and resets completion
+            // via PlanJourneyService::applyCriterionChangeReset if a Blueprint completion_criterion changed.
             $pData = $currentLockedData;
             $blueprintId = 'bp_' . $studentId;
             $publishedTaskIds = [];
             $publishedCount = 0;
             $newlyInsertedCount = 0;
             $skippedDuplicatesCount = 0;
+            $criterionResetCount = 0;
+            $claimedMergeKeys = [];
+            $nowMysql = current_time('mysql');
 
             foreach ($tasksToPublish as $task) {
                 $dateKey = $task['planned_date'] ?? null;
@@ -2293,76 +2360,119 @@ class BlueprintReadModelService {
                     $pData['planner'][$dateKey]['blocks'] = [];
                 }
 
-                // In-place deduplication check:
-                // Match by blueprint_task_id, [Blueprint: {id}] note tag, or semantic Blueprint origin+chapter+task_type on same date
-                $existingBlockIndex = -1;
-                $targetNormChap = ChapterPriorityEngine::normalizeChapterName((string) ($task['chapter'] ?? ''));
-                $targetNormType = strtolower(trim((string) ($task['task_type'] ?? '')));
-                foreach ($pData['planner'][$dateKey]['blocks'] as $idx => $existingBlock) {
-                    if (!empty($existingBlock['blueprint_task_id']) && $existingBlock['blueprint_task_id'] === $taskId) {
-                        $existingBlockIndex = $idx;
-                        break;
-                    }
-                    if (!empty($existingBlock['notes']) && strpos($existingBlock['notes'], "[Blueprint: {$taskId}]") !== false) {
-                        $existingBlockIndex = $idx;
-                        break;
-                    }
-                    $isExistingBp = (($existingBlock['origin'] ?? '') === 'blueprint')
-                        || (($existingBlock['source'] ?? '') === 'blueprint')
-                        || !empty($existingBlock['blueprint_task_id']);
-                    if ($isExistingBp && $targetNormChap !== '') {
-                        $exNormChap = ChapterPriorityEngine::normalizeChapterName((string) ($existingBlock['chapter'] ?? ''));
-                        $exNormType = strtolower(trim((string) ($existingBlock['task_type'] ?? '')));
-                        if ($exNormChap === $targetNormChap && $exNormType === $targetNormType) {
-                            $existingBlockIndex = $idx;
-                            break;
-                        }
-                    }
-                }
+                $match = $this->findMatchingPublishedBlueprintBlock($pData['planner'], $task, (string) $dateKey, $claimedMergeKeys);
 
-                $prevBlk = ($existingBlockIndex >= 0) ? $pData['planner'][$dateKey]['blocks'][$existingBlockIndex] : [];
-                $preservedBpTaskId = ($existingBlockIndex >= 0 && !empty($prevBlk['blueprint_task_id']))
-                    ? (string) $prevBlk['blueprint_task_id']
-                    : (string) $taskId;
-                $chapterVal = $task['chapter'] ?? 'Core Concepts';
-                $taskTypeVal = $task['task_type'] ?? 'Problem Solving';
-                $titleVal = !empty($task['title']) ? $task['title'] : "{$chapterVal} — {$taskTypeVal}";
+                $chapterVal = (string) ($task['chapter'] ?? 'Core Concepts');
+                $taskTypeVal = (string) ($task['task_type'] ?? 'Problem Solving');
+                $titleVal = !empty($task['title']) ? (string) $task['title'] : "{$chapterVal} — {$taskTypeVal}";
+                $subjectVal = (string) ($task['subject'] ?? 'General');
+                $slotVal = (string) ($task['slot'] ?? 'Morning');
+                $durationVal = max(5, (int) ($task['estimated_minutes'] ?? 60));
                 $objectiveNotes = trim((string) ($task['objective'] ?? ''));
+                $incomingCriterion = trim((string) ($task['completion_criterion'] ?? ''));
 
-                $blockData = [
-                    'id'                   => ($existingBlockIndex >= 0 && !empty($prevBlk['id']))
-                        ? $prevBlk['id']
-                        : ('blk_bp_' . substr(md5($preservedBpTaskId), 0, 12)),
-                    'title'                => $titleVal,
-                    'blueprint_task_id'    => $preservedBpTaskId,
-                    'blueprint_id'         => $blueprintId,
-                    'scheduled_date'       => $dateKey,
-                    'day'                  => $task['day_name'] ?? (new DateTimeImmutable($dateKey, $this->timezone))->format('l'),
-                    'slot'                 => $task['slot'] ?? 'Morning',
-                    'subject'              => $task['subject'] ?? 'General',
-                    'chapter'              => $chapterVal,
-                    'task_type'            => $taskTypeVal,
-                    'duration'             => (int) ($task['estimated_minutes'] ?? 60),
-                    'priority'             => 'High',
-                    'status'               => ($existingBlockIndex >= 0) ? ($prevBlk['status'] ?? 'Not Started') : 'Not Started',
-                    'is_completed'         => ($existingBlockIndex >= 0) ? (!empty($prevBlk['is_completed'])) : false,
-                    'completion_note'      => ($existingBlockIndex >= 0) ? ($prevBlk['completion_note'] ?? '') : '',
-                    'completed_at'         => ($existingBlockIndex >= 0) ? ($prevBlk['completed_at'] ?? null) : null,
-                    'completion_history'   => ($existingBlockIndex >= 0 && is_array($prevBlk['completion_history'] ?? null)) ? $prevBlk['completion_history'] : [],
-                    'notes'                => $objectiveNotes,
-                    'completion_criterion' => $task['completion_criterion'] ?? '',
-                    'priority_reason'      => $task['priority_reason'] ?? '',
-                    'source'               => 'blueprint',
-                    'source_title'         => '90-Day Blueprint',
-                    'origin'               => 'blueprint',
-                ];
+                if ($match !== null) {
+                    $matchDate = (string) $match['date'];
+                    $matchIdx = (int) $match['index'];
+                    $claimedMergeKeys["{$matchDate}::{$matchIdx}"] = true;
+                    $prevBlk = $match['block'];
+                    $preservedBpTaskId = !empty($prevBlk['blueprint_task_id'])
+                        ? (string) $prevBlk['blueprint_task_id']
+                        : (string) $taskId;
 
-                if ($existingBlockIndex >= 0) {
-                    // Update existing block in place (deduplication)
-                    $pData['planner'][$dateKey]['blocks'][$existingBlockIndex] = $blockData;
+                    $prevSnap = is_array($prevBlk['blueprint_published_snapshot'] ?? null)
+                        ? $prevBlk['blueprint_published_snapshot']
+                        : null;
+                    $baselineBpCriterion = ($prevSnap !== null && array_key_exists('completion_criterion', $prevSnap))
+                        ? trim((string) $prevSnap['completion_criterion'])
+                        : trim((string) ($prevBlk['completion_criterion'] ?? ''));
+
+                    $bpCriterionChanged = array_key_exists('completion_criterion', $task)
+                        && ($incomingCriterion !== $baselineBpCriterion);
+
+                    // Start from the existing block so ALL student edits (title, duration, slot, notes,
+                    // rescheduled date, roadmap_priority_id, custom criterion on retry, completion state) remain intact.
+                    $updatedBlock = $prevBlk;
+                    if (empty($updatedBlock['id'])) {
+                        $updatedBlock['id'] = 'blk_bp_' . substr(md5($preservedBpTaskId), 0, 12);
+                    }
+                    $updatedBlock['blueprint_task_id'] = $preservedBpTaskId;
+                    $updatedBlock['blueprint_id'] = $blueprintId;
+                    $updatedBlock['source'] = $updatedBlock['source'] ?? 'blueprint';
+                    $updatedBlock['source_title'] = $updatedBlock['source_title'] ?? '90-Day Blueprint';
+                    $updatedBlock['origin'] = $updatedBlock['origin'] ?? 'blueprint';
+
+                    if ($prevSnap === null) {
+                        $updatedBlock['blueprint_published_snapshot'] = [
+                            'title'                => (string) ($updatedBlock['title'] ?? $titleVal),
+                            'subject'              => (string) ($updatedBlock['subject'] ?? $subjectVal),
+                            'chapter'              => (string) ($updatedBlock['chapter'] ?? $chapterVal),
+                            'task_type'            => (string) ($updatedBlock['task_type'] ?? $taskTypeVal),
+                            'duration'             => (int) ($updatedBlock['duration'] ?? $durationVal),
+                            'slot'                 => (string) ($updatedBlock['slot'] ?? $slotVal),
+                            'scheduled_date'       => $matchDate,
+                            'notes'                => (string) ($updatedBlock['notes'] ?? $objectiveNotes),
+                            'completion_criterion' => $baselineBpCriterion,
+                        ];
+                    }
+
+                    if ($bpCriterionChanged) {
+                        $effectiveTitle = (string) ($updatedBlock['title'] ?? $titleVal);
+                        $resetOutcome = PlanJourneyService::applyCriterionChangeReset(
+                            $updatedBlock,
+                            $effectiveTitle,
+                            $incomingCriterion,
+                            $nowMysql
+                        );
+                        $updatedBlock = $resetOutcome['block'];
+                        if (!empty($resetOutcome['reset_completion'])) {
+                            $criterionResetCount++;
+                        }
+                        $updatedBlock['completion_criterion'] = $incomingCriterion;
+                        $updatedBlock['blueprint_published_snapshot']['completion_criterion'] = $incomingCriterion;
+                        $updatedBlock['updated_at'] = $nowMysql;
+                    }
+
+                    $pData['planner'][$matchDate]['blocks'][$matchIdx] = $updatedBlock;
                     $skippedDuplicatesCount++;
                 } else {
-                    // Insert new block
+                    $newBpTaskId = (string) $taskId;
+                    $blockData = [
+                        'id'                   => 'blk_bp_' . substr(md5($newBpTaskId), 0, 12),
+                        'title'                => $titleVal,
+                        'blueprint_task_id'    => $newBpTaskId,
+                        'blueprint_id'         => $blueprintId,
+                        'scheduled_date'       => $dateKey,
+                        'day'                  => $task['day_name'] ?? (new DateTimeImmutable($dateKey, $this->timezone))->format('l'),
+                        'slot'                 => $slotVal,
+                        'subject'              => $subjectVal,
+                        'chapter'              => $chapterVal,
+                        'task_type'            => $taskTypeVal,
+                        'duration'             => $durationVal,
+                        'priority'             => 'High',
+                        'status'               => 'Not Started',
+                        'is_completed'         => false,
+                        'completion_note'      => '',
+                        'completed_at'         => null,
+                        'completion_history'   => [],
+                        'notes'                => $objectiveNotes,
+                        'completion_criterion' => $incomingCriterion,
+                        'priority_reason'      => $task['priority_reason'] ?? '',
+                        'source'               => 'blueprint',
+                        'source_title'         => '90-Day Blueprint',
+                        'origin'               => 'blueprint',
+                        'blueprint_published_snapshot' => [
+                            'title'                => $titleVal,
+                            'subject'              => $subjectVal,
+                            'chapter'              => $chapterVal,
+                            'task_type'            => $taskTypeVal,
+                            'duration'             => $durationVal,
+                            'slot'                 => $slotVal,
+                            'scheduled_date'       => $dateKey,
+                            'notes'                => $objectiveNotes,
+                            'completion_criterion' => $incomingCriterion,
+                        ],
+                    ];
                     $pData['planner'][$dateKey]['blocks'][] = $blockData;
                     $newlyInsertedCount++;
                 }
@@ -2382,7 +2492,6 @@ class BlueprintReadModelService {
             // Monotonically increment revision
             $nextRevision = max($currentRevision, $baseRevision) + 1;
             $pData['revision'] = $nextRevision;
-            $nowMysql = current_time('mysql');
 
             // 4. Persist updated planner state within transaction
             if ($lockedRow) {
@@ -2473,6 +2582,7 @@ class BlueprintReadModelService {
                 'published_count'        => $publishedCount,
                 'published_tasks_count'  => $newlyInsertedCount,
                 'skipped_duplicates'     => $skippedDuplicatesCount,
+                'criterion_reset_count'  => $criterionResetCount,
                 'published_task_ids'     => $publishedTaskIds,
                 'published_through_date' => $savedBpState['published_info']['published_through_date'],
                 'planner'                => $pData['planner'],
@@ -2492,6 +2602,289 @@ class BlueprintReadModelService {
                 $wpdb->get_var($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
             }
         }
+    }
+
+    /**
+     * Locate an existing published Blueprint block in `power_planner['planner']` matching `$task`.
+     *
+     * Pass 1 searches across ALL dates by exact `blueprint_task_id` or `[Blueprint: {id}]` note tag
+     * (target date first, then other dates so student-rescheduled tasks are matched and preserved).
+     * Pass 2 checks semantic Blueprint match (`subject_key` + normalized `chapter` + `task_type`)
+     * on `$targetDateKey` when no explicit `blueprint_task_id` conflict exists.
+     *
+     * @param array<string, mixed>      $plannerMap
+     * @param array<string, mixed>      $task
+     * @param string                    $targetDateKey
+     * @param array<string, bool>       $claimedKeys
+     * @return array{date:string,index:int,block:array<string,mixed>,match_kind:string}|null
+     */
+    protected function findMatchingPublishedBlueprintBlock(
+        array $plannerMap,
+        array $task,
+        string $targetDateKey,
+        array $claimedKeys = []
+    ): ?array {
+        $taskId = trim((string) ($task['task_id'] ?? ''));
+
+        // Order dates so $targetDateKey is inspected first, followed by remaining dates
+        $orderedDates = [];
+        if (isset($plannerMap[$targetDateKey])) {
+            $orderedDates[] = $targetDateKey;
+        }
+        foreach (array_keys($plannerMap) as $dKey) {
+            $dStr = (string) $dKey;
+            if ($dStr !== $targetDateKey) {
+                $orderedDates[] = $dStr;
+            }
+        }
+
+        // Pass 1: Exact blueprint_task_id or [Blueprint: {id}] tag across all dates
+        if ($taskId !== '') {
+            foreach ($orderedDates as $dStr) {
+                $blocks = $plannerMap[$dStr]['blocks'] ?? [];
+                if (!is_array($blocks)) {
+                    continue;
+                }
+                foreach ($blocks as $idx => $blk) {
+                    if (!is_array($blk) || strtolower((string) ($blk['status'] ?? '')) === 'cancelled') {
+                        continue;
+                    }
+                    $claimKey = "{$dStr}::{$idx}";
+                    if (isset($claimedKeys[$claimKey])) {
+                        continue;
+                    }
+                    if (!empty($blk['blueprint_task_id']) && (string) $blk['blueprint_task_id'] === $taskId) {
+                        return [
+                            'date'       => $dStr,
+                            'index'      => (int) $idx,
+                            'block'      => $blk,
+                            'match_kind' => 'id',
+                        ];
+                    }
+                    if (!empty($blk['notes']) && strpos((string) $blk['notes'], "[Blueprint: {$taskId}]") !== false) {
+                        return [
+                            'date'       => $dStr,
+                            'index'      => (int) $idx,
+                            'block'      => $blk,
+                            'match_kind' => 'id',
+                        ];
+                    }
+                }
+            }
+        }
+
+        // Pass 2: Semantic Blueprint match on $targetDateKey (honoring snapshot chapter if student renamed title)
+        $targetNormChap = ChapterPriorityEngine::normalizeChapterName((string) ($task['chapter'] ?? ''));
+        $targetNormType = strtolower(trim((string) ($task['task_type'] ?? '')));
+        $targetSubjKey = self::resolveSubjectKey((string) ($task['subject'] ?? ''));
+
+        if ($targetNormChap !== '' && isset($plannerMap[$targetDateKey]['blocks']) && is_array($plannerMap[$targetDateKey]['blocks'])) {
+            foreach ($plannerMap[$targetDateKey]['blocks'] as $idx => $blk) {
+                if (!is_array($blk) || strtolower((string) ($blk['status'] ?? '')) === 'cancelled') {
+                    continue;
+                }
+                $claimKey = "{$targetDateKey}::{$idx}";
+                if (isset($claimedKeys[$claimKey])) {
+                    continue;
+                }
+                $isExistingBp = (($blk['origin'] ?? '') === 'blueprint')
+                    || (($blk['source'] ?? '') === 'blueprint')
+                    || !empty($blk['blueprint_task_id']);
+                if (!$isExistingBp) {
+                    continue;
+                }
+
+                $exSubjKey = self::resolveSubjectKey((string) ($blk['blueprint_published_snapshot']['subject'] ?? ($blk['subject'] ?? '')));
+                if ($targetSubjKey !== 'general' && $exSubjKey !== 'general' && $targetSubjKey !== $exSubjKey) {
+                    continue;
+                }
+
+                $snapChap = (string) ($blk['blueprint_published_snapshot']['chapter'] ?? '');
+                $exNormChap = ChapterPriorityEngine::normalizeChapterName($snapChap !== '' ? $snapChap : (string) ($blk['chapter'] ?? ''));
+                $exNormType = strtolower(trim((string) ($blk['blueprint_published_snapshot']['task_type'] ?? ($blk['task_type'] ?? ''))));
+                if ($exNormChap === $targetNormChap && $exNormType === $targetNormType) {
+                    return [
+                        'date'       => $targetDateKey,
+                        'index'      => (int) $idx,
+                        'block'      => $blk,
+                        'match_kind' => 'semantic',
+                    ];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Compute normalized signature for a milestone criterion (`text` + `evidence_type`).
+     */
+    protected static function computeCriterionSignature(string $text, string $evidenceType): string {
+        $normText = strtolower((string) preg_replace('/\s+/', ' ', trim($text)));
+        return hash('sha256', $normText . '|' . strtolower(trim($evidenceType)));
+    }
+
+    /**
+     * Stamp criterion-change lineage on submitted `phase_plans` relative to previously saved `phase_plans`.
+     * Whenever a previously saved milestone criterion's text or evidence_type changes, advances
+     * `min_planner_revision` and `min_attempt_id` past current outcomes so a changed completion criterion
+     * can NEVER remain completed using an old outcome.
+     */
+    protected function stampCriteriaChangeLineage(
+        int $studentId,
+        array $submittedPhasePlans,
+        array $previousSavedPhasePlans
+    ): array {
+        if (empty($submittedPhasePlans)) {
+            return $submittedPhasePlans;
+        }
+
+        $prevByPhaseNum = [];
+        foreach ($previousSavedPhasePlans as $pp) {
+            if (is_array($pp) && isset($pp['phase_num'])) {
+                $prevByPhaseNum[(int) $pp['phase_num']] = $pp;
+            }
+        }
+
+        $currentPlannerRev = 0;
+        $existingCompletedBlockTokens = [];
+        try {
+            $pState = $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+            if ($pState && isset($pState->data_decoded)) {
+                $currentPlannerRev = max(0, (int) ($pState->data_decoded['revision'] ?? 0));
+                foreach (($pState->data_decoded['planner'] ?? []) as $dKey => $dObj) {
+                    foreach (($dObj['blocks'] ?? []) as $bIdx => $blk) {
+                        if (!is_array($blk)) {
+                            continue;
+                        }
+                        $isDone = !empty($blk['is_completed'])
+                            || in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true);
+                        if ($isDone) {
+                            $tok = self::buildBlockCompletionToken($blk, (string) $dKey, (int) $bIdx);
+                            $existingCompletedBlockTokens[$tok] = true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {}
+        $completedTokenList = array_keys($existingCompletedBlockTokens);
+
+        $currentMaxAttemptId = 0;
+        try {
+            global $wpdb;
+            if (isset($wpdb) && $wpdb instanceof \wpdb && $studentId > 0) {
+                $attTable = $wpdb->prefix . 'cnm_checkpoint_attempts';
+                if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $attTable))) {
+                    $currentMaxAttemptId = max(0, (int) $wpdb->get_var($wpdb->prepare(
+                        "SELECT COALESCE(MAX(id), 0) FROM {$attTable} WHERE student_id = %d",
+                        $studentId
+                    )));
+                }
+            }
+        } catch (Throwable $e) {}
+
+        $hasPreviousSaved = !empty($prevByPhaseNum);
+
+        foreach ($submittedPhasePlans as &$sp) {
+            if (!is_array($sp)) {
+                continue;
+            }
+            $pNum = (int) ($sp['phase_num'] ?? 0);
+            $prevPhase = $prevByPhaseNum[$pNum] ?? null;
+            $prevCritsById = [];
+            $prevCritsByIdx = [];
+            if (is_array($prevPhase['milestone']['criteria'] ?? null)) {
+                foreach (array_values($prevPhase['milestone']['criteria']) as $pIdx => $pCr) {
+                    if (!is_array($pCr)) {
+                        continue;
+                    }
+                    $prevCritsByIdx[$pIdx] = $pCr;
+                    if (!empty($pCr['criterion_id'])) {
+                        $prevCritsById[(string) $pCr['criterion_id']] = $pCr;
+                    }
+                }
+            }
+
+            if (!isset($sp['milestone']['criteria']) || !is_array($sp['milestone']['criteria'])) {
+                continue;
+            }
+
+            foreach ($sp['milestone']['criteria'] as $cIdx => &$cr) {
+                if (!is_array($cr)) {
+                    continue;
+                }
+                $cId = (string) ($cr['criterion_id'] ?? '');
+                $cText = (string) ($cr['text'] ?? '');
+                $cEv = (string) ($cr['evidence_type'] ?? 'self_report');
+                $newSig = self::computeCriterionSignature($cText, $cEv);
+
+                $prevCr = ($cId !== '' && isset($prevCritsById[$cId]))
+                    ? $prevCritsById[$cId]
+                    : ($prevCritsByIdx[$cIdx] ?? null);
+
+                if ($prevCr !== null) {
+                    $prevSig = !empty($prevCr['criterion_sig'])
+                        ? (string) $prevCr['criterion_sig']
+                        : self::computeCriterionSignature((string) ($prevCr['text'] ?? ''), (string) ($prevCr['evidence_type'] ?? 'self_report'));
+
+                    if ($newSig === $prevSig) {
+                        // Unchanged criterion: preserve existing lineage & binding
+                        $cr['criterion_sig'] = $newSig;
+                        $cr['is_custom'] = array_key_exists('is_custom', $prevCr) ? !empty($prevCr['is_custom']) : ($cr['is_custom'] ?? true);
+                        $cr['target_subject'] = $prevCr['target_subject'] ?? ($cr['target_subject'] ?? null);
+                        $cr['target_chapter_id'] = $prevCr['target_chapter_id'] ?? ($cr['target_chapter_id'] ?? null);
+                        $cr['target_chapter'] = $prevCr['target_chapter'] ?? ($cr['target_chapter'] ?? null);
+                        $cr['is_phase_wide_default'] = !empty($prevCr['is_phase_wide_default']);
+                        $cr['min_planner_revision'] = (int) ($prevCr['min_planner_revision'] ?? 0);
+                        $cr['min_attempt_id'] = (int) ($prevCr['min_attempt_id'] ?? 0);
+                        $cr['invalidated_completions'] = is_array($prevCr['invalidated_completions'] ?? null)
+                            ? $prevCr['invalidated_completions']
+                            : [];
+                    } else {
+                        // Changed completion criterion: invalidate all prior planner/checkpoint outcomes!
+                        $cr['criterion_sig'] = $newSig;
+                        $cr['is_custom'] = true;
+                        $cr['target_subject'] = null;
+                        $cr['target_chapter_id'] = null;
+                        $cr['target_chapter'] = null;
+                        $cr['is_phase_wide_default'] = false;
+                        $cr['min_planner_revision'] = $currentPlannerRev + 1;
+                        $cr['min_attempt_id'] = $currentMaxAttemptId + 1;
+                        $cr['invalidated_completions'] = $completedTokenList;
+                    }
+                } else {
+                    $cr['criterion_sig'] = $newSig;
+                    $cr['is_custom'] = true;
+                    if ($hasPreviousSaved) {
+                        // Newly added custom criterion on an already-saved Blueprint also requires fresh completion
+                        $cr['min_planner_revision'] = max((int) ($cr['min_planner_revision'] ?? 0), $currentPlannerRev + 1);
+                        $cr['min_attempt_id'] = max((int) ($cr['min_attempt_id'] ?? 0), $currentMaxAttemptId + 1);
+                        $cr['invalidated_completions'] = $completedTokenList;
+                    } else {
+                        $cr['min_planner_revision'] = (int) ($cr['min_planner_revision'] ?? 0);
+                        $cr['min_attempt_id'] = (int) ($cr['min_attempt_id'] ?? 0);
+                        $cr['invalidated_completions'] = [];
+                    }
+                }
+            }
+            unset($cr);
+        }
+        unset($sp);
+
+        return $submittedPhasePlans;
+    }
+
+    /**
+     * Build deterministic token identifying a specific completion event on a planner block,
+     * so invalidated prior outcomes stay invalidated even if unrelated planner revisions occur,
+     * while reopening & freshly completing the block produces a new token.
+     */
+    protected static function buildBlockCompletionToken(array $blk, string $dateKey, int $idx = 0): string {
+        $bid = !empty($blk['id']) ? (string) $blk['id'] : "{$dateKey}_{$idx}";
+        $compAt = (string) ($blk['completed_at'] ?? '');
+        $histLen = is_array($blk['completion_history'] ?? null) ? count($blk['completion_history']) : 0;
+        $noteHash = substr(md5((string) ($blk['completion_note'] ?? '')), 0, 8);
+        return "{$bid}@{$compAt}#{$histLen}:{$noteHash}";
     }
 
     /**
@@ -3062,17 +3455,23 @@ class BlueprintReadModelService {
                             continue;
                         }
                         $isDone = !empty($blk['is_completed']) || in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true);
-                        $bpId = !empty($blk['blueprint_task_id']) ? (string) $blk['blueprint_task_id'] : null;
-                        if ($bpId !== null) {
+                        $bpId = !empty($blk['blueprint_task_id']) ? trim((string) $blk['blueprint_task_id']) : null;
+                        if (($bpId === null || $bpId === '') && !empty($blk['notes']) && preg_match('/\[Blueprint:\s*([^\]]+)\]/i', (string) $blk['notes'], $mBp)) {
+                            $bpId = trim((string) $mBp[1]);
+                        }
+                        if ($bpId !== null && $bpId !== '') {
                             $plannerByTaskId[$bpId] = [
                                 'block_id'     => (string) ($blk['id'] ?? ''),
                                 'date'         => (string) $dateKey,
                                 'is_completed' => $isDone,
                             ];
                         }
-                        $isBp = (($blk['origin'] ?? '') === 'blueprint') || (($blk['source'] ?? '') === 'blueprint') || ($bpId !== null);
+                        $isBp = (($blk['origin'] ?? '') === 'blueprint') || (($blk['source'] ?? '') === 'blueprint') || ($bpId !== null && $bpId !== '');
                         if ($isBp) {
-                            $semKey = $dateKey . '::' . ChapterPriorityEngine::normalizeChapterName((string) ($blk['chapter'] ?? '')) . '::' . strtolower(trim((string) ($blk['task_type'] ?? '')));
+                            $snapChap = (string) ($blk['blueprint_published_snapshot']['chapter'] ?? '');
+                            $snapType = (string) ($blk['blueprint_published_snapshot']['task_type'] ?? ($blk['task_type'] ?? ''));
+                            $snapSubj = self::resolveSubjectKey((string) ($blk['blueprint_published_snapshot']['subject'] ?? ($blk['subject'] ?? '')));
+                            $semKey = $dateKey . '::' . $snapSubj . '::' . ChapterPriorityEngine::normalizeChapterName($snapChap !== '' ? $snapChap : (string) ($blk['chapter'] ?? '')) . '::' . strtolower(trim($snapType));
                             $plannerBySemanticKey[$semKey] = [
                                 'block_id'     => (string) ($blk['id'] ?? ''),
                                 'date'         => (string) $dateKey,
@@ -3088,12 +3487,13 @@ class BlueprintReadModelService {
         foreach ($tasks as $t) {
             $tid = (string) ($t['task_id'] ?? '');
             $dKey = (string) ($t['planned_date'] ?? '');
-            $semKey = $dKey . '::' . ChapterPriorityEngine::normalizeChapterName((string) ($t['chapter'] ?? '')) . '::' . strtolower(trim((string) ($t['task_type'] ?? '')));
+            $subjKey = $t['subject_key'] ?? self::resolveSubjectKey((string) ($t['subject'] ?? ''));
+            $semKey = $dKey . '::' . $subjKey . '::' . ChapterPriorityEngine::normalizeChapterName((string) ($t['chapter'] ?? '')) . '::' . strtolower(trim((string) ($t['task_type'] ?? '')));
             $match = ($tid !== '' && isset($plannerByTaskId[$tid]))
                 ? $plannerByTaskId[$tid]
                 : ($plannerBySemanticKey[$semKey] ?? null);
 
-            $t['subject_key'] = $t['subject_key'] ?? self::resolveSubjectKey((string) ($t['subject'] ?? ''));
+            $t['subject_key'] = $subjKey;
             $t['display_topic'] = $t['display_topic'] ?? self::cleanDisplayTopicName((string) ($t['chapter'] ?? ''));
             $t['formatted_date'] = $this->formatHumanDate($dKey, false, $this->timezone) ?? $dKey;
             $t['already_in_planner'] = ($match !== null);
@@ -3518,18 +3918,56 @@ class BlueprintReadModelService {
         global $wpdb;
 
         $ctx = [
-            'topics_by_norm'        => [],
-            'topics_by_key'         => [],
-            'lessons_by_topic_id'   => [],
-            'lessons_by_norm_title' => [],
-            'lessons_by_id'         => [],
-            'downstream_by_concept' => [],
-            'live_by_norm_topic'    => [],
-            'reassess_by_lesson_id' => [],
-            'attempts_by_lesson_id' => [],
-            'has_pub_chk_by_lesson' => [],
-            'planner_by_norm_chap'  => [],
+            'subject_key_by_id'           => [],
+            'topics_by_id'                => [],
+            'topics_by_norm'              => [],
+            'topics_by_subj_norm'         => [],
+            'topics_by_key'               => [],
+            'subtopics_list'              => [],
+            'master_chapters'             => [],
+            'lessons_by_topic_id'         => [],
+            'lessons_by_norm_title'       => [],
+            'lessons_by_id'               => [],
+            'downstream_by_concept'       => [],
+            'live_by_norm_topic'          => [],
+            'reassess_by_lesson_id'       => [],
+            'attempts_by_lesson_id'       => [],
+            'attempts_list_by_lesson_id'  => [],
+            'has_pub_chk_by_lesson'       => [],
+            'planner_by_norm_chap'        => [],
+            'planner_revision'            => 0,
+            'planner_blocks'              => [],
+            'practice_evidence_unavailable' => false,
+            'practice_evidence_error'     => null,
         ];
+
+        // Build canonical syllabus chapter index from ChapterPriorityEngine (existing authoritative catalog)
+        foreach (ChapterPriorityEngine::getMasterChaptersList() as $cls => $subjMap) {
+            foreach ($subjMap as $subjName => $chapList) {
+                $sKey = self::resolveSubjectKey((string) $subjName);
+                foreach ($chapList as $cName) {
+                    $cId = md5("{$cls}_{$subjName}_{$cName}");
+                    $cNorm = ChapterPriorityEngine::normalizeChapterName((string) $cName);
+                    $cleanDisp = self::cleanDisplayTopicName((string) $cName);
+                    $wordPhrase = trim((string) preg_replace('/[^a-z0-9]+/i', ' ', strtolower($cleanDisp)));
+                    $phrases = $wordPhrase !== '' ? [$wordPhrase] : [];
+                    foreach (preg_split('/\s+(?:and|&)\s+|,\s*/i', strtolower($cleanDisp)) ?: [] as $seg) {
+                        $segPhrase = trim((string) preg_replace('/[^a-z0-9]+/i', ' ', $seg));
+                        if (strlen($segPhrase) >= 8 && !in_array($segPhrase, ['basic mathematics', 'everyday life', 'principles and processes', 'its applications'], true)) {
+                            $phrases[] = $segPhrase;
+                        }
+                    }
+                    $ctx['master_chapters'][] = [
+                        'chapter_id'  => $cId,
+                        'subject'     => (string) $subjName,
+                        'subject_key' => $sKey,
+                        'chapter'     => (string) $cName,
+                        'chap_norm'   => $cNorm,
+                        'phrases'     => array_values(array_unique($phrases)),
+                    ];
+                }
+            }
+        }
 
         if (!isset($wpdb) || !($wpdb instanceof \wpdb) || $studentId <= 0) {
             return $ctx;
@@ -3545,26 +3983,74 @@ class BlueprintReadModelService {
 
         $prevSuppress = $wpdb->suppress_errors(true);
         try {
-            // 1. Academic taxonomy topics
+            // 1. Academic taxonomy (subjects, topics, subtopics) via CourseRepository::getAllAcademicTaxonomy
             $topicsTable = $wpdb->prefix . 'cnm_academic_topics';
+            $subjectsTable = $wpdb->prefix . 'cnm_academic_subjects';
             $hasTopicsTable = (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topicsTable));
-            if ($hasTopicsTable) {
-                $hasFixCol = (bool) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'is_test_fixture'",
-                    $topicsTable
-                ));
-                $where = (!$isFixtureStudent && $hasFixCol) ? 'WHERE COALESCE(is_test_fixture, 0) = 0' : '';
-                $select = $hasFixCol ? 'topic_id, subject_id, topic_name, chapter_key' : 'topic_id, subject_id, topic_name';
-                $rows = $wpdb->get_results("SELECT {$select} FROM {$topicsTable} {$where}", ARRAY_A) ?: [];
-                foreach ($rows as $r) {
-                    $tid = (int) $r['topic_id'];
-                    $norm = ChapterPriorityEngine::normalizeChapterName((string) ($r['topic_name'] ?? ''));
+            $hasSubjectsTable = (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $subjectsTable));
+            if ($hasTopicsTable && $hasSubjectsTable) {
+                $courseRepo = function_exists('cnm_app')
+                    ? (cnm_app(CourseRepository::class) ?: new CourseRepository($entRepo, $wpdb))
+                    : new CourseRepository($entRepo, $wpdb);
+                $taxonomy = $courseRepo->getAllAcademicTaxonomy($isFixtureStudent);
+                foreach (($taxonomy['subjects'] ?? []) as $sr) {
+                    $sid = (int) ($sr['subject_id'] ?? 0);
+                    if ($sid > 0) {
+                        $ctx['subject_key_by_id'][$sid] = self::resolveSubjectKey((string) ($sr['subject_name'] ?? ''));
+                    }
+                }
+                foreach (($taxonomy['topics'] ?? []) as $r) {
+                    $tid = (int) ($r['topic_id'] ?? 0);
+                    if ($tid <= 0) {
+                        continue;
+                    }
+                    $sid = (int) ($r['subject_id'] ?? 0);
+                    $tSubjKey = $ctx['subject_key_by_id'][$sid] ?? 'general';
+                    $tName = (string) ($r['topic_name'] ?? '');
+                    $norm = ChapterPriorityEngine::normalizeChapterName($tName);
+                    $cKey = !empty($r['chapter_key']) ? (string) $r['chapter_key'] : '';
+                    $cleanDisp = self::cleanDisplayTopicName($tName);
+                    $wordPhrase = trim((string) preg_replace('/[^a-z0-9]+/i', ' ', strtolower($cleanDisp)));
+
+                    $ctx['topics_by_id'][$tid] = [
+                        'topic_id'    => $tid,
+                        'subject_id'  => $sid,
+                        'subject_key' => $tSubjKey,
+                        'topic_name'  => $tName,
+                        'chap_norm'   => $norm,
+                        'chapter_key' => $cKey,
+                        'phrase'      => $wordPhrase,
+                    ];
                     if ($norm !== '') {
                         $ctx['topics_by_norm'][$norm] = $tid;
+                        if ($tSubjKey !== 'general') {
+                            $ctx['topics_by_subj_norm'][$tSubjKey . '::' . $norm] = $tid;
+                        }
                     }
-                    if (!empty($r['chapter_key'])) {
-                        $ctx['topics_by_key'][(string) $r['chapter_key']] = $tid;
+                    if ($cKey !== '') {
+                        $ctx['topics_by_key'][$cKey] = $tid;
                     }
+                }
+                foreach (($taxonomy['subtopics'] ?? []) as $stRow) {
+                    $tid = (int) ($stRow['topic_id'] ?? 0);
+                    if ($tid <= 0 || !isset($ctx['topics_by_id'][$tid])) {
+                        continue;
+                    }
+                    $stName = trim((string) ($stRow['sub_topic_name'] ?? ''));
+                    $stPhrase = trim((string) preg_replace('/[^a-z0-9]+/i', ' ', strtolower($stName)));
+                    if (strlen($stPhrase) < 4) {
+                        continue;
+                    }
+                    $parentTopic = $ctx['topics_by_id'][$tid];
+                    $ctx['subtopics_list'][] = [
+                        'sub_topic_id'   => (int) ($stRow['sub_topic_id'] ?? 0),
+                        'topic_id'       => $tid,
+                        'subject_key'    => $parentTopic['subject_key'],
+                        'chapter_id'     => $parentTopic['chapter_key'] !== '' ? $parentTopic['chapter_key'] : md5($parentTopic['topic_name']),
+                        'chapter'        => $parentTopic['topic_name'],
+                        'chap_norm'      => $parentTopic['chap_norm'],
+                        'phrase'         => $stPhrase,
+                    ];
                 }
             }
 
@@ -3594,6 +4080,15 @@ class BlueprintReadModelService {
                         $meta = [];
                     }
                     $topicId = !empty($meta['topic_id']) ? (int) $meta['topic_id'] : null;
+                    $metaSubjectId = !empty($meta['subject_id']) ? (int) $meta['subject_id'] : null;
+                    $lessonSubjectKey = 'general';
+                    if ($metaSubjectId && isset($ctx['subject_key_by_id'][$metaSubjectId])) {
+                        $lessonSubjectKey = $ctx['subject_key_by_id'][$metaSubjectId];
+                    } elseif ($topicId && isset($ctx['topics_by_id'][$topicId])) {
+                        $lessonSubjectKey = $ctx['topics_by_id'][$topicId]['subject_key'];
+                    } elseif (!empty($meta['subject'])) {
+                        $lessonSubjectKey = self::resolveSubjectKey((string) $meta['subject']);
+                    }
                     $linkedConceptId = !empty($meta['linked_concept_lesson_id']) ? (int) $meta['linked_concept_lesson_id'] : null;
                     $linkedPracticeId = !empty($meta['linked_practice_lesson_id']) ? (int) $meta['linked_practice_lesson_id'] : null;
                     $isEntitled = !empty($entCache[$prod]);
@@ -3604,6 +4099,7 @@ class BlueprintReadModelService {
                         'product_code'              => $prod,
                         'is_entitled'               => $isEntitled,
                         'topic_id'                  => $topicId,
+                        'subject_key'               => $lessonSubjectKey,
                         'linked_concept_lesson_id'  => $linkedConceptId,
                         'linked_practice_lesson_id' => $linkedPracticeId,
                     ];
@@ -3622,14 +4118,16 @@ class BlueprintReadModelService {
             }
 
             // 3. Published checkpoints, completed checkpoint attempts, practice events & reassessments
+            // Delegates practice-event provenance to PracticeLoopRepository (never maintaining a separate unchecked query).
+            // Any actual practice-event query failure produces unavailable evidence and NEVER independent verification.
+            $chkTable = $wpdb->prefix . 'cnm_checkpoints';
+            $attTable = $wpdb->prefix . 'cnm_checkpoint_attempts';
+            $evtTable = $wpdb->prefix . 'cnm_practice_events';
+            $reaTable = $wpdb->prefix . 'cnm_practice_reassessments';
+
             if (!empty($ctx['lessons_by_id'])) {
                 $lessonIds = array_keys($ctx['lessons_by_id']);
                 $inPlaceholders = implode(',', array_map('intval', $lessonIds));
-
-                $chkTable = $wpdb->prefix . 'cnm_checkpoints';
-                $attTable = $wpdb->prefix . 'cnm_checkpoint_attempts';
-                $evtTable = $wpdb->prefix . 'cnm_practice_events';
-                $reaTable = $wpdb->prefix . 'cnm_practice_reassessments';
 
                 if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $chkTable))) {
                     $pubChks = $wpdb->get_results(
@@ -3644,109 +4142,144 @@ class BlueprintReadModelService {
                         ];
                     }
                 }
+            }
 
-                if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $attTable))) {
-                    $attempts = $wpdb->get_results($wpdb->prepare(
-                        "SELECT id, checkpoint_id, lesson_id, attempt_number, total_questions, correct_count, score_percentage, detailed_results
-                         FROM {$attTable}
-                         WHERE student_id = %d AND lesson_id IN ({$inPlaceholders}) AND status = 'completed'
-                         ORDER BY id DESC",
-                        $studentId
-                    ), ARRAY_A) ?: [];
+            if (!empty($this->simulatedFailures['practice_events'])) {
+                $ctx['practice_evidence_unavailable'] = true;
+                $ctx['practice_evidence_error'] = (string) $this->simulatedFailures['practice_events'];
+            } else {
+                try {
+                    $practiceRepo = function_exists('cnm_app')
+                        ? (cnm_app(PracticeLoopRepository::class) ?: new PracticeLoopRepository($wpdb))
+                        : new PracticeLoopRepository($wpdb);
+                    $queriedPracticeEvents = false;
 
-                    $hasEventsTable = (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $evtTable));
-                    foreach ($attempts as $att) {
-                        $lid = (int) $att['lesson_id'];
-                        if (isset($ctx['attempts_by_lesson_id'][$lid])) {
-                            continue; // Keep latest completed attempt per lesson
-                        }
-                        $chkId = (int) $att['checkpoint_id'];
-                        $attNum = (int) $att['attempt_number'];
-                        $detailed = !empty($att['detailed_results']) ? json_decode((string) $att['detailed_results'], true) : [];
-                        if (!is_array($detailed)) {
-                            $detailed = [];
-                        }
+                    $hasEventsTable = (bool) $this->runCheckedDbCall(function (\wpdb $db) use ($evtTable) {
+                        return $db->get_var($db->prepare('SHOW TABLES LIKE %s', $evtTable));
+                    }, 'Failed checking practice events table');
 
-                        $evByQ = [];
-                        if ($hasEventsTable) {
-                            $evRows = $wpdb->get_results($wpdb->prepare(
-                                "SELECT question_id, event_type, bypassed_attempt FROM {$evtTable}
-                                 WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d
-                                 ORDER BY id ASC",
-                                $studentId,
-                                $chkId,
-                                $attNum
-                            ), ARRAY_A) ?: [];
-                            foreach ($evRows as $er) {
-                                $evByQ[(int) $er['question_id']][] = $er;
+                    if (!empty($ctx['lessons_by_id'])) {
+                        $lessonIds = array_keys($ctx['lessons_by_id']);
+                        $inPlaceholders = implode(',', array_map('intval', $lessonIds));
+
+                        $hasAttTable = (bool) $this->runCheckedDbCall(function (\wpdb $db) use ($attTable) {
+                            return $db->get_var($db->prepare('SHOW TABLES LIKE %s', $attTable));
+                        }, 'Failed checking checkpoint attempts table');
+
+                        if ($hasAttTable) {
+                            $attempts = $this->runCheckedDbCall(function (\wpdb $db) use ($attTable, $studentId, $inPlaceholders) {
+                                return $db->get_results($db->prepare(
+                                    "SELECT id, checkpoint_id, lesson_id, attempt_number, total_questions, correct_count, score_percentage, detailed_results
+                                     FROM {$attTable}
+                                     WHERE student_id = %d AND lesson_id IN ({$inPlaceholders}) AND status = 'completed'
+                                     ORDER BY id DESC",
+                                    $studentId
+                                ), ARRAY_A);
+                            }, 'Failed querying completed checkpoint attempts') ?: [];
+
+                            if (!empty($attempts) && !$hasEventsTable) {
+                                throw new \RuntimeException('Practice events provenance table is unavailable.');
                             }
-                        }
 
-                        $indepCorrect = 0;
-                        $assistedCorrect = 0;
-                        $totalQ = count($detailed) > 0 ? count($detailed) : (int) ($att['total_questions'] ?? 0);
-                        if (!empty($detailed)) {
-                            foreach ($detailed as $dr) {
-                                $qid = (int) ($dr['question_id'] ?? 0);
-                                $answered = empty($dr['is_unattempted']);
-                                $isCorr = !empty($dr['is_correct']);
-                                $modeInfo = PracticeLoopRepository::deriveMode($evByQ[$qid] ?? [], $answered);
-                                if ($isCorr) {
-                                    if ($modeInfo['mode'] === PracticeLoopRepository::MODE_INDEPENDENT) {
-                                        $indepCorrect++;
-                                    } elseif (in_array($modeInfo['mode'], [PracticeLoopRepository::MODE_ASSISTED, PracticeLoopRepository::MODE_SOLUTION_VIEWED], true)) {
-                                        $assistedCorrect++;
+                            foreach ($attempts as $att) {
+                                $lid = (int) $att['lesson_id'];
+                                $attId = (int) ($att['id'] ?? 0);
+                                $chkId = (int) $att['checkpoint_id'];
+                                $attNum = (int) $att['attempt_number'];
+                                $detailed = !empty($att['detailed_results']) ? json_decode((string) $att['detailed_results'], true) : [];
+                                if (!is_array($detailed)) {
+                                    $detailed = [];
+                                }
+
+                                // Authoritative checked query & mode derivation via PracticeLoopRepository::buildSummary()
+                                $summary = $practiceRepo->buildSummary($studentId, $chkId, $attNum, $detailed);
+                                $queriedPracticeEvents = true;
+
+                                if ((int) ($summary['total_questions'] ?? 0) > 0) {
+                                    $totalQ = (int) $summary['total_questions'];
+                                    $indepCorrect = (int) ($summary['independently_solved'] ?? 0);
+                                    $counts = is_array($summary['counts'] ?? null) ? $summary['counts'] : [];
+                                    $assistedCorrect = (int) (($counts['assisted_correct'] ?? 0) + ($counts['solution_viewed_correct'] ?? 0));
+                                } else {
+                                    $totalQ = max(count($detailed), (int) ($att['total_questions'] ?? 0));
+                                    $evByQ = $practiceRepo->getEventsByQuestion($studentId, $chkId, $attNum);
+                                    $hasAnyAssist = false;
+                                    foreach ($evByQ as $qEvs) {
+                                        foreach ($qEvs as $qe) {
+                                            if (in_array($qe['event_type'] ?? '', [PracticeLoopRepository::EVENT_HINT, PracticeLoopRepository::EVENT_SOLUTION], true) || !empty($qe['bypassed_attempt'])) {
+                                                $hasAnyAssist = true;
+                                                break 2;
+                                            }
+                                        }
+                                    }
+                                    if ($hasAnyAssist) {
+                                        $indepCorrect = 0;
+                                        $assistedCorrect = (int) ($att['correct_count'] ?? 0);
+                                    } else {
+                                        $indepCorrect = (int) ($att['correct_count'] ?? 0);
+                                        $assistedCorrect = 0;
                                     }
                                 }
-                            }
-                        } else {
-                            // If detailed_results empty, check whether any hint/solution events occurred on this attempt
-                            $hasAnyAssist = false;
-                            foreach ($evByQ as $qEvs) {
-                                foreach ($qEvs as $qe) {
-                                    if (in_array($qe['event_type'] ?? '', [PracticeLoopRepository::EVENT_HINT, PracticeLoopRepository::EVENT_SOLUTION], true)) {
-                                        $hasAnyAssist = true;
-                                        break 2;
-                                    }
+
+                                $attEntry = [
+                                    'attempt_id'          => $attId,
+                                    'attempt_number'      => $attNum,
+                                    'total_questions'     => $totalQ,
+                                    'independent_correct' => $indepCorrect,
+                                    'assisted_correct'    => $assistedCorrect,
+                                    'score_percentage'    => (float) ($att['score_percentage'] ?? 0.0),
+                                ];
+                                $ctx['attempts_list_by_lesson_id'][$lid][] = $attEntry;
+                                if (!isset($ctx['attempts_by_lesson_id'][$lid])) {
+                                    $ctx['attempts_by_lesson_id'][$lid] = $attEntry;
                                 }
                             }
-                            if ($hasAnyAssist) {
-                                $assistedCorrect = (int) ($att['correct_count'] ?? 0);
-                            } else {
-                                $indepCorrect = (int) ($att['correct_count'] ?? 0);
+                        }
+
+                        $hasReaTable = (bool) $this->runCheckedDbCall(function (\wpdb $db) use ($reaTable) {
+                            return $db->get_var($db->prepare('SHOW TABLES LIKE %s', $reaTable));
+                        }, 'Failed checking practice reassessments table');
+
+                        if ($hasReaTable) {
+                            $reassessRows = $this->runCheckedDbCall(function (\wpdb $db) use ($reaTable, $studentId, $inPlaceholders) {
+                                return $db->get_results($db->prepare(
+                                    "SELECT id, lesson_id, status, due_date, attempt_count
+                                     FROM {$reaTable}
+                                     WHERE student_id = %d AND lesson_id IN ({$inPlaceholders})",
+                                    $studentId
+                                ), ARRAY_A);
+                            }, 'Failed querying practice reassessments') ?: [];
+                            foreach ($reassessRows as $rr) {
+                                $lid = (int) $rr['lesson_id'];
+                                if (!isset($ctx['reassess_by_lesson_id'][$lid])) {
+                                    $ctx['reassess_by_lesson_id'][$lid] = ['pending' => 0, 'failed' => 0, 'passed' => 0];
+                                }
+                                $st = strtolower((string) ($rr['status'] ?? 'pending'));
+                                if ($st === 'passed') {
+                                    $ctx['reassess_by_lesson_id'][$lid]['passed']++;
+                                } elseif ($st === 'failed') {
+                                    $ctx['reassess_by_lesson_id'][$lid]['failed']++;
+                                } else {
+                                    $ctx['reassess_by_lesson_id'][$lid]['pending']++;
+                                }
                             }
                         }
-
-                        $ctx['attempts_by_lesson_id'][$lid] = [
-                            'total_questions'     => $totalQ,
-                            'independent_correct' => $indepCorrect,
-                            'assisted_correct'    => $assistedCorrect,
-                            'score_percentage'    => (float) ($att['score_percentage'] ?? 0.0),
-                        ];
                     }
-                }
 
-                if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $reaTable))) {
-                    $reassessRows = $wpdb->get_results($wpdb->prepare(
-                        "SELECT id, lesson_id, status, due_date, attempt_count
-                         FROM {$reaTable}
-                         WHERE student_id = %d AND lesson_id IN ({$inPlaceholders})",
-                        $studentId
-                    ), ARRAY_A) ?: [];
-                    foreach ($reassessRows as $rr) {
-                        $lid = (int) $rr['lesson_id'];
-                        if (!isset($ctx['reassess_by_lesson_id'][$lid])) {
-                            $ctx['reassess_by_lesson_id'][$lid] = ['pending' => 0, 'failed' => 0, 'passed' => 0];
-                        }
-                        $st = strtolower((string) ($rr['status'] ?? 'pending'));
-                        if ($st === 'passed') {
-                            $ctx['reassess_by_lesson_id'][$lid]['passed']++;
-                        } elseif ($st === 'failed') {
-                            $ctx['reassess_by_lesson_id'][$lid]['failed']++;
-                        } else {
-                            $ctx['reassess_by_lesson_id'][$lid]['pending']++;
-                        }
+                    if (!$queriedPracticeEvents && $hasEventsTable) {
+                        $this->runCheckedDbCall(function (\wpdb $db) use ($evtTable, $studentId) {
+                            return $db->get_results($db->prepare(
+                                "SELECT id FROM {$evtTable} WHERE student_id = %d LIMIT 1",
+                                $studentId
+                            ), ARRAY_A);
+                        }, 'Failed querying practice events provenance');
                     }
+                } catch (Throwable $peErr) {
+                    $ctx['practice_evidence_unavailable'] = true;
+                    $ctx['practice_evidence_error'] = $peErr->getMessage();
+                    $ctx['attempts_by_lesson_id'] = [];
+                    $ctx['attempts_list_by_lesson_id'] = [];
+                    $ctx['reassess_by_lesson_id'] = [];
                 }
             }
 
@@ -3781,15 +4314,34 @@ class BlueprintReadModelService {
                 }
             }
 
-            // 5. Planner blocks by normalized chapter (for Planned work vs Self-reported completion)
+            // 5. Planner blocks with subject_key, normalized chapter, normalized completion_criterion, and completion_token
             $pState = $this->repository ? $this->repository->getCurrentState($studentId, 'power_planner', 'default') : null;
+            if ($pState && isset($pState->data_decoded)) {
+                $ctx['planner_revision'] = max(0, (int) ($pState->data_decoded['revision'] ?? 0));
+            }
             if ($pState && isset($pState->data_decoded['planner']) && is_array($pState->data_decoded['planner'])) {
                 foreach ($pState->data_decoded['planner'] as $dateKey => $dayObj) {
-                    foreach (($dayObj['blocks'] ?? []) as $blk) {
+                    foreach (($dayObj['blocks'] ?? []) as $bIdx => $blk) {
                         if (!is_array($blk) || strtolower((string) ($blk['status'] ?? '')) === 'cancelled') {
                             continue;
                         }
-                        $chapNorm = ChapterPriorityEngine::normalizeChapterName((string) ($blk['chapter'] ?? ($blk['title'] ?? '')));
+                        $snapChap = (string) ($blk['blueprint_published_snapshot']['chapter'] ?? '');
+                        $rawBlkChap = $snapChap !== '' ? $snapChap : (string) ($blk['chapter'] ?? ($blk['title'] ?? ''));
+                        $chapNorm = ChapterPriorityEngine::normalizeChapterName($rawBlkChap);
+                        $blkSubjKey = self::resolveSubjectKey((string) ($blk['subject'] ?? ($blk['blueprint_published_snapshot']['subject'] ?? '')));
+                        $isDone = !empty($blk['is_completed']) || in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true);
+                        $critNorm = strtolower((string) preg_replace('/\s+/', ' ', trim((string) ($blk['completion_criterion'] ?? ''))));
+
+                        $ctx['planner_blocks'][] = [
+                            'id'                        => !empty($blk['id']) ? (string) $blk['id'] : "{$dateKey}_{$bIdx}",
+                            'date'                      => (string) $dateKey,
+                            'subject_key'               => $blkSubjKey,
+                            'chap_norm'                 => $chapNorm,
+                            'completion_criterion_norm' => $critNorm,
+                            'is_completed'              => $isDone,
+                            'completion_token'          => self::buildBlockCompletionToken($blk, (string) $dateKey, (int) $bIdx),
+                        ];
+
                         if ($chapNorm === '') {
                             continue;
                         }
@@ -3801,7 +4353,6 @@ class BlueprintReadModelService {
                             ];
                         }
                         $ctx['planner_by_norm_chap'][$chapNorm]['scheduled_count']++;
-                        $isDone = !empty($blk['is_completed']) || in_array(strtolower((string) ($blk['status'] ?? '')), ['completed', 'done', 'complete'], true);
                         if ($isDone) {
                             $ctx['planner_by_norm_chap'][$chapNorm]['completed_count']++;
                         }
@@ -3824,18 +4375,57 @@ class BlueprintReadModelService {
     }
 
     /**
-     * Resolve matching lessons for a topic/chapter from real authored curriculum (never fabricated).
+     * Resolve matching lessons for a topic/chapter from real authored curriculum (never fabricated),
+     * enforcing strict subject isolation when `$expectedSubjectKey` is known.
      *
      * @return array<int, array<string, mixed>>
      */
-    protected function matchRealLessonsForChapter(string $chapterKey, string $chapterName, array $realCtx): array {
+    protected function matchRealLessonsForChapter(
+        string $chapterKey,
+        string $chapterName,
+        array $realCtx,
+        ?string $expectedSubjectKey = null
+    ): array {
         $normChap = ChapterPriorityEngine::normalizeChapterName($chapterName);
-        $topicId = $realCtx['topics_by_key'][$chapterKey] ?? ($realCtx['topics_by_norm'][$normChap] ?? null);
+        $expSubj = ($expectedSubjectKey !== null && $expectedSubjectKey !== '' && $expectedSubjectKey !== 'general')
+            ? $expectedSubjectKey
+            : null;
+
+        $topicId = null;
+        if ($chapterKey !== '' && isset($realCtx['topics_by_key'][$chapterKey])) {
+            $candTid = (int) $realCtx['topics_by_key'][$chapterKey];
+            $candSubj = $realCtx['topics_by_id'][$candTid]['subject_key'] ?? 'general';
+            if ($expSubj === null || $candSubj === 'general' || $candSubj === $expSubj) {
+                $topicId = $candTid;
+            }
+        }
+        if ($topicId === null && $normChap !== '') {
+            if ($expSubj !== null && isset($realCtx['topics_by_subj_norm'][$expSubj . '::' . $normChap])) {
+                $topicId = (int) $realCtx['topics_by_subj_norm'][$expSubj . '::' . $normChap];
+            } elseif (isset($realCtx['topics_by_norm'][$normChap])) {
+                $candTid = (int) $realCtx['topics_by_norm'][$normChap];
+                $candSubj = $realCtx['topics_by_id'][$candTid]['subject_key'] ?? 'general';
+                if ($expSubj === null || $candSubj === 'general' || $candSubj === $expSubj) {
+                    $topicId = $candTid;
+                }
+            }
+        }
+
+        $isSubjectCompatible = static function (array $lesson) use ($expSubj): bool {
+            if ($expSubj === null) {
+                return true;
+            }
+            $lSubj = (string) ($lesson['subject_key'] ?? 'general');
+            return ($lSubj === 'general' || $lSubj === $expSubj);
+        };
 
         $matches = [];
         $seenIds = [];
         if ($topicId && !empty($realCtx['lessons_by_topic_id'][$topicId])) {
             foreach ($realCtx['lessons_by_topic_id'][$topicId] as $l) {
+                if (!$isSubjectCompatible($l)) {
+                    continue;
+                }
                 $matches[] = $l;
                 $seenIds[(int) $l['id']] = true;
             }
@@ -3844,6 +4434,9 @@ class BlueprintReadModelService {
             foreach ($realCtx['lessons_by_norm_title'] as $normLessonTitle => $list) {
                 if ($normLessonTitle === $normChap || (strlen($normChap) >= 6 && str_contains($normLessonTitle, $normChap))) {
                     foreach ($list as $l) {
+                        if (!$isSubjectCompatible($l)) {
+                            continue;
+                        }
                         if (!isset($seenIds[(int) $l['id']])) {
                             $matches[] = $l;
                             $seenIds[(int) $l['id']] = true;
@@ -3859,13 +4452,13 @@ class BlueprintReadModelService {
      * Build 3 Editable Phase Plans (Days 1-30, 31-60, 61-90 or shortened boundaries)
      * with honest Rank Snapshot priority derivation, real authored learning links/gaps,
      * and honest milestones distinguishing Planned work, Self-reported completion,
-     * Independent reassessment, Assisted practice, and Not attempted.
+     * Independent reassessment, Assisted practice, Unavailable evidence, and Not attempted.
      */
     protected function buildPhasePlans(
         int $studentId,
         array $assumptions,
         array $horizon,
-        array $evidence,
+        array &$evidence,
         array $savedOrOverridePhasePlans,
         string $todayStr,
         bool $isRegenerating = false,
@@ -3874,6 +4467,13 @@ class BlueprintReadModelService {
         $tz = $this->timezone;
         $exam = $assumptions['target_exam'];
         $realCtx = $this->loadRealLessonPrerequisiteAndReassessmentContext($studentId, $todayStr);
+        if (!empty($realCtx['practice_evidence_unavailable'])) {
+            $evidence['source_status']['practice_events'] = [
+                'status' => 'source_unavailable',
+                'error'  => (string) ($realCtx['practice_evidence_error'] ?? 'Practice event provenance unavailable.'),
+            ];
+            $evidence['has_unavailable_sources'] = true;
+        }
 
         // Read authoritative Rank Snapshot chapter profiles
         $savedGrades = [];
@@ -4122,39 +4722,65 @@ class BlueprintReadModelService {
                 $milestoneTargetDate = $hp['end_date'];
             }
 
+            $primarySubject = !empty($priorities[0]['subject']) ? (string) $priorities[0]['subject'] : null;
+            $primaryChapterId = !empty($priorities[0]['chapter_id']) ? (string) $priorities[0]['chapter_id'] : null;
+            $primaryRawChapter = !empty($priorities[0]['chapter']) ? (string) $priorities[0]['chapter'] : null;
+
+            $defaultC1Text = $pNum === 1
+                ? "Explain the core method for {$primaryTopic} in your own words."
+                : ($pNum === 2
+                    ? "Complete scheduled problem sets for {$primaryTopic} and log error notes."
+                    : 'Complete scheduled mixed-topic revision blocks in Weekly Planner.');
+            $defaultC2Text = $pNum === 3
+                ? 'Solve 3 of 4 independent reassessment questions across weak topics without help.'
+                : "Solve 3 of 4 reassessment questions on {$primaryTopic} without help.";
+
             $rawCriteria = ($savedMilestone && !empty($savedMilestone['criteria']) && is_array($savedMilestone['criteria']))
                 ? $savedMilestone['criteria']
                 : [
                     [
-                        'criterion_id'  => "p{$pNum}_c1",
-                        'text'          => $pNum === 1
-                            ? "Explain the core method for {$primaryTopic} in your own words."
-                            : ($pNum === 2
-                                ? "Complete scheduled problem sets for {$primaryTopic} and log error notes."
-                                : 'Complete scheduled mixed-topic revision blocks in Weekly Planner.'),
-                        'evidence_type' => 'self_report',
+                        'criterion_id'          => "p{$pNum}_c1",
+                        'text'                  => $defaultC1Text,
+                        'evidence_type'         => 'self_report',
+                        'criterion_sig'         => self::computeCriterionSignature($defaultC1Text, 'self_report'),
+                        'is_custom'             => false,
+                        'target_subject'        => $pNum === 3 ? null : $primarySubject,
+                        'target_chapter_id'     => $pNum === 3 ? null : $primaryChapterId,
+                        'target_chapter'        => $pNum === 3 ? null : $primaryRawChapter,
+                        'is_phase_wide_default' => ($pNum === 3 || $primaryRawChapter === null),
                     ],
                     [
-                        'criterion_id'  => "p{$pNum}_c2",
-                        'text'          => $pNum === 3
-                            ? 'Solve 3 of 4 independent reassessment questions across weak topics without help.'
-                            : "Solve 3 of 4 reassessment questions on {$primaryTopic} without help.",
-                        'evidence_type' => 'independent_reassessment',
+                        'criterion_id'          => "p{$pNum}_c2",
+                        'text'                  => $defaultC2Text,
+                        'evidence_type'         => 'independent_reassessment',
+                        'criterion_sig'         => self::computeCriterionSignature($defaultC2Text, 'independent_reassessment'),
+                        'is_custom'             => false,
+                        'target_subject'        => $pNum === 3 ? null : $primarySubject,
+                        'target_chapter_id'     => $pNum === 3 ? null : $primaryChapterId,
+                        'target_chapter'        => $pNum === 3 ? null : $primaryRawChapter,
+                        'is_phase_wide_default' => ($pNum === 3 || $primaryRawChapter === null),
                     ],
                 ];
 
             $phaseTopicInfos = [];
             foreach ($priorities as $pr) {
+                $prSubj = (string) ($pr['subject'] ?? '');
+                $prChap = (string) ($pr['chapter'] ?? ($pr['display_topic'] ?? ''));
                 $phaseTopicInfos[] = [
-                    'chapter_id' => (string) ($pr['chapter_id'] ?? ''),
-                    'chapter'    => (string) ($pr['chapter'] ?? ($pr['display_topic'] ?? '')),
+                    'subject'     => $prSubj,
+                    'subject_key' => !empty($pr['subject_key']) ? (string) $pr['subject_key'] : self::resolveSubjectKey($prSubj),
+                    'chapter_id'  => (string) ($pr['chapter_id'] ?? ''),
+                    'chapter'     => $prChap,
+                    'chap_norm'   => ChapterPriorityEngine::normalizeChapterName($prChap),
                 ];
             }
             $evaluatedCriteria = $this->evaluateMilestoneCriteria(
                 $studentId,
                 $rawCriteria,
                 $phaseTopicInfos,
-                $realCtx
+                $realCtx,
+                $milestoneTitle,
+                $pNum
             );
 
             $builtPhases[] = [
@@ -4209,8 +4835,8 @@ class BlueprintReadModelService {
         $subjectKey = self::resolveSubjectKey($subject);
         $normChap = ChapterPriorityEngine::normalizeChapterName($rawChapter);
 
-        // Real lesson & prerequisite lookup
-        $matchedLessons = $this->matchRealLessonsForChapter($chapId, $rawChapter, $realCtx);
+        // Real lesson & prerequisite lookup (subject-isolated)
+        $matchedLessons = $this->matchRealLessonsForChapter($chapId, $rawChapter, $realCtx, $subjectKey);
         $preferredProduct = ($rating === 'C' || $rating === 'N/A') ? 'reconnect' : 'reinforce';
         $chosenEntitledLesson = null;
         $chosenUnentitledLesson = null;
@@ -4416,61 +5042,36 @@ class BlueprintReadModelService {
 
     /**
      * Evaluate milestone completion criteria honestly against authoritative sources:
-     * - Distinguishes: Planned work, Self-reported completion, Independent reassessment, Assisted practice, Not attempted.
-     * - Watching a lecture, completing a focus timer, or self-reporting study NEVER establishes mastery
-     *   or marks an independent reassessment criterion complete.
-     * - Pending / unattempted criteria NEVER use a checked icon (`icon_kind` is `'circle_empty'` or `'document'`).
+     * - Distinguishes: Planned work, Self-reported completion, Independent reassessment, Assisted practice,
+     *   Unavailable evidence, Custom unmapped pending, and Not attempted.
+     * - Enforces strict subject & topic isolation (e.g. completing Chemistry work NEVER satisfies a Physics milestone).
+     * - Enforces exact reassessment thresholds (e.g. a criterion requiring 4/4 NEVER passes at 3/4).
+     * - Keeps unmapped custom criteria strictly pending.
+     * - Enforces criterion-change lineage (`invalidated_completions`, `min_attempt_id`) so a changed criterion
+     *   cannot remain completed using an old outcome.
+     * - Marks `evidence_unavailable` whenever practice-event provenance fails, NEVER independent verification.
+     * - Pending / unattempted / unavailable criteria NEVER use a checked icon (`icon_kind` is `'circle_empty'` or `'document'`).
      */
     protected function evaluateMilestoneCriteria(
         int $studentId,
         array $rawCriteria,
         array $phaseTopicInfos,
-        array $realCtx
+        array $realCtx,
+        string $milestoneTitle = '',
+        int $phaseNum = 1
     ): array {
-        // Aggregate planner & reassessment evidence across the phase's priority topics
-        $scheduledBlocks = 0;
-        $selfReportedCompletedBlocks = 0;
-        $matchedLessonIds = [];
+        $milestoneScope = $this->resolveAcademicTargetsFromText($milestoneTitle, $realCtx);
+        $msExplicitSubj = $milestoneScope['explicit_subject_key'];
+        $msMatchedTargets = $milestoneScope['matched_targets'];
 
-        foreach ($phaseTopicInfos as $tInfo) {
-            $norm = ChapterPriorityEngine::normalizeChapterName((string) ($tInfo['chapter'] ?? ''));
-            if ($norm !== '' && isset($realCtx['planner_by_norm_chap'][$norm])) {
-                $scheduledBlocks += (int) $realCtx['planner_by_norm_chap'][$norm]['scheduled_count'];
-                $selfReportedCompletedBlocks += (int) $realCtx['planner_by_norm_chap'][$norm]['completed_count'];
-            }
-            $lessons = $this->matchRealLessonsForChapter((string) ($tInfo['chapter_id'] ?? ''), (string) ($tInfo['chapter'] ?? ''), $realCtx);
-            foreach ($lessons as $l) {
-                $matchedLessonIds[(int) $l['id']] = true;
-            }
-        }
-
-        $hasPublishedCheckpoint = false;
-        $pendingReassessCount = 0;
-        $failedReassessCount = 0;
-        $passedReassessCount = 0;
-        $completedAttemptsCount = 0;
-        $bestIndependentCorrect = 0;
-        $bestAssistedCorrect = 0;
-        $bestTotalQuestions = 0;
-
-        foreach (array_keys($matchedLessonIds) as $lid) {
-            if (!empty($realCtx['has_pub_chk_by_lesson'][$lid])) {
-                $hasPublishedCheckpoint = true;
-            }
-            if (!empty($realCtx['reassess_by_lesson_id'][$lid])) {
-                $hasPublishedCheckpoint = true;
-                $pendingReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['pending'];
-                $failedReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['failed'];
-                $passedReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['passed'];
-            }
-            if (!empty($realCtx['attempts_by_lesson_id'][$lid])) {
-                $completedAttemptsCount++;
-                $att = $realCtx['attempts_by_lesson_id'][$lid];
-                if ($att['independent_correct'] >= $bestIndependentCorrect) {
-                    $bestIndependentCorrect = (int) $att['independent_correct'];
-                    $bestAssistedCorrect = (int) $att['assisted_correct'];
-                    $bestTotalQuestions = (int) $att['total_questions'];
-                }
+        $milestoneSubjectKey = $msExplicitSubj;
+        if ($milestoneSubjectKey === null && !empty($msMatchedTargets)) {
+            $uniqSubjs = array_values(array_unique(array_filter(
+                array_column($msMatchedTargets, 'subject_key'),
+                static fn($s) => is_string($s) && $s !== '' && $s !== 'general'
+            )));
+            if (count($uniqSubjs) === 1) {
+                $milestoneSubjectKey = $uniqSubjs[0];
             }
         }
 
@@ -4484,6 +5085,204 @@ class BlueprintReadModelService {
             $evType = in_array($rc['evidence_type'] ?? '', ['planned_work', 'self_report', 'independent_reassessment', 'assisted_practice'], true)
                 ? (string) $rc['evidence_type']
                 : ($idx === 0 ? 'self_report' : 'independent_reassessment');
+
+            $invalidatedTokens = [];
+            if (is_array($rc['invalidated_completions'] ?? null)) {
+                foreach ($rc['invalidated_completions'] as $tok) {
+                    if (is_string($tok) && $tok !== '') {
+                        $invalidatedTokens[$tok] = true;
+                    }
+                }
+            }
+            $minAttemptId = max(0, (int) ($rc['min_attempt_id'] ?? 0));
+            $minPlannerRevision = max(0, (int) ($rc['min_planner_revision'] ?? 0));
+            $currentPlannerRev = (int) ($realCtx['planner_revision'] ?? 0);
+
+            $scope = $this->resolveCriterionEvaluationScope(
+                $rc,
+                $text,
+                $evType,
+                $phaseTopicInfos,
+                $realCtx,
+                $milestoneSubjectKey,
+                $msMatchedTargets
+            );
+
+            $lineageFields = [
+                'criterion_sig'           => !empty($rc['criterion_sig'])
+                    ? (string) $rc['criterion_sig']
+                    : self::computeCriterionSignature($text, $evType),
+                'is_custom'               => array_key_exists('is_custom', $rc) ? !empty($rc['is_custom']) : true,
+                'target_subject'          => $rc['target_subject'] ?? null,
+                'target_chapter_id'       => $rc['target_chapter_id'] ?? null,
+                'target_chapter'          => $rc['target_chapter'] ?? null,
+                'is_phase_wide_default'   => !empty($rc['is_phase_wide_default']),
+                'min_planner_revision'    => $minPlannerRevision,
+                'min_attempt_id'          => $minAttemptId,
+                'invalidated_completions' => array_keys($invalidatedTokens),
+            ];
+
+            // Practice-event provenance failure on reassessment/practice criteria MUST report unavailable evidence, never independent verification
+            if (in_array($evType, ['independent_reassessment', 'assisted_practice'], true) && !empty($realCtx['practice_evidence_unavailable'])) {
+                $evaluated[] = array_merge($lineageFields, [
+                    'criterion_id'          => $cid,
+                    'text'                  => $text,
+                    'evidence_type'         => $evType,
+                    'evidence_source_label' => 'Practice event provenance unavailable — independent verification cannot be confirmed',
+                    'status_key'            => 'evidence_unavailable',
+                    'status_label'          => 'Evidence unavailable',
+                    'icon_kind'             => 'circle_empty',
+                    'is_pending'            => true,
+                    'is_verified_mastery'   => false,
+                ]);
+                continue;
+            }
+
+            // Unmapped custom criteria remain strictly pending (never auto-satisfied by topic/phase work)
+            if (empty($scope['is_mapped'])) {
+                $unmappedIcon = in_array($evType, ['planned_work', 'self_report'], true) ? 'document' : 'circle_empty';
+                $evaluated[] = array_merge($lineageFields, [
+                    'criterion_id'          => $cid,
+                    'text'                  => $text,
+                    'evidence_type'         => $evType,
+                    'evidence_source_label' => 'Custom criterion (not mapped to automated reassessment or planner topic)',
+                    'status_key'            => 'custom_criterion_pending',
+                    'status_label'          => 'Pending (custom criterion)',
+                    'icon_kind'             => $unmappedIcon,
+                    'is_pending'            => true,
+                    'is_verified_mastery'   => false,
+                ]);
+                continue;
+            }
+
+            $targets = $scope['targets'];
+            $directCriterionNorm = $scope['direct_criterion_norm'];
+            $allowedSubjectKey = $scope['subject_key'];
+
+            // 1. Aggregate subject- and topic-isolated planner blocks (excluding completions invalidated by criterion changes)
+            $scheduledBlocks = 0;
+            $selfReportedCompletedBlocks = 0;
+            $seenBlockIds = [];
+
+            foreach (($realCtx['planner_blocks'] ?? []) as $blkInfo) {
+                $bid = (string) ($blkInfo['id'] ?? '');
+                if ($bid !== '' && isset($seenBlockIds[$bid])) {
+                    continue;
+                }
+                $blkSubj = (string) ($blkInfo['subject_key'] ?? 'general');
+                $blkChapNorm = (string) ($blkInfo['chap_norm'] ?? '');
+                $blkCritNorm = (string) ($blkInfo['completion_criterion_norm'] ?? '');
+
+                $matchesBlock = false;
+                if ($directCriterionNorm !== null && $directCriterionNorm !== '' && $blkCritNorm === $directCriterionNorm) {
+                    if ($allowedSubjectKey === null || $allowedSubjectKey === 'general' || $blkSubj === 'general' || $blkSubj === $allowedSubjectKey) {
+                        $matchesBlock = true;
+                    }
+                }
+                if (!$matchesBlock && $blkChapNorm !== '') {
+                    foreach ($targets as $tgt) {
+                        $tSubj = (string) ($tgt['subject_key'] ?? 'general');
+                        $tNorm = (string) ($tgt['chap_norm'] ?? '');
+                        if ($tNorm === '' || $tNorm !== $blkChapNorm) {
+                            continue;
+                        }
+                        if ($tSubj !== 'general' && $blkSubj !== 'general' && $tSubj !== $blkSubj) {
+                            continue;
+                        }
+                        if ($allowedSubjectKey !== null && $allowedSubjectKey !== 'general' && $blkSubj !== 'general' && $blkSubj !== $allowedSubjectKey) {
+                            continue;
+                        }
+                        $matchesBlock = true;
+                        break;
+                    }
+                }
+
+                if (!$matchesBlock) {
+                    continue;
+                }
+                if ($bid !== '') {
+                    $seenBlockIds[$bid] = true;
+                }
+                $scheduledBlocks++;
+
+                $compTok = (string) ($blkInfo['completion_token'] ?? '');
+                $isInvalidatedOldCompletion = ($compTok !== '' && isset($invalidatedTokens[$compTok]))
+                    || ($minPlannerRevision > 0 && $currentPlannerRev < $minPlannerRevision);
+                if (!empty($blkInfo['is_completed']) && !$isInvalidatedOldCompletion) {
+                    $selfReportedCompletedBlocks++;
+                }
+            }
+
+            // 2. Aggregate subject- and topic-isolated lessons, published checkpoints, reassessments & fresh attempts (>= min_attempt_id)
+            $matchedLessonIds = [];
+            foreach ($targets as $tgt) {
+                $tSubj = (string) ($tgt['subject_key'] ?? 'general');
+                $effectiveSubj = ($tSubj !== '' && $tSubj !== 'general') ? $tSubj : $allowedSubjectKey;
+                $lessons = $this->matchRealLessonsForChapter(
+                    (string) ($tgt['chapter_id'] ?? ''),
+                    (string) ($tgt['chapter'] ?? ''),
+                    $realCtx,
+                    $effectiveSubj
+                );
+                foreach ($lessons as $l) {
+                    $matchedLessonIds[(int) $l['id']] = true;
+                }
+            }
+
+            $hasPublishedCheckpoint = false;
+            $pendingReassessCount = 0;
+            $failedReassessCount = 0;
+            $defaultPassingPct = 75.0;
+            $eligibleAttempts = [];
+
+            foreach (array_keys($matchedLessonIds) as $lid) {
+                if (!empty($realCtx['has_pub_chk_by_lesson'][$lid])) {
+                    $hasPublishedCheckpoint = true;
+                    foreach ($realCtx['has_pub_chk_by_lesson'][$lid] as $chkMeta) {
+                        if (isset($chkMeta['passing_percentage']) && (float) $chkMeta['passing_percentage'] > 0) {
+                            $defaultPassingPct = max($defaultPassingPct, (float) $chkMeta['passing_percentage']);
+                        }
+                    }
+                }
+                if (!empty($realCtx['reassess_by_lesson_id'][$lid])) {
+                    $hasPublishedCheckpoint = true;
+                    $pendingReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['pending'];
+                    $failedReassessCount += (int) $realCtx['reassess_by_lesson_id'][$lid]['failed'];
+                }
+                if (!empty($realCtx['attempts_list_by_lesson_id'][$lid])) {
+                    // Use the latest completed attempt for this lesson whose attempt_id >= $minAttemptId
+                    foreach ($realCtx['attempts_list_by_lesson_id'][$lid] as $candAtt) {
+                        if ((int) ($candAtt['attempt_id'] ?? 0) >= $minAttemptId) {
+                            $eligibleAttempts[] = $candAtt;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $completedAttemptsCount = count($eligibleAttempts);
+            $thresholdSpec = self::parseReassessmentThreshold($text, $defaultPassingPct);
+
+            $passingAttempt = null;
+            $bestAttempt = null;
+            $anyAssistedCorrect = 0;
+            foreach ($eligibleAttempts as $att) {
+                $anyAssistedCorrect = max($anyAssistedCorrect, (int) ($att['assisted_correct'] ?? 0));
+                if ($bestAttempt === null || (int) $att['independent_correct'] > (int) $bestAttempt['independent_correct']) {
+                    $bestAttempt = $att;
+                }
+                if ($passingAttempt === null && self::attemptMeetsThreshold(
+                    (int) ($att['independent_correct'] ?? 0),
+                    (int) ($att['total_questions'] ?? 0),
+                    $thresholdSpec
+                )) {
+                    $passingAttempt = $att;
+                }
+            }
+
+            $bestIndependentCorrect = $bestAttempt ? (int) $bestAttempt['independent_correct'] : 0;
+            $bestAssistedCorrect = $bestAttempt ? max((int) $bestAttempt['assisted_correct'], $anyAssistedCorrect) : 0;
+            $bestTotalQuestions = $bestAttempt ? (int) $bestAttempt['total_questions'] : 0;
 
             if ($evType === 'planned_work') {
                 if ($selfReportedCompletedBlocks > 0) {
@@ -4535,12 +5334,9 @@ class BlueprintReadModelService {
                 }
             } else {
                 // independent_reassessment
-                // Strictly immune to lecture watch progress, focus timer hours, or self-reported planner completion!
-                $requiredIndepRatio = 0.75;
-                $meetsIndependentThreshold = ($bestTotalQuestions > 0)
-                    && (($bestIndependentCorrect / $bestTotalQuestions) >= $requiredIndepRatio);
-
-                if (!$hasPublishedCheckpoint && $completedAttemptsCount === 0 && $passedReassessCount === 0 && $pendingReassessCount === 0) {
+                // Strictly immune to lecture watch progress, focus timer hours, self-reported planner completion,
+                // cross-subject attempts, or `wp_cnm_practice_reassessments` passed rows below criterion threshold!
+                if (!$hasPublishedCheckpoint && $completedAttemptsCount === 0 && $pendingReassessCount === 0 && $failedReassessCount === 0) {
                     $statusKey = 'reassessment_unavailable';
                     $statusLabel = 'Not attempted · No reassessment yet';
                     $iconKind = 'circle_empty';
@@ -4550,13 +5346,15 @@ class BlueprintReadModelService {
                     $statusLabel = 'Pending reassessment';
                     $iconKind = 'circle_empty';
                     $sourceLabel = 'Independent reassessment queue (' . ($pendingReassessCount + $failedReassessCount) . ' pending)';
-                } elseif ($completedAttemptsCount === 0 && $passedReassessCount === 0) {
+                } elseif ($completedAttemptsCount === 0) {
                     $statusKey = 'not_attempted';
                     $statusLabel = 'Not attempted';
                     $iconKind = 'circle_empty';
                     $sourceLabel = 'Independent reassessment';
-                } elseif ($meetsIndependentThreshold || ($passedReassessCount > 0 && $completedAttemptsCount > 0 && $bestAssistedCorrect === 0)) {
-                    $ratioText = ($bestTotalQuestions > 0) ? " ({$bestIndependentCorrect}/{$bestTotalQuestions})" : '';
+                } elseif ($passingAttempt !== null) {
+                    $passIndep = (int) $passingAttempt['independent_correct'];
+                    $passTotal = (int) $passingAttempt['total_questions'];
+                    $ratioText = ($passTotal > 0) ? " ({$passIndep}/{$passTotal})" : '';
                     $statusKey = 'independent_verified';
                     $statusLabel = "Independent reassessment passed{$ratioText}";
                     $iconKind = 'verified_check';
@@ -4574,7 +5372,7 @@ class BlueprintReadModelService {
                 }
             }
 
-            $evaluated[] = [
+            $evaluated[] = array_merge($lineageFields, [
                 'criterion_id'          => $cid,
                 'text'                  => $text,
                 'evidence_type'         => $evType,
@@ -4584,10 +5382,383 @@ class BlueprintReadModelService {
                 'icon_kind'             => $iconKind, // 'circle_empty' | 'document' | 'verified_check' (checked ONLY for independent_verified!)
                 'is_pending'            => ($statusKey !== 'independent_verified'),
                 'is_verified_mastery'   => ($statusKey === 'independent_verified'),
-            ];
+            ]);
         }
 
         return $evaluated;
+    }
+
+    /**
+     * Resolve explicit subject and canonical syllabus chapters/topics/subtopics mentioned in `$text`.
+     *
+     * @return array{explicit_subject_key:?string,matched_targets:array<int,array<string,string>>}
+     */
+    protected function resolveAcademicTargetsFromText(
+        string $text,
+        array $realCtx,
+        ?string $preferredSubjectKey = null
+    ): array {
+        $haystack = ' ' . trim((string) preg_replace('/[^a-z0-9]+/i', ' ', strtolower($text))) . ' ';
+        if (trim($haystack) === '') {
+            return ['explicit_subject_key' => null, 'matched_targets' => []];
+        }
+
+        $explicitSubjs = [];
+        if (preg_match('/\b(physics)\b/i', $text)) {
+            $explicitSubjs['physics'] = true;
+        }
+        if (preg_match('/\b(chemistry|organic\s+chemistry|inorganic\s+chemistry|physical\s+chemistry)\b/i', $text)) {
+            $explicitSubjs['chemistry'] = true;
+        }
+        if (preg_match('/\b(mathematics|maths|math)\b/i', $text)) {
+            $explicitSubjs['mathematics'] = true;
+        }
+        if (preg_match('/\b(biology|botany|zoology)\b/i', $text)) {
+            $explicitSubjs['biology'] = true;
+        }
+        $explicitSubjectKey = (count($explicitSubjs) === 1) ? (string) array_key_first($explicitSubjs) : null;
+
+        $candidatesByKey = [];
+        foreach (($realCtx['master_chapters'] ?? []) as $mc) {
+            foreach (($mc['phrases'] ?? []) as $ph) {
+                if ($ph !== '' && str_contains($haystack, ' ' . $ph . ' ')) {
+                    $uKey = $mc['subject_key'] . '::' . $mc['chap_norm'];
+                    $candidatesByKey[$uKey] = [
+                        'subject_key' => (string) $mc['subject_key'],
+                        'chapter_id'  => (string) $mc['chapter_id'],
+                        'chapter'     => (string) $mc['chapter'],
+                        'chap_norm'   => (string) $mc['chap_norm'],
+                    ];
+                    break;
+                }
+            }
+        }
+
+        foreach (($realCtx['topics_by_id'] ?? []) as $tp) {
+            $ph = (string) ($tp['phrase'] ?? '');
+            if ($ph !== '' && strlen($ph) >= 4 && str_contains($haystack, ' ' . $ph . ' ')) {
+                $uKey = $tp['subject_key'] . '::' . $tp['chap_norm'];
+                if (!isset($candidatesByKey[$uKey])) {
+                    $candidatesByKey[$uKey] = [
+                        'subject_key' => (string) $tp['subject_key'],
+                        'chapter_id'  => (string) ($tp['chapter_key'] !== '' ? $tp['chapter_key'] : md5((string) $tp['topic_name'])),
+                        'chapter'     => (string) $tp['topic_name'],
+                        'chap_norm'   => (string) $tp['chap_norm'],
+                    ];
+                }
+            }
+        }
+
+        foreach (($realCtx['subtopics_list'] ?? []) as $st) {
+            $ph = (string) ($st['phrase'] ?? '');
+            if ($ph !== '' && strlen($ph) >= 4 && str_contains($haystack, ' ' . $ph . ' ')) {
+                $uKey = $st['subject_key'] . '::' . $st['chap_norm'];
+                if (!isset($candidatesByKey[$uKey])) {
+                    $candidatesByKey[$uKey] = [
+                        'subject_key' => (string) $st['subject_key'],
+                        'chapter_id'  => (string) $st['chapter_id'],
+                        'chapter'     => (string) $st['chapter'],
+                        'chap_norm'   => (string) $st['chap_norm'],
+                    ];
+                }
+            }
+        }
+
+        $matched = array_values($candidatesByKey);
+        if (count($matched) > 1) {
+            $filterSubj = $explicitSubjectKey ?? $preferredSubjectKey;
+            if ($filterSubj !== null && $filterSubj !== '' && $filterSubj !== 'general') {
+                $filtered = array_values(array_filter(
+                    $matched,
+                    static fn($m) => ($m['subject_key'] ?? '') === $filterSubj
+                ));
+                if (!empty($filtered)) {
+                    $matched = $filtered;
+                }
+            }
+        }
+
+        return [
+            'explicit_subject_key' => $explicitSubjectKey,
+            'matched_targets'      => $matched,
+        ];
+    }
+
+    /**
+     * Resolve whether a milestone criterion maps to an authoritative syllabus/planner/reassessment scope
+     * and enforce strict subject/topic isolation. Unmapped custom criteria return `is_mapped => false`.
+     *
+     * @return array{is_mapped:bool,subject_key:?string,targets:array<int,array<string,string>>,direct_criterion_norm:?string}
+     */
+    protected function resolveCriterionEvaluationScope(
+        array $rc,
+        string $text,
+        string $evType,
+        array $phaseTopicInfos,
+        array $realCtx,
+        ?string $milestoneSubjectKey,
+        array $msMatchedTargets
+    ): array {
+        $isDefaultGenerated = array_key_exists('is_custom', $rc) && ($rc['is_custom'] === false);
+
+        if ($isDefaultGenerated) {
+            if (!empty($rc['is_phase_wide_default'])) {
+                $targets = [];
+                foreach ($phaseTopicInfos as $pt) {
+                    $ptSubj = (string) ($pt['subject_key'] ?? 'general');
+                    if ($milestoneSubjectKey !== null && $ptSubj !== 'general' && $ptSubj !== $milestoneSubjectKey) {
+                        continue;
+                    }
+                    $targets[] = [
+                        'subject_key' => $ptSubj,
+                        'chapter_id'  => (string) ($pt['chapter_id'] ?? ''),
+                        'chapter'     => (string) ($pt['chapter'] ?? ''),
+                        'chap_norm'   => (string) ($pt['chap_norm'] ?? ChapterPriorityEngine::normalizeChapterName((string) ($pt['chapter'] ?? ''))),
+                    ];
+                }
+                return [
+                    'is_mapped'             => !empty($targets),
+                    'subject_key'           => $milestoneSubjectKey,
+                    'targets'               => $targets,
+                    'direct_criterion_norm' => null,
+                ];
+            }
+
+            $tChap = trim((string) ($rc['target_chapter'] ?? ''));
+            if ($tChap !== '') {
+                $tSubjKey = self::resolveSubjectKey((string) ($rc['target_subject'] ?? ''));
+                if ($milestoneSubjectKey !== null && $tSubjKey !== 'general' && $tSubjKey !== $milestoneSubjectKey) {
+                    return ['is_mapped' => false, 'subject_key' => $milestoneSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+                }
+                return [
+                    'is_mapped'             => true,
+                    'subject_key'           => $tSubjKey !== 'general' ? $tSubjKey : $milestoneSubjectKey,
+                    'targets'               => [[
+                        'subject_key' => $tSubjKey,
+                        'chapter_id'  => (string) ($rc['target_chapter_id'] ?? md5($tChap)),
+                        'chapter'     => $tChap,
+                        'chap_norm'   => ChapterPriorityEngine::normalizeChapterName($tChap),
+                    ]],
+                    'direct_criterion_norm' => null,
+                ];
+            }
+        }
+
+        // Custom / Student-edited / Saved criterion:
+        // 1. Reject offline/external/untracked custom study descriptions so they remain honestly pending
+        if (preg_match('/\b(offline|physical\s+binder|handwritten|flashcards?|binder|notebook|coaching\s+worksheet|coaching\s+sheet|coaching\s+module|study\s+partner|irodov|hc\s*verma|hcv|cengage|ncert\s+highlighting|on\s+paper|printed\s+sheet)\b/i', $text)) {
+            return ['is_mapped' => false, 'subject_key' => $milestoneSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+        }
+
+        $critScope = $this->resolveAcademicTargetsFromText($text, $realCtx, $milestoneSubjectKey);
+        $critExplicitSubj = $critScope['explicit_subject_key'];
+        $rawCritTargets = $critScope['matched_targets'];
+
+        // Cross-subject conflict guard (e.g., Chemistry criterion inside a Physics milestone)
+        if ($milestoneSubjectKey !== null && $critExplicitSubj !== null && $critExplicitSubj !== $milestoneSubjectKey) {
+            return ['is_mapped' => false, 'subject_key' => $milestoneSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+        }
+
+        $effectiveSubjectKey = $critExplicitSubj ?? $milestoneSubjectKey;
+        $critTargets = $rawCritTargets;
+        if ($effectiveSubjectKey !== null) {
+            $critTargets = array_values(array_filter(
+                $critTargets,
+                static fn($t) => ($t['subject_key'] ?? 'general') === 'general' || ($t['subject_key'] ?? '') === $effectiveSubjectKey
+            ));
+            if (!empty($rawCritTargets) && empty($critTargets)) {
+                return ['is_mapped' => false, 'subject_key' => $effectiveSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+            }
+        }
+        if ($effectiveSubjectKey === null && !empty($critTargets)) {
+            $uSubjs = array_values(array_unique(array_filter(
+                array_column($critTargets, 'subject_key'),
+                static fn($s) => is_string($s) && $s !== '' && $s !== 'general'
+            )));
+            if (count($uSubjs) === 1) {
+                $effectiveSubjectKey = $uSubjs[0];
+            }
+        }
+
+        if (in_array($evType, ['planned_work', 'self_report'], true)) {
+            $normCritText = strtolower((string) preg_replace('/\s+/', ' ', trim($text)));
+            $hasDirectBlockMatch = false;
+            if ($normCritText !== '') {
+                foreach (($realCtx['planner_blocks'] ?? []) as $blk) {
+                    if (($blk['completion_criterion_norm'] ?? '') === $normCritText) {
+                        $bSubj = (string) ($blk['subject_key'] ?? 'general');
+                        if ($effectiveSubjectKey === null || $bSubj === 'general' || $bSubj === $effectiveSubjectKey) {
+                            $hasDirectBlockMatch = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!empty($critTargets) || $hasDirectBlockMatch) {
+                return [
+                    'is_mapped'             => true,
+                    'subject_key'           => $effectiveSubjectKey,
+                    'targets'               => $critTargets,
+                    'direct_criterion_norm' => $hasDirectBlockMatch ? $normCritText : null,
+                ];
+            }
+
+            return ['is_mapped' => false, 'subject_key' => $effectiveSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+        }
+
+        // independent_reassessment / assisted_practice custom criterion
+        $hasAssessmentPattern = (bool) preg_match(
+            '/\b(reassessments?|checkpoints?|questions?|problems?|quiz|quizzes|tests?|attempts?|solve|answer|score|pass|accuracy)\b/i',
+            $text
+        );
+        if (!$hasAssessmentPattern) {
+            return ['is_mapped' => false, 'subject_key' => $effectiveSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+        }
+
+        if (!empty($critTargets)) {
+            return [
+                'is_mapped'             => true,
+                'subject_key'           => $effectiveSubjectKey,
+                'targets'               => $critTargets,
+                'direct_criterion_norm' => null,
+            ];
+        }
+
+        // Reject explicit "on <unknown topic>" / "for <unknown topic>" clauses that did not match any syllabus topic
+        if (preg_match('/\b(?:on|for)\s+([a-z][a-z0-9\s\-]{3,40})/i', $text, $mClause)) {
+            $clauseLow = trim(strtolower($mClause[1]));
+            if (!preg_match('/^(time|first|the\s+first|each|every|all|this|your|my|reassessment|checkpoint|schedule|target)\b/', $clauseLow)) {
+                return ['is_mapped' => false, 'subject_key' => $effectiveSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+            }
+        }
+
+        if (count($msMatchedTargets) === 1) {
+            return [
+                'is_mapped'             => true,
+                'subject_key'           => $effectiveSubjectKey ?? ($msMatchedTargets[0]['subject_key'] ?? null),
+                'targets'               => $msMatchedTargets,
+                'direct_criterion_norm' => null,
+            ];
+        }
+
+        if ($critExplicitSubj !== null) {
+            $subjPhaseTargets = [];
+            foreach ($phaseTopicInfos as $pt) {
+                if (($pt['subject_key'] ?? '') === $critExplicitSubj) {
+                    $subjPhaseTargets[] = [
+                        'subject_key' => $critExplicitSubj,
+                        'chapter_id'  => (string) ($pt['chapter_id'] ?? ''),
+                        'chapter'     => (string) ($pt['chapter'] ?? ''),
+                        'chap_norm'   => (string) ($pt['chap_norm'] ?? ''),
+                    ];
+                }
+            }
+            if (!empty($subjPhaseTargets)) {
+                return [
+                    'is_mapped'             => true,
+                    'subject_key'           => $critExplicitSubj,
+                    'targets'               => $subjPhaseTargets,
+                    'direct_criterion_norm' => null,
+                ];
+            }
+        }
+
+        return ['is_mapped' => false, 'subject_key' => $effectiveSubjectKey, 'targets' => [], 'direct_criterion_norm' => null];
+    }
+
+    /**
+     * Parse exact independent-reassessment requirement from criterion text (e.g. `4/4`, `3 of 4`, `4 out of 4`, `100%`, `all 4`, `all`).
+     *
+     * @return array{mode:string,numerator?:int,denominator?:int,percentage?:float,min_count?:int,ratio?:float}
+     */
+    protected static function parseReassessmentThreshold(string $text, float $defaultPassingPct = 75.0): array {
+        if (preg_match('/\b(\d+)\s*(?:\/|of|out\s+of)\s*(\d+)\b/i', $text, $mFrac)) {
+            $num = (int) $mFrac[1];
+            $den = (int) $mFrac[2];
+            if ($den <= 0 || $num > $den || $num <= 0) {
+                return ['mode' => 'impossible'];
+            }
+            return [
+                'mode'        => 'fraction',
+                'numerator'   => $num,
+                'denominator' => $den,
+            ];
+        }
+
+        if (preg_match('/\b(\d+(?:\.\d+)?)\s*(?:%|percent\b)/i', $text, $mPct)) {
+            $pct = (float) $mPct[1];
+            if ($pct <= 0 || $pct > 100.0) {
+                return $pct > 100.0 ? ['mode' => 'impossible'] : ['mode' => 'default', 'ratio' => max(0.75, $defaultPassingPct / 100.0)];
+            }
+            return [
+                'mode'       => 'percentage',
+                'percentage' => $pct,
+            ];
+        }
+
+        if (preg_match('/\ball\s+(\d+)\b/i', $text, $mAllN)) {
+            $n = (int) $mAllN[1];
+            return $n > 0 ? ['mode' => 'all_n', 'min_count' => $n] : ['mode' => 'impossible'];
+        }
+
+        if (preg_match('/\b(?:solve|answer|get|pass|complete)\s+(?:all|every)\b|\b(?:full\s+marks|zero\s+mistakes|no\s+mistakes|perfect\s+score)\b/i', $text)) {
+            return ['mode' => 'all'];
+        }
+
+        if (preg_match('/\b(?:at\s+least\s+|solve\s+|answer\s+)(\d+)\s+(?:independent\s+)?(?:reassessment\s+|checkpoint\s+)?(?:questions?|problems?|items?)\b/i', $text, $mCnt)) {
+            $cnt = (int) $mCnt[1];
+            if ($cnt > 0) {
+                return [
+                    'mode'      => 'count',
+                    'min_count' => $cnt,
+                    'ratio'     => max(0.75, $defaultPassingPct / 100.0),
+                ];
+            }
+        }
+
+        return [
+            'mode'  => 'default',
+            'ratio' => max(0.75, $defaultPassingPct / 100.0),
+        ];
+    }
+
+    /**
+     * Evaluate whether a single checkpoint attempt's independent score satisfies `$spec`.
+     */
+    protected static function attemptMeetsThreshold(int $indepCorrect, int $totalQuestions, array $spec): bool {
+        if ($totalQuestions <= 0 || $indepCorrect < 0) {
+            return false;
+        }
+        $mode = $spec['mode'] ?? 'default';
+        if ($mode === 'impossible') {
+            return false;
+        }
+        if ($mode === 'fraction') {
+            $reqNum = (int) ($spec['numerator'] ?? 1);
+            $reqDen = max(1, (int) ($spec['denominator'] ?? 1));
+            $reqRatio = $reqNum / $reqDen;
+            return ($indepCorrect >= $reqNum) && ((($indepCorrect / $totalQuestions) + 1e-9) >= $reqRatio);
+        }
+        if ($mode === 'percentage') {
+            $reqPct = (float) ($spec['percentage'] ?? 75.0);
+            return ((($indepCorrect / $totalQuestions) * 100.0) + 1e-9) >= $reqPct;
+        }
+        if ($mode === 'all_n') {
+            $reqN = (int) ($spec['min_count'] ?? 1);
+            return ($totalQuestions >= $reqN) && ($indepCorrect === $totalQuestions) && ($indepCorrect >= $reqN);
+        }
+        if ($mode === 'all') {
+            return $indepCorrect === $totalQuestions;
+        }
+        if ($mode === 'count') {
+            $reqCnt = (int) ($spec['min_count'] ?? 1);
+            $reqRatio = (float) ($spec['ratio'] ?? 0.75);
+            return ($indepCorrect >= $reqCnt) && ((($indepCorrect / $totalQuestions) + 1e-9) >= $reqRatio);
+        }
+
+        $reqRatio = (float) ($spec['ratio'] ?? 0.75);
+        return (($indepCorrect / $totalQuestions) + 1e-9) >= $reqRatio;
     }
 
     /**
@@ -4659,7 +5830,8 @@ class BlueprintReadModelService {
 
     /**
      * Strip live-evaluated status/link fields before persisting `phase_plans` to `wp_cnm_universal_tool_states`
-     * so reloads always re-evaluate live ratings, entitlements, and reassessment outcomes cleanly.
+     * while preserving criterion-change lineage (`criterion_sig`, `is_custom`, `target_*`, `min_*`, `invalidated_completions`)
+     * so reloads always re-evaluate live ratings, entitlements, and reassessment outcomes cleanly without reusing invalidated outcomes.
      */
     protected function stripDerivedFieldsFromPhasePlans(array $phasePlans): array {
         $stored = [];
@@ -4677,10 +5849,25 @@ class BlueprintReadModelService {
             }
             $crits = [];
             foreach (($pp['milestone']['criteria'] ?? []) as $cr) {
+                $cText = (string) ($cr['text'] ?? '');
+                $cEv = (string) ($cr['evidence_type'] ?? 'self_report');
                 $crits[] = [
-                    'criterion_id'  => $cr['criterion_id'] ?? '',
-                    'text'          => $cr['text'] ?? '',
-                    'evidence_type' => $cr['evidence_type'] ?? 'self_report',
+                    'criterion_id'            => $cr['criterion_id'] ?? '',
+                    'text'                    => $cText,
+                    'evidence_type'           => $cEv,
+                    'criterion_sig'           => !empty($cr['criterion_sig'])
+                        ? (string) $cr['criterion_sig']
+                        : self::computeCriterionSignature($cText, $cEv),
+                    'is_custom'               => array_key_exists('is_custom', $cr) ? !empty($cr['is_custom']) : true,
+                    'target_subject'          => $cr['target_subject'] ?? null,
+                    'target_chapter_id'       => $cr['target_chapter_id'] ?? null,
+                    'target_chapter'          => $cr['target_chapter'] ?? null,
+                    'is_phase_wide_default'   => !empty($cr['is_phase_wide_default']),
+                    'min_planner_revision'    => (int) ($cr['min_planner_revision'] ?? 0),
+                    'min_attempt_id'          => (int) ($cr['min_attempt_id'] ?? 0),
+                    'invalidated_completions' => is_array($cr['invalidated_completions'] ?? null)
+                        ? array_values($cr['invalidated_completions'])
+                        : [],
                 ];
             }
             $stored[] = [
