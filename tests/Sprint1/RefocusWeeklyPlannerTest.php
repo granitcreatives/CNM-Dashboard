@@ -1161,6 +1161,256 @@ try {
         'All 7 Weekly Planner write endpoints reject linked parent mutations with HTTP 403'
     );
 
+    // -------------------------------------------------------------------------
+    // SECTION 9B: Focused Correctness Repairs (Unset Availability, Cross-Midnight, Lost-Response Retry)
+    // -------------------------------------------------------------------------
+    echo "\n--- Section 9B: Focused Correctness Checks (Unset Availability, Cross-Midnight 23:30+60m, Lost-Response Retry) ---\n";
+
+    // Focused Check 1: A student with NO availability creates a task; availability remains unset after save/reload
+    $noAvailStuId = $makeUser('student', 'stu_no_avail');
+    $entRepo->grantEntitlement($noAvailStuId, 'refocus', ['source' => 'wpt_test', 'is_unlimited' => true]);
+    update_user_meta($noAvailStuId, 'cnm_student_entitlements', ['REFOCUS']);
+    update_user_meta($noAvailStuId, 'cnm_test_simulated_now_iso', '2026-10-30T10:00:00+05:30');
+    wp_set_current_user($noAvailStuId);
+
+    $noAvailInitial = wptRest('GET', '/refocus/weekly-planner')['data']['planner_view'] ?? [];
+    $noAvailInitialAst = $noAvailInitial['capacity']['available_study_time'] ?? [];
+    wptOk(
+        empty($noAvailInitialAst['is_set'])
+        && (($noAvailInitialAst['label'] ?? '') === 'Not set')
+        && array_key_exists('weekly_hours', $noAvailInitialAst)
+        && $noAvailInitialAst['weekly_hours'] === null,
+        'Focused Check 1a: Fresh student with no Blueprint or Planner availability starts with availability unset ("Not set")'
+    );
+
+    $noAvailCreateRes = wptRest('POST', '/refocus/weekly-planner/task/create', [
+        'action_id'            => 'act_no_avail_create_' . $runTag,
+        'date'                 => '2026-10-30',
+        'title'                => 'Kinematics Relative Velocity Drill',
+        'subject'              => 'Physics',
+        'chapter'              => '03 Motion in a Plane',
+        'objective'            => 'Solve 8 river-swimmer and rain-umbrella problems',
+        'completion_criterion' => '7/8 solved independently without hints',
+        'start_time'           => '16:00',
+        'duration'             => 60,
+    ]);
+    $noAvailTaskId = (string) ($noAvailCreateRes['data']['task']['id'] ?? '');
+    $noAvailVmAfterSave = $noAvailCreateRes['data']['planner_view'] ?? [];
+    $noAvailVmAfterReload = wptRest('GET', '/refocus/weekly-planner')['data']['planner_view'] ?? [];
+    $noAvailSaveAst = $noAvailVmAfterSave['capacity']['available_study_time'] ?? [];
+    $noAvailReloadAst = $noAvailVmAfterReload['capacity']['available_study_time'] ?? [];
+    $noAvailReloadUnalloc = $noAvailVmAfterReload['capacity']['unallocated_time'] ?? [];
+    $noAvailRawRow = $toolRepo->getCurrentState($noAvailStuId, 'power_planner', 'default');
+    $noAvailRawAssump = ($noAvailRawRow && is_array($noAvailRawRow->data_decoded))
+        ? ($noAvailRawRow->data_decoded['assumptions'] ?? [])
+        : [];
+
+    wptOk(
+        $noAvailCreateRes['status'] === 201
+        && $noAvailTaskId !== ''
+        && empty($noAvailSaveAst['is_set'])
+        && (($noAvailSaveAst['label'] ?? '') === 'Not set')
+        && array_key_exists('weekly_hours', $noAvailSaveAst)
+        && $noAvailSaveAst['weekly_hours'] === null
+        && empty($noAvailReloadAst['is_set'])
+        && (($noAvailReloadAst['label'] ?? '') === 'Not set')
+        && array_key_exists('weekly_hours', $noAvailReloadAst)
+        && $noAvailReloadAst['weekly_hours'] === null
+        && array_key_exists('minutes', $noAvailReloadUnalloc)
+        && $noAvailReloadUnalloc['minutes'] === null
+        && (($noAvailReloadUnalloc['label'] ?? '') === '—')
+        && (int) ($noAvailVmAfterReload['capacity']['time_allocated']['minutes'] ?? -1) === 60
+        && (!array_key_exists('weekly_availability_hours', $noAvailRawAssump) || $noAvailRawAssump['weekly_availability_hours'] === null),
+        'Focused Check 1b: Student with no availability creates a task -> availability remains unset ("Not set", weekly_hours=null) after save and after reload'
+    );
+
+    // Edit & complete task on no-availability student + save fixed commitment without budget -> availability STILL unset
+    wptRest('POST', '/refocus/weekly-planner/task/update', [
+        'task_id'   => $noAvailTaskId,
+        'objective' => 'Solve 10 river-swimmer and projectile problems',
+    ]);
+    wptRest('POST', '/refocus/weekly-planner/task/complete', [
+        'task_id'         => $noAvailTaskId,
+        'date'            => '2026-10-30',
+        'completion_note' => 'Completed 9/10 cleanly.',
+        'confirmed'       => true,
+    ]);
+    $noAvailCommitOnly = wptRest('POST', '/refocus/weekly-planner/availability', [
+        'weekly_availability_hours' => null,
+        'buffer_minutes'            => 0,
+        'fixed_commitments'         => [
+            [
+                'title'      => 'School Lab Practical',
+                'recurrence' => 'weekly',
+                'days'       => ['Friday'],
+                'start_time' => '10:00',
+                'end_time'   => '12:00',
+            ],
+        ],
+    ]);
+    $noAvailReload2 = wptRest('GET', '/refocus/weekly-planner')['data']['planner_view'] ?? [];
+    $noAvailReload2Settings = $noAvailReload2['availability_settings'] ?? [];
+    wptOk(
+        $noAvailCommitOnly['status'] === 200
+        && empty($noAvailReload2['capacity']['available_study_time']['is_set'])
+        && (($noAvailReload2['capacity']['available_study_time']['label'] ?? '') === 'Not set')
+        && array_key_exists('weekly_hours', $noAvailReload2Settings)
+        && $noAvailReload2Settings['weekly_hours'] === null,
+        'Focused Check 1c: Subsequent task edit, completion, and commitment-only save also keep unset availability as "Not set"'
+    );
+
+    // Focused Check 2: A 23:30 task lasting 60 minutes is rejected clearly before saving (create, move/update, & duration expansion)
+    $revBeforeMidnightCheck = (int) ($noAvailReload2['revision'] ?? 0);
+    $crossMidnightCreate = wptRest('POST', '/refocus/weekly-planner/task/create', [
+        'action_id'  => 'act_2330_60m_' . $runTag,
+        'date'       => '2026-10-30',
+        'title'      => 'Late Night Cross-Midnight Block',
+        'subject'    => 'Physics',
+        'start_time' => '23:30',
+        'duration'   => 60,
+    ]);
+    $crossMidnightMove = wptRest('POST', '/refocus/weekly-planner/task/update', [
+        'task_id'    => $noAvailTaskId,
+        'new_date'   => '2026-10-30',
+        'start_time' => '23:30',
+    ]);
+    $revAfterRejectedMidnight = (int) (wptRest('GET', '/refocus/weekly-planner')['data']['planner_view']['revision'] ?? -1);
+
+    wptOk(
+        $crossMidnightCreate['status'] === 400
+        && (($crossMidnightCreate['data']['error_code'] ?? '') === 'validation_error')
+        && stripos((string) ($crossMidnightCreate['data']['error'] ?? ''), 'cannot cross midnight') !== false
+        && $crossMidnightMove['status'] === 400
+        && (($crossMidnightMove['data']['error_code'] ?? '') === 'validation_error')
+        && stripos((string) ($crossMidnightMove['data']['error'] ?? ''), 'cannot cross midnight') !== false
+        && $revAfterRejectedMidnight === $revBeforeMidnightCheck,
+        'Focused Check 2a: 23:30 task lasting 60 minutes is rejected clearly with HTTP 400 validation_error before saving (both create and move/update, zero DB mutation)'
+    );
+
+    // Valid same-day 24:00 boundary tasks (23:30 for 30m and 23:00 for 60m) succeed, while expanding 23:30 from 30m -> 60m is rejected
+    $valid2330For30 = wptRest('POST', '/refocus/weekly-planner/task/create', [
+        'action_id'  => 'act_2330_30m_ok_' . $runTag,
+        'date'       => '2026-10-30',
+        'title'      => 'Valid 23:30 to 24:00 Quick Recall',
+        'subject'    => 'Chemistry',
+        'start_time' => '23:30',
+        'duration'   => 30,
+    ]);
+    $valid2330Id = (string) ($valid2330For30['data']['task']['id'] ?? '');
+    $expand2330To60 = wptRest('POST', '/refocus/weekly-planner/task/update', [
+        'task_id'  => $valid2330Id,
+        'duration' => 60,
+    ]);
+    $valid2300For60 = wptRest('POST', '/refocus/weekly-planner/task/create', [
+        'action_id'  => 'act_2300_60m_ok_' . $runTag,
+        'date'       => '2026-10-31',
+        'title'      => 'Valid 23:00 to 24:00 Hour Block',
+        'subject'    => 'Mathematics',
+        'start_time' => '23:00',
+        'duration'   => 60,
+    ]);
+    wptOk(
+        $valid2330For30['status'] === 201
+        && (($valid2330For30['data']['task']['end_time'] ?? '') === '24:00')
+        && (int) ($valid2330For30['data']['task']['end_minutes'] ?? 0) === 1440
+        && $expand2330To60['status'] === 400
+        && stripos((string) ($expand2330To60['data']['error'] ?? ''), 'cannot cross midnight') !== false
+        && $valid2300For60['status'] === 201
+        && (($valid2300For60['data']['task']['end_time'] ?? '') === '24:00'),
+        'Focused Check 2b: Same-day 24:00 boundary blocks (23:30+30m, 23:00+60m) save accurately, while expanding 23:30 task duration to 60m is rejected with HTTP 400'
+    );
+
+    // Focused Check 3: Create commits, response is lost -> changed draft retry rejected with 409 (never pretending edits saved); unchanged retry creates strictly 1 task
+    $revBeforeLostCreate = (int) (wptRest('GET', '/refocus/weekly-planner')['data']['planner_view']['revision'] ?? 0);
+    $lostRespActionId = 'act_lost_resp_' . $runTag;
+    $originalDraftPayload = [
+        'action_id'            => $lostRespActionId,
+        'expected_revision'    => $revBeforeLostCreate,
+        'date'                 => '2026-10-31',
+        'title'                => 'Original Wave Optics YDSE Block',
+        'subject'              => 'Physics',
+        'chapter'              => '10 Wave Optics',
+        'objective'            => 'Derive fringe width and path-difference conditions',
+        'completion_criterion' => 'Solve 6 YDSE numericals without notes',
+        'start_time'           => '18:00',
+        'duration'             => 45,
+    ];
+
+    set_transient('cnm_test_wp_fail_' . $noAvailStuId, [
+        'operation' => 'create_post_commit',
+        'remaining' => 1,
+        'message'   => 'Simulated connection drop after create committed.',
+    ], 60);
+    $lostCreateHttpRes = wptRest('POST', '/refocus/weekly-planner/task/create', $originalDraftPayload);
+
+    // Count how many blocks carry $lostRespActionId in raw DB right after post-commit 503
+    $countBlocksForAction = static function (int $uid, string $aid) use ($toolRepo): array {
+        $stRow = $toolRepo->getCurrentState($uid, 'power_planner', 'default');
+        $dec = ($stRow && is_array($stRow->data_decoded)) ? $stRow->data_decoded : [];
+        $matches = [];
+        foreach (($dec['planner'] ?? []) as $dKey => $dObj) {
+            foreach (($dObj['blocks'] ?? []) as $b) {
+                if (is_array($b) && ($b['action_id'] ?? '') === $aid) {
+                    $b['_date'] = $dKey;
+                    $matches[] = $b;
+                }
+            }
+        }
+        foreach (($dec['unscheduled'] ?? []) as $ub) {
+            if (is_array($ub) && ($ub['action_id'] ?? '') === $aid) {
+                $ub['_date'] = null;
+                $matches[] = $ub;
+            }
+        }
+        return $matches;
+    };
+
+    $committedAfterDrop = $countBlocksForAction($noAvailStuId, $lostRespActionId);
+    wptOk(
+        $lostCreateHttpRes['status'] === 503
+        && count($committedAfterDrop) === 1
+        && (($committedAfterDrop[0]['title'] ?? '') === 'Original Wave Optics YDSE Block'),
+        'Focused Check 3a: Simulated post-commit lost response returned HTTP 503 after committing original task once in canonical power_planner'
+    );
+
+    // Changed draft + retry with same action_id (both with original expected_revision AND refreshed expected_revision)
+    $modifiedDraftStaleRev = array_merge($originalDraftPayload, [
+        'title'    => 'Modified Wave Optics & Diffraction Block',
+        'duration' => 60,
+    ]);
+    $modifiedRetryRes1 = wptRest('POST', '/refocus/weekly-planner/task/create', $modifiedDraftStaleRev);
+
+    $modifiedDraftFreshRev = array_merge($originalDraftPayload, [
+        'expected_revision' => $revBeforeLostCreate + 1,
+        'objective'         => 'Modified objective: include Fraunhofer single-slit diffraction minima',
+    ]);
+    $modifiedRetryRes2 = wptRest('POST', '/refocus/weekly-planner/task/create', $modifiedDraftFreshRev);
+
+    $committedAfterModifiedRetries = $countBlocksForAction($noAvailStuId, $lostRespActionId);
+    wptOk(
+        $modifiedRetryRes1['status'] === 409
+        && (($modifiedRetryRes1['data']['error_code'] ?? '') === 'create_already_committed_modified_draft')
+        && (($modifiedRetryRes1['data']['committed_task']['title'] ?? '') === 'Original Wave Optics YDSE Block')
+        && $modifiedRetryRes2['status'] === 409
+        && (($modifiedRetryRes2['data']['error_code'] ?? '') === 'create_already_committed_modified_draft')
+        && count($committedAfterModifiedRetries) === 1
+        && (($committedAfterModifiedRetries[0]['title'] ?? '') === 'Original Wave Optics YDSE Block')
+        && (int) ($committedAfterModifiedRetries[0]['duration'] ?? 0) === 45,
+        'Focused Check 3b: Changing the draft and retrying with the same action_id returns HTTP 409 create_already_committed_modified_draft (never silently returning HTTP 200 as though edits were saved, and creating zero duplicate tasks)'
+    );
+
+    // Retrying the UNCHANGED request (even with original pre-commit expected_revision) returns HTTP 200 idempotently and keeps strictly 1 task
+    $unchangedRetryRes = wptRest('POST', '/refocus/weekly-planner/task/create', $originalDraftPayload);
+    $committedAfterUnchangedRetry = $countBlocksForAction($noAvailStuId, $lostRespActionId);
+    wptOk(
+        $unchangedRetryRes['status'] === 200
+        && !empty($unchangedRetryRes['data']['already_existed'])
+        && (($unchangedRetryRes['data']['task']['id'] ?? '') === ($committedAfterDrop[0]['id'] ?? ''))
+        && (($unchangedRetryRes['data']['task']['title'] ?? '') === 'Original Wave Optics YDSE Block')
+        && count($committedAfterUnchangedRetry) === 1,
+        'Focused Check 3c: Retrying the unchanged create request returns HTTP 200 (already_existed=true) and keeps strictly 1 task in canonical power_planner'
+    );
+
 } finally {
     echo "\n--- Section 10: Guaranteed Fixture Cleanup & Post-Run Invariant Verification ---\n";
     wp_set_current_user(0);

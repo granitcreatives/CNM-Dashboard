@@ -98,18 +98,7 @@ class PlanJourneyService {
             $data['unscheduled'] = [];
         }
         if (!isset($data['assumptions']) || !is_array($data['assumptions'])) {
-            $data['assumptions'] = [
-                'weekly_availability_hours' => 28.5,
-                'daily_availability_hours' => [
-                    'Monday'    => 4.5,
-                    'Tuesday'   => 4.5,
-                    'Wednesday' => 4.5,
-                    'Thursday'  => 4.5,
-                    'Friday'    => 4.5,
-                    'Saturday'  => 6.0,
-                    'Sunday'    => 6.0,
-                ],
-            ];
+            $data['assumptions'] = [];
         }
         if (!isset($data['roadmap']) || !is_array($data['roadmap'])) {
             $data['roadmap'] = [
@@ -459,6 +448,189 @@ class PlanJourneyService {
     }
 
     /**
+     * Enforce single-day boundary for timed study blocks before saving.
+     * Blocks ending at 24:00 (e.g., 23:00 for 60m or 23:30 for 30m -> 1440m) are valid;
+     * blocks crossing past midnight (> 1440m, e.g., 23:30 for 60m) are clearly rejected before saving.
+     */
+    public static function assertTimedBlockFitsWithinDay(
+        ?string $startTime,
+        ?int $duration,
+        bool $isUnscheduled,
+        bool $isUntimed
+    ): void {
+        if ($isUnscheduled || $isUntimed || $startTime === null || $duration === null || $duration <= 0) {
+            return;
+        }
+        $normStart = self::normalizeTimeHm($startTime);
+        if ($normStart === null) {
+            return;
+        }
+        $startMinutes = self::timeHmToMinutes($normStart);
+        $endMinutes = $startMinutes + $duration;
+        if ($endMinutes > 1440) {
+            $maxDuration = max(0, 1440 - $startMinutes);
+            $latestStartMinutes = max(0, 1440 - $duration);
+            $latestStartHm = self::minutesToTimeHm($latestStartMinutes);
+            $overflowHm = self::minutesToTimeHm($endMinutes - 1440);
+            throw new InvalidArgumentException(
+                "Study blocks cannot cross midnight ({$normStart} for {$duration} min would end at {$overflowHm} the next day). "
+                . "Choose an earlier start time (up to {$latestStartHm}), shorten the duration to {$maxDuration} min or less, or split the block across two days."
+            );
+        }
+    }
+
+    /**
+     * Compute a deterministic SHA-256 fingerprint of a create request's canonical task fields
+     * (excluding transport/concurrency metadata such as expected_revision and view_* options).
+     */
+    protected static function computeCreateFingerprintFromBlock(array $blk, ?string $scheduledDate): string {
+        $isUnscheduled = ($scheduledDate === null || $scheduledDate === '');
+        $effectiveDate = $isUnscheduled ? null : (string) $scheduledDate;
+        $isUntimed = !empty($blk['is_untimed'])
+            || !isset($blk['duration'])
+            || $blk['duration'] === null
+            || $blk['duration'] === ''
+            || (is_numeric($blk['duration']) && (int) $blk['duration'] <= 0);
+        $duration = $isUntimed ? null : (int) $blk['duration'];
+        $startTime = $isUnscheduled
+            ? null
+            : self::normalizeTimeHm(isset($blk['start_time']) ? (string) $blk['start_time'] : null);
+
+        $canonical = [
+            'title'                => (string) ($blk['title'] ?? ''),
+            'subject'              => (string) ($blk['subject'] ?? 'General'),
+            'chapter'              => (string) ($blk['chapter'] ?? ''),
+            'subtopic'             => (string) ($blk['subtopic'] ?? ''),
+            'sub_topic_id'         => (!empty($blk['sub_topic_id']) && is_numeric($blk['sub_topic_id'])) ? (int) $blk['sub_topic_id'] : null,
+            'objective'            => (string) ($blk['objective'] ?? ''),
+            'task_type'            => (string) ($blk['task_type'] ?? 'Study'),
+            'is_unscheduled'       => $isUnscheduled,
+            'scheduled_date'       => $effectiveDate,
+            'slot'                 => (string) ($blk['slot'] ?? ($startTime ?? 'Flexible')),
+            'start_time'           => $startTime,
+            'duration'             => $duration,
+            'is_untimed'           => $isUntimed,
+            'priority'             => (string) ($blk['priority'] ?? 'Medium'),
+            'priority_reason'      => (isset($blk['priority_reason']) && $blk['priority_reason'] !== '') ? (string) $blk['priority_reason'] : null,
+            'completion_criterion' => (string) ($blk['completion_criterion'] ?? ''),
+            'notes'                => (string) ($blk['notes'] ?? ''),
+            'source'               => (string) ($blk['source'] ?? 'external'),
+            'source_id'            => !empty($blk['source_id']) ? (int) $blk['source_id'] : null,
+            'source_url'           => !empty($blk['source_url']) ? (string) $blk['source_url'] : null,
+            'source_title'         => (string) ($blk['source_title'] ?? ($blk['title'] ?? '')),
+            'roadmap_priority_id'  => !empty($blk['roadmap_priority_id']) ? (string) $blk['roadmap_priority_id'] : null,
+            'review_item_uid'      => !empty($blk['review_item_uid']) ? (string) $blk['review_item_uid'] : null,
+            'autopsy_entry_uid'    => !empty($blk['autopsy_entry_uid']) ? (string) $blk['autopsy_entry_uid'] : null,
+            'is_autopsy_task'      => (bool) (!empty($blk['is_autopsy_task']) || !empty($blk['autopsy_entry_uid'])),
+            'mentor_feedback_id'   => !empty($blk['mentor_feedback_id']) ? (int) $blk['mentor_feedback_id'] : null,
+            'mentor_id'            => !empty($blk['mentor_id']) ? (int) $blk['mentor_id'] : null,
+        ];
+
+        return hash('sha256', (string) wp_json_encode($canonical));
+    }
+
+    /**
+     * Resolve an existing create action_id across all planner dates, unscheduled blocks, and action_ledger.
+     * - Identical payload fingerprint -> returns idempotent response (already_existed = true, 1 task).
+     * - Modified draft fingerprint -> throws HTTP 409 StalePlannerConflictException so a lost-response retry
+     *   with edited draft fields can never silently return the original task as though edits were saved.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function resolveExistingActionIdCreate(
+        array $data,
+        int $currentRevision,
+        ?int $expectedRevision,
+        ?string $actionId,
+        string $requestFingerprint
+    ): ?array {
+        if ($actionId === null || $actionId === '') {
+            return null;
+        }
+
+        $matchedBlock = null;
+        $matchedDate = null;
+
+        if (!empty($data['planner']) && is_array($data['planner'])) {
+            foreach ($data['planner'] as $dStr => $dObj) {
+                if (!empty($dObj['blocks']) && is_array($dObj['blocks'])) {
+                    foreach ($dObj['blocks'] as $existingBlock) {
+                        if (is_array($existingBlock) && ($existingBlock['action_id'] ?? null) === $actionId) {
+                            $matchedBlock = $existingBlock;
+                            $matchedDate = (string) $dStr;
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($matchedBlock === null && !empty($data['unscheduled']) && is_array($data['unscheduled'])) {
+            foreach ($data['unscheduled'] as $existingBlock) {
+                if (is_array($existingBlock) && ($existingBlock['action_id'] ?? null) === $actionId) {
+                    $matchedBlock = $existingBlock;
+                    $matchedDate = null;
+                    break;
+                }
+            }
+        }
+
+        $ledgerEntry = (!empty($data['action_ledger'][$actionId]) && is_array($data['action_ledger'][$actionId]))
+            ? $data['action_ledger'][$actionId]
+            : null;
+
+        if ($matchedBlock !== null) {
+            $committedHash = !empty($matchedBlock['action_payload_hash'])
+                ? (string) $matchedBlock['action_payload_hash']
+                : (!empty($ledgerEntry['payload_hash'])
+                    ? (string) $ledgerEntry['payload_hash']
+                    : self::computeCreateFingerprintFromBlock($matchedBlock, $matchedDate));
+
+            if (hash_equals($committedHash, $requestFingerprint)) {
+                return [
+                    'success'         => true,
+                    'task'            => $this->normalizeTaskBlock($matchedBlock, $matchedDate),
+                    'already_existed' => true,
+                    'revision'        => $currentRevision,
+                    'message'         => $matchedDate === null
+                        ? 'Task already added to unscheduled (idempotent request).'
+                        : 'Task already scheduled (idempotent request).',
+                ];
+            }
+
+            throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+                "Conflict: Create action '{$actionId}' already committed an earlier version of this study block before the response was lost. Your newer draft edits were not saved yet—review and apply them as an update.",
+                409,
+                $currentRevision,
+                $expectedRevision ?? $currentRevision,
+                [
+                    'conflict_reason' => 'action_payload_mismatch',
+                    'action_id'       => $actionId,
+                    'committed_task'  => $this->normalizeTaskBlock($matchedBlock, $matchedDate),
+                ],
+                []
+            );
+        }
+
+        if ($ledgerEntry !== null) {
+            throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+                "Conflict: Create action '{$actionId}' was already processed in an earlier request.",
+                409,
+                $currentRevision,
+                $expectedRevision ?? $currentRevision,
+                [
+                    'conflict_reason' => 'action_payload_mismatch',
+                    'action_id'       => $actionId,
+                    'committed_task'  => null,
+                ],
+                []
+            );
+        }
+
+        return null;
+    }
+
+    /**
      * Human-readable source label for provenance display.
      */
     public static function resolveSourceLabel(string $source, array $blk = []): string {
@@ -707,6 +879,12 @@ class PlanJourneyService {
             $startTime = null;
         }
 
+        $effectiveSlotTime = $startTime;
+        if ($effectiveSlotTime === null && !$isUnscheduled && isset($payload['slot'])) {
+            $effectiveSlotTime = self::normalizeTimeHm((string) $payload['slot']);
+        }
+        self::assertTimedBlockFitsWithinDay($effectiveSlotTime, $duration, $isUnscheduled, $isUntimed);
+
         $actionId = !empty($payload['action_id']) ? sanitize_text_field((string) $payload['action_id']) : null;
         $source = !empty($payload['source']) ? sanitize_text_field((string) $payload['source']) : 'external';
         $sourceId = !empty($payload['source_id']) ? (int) $payload['source_id'] : null;
@@ -718,9 +896,76 @@ class PlanJourneyService {
         $mentorFeedbackId = !empty($payload['mentor_feedback_id']) ? (int) $payload['mentor_feedback_id'] : null;
         $mentorId = !empty($payload['mentor_id']) ? (int) $payload['mentor_id'] : null;
 
+        // Build canonical task block & deterministic payload fingerprint before checking action_id idempotency
+        $taskId = 'tsk_' . bin2hex(random_bytes(6));
+        $now = wp_date('Y-m-d H:i:s');
+        $dayName = $isUnscheduled ? null : date('l', strtotime($date));
+        $chapter = trim(sanitize_text_field($payload['chapter'] ?? '')) ?: $title;
+        $subtopic = trim(sanitize_text_field($payload['subtopic'] ?? ''));
+        $subTopicId = (!empty($payload['sub_topic_id']) && is_numeric($payload['sub_topic_id'])) ? (int) $payload['sub_topic_id'] : null;
+        $objective = trim(sanitize_textarea_field($payload['objective'] ?? ''));
+        $priorityReason = trim(sanitize_textarea_field($payload['priority_reason'] ?? ''));
+        $notes = trim(sanitize_textarea_field($payload['notes'] ?? ''));
+        $scheduledDate = $isUnscheduled ? null : $date;
+
+        $newBlock = [
+            'id'                   => $taskId,
+            'title'                => $title,
+            'subject'              => sanitize_text_field($payload['subject'] ?? 'General'),
+            'chapter'              => $chapter,
+            'subtopic'             => $subtopic,
+            'sub_topic_id'         => $subTopicId,
+            'objective'            => $objective,
+            'task_type'            => sanitize_text_field($payload['task_type'] ?? ($source === 'lesson' ? 'Theory' : 'Study')),
+            'scheduled_date'       => $scheduledDate,
+            'day'                  => $dayName,
+            'slot'                 => sanitize_text_field($payload['slot'] ?? ($startTime ?? 'Flexible')),
+            'start_time'           => $startTime,
+            'duration'             => $duration,
+            'is_untimed'           => $isUntimed,
+            'priority'             => sanitize_text_field($payload['priority'] ?? 'Medium'),
+            'priority_reason'      => $priorityReason !== '' ? $priorityReason : null,
+            'status'               => 'Not Started',
+            'is_completed'         => false,
+            'completion_criterion' => sanitize_textarea_field($payload['completion_criterion'] ?? ''),
+            'completion_note'      => '',
+            'completed_at'         => null,
+            'completion_history'   => [],
+            'notes'                => $notes,
+            'source'               => $source,
+            'source_id'            => $sourceId,
+            'source_url'           => $sourceUrl,
+            'source_title'         => sanitize_text_field($payload['source_title'] ?? $title),
+            'roadmap_priority_id'  => !empty($payload['roadmap_priority_id']) ? sanitize_text_field((string) $payload['roadmap_priority_id']) : null,
+            'review_item_uid'      => !empty($payload['review_item_uid']) ? sanitize_text_field((string) $payload['review_item_uid']) : null,
+            'autopsy_entry_uid'    => !empty($payload['autopsy_entry_uid']) ? sanitize_text_field((string) $payload['autopsy_entry_uid']) : null,
+            'is_autopsy_task'      => !empty($payload['is_autopsy_task']) || !empty($payload['autopsy_entry_uid']),
+            'mentor_feedback_id'   => $mentorFeedbackId,
+            'mentor_id'            => $mentorId,
+            'action_id'            => $actionId,
+            'created_at'           => $now,
+            'updated_at'           => $now,
+        ];
+        $requestFingerprint = self::computeCreateFingerprintFromBlock($newBlock, $scheduledDate);
+        if ($actionId !== null && $actionId !== '') {
+            $newBlock['action_payload_hash'] = $requestFingerprint;
+        }
+
         [$data, $currentRevision] = $this->getPlannerState($studentId);
 
-        // 0. Cross-date & unscheduled deduplication for mentor suggested next actions
+        // 0. Global action_id idempotency & modified-draft lost-response detection across ALL dates and unscheduled tasks
+        $existingActionOutcome = $this->resolveExistingActionIdCreate(
+            $data,
+            $currentRevision,
+            $expectedRevision,
+            $actionId,
+            $requestFingerprint
+        );
+        if ($existingActionOutcome !== null) {
+            return $existingActionOutcome;
+        }
+
+        // 1. Cross-date & unscheduled deduplication for mentor suggested next actions
         if ($mentorFeedbackId !== null && $mentorFeedbackId > 0) {
             foreach ($data['planner'] as $dStr => $dObj) {
                 if (!empty($dObj['blocks']) && is_array($dObj['blocks'])) {
@@ -755,36 +1000,6 @@ class PlanJourneyService {
             }
         }
 
-        // 1. Global action_id idempotency check across ALL dates and unscheduled tasks
-        if ($actionId !== null && $actionId !== '') {
-            foreach ($data['planner'] as $dStr => $dObj) {
-                if (!empty($dObj['blocks']) && is_array($dObj['blocks'])) {
-                    foreach ($dObj['blocks'] as $existingBlock) {
-                        if (is_array($existingBlock) && ($existingBlock['action_id'] ?? null) === $actionId) {
-                            return [
-                                'success'         => true,
-                                'task'            => $this->normalizeTaskBlock($existingBlock, (string) $dStr),
-                                'already_existed' => true,
-                                'revision'        => $currentRevision,
-                                'message'         => 'Task already scheduled (idempotent request).',
-                            ];
-                        }
-                    }
-                }
-            }
-            foreach ($data['unscheduled'] as $existingBlock) {
-                if (is_array($existingBlock) && ($existingBlock['action_id'] ?? null) === $actionId) {
-                    return [
-                        'success'         => true,
-                        'task'            => $this->normalizeTaskBlock($existingBlock, null),
-                        'already_existed' => true,
-                        'revision'        => $currentRevision,
-                        'message'         => 'Task already added to unscheduled (idempotent request).',
-                    ];
-                }
-            }
-        }
-
         // 1b. Double-click deduplication for identical lesson on identical date
         if (!$isUnscheduled && !empty($data['planner'][$date]['blocks']) && is_array($data['planner'][$date]['blocks'])) {
             foreach ($data['planner'][$date]['blocks'] as $existingBlock) {
@@ -799,56 +1014,6 @@ class PlanJourneyService {
                 }
             }
         }
-
-        // 2. Build the new canonical task block
-        $taskId = 'tsk_' . bin2hex(random_bytes(6));
-        $now = wp_date('Y-m-d H:i:s');
-        $dayName = $isUnscheduled ? null : date('l', strtotime($date));
-        $chapter = trim(sanitize_text_field($payload['chapter'] ?? '')) ?: $title;
-        $subtopic = trim(sanitize_text_field($payload['subtopic'] ?? ''));
-        $subTopicId = (!empty($payload['sub_topic_id']) && is_numeric($payload['sub_topic_id'])) ? (int) $payload['sub_topic_id'] : null;
-        $objective = trim(sanitize_textarea_field($payload['objective'] ?? ''));
-        $priorityReason = trim(sanitize_textarea_field($payload['priority_reason'] ?? ''));
-        $notes = trim(sanitize_textarea_field($payload['notes'] ?? ''));
-
-        $newBlock = [
-            'id'                   => $taskId,
-            'title'                => $title,
-            'subject'              => sanitize_text_field($payload['subject'] ?? 'General'),
-            'chapter'              => $chapter,
-            'subtopic'             => $subtopic,
-            'sub_topic_id'         => $subTopicId,
-            'objective'            => $objective,
-            'task_type'            => sanitize_text_field($payload['task_type'] ?? ($source === 'lesson' ? 'Theory' : 'Study')),
-            'scheduled_date'       => $isUnscheduled ? null : $date,
-            'day'                  => $dayName,
-            'slot'                 => sanitize_text_field($payload['slot'] ?? ($startTime ?? 'Flexible')),
-            'start_time'           => $startTime,
-            'duration'             => $duration,
-            'is_untimed'           => $isUntimed,
-            'priority'             => sanitize_text_field($payload['priority'] ?? 'Medium'),
-            'priority_reason'      => $priorityReason !== '' ? $priorityReason : null,
-            'status'               => 'Not Started',
-            'is_completed'         => false,
-            'completion_criterion' => sanitize_textarea_field($payload['completion_criterion'] ?? ''),
-            'completion_note'      => '',
-            'completed_at'         => null,
-            'completion_history'   => [],
-            'notes'                => $notes,
-            'source'               => $source,
-            'source_id'            => $sourceId,
-            'source_url'           => $sourceUrl,
-            'source_title'         => sanitize_text_field($payload['source_title'] ?? $title),
-            'roadmap_priority_id'  => !empty($payload['roadmap_priority_id']) ? sanitize_text_field((string) $payload['roadmap_priority_id']) : null,
-            'review_item_uid'      => !empty($payload['review_item_uid']) ? sanitize_text_field((string) $payload['review_item_uid']) : null,
-            'autopsy_entry_uid'    => !empty($payload['autopsy_entry_uid']) ? sanitize_text_field((string) $payload['autopsy_entry_uid']) : null,
-            'is_autopsy_task'      => !empty($payload['is_autopsy_task']) || !empty($payload['autopsy_entry_uid']),
-            'mentor_feedback_id'   => $mentorFeedbackId,
-            'mentor_id'            => $mentorId,
-            'action_id'            => $actionId,
-            'created_at'           => $now,
-            'updated_at'           => $now,
-        ];
 
         if ($isUnscheduled) {
             $data['unscheduled'][] = $newBlock;
@@ -865,7 +1030,38 @@ class PlanJourneyService {
             $data['planner'][$date]['blocks'][] = $newBlock;
         }
 
-        $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        if ($actionId !== null && $actionId !== '') {
+            if (!isset($data['action_ledger']) || !is_array($data['action_ledger'])) {
+                $data['action_ledger'] = [];
+            }
+            $data['action_ledger'][$actionId] = [
+                'task_id'      => $taskId,
+                'payload_hash' => $requestFingerprint,
+                'created_at'   => $now,
+            ];
+            if (count($data['action_ledger']) > 200) {
+                $data['action_ledger'] = array_slice($data['action_ledger'], -200, 200, true);
+            }
+        }
+
+        try {
+            $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        } catch (\CNM\Dashboard\Exceptions\StalePlannerConflictException $raceEx) {
+            if ($actionId !== null && $actionId !== '') {
+                [$freshData, $freshRevision] = $this->getPlannerState($studentId);
+                $racedMatch = $this->resolveExistingActionIdCreate(
+                    $freshData,
+                    $freshRevision,
+                    $expectedRevision,
+                    $actionId,
+                    $requestFingerprint
+                );
+                if ($racedMatch !== null) {
+                    return $racedMatch;
+                }
+            }
+            throw $raceEx;
+        }
 
         return [
             'success'         => true,
@@ -1138,6 +1334,19 @@ class PlanJourneyService {
                 if (!checkdate((int) $dp[1], (int) $dp[2], (int) $dp[0])) {
                     throw new InvalidArgumentException('Invalid calendar date.');
                 }
+
+                $effectiveIsUntimed = !empty($targetBlock['is_untimed'])
+                    || !isset($targetBlock['duration'])
+                    || $targetBlock['duration'] === ''
+                    || $targetBlock['duration'] === null
+                    || !is_numeric($targetBlock['duration'])
+                    || (int) $targetBlock['duration'] <= 0;
+                $effectiveDuration = $effectiveIsUntimed ? null : (int) $targetBlock['duration'];
+                $effectiveStartTime = self::normalizeTimeHm(isset($targetBlock['start_time']) ? (string) $targetBlock['start_time'] : null);
+                if ($effectiveStartTime === null && isset($targetBlock['slot'])) {
+                    $effectiveStartTime = self::normalizeTimeHm((string) $targetBlock['slot']);
+                }
+                self::assertTimedBlockFitsWithinDay($effectiveStartTime, $effectiveDuration, false, $effectiveIsUntimed);
 
                 $targetBlock['scheduled_date'] = $targetDate;
                 $targetBlock['day'] = date('l', strtotime($targetDate));
@@ -1629,13 +1838,21 @@ class PlanJourneyService {
     public function saveAvailabilityAndCommitments(int $studentId, array $payload): array {
         $expectedRevision = $this->extractExpectedRevision($payload);
 
-        $weeklyHours = isset($payload['weekly_availability_hours']) ? (float) $payload['weekly_availability_hours'] : 0.0;
-        if ($weeklyHours < 0.5 || $weeklyHours > 100.0) {
-            throw new InvalidArgumentException('Weekly self-study budget must be between 0.5 and 100 hours.');
+        $rawWeeklyInput = $payload['weekly_availability_hours'] ?? null;
+        $hasWeeklyHours = ($rawWeeklyInput !== null && trim((string) $rawWeeklyInput) !== '');
+        $weeklyHours = null;
+        if ($hasWeeklyHours) {
+            if (!is_numeric($rawWeeklyInput)) {
+                throw new InvalidArgumentException('Weekly self-study budget must be between 0.5 and 100 hours.');
+            }
+            $weeklyHours = (float) $rawWeeklyInput;
+            if ($weeklyHours < 0.5 || $weeklyHours > 100.0) {
+                throw new InvalidArgumentException('Weekly self-study budget must be between 0.5 and 100 hours.');
+            }
         }
 
         $bufferMinutes = isset($payload['buffer_minutes']) ? (int) $payload['buffer_minutes'] : 0;
-        if ($bufferMinutes < 0 || $bufferMinutes > (int) round($weeklyHours * 60)) {
+        if ($bufferMinutes < 0 || ($weeklyHours !== null && $bufferMinutes > (int) round($weeklyHours * 60))) {
             throw new InvalidArgumentException('Reserved buffer cannot be negative or exceed your weekly study budget.');
         }
 
@@ -1644,15 +1861,17 @@ class PlanJourneyService {
 
         $validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-        // 1. Daily study limits
-        $rawDaily = is_array($payload['daily_availability_hours'] ?? null)
-            ? $payload['daily_availability_hours']
-            : ($existingAssumptions['daily_availability_hours'] ?? []);
+        // 1. Daily study limits (only populated when a weekly self-study budget is set)
         $cleanDaily = [];
-        foreach ($validDays as $d) {
-            $fallback = round($weeklyHours / 7, 1);
-            $h = isset($rawDaily[$d]) && is_numeric($rawDaily[$d]) ? (float) $rawDaily[$d] : $fallback;
-            $cleanDaily[$d] = max(0.0, min(16.0, round($h, 2)));
+        if ($weeklyHours !== null) {
+            $rawDaily = is_array($payload['daily_availability_hours'] ?? null)
+                ? $payload['daily_availability_hours']
+                : ($existingAssumptions['daily_availability_hours'] ?? []);
+            foreach ($validDays as $d) {
+                $fallback = round($weeklyHours / 7, 1);
+                $h = isset($rawDaily[$d]) && is_numeric($rawDaily[$d]) ? (float) $rawDaily[$d] : $fallback;
+                $cleanDaily[$d] = max(0.0, min(16.0, round($h, 2)));
+            }
         }
 
         // 2. Open scheduling windows (describe WHEN study can fit, NOT the weekly study budget)
@@ -1759,7 +1978,7 @@ class PlanJourneyService {
                 : true);
 
         $data['assumptions'] = array_merge($existingAssumptions, [
-            'weekly_availability_hours'        => round($weeklyHours, 2),
+            'weekly_availability_hours'        => $weeklyHours !== null ? round($weeklyHours, 2) : null,
             'daily_availability_hours'         => $cleanDaily,
             'buffer_minutes'                   => $bufferMinutes,
             'open_windows'                     => $cleanWindows,
@@ -1886,7 +2105,7 @@ class PlanJourneyService {
      * @return array
      */
     public static function filterPlannerDataForParent(array $plannerData): array {
-        unset($plannerData['mentoring']);
+        unset($plannerData['mentoring'], $plannerData['action_ledger']);
 
         // Exclude private review drafts, personal reflections, and mentor questions
         if (isset($plannerData['reviews']) && is_array($plannerData['reviews'])) {
@@ -1910,7 +2129,7 @@ class PlanJourneyService {
                 if (isset($dayData['blocks']) && is_array($dayData['blocks'])) {
                     foreach ($dayData['blocks'] as &$blk) {
                         if (is_array($blk)) {
-                            unset($blk['completion_note'], $blk['completion_history']);
+                            unset($blk['completion_note'], $blk['completion_history'], $blk['action_payload_hash']);
                         }
                     }
                 }
@@ -1921,7 +2140,7 @@ class PlanJourneyService {
         if (isset($plannerData['unscheduled']) && is_array($plannerData['unscheduled'])) {
             foreach ($plannerData['unscheduled'] as &$uBlk) {
                 if (is_array($uBlk)) {
-                    unset($uBlk['completion_note'], $uBlk['completion_history']);
+                    unset($uBlk['completion_note'], $uBlk['completion_history'], $uBlk['action_payload_hash']);
                 }
             }
             unset($uBlk);

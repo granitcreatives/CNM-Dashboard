@@ -126,10 +126,13 @@ class RefocusPlanController {
             $result = $this->service->createTask($targetStudentId, $payload);
             return new WP_REST_Response($result, !empty($result['already_existed']) ? 200 : 201);
         } catch (StalePlannerConflictException $e) {
+            $conflictMeta = $e->getCurrentData();
+            $isActionMismatch = is_array($conflictMeta) && ($conflictMeta['conflict_reason'] ?? '') === 'action_payload_mismatch';
             return new WP_REST_Response([
                 'status'           => 'conflict',
-                'error_code'       => 'revision_conflict',
+                'error_code'       => $isActionMismatch ? 'create_already_committed_modified_draft' : 'revision_conflict',
                 'error'            => $e->getMessage(),
+                'committed_task'   => $isActionMismatch ? ($conflictMeta['committed_task'] ?? null) : null,
                 'current_revision' => $e->getCurrentRevision(),
             ], 409);
         } catch (InvalidArgumentException $e) {

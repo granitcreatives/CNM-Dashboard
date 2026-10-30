@@ -212,10 +212,12 @@ try {
     // STEP 2: Seed Disposable Weekly Planner v1 Browser Fixtures
     // -------------------------------------------------------------------------
     echo PHP_EOL . "--- Step 2: Seed Disposable Weekly Planner v1 Browser Fixtures ---" . PHP_EOL;
-    $studentId = wpbCreateUser('wpb_stu', 'student', $suffix, $createdUsers);
-    $parentId  = wpbCreateUser('wpb_par', 'parent', $suffix, $createdUsers);
+    $studentId        = wpbCreateUser('wpb_stu', 'student', $suffix, $createdUsers);
+    $noAvailStudentId = wpbCreateUser('wpb_noavail', 'student', $suffix, $createdUsers);
+    $parentId         = wpbCreateUser('wpb_par', 'parent', $suffix, $createdUsers);
 
     wp_update_user(['ID' => $studentId, 'display_name' => 'Aarav Mehta']);
+    wp_update_user(['ID' => $noAvailStudentId, 'display_name' => 'Meera Nair']);
     wp_update_user(['ID' => $parentId, 'display_name' => 'Rajesh Mehta']);
 
     update_user_meta($studentId, 'cnm_timezone', 'Asia/Kolkata');
@@ -223,9 +225,17 @@ try {
     update_user_meta($studentId, 'cnm_class', 'Class 11');
     update_user_meta($studentId, 'cnm_academic_class', '11');
 
+    update_user_meta($noAvailStudentId, 'cnm_timezone', 'Asia/Kolkata');
+    update_user_meta($noAvailStudentId, 'cnm_target_exam', 'JEE');
+    update_user_meta($noAvailStudentId, 'cnm_class', 'Class 11');
+    update_user_meta($noAvailStudentId, 'cnm_academic_class', '11');
+
     $entRepo->grantEntitlement($studentId, 'refocus', ['source' => 'wpb_test', 'is_unlimited' => true]);
     $entRepo->grantEntitlement($studentId, 'reconnect', ['source' => 'wpb_test', 'is_unlimited' => true]);
     update_user_meta($studentId, 'cnm_student_entitlements', ['REFOCUS', 'RECONNECT']);
+
+    $entRepo->grantEntitlement($noAvailStudentId, 'refocus', ['source' => 'wpb_test', 'is_unlimited' => true]);
+    update_user_meta($noAvailStudentId, 'cnm_student_entitlements', ['REFOCUS']);
 
     $wpdb->insert($p . 'cnm_parent_student_mappings', [
         'parent_id'         => $parentId,
@@ -554,14 +564,20 @@ try {
     // STEP 3: Launch Bounded Headless Chrome Browser Journey
     // -------------------------------------------------------------------------
     $studentCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($studentId, time() + 3600, 'logged_in');
+    $noAvailCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($noAvailStudentId, time() + 3600, 'logged_in');
     $parentCookie  = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($parentId, time() + 3600, 'logged_in');
     $jsScript      = __DIR__ . '/RefocusWeeklyPlannerBrowserTest.js';
-    $artifactDir   = 'C:/Users/Preoator/.gemini/antigravity/brain/96e37fc0-d16f-4998-8979-94943f45cac9/weekly_planner_v1_evidence';
+    $runnerOpts    = getopt('', ['artifact-dir::']);
+    $artifactDir   = !empty($runnerOpts['artifact-dir'])
+        ? (string) $runnerOpts['artifact-dir']
+        : 'C:/Users/Preoator/.gemini/antigravity/brain/96e37fc0-d16f-4998-8979-94943f45cac9/weekly_planner_v1_repair_evidence';
     $phpExe        = PHP_BINARY;
     $phpIni        = php_ini_loaded_file() ?: '';
 
     $cmd = 'node "' . $jsScript . '"'
         . ' --student-cookie "' . $studentCookie . '"'
+        . ' --no-avail-cookie "' . $noAvailCookie . '"'
+        . ' --no-avail-student-id "' . $noAvailStudentId . '"'
         . ' --parent-cookie "' . $parentCookie . '"'
         . ' --student-id "' . $studentId . '"'
         . ' --bp-task-id "' . $bpPlannerTaskId . '"'
@@ -706,6 +722,45 @@ try {
     wpbOk(
         $electroInstances === 1,
         "Idempotent 503-retried + 409-resolved + Remove/Undo restored task exists exactly once in canonical power_planner (count={$electroInstances})"
+    );
+
+    $modernPhysInstances = 0;
+    $modernPhysTitle = '';
+    $semicondInstances = 0;
+    foreach (($pDecoded['planner'] ?? []) as $dKey => $dObj) {
+        foreach (($dObj['blocks'] ?? []) as $blk) {
+            $tStr = (string) ($blk['title'] ?? '');
+            if (stripos($tStr, 'Modern Physics Photoelectric') !== false && strtolower((string) ($blk['status'] ?? '')) !== 'cancelled') {
+                $modernPhysInstances++;
+                $modernPhysTitle = $tStr;
+            }
+            if (stripos($tStr, 'Semiconductors Logic Gates Unchanged') !== false && strtolower((string) ($blk['status'] ?? '')) !== 'cancelled') {
+                $semicondInstances++;
+            }
+        }
+    }
+    wpbOk(
+        $modernPhysInstances === 1
+        && $modernPhysTitle === 'Modern Physics Photoelectric V2 Edited'
+        && $semicondInstances === 1,
+        "Lost-response post-commit retry checks persisted strictly 1 modified-then-updated block ('{$modernPhysTitle}') and strictly 1 unchanged-retried block"
+    );
+
+    $noAvailFinalState = $toolRepo->getCurrentState($noAvailStudentId, 'power_planner', 'default');
+    $noAvailDecoded = ($noAvailFinalState && is_array($noAvailFinalState->data_decoded)) ? $noAvailFinalState->data_decoded : [];
+    $noAvailAssump = is_array($noAvailDecoded['assumptions'] ?? null) ? $noAvailDecoded['assumptions'] : [];
+    $noAvailTaskCount = 0;
+    foreach (($noAvailDecoded['planner'] ?? []) as $dObj) {
+        foreach (($dObj['blocks'] ?? []) as $blk) {
+            if (stripos((string) ($blk['title'] ?? ''), 'Wave Motion Standing Waves Task') !== false) {
+                $noAvailTaskCount++;
+            }
+        }
+    }
+    wpbOk(
+        $noAvailTaskCount === 1
+        && (!array_key_exists('weekly_availability_hours', $noAvailAssump) || $noAvailAssump['weekly_availability_hours'] === null),
+        'No-availability student persisted 1 created task in canonical power_planner while keeping weekly_availability_hours unset'
     );
 
     $requiredShots = [

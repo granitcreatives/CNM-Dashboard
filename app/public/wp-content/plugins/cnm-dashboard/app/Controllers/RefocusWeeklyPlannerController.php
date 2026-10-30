@@ -240,7 +240,9 @@ class RefocusWeeklyPlannerController
             : (!empty($cfg['source']) ? strtolower(trim((string) $cfg['source'])) : 'write');
 
         $matches = false;
-        if ($armedOp === 'any' || $armedOp === 'all' || $armedOp === $operation) {
+        if ($operation === 'create_post_commit') {
+            $matches = ($armedOp === 'create_post_commit');
+        } elseif ($armedOp === 'any' || $armedOp === 'all' || $armedOp === $operation) {
             $matches = true;
         } elseif ($armedOp === 'write' && $operation !== 'read') {
             $matches = true;
@@ -387,6 +389,15 @@ class RefocusWeeklyPlannerController
 
         try {
             $result = $this->planService->createTask($targetStudentId, $payload);
+            $simLostRespErr = $this->consumeFixtureFailureIfArmed($targetStudentId, 'create_post_commit');
+            if ($simLostRespErr !== null) {
+                return new WP_REST_Response([
+                    'status'     => 'unavailable',
+                    'retryable'  => true,
+                    'error_code' => 'planner_write_unavailable',
+                    'error'      => $simLostRespErr,
+                ], 503);
+            }
             $vm = $this->safeLoadViewModel($targetStudentId, $payload, $isParentViewer);
             $httpCode = !empty($result['already_existed']) ? 200 : 201;
 
@@ -793,6 +804,19 @@ class RefocusWeeklyPlannerController
         StalePlannerConflictException $e
     ): WP_REST_Response {
         $latestVm = $this->safeLoadViewModel($studentId, $payload, $isParentViewer);
+        $conflictMeta = $e->getCurrentData();
+        if (is_array($conflictMeta) && ($conflictMeta['conflict_reason'] ?? '') === 'action_payload_mismatch') {
+            return new WP_REST_Response([
+                'status'           => 'conflict',
+                'error_code'       => 'create_already_committed_modified_draft',
+                'error'            => 'Your original study block was already saved before the response was lost, so your newer draft edits have not been saved yet. Review and click "Save changes" to update that block.',
+                'detail'           => $e->getMessage(),
+                'committed_task'   => $conflictMeta['committed_task'] ?? null,
+                'current_revision' => $e->getCurrentRevision(),
+                'planner_view'     => $latestVm,
+            ], 409);
+        }
+
         return new WP_REST_Response([
             'status'           => 'conflict',
             'error_code'       => 'revision_conflict',

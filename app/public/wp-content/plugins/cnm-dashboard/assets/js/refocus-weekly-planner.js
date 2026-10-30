@@ -117,10 +117,38 @@
     }
 
     function minutesToHm(mins) {
-        const clamped = Math.max(0, Math.min(1439, Math.round(mins)));
+        const clamped = Math.max(0, Math.min(1440, Math.round(mins)));
+        if (clamped === 1440) return '24:00';
         const h = Math.floor(clamped / 60);
         const m = clamped % 60;
         return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
+    function parseTimeHmToMinutes(hmStr) {
+        const clean = String(hmStr || '').trim();
+        const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(clean);
+        if (!m) return null;
+        return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    function validateTimedBlockFitsWithinDay(isUnscheduled, isFlexible, isUntimed, startTimeHm, durationMins) {
+        if (isUnscheduled || isFlexible || isUntimed) return null;
+        const dur = typeof durationMins === 'number' ? durationMins : parseInt(String(durationMins || '0'), 10);
+        if (!dur || dur <= 0) return null;
+        const startMin = parseTimeHmToMinutes(startTimeHm);
+        if (startMin === null) return null;
+        if (startMin + dur > 1440) {
+            const maxDur = Math.max(0, 1440 - startMin);
+            const latestStartMin = Math.max(0, 1440 - dur);
+            const latestStartHm = minutesToHm(latestStartMin);
+            const overflowHm = minutesToHm((startMin + dur) - 1440);
+            return (
+                'Study blocks cannot cross midnight (' + startTimeHm + ' for ' + dur +
+                ' min would end at ' + overflowHm + ' the next day). Choose an earlier start time (up to ' +
+                latestStartHm + '), shorten the duration to ' + maxDur + ' min or less, or split the block across two days.'
+            );
+        }
+        return null;
     }
 
     function rebuildIndexes() {
@@ -980,6 +1008,23 @@
         const task = state.tasksById[String(taskId)];
         if (!task) return false;
 
+        if (!moveToUnscheduled && !task.is_untimed && task.duration > 0) {
+            const crossMidnightErr = validateTimedBlockFitsWithinDay(
+                false,
+                false,
+                false,
+                targetStartTime || '16:00',
+                task.duration
+            );
+            if (crossMidnightErr) {
+                state.unsavedMove = null;
+                renderUnsavedMoveBanner();
+                renderAll();
+                setGlobalStatus('error', crossMidnightErr);
+                return false;
+            }
+        }
+
         const blockEl = document.querySelector('.cnm-wp-cal-block[data-task-id="' + CSS.escape(String(taskId)) + '"]');
         if (blockEl) blockEl.classList.add('is-saving-move');
 
@@ -1020,6 +1065,14 @@
             }
             setGlobalStatus('ok', 'Move saved');
             return true;
+        }
+
+        if (res.status === 400) {
+            state.unsavedMove = null;
+            renderUnsavedMoveBanner();
+            renderAll();
+            setGlobalStatus('error', (res.data && res.data.error) || 'Invalid move time — confirmed position restored');
+            return false;
         }
 
         // Failed drag-save: NEVER show Saved! Restore confirmed position & surface unsaved move with Retry
@@ -1078,7 +1131,8 @@
                 const rect = colEl.getBoundingClientRect();
                 const relY = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
                 const rawMin = gridStart + (relY / pxPerMin);
-                const snappedMin = Math.max(gridStart, Math.min(gridEnd - 30, Math.round(rawMin / 30) * 30));
+                const maxSnapMin = Math.max(gridStart, Math.floor(Math.min(gridEnd - 30, 1440 - Math.max(30, state.dragDuration)) / 30) * 30);
+                const snappedMin = Math.max(gridStart, Math.min(maxSnapMin, Math.round(rawMin / 30) * 30));
                 const topPx = (snappedMin - gridStart) * pxPerMin;
                 const heightPx = Math.max(30, state.dragDuration) * pxPerMin;
 
@@ -1109,7 +1163,8 @@
                 const rect = colEl.getBoundingClientRect();
                 const relY = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
                 const rawMin = gridStart + (relY / pxPerMin);
-                const snappedMin = Math.max(gridStart, Math.min(gridEnd - 30, Math.round(rawMin / 30) * 30));
+                const maxSnapMin = Math.max(gridStart, Math.floor(Math.min(gridEnd - 30, 1440 - Math.max(30, state.dragDuration)) / 30) * 30);
+                const snappedMin = Math.max(gridStart, Math.min(maxSnapMin, Math.round(rawMin / 30) * 30));
                 const targetHm = colEl.getAttribute('data-drop-snapped-hm') || minutesToHm(snappedMin);
 
                 removeDragPreviews();
@@ -1612,6 +1667,113 @@
         return { endpoint: '/task/create', payload: base };
     }
 
+    function validateAndBuildDrawerRequest() {
+        const titleTrimmed = (fieldTitle.value || '').trim();
+        if (!titleTrimmed) {
+            showDrawerError('Please enter a title for this study block.', false);
+            setGlobalStatus('error', 'Please enter a title for this study block.');
+            fieldTitle.focus();
+            return null;
+        }
+        const isUnsched = fieldPlacement.value === 'unscheduled';
+        if (!isUnsched && !fieldDate.value) {
+            showDrawerError('Please choose a scheduled date or switch to Unscheduled.', false);
+            setGlobalStatus('error', 'Please choose a scheduled date or switch to Unscheduled.');
+            fieldDate.focus();
+            return null;
+        }
+        const isFlex = fieldFlexibleTime.checked;
+        const isUntimed = fieldUntimed.checked;
+        const durVal = isUntimed ? null : (parseInt(fieldDuration.value || '60', 10) || 60);
+        const crossMidnightErr = validateTimedBlockFitsWithinDay(
+            isUnsched,
+            isFlex,
+            isUntimed,
+            fieldStartTime.value || '16:00',
+            durVal
+        );
+        if (crossMidnightErr) {
+            showDrawerError(crossMidnightErr, false);
+            setGlobalStatus('error', crossMidnightErr);
+            if (fieldStartTime && !fieldStartTime.disabled) {
+                fieldStartTime.focus();
+            }
+            return null;
+        }
+        const built = buildDrawerPayload();
+        return {
+            endpoint: built.endpoint,
+            payload: built.payload,
+            titleTrimmed: titleTrimmed
+        };
+    }
+
+    function applyDraftPayloadToDrawerInputs(p) {
+        if (!p) return;
+        if (p.title !== undefined) fieldTitle.value = p.title;
+        if (p.subject && ['Physics', 'Chemistry', 'Mathematics', 'Biology', 'General'].indexOf(p.subject) !== -1) {
+            fieldSubject.value = p.subject;
+        }
+        if (p.task_type && ['Theory', 'Problem Solving', 'Practice', 'Revision', 'Mock Review', 'Study'].indexOf(p.task_type) !== -1) {
+            fieldTaskType.value = p.task_type;
+        }
+        if (p.chapter !== undefined) fieldChapter.value = p.chapter;
+        if (p.subtopic !== undefined) fieldSubtopic.value = p.subtopic;
+        if (p.objective !== undefined) fieldObjective.value = p.objective;
+        if (p.completion_criterion !== undefined) fieldCriterion.value = p.completion_criterion;
+        const isUnsched = !!(p.is_unscheduled || p.move_to_unscheduled);
+        fieldPlacement.value = isUnsched ? 'unscheduled' : 'scheduled';
+        const dVal = p.new_date || p.date || '';
+        if (dVal) fieldDate.value = dVal;
+        if (!isUnsched) {
+            const rawSt = p.start_time !== undefined ? String(p.start_time || '').trim() : '';
+            const isFlex = rawSt === '' || rawSt.toLowerCase() === 'flexible';
+            fieldFlexibleTime.checked = isFlex;
+            if (!isFlex) fieldStartTime.value = rawSt;
+        }
+        fieldUntimed.checked = !!p.is_untimed;
+        if (!p.is_untimed && p.duration) {
+            fieldDuration.value = String(p.duration);
+        }
+        if (p.priority && ['High', 'Medium', 'Low'].indexOf(p.priority) !== -1) {
+            fieldPriority.value = p.priority;
+        }
+        if (p.priority_reason !== undefined) fieldPriorityReason.value = p.priority_reason || '';
+        if (p.notes !== undefined) fieldNotes.value = p.notes || '';
+        if (p.source) fieldSource.value = p.source;
+        if (p.action_id) fieldActionId.value = p.action_id;
+        syncDrawerPlacementAndTimingVisibility();
+    }
+
+    function convertCreatePayloadToUpdatePayload(committedTask, createPayload) {
+        const isUnsched = !!createPayload.is_unscheduled;
+        const upd = {
+            task_id: String(committedTask.id),
+            current_date: committedTask.scheduled_date || '',
+            title: createPayload.title || committedTask.title || '',
+            subject: createPayload.subject || committedTask.subject || 'General',
+            task_type: createPayload.task_type || committedTask.task_type || 'Study',
+            chapter: createPayload.chapter !== undefined ? createPayload.chapter : (committedTask.chapter || ''),
+            subtopic: createPayload.subtopic !== undefined ? createPayload.subtopic : (committedTask.subtopic || ''),
+            objective: createPayload.objective !== undefined ? createPayload.objective : (committedTask.objective || ''),
+            completion_criterion: createPayload.completion_criterion !== undefined ? createPayload.completion_criterion : (committedTask.completion_criterion || ''),
+            priority: createPayload.priority || committedTask.priority || 'Medium',
+            priority_reason: createPayload.priority_reason !== undefined ? createPayload.priority_reason : (committedTask.priority_reason || ''),
+            notes: createPayload.notes !== undefined ? createPayload.notes : (committedTask.notes || ''),
+            is_untimed: !!createPayload.is_untimed,
+            duration: createPayload.is_untimed ? null : createPayload.duration,
+            expected_revision: state.revision
+        };
+        if (isUnsched) {
+            upd.move_to_unscheduled = true;
+        } else {
+            upd.new_date = createPayload.date || committedTask.scheduled_date || state.selectedDate;
+            const rawSt = createPayload.start_time !== undefined ? String(createPayload.start_time || '').trim() : '';
+            upd.start_time = (rawSt !== '' && rawSt.toLowerCase() !== 'flexible') ? rawSt : 'Flexible';
+        }
+        return upd;
+    }
+
     async function executeMutationRecord(endpoint, payload, description, closeOnSuccess) {
         if (state.inFlight) return false;
         state.inFlight = true;
@@ -1645,6 +1807,53 @@
                 openDrawerForTask(res.data.task.id, state.lastTriggerEl);
             }
             return true;
+        }
+
+        if (res.status === 409 && res.data && res.data.error_code === 'create_already_committed_modified_draft') {
+            persistRecoveryRecord(null);
+            if (res.data.planner_view) {
+                applyNewViewModel(res.data.planner_view);
+            }
+            const committed = res.data.committed_task || null;
+            const mismatchMsg = res.data.error ||
+                'Your original study block was already saved before the response was lost, so your newer draft edits have not been saved yet. Review and click "Save changes" to update that block.';
+
+            if (committed && committed.id) {
+                if (drawer && drawer.hidden) {
+                    openDrawerForTask(committed.id, state.lastTriggerEl);
+                    applyDraftPayloadToDrawerInputs(payload);
+                } else {
+                    state.drawerMode = 'edit';
+                    state.editingTask = state.tasksById[String(committed.id)] || committed;
+                    state.suggestionMeta = null;
+                    fieldTaskId.value = String(committed.id);
+                    fieldCurrentDate.value = committed.scheduled_date || '';
+                    fieldActionId.value = committed.action_id || '';
+                    const eyebrowEl = document.getElementById('cnmWpDrawerEyebrow');
+                    if (eyebrowEl) eyebrowEl.textContent = committed.is_unscheduled ? 'UNSCHEDULED STUDY BLOCK' : 'SCHEDULED STUDY BLOCK';
+                    const idLabelEl = document.getElementById('cnmWpDrawerCanonicalIdLabel');
+                    if (idLabelEl) idLabelEl.textContent = 'Task ID: ' + committed.id;
+                    const moveBtn = document.getElementById('cnmWpDrawerMoveBtn');
+                    const unschedBtn = document.getElementById('cnmWpDrawerUnscheduleBtn');
+                    const remBtn = document.getElementById('cnmWpDrawerRemoveBtn');
+                    if (moveBtn) moveBtn.hidden = false;
+                    if (unschedBtn) unschedBtn.hidden = !!committed.is_unscheduled;
+                    if (remBtn) remBtn.hidden = false;
+                    if (saveBtn) saveBtn.textContent = 'Save changes';
+                }
+                const updPayload = convertCreatePayloadToUpdatePayload(committed, payload);
+                state.pendingConflictRecord = {
+                    endpoint: '/task/update',
+                    payload: updPayload,
+                    description: 'Apply modified draft onto already-created block "' + (committed.title || 'Study block') + '"'
+                };
+            } else {
+                state.pendingConflictRecord = null;
+            }
+            renderConflictBanner();
+            showDrawerError(mismatchMsg, false);
+            setGlobalStatus('error', 'Original block already saved — edits not yet saved');
+            return false;
         }
 
         if (res.status === 409 && res.data) {
@@ -1682,19 +1891,9 @@
 
     document.getElementById('cnmWpDrawerSaveBtn')?.addEventListener('click', function () {
         if (!canEdit) return;
-        const titleTrimmed = (fieldTitle.value || '').trim();
-        if (!titleTrimmed) {
-            showDrawerError('Please enter a title for this study block.', false);
-            fieldTitle.focus();
-            return;
-        }
-        if (fieldPlacement.value === 'scheduled' && !fieldDate.value) {
-            showDrawerError('Please choose a scheduled date or switch to Unscheduled.', false);
-            fieldDate.focus();
-            return;
-        }
-        const built = buildDrawerPayload();
-        executeMutationRecord(built.endpoint, built.payload, 'Unsaved draft for "' + titleTrimmed + '"', true);
+        const req = validateAndBuildDrawerRequest();
+        if (!req) return;
+        executeMutationRecord(req.endpoint, req.payload, 'Unsaved draft for "' + req.titleTrimmed + '"', true);
     });
 
     document.getElementById('cnmWpTaskForm')?.addEventListener('submit', function (ev) {
@@ -1703,8 +1902,15 @@
     });
 
     document.getElementById('cnmWpDrawerRetryBtn')?.addEventListener('click', function () {
-        if (state.failedSaveRecord) {
-            const rec = state.failedSaveRecord;
+        if (!canEdit) return;
+        const rec = state.failedSaveRecord;
+        if (drawer && !drawer.hidden && (!rec || rec.endpoint === '/task/create' || rec.endpoint === '/task/update')) {
+            const req = validateAndBuildDrawerRequest();
+            if (!req) return;
+            executeMutationRecord(req.endpoint, req.payload, 'Unsaved draft for "' + req.titleTrimmed + '"', true);
+            return;
+        }
+        if (rec) {
             rec.payload.expected_revision = state.revision;
             executeMutationRecord(rec.endpoint, rec.payload, rec.description, true);
         }
@@ -1896,8 +2102,20 @@
                 errTxt.textContent = 'Please select a target date.';
                 return;
             }
+            const targetStartHm = moveFlexCheck.checked ? 'Flexible' : (moveTargetTime.value || '16:00');
+            const movingTask = state.tasksById[String(tid)];
+            if (!moveFlexCheck.checked && movingTask && !movingTask.is_untimed && movingTask.duration > 0) {
+                const crossErr = validateTimedBlockFitsWithinDay(false, false, false, targetStartHm, movingTask.duration);
+                if (crossErr) {
+                    errBox.hidden = false;
+                    errTxt.textContent = crossErr;
+                    setGlobalStatus('error', crossErr);
+                    moveTargetTime.focus();
+                    return;
+                }
+            }
             payload.new_date = moveTargetDate.value;
-            payload.start_time = moveFlexCheck.checked ? 'Flexible' : (moveTargetTime.value || '16:00');
+            payload.start_time = targetStartHm;
         }
 
         setGlobalStatus('saving', 'Saving reschedule…');
@@ -1981,7 +2199,7 @@
         const settings = (state.viewModel && state.viewModel.availability_settings) || {};
         document.getElementById('cnmWpAvailErrorBox').hidden = true;
 
-        availWeeklyInput.value = settings.weekly_hours != null ? String(settings.weekly_hours) : '15';
+        availWeeklyInput.value = (settings.is_set && settings.weekly_hours != null) ? String(settings.weekly_hours) : '';
         availBufferInput.value = settings.buffer_minutes != null ? String(settings.buffer_minutes) : '0';
         availExclCheck.checked = settings.commitments_excluded_from_budget !== false;
 
@@ -2075,8 +2293,9 @@
             });
         });
 
+        const rawWeeklyStr = (availWeeklyInput.value || '').trim();
         const payload = {
-            weekly_availability_hours: parseFloat(availWeeklyInput.value || '0'),
+            weekly_availability_hours: rawWeeklyStr === '' ? null : parseFloat(rawWeeklyStr),
             buffer_minutes: parseInt(availBufferInput.value || '0', 10) || 0,
             commitments_excluded_from_budget: !!availExclCheck.checked,
             open_windows: openWindows,
@@ -2108,8 +2327,14 @@
 
     // ─── Recovery, Unsaved-Move & Conflict Banner Button Handlers ───
     document.getElementById('cnmWpRecoveryRetryBtn')?.addEventListener('click', function () {
-        if (!state.failedSaveRecord) return;
+        if (!canEdit || !state.failedSaveRecord) return;
         const rec = state.failedSaveRecord;
+        if (drawer && !drawer.hidden && (rec.endpoint === '/task/create' || rec.endpoint === '/task/update')) {
+            const req = validateAndBuildDrawerRequest();
+            if (!req) return;
+            executeMutationRecord(req.endpoint, req.payload, 'Unsaved draft for "' + req.titleTrimmed + '"', true);
+            return;
+        }
         rec.payload.expected_revision = state.revision;
         executeMutationRecord(rec.endpoint, rec.payload, rec.description, true);
     });
@@ -2122,10 +2347,7 @@
         } else {
             openDrawerForCreate(p.date || state.selectedDate, p.start_time || undefined, document.getElementById('cnmWpRecoveryReopenBtn'));
         }
-        if (p.title) fieldTitle.value = p.title;
-        if (p.objective !== undefined) fieldObjective.value = p.objective;
-        if (p.completion_criterion !== undefined) fieldCriterion.value = p.completion_criterion;
-        if (p.action_id) fieldActionId.value = p.action_id;
+        applyDraftPayloadToDrawerInputs(p);
     });
 
     document.getElementById('cnmWpRecoveryDiscardBtn')?.addEventListener('click', function () {

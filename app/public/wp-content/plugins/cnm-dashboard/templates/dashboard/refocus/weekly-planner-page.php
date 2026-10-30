@@ -1395,8 +1395,8 @@ $renderNavIcon = static function (string $key): string {
 
                         <div class="cnm-wp-form-grid">
                             <div class="cnm-wp-field">
-                                <label for="cnmWpAvailWeeklyHours">Weekly self-study budget (hours) *</label>
-                                <input type="number" class="cnm-wp-input" id="cnmWpAvailWeeklyHours" min="0.5" max="100" step="0.5" value="15">
+                                <label for="cnmWpAvailWeeklyHours">Weekly self-study budget (hours)</label>
+                                <input type="number" class="cnm-wp-input" id="cnmWpAvailWeeklyHours" min="0.5" max="100" step="0.5" value="" placeholder="e.g., 15 (leave blank if unset)">
                                 <span style="font-size:12px; color:var(--rh-subtle);">Your declared self-study budget—separate from open scheduling windows.</span>
                             </div>
                             <div class="cnm-wp-field">

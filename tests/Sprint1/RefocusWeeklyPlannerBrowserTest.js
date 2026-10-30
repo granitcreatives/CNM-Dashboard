@@ -8,6 +8,8 @@ async function main() {
     const args = process.argv.slice(2);
     let siteUrl = 'http://cnm-student-dashboard.local';
     let studentCookie = '';
+    let noAvailCookie = '';
+    let noAvailStudentId = '';
     let parentCookie = '';
     let studentId = '';
     let bpTaskId = '';
@@ -27,6 +29,8 @@ async function main() {
     for (let i = 0; i < args.length; i++) {
         if (args[i] === '--site-url') siteUrl = args[++i];
         if (args[i] === '--student-cookie') studentCookie = args[++i];
+        if (args[i] === '--no-avail-cookie') noAvailCookie = args[++i];
+        if (args[i] === '--no-avail-student-id') noAvailStudentId = args[++i];
         if (args[i] === '--parent-cookie') parentCookie = args[++i];
         if (args[i] === '--student-id') studentId = args[++i];
         if (args[i] === '--bp-task-id') bpTaskId = args[++i];
@@ -775,6 +779,161 @@ async function main() {
     );
 
     // =========================================================================
+    // STEP 4B: Focused Correctness Checks 2 & 3 in Live Browser UI
+    //   - Check 2: 23:30 task lasting 60 minutes rejected clearly before saving
+    //   - Check 3: Post-commit lost response -> changed draft + Retry cannot silently
+    //     return original task as though edits were saved; unchanged Retry creates 1 task
+    // =========================================================================
+    logStep('4B. Focused Checks 2 & 3: 23:30 + 60m rejected before saving; post-commit lost response changed-draft Retry (409) & unchanged-draft Retry (1 task)');
+
+    // Check 2 (Drawer + Drag): 23:30 for 60 minutes rejected clearly before saving
+    await evalScript(`document.getElementById('cnmWpAddTaskBtn').click()`);
+    await waitForCondition(`!document.getElementById('cnmWpTaskDrawer').hidden`, 5000, 'Drawer opened for 23:30 + 60m check');
+    const crossMidnightUi = await evalScript(`(() => {
+        document.getElementById('cnmWpFieldTitle').value = 'Cross Midnight 23:30 Test';
+        document.getElementById('cnmWpFieldStartTime').value = '23:30';
+        document.getElementById('cnmWpFieldDuration').value = '60';
+        document.getElementById('cnmWpDrawerSaveBtn').click();
+        return {
+            drawerOpen: !document.getElementById('cnmWpTaskDrawer').hidden,
+            errHidden: document.getElementById('cnmWpDrawerErrorBox').hidden,
+            errText: (document.getElementById('cnmWpDrawerErrorText') || {}).textContent?.trim() || '',
+            statusText: (document.getElementById('cnmWpSaveStatusText') || {}).textContent?.trim() || '',
+            matchingBlocks: Array.from(document.querySelectorAll('#cnmWpCalBody .cnm-wp-cal-block')).filter(el => (el.getAttribute('title') || '').includes('Cross Midnight 23:30 Test')).length
+        };
+    })()`);
+    assert(
+        crossMidnightUi.drawerOpen
+        && !crossMidnightUi.errHidden
+        && crossMidnightUi.errText.toLowerCase().includes('cannot cross midnight')
+        && !crossMidnightUi.statusText.toLowerCase().includes('saved')
+        && crossMidnightUi.matchingBlocks === 0,
+        `23:30 + 60m task rejected clearly before saving ("${crossMidnightUi.errText}") with zero blocks created`
+    );
+    await evalScript(`document.getElementById('cnmWpDrawerCloseBtn').click()`);
+    await waitForCondition(`document.getElementById('cnmWpTaskDrawer').hidden`, 5000, '23:30 drawer closed');
+
+    // Drag-move of 60m Blueprint block onto 23:30 also rejected before saving
+    const dragCrossMidnight = await evalScript(`(async () => {
+        const ok = await window.cnmWpPerformDragMove(${JSON.stringify(bpTaskId)}, ${JSON.stringify(todayDate)}, '23:30', false);
+        const bpEl = document.querySelector('.cnm-wp-cal-block[data-task-id="${bpTaskId}"]');
+        const statusText = (document.getElementById('cnmWpSaveStatusText') || {}).textContent?.trim() || '';
+        return {
+            ok,
+            restoredStartTime: bpEl ? bpEl.getAttribute('data-start-time') : '',
+            statusText
+        };
+    })()`);
+    assert(
+        dragCrossMidnight.ok === false
+        && dragCrossMidnight.restoredStartTime === '20:00'
+        && dragCrossMidnight.statusText.toLowerCase().includes('cannot cross midnight'),
+        `Dragging 60m block to 23:30 rejected before saving and preserved confirmed 20:00 position`
+    );
+
+    // Check 3a: Post-commit lost response -> student changes draft & clicks Retry -> 409 conflict (never pretending edits saved!) -> explicit Save changes -> 1 task
+    runPhpHelper(['--helper-action=arm_fail', `--student-id=${studentId}`, '--operation=create_post_commit', '--count=1']);
+    await evalScript(`document.getElementById('cnmWpAddTaskBtn').click()`);
+    await waitForCondition(`!document.getElementById('cnmWpTaskDrawer').hidden`, 5000, 'Drawer opened for post-commit lost-response modified-draft test');
+
+    const lostCreateAid = await evalScript(`(() => {
+        document.getElementById('cnmWpFieldTitle').value = 'Modern Physics Photoelectric V1';
+        document.getElementById('cnmWpFieldSubject').value = 'Physics';
+        document.getElementById('cnmWpFieldChapter').value = '11 Dual Nature of Radiation and Matter';
+        document.getElementById('cnmWpFieldObjective').value = 'Solve Einstein equation numericals';
+        document.getElementById('cnmWpFieldCriterion').value = 'Solve 6 stopping-potential problems';
+        document.getElementById('cnmWpFieldStartTime').value = '21:00';
+        document.getElementById('cnmWpFieldDuration').value = '45';
+        const aid = document.getElementById('cnmWpFieldActionId').value;
+        document.getElementById('cnmWpDrawerSaveBtn').click();
+        return aid;
+    })()`);
+
+    await waitForCondition(
+        `!document.getElementById('cnmWpDrawerErrorBox').hidden && !document.getElementById('cnmWpDrawerRetryBtn').hidden`,
+        10000,
+        'Post-commit lost response surfaced retryable error in open drawer'
+    );
+
+    // Edit draft in open drawer and click Retry (#cnmWpDrawerRetryBtn)
+    await evalScript(`(() => {
+        document.getElementById('cnmWpFieldTitle').value = 'Modern Physics Photoelectric V2 Edited';
+        document.getElementById('cnmWpFieldDuration').value = '60';
+        document.getElementById('cnmWpDrawerRetryBtn').click();
+    })()`);
+
+    await waitForCondition(
+        `!document.getElementById('cnmWpConflictBanner').hidden && !document.getElementById('cnmWpDrawerErrorBox').hidden`,
+        10000,
+        'Modified-draft Retry after lost response returned HTTP 409 conflict instead of silently returning V1 as saved'
+    );
+
+    const postModifiedRetryAudit = await evalScript(`(() => {
+        const calBlocks = Array.from(document.querySelectorAll('#cnmWpCalBody .cnm-wp-cal-block'));
+        const v1Blocks = calBlocks.filter(el => (el.getAttribute('title') || '').includes('Modern Physics Photoelectric V1'));
+        const v2Blocks = calBlocks.filter(el => (el.getAttribute('title') || '').includes('Modern Physics Photoelectric V2 Edited'));
+        return {
+            drawerOpen: !document.getElementById('cnmWpTaskDrawer').hidden,
+            drawerTitleInput: document.getElementById('cnmWpFieldTitle').value,
+            drawerDurationInput: document.getElementById('cnmWpFieldDuration').value,
+            saveBtnText: (document.getElementById('cnmWpDrawerSaveBtn') || {}).textContent?.trim() || '',
+            errText: (document.getElementById('cnmWpDrawerErrorText') || {}).textContent?.trim() || '',
+            statusText: (document.getElementById('cnmWpSaveStatusText') || {}).textContent?.trim() || '',
+            v1CountOnCalendar: v1Blocks.length,
+            v2CountOnCalendar: v2Blocks.length
+        };
+    })()`);
+
+    assert(
+        postModifiedRetryAudit.drawerOpen
+        && postModifiedRetryAudit.drawerTitleInput === 'Modern Physics Photoelectric V2 Edited'
+        && postModifiedRetryAudit.drawerDurationInput === '60'
+        && postModifiedRetryAudit.saveBtnText === 'Save changes'
+        && postModifiedRetryAudit.v1CountOnCalendar === 1
+        && postModifiedRetryAudit.v2CountOnCalendar === 0
+        && postModifiedRetryAudit.errText.includes('already saved')
+        && postModifiedRetryAudit.statusText.includes('edits not yet saved')
+        && lostCreateAid.length > 0,
+        `Changed-draft Retry after lost response did NOT claim Saved or close drawer; preserved V2 edits in drawer while showing committed V1 once on calendar ("${postModifiedRetryAudit.errText}")`
+    );
+
+    // Explicitly click "Save changes" to apply V2 edits onto the single committed block
+    await evalScript(`document.getElementById('cnmWpDrawerSaveBtn').click()`);
+    await waitForCondition(
+        `document.getElementById('cnmWpTaskDrawer').hidden && document.getElementById('cnmWpConflictBanner').hidden`,
+        10000,
+        'Explicit Save changes updated committed block to V2'
+    );
+    const modernCountAfterUpdate = await evalScript(`Array.from(document.querySelectorAll('#cnmWpCalBody .cnm-wp-cal-block')).filter(el => (el.getAttribute('title') || '').includes('Modern Physics Photoelectric')).length`);
+    assert(modernCountAfterUpdate === 1, `Applying V2 update kept strictly 1 Modern Physics task (count=${modernCountAfterUpdate})`);
+
+    // Check 3b: Post-commit lost response -> UNCHANGED draft + Retry -> HTTP 200 idempotent success & strictly 1 task
+    runPhpHelper(['--helper-action=arm_fail', `--student-id=${studentId}`, '--operation=create_post_commit', '--count=1']);
+    await evalScript(`document.getElementById('cnmWpAddTaskBtn').click()`);
+    await waitForCondition(`!document.getElementById('cnmWpTaskDrawer').hidden`, 5000, 'Drawer opened for unchanged post-commit Retry test');
+    await evalScript(`(() => {
+        document.getElementById('cnmWpFieldTitle').value = 'Semiconductors Logic Gates Unchanged';
+        document.getElementById('cnmWpFieldSubject').value = 'Physics';
+        document.getElementById('cnmWpFieldChapter').value = '14 Semiconductor Electronics';
+        document.getElementById('cnmWpFieldStartTime').value = '22:00';
+        document.getElementById('cnmWpFieldDuration').value = '30';
+        document.getElementById('cnmWpDrawerSaveBtn').click();
+    })()`);
+    await waitForCondition(
+        `!document.getElementById('cnmWpDrawerErrorBox').hidden && !document.getElementById('cnmWpDrawerRetryBtn').hidden`,
+        10000,
+        'Post-commit lost response surfaced Retry for unchanged draft test'
+    );
+    await evalScript(`document.getElementById('cnmWpDrawerRetryBtn').click()`);
+    await waitForCondition(
+        `document.getElementById('cnmWpTaskDrawer').hidden && document.getElementById('cnmWpRecoveryBanner').hidden`,
+        10000,
+        'Unchanged Retry succeeded idempotently and closed drawer'
+    );
+    const semicondCount = await evalScript(`Array.from(document.querySelectorAll('#cnmWpCalBody .cnm-wp-cal-block')).filter(el => (el.getAttribute('title') || '').includes('Semiconductors Logic Gates Unchanged')).length`);
+    assert(semicondCount === 1, `Retrying unchanged create request after post-commit lost response created strictly 1 task (count=${semicondCount})`);
+
+    // =========================================================================
     // STEP 5: Full Page Reload Persistence -> Daily Missions -> Focus Block Handoff
     // =========================================================================
     logStep('5. Reload Weekly Planner to verify server persistence, then verify Daily Missions & Focus Block handoffs');
@@ -977,6 +1136,95 @@ async function main() {
     );
 
     await captureViewportScreenshot('weekly_planner_v1_parent_readonly_desktop.png', false);
+
+    // =========================================================================
+    // STEP 8: Focused Correctness Check 1 — Student With No Availability Creates Task;
+    //         Availability Remains Unset After Save & Full Page Reload
+    // =========================================================================
+    if (noAvailCookie) {
+        logStep('8. Focused Check 1: Student with NO availability creates a task -> availability remains unset ("Not set") after save and after reload');
+        await setViewport(1366, 900, false);
+        await setCookie(noAvailCookie);
+        await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/weekly-planner` });
+        await waitForCondition(
+            `document.readyState === 'complete' && !!document.getElementById('cnmWpCapAvailVal')`,
+            15000,
+            'No-availability student Weekly Planner loaded'
+        );
+
+        const beforeCreateAvail = await evalScript(`(() => {
+            document.getElementById('cnmWpEditAvailabilityBtn').click();
+            const modalWeeklyVal = document.getElementById('cnmWpAvailWeeklyHours').value;
+            document.getElementById('cnmWpAvailCancelBtn').click();
+            return {
+                availText: document.getElementById('cnmWpCapAvailVal').textContent.trim(),
+                unallocText: document.getElementById('cnmWpCapUnallocVal').textContent.trim(),
+                modalWeeklyVal
+            };
+        })()`);
+        assert(
+            beforeCreateAvail.availText === 'Not set'
+            && beforeCreateAvail.unallocText === '—'
+            && beforeCreateAvail.modalWeeklyVal === '',
+            `No-availability student starts at "Not set" (unallocated="${beforeCreateAvail.unallocText}") and availability modal input is blank (not prefilled)`
+        );
+
+        // Create a task via UI
+        await evalScript(`document.getElementById('cnmWpAddTaskBtn').click()`);
+        await waitForCondition(`!document.getElementById('cnmWpTaskDrawer').hidden`, 5000, 'Add task drawer opened for no-availability student');
+        await evalScript(`(() => {
+            document.getElementById('cnmWpFieldTitle').value = 'Wave Motion Standing Waves Task';
+            document.getElementById('cnmWpFieldSubject').value = 'Physics';
+            document.getElementById('cnmWpFieldChapter').value = '15 Waves';
+            document.getElementById('cnmWpFieldStartTime').value = '16:00';
+            document.getElementById('cnmWpFieldDuration').value = '60';
+            document.getElementById('cnmWpDrawerSaveBtn').click();
+        })()`);
+        await waitForCondition(
+            `document.getElementById('cnmWpTaskDrawer').hidden`,
+            10000,
+            'Task created for no-availability student'
+        );
+
+        const afterSaveAvail = await evalScript(`({
+            availText: document.getElementById('cnmWpCapAvailVal').textContent.trim(),
+            allocText: document.getElementById('cnmWpCapAllocVal').textContent.trim(),
+            unallocText: document.getElementById('cnmWpCapUnallocVal').textContent.trim()
+        })`);
+        assert(
+            afterSaveAvail.availText === 'Not set'
+            && afterSaveAvail.allocText === '1h'
+            && afterSaveAvail.unallocText === '—',
+            `After saving task, availability remains unset ("${afterSaveAvail.availText}", unallocated="${afterSaveAvail.unallocText}") while Time allocated updates to ${afterSaveAvail.allocText}`
+        );
+
+        // Full page reload to confirm server-rendered persistence keeps availability unset
+        await send('Page.reload', { ignoreCache: true });
+        await waitForCondition(
+            `document.readyState === 'complete' && !!document.getElementById('cnmWpInitialData')`,
+            15000,
+            'No-availability student Weekly Planner reloaded'
+        );
+        const afterReloadAvail = await evalScript(`(() => {
+            const vm = JSON.parse(document.getElementById('cnmWpInitialData').textContent);
+            const blocks = Array.from(document.querySelectorAll('#cnmWpCalBody .cnm-wp-cal-block')).filter(el => (el.getAttribute('title') || '').includes('Wave Motion Standing Waves Task'));
+            return {
+                availText: document.getElementById('cnmWpCapAvailVal').textContent.trim(),
+                unallocText: document.getElementById('cnmWpCapUnallocVal').textContent.trim(),
+                isSet: !!(vm.capacity && vm.capacity.available_study_time && vm.capacity.available_study_time.is_set),
+                weeklyHours: vm.capacity && vm.capacity.available_study_time ? vm.capacity.available_study_time.weekly_hours : 'ERR',
+                taskCount: blocks.length
+            };
+        })()`);
+        assert(
+            afterReloadAvail.availText === 'Not set'
+            && afterReloadAvail.unallocText === '—'
+            && afterReloadAvail.isSet === false
+            && afterReloadAvail.weeklyHours === null
+            && afterReloadAvail.taskCount === 1,
+            `After full reload, availability remains unset ("${afterReloadAvail.availText}", is_set=${afterReloadAvail.isSet}, weekly_hours=${afterReloadAvail.weeklyHours}) and created task persists`
+        );
+    }
 
     assert(jsErrors.length === 0, `Zero uncaught browser JS exceptions across entire journey (count=${jsErrors.length})`);
 
