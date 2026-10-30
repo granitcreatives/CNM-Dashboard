@@ -1177,15 +1177,43 @@ try {
         $chkId = (int) $wpdb->insert_id;
         $v1CheckpointIds[] = $chkId;
 
+        // Without an explicit task link, completed chapter activity surfaces confirmation pending rather than auto-completing
+        $unlinkedAfterSelfBp = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $unlinkedCritsAfterSelf = $unlinkedAfterSelfBp['phase_plans'][0]['milestone']['criteria'] ?? [];
+        rbtOk(
+            ($unlinkedCritsAfterSelf[0]['status_key'] ?? '') === 'confirmation_pending'
+            && ($unlinkedCritsAfterSelf[0]['status_label'] ?? '') === 'Relevant activity recorded · Criterion confirmation pending'
+            && ($unlinkedCritsAfterSelf[0]['icon_kind'] ?? '') === 'document'
+            && !empty($unlinkedCritsAfterSelf[0]['is_pending'])
+            && empty($unlinkedCritsAfterSelf[0]['is_verified_mastery']),
+            'Unlinked study criterion with recorded Rotational Motion activity shows "Relevant activity recorded · Criterion confirmation pending"'
+        );
+
+        // Explicitly link p1_c1 to intended planner task ($firstTaskId) and p1_c2 to intended checkpoint ($chkId)
+        $curV1VerForLink = (int) ($unlinkedAfterSelfBp['meta']['version'] ?? 1);
+        $linkedV1Phases = $savePayload['phase_plans'];
+        $linkedV1Phases[0]['milestone']['criteria'][0]['linked_task_id'] = $firstTaskId;
+        $linkedV1Phases[0]['milestone']['criteria'][1]['linked_checkpoint_id'] = $chkId;
+        unset(
+            $linkedV1Phases[0]['milestone']['criteria'][0]['status_key'],
+            $linkedV1Phases[0]['milestone']['criteria'][0]['icon_kind'],
+            $linkedV1Phases[0]['milestone']['criteria'][1]['status_key']
+        );
+        $linkSaveRes = rbtRest('POST', '/blueprint/save', [
+            'expected_version' => $curV1VerForLink,
+            'phase_plans'      => $linkedV1Phases,
+        ]);
+
         $afterSelfReportBp = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
         $msCritsAfterSelf = $afterSelfReportBp['phase_plans'][0]['milestone']['criteria'] ?? [];
         rbtOk(
-            ($msCritsAfterSelf[0]['status_key'] ?? '') === 'self_reported_complete'
+            $linkSaveRes['status'] === 200
+            && ($msCritsAfterSelf[0]['status_key'] ?? '') === 'self_reported_complete'
             && ($msCritsAfterSelf[0]['icon_kind'] ?? '') === 'document'
             && ($msCritsAfterSelf[1]['status_key'] ?? '') === 'not_attempted'
             && ($msCritsAfterSelf[1]['icon_kind'] ?? '') === 'circle_empty'
             && empty($msCritsAfterSelf[1]['is_verified_mastery']),
-            'Watching lecture + Focus timer + self-reported planner completion marks self-report criterion but leaves independent reassessment Not attempted (empty circle)'
+            'Explicitly linked criteria: watching lecture + Focus timer + self-reported planner completion marks linked self-report criterion but leaves linked independent reassessment Not attempted (empty circle)'
         );
 
         // Assisted practice attempt (4/4 correct, but hint_viewed recorded on Q1..Q2) -> must report assisted_practice, NOT independent_verified!
@@ -1666,14 +1694,16 @@ try {
                     'target_date' => (new DateTimeImmutable($repToday, new DateTimeZone('Asia/Kolkata')))->modify('+10 days')->format('Y-m-d'),
                     'criteria'    => [
                         [
-                            'criterion_id'  => 'p1_c1',
-                            'text'          => 'Explain moment of inertia theorems in your own words.',
-                            'evidence_type' => 'self_report',
+                            'criterion_id'   => 'p1_c1',
+                            'text'           => 'Explain moment of inertia theorems in your own words.',
+                            'evidence_type'  => 'self_report',
+                            'linked_task_id' => $taskA['task_id'],
                         ],
                         [
-                            'criterion_id'  => 'p1_c2',
-                            'text'          => 'Solve 4/4 reassessment questions on Rotational Motion without help.',
-                            'evidence_type' => 'independent_reassessment',
+                            'criterion_id'         => 'p1_c2',
+                            'text'                 => 'Solve 4/4 reassessment questions on Rotational Motion without help.',
+                            'evidence_type'        => 'independent_reassessment',
+                            'linked_checkpoint_id' => $repPhysChkId,
                         ],
                         [
                             'criterion_id'  => 'p1_c3',
@@ -1936,6 +1966,605 @@ try {
             $wpdb->delete($p . 'cnm_course_lessons', ['id' => $lid]);
         }
         foreach ($repCourseIds as $crsId) {
+            $wpdb->delete($p . 'cnm_courses', ['id' => $crsId]);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6D. Milestone-to-Evidence Explicit Link Verification (Focused Cases 1 & 2)
+    // -------------------------------------------------------------------------
+    echo "\n--- 6D. Milestone-to-Evidence Matching (Focused Cases 1 & 2) ---\n";
+    $mStuId = $makeUser('student', 'match_v1_stu', 'JEE', 'Class 11');
+    $entRepo->grantEntitlement($mStuId, 'refocus', ['source' => 'rbt_match', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($mStuId, 'reconnect', ['source' => 'rbt_match', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($mStuId, 'reinforce', ['source' => 'rbt_match', 'is_unlimited' => true]);
+    update_user_meta($mStuId, 'cnm_student_entitlements', ['REFOCUS', 'RECONNECT', 'REINFORCE']);
+
+    $mCourseIds = [];
+    $mLessonIds = [];
+    $mCheckpointIds = [];
+    $mQuestionIds = [];
+    $failQuestionTagsFilter = null;
+
+    try {
+        wp_set_current_user($mStuId);
+        $mToday = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        $mDayName = (new DateTimeImmutable($mToday, new DateTimeZone('Asia/Kolkata')))->format('l');
+        $mNowSql = current_time('mysql');
+
+        $mPhysSubjId = (int) ($wpdb->get_var("SELECT subject_id FROM {$p}cnm_academic_subjects WHERE LOWER(subject_name) = 'physics' LIMIT 1") ?: 2);
+        $mRotChapKey = md5('Class 11_Physics_08 Rotational Motion');
+        $mRotTax = $courseRepo->upsertChapterSubtopics(
+            $mPhysSubjId,
+            $mRotChapKey,
+            '08 Rotational Motion',
+            [
+                ['sub_topic_name' => 'Torque and angular acceleration', 'is_required' => 1, 'sort_order' => 1],
+                ['sub_topic_name' => 'Moment of inertia', 'is_required' => 1, 'sort_order' => 2],
+                ['sub_topic_name' => 'Parallel-axis theorem', 'is_required' => 1, 'sort_order' => 3],
+            ],
+            'Class 11',
+            'BOTH',
+            true
+        );
+        $mRotTopicId = (int) $mRotTax['topic_id'];
+        $createdTopicIds[] = $mRotTopicId;
+        $mSubTorqueId = 0;
+        $mSubMoiId = 0;
+        foreach ($mRotTax['subtopics'] as $st) {
+            $stid = (int) $st['sub_topic_id'];
+            $createdSubTopicIds[] = $stid;
+            if (stripos((string) $st['sub_topic_name'], 'Torque') !== false) {
+                $mSubTorqueId = $stid;
+            } elseif (stripos((string) $st['sub_topic_name'], 'Moment of inertia') !== false) {
+                $mSubMoiId = $stid;
+            }
+        }
+
+        $hasCourseFixCol6d = (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'is_test_fixture'",
+            $p . 'cnm_courses'
+        ));
+        $mCourseRow = [
+            'slug'         => 'rbt-match-phys-' . $runTag,
+            'title'        => 'Fixture Rotational Motion Course',
+            'product_code' => 'reinforce',
+            'status'       => 'published',
+            'sort_order'   => 1,
+            'created_by'   => $mStuId,
+            'created_at'   => $mNowSql,
+            'updated_at'   => $mNowSql,
+        ];
+        if ($hasCourseFixCol6d) {
+            $mCourseRow['is_test_fixture'] = 1;
+        }
+        $wpdb->insert($p . 'cnm_courses', $mCourseRow);
+        $mCourseId = (int) $wpdb->insert_id;
+        $mCourseIds[] = $mCourseId;
+
+        $wpdb->insert($p . 'cnm_course_lessons', [
+            'course_id'  => $mCourseId,
+            'slug'       => 'rbt-match-rot-moi-' . $runTag,
+            'title'      => 'Watch the Moment of Inertia lesson',
+            'status'     => 'published',
+            'sort_order' => 1,
+            'created_at' => $mNowSql,
+            'updated_at' => $mNowSql,
+        ]);
+        $mRotLessonId = (int) $wpdb->insert_id;
+        $mLessonIds[] = $mRotLessonId;
+        update_option("cnm_lesson_meta_{$mRotLessonId}", [
+            'subject_id' => $mPhysSubjId,
+            'subject'    => 'Physics',
+            'topic_id'   => $mRotTopicId,
+        ], false);
+
+        // Save initial Blueprint with 8h/day availability so tasks schedule cleanly
+        $mAvail = [
+            'Monday' => 8.0, 'Tuesday' => 8.0, 'Wednesday' => 8.0,
+            'Thursday' => 8.0, 'Friday' => 8.0, 'Saturday' => 8.0, 'Sunday' => 8.0,
+        ];
+        $mInitSave = rbtRest('POST', '/blueprint/save', [
+            'expected_version'          => 0,
+            'goal_statement'            => 'Master Rotational Motion with explicit evidence matching.',
+            'start_date'                => $mToday,
+            'weekly_availability_hours' => $mAvail,
+            'buffer_pct'                => 0,
+            'phase_plans'               => [
+                [
+                    'phase_num'     => 1,
+                    'title'         => 'Rotational Motion Foundation',
+                    'summary'       => 'Explicit link verification phase.',
+                    'is_customized' => true,
+                    'priorities'    => [
+                        [
+                            'chapter_id'       => $mRotChapKey,
+                            'subject'          => 'Physics',
+                            'chapter'          => '08 Rotational Motion',
+                            'recommended_work' => 'Concept repair & derivations',
+                            'reason'           => 'Primary Rotational Motion gap',
+                        ],
+                    ],
+                    'milestone'     => [
+                        'title'       => 'Use rotational motion independently',
+                        'target_date' => (new DateTimeImmutable($mToday, new DateTimeZone('Asia/Kolkata')))->modify('+12 days')->format('Y-m-d'),
+                        'criteria'    => [
+                            [
+                                'criterion_id'  => 'p1_c1',
+                                'text'          => 'Derive the parallel-axis theorem without notes',
+                                'evidence_type' => 'self_report',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        rbtOk($mInitSave['status'] === 200, 'Focused Cases 1 & 2 setup: saved initial Rotational Motion Blueprint');
+
+        // ---------------------------------------------------------------------
+        // Focused Case 1:
+        // Completing "Watch the Moment of Inertia lesson" CANNOT complete
+        // "Derive the parallel-axis theorem without notes," despite both
+        // belonging to Rotational Motion.
+        // ---------------------------------------------------------------------
+        $watchMoiTask = [
+            'task_id'              => 'bp_task_watch_moi_' . $runTag,
+            'planned_date'         => $mToday,
+            'day_name'             => $mDayName,
+            'slot'                 => 'Morning',
+            'subject'              => 'Physics',
+            'chapter'              => '08 Rotational Motion',
+            'task_type'            => 'Theory',
+            'objective'            => 'Watch the Moment of Inertia lesson',
+            'estimated_minutes'    => 60,
+            'completion_criterion' => 'Watch the Moment of Inertia lesson',
+            'priority_reason'      => 'Rotational Motion introduction',
+            'origin'               => 'blueprint',
+        ];
+        $pubWatchMoi = $bpService->publishToPlanner($mStuId, [$watchMoiTask]);
+        $watchMoiBlockId = '';
+        foreach (($toolRepo->getCurrentState($mStuId, 'power_planner', 'default')->data_decoded['planner'][$mToday]['blocks'] ?? []) as $blk) {
+            if (($blk['blueprint_task_id'] ?? '') === $watchMoiTask['task_id']) {
+                $watchMoiBlockId = (string) ($blk['id'] ?? '');
+                break;
+            }
+        }
+        $planService->recordCompletion($mStuId, $watchMoiBlockId, $mToday, 'Watched the Moment of Inertia lesson.', true);
+
+        $lectTable6d = $p . 'cnm_lecture_progress';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lectTable6d)) === $lectTable6d) {
+            $wpdb->insert($lectTable6d, [
+                'student_id'       => $mStuId,
+                'lesson_id'        => $mRotLessonId,
+                'watched_seconds'  => 1800,
+                'duration_seconds' => 1800,
+                'is_completed'     => 1,
+                'updated_at'       => $mNowSql,
+            ]);
+        }
+
+        // Case 1(a): Unlinked criterion in Rotational Motion must NOT complete; must show exact fallback copy
+        $bpAfterWatchMoi = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c1Unlinked = $bpAfterWatchMoi['phase_plans'][0]['milestone']['criteria'][0] ?? [];
+        rbtOk(
+            !empty($pubWatchMoi['success'])
+            && ($c1Unlinked['status_key'] ?? '') === 'confirmation_pending'
+            && ($c1Unlinked['status_label'] ?? '') === 'Relevant activity recorded · Criterion confirmation pending'
+            && ($c1Unlinked['icon_kind'] ?? '') === 'document'
+            && !empty($c1Unlinked['is_pending'])
+            && empty($c1Unlinked['is_verified_mastery']),
+            'Focused Case 1a: Completing "Watch the Moment of Inertia lesson" does NOT complete unlinked "Derive the parallel-axis theorem without notes" — shows "Relevant activity recorded · Criterion confirmation pending"'
+        );
+
+        // Case 1(b): Free-text similarity alone (even identical completion_criterion text without an explicit ID link) MUST NOT infer completion
+        $unlinkedSameTextTask = [
+            'task_id'              => 'bp_task_unlinked_free_text_' . $runTag,
+            'planned_date'         => $mToday,
+            'day_name'             => $mDayName,
+            'slot'                 => 'Afternoon',
+            'subject'              => 'Physics',
+            'chapter'              => '08 Rotational Motion',
+            'task_type'            => 'Revision',
+            'objective'            => 'Free-text similarity check',
+            'estimated_minutes'    => 45,
+            'completion_criterion' => 'Derive the parallel-axis theorem without notes',
+            'priority_reason'      => 'Unlinked free-text task',
+            'origin'               => 'blueprint',
+        ];
+        $bpService->publishToPlanner($mStuId, [$unlinkedSameTextTask]);
+        $unlinkedTextBlockId = '';
+        foreach (($toolRepo->getCurrentState($mStuId, 'power_planner', 'default')->data_decoded['planner'][$mToday]['blocks'] ?? []) as $blk) {
+            if (($blk['blueprint_task_id'] ?? '') === $unlinkedSameTextTask['task_id']) {
+                $unlinkedTextBlockId = (string) ($blk['id'] ?? '');
+                break;
+            }
+        }
+        $planService->recordCompletion($mStuId, $unlinkedTextBlockId, $mToday, 'Wrote notes with similar wording.', true);
+
+        $bpAfterFreeText = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c1FreeText = $bpAfterFreeText['phase_plans'][0]['milestone']['criteria'][0] ?? [];
+        rbtOk(
+            ($c1FreeText['status_key'] ?? '') === 'confirmation_pending'
+            && ($c1FreeText['status_label'] ?? '') === 'Relevant activity recorded · Criterion confirmation pending'
+            && !empty($c1FreeText['is_pending'])
+            && empty($c1FreeText['is_verified_mastery']),
+            'Focused Case 1b: Identical free-text completion_criterion on an unlinked task does NOT infer authoritative criterion completion'
+        );
+
+        // Case 1(c): Explicitly linking "Derive the parallel-axis theorem without notes" to its intended derivation task
+        // keeps it pending while only "Watch the Moment of Inertia lesson" is complete, and completes ONLY when that intended task completes
+        $derivePatTask = [
+            'task_id'              => 'bp_task_derive_pat_' . $runTag,
+            'planned_date'         => $mToday,
+            'day_name'             => $mDayName,
+            'slot'                 => 'Evening',
+            'subject'              => 'Physics',
+            'chapter'              => '08 Rotational Motion',
+            'task_type'            => 'Derivation',
+            'objective'            => 'Derive parallel-axis theorem from centre-of-mass integral',
+            'estimated_minutes'    => 60,
+            'completion_criterion' => 'Derive the parallel-axis theorem without notes',
+            'priority_reason'      => 'Intended derivation task',
+            'origin'               => 'blueprint',
+        ];
+        $bpService->publishToPlanner($mStuId, [$derivePatTask]);
+        $derivePatBlockId = '';
+        foreach (($toolRepo->getCurrentState($mStuId, 'power_planner', 'default')->data_decoded['planner'][$mToday]['blocks'] ?? []) as $blk) {
+            if (($blk['blueprint_task_id'] ?? '') === $derivePatTask['task_id']) {
+                $derivePatBlockId = (string) ($blk['id'] ?? '');
+                break;
+            }
+        }
+
+        $verBeforeCase1Link = (int) ($bpAfterFreeText['meta']['version'] ?? 1);
+        $case1LinkedPhases = $bpAfterFreeText['phase_plans'];
+        $case1LinkedPhases[0]['milestone']['criteria'] = [
+            [
+                'criterion_id'   => 'p1_c1',
+                'text'           => 'Derive the parallel-axis theorem without notes',
+                'evidence_type'  => 'self_report',
+                'linked_task_id' => $derivePatTask['task_id'],
+            ],
+        ];
+        $saveCase1Link = rbtRest('POST', '/blueprint/save', [
+            'expected_version' => $verBeforeCase1Link,
+            'phase_plans'      => $case1LinkedPhases,
+        ]);
+        $bpLinkedBeforeDeriveDone = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c1LinkedPending = $bpLinkedBeforeDeriveDone['phase_plans'][0]['milestone']['criteria'][0] ?? [];
+        rbtOk(
+            $saveCase1Link['status'] === 200
+            && ($c1LinkedPending['status_key'] ?? '') === 'self_report_pending'
+            && !empty($c1LinkedPending['is_pending'])
+            && empty($c1LinkedPending['is_verified_mastery']),
+            'Focused Case 1c(i): Completing "Watch the Moment of Inertia lesson" CANNOT complete "Derive the parallel-axis theorem without notes" when linked to its own uncompleted derivation task'
+        );
+
+        $planService->recordCompletion($mStuId, $derivePatBlockId, $mToday, 'Derived I = I_cm + M*d^2 cleanly without notes.', true);
+        $bpLinkedAfterDeriveDone = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c1LinkedComplete = $bpLinkedAfterDeriveDone['phase_plans'][0]['milestone']['criteria'][0] ?? [];
+        rbtOk(
+            ($c1LinkedComplete['status_key'] ?? '') === 'self_reported_complete'
+            && ($c1LinkedComplete['icon_kind'] ?? '') === 'document'
+            && !empty($c1LinkedComplete['is_pending'])
+            && empty($c1LinkedComplete['is_verified_mastery']),
+            'Focused Case 1c(ii): Completing the explicitly linked derivation task transitions "Derive the parallel-axis theorem without notes" to self_reported_complete'
+        );
+
+        // ---------------------------------------------------------------------
+        // Focused Case 2:
+        // Passing one checkpoint CANNOT verify a criterion linked to a different
+        // checkpoint or subtopic (or question set) in that chapter.
+        // ---------------------------------------------------------------------
+        $wpdb->insert($p . 'cnm_checkpoints', [
+            'lesson_id'          => $mRotLessonId,
+            'title'              => 'Rotational Motion Checkpoint A — Torque',
+            'description'        => 'Subtopic A checkpoint',
+            'status'             => 'published',
+            'passing_percentage' => 75.00,
+            'version'            => 1,
+            'created_by'         => $mStuId,
+            'created_at'         => $mNowSql,
+            'updated_at'         => $mNowSql,
+        ]);
+        $mChkTorqueId = (int) $wpdb->insert_id;
+        $mCheckpointIds[] = $mChkTorqueId;
+
+        $wpdb->insert($p . 'cnm_checkpoints', [
+            'lesson_id'          => $mRotLessonId,
+            'title'              => 'Rotational Motion Checkpoint B — Moment of Inertia',
+            'description'        => 'Subtopic B checkpoint',
+            'status'             => 'published',
+            'passing_percentage' => 75.00,
+            'version'            => 1,
+            'created_by'         => $mStuId,
+            'created_at'         => $mNowSql,
+            'updated_at'         => $mNowSql,
+        ]);
+        $mChkMoiId = (int) $wpdb->insert_id;
+        $mCheckpointIds[] = $mChkMoiId;
+
+        // Author 4 Torque questions + 1 untagged chapter question on Checkpoint A, and 4 Moment of Inertia questions on Checkpoint B
+        $mTorqueQIds = [];
+        $mTorqueSnapQs = [];
+        for ($qi = 1; $qi <= 5; $qi++) {
+            $qSub = ($qi <= 4) ? $mSubTorqueId : null;
+            $wpdb->insert($p . 'cnm_checkpoint_questions', [
+                'checkpoint_id'     => $mChkTorqueId,
+                'question_text'     => "Torque Question {$qi}",
+                'choices'           => wp_json_encode(['A' => 'Opt A', 'B' => 'Opt B']),
+                'correct_choice_id' => 'A',
+                'explanation'       => "Torque explanation {$qi}",
+                'subject_id'        => $mPhysSubjId,
+                'topic_id'          => $mRotTopicId,
+                'sub_topic_id'      => $qSub,
+                'sort_order'        => $qi,
+                'created_at'        => $mNowSql,
+                'updated_at'        => $mNowSql,
+            ]);
+            $newQid = (int) $wpdb->insert_id;
+            $mQuestionIds[] = $newQid;
+            $mTorqueQIds[] = $newQid;
+            $mTorqueSnapQs[] = [
+                'id'                => $newQid,
+                'question_text'     => "Torque Question {$qi}",
+                'correct_choice_id' => 'A',
+                'subject_id'        => $mPhysSubjId,
+                'topic_id'          => $mRotTopicId,
+                'sub_topic_id'      => $qSub,
+                'sort_order'        => $qi,
+            ];
+        }
+
+        $mMoiQIds = [];
+        $mMoiSnapQs = [];
+        for ($qi = 1; $qi <= 4; $qi++) {
+            $wpdb->insert($p . 'cnm_checkpoint_questions', [
+                'checkpoint_id'     => $mChkMoiId,
+                'question_text'     => "Moment of Inertia Question {$qi}",
+                'choices'           => wp_json_encode(['A' => 'Opt A', 'B' => 'Opt B']),
+                'correct_choice_id' => 'A',
+                'explanation'       => "MOI explanation {$qi}",
+                'subject_id'        => $mPhysSubjId,
+                'topic_id'          => $mRotTopicId,
+                'sub_topic_id'      => $mSubMoiId,
+                'sort_order'        => $qi,
+                'created_at'        => $mNowSql,
+                'updated_at'        => $mNowSql,
+            ]);
+            $newQid = (int) $wpdb->insert_id;
+            $mQuestionIds[] = $newQid;
+            $mMoiQIds[] = $newQid;
+            $mMoiSnapQs[] = [
+                'id'                => $newQid,
+                'question_text'     => "Moment of Inertia Question {$qi}",
+                'correct_choice_id' => 'A',
+                'subject_id'        => $mPhysSubjId,
+                'topic_id'          => $mRotTopicId,
+                'sub_topic_id'      => $mSubMoiId,
+                'sort_order'        => $qi,
+            ];
+        }
+
+        $verBeforeCase2Save = (int) ($bpLinkedAfterDeriveDone['meta']['version'] ?? 2);
+        $case2Phases = $bpLinkedAfterDeriveDone['phase_plans'];
+        $case2Phases[0]['milestone']['criteria'] = [
+            [
+                'criterion_id'         => 'c_diff_chk',
+                'text'                 => 'Pass 4/4 Moment of Inertia reassessment checkpoint questions without help.',
+                'evidence_type'        => 'independent_reassessment',
+                'linked_checkpoint_id' => $mChkMoiId,
+            ],
+            [
+                'criterion_id'        => 'c_diff_sub',
+                'text'                => 'Solve 4/4 Moment of Inertia subtopic reassessment questions without help.',
+                'evidence_type'       => 'independent_reassessment',
+                'linked_sub_topic_id' => $mSubMoiId,
+            ],
+            [
+                'criterion_id'        => 'c_diff_qset',
+                'text'                => 'Solve all 4 linked Moment of Inertia question-set items independently.',
+                'evidence_type'       => 'independent_reassessment',
+                'linked_question_ids' => $mMoiQIds,
+            ],
+            [
+                'criterion_id'  => 'c_unlinked_reassess',
+                'text'          => 'Pass Rotational Motion reassessment questions without help.',
+                'evidence_type' => 'independent_reassessment',
+            ],
+        ];
+        $saveCase2Res = rbtRest('POST', '/blueprint/save', [
+            'expected_version' => $verBeforeCase2Save,
+            'phase_plans'      => $case2Phases,
+        ]);
+        rbtOk($saveCase2Res['status'] === 200, 'Focused Case 2 setup: saved criteria linked to Checkpoint B, Subtopic B, Question Set B, plus an unlinked chapter reassessment criterion');
+
+        // Student passes Checkpoint A (Torque + 1 untagged chapter question) 5/5 clean independent!
+        $torqueDetailed5of5 = [];
+        foreach ($mTorqueQIds as $tQid) {
+            $torqueDetailed5of5[] = ['question_id' => $tQid, 'student_answer' => 'A', 'is_correct' => true, 'is_unattempted' => false];
+        }
+        $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+            'attempt_uuid'       => wp_generate_uuid4(),
+            'checkpoint_id'      => $mChkTorqueId,
+            'lesson_id'          => $mRotLessonId,
+            'student_id'         => $mStuId,
+            'attempt_number'     => 1,
+            'checkpoint_version' => 1,
+            'status'             => 'completed',
+            'total_questions'    => 5,
+            'correct_count'      => 5,
+            'incorrect_count'    => 0,
+            'unattempted_count'  => 0,
+            'score_percentage'   => 100.00,
+            'score_obtained'     => 5.00,
+            'snapshot_data'      => wp_json_encode(['questions' => $mTorqueSnapQs]),
+            'detailed_results'   => wp_json_encode($torqueDetailed5of5),
+            'action_id'          => 'm_torque_pass_' . $runTag,
+            'submitted_at'       => $mNowSql,
+            'created_at'         => $mNowSql,
+            'updated_at'         => $mNowSql,
+        ]);
+
+        $bpAfterChkAPass = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c2AfterA = $bpAfterChkAPass['phase_plans'][0]['milestone']['criteria'] ?? [];
+        rbtOk(
+            ($c2AfterA[0]['status_key'] ?? '') === 'not_attempted'
+            && ($c2AfterA[0]['icon_kind'] ?? '') === 'circle_empty'
+            && !empty($c2AfterA[0]['is_pending'])
+            && empty($c2AfterA[0]['is_verified_mastery']),
+            'Focused Case 2a: Passing Checkpoint A (5/5 independent) CANNOT verify a criterion linked to Checkpoint B in the same chapter (status=' . ($c2AfterA[0]['status_key'] ?? 'none') . ')'
+        );
+        rbtOk(
+            ($c2AfterA[1]['status_key'] ?? '') === 'not_attempted'
+            && ($c2AfterA[1]['icon_kind'] ?? '') === 'circle_empty'
+            && !empty($c2AfterA[1]['is_pending'])
+            && empty($c2AfterA[1]['is_verified_mastery'])
+            && ($c2AfterA[2]['status_key'] ?? '') === 'not_attempted'
+            && !empty($c2AfterA[2]['is_pending'])
+            && empty($c2AfterA[2]['is_verified_mastery']),
+            'Focused Case 2b: Passing Subtopic A + untagged chapter questions CANNOT verify criteria linked to Subtopic B or Question Set B in the same chapter'
+        );
+        rbtOk(
+            ($c2AfterA[3]['status_key'] ?? '') === 'confirmation_pending'
+            && ($c2AfterA[3]['status_label'] ?? '') === 'Relevant activity recorded · Criterion confirmation pending'
+            && ($c2AfterA[3]['icon_kind'] ?? '') === 'circle_empty'
+            && !empty($c2AfterA[3]['is_pending'])
+            && empty($c2AfterA[3]['is_verified_mastery']),
+            'Focused Case 2c: Passing Checkpoint A shows "Relevant activity recorded · Criterion confirmation pending" (never independent_verified) on an unlinked chapter reassessment criterion'
+        );
+
+        // Preserve independent/assisted separation on the explicitly linked Checkpoint B / Subtopic B:
+        // Attempt #1 on Checkpoint B solves 4/4 correct but uses a hint on Q1 -> assisted_practice (3/4 independent < 4/4), NEVER independent_verified!
+        $moiDetailed4of4 = [];
+        foreach ($mMoiQIds as $mQid) {
+            $moiDetailed4of4[] = ['question_id' => $mQid, 'student_answer' => 'A', 'is_correct' => true, 'is_unattempted' => false];
+        }
+        $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+            'attempt_uuid'       => wp_generate_uuid4(),
+            'checkpoint_id'      => $mChkMoiId,
+            'lesson_id'          => $mRotLessonId,
+            'student_id'         => $mStuId,
+            'attempt_number'     => 1,
+            'checkpoint_version' => 1,
+            'status'             => 'completed',
+            'total_questions'    => 4,
+            'correct_count'      => 4,
+            'incorrect_count'    => 0,
+            'unattempted_count'  => 0,
+            'score_percentage'   => 100.00,
+            'score_obtained'     => 4.00,
+            'snapshot_data'      => wp_json_encode(['questions' => $mMoiSnapQs]),
+            'detailed_results'   => wp_json_encode($moiDetailed4of4),
+            'action_id'          => 'm_moi_assist_' . $runTag,
+            'submitted_at'       => $mNowSql,
+            'created_at'         => $mNowSql,
+            'updated_at'         => $mNowSql,
+        ]);
+        $wpdb->insert($p . 'cnm_practice_events', [
+            'student_id'       => $mStuId,
+            'lesson_id'        => $mRotLessonId,
+            'checkpoint_id'    => $mChkMoiId,
+            'attempt_number'   => 1,
+            'question_id'      => $mMoiQIds[0],
+            'event_type'       => 'hint_viewed',
+            'bypassed_attempt' => 0,
+            'action_id'        => 'm_moi_hint_' . $runTag,
+            'created_at'       => $mNowSql,
+        ]);
+
+        $bpAfterChkBAssist = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c2AfterBAssist = $bpAfterChkBAssist['phase_plans'][0]['milestone']['criteria'] ?? [];
+        rbtOk(
+            ($c2AfterBAssist[0]['status_key'] ?? '') === 'assisted_practice'
+            && empty($c2AfterBAssist[0]['is_verified_mastery'])
+            && ($c2AfterBAssist[1]['status_key'] ?? '') === 'assisted_practice'
+            && empty($c2AfterBAssist[1]['is_verified_mastery'])
+            && ($c2AfterBAssist[2]['status_key'] ?? '') === 'assisted_practice'
+            && empty($c2AfterBAssist[2]['is_verified_mastery']),
+            'Focused Case 2d: Hints on linked Checkpoint B / Subtopic B / Question Set B report assisted_practice and preserve independent/assisted separation'
+        );
+
+        // Attempt #2 on Checkpoint B solves 4/4 clean independent (zero hints/solutions) -> linked criteria verify, unlinked stays confirmation_pending!
+        $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+            'attempt_uuid'       => wp_generate_uuid4(),
+            'checkpoint_id'      => $mChkMoiId,
+            'lesson_id'          => $mRotLessonId,
+            'student_id'         => $mStuId,
+            'attempt_number'     => 2,
+            'checkpoint_version' => 1,
+            'status'             => 'completed',
+            'total_questions'    => 4,
+            'correct_count'      => 4,
+            'incorrect_count'    => 0,
+            'unattempted_count'  => 0,
+            'score_percentage'   => 100.00,
+            'score_obtained'     => 4.00,
+            'snapshot_data'      => wp_json_encode(['questions' => $mMoiSnapQs]),
+            'detailed_results'   => wp_json_encode($moiDetailed4of4),
+            'action_id'          => 'm_moi_indep_' . $runTag,
+            'submitted_at'       => $mNowSql,
+            'created_at'         => $mNowSql,
+            'updated_at'         => $mNowSql,
+        ]);
+
+        $bpAfterChkBPass = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        $c2AfterBPass = $bpAfterChkBPass['phase_plans'][0]['milestone']['criteria'] ?? [];
+        rbtOk(
+            ($c2AfterBPass[0]['status_key'] ?? '') === 'independent_verified'
+            && !empty($c2AfterBPass[0]['is_verified_mastery'])
+            && ($c2AfterBPass[1]['status_key'] ?? '') === 'independent_verified'
+            && !empty($c2AfterBPass[1]['is_verified_mastery'])
+            && ($c2AfterBPass[2]['status_key'] ?? '') === 'independent_verified'
+            && !empty($c2AfterBPass[2]['is_verified_mastery'])
+            && ($c2AfterBPass[3]['status_key'] ?? '') === 'confirmation_pending'
+            && ($c2AfterBPass[3]['status_label'] ?? '') === 'Relevant activity recorded · Criterion confirmation pending'
+            && empty($c2AfterBPass[3]['is_verified_mastery']),
+            'Focused Case 2e: Clean 4/4 independent pass on Checkpoint B verifies criteria explicitly linked to Checkpoint B, Subtopic B, and Question Set B while unlinked criterion stays confirmation_pending'
+        );
+
+        // Preserve unavailable-evidence handling on question-tag provenance query failure as well
+        $qTableForFilter = $p . 'cnm_checkpoint_questions';
+        $failQuestionTagsFilter = static function (string $sql) use ($qTableForFilter): string {
+            if (stripos($sql, $qTableForFilter) !== false && stripos($sql, 'SELECT') === 0) {
+                return "SELECT __simulated_broken_checkpoint_questions_column__ FROM {$qTableForFilter}";
+            }
+            return $sql;
+        };
+        add_filter('query', $failQuestionTagsFilter, 999);
+        try {
+            $bpOnQTagFailure = rbtRest('GET', '/blueprint/state')['data']['blueprint'] ?? [];
+        } finally {
+            remove_filter('query', $failQuestionTagsFilter, 999);
+            $failQuestionTagsFilter = null;
+        }
+        $cSubOnFailure = $bpOnQTagFailure['phase_plans'][0]['milestone']['criteria'][1] ?? [];
+        rbtOk(
+            ($cSubOnFailure['status_key'] ?? '') === 'evidence_unavailable'
+            && !empty($cSubOnFailure['is_pending'])
+            && empty($cSubOnFailure['is_verified_mastery']),
+            'Focused Case 2f: Question-tag provenance SQL failure produces evidence_unavailable, never independent_verified'
+        );
+    } finally {
+        if ($failQuestionTagsFilter !== null) {
+            remove_filter('query', $failQuestionTagsFilter, 999);
+        }
+        $wpdb->delete($p . 'cnm_practice_events', ['student_id' => $mStuId]);
+        $wpdb->delete($p . 'cnm_checkpoint_attempts', ['student_id' => $mStuId]);
+        if (($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $p . 'cnm_lecture_progress'))) === ($p . 'cnm_lecture_progress')) {
+            $wpdb->delete($p . 'cnm_lecture_progress', ['student_id' => $mStuId]);
+        }
+        foreach ($mQuestionIds as $qid) {
+            $wpdb->delete($p . 'cnm_checkpoint_questions', ['id' => $qid]);
+        }
+        foreach ($mCheckpointIds as $cid) {
+            $wpdb->delete($p . 'cnm_checkpoints', ['id' => $cid]);
+        }
+        foreach ($mLessonIds as $lid) {
+            delete_option("cnm_lesson_meta_{$lid}");
+            $wpdb->delete($p . 'cnm_course_lessons', ['id' => $lid]);
+        }
+        foreach ($mCourseIds as $crsId) {
             $wpdb->delete($p . 'cnm_courses', ['id' => $crsId]);
         }
     }
