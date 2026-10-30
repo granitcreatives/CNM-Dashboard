@@ -521,6 +521,9 @@ class RefocusHomeService
         $weeklyPlannerUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/weekly-planner'))
             : site_url('/dashboard/refocus/weekly-planner');
+        $dailyMissionsUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/daily-missions'))
+            : site_url('/dashboard/refocus/daily-missions');
         $workspaceUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/parent'))
             : site_url('/dashboard#today');
@@ -572,9 +575,9 @@ class RefocusHomeService
                         [
                             'key'        => 'daily_missions',
                             'label'      => 'Daily Missions',
-                            'url'        => site_url('/dashboard#daily-missions'),
-                            'accessible' => $hasRefocus && !$isParentViewer,
-                            'unavailable_reason' => $isParentViewer ? 'Execution tools are student-only' : null,
+                            'url'        => $dailyMissionsUrl,
+                            'active'     => ($activeKey === 'daily_missions'),
+                            'accessible' => $hasRefocus,
                         ],
                         [
                             'key'        => 'focus_blocks',
@@ -1305,7 +1308,7 @@ class RefocusHomeService
             site_url('/dashboard')
         ) . '#focus-block';
 
-        $dailyMissionsUrl = site_url('/dashboard#daily-missions');
+        $dailyMissionsUrl = site_url('/dashboard/refocus/daily-missions');
         $todayPlanUrl = site_url('/dashboard#plan');
 
         $programLabel = 'REFOCUS';

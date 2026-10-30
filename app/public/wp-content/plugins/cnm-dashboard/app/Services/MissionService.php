@@ -40,12 +40,26 @@ class MissionService implements MissionServiceInterface {
     }
 
     /**
-     * Retrieve the student's study streak metrics.
+     * Compute the student's study streak metrics without mutating the database (safe for GET requests / reloads).
+     */
+    public function getStreakSummaryReadOnly(int $userId): StreakDTO {
+        return $this->computeStreakSummaryInternal($userId, false);
+    }
+
+    /**
+     * Retrieve the student's study streak metrics and persist the computed streak row.
      *
      * @param int $userId
      * @return StreakDTO
      */
     public function getStreakSummary(int $userId): StreakDTO {
+        return $this->computeStreakSummaryInternal($userId, true);
+    }
+
+    /**
+     * Shared streak computation respecting the student's configured timezone.
+     */
+    protected function computeStreakSummaryInternal(int $userId, bool $persist): StreakDTO {
         global $wpdb;
         $table = $wpdb->prefix . 'cnm_streaks';
         
@@ -71,8 +85,15 @@ class MissionService implements MissionServiceInterface {
         
         if (!empty($dates)) {
             $lastActiveDate = $dates[0];
-            $today = date('Y-m-d');
-            $yesterday = date('Y-m-d', strtotime('-1 day'));
+            try {
+                $planSvc = cnm_app(\CNM\Dashboard\App\Services\Refocus\PlanJourneyService::class);
+                $nowDt = $planSvc->resolveStudentNow($userId);
+                $today = $nowDt->format('Y-m-d');
+                $yesterday = $nowDt->modify('-1 day')->format('Y-m-d');
+            } catch (\Throwable $e) {
+                $today = date('Y-m-d');
+                $yesterday = date('Y-m-d', strtotime('-1 day'));
+            }
             
             // Check if streak is active (completed today or yesterday, or is frozen)
             if ($dates[0] === $today || $dates[0] === $yesterday || $isFrozen) {
@@ -92,27 +113,29 @@ class MissionService implements MissionServiceInterface {
             }
         }
         
-        // Persist computed streak back to database row
-        if ($row) {
-            $wpdb->update(
-                $table,
-                [
-                    'current_streak' => $currentStreak,
-                    'last_active_date' => $lastActiveDate
-                ],
-                ['student_id' => $userId]
-            );
-        } else {
-            $wpdb->insert(
-                $table,
-                [
-                    'student_id' => $userId,
-                    'current_streak' => $currentStreak,
-                    'is_frozen' => $isFrozen ? 1 : 0,
-                    'freeze_tokens' => $freezeCards,
-                    'last_active_date' => $lastActiveDate
-                ]
-            );
+        if ($persist) {
+            // Persist computed streak back to database row
+            if ($row) {
+                $wpdb->update(
+                    $table,
+                    [
+                        'current_streak' => $currentStreak,
+                        'last_active_date' => $lastActiveDate
+                    ],
+                    ['student_id' => $userId]
+                );
+            } else {
+                $wpdb->insert(
+                    $table,
+                    [
+                        'student_id' => $userId,
+                        'current_streak' => $currentStreak,
+                        'is_frozen' => $isFrozen ? 1 : 0,
+                        'freeze_tokens' => $freezeCards,
+                        'last_active_date' => $lastActiveDate
+                    ]
+                );
+            }
         }
 
         return new StreakDTO($currentStreak, $isFrozen, $freezeCards, $lastActiveDate);

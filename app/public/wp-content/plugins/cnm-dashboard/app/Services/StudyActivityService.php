@@ -71,7 +71,7 @@ class StudyActivityService {
         }
 
         // C) Combined: At least 2 missions completed AND full RISE routines completed on same day
-        // 1. Get dates with >= 2 completed missions
+        // 1. Get dates with >= 2 completed missions (from legacy cnm_daily_missions OR canonical power_planner/default)
         $qMissions = "SELECT DATE(assigned_date) as date_val 
                       FROM {$table_missions} 
                       WHERE student_id = %d AND (is_completed = 1 OR mission_status = 'Completed')";
@@ -80,6 +80,46 @@ class StudyActivityService {
         }
         $qMissions .= " GROUP BY DATE(assigned_date) HAVING COUNT(*) >= 2";
         $missionDates = $this->wpdb->get_col($this->wpdb->prepare($qMissions, $studentId)) ?: [];
+
+        $tableTools = $this->wpdb->prefix . 'cnm_universal_tool_states';
+        $plannerJson = $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT data FROM {$tableTools} WHERE student_id = %d AND tool_type = 'power_planner' AND tool_key = 'default' LIMIT 1",
+            $studentId
+        ));
+        if (is_string($plannerJson) && $plannerJson !== '') {
+            $plannerDecoded = json_decode($plannerJson, true);
+            if (is_array($plannerDecoded['planner'] ?? null)) {
+                $cutoffDate = ($days !== null) ? date('Y-m-d', strtotime("-{$days} days")) : null;
+                foreach ($plannerDecoded['planner'] as $dKey => $dObj) {
+                    $dStr = (string) $dKey;
+                    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dStr)) {
+                        continue;
+                    }
+                    if ($cutoffDate !== null && $dStr < $cutoffDate) {
+                        continue;
+                    }
+                    if (empty($dObj['blocks']) || !is_array($dObj['blocks'])) {
+                        continue;
+                    }
+                    $completedOnDay = 0;
+                    foreach ($dObj['blocks'] as $blk) {
+                        if (!is_array($blk)) {
+                            continue;
+                        }
+                        $st = strtolower((string) ($blk['status'] ?? ''));
+                        if ($st === 'cancelled') {
+                            continue;
+                        }
+                        if (!empty($blk['is_completed']) || in_array($st, ['completed', 'done', 'complete'], true)) {
+                            $completedOnDay++;
+                        }
+                    }
+                    if ($completedOnDay >= 2 && !in_array($dStr, $missionDates, true)) {
+                        $missionDates[] = $dStr;
+                    }
+                }
+            }
+        }
 
         // 2. Get dates with full RISE routines (Morning + Study + Evening all = 1)
         $qRise = "SELECT logged_date as date_val 

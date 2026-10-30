@@ -195,6 +195,10 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = '/dashboard/refocus/weekly-planner' + (window.location.search || '');
             return;
         }
+        if (targetId === 'daily-missions' || targetId === 'refocus-daily-missions') {
+            window.location.href = '/dashboard/refocus/daily-missions' + (window.location.search || '');
+            return;
+        }
 
         // Enforce route restriction for disabled tools
         if (targetId && !ALLOWED_ROUTES.includes(targetId)) {

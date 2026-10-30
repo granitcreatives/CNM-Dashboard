@@ -109,6 +109,19 @@ $mediaMissing = empty($stream_url);
                 <a class="btn" id="cnm-btn-return-to-weekly-planner" href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Weekly Planner">
                     &larr; Return to Weekly Planner
                 </a>
+            <?php elseif (!empty($_GET['return_to']) && $_GET['return_to'] === 'daily_missions'):
+                $dmReturnArgs = [];
+                if (!empty($_GET['return_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $_GET['return_date'])) {
+                    $dmReturnArgs['date'] = sanitize_text_field((string) $_GET['return_date']);
+                }
+                if (!empty($_GET['task_id'])) {
+                    $dmReturnArgs['highlight_task'] = sanitize_text_field((string) $_GET['task_id']);
+                }
+                $dmReturnUrl = add_query_arg($dmReturnArgs, site_url('/dashboard/refocus/daily-missions'));
+            ?>
+                <a class="btn" id="cnm-btn-return-to-daily-missions" href="<?php echo esc_url($dmReturnUrl); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Daily Missions">
+                    &larr; Return to Daily Missions
+                </a>
             <?php endif; ?>
             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">
                 ← Course Outline

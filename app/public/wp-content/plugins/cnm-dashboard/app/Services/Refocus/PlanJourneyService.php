@@ -673,6 +673,24 @@ class PlanJourneyService {
             $status = 'Completed';
         }
 
+        $rawOutcomeState = isset($blk['outcome_state']) && is_string($blk['outcome_state']) ? strtolower(trim($blk['outcome_state'])) : '';
+        if ($isDone) {
+            $outcomeState = 'completed';
+        } elseif (in_array($rawOutcomeState, ['partial', 'blocked', 'could_not_start'], true)) {
+            $outcomeState = $rawOutcomeState;
+        } else {
+            $statusNorm = strtolower(trim((string) $status));
+            if ($statusNorm === 'partially completed' || $statusNorm === 'partial') {
+                $outcomeState = 'partial';
+            } elseif ($statusNorm === 'blocked') {
+                $outcomeState = 'blocked';
+            } elseif ($statusNorm === "couldn't start" || $statusNorm === 'could not start' || $statusNorm === 'could_not_start') {
+                $outcomeState = 'could_not_start';
+            } else {
+                $outcomeState = null;
+            }
+        }
+
         $isUnscheduled = ($scheduledDate === null || $scheduledDate === '');
         $effectiveDate = $isUnscheduled ? null : $scheduledDate;
 
@@ -721,54 +739,81 @@ class PlanJourneyService {
         $subjectKey = self::resolveSubjectKey($subject);
         $sourceLabel = self::resolveSourceLabel($source, $blk);
 
+        $originalDuration = (!empty($blk['original_duration']) && is_numeric($blk['original_duration']) && (int) $blk['original_duration'] > 0)
+            ? (int) $blk['original_duration']
+            : $duration;
+        $completedEffortMinutes = (!empty($blk['completed_effort_minutes']) && is_numeric($blk['completed_effort_minutes']) && (int) $blk['completed_effort_minutes'] > 0)
+            ? (int) $blk['completed_effort_minutes']
+            : 0;
+        $remainingEffortMinutes = (isset($blk['remaining_effort_minutes']) && $blk['remaining_effort_minutes'] !== null && $blk['remaining_effort_minutes'] !== '' && is_numeric($blk['remaining_effort_minutes']))
+            ? max(0, (int) $blk['remaining_effort_minutes'])
+            : ($isDone ? 0 : $duration);
+        $manualReportedMinutes = (!empty($blk['manual_reported_minutes']) && is_numeric($blk['manual_reported_minutes']) && (int) $blk['manual_reported_minutes'] > 0)
+            ? (int) $blk['manual_reported_minutes']
+            : 0;
+        $objectiveVersion = max(1, (int) ($blk['objective_version'] ?? 1));
+
         return [
-            'id'                   => $blk['id'] ?? ('tsk_' . uniqid()),
-            'title'                => $title,
-            'subject'              => $subject,
-            'subject_key'          => $subjectKey,
-            'chapter'              => $chapterLabel !== '' ? $chapterLabel : $title,
-            'subtopic'             => $subtopicLabel,
-            'sub_topic_id'         => $subTopicId,
-            'objective'            => $objective,
-            'task_type'            => $taskTypeLabel,
-            'is_unscheduled'       => $isUnscheduled,
-            'scheduled_date'       => $effectiveDate,
-            'day'                  => $isUnscheduled ? null : ($blk['day'] ?? date('l', strtotime((string) $effectiveDate))),
-            'slot'                 => $blk['slot'] ?? ($startTime !== null ? $startTime : 'Flexible'),
-            'start_time'           => $startTime,
-            'end_time'             => $endTime,
-            'start_minutes'        => $startMinutes,
-            'end_minutes'          => $endMinutes,
-            'is_timed'             => $isTimed,
-            'has_duration'         => $hasExplicitDuration,
-            'is_untimed'           => !$hasExplicitDuration,
-            'duration'             => $duration,
-            'duration_formatted'   => $durationFormatted,
-            'priority'             => $blk['priority'] ?? 'Medium',
-            'status'               => $status,
-            'is_completed'         => $isDone,
-            'completion_criterion' => $blk['completion_criterion'] ?? '',
-            'completion_note'      => $blk['completion_note'] ?? '',
-            'completed_at'         => $blk['completed_at'] ?? null,
-            'completion_history'   => $blk['completion_history'] ?? [],
-            'notes'                => $cleanNotes,
-            'origin'               => $blk['origin'] ?? ($isBlueprintBlock ? 'blueprint' : null),
-            'blueprint_task_id'    => $blk['blueprint_task_id'] ?? null,
-            'priority_reason'      => $blk['priority_reason'] ?? null,
-            'source'               => $source,
-            'source_label'         => $sourceLabel,
-            'source_id'            => $sourceId,
-            'source_url'           => $sourceUrl,
-            'source_title'         => $blk['source_title'] ?? ($source === 'lesson' ? $title : $sourceLabel),
-            'roadmap_priority_id'  => $blk['roadmap_priority_id'] ?? null,
-            'review_item_uid'      => $blk['review_item_uid'] ?? null,
-            'autopsy_entry_uid'    => $blk['autopsy_entry_uid'] ?? null,
-            'is_autopsy_task'      => !empty($blk['is_autopsy_task']) || !empty($blk['autopsy_entry_uid']),
-            'mentor_feedback_id'   => !empty($blk['mentor_feedback_id']) ? (int) $blk['mentor_feedback_id'] : null,
-            'mentor_id'            => !empty($blk['mentor_id']) ? (int) $blk['mentor_id'] : null,
-            'action_id'            => $blk['action_id'] ?? null,
-            'created_at'           => $blk['created_at'] ?? null,
-            'updated_at'           => $blk['updated_at'] ?? null,
+            'id'                       => $blk['id'] ?? ('tsk_' . uniqid()),
+            'title'                    => $title,
+            'subject'                  => $subject,
+            'subject_key'              => $subjectKey,
+            'chapter'                  => $chapterLabel !== '' ? $chapterLabel : $title,
+            'chapter_key'              => !empty($blk['chapter_key']) ? (string) $blk['chapter_key'] : null,
+            'topic_id'                 => (!empty($blk['topic_id']) && is_numeric($blk['topic_id'])) ? (int) $blk['topic_id'] : null,
+            'subtopic'                 => $subtopicLabel,
+            'sub_topic_id'             => $subTopicId,
+            'objective'                => $objective,
+            'objective_version'        => $objectiveVersion,
+            'task_type'                => $taskTypeLabel,
+            'is_unscheduled'           => $isUnscheduled,
+            'scheduled_date'           => $effectiveDate,
+            'day'                      => $isUnscheduled ? null : ($blk['day'] ?? date('l', strtotime((string) $effectiveDate))),
+            'slot'                     => $blk['slot'] ?? ($startTime !== null ? $startTime : 'Flexible'),
+            'start_time'               => $startTime,
+            'end_time'                 => $endTime,
+            'start_minutes'            => $startMinutes,
+            'end_minutes'              => $endMinutes,
+            'is_timed'                 => $isTimed,
+            'has_duration'             => $hasExplicitDuration,
+            'is_untimed'               => !$hasExplicitDuration,
+            'duration'                 => $duration,
+            'original_duration'        => $originalDuration,
+            'completed_effort_minutes' => $completedEffortMinutes,
+            'remaining_effort_minutes' => $remainingEffortMinutes,
+            'manual_reported_minutes'  => $manualReportedMinutes,
+            'duration_formatted'       => $durationFormatted,
+            'priority'                 => $blk['priority'] ?? 'Medium',
+            'status'                   => $status,
+            'outcome_state'            => $outcomeState,
+            'is_completed'             => $isDone,
+            'completion_criterion'     => $blk['completion_criterion'] ?? '',
+            'completion_note'          => $blk['completion_note'] ?? '',
+            'blocked_reason'           => isset($blk['blocked_reason']) ? (string) $blk['blocked_reason'] : '',
+            'next_step'                => isset($blk['next_step']) ? (string) $blk['next_step'] : '',
+            'completed_at'             => $blk['completed_at'] ?? null,
+            'last_outcome_at'          => $blk['last_outcome_at'] ?? ($blk['completed_at'] ?? null),
+            'last_outcome_date'        => $blk['last_outcome_date'] ?? null,
+            'completion_history'       => $blk['completion_history'] ?? [],
+            'notes'                    => $cleanNotes,
+            'origin'                   => $blk['origin'] ?? ($isBlueprintBlock ? 'blueprint' : null),
+            'blueprint_task_id'        => $blk['blueprint_task_id'] ?? null,
+            'blueprint_phase'          => !empty($blk['blueprint_phase']) ? (string) $blk['blueprint_phase'] : null,
+            'priority_reason'          => $blk['priority_reason'] ?? null,
+            'source'                   => $source,
+            'source_label'             => $sourceLabel,
+            'source_id'                => $sourceId,
+            'source_url'               => $sourceUrl,
+            'source_title'             => $blk['source_title'] ?? ($source === 'lesson' ? $title : $sourceLabel),
+            'roadmap_priority_id'      => $blk['roadmap_priority_id'] ?? null,
+            'review_item_uid'          => $blk['review_item_uid'] ?? null,
+            'autopsy_entry_uid'        => $blk['autopsy_entry_uid'] ?? null,
+            'is_autopsy_task'          => !empty($blk['is_autopsy_task']) || !empty($blk['autopsy_entry_uid']),
+            'mentor_feedback_id'       => !empty($blk['mentor_feedback_id']) ? (int) $blk['mentor_feedback_id'] : null,
+            'mentor_id'                => !empty($blk['mentor_id']) ? (int) $blk['mentor_id'] : null,
+            'action_id'                => $blk['action_id'] ?? null,
+            'created_at'               => $blk['created_at'] ?? null,
+            'updated_at'               => $blk['updated_at'] ?? null,
         ];
     }
 
@@ -837,8 +882,9 @@ class PlanJourneyService {
         $expectedRevision = $this->extractExpectedRevision($payload);
 
         $isUnscheduled = !empty($payload['is_unscheduled'])
-            || (($payload['schedule_mode'] ?? '') === 'unscheduled');
-        $date = trim(sanitize_text_field($payload['date'] ?? ''));
+            || (($payload['schedule_mode'] ?? '') === 'unscheduled')
+            || (array_key_exists('date', $payload) && $payload['date'] === null);
+        $date = trim(sanitize_text_field((string) ($payload['date'] ?? '')));
 
         if (!$isUnscheduled) {
             if ($date === '') {
@@ -913,25 +959,35 @@ class PlanJourneyService {
             'title'                => $title,
             'subject'              => sanitize_text_field($payload['subject'] ?? 'General'),
             'chapter'              => $chapter,
+            'chapter_key'          => !empty($payload['chapter_key']) ? sanitize_text_field((string) $payload['chapter_key']) : null,
+            'topic_id'             => (!empty($payload['topic_id']) && is_numeric($payload['topic_id'])) ? (int) $payload['topic_id'] : null,
             'subtopic'             => $subtopic,
             'sub_topic_id'         => $subTopicId,
             'objective'            => $objective,
+            'objective_version'    => 1,
             'task_type'            => sanitize_text_field($payload['task_type'] ?? ($source === 'lesson' ? 'Theory' : 'Study')),
             'scheduled_date'       => $scheduledDate,
             'day'                  => $dayName,
             'slot'                 => sanitize_text_field($payload['slot'] ?? ($startTime ?? 'Flexible')),
             'start_time'           => $startTime,
             'duration'             => $duration,
+            'original_duration'    => $duration,
             'is_untimed'           => $isUntimed,
             'priority'             => sanitize_text_field($payload['priority'] ?? 'Medium'),
             'priority_reason'      => $priorityReason !== '' ? $priorityReason : null,
             'status'               => 'Not Started',
+            'outcome_state'        => null,
             'is_completed'         => false,
             'completion_criterion' => sanitize_textarea_field($payload['completion_criterion'] ?? ''),
             'completion_note'      => '',
+            'blocked_reason'       => '',
+            'next_step'            => '',
             'completed_at'         => null,
             'completion_history'   => [],
             'notes'                => $notes,
+            'origin'               => !empty($payload['origin']) ? sanitize_text_field((string) $payload['origin']) : null,
+            'blueprint_task_id'    => !empty($payload['blueprint_task_id']) ? sanitize_text_field((string) $payload['blueprint_task_id']) : null,
+            'blueprint_phase'      => !empty($payload['blueprint_phase']) ? sanitize_text_field((string) $payload['blueprint_phase']) : null,
             'source'               => $source,
             'source_id'            => $sourceId,
             'source_url'           => $sourceUrl,
@@ -1091,14 +1147,18 @@ class PlanJourneyService {
     ): array {
         $isCompleted = !empty($targetBlock['is_completed'])
             || in_array(strtolower((string) ($targetBlock['status'] ?? '')), ['completed', 'done', 'complete'], true);
+        $rawPriorOutcome = isset($targetBlock['outcome_state']) && is_string($targetBlock['outcome_state'])
+            ? strtolower(trim($targetBlock['outcome_state']))
+            : '';
+        $hasPriorNonCompleteOutcome = !$isCompleted && in_array($rawPriorOutcome, ['partial', 'blocked', 'could_not_start'], true);
         $resetCompletion = false;
 
-        if ($isCompleted) {
-            $titleChanged = ($newTitle !== (string) ($targetBlock['title'] ?? ''));
-            $criterionChanged = ($newCriterion !== (string) ($targetBlock['completion_criterion'] ?? ''));
-            $objectiveChanged = ($newObjective !== null && $newObjective !== (string) ($targetBlock['objective'] ?? ''));
+        $titleChanged = ($newTitle !== (string) ($targetBlock['title'] ?? ''));
+        $criterionChanged = ($newCriterion !== (string) ($targetBlock['completion_criterion'] ?? ''));
+        $objectiveChanged = ($newObjective !== null && $newObjective !== (string) ($targetBlock['objective'] ?? ''));
 
-            if ($titleChanged || $criterionChanged || $objectiveChanged) {
+        if ($titleChanged || $criterionChanged || $objectiveChanged) {
+            if ($isCompleted) {
                 if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
                     $targetBlock['completion_history'] = [];
                 }
@@ -1120,8 +1180,38 @@ class PlanJourneyService {
 
                 $targetBlock['is_completed'] = false;
                 $targetBlock['status'] = 'Not Started';
+                $targetBlock['outcome_state'] = null;
                 $targetBlock['completed_at'] = null;
                 $targetBlock['completion_note'] = '';
+                $targetBlock['blocked_reason'] = '';
+                $targetBlock['next_step'] = '';
+                $targetBlock['objective_version'] = max(1, (int) ($targetBlock['objective_version'] ?? 1)) + 1;
+                $resetCompletion = true;
+            } elseif ($hasPriorNonCompleteOutcome) {
+                if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
+                    $targetBlock['completion_history'] = [];
+                }
+                $targetBlock['completion_history'][] = [
+                    'timestamp'                 => $now,
+                    'action'                    => 'criterion_modified_reopened',
+                    'previous_outcome_state'    => $rawPriorOutcome,
+                    'outcome'                   => $targetBlock['completion_note'] ?? '',
+                    'previous_title'            => $targetBlock['title'] ?? '',
+                    'previous_objective'        => $targetBlock['objective'] ?? '',
+                    'previous_criterion'        => $targetBlock['completion_criterion'] ?? '',
+                    'previous_blocked_reason'   => $targetBlock['blocked_reason'] ?? '',
+                    'previous_next_step'        => $targetBlock['next_step'] ?? '',
+                    'completed_effort_minutes'  => (int) ($targetBlock['completed_effort_minutes'] ?? 0),
+                    'note'                      => 'Objective or completion condition updated; earlier outcome preserved in history.',
+                    'self_reported'             => true,
+                ];
+
+                $targetBlock['status'] = 'Not Started';
+                $targetBlock['outcome_state'] = null;
+                $targetBlock['completion_note'] = '';
+                $targetBlock['blocked_reason'] = '';
+                $targetBlock['next_step'] = '';
+                $targetBlock['objective_version'] = max(1, (int) ($targetBlock['objective_version'] ?? 1)) + 1;
                 $resetCompletion = true;
             }
         }
@@ -1218,11 +1308,19 @@ class PlanJourneyService {
         if (array_key_exists('is_untimed', $payload) && !empty($payload['is_untimed'])) {
             $targetBlock['duration'] = null;
             $targetBlock['is_untimed'] = true;
+            if (($targetBlock['outcome_state'] ?? null) !== 'partial' || $resetCompletion) {
+                $targetBlock['original_duration'] = null;
+            }
+            $targetBlock['remaining_effort_minutes'] = null;
         } elseif (array_key_exists('duration', $payload)) {
             $rawDur = $payload['duration'];
             if ($rawDur === null || $rawDur === '' || (is_numeric($rawDur) && (int) $rawDur === 0)) {
                 $targetBlock['duration'] = null;
                 $targetBlock['is_untimed'] = true;
+                if (($targetBlock['outcome_state'] ?? null) !== 'partial' || $resetCompletion) {
+                    $targetBlock['original_duration'] = null;
+                }
+                $targetBlock['remaining_effort_minutes'] = null;
             } else {
                 $dur = (int) $rawDur;
                 if ($dur < 5 || $dur > 480) {
@@ -1230,6 +1328,11 @@ class PlanJourneyService {
                 }
                 $targetBlock['duration'] = $dur;
                 $targetBlock['is_untimed'] = false;
+                if (($targetBlock['outcome_state'] ?? null) !== 'partial' || $resetCompletion) {
+                    $targetBlock['original_duration'] = $dur;
+                } else {
+                    $targetBlock['remaining_effort_minutes'] = $dur;
+                }
             }
         }
 
@@ -1418,8 +1521,13 @@ class PlanJourneyService {
 
         $targetBlock['is_completed'] = true;
         $targetBlock['status'] = 'Completed';
+        $targetBlock['outcome_state'] = 'completed';
         $targetBlock['completed_at'] = $now;
+        $targetBlock['last_outcome_at'] = $now;
+        $targetBlock['last_outcome_date'] = $foundDate ?? $this->resolveStudentNow($studentId)->format('Y-m-d');
         $targetBlock['completion_note'] = $cleanNote;
+        $targetBlock['remaining_effort_minutes'] = 0;
+        $targetBlock['blocked_reason'] = '';
         $targetBlock['updated_at'] = $now;
 
         if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
@@ -1451,7 +1559,611 @@ class PlanJourneyService {
     }
 
     /**
-     * Reopen a completed task.
+     * Compute a deterministic SHA-256 fingerprint for a `recordMissionOutcome` mutation
+     * so unchanged lost-response retries replay idempotently while modified drafts trigger HTTP 409 reconciliation.
+     *
+     * @param array<string, mixed> $normalizedOutcomePayload
+     */
+    public static function computeOutcomeActionFingerprint(array $normalizedOutcomePayload): string {
+        return hash('sha256', (string) wp_json_encode($normalizedOutcomePayload));
+    }
+
+    /**
+     * Idempotently feed eligible Daily Missions completions into the shared XPService, Win Vault, and Streak engine.
+     * Never manufactures verified academic results (classified strictly as `execution` / `self_reported`).
+     *
+     * @param array<string, mixed> $normalizedTask
+     * @return array<string, mixed>
+     */
+    protected function awardMissionCompletionRewards(int $studentId, array $normalizedTask): array {
+        $taskId = (string) ($normalizedTask['id'] ?? '');
+        if ($studentId <= 0 || $taskId === '') {
+            return [
+                'xp_awarded'   => false,
+                'xp_amount'    => 0,
+                'win_recorded' => false,
+                'duplicate'    => false,
+                'streak_days'  => 0,
+            ];
+        }
+
+        $objectiveVersion = max(1, (int) ($normalizedTask['objective_version'] ?? 1));
+        $xpAmount = \CNM\Dashboard\Services\XPPolicy::DAILY_MISSION;
+        $xpSourceId = "mission_complete_{$taskId}_v{$objectiveVersion}";
+        $xpAwarded = false;
+
+        try {
+            $xpService = function_exists('cnm_app')
+                ? cnm_app(\CNM\Dashboard\Services\XPService::class)
+                : new \CNM\Dashboard\Services\XPService();
+            $xpAwarded = $xpService->awardXP($studentId, $xpAmount, 'daily_missions', $xpSourceId);
+        } catch (\Throwable $e) {
+            $xpAwarded = false;
+        }
+
+        $winRecorded = false;
+        $isDuplicateWin = false;
+        try {
+            $title = (string) ($normalizedTask['title'] ?? 'Study Mission');
+            $subject = (string) ($normalizedTask['subject'] ?? 'General');
+            $criterion = trim((string) ($normalizedTask['completion_criterion'] ?? ''));
+            $studentNowSql = $this->resolveStudentNow($studentId)->format('Y-m-d H:i:s');
+            $winRes = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                'source_tool'        => 'daily_missions',
+                'source_event'       => 'mission_completed',
+                'event_key'          => "mission_{$studentId}_{$taskId}_v{$objectiveVersion}",
+                'legacy_keys'        => $objectiveVersion === 1 ? ["mission_{$studentId}_{$taskId}", "mission_{$taskId}"] : [],
+                'win_type'           => 'execution',
+                'category'           => 'EXECUTION',
+                'title'              => 'Mission Completed: ' . $title,
+                'description'        => sprintf('Reported mission completion for %s (%s).', $title, $subject),
+                'xp_earned'          => $xpAmount,
+                'created_at'         => $studentNowSql,
+                'evidence_reference' => $criterion !== ''
+                    ? ('Self-reported criterion met: ' . $criterion)
+                    : 'Self-reported mission completion',
+                'metadata'           => [
+                    'task_id'           => $taskId,
+                    'objective_version' => $objectiveVersion,
+                    'subject'           => $subject,
+                    'evidence_type'     => 'self_reported',
+                ],
+            ]);
+            $isDuplicateWin = !empty($winRes['duplicate']);
+            $winRecorded = !empty($winRes['success']) && !$isDuplicateWin;
+        } catch (\Throwable $e) {
+            $winRecorded = false;
+        }
+
+        $streakDays = 0;
+        try {
+            $missionService = function_exists('cnm_app')
+                ? cnm_app(\CNM\Dashboard\Services\MissionService::class)
+                : new \CNM\Dashboard\Services\MissionService();
+            $streakDto = $missionService->getStreakSummary($studentId);
+            $streakDays = (int) ($streakDto->currentStreak ?? 0);
+        } catch (\Throwable $e) {
+            $streakDays = 0;
+        }
+
+        return [
+            'xp_awarded'   => $xpAwarded,
+            'xp_amount'    => $xpAwarded ? $xpAmount : 0,
+            'win_recorded' => $winRecorded,
+            'duplicate'    => (!$xpAwarded && $isDuplicateWin),
+            'streak_days'  => $streakDays,
+        ];
+    }
+
+    /**
+     * Record a Daily Missions outcome (`completed`, `partial`, `blocked`, `could_not_start`) on the single
+     * canonical `power_planner/default` task record.
+     *
+     * Preserves task identity, provenance, Focus Block linkage, and history; supports remaining-work
+     * adjustment & rescheduling without workload duplication; enforces `expected_revision` concurrency
+     * and `action_id` + SHA-256 payload fingerprint protection.
+     */
+    public function recordMissionOutcome(int $studentId, array $payload): array {
+        $taskId = trim(sanitize_text_field((string) ($payload['task_id'] ?? '')));
+        if ($taskId === '') {
+            throw new InvalidArgumentException('Missing task_id.');
+        }
+
+        $rawOutcome = strtolower(trim(sanitize_text_field((string) ($payload['outcome'] ?? ''))));
+        $outcomeMap = [
+            'completed'           => 'completed',
+            'complete'            => 'completed',
+            'partial'             => 'partial',
+            'partially_completed' => 'partial',
+            'partially completed' => 'partial',
+            'blocked'             => 'blocked',
+            'could_not_start'     => 'could_not_start',
+            'couldnt_start'       => 'could_not_start',
+            "couldn't start"      => 'could_not_start',
+            'could not start'     => 'could_not_start',
+        ];
+        if (!isset($outcomeMap[$rawOutcome])) {
+            throw new InvalidArgumentException('Invalid outcome. Expected completed, partial, blocked, or could_not_start.');
+        }
+        $outcome = $outcomeMap[$rawOutcome];
+
+        $expectedRevision = $this->extractExpectedRevision($payload);
+        $actionId = !empty($payload['action_id']) ? trim(sanitize_text_field((string) $payload['action_id'])) : null;
+
+        $cleanNote = trim(sanitize_textarea_field((string) (
+            $payload['note']
+            ?? ($payload['completion_note']
+                ?? ($payload['reflection_note'] ?? ''))
+        )));
+        $confirmedCondition = array_key_exists('confirmed_condition', $payload)
+            ? (bool) $payload['confirmed_condition']
+            : true;
+        $cleanNextStep = trim(sanitize_textarea_field((string) ($payload['next_step'] ?? ($payload['next_action'] ?? ''))));
+        $cleanBlockedReason = trim(sanitize_textarea_field((string) ($payload['blocked_reason'] ?? '')));
+
+        $manualMinutes = null;
+        if (isset($payload['manual_reported_minutes']) && $payload['manual_reported_minutes'] !== '' && $payload['manual_reported_minutes'] !== null) {
+            if (!is_numeric($payload['manual_reported_minutes'])) {
+                throw new InvalidArgumentException('manual_reported_minutes must be numeric.');
+            }
+            $manualMinutes = (int) $payload['manual_reported_minutes'];
+            if ($manualMinutes < 0 || $manualMinutes > 480) {
+                throw new InvalidArgumentException('Manually reported study time must be between 0 and 480 minutes.');
+            }
+        }
+
+        $completedEffortInput = null;
+        if (isset($payload['completed_effort_minutes']) && $payload['completed_effort_minutes'] !== '' && $payload['completed_effort_minutes'] !== null) {
+            if (!is_numeric($payload['completed_effort_minutes'])) {
+                throw new InvalidArgumentException('completed_effort_minutes must be numeric.');
+            }
+            $completedEffortInput = (int) $payload['completed_effort_minutes'];
+            if ($completedEffortInput < 0 || $completedEffortInput > 480) {
+                throw new InvalidArgumentException('Completed effort must be between 0 and 480 minutes.');
+            }
+        }
+
+        $isRemainingUntimed = !empty($payload['is_remaining_untimed']) || !empty($payload['leave_remaining_untimed']);
+        $rawRemainingEffort = $payload['remaining_effort_minutes'] ?? ($payload['remaining_duration_minutes'] ?? null);
+        $remainingEffortInput = null;
+        if (!$isRemainingUntimed && $rawRemainingEffort !== '' && $rawRemainingEffort !== null) {
+            if (!is_numeric($rawRemainingEffort)) {
+                throw new InvalidArgumentException('remaining_effort_minutes must be numeric.');
+            }
+            $remainingEffortInput = (int) $rawRemainingEffort;
+            if ($remainingEffortInput < 5 || $remainingEffortInput > 480) {
+                throw new InvalidArgumentException('Remaining effort must be between 5 and 480 minutes, or marked untimed.');
+            }
+        }
+
+        $rawSchedMode = strtolower(trim((string) ($payload['remaining_schedule_mode'] ?? ($payload['reschedule_mode'] ?? 'keep'))));
+        if (in_array($rawSchedMode, ['unscheduled', 'leave_unscheduled'], true)) {
+            $scheduleMode = 'unscheduled';
+        } elseif (in_array($rawSchedMode, ['date', 'move_to_date', 'move_to_today', 'choose_day'], true)) {
+            $scheduleMode = 'date';
+        } else {
+            $scheduleMode = 'keep';
+        }
+
+        $remainingTargetDate = trim(sanitize_text_field((string) ($payload['remaining_target_date'] ?? ($payload['target_date'] ?? ''))));
+        if ($scheduleMode === 'date') {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $remainingTargetDate)) {
+                throw new InvalidArgumentException('Invalid target date for remaining work. Expected YYYY-MM-DD.');
+            }
+            $dp = explode('-', $remainingTargetDate);
+            if (!checkdate((int) $dp[1], (int) $dp[2], (int) $dp[0])) {
+                throw new InvalidArgumentException('Invalid calendar date for remaining work.');
+            }
+        } else {
+            $remainingTargetDate = '';
+        }
+
+        $hasExplicitRemainingStart = array_key_exists('remaining_start_time', $payload);
+        $remainingStartTime = null;
+        $clearRemainingStartTime = false;
+        if ($hasExplicitRemainingStart) {
+            $rawRemSt = trim((string) ($payload['remaining_start_time'] ?? ''));
+            if ($rawRemSt === '' || strtolower($rawRemSt) === 'flexible') {
+                $clearRemainingStartTime = true;
+            } else {
+                $remainingStartTime = self::normalizeTimeHm($rawRemSt);
+                if ($remainingStartTime === null) {
+                    throw new InvalidArgumentException('Invalid remaining_start_time. Expected HH:MM (24-hour).');
+                }
+            }
+        }
+
+        $outcomeFingerprint = self::computeOutcomeActionFingerprint([
+            'task_id'                  => $taskId,
+            'outcome'                  => $outcome,
+            'note'                     => $cleanNote,
+            'confirmed_condition'      => $confirmedCondition,
+            'next_step'                => $cleanNextStep,
+            'blocked_reason'           => $cleanBlockedReason,
+            'manual_reported_minutes'  => $manualMinutes,
+            'completed_effort_minutes' => $completedEffortInput,
+            'is_remaining_untimed'     => $isRemainingUntimed,
+            'remaining_effort_minutes' => $remainingEffortInput,
+            'schedule_mode'            => $scheduleMode,
+            'remaining_target_date'    => $remainingTargetDate,
+            'remaining_start_time'     => $clearRemainingStartTime ? 'Flexible' : $remainingStartTime,
+        ]);
+
+        [$data, $currentRevision] = $this->getPlannerState($studentId);
+
+        $preferredDate = !empty($payload['current_date'])
+            ? sanitize_text_field((string) $payload['current_date'])
+            : (!empty($payload['date']) ? sanitize_text_field((string) $payload['date']) : null);
+
+        $located = $this->locateTaskInPlannerData($data, $taskId, $preferredDate);
+
+        // 0. Check action_id ledger for lost-response replay vs modified-payload conflict
+        if ($actionId !== null && $actionId !== '' && !empty($data['action_ledger'][$actionId]) && is_array($data['action_ledger'][$actionId])) {
+            $ledgerEntry = $data['action_ledger'][$actionId];
+            if (($ledgerEntry['kind'] ?? 'create') === 'outcome' && (string) ($ledgerEntry['task_id'] ?? '') === $taskId) {
+                $committedTaskNorm = $located !== null ? $this->normalizeTaskBlock($located['block'], $located['date']) : null;
+                if (hash_equals((string) ($ledgerEntry['payload_hash'] ?? ''), $outcomeFingerprint)) {
+                    $rewards = ($outcome === 'completed' && $committedTaskNorm !== null)
+                        ? $this->awardMissionCompletionRewards($studentId, $committedTaskNorm)
+                        : null;
+                    return [
+                        'success'          => true,
+                        'already_recorded' => true,
+                        'already_applied'  => true,
+                        'outcome_state'    => $outcome,
+                        'task'             => $committedTaskNorm,
+                        'revision'         => $currentRevision,
+                        'rewards'          => $rewards,
+                        'message'          => 'Outcome already recorded (idempotent request).',
+                    ];
+                }
+
+                throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+                    "Conflict: Outcome action '{$actionId}' already committed an earlier version of this outcome before the response was lost. Review the saved state before applying new edits.",
+                    409,
+                    $currentRevision,
+                    $expectedRevision ?? $currentRevision,
+                    [
+                        'conflict_reason' => 'action_payload_mismatch',
+                        'action_id'       => $actionId,
+                        'committed_task'  => $committedTaskNorm,
+                    ],
+                    []
+                );
+            }
+        }
+
+        if ($located === null) {
+            throw new RuntimeException("Task '{$taskId}' not found.");
+        }
+
+        $foundBucket = $located['bucket'];
+        $foundDate = $located['date'];
+        $foundIndex = $located['index'];
+        $targetBlock = $located['block'];
+
+        // Validate completion criterion confirmation before checking idempotent completion
+        if ($outcome === 'completed' && trim((string) ($targetBlock['completion_criterion'] ?? '')) !== '' && !$confirmedCondition) {
+            throw new InvalidArgumentException('Please confirm the mission completion criterion, or record Partially completed instead.');
+        }
+
+        // Idempotent repeat of `completed` on an already-completed mission when note/manual time are unchanged
+        $alreadyCompleted = !empty($targetBlock['is_completed'])
+            || in_array(strtolower((string) ($targetBlock['status'] ?? '')), ['completed', 'done', 'complete'], true);
+        if (
+            $outcome === 'completed'
+            && $alreadyCompleted
+            && $scheduleMode === 'keep'
+            && ($cleanNote === '' || $cleanNote === (string) ($targetBlock['completion_note'] ?? ''))
+            && ($manualMinutes === null || $manualMinutes === (int) ($targetBlock['manual_reported_minutes'] ?? 0))
+        ) {
+            if ($expectedRevision !== null && $expectedRevision !== $currentRevision) {
+                throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+                    "Conflict: Stale planner revision. Client expected revision {$expectedRevision}, but current database revision is {$currentRevision}.",
+                    409,
+                    $currentRevision,
+                    $expectedRevision,
+                    $data,
+                    []
+                );
+            }
+            $normExisting = $this->normalizeTaskBlock($targetBlock, $foundDate);
+            $rewards = $this->awardMissionCompletionRewards($studentId, $normExisting);
+            return [
+                'success'          => true,
+                'already_recorded' => true,
+                'already_applied'  => true,
+                'outcome_state'    => 'completed',
+                'task'             => $normExisting,
+                'revision'         => $currentRevision,
+                'rewards'          => $rewards,
+                'message'          => 'Mission completion is already recorded.',
+            ];
+        }
+
+        $studentNow = $this->resolveStudentNow($studentId);
+        $todayStr = $studentNow->format('Y-m-d');
+        $recordedOnDate = (!empty($payload['recorded_on_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $payload['recorded_on_date']))
+            ? (string) $payload['recorded_on_date']
+            : ($foundDate ?? $todayStr);
+        $now = wp_date('Y-m-d H:i:s');
+
+        if ($manualMinutes !== null) {
+            $targetBlock['manual_reported_minutes'] = $manualMinutes;
+        }
+
+        if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
+            $targetBlock['completion_history'] = [];
+        }
+
+        if ($outcome === 'completed') {
+            $targetBlock['is_completed'] = true;
+            $targetBlock['status'] = 'Completed';
+            $targetBlock['outcome_state'] = 'completed';
+            $targetBlock['completed_at'] = $now;
+            $targetBlock['last_outcome_at'] = $now;
+            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            if ($cleanNote !== '' || array_key_exists('note', $payload) || array_key_exists('completion_note', $payload)) {
+                $targetBlock['completion_note'] = $cleanNote;
+            }
+            $targetBlock['remaining_effort_minutes'] = 0;
+            $targetBlock['blocked_reason'] = '';
+            $targetBlock['updated_at'] = $now;
+
+            $targetBlock['completion_history'][] = [
+                'timestamp'               => $now,
+                'action'                  => 'completed',
+                'recorded_on_date'        => $recordedOnDate,
+                'outcome'                 => $cleanNote,
+                'confirmed_condition'     => $confirmedCondition,
+                'criterion'               => $targetBlock['completion_criterion'] ?? '',
+                'manual_reported_minutes' => $manualMinutes,
+                'self_reported'           => true,
+            ];
+            $outcomeMessage = 'Mission marked completed.';
+        } elseif ($outcome === 'partial') {
+            $origDur = (!empty($targetBlock['original_duration']) && is_numeric($targetBlock['original_duration']) && (int) $targetBlock['original_duration'] > 0)
+                ? (int) $targetBlock['original_duration']
+                : ((!empty($targetBlock['duration']) && empty($targetBlock['is_untimed']) && is_numeric($targetBlock['duration']) && (int) $targetBlock['duration'] > 0)
+                    ? (int) $targetBlock['duration']
+                    : null);
+            if ($origDur !== null) {
+                $targetBlock['original_duration'] = $origDur;
+            }
+
+            $prevDoneEffort = (!empty($targetBlock['completed_effort_minutes']) && is_numeric($targetBlock['completed_effort_minutes']))
+                ? max(0, (int) $targetBlock['completed_effort_minutes'])
+                : 0;
+            if ($completedEffortInput !== null) {
+                $targetBlock['completed_effort_minutes'] = $prevDoneEffort + $completedEffortInput;
+            }
+
+            if ($isRemainingUntimed) {
+                $targetBlock['remaining_effort_minutes'] = null;
+                $targetBlock['duration'] = null;
+                $targetBlock['is_untimed'] = true;
+            } elseif ($remainingEffortInput !== null) {
+                $targetBlock['remaining_effort_minutes'] = $remainingEffortInput;
+                $targetBlock['duration'] = $remainingEffortInput;
+                $targetBlock['is_untimed'] = false;
+            } elseif ($completedEffortInput !== null && $completedEffortInput > 0 && !empty($targetBlock['duration']) && empty($targetBlock['is_untimed'])) {
+                $curDur = (int) $targetBlock['duration'];
+                $inferredRem = max(5, $curDur - $completedEffortInput);
+                $targetBlock['remaining_effort_minutes'] = $inferredRem;
+                $targetBlock['duration'] = $inferredRem;
+                $targetBlock['is_untimed'] = false;
+            }
+
+            $targetBlock['is_completed'] = false;
+            $targetBlock['status'] = 'Partially Completed';
+            $targetBlock['outcome_state'] = 'partial';
+            $targetBlock['completed_at'] = null;
+            $targetBlock['completion_note'] = $cleanNote;
+            $targetBlock['next_step'] = $cleanNextStep;
+            $targetBlock['blocked_reason'] = '';
+            $targetBlock['last_outcome_at'] = $now;
+            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            $targetBlock['updated_at'] = $now;
+            $outcomeMessage = 'Partial progress saved on this mission.';
+        } elseif ($outcome === 'blocked') {
+            $targetBlock['is_completed'] = false;
+            $targetBlock['status'] = 'Blocked';
+            $targetBlock['outcome_state'] = 'blocked';
+            $targetBlock['completed_at'] = null;
+            $targetBlock['blocked_reason'] = $cleanBlockedReason;
+            $targetBlock['next_step'] = $cleanNextStep;
+            $targetBlock['completion_note'] = $cleanNote;
+            $targetBlock['last_outcome_at'] = $now;
+            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            $targetBlock['updated_at'] = $now;
+            $outcomeMessage = 'Blocker and next action recorded.';
+        } else {
+            // could_not_start
+            $targetBlock['is_completed'] = false;
+            $targetBlock['status'] = "Couldn't Start";
+            $targetBlock['outcome_state'] = 'could_not_start';
+            $targetBlock['completed_at'] = null;
+            $targetBlock['blocked_reason'] = '';
+            $targetBlock['next_step'] = $cleanNextStep;
+            $targetBlock['completion_note'] = $cleanNote;
+            $targetBlock['last_outcome_at'] = $now;
+            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            $targetBlock['updated_at'] = $now;
+            $outcomeMessage = "Recorded as couldn't start.";
+        }
+
+        // Apply optional placement adjustment (`keep`, `unscheduled`, or `date`) without duplicating the task
+        $effectiveDate = $foundDate;
+        if ($outcome !== 'completed' && $scheduleMode === 'unscheduled') {
+            if ($foundBucket === 'planner' && $foundDate !== null) {
+                array_splice($data['planner'][$foundDate]['blocks'], $foundIndex, 1);
+            } else {
+                array_splice($data['unscheduled'], $foundIndex, 1);
+            }
+            $targetBlock['scheduled_date'] = null;
+            $targetBlock['day'] = null;
+            $targetBlock['start_time'] = null;
+            if (self::normalizeTimeHm((string) ($targetBlock['slot'] ?? '')) !== null) {
+                $targetBlock['slot'] = 'Flexible';
+            }
+            $data['unscheduled'] = array_values(array_filter(
+                $data['unscheduled'],
+                static fn($b) => !is_array($b) || (string) ($b['id'] ?? '') !== $taskId
+            ));
+            $effectiveDate = null;
+            $destinationSummary = 'unscheduled';
+        } elseif ($scheduleMode === 'date' && $remainingTargetDate !== '') {
+            if ($clearRemainingStartTime) {
+                $targetBlock['start_time'] = null;
+                if (self::normalizeTimeHm((string) ($targetBlock['slot'] ?? '')) !== null) {
+                    $targetBlock['slot'] = 'Flexible';
+                }
+            } elseif ($remainingStartTime !== null) {
+                $targetBlock['start_time'] = $remainingStartTime;
+                $targetBlock['slot'] = $remainingStartTime;
+            }
+
+            $effUntimed = !empty($targetBlock['is_untimed'])
+                || !isset($targetBlock['duration'])
+                || $targetBlock['duration'] === ''
+                || $targetBlock['duration'] === null
+                || !is_numeric($targetBlock['duration'])
+                || (int) $targetBlock['duration'] <= 0;
+            $effDuration = $effUntimed ? null : (int) $targetBlock['duration'];
+            $effStartTime = self::normalizeTimeHm(isset($targetBlock['start_time']) ? (string) $targetBlock['start_time'] : null);
+            if ($effStartTime === null && isset($targetBlock['slot'])) {
+                $effStartTime = self::normalizeTimeHm((string) $targetBlock['slot']);
+            }
+            self::assertTimedBlockFitsWithinDay($effStartTime, $effDuration, false, $effUntimed);
+
+            $targetBlock['scheduled_date'] = $remainingTargetDate;
+            $targetBlock['day'] = date('l', strtotime($remainingTargetDate));
+            $effectiveDate = $remainingTargetDate;
+            $destinationSummary = $remainingTargetDate;
+        } else {
+            // Keep current bucket/date; still verify cross-midnight if duration changed on a timed task
+            if ($foundBucket === 'planner' && $foundDate !== null) {
+                if ($clearRemainingStartTime) {
+                    $targetBlock['start_time'] = null;
+                    if (self::normalizeTimeHm((string) ($targetBlock['slot'] ?? '')) !== null) {
+                        $targetBlock['slot'] = 'Flexible';
+                    }
+                } elseif ($remainingStartTime !== null) {
+                    $targetBlock['start_time'] = $remainingStartTime;
+                    $targetBlock['slot'] = $remainingStartTime;
+                }
+                $effUntimed = !empty($targetBlock['is_untimed'])
+                    || !isset($targetBlock['duration'])
+                    || $targetBlock['duration'] === ''
+                    || $targetBlock['duration'] === null
+                    || !is_numeric($targetBlock['duration'])
+                    || (int) $targetBlock['duration'] <= 0;
+                $effDuration = $effUntimed ? null : (int) $targetBlock['duration'];
+                $effStartTime = self::normalizeTimeHm(isset($targetBlock['start_time']) ? (string) $targetBlock['start_time'] : null);
+                if ($effStartTime === null && isset($targetBlock['slot'])) {
+                    $effStartTime = self::normalizeTimeHm((string) $targetBlock['slot']);
+                }
+                self::assertTimedBlockFitsWithinDay($effStartTime, $effDuration, false, $effUntimed);
+            }
+            $destinationSummary = $foundDate ?? 'unscheduled';
+        }
+
+        if ($outcome !== 'completed') {
+            $historyEntry = [
+                'timestamp'               => $now,
+                'action'                  => $outcome,
+                'recorded_on_date'        => $recordedOnDate,
+                'outcome'                 => $cleanNote,
+                'next_step'               => $cleanNextStep,
+                'remaining_destination'   => $destinationSummary,
+                'manual_reported_minutes' => $manualMinutes,
+                'self_reported'           => true,
+            ];
+            if ($outcome === 'partial') {
+                $historyEntry['completed_effort_minutes'] = $completedEffortInput;
+                $historyEntry['remaining_effort_minutes'] = $targetBlock['duration'] ?? null;
+                $historyEntry['original_duration'] = $targetBlock['original_duration'] ?? null;
+            } elseif ($outcome === 'blocked') {
+                $historyEntry['blocked_reason'] = $cleanBlockedReason;
+            }
+            $targetBlock['completion_history'][] = $historyEntry;
+        }
+
+        // Write updated single block into its target placement
+        if ($effectiveDate === null) {
+            if ($outcome !== 'completed' && $scheduleMode === 'unscheduled') {
+                $data['unscheduled'][] = $targetBlock;
+            } else {
+                $data['unscheduled'][$foundIndex] = $targetBlock;
+            }
+        } else {
+            if ($foundBucket === 'unscheduled') {
+                array_splice($data['unscheduled'], $foundIndex, 1);
+                if (!isset($data['planner'][$effectiveDate]) || !is_array($data['planner'][$effectiveDate])) {
+                    $data['planner'][$effectiveDate] = ['day' => date('l', strtotime($effectiveDate)), 'blocks' => []];
+                }
+                if (!isset($data['planner'][$effectiveDate]['blocks']) || !is_array($data['planner'][$effectiveDate]['blocks'])) {
+                    $data['planner'][$effectiveDate]['blocks'] = [];
+                }
+                $data['planner'][$effectiveDate]['blocks'] = array_values(array_filter(
+                    $data['planner'][$effectiveDate]['blocks'],
+                    static fn($b) => !is_array($b) || (string) ($b['id'] ?? '') !== $taskId
+                ));
+                $data['planner'][$effectiveDate]['blocks'][] = $targetBlock;
+            } elseif ($effectiveDate !== $foundDate) {
+                array_splice($data['planner'][$foundDate]['blocks'], $foundIndex, 1);
+                if (!isset($data['planner'][$effectiveDate]) || !is_array($data['planner'][$effectiveDate])) {
+                    $data['planner'][$effectiveDate] = ['day' => date('l', strtotime($effectiveDate)), 'blocks' => []];
+                }
+                if (!isset($data['planner'][$effectiveDate]['blocks']) || !is_array($data['planner'][$effectiveDate]['blocks'])) {
+                    $data['planner'][$effectiveDate]['blocks'] = [];
+                }
+                $data['planner'][$effectiveDate]['blocks'] = array_values(array_filter(
+                    $data['planner'][$effectiveDate]['blocks'],
+                    static fn($b) => !is_array($b) || (string) ($b['id'] ?? '') !== $taskId
+                ));
+                $data['planner'][$effectiveDate]['blocks'][] = $targetBlock;
+            } else {
+                $data['planner'][$foundDate]['blocks'][$foundIndex] = $targetBlock;
+            }
+        }
+
+        if ($actionId !== null && $actionId !== '') {
+            if (!isset($data['action_ledger']) || !is_array($data['action_ledger'])) {
+                $data['action_ledger'] = [];
+            }
+            $data['action_ledger'][$actionId] = [
+                'kind'         => 'outcome',
+                'task_id'      => $taskId,
+                'payload_hash' => $outcomeFingerprint,
+                'created_at'   => $now,
+            ];
+            if (count($data['action_ledger']) > 200) {
+                $data['action_ledger'] = array_slice($data['action_ledger'], -200, 200, true);
+            }
+        }
+
+        $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        $normalizedTask = $this->normalizeTaskBlock($targetBlock, $effectiveDate);
+        $rewards = ($outcome === 'completed')
+            ? $this->awardMissionCompletionRewards($studentId, $normalizedTask)
+            : null;
+
+        return [
+            'success'          => true,
+            'already_recorded' => false,
+            'already_applied'  => false,
+            'outcome_state'    => $outcome,
+            'task'             => $normalizedTask,
+            'revision'         => $nextRevision,
+            'rewards'          => $rewards,
+            'message'          => $outcomeMessage,
+        ];
+    }
+
+    /**
+     * Reopen a completed (or previously recorded) task idempotently.
+     * Preserves `objective_version` so reopening and re-completing an unchanged objective never double-awards rewards.
      */
     public function reopenTask(int $studentId, string $taskId, string $date, ?int $expectedRevision = null): array {
         [$data, $currentRevision] = $this->getPlannerState($studentId);
@@ -1466,9 +2178,35 @@ class PlanJourneyService {
         $foundIndex = $located['index'];
         $targetBlock = $located['block'];
 
+        $isAlreadyOpen = empty($targetBlock['is_completed'])
+            && empty($targetBlock['outcome_state'])
+            && strtolower(trim((string) ($targetBlock['status'] ?? 'not started'))) === 'not started';
+        if ($isAlreadyOpen) {
+            if ($expectedRevision !== null && $expectedRevision !== $currentRevision) {
+                throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+                    "Conflict: Stale planner revision. Client expected revision {$expectedRevision}, but current database revision is {$currentRevision}.",
+                    409,
+                    $currentRevision,
+                    $expectedRevision,
+                    $data,
+                    []
+                );
+            }
+            return [
+                'success'          => true,
+                'already_reopened' => true,
+                'task'             => $this->normalizeTaskBlock($targetBlock, $foundDate),
+                'revision'         => $currentRevision,
+                'message'          => 'Task is already open.',
+            ];
+        }
+
         $now = wp_date('Y-m-d H:i:s');
+        $prevOutcome = $targetBlock['outcome_state'] ?? (!empty($targetBlock['is_completed']) ? 'completed' : null);
         $targetBlock['is_completed'] = false;
         $targetBlock['status'] = 'Not Started';
+        $targetBlock['outcome_state'] = null;
+        $targetBlock['blocked_reason'] = '';
         $targetBlock['updated_at'] = $now;
 
         if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
@@ -1477,6 +2215,7 @@ class PlanJourneyService {
         $targetBlock['completion_history'][] = [
             'timestamp'             => $now,
             'action'                => 'reopened',
+            'previous_outcome'      => $prevOutcome,
             'previous_completed_at' => $targetBlock['completed_at'] ?? null,
         ];
 
@@ -1579,7 +2318,9 @@ class PlanJourneyService {
             ? $payload['snapshot']
             : (is_array($payload['removed_task_snapshot'] ?? null)
                 ? $payload['removed_task_snapshot']
-                : (is_array($payload['removed_task'] ?? null) ? $payload['removed_task'] : null));
+                : (is_array($payload['task_snapshot'] ?? null)
+                    ? $payload['task_snapshot']
+                    : (is_array($payload['removed_task'] ?? null) ? $payload['removed_task'] : null)));
 
         if ($taskId === '' && is_array($snapshot['block'] ?? null)) {
             $taskId = trim(sanitize_text_field((string) ($snapshot['block']['id'] ?? '')));
@@ -1641,7 +2382,13 @@ class PlanJourneyService {
         $rawBlock['updated_at'] = wp_date('Y-m-d H:i:s');
 
         $bucket = (string) ($snapshot['bucket'] ?? 'planner');
-        $schedDate = isset($snapshot['scheduled_date']) && is_string($snapshot['scheduled_date']) ? trim($snapshot['scheduled_date']) : '';
+        $explicitTargetDate = isset($payload['target_date']) && is_string($payload['target_date']) ? trim($payload['target_date']) : '';
+        $schedDate = $explicitTargetDate !== ''
+            ? $explicitTargetDate
+            : (isset($snapshot['scheduled_date']) && is_string($snapshot['scheduled_date']) ? trim($snapshot['scheduled_date']) : '');
+        if ($explicitTargetDate !== '') {
+            $bucket = 'planner';
+        }
 
         if ($bucket === 'unscheduled' || $schedDate === '') {
             $rawBlock['scheduled_date'] = null;
@@ -2044,12 +2791,12 @@ class PlanJourneyService {
             $planData['weekly_review']['is_private'] = true;
         }
 
-        // 2. Today / Overdue / Unscheduled Tasks: exclude student personal completion outcome notes
+        // 2. Today / Overdue / Unscheduled Tasks: exclude student personal completion outcome notes & blocker notes
         foreach (['today_tasks', 'overdue_tasks', 'unscheduled_tasks'] as $taskListKey) {
             if (isset($planData[$taskListKey]) && is_array($planData[$taskListKey])) {
                 foreach ($planData[$taskListKey] as &$task) {
                     if (is_array($task)) {
-                        unset($task['completion_note'], $task['completion_history']);
+                        unset($task['completion_note'], $task['completion_history'], $task['blocked_reason']);
                     }
                 }
                 unset($task);
@@ -2060,7 +2807,7 @@ class PlanJourneyService {
                 if (is_array($items)) {
                     foreach ($items as &$task) {
                         if (is_array($task)) {
-                            unset($task['completion_note'], $task['completion_history']);
+                            unset($task['completion_note'], $task['completion_history'], $task['blocked_reason']);
                         }
                     }
                 }
@@ -2068,13 +2815,13 @@ class PlanJourneyService {
             unset($items, $task);
         }
 
-        // 3. Week Schedule / Week Days: exclude student personal completion outcome notes
+        // 3. Week Schedule / Week Days: exclude student personal completion outcome notes & blocker notes
         if (isset($planData['week_schedule']) && is_array($planData['week_schedule'])) {
             foreach ($planData['week_schedule'] as &$day) {
                 if (isset($day['blocks']) && is_array($day['blocks'])) {
                     foreach ($day['blocks'] as &$task) {
                         if (is_array($task)) {
-                            unset($task['completion_note'], $task['completion_history']);
+                            unset($task['completion_note'], $task['completion_history'], $task['blocked_reason']);
                         }
                     }
                 }
@@ -2086,7 +2833,7 @@ class PlanJourneyService {
                 if (isset($day['blocks']) && is_array($day['blocks'])) {
                     foreach ($day['blocks'] as &$task) {
                         if (is_array($task)) {
-                            unset($task['completion_note'], $task['completion_history']);
+                            unset($task['completion_note'], $task['completion_history'], $task['blocked_reason']);
                         }
                     }
                 }
@@ -2123,13 +2870,13 @@ class PlanJourneyService {
             unset($rev);
         }
 
-        // Exclude personal completion notes from planner task blocks
+        // Exclude personal completion notes & blocker notes from planner task blocks
         if (isset($plannerData['planner']) && is_array($plannerData['planner'])) {
             foreach ($plannerData['planner'] as $dt => &$dayData) {
                 if (isset($dayData['blocks']) && is_array($dayData['blocks'])) {
                     foreach ($dayData['blocks'] as &$blk) {
                         if (is_array($blk)) {
-                            unset($blk['completion_note'], $blk['completion_history'], $blk['action_payload_hash']);
+                            unset($blk['completion_note'], $blk['completion_history'], $blk['blocked_reason'], $blk['action_payload_hash']);
                         }
                     }
                 }
@@ -2140,7 +2887,7 @@ class PlanJourneyService {
         if (isset($plannerData['unscheduled']) && is_array($plannerData['unscheduled'])) {
             foreach ($plannerData['unscheduled'] as &$uBlk) {
                 if (is_array($uBlk)) {
-                    unset($uBlk['completion_note'], $uBlk['completion_history'], $uBlk['action_payload_hash']);
+                    unset($uBlk['completion_note'], $uBlk['completion_history'], $uBlk['blocked_reason'], $uBlk['action_payload_hash']);
                 }
             }
             unset($uBlk);

@@ -42,6 +42,15 @@ $canonicalFocusTasksMap = [];
 $linkedCanonicalTask = null;
 $requestedFocusTaskId = isset($_GET['focus_task_id']) ? sanitize_text_field(wp_unslash((string) $_GET['focus_task_id'])) : '';
 $requestedFocusSource = isset($_GET['focus_source']) ? sanitize_text_field(wp_unslash((string) $_GET['focus_source'])) : '';
+$requestedReturnTo = isset($_GET['return_to']) ? sanitize_text_field(wp_unslash((string) $_GET['return_to'])) : '';
+$requestedReturnDate = (isset($_GET['return_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $_GET['return_date']))
+    ? sanitize_text_field(wp_unslash((string) $_GET['return_date']))
+    : '';
+$requestedLinkedActivity = isset($_GET['linked_activity']) ? sanitize_text_field(wp_unslash((string) $_GET['linked_activity'])) : '';
+$requestedLinkedActivityUrl = isset($_GET['linked_activity_url']) ? esc_url_raw(wp_unslash((string) $_GET['linked_activity_url'])) : '';
+$requestedSuggestedDuration = (isset($_GET['suggested_duration']) && is_numeric($_GET['suggested_duration']))
+    ? max(15, min(300, (int) $_GET['suggested_duration']))
+    : 0;
 
 $focusToolRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class) : null;
 if (!$focusToolRepo && class_exists(\CNM\Dashboard\Database\UniversalToolRepository::class)) {
@@ -160,7 +169,20 @@ if ($completedCount >= 3) {
     <div class="cnm-focus-header" style="display:flex; justify-space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px;">
         <div>
             <div style="display:flex; align-items:center; gap:14px; margin-bottom:6px; flex-wrap:wrap;">
-                <?php if (!empty($_GET['return_to']) && $_GET['return_to'] === 'weekly_planner'): ?>
+                <?php if ($requestedReturnTo === 'daily_missions'):
+                    $dmBackArgs = [];
+                    if ($requestedReturnDate !== '') {
+                        $dmBackArgs['date'] = $requestedReturnDate;
+                    }
+                    if ($requestedFocusTaskId !== '') {
+                        $dmBackArgs['highlight_task'] = $requestedFocusTaskId;
+                    }
+                    $dmBackUrl = add_query_arg($dmBackArgs, site_url('/dashboard/refocus/daily-missions'));
+                ?>
+                    <a href="<?php echo esc_url($dmBackUrl); ?>" id="cnm-focus-back-daily-missions-link" style="color:#F59E0B; text-decoration:none; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
+                        ← Back to Daily Missions
+                    </a>
+                <?php elseif (!empty($_GET['return_to']) && $_GET['return_to'] === 'weekly_planner'): ?>
                     <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" id="cnm-focus-back-weekly-planner-link" style="color:#F59E0B; text-decoration:none; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
                         ← Back to Weekly Planner
                     </a>
@@ -267,8 +289,15 @@ if ($completedCount >= 3) {
             </div>
         </div>
 
+        <?php
+        $effectiveSuggestedDuration = $requestedSuggestedDuration > 0
+            ? $requestedSuggestedDuration
+            : ($linkedCanonicalTask && !empty($linkedCanonicalTask['duration'])
+                ? max(15, min(300, (int) $linkedCanonicalTask['duration']))
+                : 0);
+        ?>
         <!-- TODAY'S FOCUS MISSION CARD -->
-        <div class="cnm-card cnm-glass-card" id="focusLinkedMissionCard" data-canonical-task-id="<?php echo esc_attr($linkedCanonicalTask['id'] ?? ''); ?>" data-canonical-objective="<?php echo esc_attr($linkedCanonicalTask['objective'] ?? ''); ?>" data-canonical-source="<?php echo esc_attr($linkedCanonicalTask['source'] ?? $requestedFocusSource); ?>" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+        <div class="cnm-card cnm-glass-card" id="focusLinkedMissionCard" data-canonical-task-id="<?php echo esc_attr($linkedCanonicalTask['id'] ?? ''); ?>" data-canonical-objective="<?php echo esc_attr($linkedCanonicalTask['objective'] ?? ''); ?>" data-canonical-source="<?php echo esc_attr($linkedCanonicalTask['source'] ?? $requestedFocusSource); ?>" data-suggested-duration="<?php echo (int) $effectiveSuggestedDuration; ?>" data-linked-activity="<?php echo esc_attr($requestedLinkedActivity); ?>" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
             <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <h3 style="font-size:15px; font-weight:800; color:#F59E0B; margin:0; letter-spacing:0.5px; text-transform:uppercase;">
@@ -298,6 +327,16 @@ if ($completedCount >= 3) {
                         <?php if (!empty($linkedCanonicalTask['completion_criterion'])): ?>
                             <div id="focusCanonicalMissionCriterion" style="font-size:12px; color:rgba(255,255,255,0.75); line-height:1.4;">
                                 <strong style="color:#FDE68A;">Done means:</strong> <?php echo esc_html($linkedCanonicalTask['completion_criterion']); ?>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($requestedLinkedActivity !== ''): ?>
+                            <div id="focusCanonicalMissionActivity" style="font-size:12px; color:#93C5FD; line-height:1.4; margin-top:6px;">
+                                <strong style="color:#BFDBFE;">Linked activity:</strong>
+                                <?php if ($requestedLinkedActivityUrl !== ''): ?>
+                                    <a href="<?php echo esc_url($requestedLinkedActivityUrl); ?>" style="color:#93C5FD; text-decoration:underline;"><?php echo esc_html($requestedLinkedActivity); ?></a>
+                                <?php else: ?>
+                                    <?php echo esc_html($requestedLinkedActivity); ?>
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -1320,6 +1359,17 @@ if ($completedCount >= 3) {
     .catch(err => {
         console.error('Active session check error:', err);
     });
+
+    // Pre-select suggested duration from Daily Missions / Weekly Planner handoff when idle (never auto-starting timer)
+    const initSuggestedMins = <?php echo (int) ($effectiveSuggestedDuration ?? 0); ?>;
+    if (sessionState === 'idle' && initSuggestedMins >= 15 && initSuggestedMins <= 300) {
+        if ([60, 90, 120].includes(initSuggestedMins)) {
+            window.selectFocusDuration(initSuggestedMins);
+        } else {
+            document.querySelectorAll('#focusCustomMinsInput').forEach(inp => { inp.value = String(initSuggestedMins); });
+            window.applyCustomDuration();
+        }
+    }
 
     window.updateReadinessState();
     window.updateTimerPreview();

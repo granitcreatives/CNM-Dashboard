@@ -714,7 +714,9 @@ class WeeklyPlannerService
                 'rank_snapshot_url'  => $isParentViewer
                     ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/rank-snapshot'))
                     : site_url('/dashboard/refocus/rank-snapshot'),
-                'daily_missions_url' => site_url('/dashboard#daily-missions'),
+                'daily_missions_url' => $isParentViewer
+                    ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/daily-missions'))
+                    : site_url('/dashboard/refocus/daily-missions'),
                 'focus_blocks_url'   => site_url('/dashboard#focus-block'),
                 'weekly_review_url'  => site_url('/dashboard?refocus_tab=review#plan'),
             ],

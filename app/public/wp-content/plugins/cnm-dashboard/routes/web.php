@@ -321,3 +321,16 @@ $router->post('/refocus/weekly-planner/task/reopen', \CNM\Dashboard\App\Controll
 $router->post('/refocus/weekly-planner/task/remove', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@removeTask');
 $router->post('/refocus/weekly-planner/task/restore', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@restoreTask');
 $router->post('/refocus/weekly-planner/availability', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@saveAvailability');
+
+// 22. REFOCUS Daily Missions v1 Web & REST Routes (Canonical power_planner Store)
+$router->web('/dashboard/refocus/daily-missions', 'CNM\\Dashboard\\App\\Controllers\\RefocusDailyMissionsController@showDailyMissionsWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/daily-missions', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@getDailyMissionsData');
+$router->post('/refocus/daily-missions/task/create', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@createTask');
+$router->post('/refocus/daily-missions/task/update', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@updateTask');
+$router->post('/refocus/daily-missions/task/outcome', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@recordOutcome');
+$router->post('/refocus/daily-missions/task/reopen', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@reopenTask');
+$router->post('/refocus/daily-missions/task/remove', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@removeTask');
+$router->post('/refocus/daily-missions/task/restore', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@restoreTask');
+$router->post('/refocus/daily-missions/availability', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@saveAvailability');
