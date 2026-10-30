@@ -308,3 +308,16 @@ $router->post('/refocus/rank-snapshot/undo', \CNM\Dashboard\App\Controllers\Refo
 $router->get('/refocus/rank-snapshot/evidence', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@getEvidenceDetail');
 $router->get('/refocus/rank-snapshot/priorities-preview', \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class . '@getPrioritiesPreview');
 $router->post('/courses/admin/taxonomy/chapter-subtopics', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@upsertChapterSubtopics');
+
+// 21. REFOCUS Weekly Planner v1 Web & REST Routes (Canonical power_planner Store)
+$router->web('/dashboard/refocus/weekly-planner', 'CNM\\Dashboard\\App\\Controllers\\RefocusWeeklyPlannerController@showWeeklyPlannerWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/weekly-planner', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@getPlannerData');
+$router->post('/refocus/weekly-planner/task/create', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@createTask');
+$router->post('/refocus/weekly-planner/task/update', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@updateTask');
+$router->post('/refocus/weekly-planner/task/complete', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@completeTask');
+$router->post('/refocus/weekly-planner/task/reopen', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@reopenTask');
+$router->post('/refocus/weekly-planner/task/remove', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@removeTask');
+$router->post('/refocus/weekly-planner/task/restore', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@restoreTask');
+$router->post('/refocus/weekly-planner/availability', \CNM\Dashboard\App\Controllers\RefocusWeeklyPlannerController::class . '@saveAvailability');

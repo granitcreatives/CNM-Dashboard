@@ -519,8 +519,8 @@ class RefocusHomeService
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/blueprint'))
             : site_url('/dashboard/refocus/blueprint');
         $weeklyPlannerUrl = $isScopedParent
-            ? add_query_arg('student_id', $studentId, site_url('/parent'))
-            : site_url('/dashboard?refocus_tab=week#plan');
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/weekly-planner'))
+            : site_url('/dashboard/refocus/weekly-planner');
         $workspaceUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/parent'))
             : site_url('/dashboard#today');

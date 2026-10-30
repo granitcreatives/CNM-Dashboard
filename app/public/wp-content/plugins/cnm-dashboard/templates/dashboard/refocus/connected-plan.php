@@ -79,6 +79,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         <button type="button" data-refocus-tab="review" role="tab" aria-selected="false" aria-controls="cnm-tab-pane-review">Weekly Review</button>
         
         <div style="margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="btn text" id="cnm-btn-open-weekly-planner-v1" style="font-size: 12px; color: var(--gold); text-decoration: none;">
+                Weekly Planner &nearr;
+            </a>
             <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="btn text" id="cnm-btn-open-blueprint-from-plan" style="font-size: 12px; color: var(--gold); text-decoration: none;">
                 90-Day Blueprint &nearr;
             </a>

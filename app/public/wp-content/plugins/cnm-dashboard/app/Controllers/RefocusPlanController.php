@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CNM\Dashboard\App\Controllers;
 
 use CNM\Dashboard\App\Services\Refocus\PlanJourneyService;
+use CNM\Dashboard\Exceptions\StalePlannerConflictException;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
 use Exception;
 use InvalidArgumentException;
@@ -124,6 +125,13 @@ class RefocusPlanController {
         try {
             $result = $this->service->createTask($targetStudentId, $payload);
             return new WP_REST_Response($result, !empty($result['already_existed']) ? 200 : 201);
+        } catch (StalePlannerConflictException $e) {
+            return new WP_REST_Response([
+                'status'           => 'conflict',
+                'error_code'       => 'revision_conflict',
+                'error'            => $e->getMessage(),
+                'current_revision' => $e->getCurrentRevision(),
+            ], 409);
         } catch (InvalidArgumentException $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Exception $e) {
@@ -143,6 +151,13 @@ class RefocusPlanController {
         try {
             $result = $this->service->updateTask($targetStudentId, $payload);
             return new WP_REST_Response($result, 200);
+        } catch (StalePlannerConflictException $e) {
+            return new WP_REST_Response([
+                'status'           => 'conflict',
+                'error_code'       => 'revision_conflict',
+                'error'            => $e->getMessage(),
+                'current_revision' => $e->getCurrentRevision(),
+            ], 409);
         } catch (InvalidArgumentException $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (RuntimeException $e) {

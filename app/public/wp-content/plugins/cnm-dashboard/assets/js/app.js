@@ -91,6 +91,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'live-sessions',
         'sessions',
         'refocus-rank-snapshot',
+        'refocus-weekly-planner',
+        'weekly-planner',
         'refocus-power-planner',
         'refocus-planner',
         'power-planner',
@@ -159,6 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId === 'refocus-win' || targetId === 'refocus-win-vault') return 'refocus-win-vault';
         if (targetId === 'missions' || targetId === 'refocus-missions') return 'daily-missions';
         if (targetId === 'power-planner' || targetId === 'planner' || targetId === 'refocus-planner') return 'refocus-power-planner';
+        if (targetId === 'weekly-planner' || targetId === 'refocus-weekly-planner') return 'refocus-weekly-planner';
         if (targetId === 'rank-snapshot' || targetId === 'snapshot') return 'refocus-rank-snapshot';
         
         return targetId;
@@ -186,6 +189,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (targetId === 'refocus-blueprint') {
             window.location.href = '/dashboard/refocus/blueprint' + (window.location.search || '');
+            return;
+        }
+        if (targetId === 'refocus-weekly-planner') {
+            window.location.href = '/dashboard/refocus/weekly-planner' + (window.location.search || '');
             return;
         }
 

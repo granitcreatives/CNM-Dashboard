@@ -105,6 +105,10 @@ $mediaMissing = empty($stream_url);
                 <a class="btn" id="cnm-btn-return-to-blueprint" href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to 90-Day Blueprint">
                     &larr; Return to 90-Day Blueprint
                 </a>
+            <?php elseif (!empty($_GET['return_to']) && $_GET['return_to'] === 'weekly_planner'): ?>
+                <a class="btn" id="cnm-btn-return-to-weekly-planner" href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Weekly Planner">
+                    &larr; Return to Weekly Planner
+                </a>
             <?php endif; ?>
             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">
                 ← Course Outline

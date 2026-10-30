@@ -15,11 +15,16 @@
  */
 
 $studentId = $dto->studentId ?? get_current_user_id();
-$todayStr = function_exists('current_time') ? current_time('Y-m-d') : date('Y-m-d');
+$repo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+$dmPlanSvc = class_exists(\CNM\Dashboard\App\Services\Refocus\PlanJourneyService::class)
+    ? new \CNM\Dashboard\App\Services\Refocus\PlanJourneyService($repo)
+    : null;
+$todayStr = $dmPlanSvc
+    ? $dmPlanSvc->resolveStudentNow((int) $studentId)->format('Y-m-d')
+    : (function_exists('current_time') ? current_time('Y-m-d') : date('Y-m-d'));
 $tomorrowStr = date('Y-m-d', strtotime($todayStr . ' +1 day'));
 
 // 1. Fetch Universal Power Planner State from Repository (Single Source of Truth)
-$repo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
 $plannerState = $repo->getCurrentState($studentId, 'power_planner', 'default');
 $plannerData = ($plannerState && isset($plannerState->data_decoded)) ? $plannerState->data_decoded : [];
 
@@ -71,7 +76,8 @@ foreach ($todayBlocks as $bIdx => $block) {
     }
     $seenDailyMissionIds[$mId] = true;
 
-    $hasExplicitDur = isset($block['duration'])
+    $hasExplicitDur = empty($block['is_untimed'])
+        && isset($block['duration'])
         && $block['duration'] !== ''
         && is_numeric($block['duration'])
         && (int) $block['duration'] > 0;
@@ -137,7 +143,7 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
      data-today-date="<?php echo esc_attr($todayStr); ?>">
 
     <!-- 1. Page Header -->
-    <div class="cnm-missions-header-bar">
+    <div class="cnm-missions-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 14px;">
             <div class="cnm-missions-icon-badge">🎯</div>
             <div>
@@ -145,6 +151,9 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                 <p class="cnm-missions-sub-title">Today's Execution Center — Complete today's study plan. One mission at a time.</p>
             </div>
         </div>
+        <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" id="cnmDmBackToWeeklyPlannerLink" class="cnm-btn" style="background: rgba(242, 184, 75, 0.14); color: #F2B84B; border: 1px solid rgba(242, 184, 75, 0.38); font-size: 12.5px; font-weight: 700; padding: 8px 14px; border-radius: 8px; text-decoration: none;">
+            &larr; Weekly Planner
+        </a>
     </div>
 
     <!-- 2. Today's Mission Progress Card -->
@@ -246,6 +255,12 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                                             <span>⚡</span> Record Recall
                                         </a>
                                     <?php endif; ?>
+                                    <a href="<?php echo esc_url(add_query_arg(['focus_task_id' => $m['id'], 'focus_source' => 'daily_missions', 'return_to' => 'weekly_planner'], site_url('/dashboard')) . '#focus-block'); ?>"
+                                       class="cnm-btn cnm-mission-focus-handoff-link"
+                                       data-focus-handoff-id="<?php echo esc_attr($m['id']); ?>"
+                                       style="background: rgba(255,255,255,0.06); color: #FDE68A; border: 1px solid rgba(242, 184, 75, 0.35); font-size: 11.5px; font-weight: 700; padding: 8px 12px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                                        Focus Block &rarr;
+                                    </a>
                                     <button type="button" class="cnm-btn cnm-mission-toggle-btn" data-mission-id="<?php echo esc_attr($m['id']); ?>" style="background: <?php echo $isDone ? 'rgba(16, 185, 129, 0.2)' : ( $isInProg ? 'rgba(59, 130, 246, 0.25)' : $subjColor ); ?>; color: <?php echo $isDone ? '#34D399' : '#ffffff'; ?>; border: 1px solid <?php echo $isDone ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255,255,255,0.15)'; ?>; font-weight: 800; padding: 8px 20px; font-size: 12px; border-radius: 8px; cursor: pointer;">
                                         <?php echo $isDone ? 'COMPLETED' : ($isInProg ? 'IN PROGRESS' : 'START MISSION'); ?>
                                     </button>

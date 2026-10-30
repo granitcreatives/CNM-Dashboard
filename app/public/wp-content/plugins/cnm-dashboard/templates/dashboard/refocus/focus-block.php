@@ -67,9 +67,14 @@ if ($focusToolRepo) {
             $fpTitle = trim((string) ($fpBlk['title'] ?? ($fpBlk['chapter'] ?? 'Study mission')));
             $fpSubject = trim((string) ($fpBlk['subject'] ?? 'General'));
             $fpSource = trim((string) ($fpBlk['source'] ?? 'planner'));
-            $fpHasDur = isset($fpBlk['duration']) && $fpBlk['duration'] !== '' && is_numeric($fpBlk['duration']) && (int) $fpBlk['duration'] > 0;
+            $fpHasDur = empty($fpBlk['is_untimed']) && isset($fpBlk['duration']) && $fpBlk['duration'] !== '' && is_numeric($fpBlk['duration']) && (int) $fpBlk['duration'] > 0;
             $fpDur = $fpHasDur ? (int) $fpBlk['duration'] : null;
             $fpCrit = trim((string) ($fpBlk['completion_criterion'] ?? ''));
+            $fpCleanNotes = isset($fpBlk['notes']) ? trim((string) preg_replace('/\s*\[Blueprint:\s*[^\]]+\]\s*/', ' ', (string) $fpBlk['notes'])) : '';
+            $fpObjective = trim((string) ($fpBlk['objective'] ?? ''));
+            if ($fpObjective === '' && (!empty($fpBlk['origin']) || !empty($fpBlk['blueprint_task_id'])) && $fpCleanNotes !== '') {
+                $fpObjective = $fpCleanNotes;
+            }
 
             $canonicalFocusTasksMap[$fpId] = [
                 'id'                   => $fpId,
@@ -78,10 +83,35 @@ if ($focusToolRepo) {
                 'source'               => $fpSource !== '' ? $fpSource : 'planner',
                 'task_type'            => trim((string) ($fpBlk['task_type'] ?? 'Study')),
                 'duration'             => $fpDur,
+                'objective'            => $fpObjective,
                 'completion_criterion' => $fpCrit,
                 'scheduled_date'       => (string) $fpDate,
             ];
         }
+    }
+    $focusUnscheduledBlocks = is_array($decodedFocusPlanner['unscheduled'] ?? null) ? $decodedFocusPlanner['unscheduled'] : [];
+    foreach ($focusUnscheduledBlocks as $fuIdx => $fuBlk) {
+        if (!is_array($fuBlk) || strtolower(trim((string) ($fuBlk['status'] ?? ''))) === 'cancelled') {
+            continue;
+        }
+        $fuId = !empty($fuBlk['id']) ? (string) $fuBlk['id'] : ('unsched_' . $fuIdx);
+        if (isset($canonicalFocusTasksMap[$fuId])) {
+            continue;
+        }
+        $fuTitle = trim((string) ($fuBlk['title'] ?? ($fuBlk['chapter'] ?? 'Study mission')));
+        $fuSubject = trim((string) ($fuBlk['subject'] ?? 'General'));
+        $fuHasDur = empty($fuBlk['is_untimed']) && isset($fuBlk['duration']) && $fuBlk['duration'] !== '' && is_numeric($fuBlk['duration']) && (int) $fuBlk['duration'] > 0;
+        $canonicalFocusTasksMap[$fuId] = [
+            'id'                   => $fuId,
+            'title'                => $fuTitle !== '' ? $fuTitle : 'Study mission',
+            'subject'              => $fuSubject !== '' ? $fuSubject : 'General',
+            'source'               => trim((string) ($fuBlk['source'] ?? 'planner')) ?: 'planner',
+            'task_type'            => trim((string) ($fuBlk['task_type'] ?? 'Study')),
+            'duration'             => $fuHasDur ? (int) $fuBlk['duration'] : null,
+            'objective'            => trim((string) ($fuBlk['objective'] ?? '')),
+            'completion_criterion' => trim((string) ($fuBlk['completion_criterion'] ?? '')),
+            'scheduled_date'       => '',
+        ];
     }
     if ($requestedFocusTaskId !== '' && isset($canonicalFocusTasksMap[$requestedFocusTaskId])) {
         $linkedCanonicalTask = $canonicalFocusTasksMap[$requestedFocusTaskId];
@@ -129,7 +159,12 @@ if ($completedCount >= 3) {
     ════════════════════════════════════════ -->
     <div class="cnm-focus-header" style="display:flex; justify-space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px;">
         <div>
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+            <div style="display:flex; align-items:center; gap:14px; margin-bottom:6px; flex-wrap:wrap;">
+                <?php if (!empty($_GET['return_to']) && $_GET['return_to'] === 'weekly_planner'): ?>
+                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" id="cnm-focus-back-weekly-planner-link" style="color:#F59E0B; text-decoration:none; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
+                        ← Back to Weekly Planner
+                    </a>
+                <?php endif; ?>
                 <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" id="cnm-focus-back-refocus-link" style="color:#F59E0B; text-decoration:none; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
                     ← Back to REFOCUS Overview
                 </a>
@@ -233,7 +268,7 @@ if ($completedCount >= 3) {
         </div>
 
         <!-- TODAY'S FOCUS MISSION CARD -->
-        <div class="cnm-card cnm-glass-card" id="focusLinkedMissionCard" data-canonical-task-id="<?php echo esc_attr($linkedCanonicalTask['id'] ?? ''); ?>" data-canonical-source="<?php echo esc_attr($linkedCanonicalTask['source'] ?? $requestedFocusSource); ?>" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+        <div class="cnm-card cnm-glass-card" id="focusLinkedMissionCard" data-canonical-task-id="<?php echo esc_attr($linkedCanonicalTask['id'] ?? ''); ?>" data-canonical-objective="<?php echo esc_attr($linkedCanonicalTask['objective'] ?? ''); ?>" data-canonical-source="<?php echo esc_attr($linkedCanonicalTask['source'] ?? $requestedFocusSource); ?>" style="padding:24px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
             <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <h3 style="font-size:15px; font-weight:800; color:#F59E0B; margin:0; letter-spacing:0.5px; text-transform:uppercase;">
@@ -255,13 +290,24 @@ if ($completedCount >= 3) {
                         <div id="focusCanonicalMissionTitle" style="font-size:14.5px; font-weight:800; color:#FFF; margin-bottom:6px; line-height:1.35;">
                             <?php echo esc_html($linkedCanonicalTask['title']); ?>
                         </div>
+                        <?php if (!empty($linkedCanonicalTask['objective'])): ?>
+                            <div id="focusCanonicalMissionObjective" style="font-size:12.5px; color:rgba(255,255,255,0.88); line-height:1.4; margin-bottom:4px;">
+                                <strong style="color:#FDE68A;">Objective:</strong> <?php echo esc_html($linkedCanonicalTask['objective']); ?>
+                            </div>
+                        <?php endif; ?>
                         <?php if (!empty($linkedCanonicalTask['completion_criterion'])): ?>
                             <div id="focusCanonicalMissionCriterion" style="font-size:12px; color:rgba(255,255,255,0.75); line-height:1.4;">
                                 <strong style="color:#FDE68A;">Done means:</strong> <?php echo esc_html($linkedCanonicalTask['completion_criterion']); ?>
                             </div>
                         <?php endif; ?>
                     </div>
-                    <input type="hidden" id="focusObjectiveInput" value="<?php echo esc_attr($linkedCanonicalTask['subject'] . ' — ' . $linkedCanonicalTask['title']); ?>">
+                    <?php
+                    $focusCombinedObjective = $linkedCanonicalTask['subject'] . ' — ' . $linkedCanonicalTask['title'];
+                    if (!empty($linkedCanonicalTask['objective'])) {
+                        $focusCombinedObjective .= ' · ' . $linkedCanonicalTask['objective'];
+                    }
+                    ?>
+                    <input type="hidden" id="focusObjectiveInput" value="<?php echo esc_attr($focusCombinedObjective); ?>">
                 <?php elseif ($todayMission): ?>
                     <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:14px; margin-bottom:12px;">
                         <div style="font-size:14px; font-weight:800; color:#FFF; margin-bottom:4px;">
