@@ -261,6 +261,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMentorWorkflowTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRankSnapshotTaxonomyAndActionsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddFocusBlocksV1RuntimeFieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AllowUnratedFocusSessionSelfRatingMigration());
             return $migrator;
         });
 

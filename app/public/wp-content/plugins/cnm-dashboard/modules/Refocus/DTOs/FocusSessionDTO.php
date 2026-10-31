@@ -15,7 +15,8 @@ class FocusSessionDTO {
     public int $pauseCount;
     public int $distractionCount;
     public float $focusRatio;
-    public int $selfRating;
+    public ?int $selfRating = null;
+    public bool $isRated = false;
     public string $completedAt;
     public bool $isManual;
     public string $notes;
@@ -39,7 +40,14 @@ class FocusSessionDTO {
         $this->pauseCount = (int) ($data['pause_count'] ?? 0);
         $this->distractionCount = (int) ($data['distraction_count'] ?? 0);
         $this->focusRatio = (float) ($data['focus_ratio'] ?? 0.0);
-        $this->selfRating = (int) ($data['self_rating'] ?? 5);
+        $rawRating = $data['self_rating'] ?? null;
+        if ($rawRating === null || $rawRating === '') {
+            $this->selfRating = null;
+        } else {
+            $parsedRating = (int) $rawRating;
+            $this->selfRating = ($parsedRating >= 1 && $parsedRating <= 5) ? $parsedRating : null;
+        }
+        $this->isRated = $this->selfRating !== null;
         $this->completedAt = (string) ($data['completed_at'] ?? '');
         $this->isManual = (bool) ($data['is_manual'] ?? false);
         $this->notes = (string) ($data['notes'] ?? '');
@@ -66,6 +74,7 @@ class FocusSessionDTO {
             'distraction_count' => $this->distractionCount,
             'focus_ratio' => $this->focusRatio,
             'self_rating' => $this->selfRating,
+            'is_rated' => $this->isRated,
             'completed_at' => $this->completedAt,
             'is_manual' => $this->isManual,
             'notes' => $this->notes,

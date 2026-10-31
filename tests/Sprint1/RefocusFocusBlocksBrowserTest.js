@@ -13,6 +13,7 @@ async function main() {
     let mainTaskId = '';
     let longTaskId = '';
     let unschedTaskId = '';
+    let untimedTaskId = '';
     let lessonId = '';
     let todayDate = '';
     let phpExe = '';
@@ -28,6 +29,7 @@ async function main() {
         if (args[i] === '--main-task-id') mainTaskId = args[++i];
         if (args[i] === '--long-task-id') longTaskId = args[++i];
         if (args[i] === '--unsched-task-id') unschedTaskId = args[++i];
+        if (args[i] === '--untimed-task-id') untimedTaskId = args[++i];
         if (args[i] === '--lesson-id') lessonId = args[++i];
         if (args[i] === '--today-date') todayDate = args[++i];
         if (args[i] === '--php-exe') phpExe = args[++i];
@@ -521,21 +523,25 @@ async function main() {
     assert(true, 'Uncertain device-sleep interval requested explicit confirmation without auto-adding uncertain time');
 
     // =========================================================================
-    // STEP 4: Finish Block, Lost Final-Save 409 Reconciliation, Record Mission Outcome & Return
+    // STEP 4: Finish Block, Lost Final-Save + Edit + Full Reload Recovery (Finding 2),
+    //         Configurable Partial Remainder & Untimed Work (Finding 1), & Unrated NULL (Finding 4)
     // =========================================================================
-    logStep('4. Finish block -> Desktop & Mobile Finish screenshots -> Lost final-save 409 reconciliation -> Record mission outcome -> Back to Daily Missions');
+    logStep('4. Finish block -> Lost save + edited reflection + full Page.reload recovery -> 409 reconcile -> Partial 15m & Untimed outcomes');
     await tab1.evalScript(`document.getElementById('cnmFbFinishBtn').click()`);
     await tab1.waitForCondition(`!document.getElementById('cnmFbFinishSection').hidden`, 12000, 'Finish & save session screen displayed');
 
     const finishAudit = await tab1.evalScript(`(() => ({
         stateAttr: document.getElementById('cnmFbFinishStateBadge')?.getAttribute('data-state') || '',
         planned: document.getElementById('cnmFbFinishPlannedVal')?.textContent.trim() || '',
-        distractions: document.getElementById('cnmFbFinishDistractionVal')?.textContent.trim() || ''
+        recorded: document.getElementById('cnmFbFinishRecordedVal')?.textContent.trim() || '',
+        distractions: document.getElementById('cnmFbFinishDistractionVal')?.textContent.trim() || '',
+        sessionUuid: window.__cnmFocusBlocksRuntime.getState().vm?.active_session?.session_uuid || ''
     }))()`);
     assert(
-        finishAudit.stateAttr === 'finished_early' && finishAudit.planned === '60 min' && finishAudit.distractions === '1',
-        `Finish screen distinguishes finished_early state with planned=60 min and distractions=1`
+        finishAudit.stateAttr === 'finished_early' && finishAudit.planned === '60 min' && finishAudit.recorded.startsWith('30m') && finishAudit.distractions === '1' && finishAudit.sessionUuid !== '',
+        `Finish screen distinguishes finished_early state with planned=60 min, recorded=${finishAudit.recorded}, distractions=1`
     );
+    const origSessionUuid = finishAudit.sessionUuid;
 
     await tab1.evalScript(`(() => {
         const ta = document.getElementById('cnmFbReflectionInput');
@@ -551,30 +557,133 @@ async function main() {
     await captureShot(tab1, 'mobile_05_finish.png');
     await tab1.setViewport(1366, 900, false);
 
-    // Simulate lost final-save response after commit (503) -> edit reflection -> retry save -> 409 modified draft banner -> reconcile!
+    // Finding 2: Committed final save with lost HTTP 503 response -> edit reflection -> full Page.reload -> recover exact session & action identity!
     runPhpHelper(['--helper-action=arm_fail', `--student-id=${studentId}`, '--operation=save_post_commit', '--count=1']);
     await tab1.evalScript(`document.getElementById('cnmFbSaveSessionBtn').click()`);
     await tab1.waitForCondition(`!document.getElementById('focusActiveRecoveryBanner').hidden`, 12000, 'Lost final-save response showed Pending sync');
 
+    const origPendingActionId = await tab1.evalScript(`window.__cnmFocusBlocksRuntime.getState().pendingAction?.action_id || ''`);
+    assert(origPendingActionId !== '', `Captured pending final-save action_id before reload (${origPendingActionId})`);
+
+    // Edit reflection while in Pending sync state, then trigger a full page reload
     await tab1.evalScript(`(() => {
         const ta = document.getElementById('cnmFbReflectionInput');
-        ta.value = 'Private browser reflection after lost save.';
+        ta.value = 'Private browser reflection edited before reload.';
         ta.dispatchEvent(new Event('input', { bubbles: true }));
-        document.getElementById('cnmFbSaveSessionBtn').click();
     })()`);
-    await tab1.waitForCondition(`!document.getElementById('cnmFbModifiedDraftBanner').hidden`, 12000, 'Modified reflection after lost commit triggered 409 reconciliation banner');
+
+    await tab1.send('Page.reload', { ignoreCache: false });
+    await tab1.waitForCondition(
+        `document.readyState === 'complete' && !document.getElementById('cnmFbFinishSection').hidden && !document.getElementById('focusActiveRecoveryBanner').hidden`,
+        15000,
+        'Reload restored pending final-save Finish view and Pending sync banner'
+    );
+
+    const postReloadRecovery = await tab1.evalScript(`(() => {
+        const st = window.__cnmFocusBlocksRuntime.getState();
+        return {
+            serverActiveIsNull: st.vm.active_session === null,
+            restoredActionId: st.pendingAction?.action_id || '',
+            restoredUuid: st.pendingFinalSaveSnapshot?.session_uuid || '',
+            reflectionVal: document.getElementById('cnmFbReflectionInput')?.value || '',
+            pillText: document.getElementById('cnmFbRecoveryBannerPill')?.textContent.trim() || ''
+        };
+    })()`);
+    assert(
+        postReloadRecovery.serverActiveIsNull
+        && postReloadRecovery.restoredActionId === origPendingActionId
+        && postReloadRecovery.restoredUuid === origSessionUuid
+        && postReloadRecovery.reflectionVal === 'Private browser reflection edited before reload.'
+        && postReloadRecovery.pillText.includes('Pending sync'),
+        `[Finding 2] Full page reload after lost save response restored exact session_uuid (${origSessionUuid}), action_id (${origPendingActionId}), and edited reflection even though server active_session is null`
+    );
+
+    // Retry sync after reload -> triggers 409 modified draft banner -> reconcile cleanly -> verify zero duplicate rows/minutes/XP/wins!
+    await tab1.evalScript(`document.getElementById('cnmFbRetrySyncBtn').click()`);
+    await tab1.waitForCondition(`!document.getElementById('cnmFbModifiedDraftBanner').hidden`, 12000, 'Retrying edited reflection after reload triggered 409 reconciliation banner');
     await tab1.evalScript(`document.getElementById('cnmFbReconcileReflectionBtn').click()`);
     await tab1.waitForCondition(`!document.getElementById('cnmFbSavedSection').hidden && document.getElementById('cnmFbModifiedDraftBanner').hidden`, 12000, 'Reconciled reflection and transitioned to Saved session receipt');
+
+    const receiptVerify = await tab1.evalScript(`(() => {
+        const r = window.__cnmFocusBlocksRuntime.getState().savedSessionReceipt || {};
+        return { uuid: r.session_uuid || '', selfRating: r.self_rating, isRated: r.is_rated };
+    })()`);
+    const dbAfterSave = runPhpHelper(['--helper-action=verify_db_after_save', `--student-id=${studentId}`, `--session-uuid=${origSessionUuid}`]);
+    assert(
+        receiptVerify.uuid === origSessionUuid
+        && receiptVerify.selfRating === null
+        && receiptVerify.isRated === false
+        && dbAfterSave.session_count === 1
+        && dbAfterSave.finalize_action_id === origPendingActionId
+        && dbAfterSave.duration_seconds === 1800
+        && dbAfterSave.is_rating_null === 1
+        && dbAfterSave.xp_tx_count === 1
+        && dbAfterSave.total_xp === 100
+        && dbAfterSave.win_count === 1,
+        `[Finding 2 & 4] Reconciled post-reload save kept exact session_uuid & finalize_action_id with 1 session row, 1800s (0 duplicate minutes), 100 XP (1 tx), 1 Win, and SQL NULL self_rating`
+    );
     await captureShot(tab1, 'desktop_06_saved_receipt.png');
 
-    // Record linked Daily Mission outcome via modal without double-counting timer minutes, then return to Daily Missions
+    // Finding 1 (Part A): Record partial outcome on main 60m mission with custom 15m remainder (verifying untimed toggle & non-30m remainder)
     await tab1.evalScript(`document.getElementById('cnmFbOpenMissionOutcomeBtn').click()`);
     await tab1.waitForCondition(`!document.getElementById('cnmFbMissionOutcomeModal').hidden`, 5000, 'Record mission outcome modal opened');
-    await tab1.evalScript(`(() => {
-        document.getElementById('cnmFbOutcomeNote').value = 'Solved all 4 foundational moment of inertia questions.';
-        document.getElementById('cnmFbSubmitMissionOutcomeBtn').click();
+    const partialUiCheck = await tab1.evalScript(`(() => {
+        const rPart = document.getElementById('cnmFbChoicePartial');
+        rPart.checked = true;
+        rPart.dispatchEvent(new Event('change', { bubbles: true }));
+        const remIn = document.getElementById('cnmFbPartialRemainingMins');
+        const untChk = document.getElementById('cnmFbPartialRemainingUntimed');
+        // Toggle untimed ON -> disables & clears input; toggle OFF -> re-enables
+        untChk.checked = true;
+        untChk.dispatchEvent(new Event('change', { bubbles: true }));
+        const disabledWhenUntimed = remIn.disabled && remIn.value === '';
+        untChk.checked = false;
+        untChk.dispatchEvent(new Event('change', { bubbles: true }));
+        remIn.value = '15';
+        document.getElementById('cnmFbPartialNextStep').value = 'Solve remaining 2 rotational numericals';
+        document.getElementById('cnmFbOutcomeNote').value = 'Completed concept video & 2 numericals; 15m remaining.';
+        return {
+            partialPanelVisible: !document.getElementById('cnmFbOutcomePanelPartial').hidden,
+            reschedulePanelVisible: !document.getElementById('cnmFbOutcomePanelReschedule').hidden,
+            disabledWhenUntimed,
+            enabledAfterUncheck: !remIn.disabled && remIn.value === '15'
+        };
     })()`);
-    await tab1.waitForCondition(`document.getElementById('cnmFbMissionOutcomeModal').hidden`, 12000, 'Mission outcome saved cleanly');
+    assert(
+        partialUiCheck.partialPanelVisible && partialUiCheck.reschedulePanelVisible && partialUiCheck.disabledWhenUntimed && partialUiCheck.enabledAfterUncheck,
+        '[Finding 1] Outcome modal exposes configurable partial remaining effort (15m) + untimed toggle + reschedule placement'
+    );
+    await tab1.evalScript(`document.getElementById('cnmFbSubmitMissionOutcomeBtn').click()`);
+    await tab1.waitForCondition(`document.getElementById('cnmFbMissionOutcomeModal').hidden`, 12000, 'Partial 15m mission outcome saved cleanly');
+
+    // Finding 1 (Part B): Start & finish a quick block on an originally untimed mission (duration=0) and record partial untimed outcome
+    await tab1.evalScript(`document.getElementById('cnmFbStartAnotherBtn').click()`);
+    await tab1.waitForCondition(`!document.getElementById('cnmFbReadySection').hidden`, 12000, 'Returned to Ready screen for untimed mission check');
+    await tab1.evalScript(`document.getElementById('cnmFbOpenPickerBtn').click()`);
+    await tab1.waitForCondition(`!document.getElementById('cnmFbPickerModal').hidden`, 5000, 'Picker opened for untimed mission');
+    await tab1.evalScript(`document.querySelector('[data-pick-mission-id="${untimedTaskId}"]').click()`);
+    await tab1.waitForCondition(`document.getElementById('cnmFbPickerModal').hidden`, 5000, 'Untimed mission selected');
+    await tab1.evalScript(`document.getElementById('cnmFbStartBtn').click()`);
+    await tab1.waitForCondition(`!document.getElementById('cnmFbActiveSection').hidden`, 12000, 'Untimed mission Focus Block started');
+    await tab1.evalScript(`document.getElementById('cnmFbFinishBtn').click()`);
+    await tab1.waitForCondition(`!document.getElementById('cnmFbFinishSection').hidden`, 12000, 'Untimed mission Finish view displayed');
+    await tab1.evalScript(`document.getElementById('cnmFbSaveSessionBtn').click()`);
+    await tab1.waitForCondition(`!document.getElementById('cnmFbSavedSection').hidden`, 12000, 'Untimed mission Saved receipt displayed');
+
+    await tab1.evalScript(`document.getElementById('cnmFbOpenMissionOutcomeBtn').click()`);
+    await tab1.waitForCondition(`!document.getElementById('cnmFbMissionOutcomeModal').hidden`, 5000, 'Outcome modal opened for untimed mission');
+    const untimedDefaultsOk = await tab1.evalScript(`(() => {
+        const rPart = document.getElementById('cnmFbChoicePartial');
+        rPart.checked = true;
+        rPart.dispatchEvent(new Event('change', { bubbles: true }));
+        const remIn = document.getElementById('cnmFbPartialRemainingMins');
+        const untChk = document.getElementById('cnmFbPartialRemainingUntimed');
+        document.getElementById('cnmFbPartialNextStep').value = 'Review Group IV-VI reagents untimed';
+        return untChk.checked === true && remIn.disabled === true && remIn.value === '';
+    })()`);
+    assert(untimedDefaultsOk, '[Finding 1] Originally untimed mission defaults partial outcome to Leave remaining work untimed');
+    await tab1.evalScript(`document.getElementById('cnmFbSubmitMissionOutcomeBtn').click()`);
+    await tab1.waitForCondition(`document.getElementById('cnmFbMissionOutcomeModal').hidden`, 12000, 'Untimed partial mission outcome saved cleanly');
 
     await tab1.evalScript(`document.getElementById('cnmFbBackToMissionsBtn').click()`);
     await tab1.waitForCondition(
@@ -582,7 +691,8 @@ async function main() {
         20000,
         'Returned cleanly to Daily Missions after Focus Block'
     );
-    assert(true, 'Central student flow complete: Choose mission -> Focus -> Record what happened -> Save session -> Return to Daily Missions');
+    const dmMainCardTxt = await tab1.evalScript(`document.querySelector('[data-mission-id="${mainTaskId}"]')?.textContent || ''`);
+    assert(dmMainCardTxt.includes('15'), `[Finding 1] Daily Missions card reflects 15m remaining (not hard-coded 30m)`);
 
     // =========================================================================
     // STEP 5: Linked Parent Read-Only Privacy Boundary
@@ -600,7 +710,7 @@ async function main() {
         return {
             hasStartBtn: !!document.getElementById('cnmFbStartBtn'),
             leaksDistractionNote: html.includes('Private browser test phone ping note'),
-            leaksReflection: html.includes('Private browser reflection after lost save'),
+            leaksReflection: html.includes('Private browser reflection edited before reload'),
             hasRecentItem: (document.getElementById('cnmFbRecentList')?.textContent || '').includes('4 foundational questions')
         };
     })()`);

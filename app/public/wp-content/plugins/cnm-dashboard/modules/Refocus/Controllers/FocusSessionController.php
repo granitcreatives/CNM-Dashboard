@@ -384,7 +384,18 @@ class FocusSessionController {
         $notes          = sanitize_textarea_field($body['notes'] ?? ($active['notes'] ?? ''));
         $objective      = sanitize_text_field($body['objective'] ?? ($active['objective'] ?? 'Focus Block Session'));
         $missionId      = sanitize_text_field($body['mission_id'] ?? ($active['mission_id'] ?? ''));
-        $selfRating     = max(1, min(5, (int)($body['self_rating'] ?? 5)));
+        $rawSelfRating  = $request->get_param('self_rating') ?? ($body['self_rating'] ?? null);
+        $selfRating     = null;
+        if ($rawSelfRating !== null && $rawSelfRating !== '') {
+            if (is_bool($rawSelfRating) || !is_numeric($rawSelfRating) || (string) (int) $rawSelfRating !== trim((string) $rawSelfRating)) {
+                return new WP_REST_Response(['error' => 'self_rating must be an integer between 1 and 5, or null when unrated.'], 400);
+            }
+            $parsedRating = (int) $rawSelfRating;
+            if ($parsedRating < 1 || $parsedRating > 5) {
+                return new WP_REST_Response(['error' => 'self_rating must be between 1 and 5, or null when unrated.'], 400);
+            }
+            $selfRating = $parsedRating;
+        }
 
         $startedAtStr   = $active['started_at'] ?? $nowStr;
         $startTs        = strtotime($startedAtStr);
@@ -405,7 +416,7 @@ class FocusSessionController {
 
         $uuid = 'fb_' . bin2hex(random_bytes(16));
 
-        $inserted = $wpdb->insert($tableSessions, [
+        $insertRow = [
             'session_uuid'             => $uuid,
             'student_id'               => $studentId,
             'mission_id'               => $missionId,
@@ -424,11 +435,15 @@ class FocusSessionController {
             'questions_attempted'      => $questionsAtt,
             'questions_solved'         => $questionsSolv,
             'notes'                    => $notes,
-            'self_rating'              => $selfRating,
             'xp_earned'                => $xpEarned,
             'started_at'               => $startedAtStr,
             'completed_at'             => $nowStr
-        ]);
+        ];
+        if ($selfRating !== null) {
+            $insertRow['self_rating'] = $selfRating;
+        }
+
+        $inserted = $wpdb->insert($tableSessions, $insertRow);
 
         if (!$inserted) {
             return new WP_REST_Response(['error' => 'Database error writing completed Focus Block.'], 500);
@@ -605,6 +620,17 @@ class FocusSessionController {
             "SELECT * FROM {$tableSessions} WHERE student_id = %d ORDER BY session_id DESC LIMIT %d",
             $studentId, $limit
         ), ARRAY_A) ?: [];
+        foreach ($history as &$histRow) {
+            $rawR = $histRow['self_rating'] ?? null;
+            if ($rawR === null || $rawR === '') {
+                $histRow['self_rating'] = null;
+            } else {
+                $parsedR = (int) $rawR;
+                $histRow['self_rating'] = ($parsedR >= 1 && $parsedR <= 5) ? $parsedR : null;
+            }
+            $histRow['is_rated'] = $histRow['self_rating'] !== null;
+        }
+        unset($histRow);
 
         $repo = new FocusSessionRepository();
         $todayExec = $repo->getTodayExecutionSummary($studentId);

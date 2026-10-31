@@ -820,7 +820,12 @@ document.addEventListener('DOMContentLoaded', function() {
             history.forEach(row => {
                 const dateObj = new Date(row.completedAt.replace(/-/g, '/'));
                 const dateStr = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-                const stars = '★'.repeat(row.selfRating) + '☆'.repeat(5 - row.selfRating);
+                const parsedRating = (row.selfRating !== null && row.selfRating !== undefined && row.selfRating !== '') ? Number(row.selfRating) : NaN;
+                const hasRating = Number.isInteger(parsedRating) && parsedRating >= 1 && parsedRating <= 5;
+                const stars = hasRating
+                    ? ('★'.repeat(parsedRating) + '☆'.repeat(5 - parsedRating))
+                    : '<span style="color: var(--text-muted); font-size: 12px;">Unrated</span>';
+                const editRatingArg = hasRating ? parsedRating : 'null';
 
                 html += `
                     <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.002); transition: background 0.15s;">
@@ -843,7 +848,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             ${stars}
                         </td>
                         <td style="padding: 14px 18px; text-align: right; display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
-                            <button onclick="openEditFocusModal(${row.sessionId}, '${escapeJs(row.notes)}', ${row.selfRating})" style="background: none; border: none; color: var(--primary-gold); cursor: pointer; font-size: 14px;" title="Edit">✏️</button>
+                            <button onclick="openEditFocusModal(${row.sessionId}, '${escapeJs(row.notes)}', ${editRatingArg})" style="background: none; border: none; color: var(--primary-gold); cursor: pointer; font-size: 14px;" title="Edit">✏️</button>
                             <button onclick="deleteFocusSession(${row.sessionId})" style="background: none; border: none; color: #f44336; cursor: pointer; font-size: 14px;" title="Delete">🗑️</button>
                         </td>
                     </tr>
@@ -865,11 +870,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     };
 
-    let editSelfRating = 5;
+    let editSelfRating = null;
     window.openEditFocusModal = function(id, notes, rating) {
         document.getElementById('edit-session-id').value = id;
         document.getElementById('edit-session-notes').value = notes;
-        setEditRating(rating);
+        setEditRating((rating !== null && rating !== undefined && Number(rating) >= 1 && Number(rating) <= 5) ? Number(rating) : null);
         document.getElementById('editFocusModal').style.display = 'flex';
     };
 
@@ -878,10 +883,11 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     window.setEditRating = function(rating) {
-        editSelfRating = rating;
+        const valid = (rating !== null && rating !== undefined && Number(rating) >= 1 && Number(rating) <= 5) ? Number(rating) : null;
+        editSelfRating = valid;
         const spans = document.querySelectorAll('#edit-stars-container span');
         spans.forEach((span, idx) => {
-            if (idx < rating) {
+            if (valid !== null && idx < valid) {
                 span.innerHTML = '★';
                 span.style.color = 'var(--primary-gold)';
             } else {

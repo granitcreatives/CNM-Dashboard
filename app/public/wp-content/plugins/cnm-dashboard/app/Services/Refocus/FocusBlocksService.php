@@ -7,6 +7,7 @@ use CNM\Dashboard\Database\UniversalToolRepository;
 use CNM\Dashboard\Exceptions\FocusSessionConflictException;
 use CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController;
 use CNM\Dashboard\Modules\Dashboard\Services\DashboardAggregatorService;
+use CNM\Dashboard\Modules\Refocus\Database\FocusSessionRepository;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
 use CNM\Dashboard\Services\MissionService;
 use CNM\Dashboard\Services\XPPolicy;
@@ -294,6 +295,7 @@ class FocusBlocksService
             ],
             'active_session'          => $activeSession,
             'distraction_categories'  => self::DISTRACTION_CATEGORIES,
+            'capacity_days'           => $dmView['capacity_days'] ?? [],
             'summary'                 => $historyAndSummary['summary'],
             'recent_sessions'         => $historyAndSummary['recent_sessions'],
             'reward_policy'           => [
@@ -344,7 +346,9 @@ class FocusBlocksService
                         $rec['reflection'],
                         $rec['notes'],
                         $rec['distraction_log'],
-                        $rec['finalize_action_id']
+                        $rec['finalize_action_id'],
+                        $rec['self_rating'],
+                        $rec['is_rated']
                     );
                 }
             }
@@ -549,6 +553,8 @@ class FocusBlocksService
             'source_label'         => 'From Daily Missions',
             'linked_activity'      => $linkedActivity,
             'recorded_focus_mins'  => (int) round(max(0, (int) ($m['focus_evidence']['recorded_seconds'] ?? 0)) / 60),
+            'next_step'            => trim((string) ($m['next_step'] ?? '')),
+            'blocked_reason'       => !$isParentViewer ? trim((string) ($m['blocked_reason'] ?? '')) : '',
         ];
     }
 
@@ -587,6 +593,8 @@ class FocusBlocksService
             'source_label'         => 'From Daily Missions',
             'linked_activity'      => null,
             'recorded_focus_mins'  => 0,
+            'next_step'            => trim((string) ($rawBlock['next_step'] ?? '')),
+            'blocked_reason'       => trim((string) ($rawBlock['blocked_reason'] ?? '')),
         ];
     }
 
@@ -994,6 +1002,8 @@ class FocusBlocksService
                 $objText = preg_replace('/^\[TaskID:[^\]]+\]\s*/i', '', $objText) ?: $objText;
                 $subjText = trim((string) ($r['subject_label'] ?? ($snap['subject'] ?? ($liveMission['subject'] ?? 'General')))) ?: 'General';
 
+                $storedRating = $this->readStoredSelfRating($r);
+
                 $recent[] = [
                     'session_id'                  => $sid,
                     'session_uuid'                => $suuid !== '' ? $suuid : null,
@@ -1016,6 +1026,8 @@ class FocusBlocksService
                     'xp_earned'                   => max(0, (int) ($r['xp_earned'] ?? 0)),
                     'distraction_count'           => max(0, (int) ($r['distraction_count'] ?? 0)),
                     'reflection'                  => (string) ($r['notes'] ?? ''),
+                    'self_rating'                 => $storedRating,
+                    'is_rated'                    => $storedRating !== null,
                     'mission_id'                  => $mId !== '' ? $mId : null,
                     'mission_exists_in_plan'      => $mId === '' ? null : ($liveMission !== null),
                     'mission_link_label'          => $mId === ''
@@ -1088,10 +1100,8 @@ class FocusBlocksService
      */
     public function startSession(int $studentId, array $payload): array
     {
-        $actionId = trim((string) ($payload['action_id'] ?? ''));
-        if ($actionId === '') {
-            throw new InvalidArgumentException('action_id is required to start a Focus Block.');
-        }
+        $actionId = $this->requireNonEmptyGuardField($payload, 'action_id', 'start');
+        $tabId = substr($this->requireNonEmptyGuardField($payload, 'tab_id', 'start'), 0, 80);
 
         $mode = strtolower(trim((string) ($payload['mode'] ?? 'mission')));
         if (!in_array($mode, ['mission', 'standalone'], true)) {
@@ -1105,7 +1115,6 @@ class FocusBlocksService
             );
         }
         $plannedSecs = $durationMins * 60;
-        $tabId = substr(trim((string) ($payload['tab_id'] ?? '')), 0, 80);
         $nowUtc = $this->resolveNowUtc(isset($payload['now_utc']) ? (string) $payload['now_utc'] : null);
         $tz = $this->planService->resolveStudentTimezone($studentId);
         $nowLocalStr = $nowUtc->setTimezone($tz)->format('Y-m-d H:i:s');
@@ -1212,6 +1221,7 @@ class FocusBlocksService
                     'op'       => 'start',
                     'at_utc'   => $nowUtcStr,
                     'revision' => 1,
+                    'tab_id'   => $tabId,
                 ],
             ];
 
@@ -1282,7 +1292,52 @@ class FocusBlocksService
     }
 
     /**
-     * Load active row under lock and enforce action_id replay, two-tab controller check, and expected_revision check.
+     * Require a non-empty scalar string guard field on a Focus Blocks mutation payload.
+     *
+     * @param array<string, mixed> $payload
+     */
+    protected function requireNonEmptyGuardField(array $payload, string $key, string $operation): string
+    {
+        if (!array_key_exists($key, $payload) || !is_scalar($payload[$key]) || is_bool($payload[$key])) {
+            throw new InvalidArgumentException("{$key} is required for {$operation}.");
+        }
+        $val = trim((string) $payload[$key]);
+        if ($val === '') {
+            throw new InvalidArgumentException("{$key} is required for {$operation}.");
+        }
+        return $val;
+    }
+
+    /**
+     * Require a positive integer `expected_revision` guard field on a Focus Blocks mutation payload.
+     *
+     * @param array<string, mixed> $payload
+     */
+    protected function requireExpectedRevisionGuard(array $payload, string $operation): int
+    {
+        if (!array_key_exists('expected_revision', $payload)) {
+            throw new InvalidArgumentException("expected_revision is required for {$operation}.");
+        }
+        $raw = $payload['expected_revision'];
+        if ($raw === null || $raw === '' || is_bool($raw) || !is_scalar($raw)) {
+            throw new InvalidArgumentException("expected_revision is required for {$operation}.");
+        }
+        $trimmed = trim((string) $raw);
+        if ($trimmed === '' || !is_numeric($trimmed) || (string) (int) $trimmed !== $trimmed) {
+            throw new InvalidArgumentException("expected_revision must be a positive integer for {$operation}.");
+        }
+        $rev = (int) $trimmed;
+        if ($rev < 1) {
+            throw new InvalidArgumentException("expected_revision must be a positive integer for {$operation}.");
+        }
+        return $rev;
+    }
+
+    /**
+     * Load active row under lock and strictly enforce required mutation guards (`session_uuid`, `tab_id`,
+     * `expected_revision`, and `action_id` where applicable), two-tab controller check, and action replay.
+     *
+     * Missing or blank guard fields never bypass protection.
      *
      * @param array<string, mixed> $payload
      * @return array{row:array<string,mixed>,replay:bool,ledger:array<string,mixed>}
@@ -1292,8 +1347,18 @@ class FocusBlocksService
         array $payload,
         string $operation,
         bool $requireControllerTab = true,
-        bool $enforceExpectedRevision = true
+        bool $enforceExpectedRevision = true,
+        bool $requireActionId = true
     ): array {
+        $actionId = $requireActionId
+            ? $this->requireNonEmptyGuardField($payload, 'action_id', $operation)
+            : trim((string) ($payload['action_id'] ?? ''));
+        $reqUuid = $this->requireNonEmptyGuardField($payload, 'session_uuid', $operation);
+        $tabId = substr($this->requireNonEmptyGuardField($payload, 'tab_id', $operation), 0, 80);
+        $expRev = $enforceExpectedRevision
+            ? $this->requireExpectedRevisionGuard($payload, $operation)
+            : 0;
+
         $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
         $row = $this->runCheckedDbCall(
             static fn($db) => $db->get_row($db->prepare(
@@ -1312,9 +1377,8 @@ class FocusBlocksService
             );
         }
 
-        $reqUuid = trim((string) ($payload['session_uuid'] ?? ''));
         $curUuid = trim((string) ($row['session_uuid'] ?? ($row['active_session_token'] ?? '')));
-        if ($reqUuid !== '' && $curUuid !== '' && $reqUuid !== $curUuid) {
+        if ($curUuid === '' || $reqUuid !== $curUuid) {
             throw new FocusSessionConflictException(
                 'This Focus Block token no longer matches the current active session.',
                 'session_uuid_mismatch',
@@ -1323,17 +1387,8 @@ class FocusBlocksService
             );
         }
 
-        $ledger = !empty($row['action_ledger_json'])
-            ? (json_decode((string) $row['action_ledger_json'], true) ?: [])
-            : [];
-        $actionId = trim((string) ($payload['action_id'] ?? ''));
-        if ($actionId !== '' && isset($ledger[$actionId]) && ($ledger[$actionId]['op'] ?? '') === $operation) {
-            return ['row' => $row, 'replay' => true, 'ledger' => $ledger];
-        }
-
-        $tabId = trim((string) ($payload['tab_id'] ?? ''));
         $ctrlTab = trim((string) ($row['controller_tab_id'] ?? ''));
-        if ($requireControllerTab && $tabId !== '' && $ctrlTab !== '' && $tabId !== $ctrlTab) {
+        if ($requireControllerTab && ($ctrlTab === '' || $tabId !== $ctrlTab)) {
             throw new FocusSessionConflictException(
                 'This Focus Block is currently controlled in another open tab. Take control in this tab or refresh state.',
                 'controlled_by_other_tab',
@@ -1342,9 +1397,20 @@ class FocusBlocksService
             );
         }
 
-        if ($enforceExpectedRevision && isset($payload['expected_revision']) && $payload['expected_revision'] !== '' && $payload['expected_revision'] !== null) {
-            $expRev = (int) $payload['expected_revision'];
-            $curRev = (int) ($row['revision'] ?? 1);
+        $ledger = !empty($row['action_ledger_json'])
+            ? (json_decode((string) $row['action_ledger_json'], true) ?: [])
+            : [];
+        if (
+            $actionId !== ''
+            && isset($ledger[$actionId])
+            && ($ledger[$actionId]['op'] ?? '') === $operation
+            && (empty($ledger[$actionId]['tab_id']) || $ledger[$actionId]['tab_id'] === $tabId)
+        ) {
+            return ['row' => $row, 'replay' => true, 'ledger' => $ledger];
+        }
+
+        if ($enforceExpectedRevision) {
+            $curRev = max(1, (int) ($row['revision'] ?? 1));
             if ($expRev !== $curRev) {
                 throw new FocusSessionConflictException(
                     'Focus Block state was updated in another request or tab. Refreshed latest session state.',
@@ -1360,17 +1426,18 @@ class FocusBlocksService
 
     /**
      * Explicit two-tab takeover: transfers `controller_tab_id` to this tab and increments `revision`.
+     * Requires valid `action_id`, `session_uuid`, `tab_id`, and current `expected_revision`.
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
      */
     public function claimSessionControl(int $studentId, array $payload): array
     {
-        $tabId = substr(trim((string) ($payload['tab_id'] ?? '')), 0, 80);
-        if ($tabId === '') {
-            throw new InvalidArgumentException('tab_id is required to claim Focus Block control.');
-        }
-        $actionId = trim((string) ($payload['action_id'] ?? ''));
+        $actionId = $this->requireNonEmptyGuardField($payload, 'action_id', 'claim_control');
+        $this->requireNonEmptyGuardField($payload, 'session_uuid', 'claim_control');
+        $tabId = substr($this->requireNonEmptyGuardField($payload, 'tab_id', 'claim_control'), 0, 80);
+        $this->requireExpectedRevisionGuard($payload, 'claim_control');
+
         $nowUtc = $this->resolveNowUtc(isset($payload['now_utc']) ? (string) $payload['now_utc'] : null);
         $nowUtcStr = $nowUtc->format('Y-m-d H:i:s');
         $tz = $this->planService->resolveStudentTimezone($studentId);
@@ -1378,7 +1445,7 @@ class FocusBlocksService
 
         $lock = $this->acquireFocusLock($studentId);
         try {
-            $guard = $this->loadAndGuardActiveSession($studentId, $payload, 'claim_control', false, false);
+            $guard = $this->loadAndGuardActiveSession($studentId, $payload, 'claim_control', false, true, true);
             if ($guard['replay']) {
                 return [
                     'idempotent_replay' => true,
@@ -1388,9 +1455,7 @@ class FocusBlocksService
             $row = $guard['row'];
             $ledger = $guard['ledger'];
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            if ($actionId !== '') {
-                $ledger[$actionId] = ['op' => 'claim_control', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
-            }
+            $ledger[$actionId] = ['op' => 'claim_control', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
             $this->runCheckedDbCall(
@@ -1426,7 +1491,10 @@ class FocusBlocksService
      */
     public function heartbeatSession(int $studentId, array $payload): array
     {
-        $tabId = substr(trim((string) ($payload['tab_id'] ?? '')), 0, 80);
+        $this->requireNonEmptyGuardField($payload, 'session_uuid', 'heartbeat');
+        $tabId = substr($this->requireNonEmptyGuardField($payload, 'tab_id', 'heartbeat'), 0, 80);
+        $this->requireExpectedRevisionGuard($payload, 'heartbeat');
+
         $nowUtc = $this->resolveNowUtc(isset($payload['now_utc']) ? (string) $payload['now_utc'] : null);
         $nowUtcStr = $nowUtc->format('Y-m-d H:i:s');
         $tz = $this->planService->resolveStudentTimezone($studentId);
@@ -1434,8 +1502,8 @@ class FocusBlocksService
 
         $lock = $this->acquireFocusLock($studentId);
         try {
-            // Heartbeat checks controller tab so non-controlling tabs learn 409 immediately without bumping revision unnecessarily
-            $guard = $this->loadAndGuardActiveSession($studentId, $payload, 'heartbeat', true, false);
+            // Heartbeat strictly checks session_uuid, controller tab, and expected_revision
+            $guard = $this->loadAndGuardActiveSession($studentId, $payload, 'heartbeat', true, true, false);
             $row = $guard['row'];
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
 
@@ -1568,7 +1636,7 @@ class FocusBlocksService
 
             $newPauseCount = max(0, (int) ($row['pause_count'] ?? 0)) + ($curState === 'active' ? 1 : 0);
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            $ledger[$actionId] = ['op' => 'pause', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
+            $ledger[$actionId] = ['op' => 'pause', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
             $this->runCheckedDbCall(
@@ -1664,7 +1732,7 @@ class FocusBlocksService
             }
 
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            $ledger[$actionId] = ['op' => 'resume', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
+            $ledger[$actionId] = ['op' => 'resume', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
             $this->runCheckedDbCall(
@@ -1743,7 +1811,7 @@ class FocusBlocksService
             ];
 
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            $ledger[$actionId] = ['op' => 'distraction', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
+            $ledger[$actionId] = ['op' => 'distraction', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
             $this->runCheckedDbCall(
@@ -1779,12 +1847,12 @@ class FocusBlocksService
      */
     public function updateSessionObjective(int $studentId, array $payload): array
     {
-        $actionId = trim((string) ($payload['action_id'] ?? ''));
+        $actionId = $this->requireNonEmptyGuardField($payload, 'action_id', 'objective');
         $objective = mb_substr(trim((string) ($payload['objective'] ?? '')), 0, 250);
         if ($objective === '') {
             throw new InvalidArgumentException('Session objective cannot be empty.');
         }
-        $tabId = substr(trim((string) ($payload['tab_id'] ?? '')), 0, 80);
+        $tabId = substr($this->requireNonEmptyGuardField($payload, 'tab_id', 'objective'), 0, 80);
         $nowUtc = $this->resolveNowUtc(isset($payload['now_utc']) ? (string) $payload['now_utc'] : null);
         $nowUtcStr = $nowUtc->format('Y-m-d H:i:s');
         $tz = $this->planService->resolveStudentTimezone($studentId);
@@ -1802,9 +1870,7 @@ class FocusBlocksService
             $row = $guard['row'];
             $ledger = $guard['ledger'];
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            if ($actionId !== '') {
-                $ledger[$actionId] = ['op' => 'objective', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
-            }
+            $ledger[$actionId] = ['op' => 'objective', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
             $this->runCheckedDbCall(
@@ -1912,7 +1978,7 @@ class FocusBlocksService
             }
 
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            $ledger[$actionId] = ['op' => 'resolve_uncertain', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
+            $ledger[$actionId] = ['op' => 'resolve_uncertain', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
             $this->runCheckedDbCall(
@@ -1985,7 +2051,7 @@ class FocusBlocksService
             $intervals[] = ['start_utc' => $nowUtcStr, 'end_utc' => null];
 
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            $ledger[$actionId] = ['op' => 'extend', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
+            $ledger[$actionId] = ['op' => 'extend', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
             $this->runCheckedDbCall(
@@ -2097,7 +2163,7 @@ class FocusBlocksService
                 : 'finished_early';
 
             $newRev = max(1, (int) ($row['revision'] ?? 1)) + 1;
-            $ledger[$actionId] = ['op' => 'finish', 'at_utc' => $nowUtcStr, 'revision' => $newRev];
+            $ledger[$actionId] = ['op' => 'finish', 'at_utc' => $nowUtcStr, 'revision' => $newRev, 'tab_id' => $tabId];
 
             $updates = [
                 'session_state'          => 'ended_unsaved',
@@ -2145,19 +2211,19 @@ class FocusBlocksService
      */
     public function saveSession(int $studentId, array $payload): array
     {
-        $actionId = trim((string) ($payload['action_id'] ?? ''));
-        if ($actionId === '') {
-            throw new InvalidArgumentException('action_id is required to save a Focus Block.');
-        }
+        $actionId = $this->requireNonEmptyGuardField($payload, 'action_id', 'save');
+        $reqUuid = $this->requireNonEmptyGuardField($payload, 'session_uuid', 'save');
+        $tabId = substr($this->requireNonEmptyGuardField($payload, 'tab_id', 'save'), 0, 80);
+        $this->requireExpectedRevisionGuard($payload, 'save');
+        $selfRating = $this->normalizeOptionalSelfRating($payload);
 
         $reflection = mb_substr(trim((string) ($payload['reflection'] ?? ($payload['notes'] ?? ''))), 0, 2000);
-        $reqUuid = trim((string) ($payload['session_uuid'] ?? ''));
-        $tabId = substr(trim((string) ($payload['tab_id'] ?? '')), 0, 80);
         $nowUtc = $this->resolveNowUtc(isset($payload['now_utc']) ? (string) $payload['now_utc'] : null);
         $nowUtcStr = $nowUtc->format('Y-m-d H:i:s');
         $tz = $this->planService->resolveStudentTimezone($studentId);
         $nowLocalStr = $nowUtc->setTimezone($tz)->format('Y-m-d H:i:s');
 
+        FocusSessionRepository::ensureFocusSessionTablesSchema($this->wpdb);
         $sessionsTable = $this->wpdb->prefix . 'cnm_focus_sessions';
         $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
 
@@ -2171,19 +2237,29 @@ class FocusBlocksService
                 static fn($db) => $db->get_row($db->prepare(
                     "SELECT * FROM {$sessionsTable}
                      WHERE student_id = %d
-                       AND (finalize_action_id = %s OR (%s <> '' AND session_uuid = %s))
+                       AND (finalize_action_id = %s OR session_uuid = %s)
                      ORDER BY session_id DESC
                      LIMIT 1",
                     $studentId,
                     $actionId,
-                    $reqUuid,
                     $reqUuid
                 ), ARRAY_A),
                 'focus_save_check_committed'
             );
 
             if (is_array($existingCommitted)) {
-                $commUuid = (string) ($existingCommitted['session_uuid'] ?? $reqUuid);
+                $commUuid = trim((string) ($existingCommitted['session_uuid'] ?? ''));
+                if ($commUuid !== '' && $commUuid !== $reqUuid) {
+                    throw new FocusSessionConflictException(
+                        'This Focus Block token does not match the committed session record.',
+                        'session_uuid_mismatch',
+                        [],
+                        409
+                    );
+                }
+                if ($commUuid === '') {
+                    $commUuid = $reqUuid;
+                }
                 $candidateHash = $this->computeFinalizePayloadHash($commUuid, $reflection);
                 $storedHash = trim((string) ($existingCommitted['finalize_payload_hash'] ?? ''));
 
@@ -2312,7 +2388,6 @@ class FocusBlocksService
                     'questions_attempted'         => 0,
                     'questions_solved'            => 0,
                     'notes'                       => $reflection,
-                    'self_rating'                 => 5,
                     'xp_earned'                   => $xpAmount,
                     'started_at'                  => $startedLocalStr,
                     'started_at_utc'              => $startedUtcStr,
@@ -2320,6 +2395,9 @@ class FocusBlocksService
                     'completed_at_utc'            => $completedUtcStr,
                     'student_timezone'            => $tz->getName(),
                 ];
+                if ($selfRating !== null) {
+                    $insertSession['self_rating'] = $selfRating;
+                }
                 $sessCols = $this->runCheckedDbCall(
                     static fn($db) => $db->get_col("SHOW COLUMNS FROM {$sessionsTable}", 0),
                     'focus_sessions_cols_inspect'
@@ -2376,43 +2454,57 @@ class FocusBlocksService
      */
     public function reconcileSavedSessionDraft(int $studentId, array $payload): array
     {
-        $sessionUuid = trim((string) ($payload['session_uuid'] ?? ''));
+        $this->requireNonEmptyGuardField($payload, 'action_id', 'reconcile_draft');
+        $sessionUuid = $this->requireNonEmptyGuardField($payload, 'session_uuid', 'reconcile_draft');
+        $tabId = substr($this->requireNonEmptyGuardField($payload, 'tab_id', 'reconcile_draft'), 0, 80);
         $sessionId = (int) ($payload['session_id'] ?? 0);
-        if ($sessionUuid === '' && $sessionId <= 0) {
-            throw new InvalidArgumentException('session_uuid or session_id is required to reconcile a saved session.');
-        }
+
         $reflection = mb_substr(trim((string) ($payload['reflection'] ?? '')), 0, 2000);
-        $tabId = substr(trim((string) ($payload['tab_id'] ?? '')), 0, 80);
         $nowUtc = $this->resolveNowUtc(isset($payload['now_utc']) ? (string) $payload['now_utc'] : null);
         $nowUtcStr = $nowUtc->format('Y-m-d H:i:s');
         $tz = $this->planService->resolveStudentTimezone($studentId);
 
         $sessionsTable = $this->wpdb->prefix . 'cnm_focus_sessions';
-        $row = $this->runCheckedDbCall(
-            static fn($db) => $sessionId > 0
-                ? $db->get_row($db->prepare("SELECT * FROM {$sessionsTable} WHERE student_id = %d AND session_id = %d LIMIT 1", $studentId, $sessionId), ARRAY_A)
-                : $db->get_row($db->prepare("SELECT * FROM {$sessionsTable} WHERE student_id = %d AND session_uuid = %s ORDER BY session_id DESC LIMIT 1", $studentId, $sessionUuid), ARRAY_A),
-            'focus_reconcile_load_committed'
-        );
+        $lock = $this->acquireFocusLock($studentId);
+        try {
+            $row = $this->runCheckedDbCall(
+                static fn($db) => $db->get_row($db->prepare(
+                    "SELECT * FROM {$sessionsTable} WHERE student_id = %d AND session_uuid = %s ORDER BY session_id DESC LIMIT 1",
+                    $studentId,
+                    $sessionUuid
+                ), ARRAY_A),
+                'focus_reconcile_load_committed'
+            );
 
-        if (!is_array($row)) {
-            throw new FocusSessionConflictException('Saved Focus Block record was not found.', 'saved_session_not_found', [], 409);
+            if (!is_array($row)) {
+                throw new FocusSessionConflictException('Saved Focus Block record was not found.', 'saved_session_not_found', [], 409);
+            }
+            if ($sessionId > 0 && (int) ($row['session_id'] ?? 0) !== $sessionId) {
+                throw new FocusSessionConflictException(
+                    'This Focus Block token does not match the committed session record.',
+                    'session_uuid_mismatch',
+                    [],
+                    409
+                );
+            }
+
+            $commUuid = (string) ($row['session_uuid'] ?? $sessionUuid);
+            $newHash = $this->computeFinalizePayloadHash($commUuid, $reflection);
+
+            $this->runCheckedDbCall(
+                static fn($db) => $db->update(
+                    $sessionsTable,
+                    [
+                        'notes'                 => $reflection,
+                        'finalize_payload_hash' => $newHash,
+                    ],
+                    ['session_id' => (int) $row['session_id'], 'student_id' => $studentId]
+                ),
+                'focus_reconcile_update_notes'
+            );
+        } finally {
+            $this->releaseFocusLock($lock);
         }
-
-        $commUuid = (string) ($row['session_uuid'] ?? $sessionUuid);
-        $newHash = $this->computeFinalizePayloadHash($commUuid, $reflection);
-
-        $this->runCheckedDbCall(
-            static fn($db) => $db->update(
-                $sessionsTable,
-                [
-                    'notes'                 => $reflection,
-                    'finalize_payload_hash' => $newHash,
-                ],
-                ['session_id' => (int) $row['session_id'], 'student_id' => $studentId]
-            ),
-            'focus_reconcile_update_notes'
-        );
 
         $row['notes'] = $reflection;
         $row['finalize_payload_hash'] = $newHash;
@@ -2543,6 +2635,7 @@ class FocusBlocksService
         $dailyAttr = !empty($committedRow['daily_attribution_json'])
             ? (json_decode((string) $committedRow['daily_attribution_json'], true) ?: [])
             : [];
+        $storedRating = $this->readStoredSelfRating($committedRow);
 
         return [
             'session_id'                  => (int) ($committedRow['session_id'] ?? 0),
@@ -2551,6 +2644,7 @@ class FocusBlocksService
             'mission_objective_version'   => $snapVer,
             'mission_alignment'           => $alignment,
             'planner_revision'            => $plannerRevision,
+            'capacity_days'               => $dmView['capacity_days'] ?? [],
             'title'                       => (string) ($snapshot['title'] ?? ($committedRow['objective'] ?? 'Focus Block')),
             'objective'                   => (string) ($committedRow['objective'] ?? ''),
             'subject'                     => (string) ($committedRow['subject_label'] ?? ($snapshot['subject'] ?? 'General')),
@@ -2568,6 +2662,8 @@ class FocusBlocksService
                 : null,
             'distraction_count'           => max(0, (int) ($committedRow['distraction_count'] ?? 0)),
             'reflection'                  => (string) ($committedRow['notes'] ?? ''),
+            'self_rating'                 => $storedRating,
+            'is_rated'                    => $storedRating !== null,
             'qualifies_for_rewards'       => $qualifies,
             'xp_earned'                   => $qualifies ? XPPolicy::FOCUS_SESSION : 0,
             'daily_attribution'           => $dailyAttr,
@@ -2669,6 +2765,56 @@ class FocusBlocksService
 
         ksort($byDate);
         return $byDate;
+    }
+
+    /**
+     * Validate optional `self_rating` on Focus Block save:
+     * - Omitted / null / empty string -> `null` (explicitly unrated)
+     * - Integer `1..5` -> `(int)`
+     * - `0`, out-of-range, boolean, or non-integer -> throws `InvalidArgumentException` (HTTP 400)
+     *
+     * @param array<string, mixed> $payload
+     */
+    protected function normalizeOptionalSelfRating(array $payload): ?int
+    {
+        if (!array_key_exists('self_rating', $payload)) {
+            return null;
+        }
+        $raw = $payload['self_rating'];
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        if (is_bool($raw) || !is_scalar($raw)) {
+            throw new InvalidArgumentException('self_rating must be an integer between 1 and 5, or null when unrated.');
+        }
+        $trimmed = trim((string) $raw);
+        if ($trimmed === '' || !is_numeric($trimmed) || (string) (int) $trimmed !== $trimmed) {
+            throw new InvalidArgumentException('self_rating must be an integer between 1 and 5, or null when unrated.');
+        }
+        $rating = (int) $trimmed;
+        if ($rating < 1 || $rating > 5) {
+            throw new InvalidArgumentException('self_rating must be between 1 and 5, or null when unrated (0 is not a valid rating).');
+        }
+        return $rating;
+    }
+
+    /**
+     * Read stored `self_rating` from a DB row as `?int` (`1..5` when rated, `null` when unrated).
+     * Never substitutes `0` or fabricates `5`.
+     *
+     * @param array<string, mixed> $row
+     */
+    protected function readStoredSelfRating(array $row): ?int
+    {
+        if (!array_key_exists('self_rating', $row)) {
+            return null;
+        }
+        $raw = $row['self_rating'];
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $rating = (int) $raw;
+        return ($rating >= 1 && $rating <= 5) ? $rating : null;
     }
 
     protected function computeFinalizePayloadHash(string $sessionUuid, string $reflection): string

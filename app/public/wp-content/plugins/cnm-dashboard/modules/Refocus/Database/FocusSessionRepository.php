@@ -272,7 +272,7 @@ class FocusSessionRepository extends BaseRepository {
             questions_attempted INT(11) DEFAULT 0 NOT NULL,
             questions_solved INT(11) DEFAULT 0 NOT NULL,
             notes TEXT NULL,
-            self_rating INT(11) DEFAULT 5 NOT NULL,
+            self_rating INT(11) NULL DEFAULT NULL,
             xp_earned INT(11) DEFAULT 0 NOT NULL,
             started_at DATETIME NULL,
             completed_at DATETIME NULL,
@@ -339,7 +339,7 @@ class FocusSessionRepository extends BaseRepository {
             'questions_attempted'         => "INT(11) DEFAULT 0 NOT NULL",
             'questions_solved'            => "INT(11) DEFAULT 0 NOT NULL",
             'notes'                       => "TEXT NULL",
-            'self_rating'                 => "INT(11) DEFAULT 5 NOT NULL",
+            'self_rating'                 => "INT(11) NULL DEFAULT NULL",
             'xp_earned'                   => "INT(11) DEFAULT 0 NOT NULL",
             'started_at'                  => "DATETIME NULL",
             'started_at_utc'              => "DATETIME NULL",
@@ -351,6 +351,12 @@ class FocusSessionRepository extends BaseRepository {
             if (!$check) {
                 $wpdb->query("ALTER TABLE {$tableSessions} ADD COLUMN {$col} {$def}");
             }
+        }
+
+        // Ensure self_rating permits explicit NULL (unrated) without altering historical row values
+        $selfRatingCol = $wpdb->get_row("SHOW COLUMNS FROM {$tableSessions} LIKE 'self_rating'");
+        if ($selfRatingCol && (strtoupper((string) ($selfRatingCol->Null ?? '')) !== 'YES' || ($selfRatingCol->Default ?? null) !== null)) {
+            $wpdb->query("ALTER TABLE {$tableSessions} MODIFY COLUMN self_rating INT(11) NULL DEFAULT NULL");
         }
 
         // Repeat-safe additive indexes on cnm_focus_sessions

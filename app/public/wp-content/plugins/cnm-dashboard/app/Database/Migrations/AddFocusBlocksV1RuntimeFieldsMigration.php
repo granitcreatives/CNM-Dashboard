@@ -142,7 +142,7 @@ class AddFocusBlocksV1RuntimeFieldsMigration extends AbstractMigration
                 questions_attempted INT(11) NOT NULL DEFAULT 0,
                 questions_solved INT(11) NOT NULL DEFAULT 0,
                 notes TEXT NULL,
-                self_rating INT(11) NOT NULL DEFAULT 5,
+                self_rating INT(11) NULL DEFAULT NULL,
                 focus_ratio DECIMAL(5,2) NOT NULL DEFAULT 1.00,
                 xp_earned INT(11) NOT NULL DEFAULT 0,
                 started_at DATETIME NULL DEFAULT NULL,

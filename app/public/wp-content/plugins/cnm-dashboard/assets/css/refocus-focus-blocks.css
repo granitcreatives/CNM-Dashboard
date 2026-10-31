@@ -896,6 +896,55 @@
     width: 100%;
 }
 
+.cnm-fb-outcome-panel {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(36, 69, 110, 0.72);
+}
+
+.cnm-fb-outcome-panel[hidden] {
+    display: none !important;
+}
+
+.cnm-fb-suggest-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.cnm-fb-suggest-chip {
+    min-height: 36px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(16, 36, 66, 0.9);
+    border: 1px solid #2A4D7B;
+    color: #E2E8F0;
+    font-size: 0.79rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.cnm-fb-suggest-chip:hover {
+    border-color: #38BDF8;
+    color: #F8FAFC;
+}
+
+.cnm-fb-form-error {
+    margin-top: 12px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    background: rgba(62, 16, 22, 0.78);
+    border: 1px solid rgba(248, 113, 113, 0.6);
+    color: #FECACA;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.cnm-fb-form-error[hidden] {
+    display: none !important;
+}
+
 /* Visible Keyboard Focus */
 .cnm-fb-main :focus-visible,
 .cnm-fb-modal-backdrop :focus-visible {

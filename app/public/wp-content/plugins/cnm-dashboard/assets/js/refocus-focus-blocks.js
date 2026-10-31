@@ -33,6 +33,7 @@
     const dmRestBaseUrl = String(shell.dataset.dailyMissionsApiUrl || '').replace(/\/+$/, '');
     const restNonce = String(shell.dataset.restNonce || '');
     const RECOVERY_KEY = 'cnm_fb_recovery_v1_u' + studentId;
+    const OUTCOME_RECOVERY_KEY = 'cnm_fb_dm_outcome_recovery_v1_u' + studentId;
     const TAB_KEY = 'cnm_fb_tab_id_u' + studentId;
 
     function makeActionId(prefix) {
@@ -63,7 +64,15 @@
         isCustomDuration: false,
         savedSessionReceipt: null,
         committedConflictSession: null,
+        pendingFinalSaveSnapshot: null,
         pendingAction: null,
+        outcomeModal: {
+            taskId: '',
+            sessionUuid: '',
+            actionId: '',
+            isReconcile: false,
+            mission: null,
+        },
         inFlight: false,
         autoFinishingTimerEnd: false,
         lastWallCheckMs: Date.now(),
@@ -150,6 +159,87 @@
         }
     }
 
+    function writeOutcomeRecoveryDraft(draftObj) {
+        try {
+            if (window.__cnmTestForceLocalStorageFail === true) {
+                throw new Error('Simulated localStorage write failure');
+            }
+            const payloadStr = JSON.stringify(Object.assign({}, draftObj, {
+                student_id: studentId,
+                saved_at_ms: Date.now(),
+            }));
+            window.localStorage.setItem(OUTCOME_RECOVERY_KEY, payloadStr);
+            return window.localStorage.getItem(OUTCOME_RECOVERY_KEY) === payloadStr;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function readOutcomeRecoveryDraft() {
+        try {
+            if (window.__cnmTestForceLocalStorageFail === true) {
+                return null;
+            }
+            const raw = window.localStorage.getItem(OUTCOME_RECOVERY_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || String(parsed.student_id) !== studentId) return null;
+            return parsed;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function clearOutcomeRecoveryDraft() {
+        try {
+            window.localStorage.removeItem(OUTCOME_RECOVERY_KEY);
+        } catch (e) {
+            // Safe no-op
+        }
+    }
+
+    function buildActiveSessionSnapshot(active) {
+        if (!active) return null;
+        return {
+            session_uuid: active.session_uuid || '',
+            revision: Number(active.revision || 1),
+            session_state: 'ended_unsaved',
+            ui_state: active.ui_state || 'ended_unsaved',
+            end_reason: active.end_reason || 'finished_early',
+            mode: active.mode || 'mission',
+            mission_id: active.mission_id || null,
+            subject: active.subject || 'General',
+            title: active.title || 'Focus Block',
+            chapter: active.chapter || '',
+            objective: active.objective || '',
+            planned_duration_seconds: Number(active.planned_duration_seconds || 3600),
+            planned_duration_minutes: Number(active.planned_duration_minutes || 60),
+            confirmed_duration_seconds: Number(active.confirmed_duration_seconds || 0),
+            reported_adjustment_seconds: Number(active.reported_adjustment_seconds || 0),
+            reported_adjustment_minutes: Number(active.reported_adjustment_minutes || 0),
+            distraction_count: Number(active.distraction_count || 0),
+            distraction_summary: active.distraction_summary || {},
+            draft_reflection: active.draft_reflection || '',
+            is_controlling_tab: true,
+        };
+    }
+
+    function persistCurrentPendingDraft(reflectionText) {
+        if (!state.pendingAction && !state.pendingFinalSaveSnapshot) {
+            return false;
+        }
+        const activeUuid = (state.vm && state.vm.active_session && state.vm.active_session.session_uuid)
+            || (state.pendingFinalSaveSnapshot && state.pendingFinalSaveSnapshot.session_uuid)
+            || (state.pendingAction && state.pendingAction.payload && state.pendingAction.payload.session_uuid)
+            || '';
+        return verifyAndWriteLocalDraft({
+            pending_action: state.pendingAction,
+            active_snapshot: state.pendingFinalSaveSnapshot || null,
+            reflection: typeof reflectionText === 'string' ? reflectionText : '',
+            session_uuid: activeUuid,
+        });
+    }
+
     function setConnectionBadge(mode, text) {
         const badge = document.getElementById('cnmFbConnStatusBadge');
         const txt = document.getElementById('cnmFbConnStatusText');
@@ -180,12 +270,15 @@
 
     function handleSyncFailureRecovery(httpStatus, errorMsg, retryRecord) {
         state.pendingAction = retryRecord || state.pendingAction;
+        if (state.pendingAction && state.pendingAction.endpoint === '/session/save') {
+            if (state.pendingAction.activeSnapshot) {
+                state.pendingFinalSaveSnapshot = state.pendingAction.activeSnapshot;
+            } else if (state.vm && state.vm.active_session) {
+                state.pendingFinalSaveSnapshot = buildActiveSessionSnapshot(state.vm.active_session);
+            }
+        }
         const reflectionEl = document.getElementById('cnmFbReflectionInput');
-        const draftSavedOk = verifyAndWriteLocalDraft({
-            pending_action: state.pendingAction,
-            reflection: reflectionEl ? reflectionEl.value : '',
-            session_uuid: (state.vm.active_session && state.vm.active_session.session_uuid) || '',
-        });
+        const draftSavedOk = persistCurrentPendingDraft(reflectionEl ? reflectionEl.value : '');
 
         const recBanner = document.getElementById('focusActiveRecoveryBanner');
         const recTitle = document.getElementById('cnmFbRecoveryBannerTitle');
@@ -289,9 +382,11 @@
             }
             if (data.error_code === 'final_save_already_committed_modified_draft') {
                 state.committedConflictSession = data.committed_session || null;
+                hideRecoveryBanners();
                 const modBanner = document.getElementById('cnmFbModifiedDraftBanner');
                 if (modBanner) modBanner.hidden = false;
                 setConnectionBadge('pending_sync', 'Review reflection conflict');
+                renderAll();
             } else if (data.error_code === 'controlled_by_other_tab') {
                 renderAll();
             } else {
@@ -809,6 +904,30 @@
             return;
         }
 
+        if (!isParentView && !state.savedSessionReceipt && (state.pendingFinalSaveSnapshot || state.committedConflictSession)) {
+            if (twoTab) twoTab.hidden = true;
+            if (unc) unc.hidden = true;
+            if (readySec) readySec.hidden = true;
+            if (savedSec) savedSec.hidden = true;
+            const fallbackSnap = state.pendingFinalSaveSnapshot || {
+                session_uuid: state.committedConflictSession.session_uuid || '',
+                revision: 1,
+                session_state: 'ended_unsaved',
+                end_reason: state.committedConflictSession.completion_status === 'finished_early' ? 'finished_early' : 'timer_ended',
+                subject: state.committedConflictSession.subject || 'General',
+                planned_duration_seconds: Number(state.committedConflictSession.planned_duration_seconds || 3600),
+                planned_duration_minutes: Number(state.committedConflictSession.planned_duration_minutes || 60),
+                confirmed_duration_seconds: Number(state.committedConflictSession.confirmed_duration_seconds || 0),
+                reported_adjustment_seconds: Number(state.committedConflictSession.reported_adjustment_seconds || 0),
+                distraction_count: Number(state.committedConflictSession.distraction_count || 0),
+                distraction_summary: {},
+                draft_reflection: state.committedConflictSession.reflection || '',
+                is_controlling_tab: true,
+            };
+            renderActiveOrFinishView(fallbackSnap);
+            return;
+        }
+
         if (twoTab) twoTab.hidden = true;
         if (unc) unc.hidden = true;
 
@@ -912,19 +1031,35 @@
         if (state.inFlight) return null;
         state.inFlight = true;
         try {
-            const act = state.vm && state.vm.active_session;
-            const reuseId = (state.pendingAction && state.pendingAction.endpoint === endpoint)
-                ? state.pendingAction.action_id
+            const act = (state.vm && state.vm.active_session) || state.pendingFinalSaveSnapshot;
+            const matchingPending = (state.pendingAction && state.pendingAction.endpoint === endpoint)
+                ? state.pendingAction
+                : null;
+            const reuseId = matchingPending
+                ? matchingPending.action_id
                 : makeActionId(actionPrefix || 'act');
+
+            const fallbackUuid = (matchingPending && matchingPending.payload && matchingPending.payload.session_uuid) || undefined;
+            const fallbackRev = (matchingPending && matchingPending.payload && matchingPending.payload.expected_revision) || undefined;
 
             const fullPayload = Object.assign({
                 action_id: reuseId,
                 tab_id: state.tabId,
-                session_uuid: act ? act.session_uuid : undefined,
-                expected_revision: act ? act.revision : undefined,
+                session_uuid: act && act.session_uuid ? act.session_uuid : fallbackUuid,
+                expected_revision: act && act.revision ? act.revision : fallbackRev,
             }, payload || {});
 
-            const retryRecord = { endpoint: endpoint, payload: fullPayload, action_id: reuseId };
+            let activeSnapshot = null;
+            if (endpoint === '/session/save') {
+                activeSnapshot = buildActiveSessionSnapshot(act) || state.pendingFinalSaveSnapshot;
+            }
+
+            const retryRecord = {
+                endpoint: endpoint,
+                payload: fullPayload,
+                action_id: reuseId,
+                activeSnapshot: activeSnapshot,
+            };
             return await apiRequest('POST', endpoint, fullPayload, { retryRecord: retryRecord });
         } finally {
             state.inFlight = false;
@@ -1223,6 +1358,14 @@
     if (reflInput) {
         reflInput.addEventListener('input', function () {
             reflInput.dataset.userEdited = '1';
+            if (state.pendingAction && state.pendingAction.endpoint === '/session/save') {
+                if (state.pendingAction.payload) {
+                    state.pendingAction.payload.reflection = reflInput.value.trim();
+                }
+                persistCurrentPendingDraft(reflInput.value);
+            } else if (state.pendingFinalSaveSnapshot) {
+                persistCurrentPendingDraft(reflInput.value);
+            }
         });
     }
 
@@ -1233,6 +1376,11 @@
             const res = await runSessionMutation('/session/save', { reflection: refl }, 'save');
             if (res && res.ok && res.data && res.data.saved_session) {
                 clearLocalDraft();
+                state.pendingAction = null;
+                state.pendingFinalSaveSnapshot = null;
+                state.committedConflictSession = null;
+                const modB = document.getElementById('cnmFbModifiedDraftBanner');
+                if (modB) modB.hidden = true;
                 if (reflInput) delete reflInput.dataset.userEdited;
                 state.savedSessionReceipt = res.data.saved_session;
                 renderAll();
@@ -1248,6 +1396,7 @@
             if (!comm) return;
             const refl = reflInput ? reflInput.value.trim() : '';
             const res = await apiRequest('POST', '/session/reconcile-draft', {
+                action_id: makeActionId('reconcile'),
                 session_id: comm.session_id,
                 session_uuid: comm.session_uuid,
                 reflection: refl,
@@ -1256,9 +1405,11 @@
             if (res.ok && res.data && res.data.saved_session) {
                 clearLocalDraft();
                 state.pendingAction = null;
+                state.pendingFinalSaveSnapshot = null;
                 state.committedConflictSession = null;
                 const modB = document.getElementById('cnmFbModifiedDraftBanner');
                 if (modB) modB.hidden = true;
+                if (reflInput) delete reflInput.dataset.userEdited;
                 state.savedSessionReceipt = res.data.saved_session;
                 renderAll();
             }
@@ -1269,8 +1420,10 @@
         keepCommittedBtn.addEventListener('click', function () {
             clearLocalDraft();
             state.pendingAction = null;
+            state.pendingFinalSaveSnapshot = null;
             const modB = document.getElementById('cnmFbModifiedDraftBanner');
             if (modB) modB.hidden = true;
+            if (reflInput) delete reflInput.dataset.userEdited;
             state.savedSessionReceipt = state.committedConflictSession;
             state.committedConflictSession = null;
             renderAll();
@@ -1284,12 +1437,19 @@
             return;
         }
         const pa = state.pendingAction;
+        pa.payload = Object.assign({}, pa.payload || {}, { tab_id: state.tabId });
         if (pa.endpoint === '/session/save' && reflInput) {
             pa.payload.reflection = reflInput.value.trim();
         }
         const res = await apiRequest('POST', pa.endpoint, pa.payload, { retryRecord: pa });
         if (res.ok) {
             clearLocalDraft();
+            state.pendingAction = null;
+            state.pendingFinalSaveSnapshot = null;
+            state.committedConflictSession = null;
+            const modB = document.getElementById('cnmFbModifiedDraftBanner');
+            if (modB) modB.hidden = true;
+            if (reflInput) delete reflInput.dataset.userEdited;
             if (res.data && res.data.saved_session) {
                 state.savedSessionReceipt = res.data.saved_session;
             }
@@ -1304,7 +1464,7 @@
     const copySumBtn = document.getElementById('cnmFbCopySummaryBtn');
     if (copySumBtn) {
         copySumBtn.addEventListener('click', async function () {
-            const act = state.vm && state.vm.active_session;
+            const act = (state.vm && state.vm.active_session) || state.pendingFinalSaveSnapshot;
             const timing = computeLiveActiveTiming(act);
             const summaryText = [
                 'REFOCUS Focus Block Summary',
@@ -1323,7 +1483,7 @@
         });
     }
 
-    // Saved Session -> Record Mission Outcome & Start Another
+    // Saved Session -> Record Mission Outcome (Daily Missions Established Contract & Recovery) & Start Another
     const objAckCheck = document.getElementById('cnmFbObjChangeAckCheck');
     if (objAckCheck) {
         objAckCheck.addEventListener('change', function () {
@@ -1331,6 +1491,265 @@
             if (btn) btn.disabled = !objAckCheck.checked;
         });
     }
+
+    const outcomeForm = document.getElementById('cnmFbMissionOutcomeForm');
+
+    function setOutcomeFormError(msg) {
+        const errEl = document.getElementById('cnmFbOutcomeFormError');
+        if (!errEl) return;
+        if (!msg) {
+            errEl.hidden = true;
+            errEl.textContent = '';
+            return;
+        }
+        errEl.textContent = msg;
+        errEl.hidden = false;
+    }
+
+    function getSelectedMissionOutcomeValue() {
+        if (!outcomeForm) return 'completed';
+        const checked = outcomeForm.querySelector('input[name="mission_outcome"]:checked');
+        return checked ? checked.value : 'completed';
+    }
+
+    function syncMissionOutcomePanels() {
+        const choice = getSelectedMissionOutcomeValue();
+        const pComp = document.getElementById('cnmFbOutcomePanelCompleted');
+        const pPart = document.getElementById('cnmFbOutcomePanelPartial');
+        const pBlk = document.getElementById('cnmFbOutcomePanelBlocked');
+        const pRes = document.getElementById('cnmFbOutcomePanelReschedule');
+        if (pComp) pComp.hidden = choice !== 'completed';
+        if (pPart) pPart.hidden = choice !== 'partial';
+        if (pBlk) pBlk.hidden = choice !== 'blocked';
+        if (pRes) pRes.hidden = (choice === 'completed');
+
+        const modeSel = document.getElementById('cnmFbRemainingScheduleMode');
+        const dateRow = document.getElementById('cnmFbRemainingDateRow');
+        if (modeSel && dateRow) {
+            dateRow.hidden = modeSel.value !== 'date';
+        }
+    }
+
+    function populateOutcomeCapacityDates(receipt, preferredDate) {
+        const sel = document.getElementById('cnmFbRemainingTargetDate');
+        if (!sel) return;
+        sel.innerHTML = '';
+        const capDays = (receipt && Array.isArray(receipt.capacity_days) && receipt.capacity_days.length)
+            ? receipt.capacity_days
+            : (Array.isArray(state.vm && state.vm.capacity_days) ? state.vm.capacity_days : []);
+        const todayStr = (receipt && receipt.study_date) || (state.vm && state.vm.today_date) || '';
+
+        if (capDays.length) {
+            capDays.forEach(function (d) {
+                if (!d || !d.date) return;
+                const opt = document.createElement('option');
+                opt.value = d.date;
+                const labelBase = d.day_label || d.label || d.date;
+                const capText = typeof d.remaining_minutes === 'number'
+                    ? (' · ' + Math.max(0, d.remaining_minutes) + 'm free')
+                    : '';
+                opt.textContent = labelBase + ' (' + d.date + ')' + capText;
+                sel.appendChild(opt);
+            });
+        } else if (todayStr) {
+            const opt = document.createElement('option');
+            opt.value = todayStr;
+            opt.textContent = todayStr;
+            sel.appendChild(opt);
+        }
+
+        if (preferredDate) {
+            const hasPref = Array.from(sel.options).some(function (o) { return o.value === preferredDate; });
+            if (hasPref) {
+                sel.value = preferredDate;
+                return;
+            }
+        }
+        const futureOpt = Array.from(sel.options).find(function (o) { return o.value > todayStr; });
+        if (futureOpt) {
+            sel.value = futureOpt.value;
+        }
+    }
+
+    function captureOutcomeModalFields() {
+        const confirmCrit = document.getElementById('cnmFbConfirmCriterionInput');
+        const partComp = document.getElementById('cnmFbPartialCompletedMins');
+        const partRem = document.getElementById('cnmFbPartialRemainingMins');
+        const partUntimed = document.getElementById('cnmFbPartialRemainingUntimed');
+        const partNext = document.getElementById('cnmFbPartialNextStep');
+        const blkReason = document.getElementById('cnmFbBlockedReason');
+        const blkNext = document.getElementById('cnmFbBlockedNextAction');
+        const schedMode = document.getElementById('cnmFbRemainingScheduleMode');
+        const targetDate = document.getElementById('cnmFbRemainingTargetDate');
+        const customDate = document.getElementById('cnmFbRemainingCustomDate');
+        const studyDate = document.getElementById('cnmFbOutcomeStudyDate');
+        const noteEl = document.getElementById('cnmFbOutcomeNote');
+
+        return {
+            outcome: getSelectedMissionOutcomeValue(),
+            confirmed_condition: confirmCrit ? !!confirmCrit.checked : true,
+            completed_effort_minutes: partComp ? partComp.value : '',
+            remaining_duration_minutes: partRem ? partRem.value : '',
+            leave_remaining_untimed: partUntimed ? !!partUntimed.checked : false,
+            partial_next_step: partNext ? partNext.value : '',
+            blocked_reason: blkReason ? blkReason.value : '',
+            blocked_next_action: blkNext ? blkNext.value : '',
+            remaining_schedule_mode: schedMode ? schedMode.value : 'keep',
+            remaining_target_date: targetDate ? targetDate.value : '',
+            remaining_custom_date: customDate ? customDate.value : '',
+            study_date: studyDate ? studyDate.value : '',
+            note: noteEl ? noteEl.value : '',
+        };
+    }
+
+    function applyOutcomeModalFields(fields) {
+        if (!fields || !outcomeForm) return;
+        const radio = outcomeForm.querySelector('input[name="mission_outcome"][value="' + (fields.outcome || 'completed') + '"]');
+        if (radio) radio.checked = true;
+
+        const confirmCrit = document.getElementById('cnmFbConfirmCriterionInput');
+        if (confirmCrit && typeof fields.confirmed_condition === 'boolean') confirmCrit.checked = fields.confirmed_condition;
+
+        const partComp = document.getElementById('cnmFbPartialCompletedMins');
+        if (partComp && fields.completed_effort_minutes !== undefined) partComp.value = fields.completed_effort_minutes;
+
+        const partUntimed = document.getElementById('cnmFbPartialRemainingUntimed');
+        const partRem = document.getElementById('cnmFbPartialRemainingMins');
+        if (partUntimed) partUntimed.checked = !!fields.leave_remaining_untimed;
+        if (partRem) {
+            partRem.disabled = !!(partUntimed && partUntimed.checked);
+            partRem.value = (partUntimed && partUntimed.checked) ? '' : (fields.remaining_duration_minutes || '');
+        }
+
+        const partNext = document.getElementById('cnmFbPartialNextStep');
+        if (partNext && fields.partial_next_step !== undefined) partNext.value = fields.partial_next_step;
+
+        const blkReason = document.getElementById('cnmFbBlockedReason');
+        if (blkReason && fields.blocked_reason !== undefined) blkReason.value = fields.blocked_reason;
+
+        const blkNext = document.getElementById('cnmFbBlockedNextAction');
+        if (blkNext && fields.blocked_next_action !== undefined) blkNext.value = fields.blocked_next_action;
+
+        const schedMode = document.getElementById('cnmFbRemainingScheduleMode');
+        if (schedMode && fields.remaining_schedule_mode) schedMode.value = fields.remaining_schedule_mode;
+
+        const targetDate = document.getElementById('cnmFbRemainingTargetDate');
+        if (targetDate && fields.remaining_target_date) targetDate.value = fields.remaining_target_date;
+
+        const customDate = document.getElementById('cnmFbRemainingCustomDate');
+        if (customDate && fields.remaining_custom_date !== undefined) customDate.value = fields.remaining_custom_date;
+
+        const studyDate = document.getElementById('cnmFbOutcomeStudyDate');
+        if (studyDate && fields.study_date) studyDate.value = fields.study_date;
+
+        const noteEl = document.getElementById('cnmFbOutcomeNote');
+        if (noteEl && fields.note !== undefined) noteEl.value = fields.note;
+
+        syncMissionOutcomePanels();
+    }
+
+    function openMissionOutcomeModalForReceipt(receipt, triggerEl) {
+        if (!receipt || !receipt.mission_id || !outcomeForm) return;
+        const align = receipt.mission_alignment || {};
+        const missionsMap = findAllMissionsMap();
+        const liveMission = align.live_mission || missionsMap[receipt.mission_id] || {
+            id: receipt.mission_id,
+            title: receipt.title || 'Mission',
+            objective: receipt.objective || '',
+            completion_criterion: '',
+            duration_minutes: 0,
+            is_timed_duration: false,
+            scheduled_date: null,
+        };
+
+        state.outcomeModal.taskId = receipt.mission_id;
+        state.outcomeModal.sessionUuid = receipt.session_uuid || '';
+        state.outcomeModal.mission = liveMission;
+        state.outcomeModal.isReconcile = false;
+
+        const tEl = document.getElementById('cnmFbOutcomeMissionTitle');
+        if (tEl) {
+            tEl.textContent = 'Mission: ' + (liveMission.title || receipt.title) + ' — Objective: ' + (liveMission.objective || receipt.objective);
+        }
+
+        const critWrap = document.getElementById('cnmFbCriterionConfirmWrap');
+        const critTxt = document.getElementById('cnmFbCriterionConfirmText');
+        const critChk = document.getElementById('cnmFbConfirmCriterionInput');
+        const hasCrit = !!(liveMission.completion_criterion && String(liveMission.completion_criterion).trim() !== '');
+        if (critWrap) critWrap.hidden = !hasCrit;
+        if (critTxt) critTxt.textContent = hasCrit ? String(liveMission.completion_criterion) : '';
+        if (critChk) critChk.checked = true;
+
+        const defaultRadio = outcomeForm.querySelector('input[name="mission_outcome"][value="completed"]');
+        if (defaultRadio) defaultRadio.checked = true;
+
+        const recMins = Math.max(0, Number(receipt.confirmed_duration_minutes || 0));
+        const plannedTaskMins = Math.max(0, Number(liveMission.duration_minutes || 0));
+        const isTaskTimed = !!(liveMission.is_timed_duration && plannedTaskMins > 0);
+
+        const partComp = document.getElementById('cnmFbPartialCompletedMins');
+        const partRem = document.getElementById('cnmFbPartialRemainingMins');
+        const partUntimed = document.getElementById('cnmFbPartialRemainingUntimed');
+        const partNext = document.getElementById('cnmFbPartialNextStep');
+
+        if (partComp) partComp.value = recMins > 0 ? String(recMins) : '';
+        if (isTaskTimed) {
+            if (partUntimed) partUntimed.checked = false;
+            if (partRem) {
+                partRem.disabled = false;
+                const estRem = plannedTaskMins - recMins;
+                partRem.value = (estRem >= 5 && estRem <= 480) ? String(estRem) : '';
+            }
+        } else {
+            if (partUntimed) partUntimed.checked = true;
+            if (partRem) {
+                partRem.value = '';
+                partRem.disabled = true;
+            }
+        }
+        if (partNext) partNext.value = liveMission.next_step || '';
+
+        const blkReason = document.getElementById('cnmFbBlockedReason');
+        const blkNext = document.getElementById('cnmFbBlockedNextAction');
+        if (blkReason) blkReason.value = liveMission.blocked_reason || '';
+        if (blkNext) blkNext.value = liveMission.next_step || '';
+
+        const schedMode = document.getElementById('cnmFbRemainingScheduleMode');
+        if (schedMode) schedMode.value = 'keep';
+        populateOutcomeCapacityDates(receipt, liveMission.scheduled_date || '');
+        const customDate = document.getElementById('cnmFbRemainingCustomDate');
+        if (customDate) customDate.value = '';
+
+        const todayDate = receipt.study_date || (state.vm && state.vm.today_date) || '';
+        const studyDate = document.getElementById('cnmFbOutcomeStudyDate');
+        if (studyDate) {
+            studyDate.value = todayDate;
+            if (todayDate) studyDate.max = todayDate;
+        }
+        const noteEl = document.getElementById('cnmFbOutcomeNote');
+        if (noteEl) noteEl.value = '';
+
+        const submitBtn = document.getElementById('cnmFbSubmitMissionOutcomeBtn');
+        if (submitBtn) submitBtn.textContent = 'Save mission outcome';
+        setOutcomeFormError('');
+
+        const recovered = readOutcomeRecoveryDraft();
+        if (recovered && recovered.taskId === receipt.mission_id && recovered.actionId) {
+            state.outcomeModal.actionId = recovered.actionId;
+            state.outcomeModal.isReconcile = !!recovered.isReconcile;
+            applyOutcomeModalFields(recovered.fields);
+            if (submitBtn && state.outcomeModal.isReconcile) {
+                submitBtn.textContent = 'Apply edited draft';
+            }
+            setOutcomeFormError('Recovered unsaved mission outcome draft from this device. Review and submit to sync.');
+        } else {
+            state.outcomeModal.actionId = makeActionId('fb_dm_out');
+            syncMissionOutcomePanels();
+        }
+
+        openModal('cnmFbMissionOutcomeModal', triggerEl);
+    }
+
     const openOutcomeBtn = document.getElementById('cnmFbOpenMissionOutcomeBtn');
     if (openOutcomeBtn) {
         openOutcomeBtn.addEventListener('click', function () {
@@ -1341,10 +1760,7 @@
                 showToast('Review and confirm the updated mission objective first.');
                 return;
             }
-            const tEl = document.getElementById('cnmFbOutcomeMissionTitle');
-            const liveMission = align.live_mission || {};
-            if (tEl) tEl.textContent = 'Mission: ' + (liveMission.title || receipt.title) + ' — Objective: ' + (liveMission.objective || receipt.objective);
-            openModal('cnmFbMissionOutcomeModal', openOutcomeBtn);
+            openMissionOutcomeModalForReceipt(receipt, openOutcomeBtn);
         });
     }
     ['cnmFbCloseMissionOutcomeBtn', 'cnmFbCancelMissionOutcomeBtn'].forEach(function (id) {
@@ -1352,36 +1768,242 @@
         if (b) b.addEventListener('click', function () { closeModal('cnmFbMissionOutcomeModal'); });
     });
 
-    const outcomeForm = document.getElementById('cnmFbMissionOutcomeForm');
     if (outcomeForm) {
+        outcomeForm.querySelectorAll('input[name="mission_outcome"]').forEach(function (r) {
+            r.addEventListener('change', function () {
+                setOutcomeFormError('');
+                syncMissionOutcomePanels();
+            });
+        });
+
+        const partUntimedEl = document.getElementById('cnmFbPartialRemainingUntimed');
+        const partRemEl = document.getElementById('cnmFbPartialRemainingMins');
+        if (partUntimedEl && partRemEl) {
+            partUntimedEl.addEventListener('change', function () {
+                partRemEl.disabled = partUntimedEl.checked;
+                if (partUntimedEl.checked) {
+                    partRemEl.value = '';
+                }
+            });
+        }
+
+        const schedModeEl = document.getElementById('cnmFbRemainingScheduleMode');
+        if (schedModeEl) {
+            schedModeEl.addEventListener('change', syncMissionOutcomePanels);
+        }
+
+        outcomeForm.querySelectorAll('[data-fb-fill-blocked-next]').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                const inp = document.getElementById('cnmFbBlockedNextAction');
+                if (inp) {
+                    inp.value = chip.getAttribute('data-fb-fill-blocked-next') || '';
+                    inp.focus();
+                }
+            });
+        });
+
         outcomeForm.addEventListener('submit', async function (ev) {
             ev.preventDefault();
+            if (state.inFlight) return;
             const receipt = state.savedSessionReceipt;
             if (!receipt || !receipt.mission_id || !dmRestBaseUrl) return;
-            const checked = outcomeForm.querySelector('input[name="mission_outcome"]:checked');
-            const noteEl = document.getElementById('cnmFbOutcomeNote');
-            const outcomeVal = checked ? checked.value : 'completed';
+
+            setOutcomeFormError('');
+            const liveMission = state.outcomeModal.mission || {};
+            const outcomeVal = getSelectedMissionOutcomeValue();
+            const todayDate = receipt.study_date || (state.vm && state.vm.today_date) || '';
+            const studyDateEl = document.getElementById('cnmFbOutcomeStudyDate');
+            const studyDateVal = (studyDateEl && studyDateEl.value ? studyDateEl.value.trim() : '') || todayDate;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(studyDateVal) || (todayDate && studyDateVal > todayDate)) {
+                setOutcomeFormError('Select a valid study / completion date (today or earlier).');
+                return;
+            }
+
+            if (!state.outcomeModal.actionId) {
+                state.outcomeModal.actionId = makeActionId('fb_dm_out');
+            }
 
             // manual_reported_minutes = 0 ensures timer-recorded Focus Block minutes are NEVER double-counted!
             const dmPayload = {
-                action_id: makeActionId('fb_dm_out'),
+                action_id: state.outcomeModal.actionId,
                 task_id: receipt.mission_id,
+                date: liveMission.scheduled_date || '',
                 outcome: outcomeVal,
-                study_date: receipt.study_date || (state.vm && state.vm.today_date) || '',
+                study_date: studyDateVal,
                 manual_reported_minutes: 0,
-                note: noteEl ? noteEl.value.trim() : '',
-                expected_revision: receipt.planner_revision,
+                note: (document.getElementById('cnmFbOutcomeNote') ? document.getElementById('cnmFbOutcomeNote').value.trim() : ''),
+                expected_revision: Number(receipt.planner_revision || (state.vm && state.vm.planner_revision) || 0),
             };
-            if (outcomeVal === 'partial') {
-                dmPayload.remaining_action = 'keep_today';
-                dmPayload.remaining_duration_minutes = 30;
+
+            if (outcomeVal === 'completed') {
+                const hasCrit = !!(liveMission.completion_criterion && String(liveMission.completion_criterion).trim() !== '');
+                const critChk = document.getElementById('cnmFbConfirmCriterionInput');
+                if (hasCrit && critChk && !critChk.checked) {
+                    setOutcomeFormError('Confirm the completion criterion, or choose Partially completed if work remains.');
+                    return;
+                }
+                dmPayload.confirmed_condition = true;
+            } else {
+                const modeSel = document.getElementById('cnmFbRemainingScheduleMode');
+                const schedMode = modeSel ? modeSel.value : 'keep';
+                dmPayload.remaining_schedule_mode = schedMode;
+                if (schedMode === 'date') {
+                    const customDateEl = document.getElementById('cnmFbRemainingCustomDate');
+                    const targetDateEl = document.getElementById('cnmFbRemainingTargetDate');
+                    const pickedDate = (customDateEl && customDateEl.value ? customDateEl.value.trim() : '')
+                        || (targetDateEl && targetDateEl.value ? targetDateEl.value.trim() : '');
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(pickedDate)) {
+                        setOutcomeFormError('Choose a target calendar date for the remaining work.');
+                        return;
+                    }
+                    dmPayload.remaining_target_date = pickedDate;
+                }
+
+                if (outcomeVal === 'partial') {
+                    const compRaw = document.getElementById('cnmFbPartialCompletedMins')
+                        ? document.getElementById('cnmFbPartialCompletedMins').value.trim()
+                        : '';
+                    if (compRaw !== '') {
+                        const compNum = Number(compRaw);
+                        if (!Number.isInteger(compNum) || compNum < 0 || compNum > 480) {
+                            setOutcomeFormError('Completed effort must be a whole number between 0 and 480 minutes.');
+                            return;
+                        }
+                        dmPayload.completed_effort_minutes = compNum;
+                    }
+
+                    const leaveUntimed = !!(partUntimedEl && partUntimedEl.checked);
+                    dmPayload.leave_remaining_untimed = leaveUntimed;
+                    if (!leaveUntimed) {
+                        const remRaw = partRemEl ? partRemEl.value.trim() : '';
+                        if (remRaw === '') {
+                            setOutcomeFormError('Enter remaining effort (5–480 min) or check "Leave remaining work untimed".');
+                            return;
+                        }
+                        const remNum = Number(remRaw);
+                        if (!Number.isInteger(remNum) || remNum < 5 || remNum > 480) {
+                            setOutcomeFormError('Remaining effort must be between 5 and 480 minutes, or check "Leave remaining work untimed".');
+                            return;
+                        }
+                        dmPayload.remaining_duration_minutes = remNum;
+                    }
+
+                    const nextRaw = document.getElementById('cnmFbPartialNextStep')
+                        ? document.getElementById('cnmFbPartialNextStep').value.trim()
+                        : '';
+                    if (nextRaw !== '') {
+                        dmPayload.next_step = nextRaw;
+                    }
+                } else if (outcomeVal === 'blocked') {
+                    const blkNextRaw = document.getElementById('cnmFbBlockedNextAction')
+                        ? document.getElementById('cnmFbBlockedNextAction').value.trim()
+                        : '';
+                    if (!blkNextRaw) {
+                        setOutcomeFormError('Enter a useful next action so you have a clear starting point next time.');
+                        return;
+                    }
+                    dmPayload.next_step = blkNextRaw;
+                    const blkReasonRaw = document.getElementById('cnmFbBlockedReason')
+                        ? document.getElementById('cnmFbBlockedReason').value.trim()
+                        : '';
+                    if (blkReasonRaw !== '') {
+                        dmPayload.blocked_reason = blkReasonRaw;
+                    }
+                }
             }
 
-            const res = await apiRequest('POST', dmRestBaseUrl + '/task/outcome', dmPayload);
-            if (res.ok) {
-                closeModal('cnmFbMissionOutcomeModal');
-                showToast('Mission outcome recorded in Daily Missions.');
-                openOutcomeBtn.hidden = true;
+            const savedLocally = writeOutcomeRecoveryDraft({
+                taskId: receipt.mission_id,
+                sessionUuid: receipt.session_uuid || '',
+                actionId: state.outcomeModal.actionId,
+                isReconcile: state.outcomeModal.isReconcile,
+                fields: captureOutcomeModalFields(),
+            });
+
+            const submitBtn = document.getElementById('cnmFbSubmitMissionOutcomeBtn');
+            state.inFlight = true;
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                let resp;
+                try {
+                    resp = await window.fetch(dmRestBaseUrl + '/task/outcome', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-WP-Nonce': restNonce,
+                        },
+                        body: JSON.stringify(dmPayload),
+                    });
+                } catch (netErr) {
+                    setOutcomeFormError(savedLocally
+                        ? 'Connection interrupted · Outcome draft saved on this device. Retry when ready.'
+                        : 'Connection interrupted and local device storage was unavailable. Keep this dialog open and retry.');
+                    return;
+                }
+
+                let resData = null;
+                try {
+                    resData = await resp.json();
+                } catch (e) {
+                    resData = null;
+                }
+
+                if (resp.ok && resData && resData.status === 'ok') {
+                    clearOutcomeRecoveryDraft();
+                    if (resData.daily_missions && typeof resData.daily_missions.planner_revision === 'number') {
+                        receipt.planner_revision = resData.daily_missions.planner_revision;
+                        if (state.vm) state.vm.planner_revision = resData.daily_missions.planner_revision;
+                    }
+                    closeModal('cnmFbMissionOutcomeModal');
+                    showToast('Mission outcome recorded in Daily Missions.');
+                    if (openOutcomeBtn) openOutcomeBtn.hidden = true;
+                    return;
+                }
+
+                if (resp.status === 409 && resData) {
+                    if (resData.daily_missions && typeof resData.daily_missions.planner_revision === 'number') {
+                        receipt.planner_revision = resData.daily_missions.planner_revision;
+                        if (state.vm) state.vm.planner_revision = resData.daily_missions.planner_revision;
+                    }
+                    if (resData.error_code === 'action_already_committed_modified_draft') {
+                        state.outcomeModal.actionId = makeActionId('fb_dm_out_rec');
+                        state.outcomeModal.isReconcile = true;
+                        writeOutcomeRecoveryDraft({
+                            taskId: receipt.mission_id,
+                            sessionUuid: receipt.session_uuid || '',
+                            actionId: state.outcomeModal.actionId,
+                            isReconcile: true,
+                            fields: captureOutcomeModalFields(),
+                        });
+                        if (submitBtn) submitBtn.textContent = 'Apply edited draft';
+                        setOutcomeFormError(resData.error || 'Your earlier outcome already saved before the connection dropped. Click "Apply edited draft" to save your changes.');
+                        return;
+                    }
+                    setOutcomeFormError((resData.error || 'Your plan changed in another tab.') + ' Refreshed latest revision — click Save mission outcome again.');
+                    return;
+                }
+
+                if (resp.status === 401) {
+                    setOutcomeFormError(savedLocally
+                        ? 'Your sign-in expired · Outcome draft saved on this device. Sign in again to sync.'
+                        : 'Your sign-in expired and local device storage was unavailable.');
+                    return;
+                }
+
+                if (resp.status >= 500) {
+                    setOutcomeFormError(savedLocally
+                        ? ((resData && resData.error ? resData.error : 'Server temporarily unavailable.') + ' Saved on this device · Retry to sync using the same action identity.')
+                        : 'Server temporarily unavailable and local storage failed. Keep this dialog open and retry.');
+                    return;
+                }
+
+                setOutcomeFormError((resData && resData.error) ? resData.error : 'Unable to save mission outcome.');
+            } finally {
+                state.inFlight = false;
+                if (submitBtn) submitBtn.disabled = false;
             }
         });
     }
@@ -1422,6 +2044,7 @@
             apiRequest('POST', '/session/heartbeat', {
                 tab_id: state.tabId,
                 session_uuid: act.session_uuid,
+                expected_revision: act.revision,
                 uncertain_gap_seconds: gapSecs,
                 uncertain_gap_reason: gapReason,
             }, { silent: true }).then(function (r) {
@@ -1456,10 +2079,124 @@
         apiRequest('POST', '/session/heartbeat', {
             tab_id: state.tabId,
             session_uuid: act.session_uuid,
+            expected_revision: act.revision,
         }, { silent: true }).then(function (r) {
             if (r.ok) renderAll();
         });
     }, 25000);
+
+    /**
+     * Restore pending local recovery draft on page load (including committed `/session/save` whose HTTP response
+     * was lost, preserving the exact `session_uuid`, `action_id`, and any edited reflection across full reloads).
+     */
+    function restorePendingDraftOnLoad() {
+        if (!canEdit || isParentView) {
+            return;
+        }
+        const loc = readLocalDraft();
+        if (!loc || !loc.pending_action || !loc.pending_action.endpoint || !loc.pending_action.action_id) {
+            return;
+        }
+
+        const pa = loc.pending_action;
+        const draftUuid = loc.session_uuid || (pa.payload && pa.payload.session_uuid) || '';
+        const liveActive = state.vm && state.vm.active_session;
+
+        if (pa.endpoint === '/session/save') {
+            if (liveActive && liveActive.session_uuid && draftUuid && liveActive.session_uuid !== draftUuid) {
+                // An unrelated newer active session exists; discard stale save draft rather than clobbering
+                clearLocalDraft();
+                return;
+            }
+
+            const restoredSnap = liveActive
+                ? buildActiveSessionSnapshot(liveActive)
+                : (loc.active_snapshot || pa.activeSnapshot || {
+                    session_uuid: draftUuid,
+                    revision: Number((pa.payload && pa.payload.expected_revision) || 1),
+                    session_state: 'ended_unsaved',
+                    ui_state: 'ended_unsaved',
+                    end_reason: 'finished_early',
+                    mode: 'mission',
+                    subject: 'General',
+                    title: 'Focus Block',
+                    planned_duration_seconds: 3600,
+                    planned_duration_minutes: 60,
+                    confirmed_duration_seconds: 0,
+                    reported_adjustment_seconds: 0,
+                    distraction_count: 0,
+                    distraction_summary: {},
+                    draft_reflection: typeof loc.reflection === 'string' ? loc.reflection : '',
+                    is_controlling_tab: true,
+                });
+
+            const restoredReflection = typeof loc.reflection === 'string'
+                ? loc.reflection
+                : ((pa.payload && typeof pa.payload.reflection === 'string') ? pa.payload.reflection : '');
+
+            pa.payload = Object.assign({}, pa.payload || {}, {
+                action_id: pa.action_id,
+                tab_id: state.tabId,
+                session_uuid: draftUuid || (restoredSnap && restoredSnap.session_uuid) || undefined,
+                expected_revision: Number((pa.payload && pa.payload.expected_revision) || (restoredSnap && restoredSnap.revision) || 1),
+                reflection: restoredReflection.trim(),
+            });
+            pa.activeSnapshot = restoredSnap;
+
+            state.pendingAction = pa;
+            state.pendingFinalSaveSnapshot = restoredSnap;
+
+            if (reflInput) {
+                reflInput.value = restoredReflection;
+                reflInput.dataset.userEdited = '1';
+            }
+
+            const recBanner = document.getElementById('focusActiveRecoveryBanner');
+            const recTitle = document.getElementById('cnmFbRecoveryBannerTitle');
+            const recPill = document.getElementById('cnmFbRecoveryBannerPill');
+            const recBody = document.getElementById('cnmFbRecoveryBannerBody');
+            const reauthLink = document.getElementById('cnmFbReauthLink');
+            const retryBtn = document.getElementById('cnmFbRetrySyncBtn');
+            setConnectionBadge('pending_sync', 'Pending sync');
+            if (recBanner) {
+                recBanner.hidden = false;
+                if (recTitle) recTitle.textContent = 'Recovered unsaved final-save draft';
+                if (recPill) recPill.textContent = 'Pending sync';
+                if (recBody) recBody.textContent = 'Saved on this device · Click Retry sync or Save session to complete server sync using the same session and action identity. Mission completion is not automatic.';
+                if (reauthLink) reauthLink.hidden = true;
+                if (retryBtn) retryBtn.hidden = false;
+            }
+            return;
+        }
+
+        // Non-save active-session mutation recovery on reload
+        if (liveActive && (!draftUuid || liveActive.session_uuid === draftUuid)) {
+            pa.payload = Object.assign({}, pa.payload || {}, {
+                action_id: pa.action_id,
+                tab_id: state.tabId,
+                session_uuid: liveActive.session_uuid,
+                expected_revision: liveActive.revision,
+            });
+            state.pendingAction = pa;
+            const recBanner = document.getElementById('focusActiveRecoveryBanner');
+            const recTitle = document.getElementById('cnmFbRecoveryBannerTitle');
+            const recPill = document.getElementById('cnmFbRecoveryBannerPill');
+            const recBody = document.getElementById('cnmFbRecoveryBannerBody');
+            const reauthLink = document.getElementById('cnmFbReauthLink');
+            const retryBtn = document.getElementById('cnmFbRetrySyncBtn');
+            setConnectionBadge('pending_sync', 'Pending sync');
+            if (recBanner) {
+                recBanner.hidden = false;
+                if (recTitle) recTitle.textContent = 'Recovered pending session action';
+                if (recPill) recPill.textContent = 'Pending sync';
+                if (recBody) recBody.textContent = 'Saved on this device · Click Retry sync to sync your pending Focus Block update.';
+                if (reauthLink) reauthLink.hidden = true;
+                if (retryBtn) retryBtn.hidden = false;
+            }
+        } else {
+            clearLocalDraft();
+        }
+    }
 
     // Expose narrow test/diagnostic hook for deterministic browser tests
     window.__cnmFocusBlocksRuntime = {
@@ -1471,6 +2208,7 @@
             const r = await apiRequest('POST', '/session/heartbeat', {
                 tab_id: state.tabId,
                 session_uuid: act.session_uuid,
+                expected_revision: act.revision,
                 uncertain_gap_seconds: seconds,
                 uncertain_gap_reason: reason || 'device_sleep',
             });
@@ -1479,10 +2217,11 @@
         },
     };
 
-    // Initial render + check tab_id ownership when an active session already exists
+    // Initial render + restore pending final-save draft + check tab_id ownership
     if ([25, 45, 60, 90].indexOf(state.selectedDurationMins) === -1) {
         state.isCustomDuration = true;
     }
+    restorePendingDraftOnLoad();
     renderAll();
     if (state.vm && state.vm.active_session) {
         refreshStateFromServer(true);

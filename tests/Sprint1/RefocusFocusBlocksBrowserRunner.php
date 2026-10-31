@@ -25,7 +25,7 @@ use CNM\Dashboard\Modules\Refocus\Database\FocusSessionRepository;
 global $wpdb;
 $p = $wpdb->prefix;
 
-$cliOpts = getopt('', ['helper-action::', 'student-id::', 'operation::', 'count::', 'artifact-dir::']);
+$cliOpts = getopt('', ['helper-action::', 'student-id::', 'operation::', 'count::', 'session-uuid::', 'artifact-dir::']);
 if (!empty($cliOpts['helper-action'])) {
     $act = (string) $cliOpts['helper-action'];
     $sid = (int) ($cliOpts['student-id'] ?? 0);
@@ -65,28 +65,81 @@ if (!empty($cliOpts['helper-action'])) {
         exit(0);
     }
 
+    if ($act === 'verify_db_after_save') {
+        $uuid = trim((string) ($cliOpts['session-uuid'] ?? ''));
+        $activeCnt = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$p}cnm_focus_sessions_active WHERE student_id = %d",
+            $sid
+        ));
+        $sessCnt = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$p}cnm_focus_sessions WHERE student_id = %d",
+            $sid
+        ));
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT session_id, session_uuid, finalize_action_id, duration_seconds, notes AS reflection, (self_rating IS NULL) AS is_rating_null, self_rating
+               FROM {$p}cnm_focus_sessions WHERE student_id = %d AND session_uuid = %s LIMIT 1",
+            $sid,
+            $uuid
+        ), ARRAY_A);
+        $xpCnt = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$p}cnm_xp_transactions WHERE student_id = %d AND source_type = 'focus_block'",
+            $sid
+        ));
+        $totalXp = (int) get_user_meta($sid, 'cnm_total_xp', true);
+        $winCnt = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d AND source_tool = 'focus_block'",
+            $sid
+        ));
+        echo PHP_EOL . wp_json_encode([
+            'active_count'       => $activeCnt,
+            'session_count'      => $sessCnt,
+            'session_id'         => is_array($row) ? (int) $row['session_id'] : 0,
+            'session_uuid'       => is_array($row) ? (string) $row['session_uuid'] : '',
+            'finalize_action_id' => is_array($row) ? (string) $row['finalize_action_id'] : '',
+            'duration_seconds'   => is_array($row) ? (int) $row['duration_seconds'] : 0,
+            'reflection'         => is_array($row) ? (string) $row['reflection'] : '',
+            'is_rating_null'     => is_array($row) ? (int) $row['is_rating_null'] : 0,
+            'self_rating'        => is_array($row) ? $row['self_rating'] : 'MISSING',
+            'xp_tx_count'        => $xpCnt,
+            'total_xp'           => $totalXp,
+            'win_count'          => $winCnt,
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
     if ($act === 'inject_uncertain') {
         $activeTable = $p . 'cnm_focus_sessions_active';
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$activeTable} WHERE student_id = %d LIMIT 1", $sid), ARRAY_A);
         if (is_array($row)) {
-            $nowUtc = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s');
-            $gapStart = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('-18 minutes')->format('Y-m-d H:i:s');
+            $nowDt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+            $nowUtc = $nowDt->format('Y-m-d H:i:s');
+            $activeStart = $nowDt->modify('-48 minutes')->format('Y-m-d H:i:s');
+            $gapStart = $nowDt->modify('-18 minutes')->format('Y-m-d H:i:s');
+            $closedIntervals = wp_json_encode([
+                ['start_utc' => $activeStart, 'end_utc' => $gapStart],
+            ]);
             $uncJson = wp_json_encode([
-                'reason'               => 'device_sleep_or_long_gap',
-                'started_at_utc'       => $gapStart,
-                'detected_at_utc'      => $nowUtc,
-                'gap_seconds'          => 1080,
-                'confirmed_before_sec' => max(120, (int) ($row['elapsed_active_seconds'] ?? 120)),
+                'reason'                   => 'device_sleep_or_long_gap',
+                'started_at_utc'           => $gapStart,
+                'detected_at_utc'          => $nowUtc,
+                'gap_seconds'              => 1080,
+                'uncertain_seconds'        => 1080,
+                'confirmed_before_sec'     => 1800,
+                'confirmed_seconds_before' => 1800,
             ]);
             $wpdb->update(
                 $activeTable,
                 [
+                    'session_state'           => 'paused',
+                    'last_paused_at'          => $gapStart,
+                    'intervals_json'          => $closedIntervals,
+                    'elapsed_active_seconds'  => 1800,
                     'uncertain_interval_json' => $uncJson,
                     'revision'                => max(1, (int) ($row['revision'] ?? 1)) + 1,
                 ],
                 ['student_id' => $sid]
             );
-            echo wp_json_encode(['injected' => true]);
+            echo wp_json_encode(['injected' => true, 'confirmed_seconds' => 1800]);
             exit(0);
         }
         echo wp_json_encode(['injected' => false]);
@@ -289,14 +342,30 @@ try {
     ]);
     $unschedTaskId = (string) ($unschedMission['task']['id'] ?? '');
 
-    fbbOk($mainTaskId !== '' && $longTaskId !== '' && $unschedTaskId !== '', "Seeded disposable missions (main={$mainTaskId}, long={$longTaskId}, unsched={$unschedTaskId})");
+    $untimedMission = $planService->createTask($studentId, [
+        'action_id'            => 'fbb_untimed_' . $suffix,
+        'title'                => 'Qualitative Salt Analysis Reagent Table Review',
+        'subject'              => 'Chemistry',
+        'chapter'              => '12 Salt Analysis',
+        'task_type'            => 'Revision',
+        'objective'            => 'Review group reagent precipitates without a fixed duration.',
+        'completion_criterion' => 'Recall all group reagents cleanly.',
+        'date'                 => $todayStr,
+        'duration'             => 0,
+    ]);
+    $untimedTaskId = (string) ($untimedMission['task']['id'] ?? '');
+
+    fbbOk(
+        $mainTaskId !== '' && $longTaskId !== '' && $unschedTaskId !== '' && $untimedTaskId !== '',
+        "Seeded disposable missions (main={$mainTaskId}, long={$longTaskId}, unsched={$unschedTaskId}, untimed={$untimedTaskId})"
+    );
 
     $studentCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($studentId, time() + 3600, 'logged_in');
     $parentCookie  = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($parentId, time() + 3600, 'logged_in');
 
     $artifactDir = !empty($cliOpts['artifact-dir'])
         ? (string) $cliOpts['artifact-dir']
-        : 'C:/Users/Preoator/.gemini/antigravity/brain/96e37fc0-d16f-4998-8979-94943f45cac9/focus_blocks_v1_evidence/screenshots';
+        : 'C:/Users/Preoator/.gemini/antigravity/brain/96e37fc0-d16f-4998-8979-94943f45cac9/focus_blocks_v1_repair_evidence/screenshots';
 
     $jsScript = __DIR__ . '/RefocusFocusBlocksBrowserTest.js';
     $phpExe   = PHP_BINARY;
@@ -309,6 +378,7 @@ try {
         . ' --main-task-id "' . $mainTaskId . '"'
         . ' --long-task-id "' . $longTaskId . '"'
         . ' --unsched-task-id "' . $unschedTaskId . '"'
+        . ' --untimed-task-id "' . $untimedTaskId . '"'
         . ' --lesson-id "' . $lessonId . '"'
         . ' --today-date "' . $todayStr . '"'
         . ' --php-exe "' . $phpExe . '"'
@@ -364,6 +434,42 @@ try {
     }
 
     fbbOk(!$timedOut && $exitCode === 0, "Headless Chrome Focus Blocks v1 desktop & 390px mobile journey completed cleanly (exit_code={$exitCode})");
+
+    // Post-browser DB verification for Findings 1, 2 & 4
+    $fbSvc = new \CNM\Dashboard\App\Services\Refocus\FocusBlocksService();
+    $finalVm = $fbSvc->getFocusBlocksViewModel($studentId);
+    $finalMissionsById = [];
+    foreach (array_merge($finalVm['ready']['scheduled_today'] ?? [], $finalVm['ready']['unscheduled'] ?? []) as $mEntry) {
+        $finalMissionsById[(string) ($mEntry['id'] ?? '')] = $mEntry;
+    }
+    $nonNullRatingCount = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_focus_sessions WHERE student_id = %d AND self_rating IS NOT NULL",
+        $studentId
+    ));
+    $savedSessionCount = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_focus_sessions WHERE student_id = %d",
+        $studentId
+    ));
+    $xpCountFinal = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_xp_transactions WHERE student_id = %d AND source_type = 'focus_block'",
+        $studentId
+    ));
+    $winCountFinal = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d AND source_tool = 'focus_block'",
+        $studentId
+    ));
+    fbbOk(
+        $savedSessionCount === 2
+        && $nonNullRatingCount === 0
+        && $xpCountFinal === 1
+        && (int) get_user_meta($studentId, 'cnm_total_xp', true) === 100
+        && $winCountFinal === 1
+        && (int) ($finalMissionsById[$mainTaskId]['duration_minutes'] ?? -1) === 15
+        && ($finalMissionsById[$mainTaskId]['is_timed_duration'] ?? false) === true
+        && (int) ($finalMissionsById[$untimedTaskId]['duration_minutes'] ?? -1) === 0
+        && ($finalMissionsById[$untimedTaskId]['is_timed_duration'] ?? true) === false,
+        'Post-browser DB verification: self_rating IS NULL on all saved rows, exact-once 100 XP & 1 Win on qualifying recovered block, main partial remainder = 15m (not 30m), and untimed partial remainder stays untimed'
+    );
 } finally {
     if (is_string($childStdoutFile) && is_file($childStdoutFile)) {
         @unlink($childStdoutFile);
