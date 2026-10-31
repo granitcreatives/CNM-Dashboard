@@ -85,6 +85,7 @@ class AccessPolicy {
         'power_planner'        => self::PRODUCT_REFOCUS,
         'study_planner'        => self::PRODUCT_REFOCUS,
         'daily_missions'       => self::PRODUCT_REFOCUS,
+        'focus_blocks'         => self::PRODUCT_REFOCUS,
         'focus_block'          => self::PRODUCT_REFOCUS,
         'refocus'              => self::PRODUCT_REFOCUS,
         'focus_session'        => self::PRODUCT_REFOCUS,
@@ -131,6 +132,7 @@ class AccessPolicy {
         'readiness_meter',
         'exam_readiness',
         'daily_missions',
+        'focus_blocks',
     ];
 
     /**

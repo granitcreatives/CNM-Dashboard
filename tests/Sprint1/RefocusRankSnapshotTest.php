@@ -100,7 +100,7 @@ echo "\n--- 1. Forward Migration 8.20.0 Execution & Schema Postconditions ---\n"
 TableInstaller::install();
 
 $dbVer = (string) get_option('_cnm_db_version', '');
-rstOk($dbVer === '8.20.0', "Schema upgraded cleanly to 8.20.0 (actual={$dbVer})");
+rstOk(version_compare($dbVer, '8.20.0', '>='), "Schema upgraded cleanly to >= 8.20.0 (actual={$dbVer})");
 
 $topicCols = $wpdb->get_col("SHOW COLUMNS FROM {$p}cnm_academic_topics", 0) ?: [];
 foreach (['chapter_key', 'class_level', 'exam_scope', 'sort_order', 'is_test_fixture'] as $col) {

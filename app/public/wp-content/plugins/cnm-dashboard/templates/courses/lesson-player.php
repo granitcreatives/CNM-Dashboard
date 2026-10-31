@@ -122,6 +122,21 @@ $mediaMissing = empty($stream_url);
                 <a class="btn" id="cnm-btn-return-to-daily-missions" href="<?php echo esc_url($dmReturnUrl); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Daily Missions">
                     &larr; Return to Daily Missions
                 </a>
+            <?php elseif (!empty($_GET['return_to']) && $_GET['return_to'] === 'focus_blocks'):
+                $fbReturnArgs = [];
+                if (!empty($_GET['focus_task_id'])) {
+                    $fbReturnArgs['focus_task_id'] = sanitize_text_field((string) $_GET['focus_task_id']);
+                } elseif (!empty($_GET['task_id'])) {
+                    $fbReturnArgs['focus_task_id'] = sanitize_text_field((string) $_GET['task_id']);
+                }
+                if (!empty($_GET['return_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $_GET['return_date'])) {
+                    $fbReturnArgs['return_date'] = sanitize_text_field((string) $_GET['return_date']);
+                }
+                $fbReturnUrl = add_query_arg($fbReturnArgs, site_url('/dashboard/refocus/focus-blocks'));
+            ?>
+                <a class="btn" id="cnm-btn-return-to-focus-blocks" href="<?php echo esc_url($fbReturnUrl); ?>" style="border-color: var(--gold); color: var(--gold); display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" aria-label="Return to Focus Blocks">
+                    &larr; Return to Focus Blocks
+                </a>
             <?php endif; ?>
             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/' . ($lesson['course_id'] ?? ''))); ?>">
                 ← Course Outline

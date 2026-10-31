@@ -98,6 +98,7 @@ add_action( 'deleted_user', function( $userId ) {
         'cnm_daily_missions_history',
         'cnm_focus_session_tracking',
         'cnm_focus_sessions',
+        'cnm_focus_sessions_active',
         'cnm_goals',
         'cnm_mission_completions',
         'cnm_notifications',

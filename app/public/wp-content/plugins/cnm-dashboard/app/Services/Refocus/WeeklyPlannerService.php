@@ -1186,25 +1186,19 @@ class WeeklyPlannerService
             ];
         }
 
-        $startBound = (new DateTimeImmutable($mondayStr . ' 00:00:00', $tz))->format('Y-m-d H:i:s');
-        $endBound = (new DateTimeImmutable($sundayStr . ' 23:59:59', $tz))->format('Y-m-d H:i:s');
-
         if (isset($this->wpdb->last_error)) {
             $this->wpdb->last_error = '';
         }
-        $row = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT COUNT(*) AS completed_sessions, COALESCE(SUM(duration_seconds), 0) AS total_seconds
+        $rows = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT *
              FROM {$table}
              WHERE student_id = %d
-               AND completion_status = 'completed'
-               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
-               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s",
-            $studentId,
-            $startBound,
-            $endBound
+               AND completion_status IN ('completed', 'finished_early')
+             ORDER BY session_id ASC",
+            $studentId
         ), ARRAY_A);
 
-        if (!empty($this->wpdb->last_error) || !is_array($row)) {
+        if (!empty($this->wpdb->last_error) || !is_array($rows)) {
             return [
                 'status'         => 'unavailable',
                 'minutes'        => null,
@@ -1213,8 +1207,57 @@ class WeeklyPlannerService
             ];
         }
 
-        $sessionsCount = (int) ($row['completed_sessions'] ?? 0);
-        $totalSecs = (int) ($row['total_seconds'] ?? 0);
+        $seenKeys = [];
+        $sessionsCount = 0;
+        $totalSecs = 0;
+        foreach ($rows as $r) {
+            $dedupKey = !empty($r['session_uuid']) ? ('uuid:' . (string) $r['session_uuid']) : ('id:' . (string) ($r['session_id'] ?? ''));
+            if (isset($seenKeys[$dedupKey])) {
+                continue;
+            }
+            $seenKeys[$dedupKey] = true;
+
+            if (!empty($r['daily_attribution_json'])) {
+                $decodedAttr = json_decode((string) $r['daily_attribution_json'], true);
+                if (is_array($decodedAttr)) {
+                    $weekSecsForSession = 0;
+                    foreach ($decodedAttr as $attrDate => $attrSecs) {
+                        $dStr = (string) $attrDate;
+                        if ($dStr >= $mondayStr && $dStr <= $sundayStr) {
+                            $weekSecsForSession += max(0, (int) $attrSecs);
+                        }
+                    }
+                    if ($weekSecsForSession > 0) {
+                        $sessionsCount++;
+                        $totalSecs += $weekSecsForSession;
+                    }
+                    continue;
+                }
+            }
+
+            $rowDate = '';
+            if (!empty($r['completed_at_utc']) && $r['completed_at_utc'] !== '0000-00-00 00:00:00') {
+                try {
+                    $rowDate = (new DateTimeImmutable((string) $r['completed_at_utc'], new DateTimeZone('UTC')))
+                        ->setTimezone($tz)
+                        ->format('Y-m-d');
+                } catch (Throwable $e) {
+                    $rowDate = '';
+                }
+            }
+            if ($rowDate === '') {
+                $localTs = (!empty($r['completed_at']) && $r['completed_at'] !== '0000-00-00 00:00:00')
+                    ? (string) $r['completed_at']
+                    : (string) ($r['started_at'] ?? '');
+                $rowDate = $localTs !== '' ? substr($localTs, 0, 10) : '';
+            }
+
+            if ($rowDate >= $mondayStr && $rowDate <= $sundayStr) {
+                $sessionsCount++;
+                $totalSecs += max(0, (int) ($r['duration_seconds'] ?? 0));
+            }
+        }
+
         $mins = (int) round($totalSecs / 60);
 
         return [

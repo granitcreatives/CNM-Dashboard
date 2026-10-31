@@ -98,6 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'power-planner',
         'daily-missions',
         'refocus-missions',
+        'focus-blocks',
+        'refocus-focus-blocks',
         'focus-block',
         'refocus',
         'refocus-win-vault',
@@ -158,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId === 'blueprint' || targetId === '90-day-blueprint' || targetId === 'refocus-blueprint') return 'refocus-blueprint';
         if (targetId === 'autopsy' || targetId === 'mock-autopsy' || targetId === 'refocus-autopsy' || targetId === 'rise-autopsy') return 'refocus-autopsy';
         if (targetId === 'focus' || targetId === 'refocus') return 'focus-block';
+        if (targetId === 'focus-blocks' || targetId === 'refocus-focus-blocks') return 'focus-blocks';
         if (targetId === 'refocus-win' || targetId === 'refocus-win-vault') return 'refocus-win-vault';
         if (targetId === 'missions' || targetId === 'refocus-missions') return 'daily-missions';
         if (targetId === 'power-planner' || targetId === 'planner' || targetId === 'refocus-planner') return 'refocus-power-planner';
@@ -197,6 +200,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (targetId === 'daily-missions' || targetId === 'refocus-daily-missions') {
             window.location.href = '/dashboard/refocus/daily-missions' + (window.location.search || '');
+            return;
+        }
+        if (targetId === 'focus-blocks' || targetId === 'refocus-focus-blocks') {
+            window.location.href = '/dashboard/refocus/focus-blocks' + (window.location.search || '');
             return;
         }
 

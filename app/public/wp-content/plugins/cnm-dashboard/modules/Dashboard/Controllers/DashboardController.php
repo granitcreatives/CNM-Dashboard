@@ -5751,7 +5751,7 @@ class DashboardController {
         $tools = [
             'focus_block' => [
                 'table'   => $wpdb->prefix . 'cnm_focus_sessions',
-                'query'   => "SELECT * FROM {$wpdb->prefix}cnm_focus_sessions WHERE (student_id = %d OR user_id = %d) AND completion_status = 'completed'",
+                'query'   => "SELECT * FROM {$wpdb->prefix}cnm_focus_sessions WHERE (student_id = %d OR user_id = %d) AND completion_status IN ('completed', 'finished_early') AND duration_seconds >= 1500",
                 'handler' => function($row, $sid) {
                     $dur = (int)round(($row['duration_seconds'] ?? 3600) / 60.0);
                     $sId = !empty($row['session_id']) ? $row['session_id'] : (!empty($row['session_uuid']) ? $row['session_uuid'] : (!empty($row['id']) ? $row['id'] : substr(md5(json_encode($row)), 0, 12)));

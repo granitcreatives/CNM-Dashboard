@@ -524,6 +524,9 @@ class RefocusHomeService
         $dailyMissionsUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/daily-missions'))
             : site_url('/dashboard/refocus/daily-missions');
+        $focusBlocksUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/focus-blocks'))
+            : site_url('/dashboard/refocus/focus-blocks');
         $workspaceUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/parent'))
             : site_url('/dashboard#today');
@@ -582,9 +585,9 @@ class RefocusHomeService
                         [
                             'key'        => 'focus_blocks',
                             'label'      => 'Focus Blocks',
-                            'url'        => site_url('/dashboard#focus-block'),
-                            'accessible' => $hasRefocus && !$isParentViewer,
-                            'unavailable_reason' => $isParentViewer ? 'Focus timer is student-only' : null,
+                            'url'        => $focusBlocksUrl,
+                            'active'     => ($activeKey === 'focus_blocks'),
+                            'accessible' => $hasRefocus,
                         ],
                     ],
                 ],

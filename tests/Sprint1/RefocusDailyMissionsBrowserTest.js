@@ -608,7 +608,7 @@ async function main() {
     await evalScript(`document.querySelector('#cnmDmNextMissionContainer [data-mission-id="${bpTaskId}"] [data-dm-activity-kind="focus_block"]').click()`);
     await waitForCondition(
         `document.readyState === 'complete'
-         && window.location.hash === '#focus-block'
+         && (window.location.pathname.includes('/dashboard/refocus/focus-blocks') || window.location.hash === '#focus-block')
          && !!document.getElementById('focusCanonicalMissionBox')
          && !!document.getElementById('cnm-focus-back-daily-missions-link')`,
         20000,
@@ -626,7 +626,7 @@ async function main() {
     })()`);
 
     assert(
-        focusAudit.badge === 'REFOCUS Mission Linked'
+        (focusAudit.badge === 'REFOCUS Mission Linked' || focusAudit.badge === 'From Daily Missions')
         && focusAudit.title.includes('Rotational Dynamics')
         && focusAudit.obj.includes('Master torque about instantaneous axis of rotation')
         && focusAudit.act.includes('Torque & Rolling Motion Masterclass')

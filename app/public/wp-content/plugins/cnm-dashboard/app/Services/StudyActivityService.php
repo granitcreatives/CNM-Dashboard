@@ -248,24 +248,119 @@ class StudyActivityService {
 
         $meaningfulDays = [];
 
-        // A) Focus sessions >= 25 minutes (1500 seconds)
+        // A) Focus sessions >= 25 minutes (1500 seconds), respecting student timezone, midnight attribution, and early-finished blocks
         if ($this->tableExistsChecked($table_focus, 'study_activity_focus_sessions')) {
-            $qFocus = "SELECT DISTINCT DATE(completed_at) as date_val FROM {$table_focus} WHERE student_id = %d AND duration_seconds >= 1500";
-            if ($days !== null) {
-                $qFocus .= $this->wpdb->prepare(" AND completed_at >= DATE_SUB(CURDATE(), INTERVAL %d DAY)", $days);
-            }
-            $focusResults = $this->runCheckedDbQuery(
-                fn($db) => $db->get_results($db->prepare($qFocus, $studentId)),
-                'study_activity_focus_sessions_select'
-            );
-            if (!empty($focusResults)) {
-                foreach ($focusResults as $row) {
-                    if (isset($row->duration_seconds) && (int) $row->duration_seconds < 1500) {
-                        continue;
+            if (!$this->supportsTableMetadataChecks()) {
+                $qFocus = "SELECT DISTINCT DATE(completed_at) as date_val FROM {$table_focus} WHERE student_id = %d AND duration_seconds >= 1500";
+                if ($days !== null) {
+                    $qFocus .= $this->wpdb->prepare(" AND completed_at >= DATE_SUB(CURDATE(), INTERVAL %d DAY)", $days);
+                }
+                $focusResults = $this->runCheckedDbQuery(
+                    fn($db) => $db->get_results($db->prepare($qFocus, $studentId)),
+                    'study_activity_focus_sessions_select'
+                );
+                if (!empty($focusResults)) {
+                    foreach ($focusResults as $row) {
+                        if (isset($row->completion_status) && strtolower((string) $row->completion_status) === 'abandoned') {
+                            continue;
+                        }
+                        if (isset($row->duration_seconds) && (int) $row->duration_seconds < 1500) {
+                            continue;
+                        }
+                        $date = $row->date_val ?? (isset($row->completed_at) ? date('Y-m-d', strtotime((string) $row->completed_at)) : null);
+                        if ($date && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date)) {
+                            $meaningfulDays[(string) $date] = true;
+                        }
                     }
-                    $date = $row->date_val ?? (isset($row->completed_at) ? date('Y-m-d', strtotime((string) $row->completed_at)) : null);
-                    if ($date && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date)) {
-                        $meaningfulDays[(string) $date] = true;
+                }
+            } else {
+                $focusRows = $this->runCheckedDbQuery(
+                    fn($db) => $db->get_results($db->prepare(
+                        "SELECT * FROM {$table_focus} WHERE student_id = %d ORDER BY session_id ASC",
+                        $studentId
+                    )),
+                    'study_activity_focus_sessions_select'
+                );
+                $seenSessionKeys = [];
+                $dailyAttributedTotals = [];
+                if (!empty($focusRows)) {
+                    foreach ($focusRows as $row) {
+                        $status = strtolower(trim((string) ($row->completion_status ?? 'completed')));
+                        if (!in_array($status, ['completed', 'finished_early'], true)) {
+                            continue;
+                        }
+                        $dedupKey = !empty($row->session_uuid)
+                            ? ('uuid:' . (string) $row->session_uuid)
+                            : ('id:' . (string) ($row->session_id ?? spl_object_id($row)));
+                        if (isset($seenSessionKeys[$dedupKey])) {
+                            continue;
+                        }
+                        $seenSessionKeys[$dedupKey] = true;
+
+                        $confirmedSecs = isset($row->confirmed_duration_seconds) && (int) $row->confirmed_duration_seconds > 0
+                            ? (int) $row->confirmed_duration_seconds
+                            : (int) ($row->duration_seconds ?? 0);
+
+                        $hasAttribution = false;
+                        if (!empty($row->daily_attribution_json)) {
+                            $attrMap = json_decode((string) $row->daily_attribution_json, true);
+                            if (is_array($attrMap) && !empty($attrMap)) {
+                                $hasAttribution = true;
+                                $anySplitDayQualified = false;
+                                foreach ($attrMap as $attrDate => $attrSecs) {
+                                    $dStr = trim((string) $attrDate);
+                                    $secs = max(0, (int) $attrSecs);
+                                    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dStr) || $secs <= 0) {
+                                        continue;
+                                    }
+                                    $dailyAttributedTotals[$dStr] = ($dailyAttributedTotals[$dStr] ?? 0) + $secs;
+                                    if ($secs >= 1500 && ($cutoffDate === null || $dStr >= $cutoffDate)) {
+                                        $meaningfulDays[$dStr] = true;
+                                        $anySplitDayQualified = true;
+                                    }
+                                }
+                                if ($confirmedSecs >= 1500 && !$anySplitDayQualified) {
+                                    $compDate = null;
+                                    if (!empty($row->completed_at_utc) && $row->completed_at_utc !== '0000-00-00 00:00:00') {
+                                        try {
+                                            $compDate = (new \DateTimeImmutable((string) $row->completed_at_utc, new \DateTimeZone('UTC')))
+                                                ->setTimezone($studentTz)
+                                                ->format('Y-m-d');
+                                        } catch (\Throwable $e) {
+                                            $compDate = null;
+                                        }
+                                    }
+                                    if ($compDate === null) {
+                                        $compDate = $this->parseTimestampToStudentDate((string) ($row->completed_at ?? ''), $studentTz);
+                                    }
+                                    if ($compDate !== null && ($cutoffDate === null || $compDate >= $cutoffDate)) {
+                                        $meaningfulDays[$compDate] = true;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!$hasAttribution && $confirmedSecs >= 1500) {
+                            $compDate = null;
+                            if (!empty($row->completed_at_utc) && $row->completed_at_utc !== '0000-00-00 00:00:00') {
+                                try {
+                                    $compDate = (new \DateTimeImmutable((string) $row->completed_at_utc, new \DateTimeZone('UTC')))
+                                        ->setTimezone($studentTz)
+                                        ->format('Y-m-d');
+                                } catch (\Throwable $e) {
+                                    $compDate = null;
+                                }
+                            }
+                            if ($compDate === null) {
+                                $rawLocal = (string) ($row->completed_at ?? '');
+                                $compDate = preg_match('/^\d{4}-\d{2}-\d{2}/', $rawLocal)
+                                    ? substr($rawLocal, 0, 10)
+                                    : $this->parseTimestampToStudentDate($rawLocal, $studentTz);
+                            }
+                            if ($compDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $compDate) && ($cutoffDate === null || $compDate >= $cutoffDate)) {
+                                $meaningfulDays[$compDate] = true;
+                            }
+                        }
                     }
                 }
             }

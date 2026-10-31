@@ -159,7 +159,7 @@ class FocusSessionRepository extends BaseRepository {
                 COALESCE(SUM(duration_seconds), 0) as total_seconds
              FROM {$table}
              WHERE student_id = %d
-               AND completion_status = 'completed'
+               AND completion_status IN ('completed', 'finished_early')
                AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
                AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s",
             $studentId,
@@ -205,7 +205,7 @@ class FocusSessionRepository extends BaseRepository {
                 COALESCE(SUM(duration_seconds), 0) as total_seconds
              FROM {$table}
              WHERE student_id = %d
-               AND completion_status = 'completed'
+               AND completion_status IN ('completed', 'finished_early')
                AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
                AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s",
             $studentId,
@@ -309,36 +309,42 @@ class FocusSessionRepository extends BaseRepository {
         $wpdb->query($sqlSessions);
         $wpdb->query($sqlActive);
 
-        if (defined('ABSPATH') && file_exists(ABSPATH . 'wp-admin/includes/upgrade.php')) {
-            require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-            if (function_exists('dbDelta')) {
-                dbDelta($sqlSessions);
-                dbDelta($sqlActive);
-            }
-        }
-
         // Additive columns check for cnm_focus_sessions
         $colsSessions = [
-            'session_uuid'             => "VARCHAR(64) NULL",
-            'mission_id'               => "VARCHAR(64) NULL",
-            'subject_id'               => "INT(11) DEFAULT 0 NOT NULL",
-            'topic_id'                 => "INT(11) DEFAULT 0 NOT NULL",
-            'sub_topic_id'             => "INT(11) DEFAULT 0 NOT NULL",
-            'planned_duration_seconds' => "INT(11) NOT NULL DEFAULT 0",
-            'duration_seconds'         => "INT(11) NOT NULL DEFAULT 0",
-            'paused_seconds'           => "INT(11) DEFAULT 0 NOT NULL",
-            'pause_count'              => "INT(11) DEFAULT 0 NOT NULL",
-            'distraction_count'        => "INT(11) DEFAULT 0 NOT NULL",
-            'distraction_log_json'     => "TEXT NULL",
-            'completion_status'        => "VARCHAR(20) DEFAULT 'completed' NOT NULL",
-            'completion_level'         => "VARCHAR(20) DEFAULT 'fully' NOT NULL",
-            'objective'                => "VARCHAR(255) NULL",
-            'questions_attempted'      => "INT(11) DEFAULT 0 NOT NULL",
-            'questions_solved'         => "INT(11) DEFAULT 0 NOT NULL",
-            'notes'                    => "TEXT NULL",
-            'self_rating'              => "INT(11) DEFAULT 5 NOT NULL",
-            'xp_earned'                => "INT(11) DEFAULT 0 NOT NULL",
-            'started_at'               => "DATETIME NULL"
+            'session_uuid'                => "VARCHAR(64) NULL",
+            'mission_id'                  => "VARCHAR(64) NULL",
+            'subject_id'                  => "INT(11) DEFAULT 0 NOT NULL",
+            'topic_id'                    => "INT(11) DEFAULT 0 NOT NULL",
+            'sub_topic_id'                => "INT(11) DEFAULT 0 NOT NULL",
+            'subject_label'               => "VARCHAR(80) NULL",
+            'chapter_label'               => "VARCHAR(191) NULL",
+            'planned_duration_seconds'    => "INT(11) NOT NULL DEFAULT 0",
+            'duration_seconds'            => "INT(11) NOT NULL DEFAULT 0",
+            'confirmed_duration_seconds'  => "INT(11) DEFAULT 0 NOT NULL",
+            'reported_adjustment_seconds' => "INT(11) DEFAULT 0 NOT NULL",
+            'uncertain_excluded_seconds'  => "INT(11) DEFAULT 0 NOT NULL",
+            'paused_seconds'              => "INT(11) DEFAULT 0 NOT NULL",
+            'pause_count'                 => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_count'           => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_log_json'        => "TEXT NULL",
+            'completion_status'           => "VARCHAR(20) DEFAULT 'completed' NOT NULL",
+            'completion_level'            => "VARCHAR(20) DEFAULT 'fully' NOT NULL",
+            'objective'                   => "VARCHAR(255) NULL",
+            'mission_objective_version'   => "INT(11) DEFAULT 0 NOT NULL",
+            'mission_snapshot_json'       => "LONGTEXT NULL",
+            'intervals_json'              => "LONGTEXT NULL",
+            'daily_attribution_json'      => "TEXT NULL",
+            'finalize_action_id'          => "VARCHAR(80) NULL",
+            'finalize_payload_hash'       => "VARCHAR(64) NULL",
+            'questions_attempted'         => "INT(11) DEFAULT 0 NOT NULL",
+            'questions_solved'            => "INT(11) DEFAULT 0 NOT NULL",
+            'notes'                       => "TEXT NULL",
+            'self_rating'                 => "INT(11) DEFAULT 5 NOT NULL",
+            'xp_earned'                   => "INT(11) DEFAULT 0 NOT NULL",
+            'started_at'                  => "DATETIME NULL",
+            'started_at_utc'              => "DATETIME NULL",
+            'completed_at_utc'            => "DATETIME NULL",
+            'student_timezone'            => "VARCHAR(64) NULL"
         ];
         foreach ($colsSessions as $col => $def) {
             $check = $wpdb->get_row("SHOW COLUMNS FROM {$tableSessions} LIKE '{$col}'");
@@ -347,25 +353,56 @@ class FocusSessionRepository extends BaseRepository {
             }
         }
 
+        // Repeat-safe additive indexes on cnm_focus_sessions
+        $indexesSessions = [
+            'idx_focus_student_finalize_action' => '(student_id, finalize_action_id)',
+            'idx_focus_student_uuid'            => '(student_id, session_uuid)',
+            'idx_focus_student_mission'         => '(student_id, mission_id)',
+        ];
+        foreach ($indexesSessions as $idxName => $idxCols) {
+            $idxExists = $wpdb->get_row("SHOW INDEX FROM {$tableSessions} WHERE Key_name = '{$idxName}'");
+            if (!$idxExists) {
+                $wpdb->query("ALTER TABLE {$tableSessions} ADD INDEX {$idxName} {$idxCols}");
+            }
+        }
+
         // Additive columns check for cnm_focus_sessions_active
         $colsActive = [
-            'active_session_token'     => "VARCHAR(64) NOT NULL DEFAULT ''",
-            'mission_id'               => "VARCHAR(64) NULL",
-            'subject_id'               => "INT(11) DEFAULT 0 NOT NULL",
-            'topic_id'                 => "INT(11) DEFAULT 0 NOT NULL",
-            'sub_topic_id'             => "INT(11) DEFAULT 0 NOT NULL",
-            'planned_duration_seconds' => "INT(11) NOT NULL DEFAULT 0",
-            'elapsed_active_seconds'   => "INT(11) DEFAULT 0 NOT NULL",
-            'paused_seconds'           => "INT(11) DEFAULT 0 NOT NULL",
-            'pause_count'              => "INT(11) DEFAULT 0 NOT NULL",
-            'distraction_count'        => "INT(11) DEFAULT 0 NOT NULL",
-            'distraction_log_json'     => "TEXT NULL",
-            'session_state'            => "VARCHAR(20) DEFAULT 'active' NOT NULL",
-            'objective'                => "VARCHAR(255) NULL",
-            'started_at'               => "DATETIME NULL",
-            'last_paused_at'           => "DATETIME NULL",
-            'last_sync_at'             => "DATETIME NULL",
-            'revision'                 => "INT(11) DEFAULT 1 NOT NULL"
+            'active_session_token'        => "VARCHAR(64) NOT NULL DEFAULT ''",
+            'session_uuid'                => "VARCHAR(64) NULL",
+            'mission_id'                  => "VARCHAR(64) NULL",
+            'subject_id'                  => "INT(11) DEFAULT 0 NOT NULL",
+            'topic_id'                    => "INT(11) DEFAULT 0 NOT NULL",
+            'sub_topic_id'                => "INT(11) DEFAULT 0 NOT NULL",
+            'subject_label'               => "VARCHAR(80) NULL",
+            'chapter_label'               => "VARCHAR(191) NULL",
+            'planned_duration_seconds'    => "INT(11) NOT NULL DEFAULT 0",
+            'elapsed_active_seconds'      => "INT(11) DEFAULT 0 NOT NULL",
+            'paused_seconds'              => "INT(11) DEFAULT 0 NOT NULL",
+            'pause_count'                 => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_count'           => "INT(11) DEFAULT 0 NOT NULL",
+            'distraction_log_json'        => "TEXT NULL",
+            'session_state'               => "VARCHAR(32) DEFAULT 'active' NOT NULL",
+            'objective'                   => "VARCHAR(255) NULL",
+            'mission_objective_version'   => "INT(11) DEFAULT 0 NOT NULL",
+            'mission_snapshot_json'       => "LONGTEXT NULL",
+            'intervals_json'              => "LONGTEXT NULL",
+            'uncertain_interval_json'     => "TEXT NULL",
+            'reported_adjustment_seconds' => "INT(11) DEFAULT 0 NOT NULL",
+            'uncertain_excluded_seconds'  => "INT(11) DEFAULT 0 NOT NULL",
+            'controller_tab_id'           => "VARCHAR(80) NULL",
+            'ended_at'                    => "DATETIME NULL",
+            'ended_at_utc'                => "DATETIME NULL",
+            'end_reason'                  => "VARCHAR(32) NULL",
+            'draft_reflection'            => "TEXT NULL",
+            'action_ledger_json'          => "LONGTEXT NULL",
+            'started_at'                  => "DATETIME NULL",
+            'started_at_utc'              => "DATETIME NULL",
+            'last_paused_at'              => "DATETIME NULL",
+            'last_heartbeat_utc'          => "DATETIME NULL",
+            'last_sync_at'                => "DATETIME NULL",
+            'student_timezone'            => "VARCHAR(64) NULL",
+            'revision'                    => "INT(11) DEFAULT 1 NOT NULL"
         ];
         foreach ($colsActive as $col => $def) {
             $check = $wpdb->get_row("SHOW COLUMNS FROM {$tableActive} LIKE '{$col}'");

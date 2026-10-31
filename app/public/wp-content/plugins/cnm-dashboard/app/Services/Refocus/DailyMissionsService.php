@@ -569,7 +569,9 @@ class DailyMissionsService
             'rank_snapshot_url'  => $isParentViewer
                 ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/rank-snapshot'))
                 : site_url('/dashboard/refocus/rank-snapshot'),
-            'focus_blocks_url'   => site_url('/dashboard#focus-block'),
+            'focus_blocks_url'   => $isParentViewer
+                ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/focus-blocks'))
+                : site_url('/dashboard/refocus/focus-blocks'),
             'win_vault_url'      => site_url('/dashboard#refocus-win-vault'),
         ];
 
@@ -961,7 +963,7 @@ class DailyMissionsService
             }
 
             $status = strtolower(trim((string) ($row['completion_status'] ?? '')));
-            if ($status === 'completed') {
+            if (in_array($status, ['completed', 'finished_early'], true)) {
                 $secs = max(0, (int) ($row['duration_seconds'] ?? 0));
                 $grouped[$mId]['completed_count']++;
                 $grouped[$mId]['recorded_seconds'] += $secs;
@@ -971,7 +973,7 @@ class DailyMissionsService
                 if ($compAt !== '') {
                     $grouped[$mId]['last_completed_at'] = $compAt;
                 }
-            } elseif (in_array($status, ['in_progress', 'paused', 'active'], true)) {
+            } elseif (in_array($status, ['in_progress', 'paused', 'active', 'ended_unsaved'], true)) {
                 $grouped[$mId]['has_active_session'] = true;
             }
         }
@@ -1042,21 +1044,14 @@ class DailyMissionsService
                 ];
             }
 
-            $startBound = (new DateTimeImmutable($selectedDate . ' 00:00:00', $tz))->format('Y-m-d H:i:s');
-            $endBound = (new DateTimeImmutable($selectedDate . ' 23:59:59', $tz))->format('Y-m-d H:i:s');
-
             $rows = $this->runCheckedDbCall(
                 static fn($db) => $db->get_results($db->prepare(
-                    "SELECT session_id, session_uuid, duration_seconds, started_at, completed_at
+                    "SELECT *
                      FROM {$table}
                      WHERE student_id = %d
-                       AND completion_status = 'completed'
-                       AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
-                       AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s
+                       AND completion_status IN ('completed', 'finished_early')
                      ORDER BY session_id ASC",
-                    $studentId,
-                    $startBound,
-                    $endBound
+                    $studentId
                 ), ARRAY_A),
                 'focus_sessions_for_date_select'
             ) ?: [];
@@ -1079,8 +1074,40 @@ class DailyMissionsService
                 continue;
             }
             $seenKeys[$dedupKey] = true;
-            $sessionsCount++;
-            $totalSecs += max(0, (int) ($r['duration_seconds'] ?? 0));
+
+            if (!empty($r['daily_attribution_json'])) {
+                $decodedAttr = json_decode((string) $r['daily_attribution_json'], true);
+                if (is_array($decodedAttr)) {
+                    $attributedSecs = max(0, (int) ($decodedAttr[$selectedDate] ?? 0));
+                    if ($attributedSecs > 0) {
+                        $sessionsCount++;
+                        $totalSecs += $attributedSecs;
+                    }
+                    continue;
+                }
+            }
+
+            $rowDate = '';
+            if (!empty($r['completed_at_utc']) && $r['completed_at_utc'] !== '0000-00-00 00:00:00') {
+                try {
+                    $rowDate = (new DateTimeImmutable((string) $r['completed_at_utc'], new DateTimeZone('UTC')))
+                        ->setTimezone($tz)
+                        ->format('Y-m-d');
+                } catch (Throwable $e) {
+                    $rowDate = '';
+                }
+            }
+            if ($rowDate === '') {
+                $localTs = (!empty($r['completed_at']) && $r['completed_at'] !== '0000-00-00 00:00:00')
+                    ? (string) $r['completed_at']
+                    : (string) ($r['started_at'] ?? '');
+                $rowDate = $localTs !== '' ? substr($localTs, 0, 10) : '';
+            }
+
+            if ($rowDate === $selectedDate) {
+                $sessionsCount++;
+                $totalSecs += max(0, (int) ($r['duration_seconds'] ?? 0));
+            }
         }
 
         $mins = (int) round($totalSecs / 60);
@@ -1374,7 +1401,7 @@ class DailyMissionsService
             if (!empty($destination['available']) && !empty($destination['url'])) {
                 $focusArgs['linked_activity_url'] = (string) $destination['url'];
             }
-            $focusBlockUrl = site_url('/dashboard') . '?' . http_build_query($focusArgs, '', '&', PHP_QUERY_RFC3986) . '#focus-block';
+            $focusBlockUrl = site_url('/dashboard/refocus/focus-blocks') . '?' . http_build_query($focusArgs, '', '&', PHP_QUERY_RFC3986);
         }
 
         // Primary & Secondary mission actions (Section 5)

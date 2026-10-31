@@ -1147,7 +1147,7 @@ class RuntimeEngine {
         ));
 
         $focusStats = $wpdb->get_row($wpdb->prepare(
-            "SELECT COUNT(*) as total, SUM(CASE WHEN completion_status = 'completed' THEN 1 ELSE 0 END) as completed
+            "SELECT COUNT(*) as total, SUM(CASE WHEN completion_status IN ('completed', 'finished_early') THEN 1 ELSE 0 END) as completed
              FROM {$wpdb->prefix}cnm_focus_sessions
              WHERE student_id = %d",
             $studentId

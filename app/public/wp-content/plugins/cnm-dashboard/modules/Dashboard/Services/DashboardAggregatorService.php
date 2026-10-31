@@ -293,7 +293,7 @@ class DashboardAggregatorService {
 
         // 1. Dynamic Active Study Streak Calculation
         $actDates = $wpdb->get_col($wpdb->prepare(
-            "SELECT DISTINCT DATE(completed_at) FROM {$wpdb->prefix}cnm_focus_sessions WHERE student_id = %d AND (completion_status = 'completed' OR completion_status IS NULL)
+            "SELECT DISTINCT DATE(completed_at) FROM {$wpdb->prefix}cnm_focus_sessions WHERE student_id = %d AND (completion_status IN ('completed', 'finished_early') OR completion_status IS NULL) AND duration_seconds >= 1500
              UNION
              SELECT DISTINCT DATE(logged_at) FROM {$wpdb->prefix}cnm_cognitive_bugs WHERE student_id = %d
              UNION
@@ -432,7 +432,7 @@ class DashboardAggregatorService {
         }));
 
         // 3c. System Recommended Actions (Requirements 7, 8, 9)
-        $todayFocusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_focus_sessions WHERE student_id = %d AND DATE(completed_at) = %s AND completion_status = 'completed'", $studentId, $todayStr));
+        $todayFocusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_focus_sessions WHERE student_id = %d AND DATE(completed_at) = %s AND completion_status IN ('completed', 'finished_early')", $studentId, $todayStr));
         $todayBugsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}cnm_cognitive_bugs WHERE student_id = %d AND DATE(logged_at) = %s", $studentId, $todayStr));
 
         $rawActions = [

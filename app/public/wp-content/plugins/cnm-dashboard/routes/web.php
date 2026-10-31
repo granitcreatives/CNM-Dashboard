@@ -334,3 +334,21 @@ $router->post('/refocus/daily-missions/task/reopen', \CNM\Dashboard\App\Controll
 $router->post('/refocus/daily-missions/task/remove', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@removeTask');
 $router->post('/refocus/daily-missions/task/restore', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@restoreTask');
 $router->post('/refocus/daily-missions/availability', \CNM\Dashboard\App\Controllers\RefocusDailyMissionsController::class . '@saveAvailability');
+
+// 23. REFOCUS Focus Blocks v1 Web & REST Routes (Server-Backed Focus Runtime + Canonical Mission Linkage)
+$router->web('/dashboard/refocus/focus-blocks', 'CNM\\Dashboard\\App\\Controllers\\RefocusFocusBlocksController@showFocusBlocksWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/focus-blocks', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@getFocusBlocksData');
+$router->post('/refocus/focus-blocks/session/start', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@startSession');
+$router->post('/refocus/focus-blocks/session/heartbeat', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@heartbeatSession');
+$router->post('/refocus/focus-blocks/session/claim-control', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@claimSessionControl');
+$router->post('/refocus/focus-blocks/session/pause', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@pauseSession');
+$router->post('/refocus/focus-blocks/session/resume', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@resumeSession');
+$router->post('/refocus/focus-blocks/session/distraction', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@logDistraction');
+$router->post('/refocus/focus-blocks/session/objective', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@updateSessionObjective');
+$router->post('/refocus/focus-blocks/session/resolve-uncertain', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@resolveUncertainInterval');
+$router->post('/refocus/focus-blocks/session/extend', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@extendSession');
+$router->post('/refocus/focus-blocks/session/finish', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@finishSession');
+$router->post('/refocus/focus-blocks/session/save', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@saveSession');
+$router->post('/refocus/focus-blocks/session/reconcile-draft', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@reconcileSavedSessionDraft');
