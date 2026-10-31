@@ -272,6 +272,18 @@ $renderNavIcon = static function (string $key): string {
                     </div>
                 </div>
 
+                <div id="cnmFbOutcomeRecoveryBanner" class="cnm-fb-banner cnm-fb-banner-recovery" hidden role="status" aria-live="polite">
+                    <div class="cnm-fb-banner-head">
+                        <strong id="cnmFbOutcomeRecoveryTitle">Pending mission outcome draft</strong>
+                        <span class="cnm-fb-badge cnm-fb-badge-warn" id="cnmFbOutcomeRecoveryPill">Outcome pending</span>
+                    </div>
+                    <p id="cnmFbOutcomeRecoveryBody">Your Focus Block study time was saved, and a mission outcome draft is saved on this device.</p>
+                    <div class="cnm-fb-banner-actions">
+                        <button type="button" class="cnm-fb-btn cnm-fb-btn-primary" id="cnmFbResumeOutcomeDraftBtn">Resume outcome draft</button>
+                        <button type="button" class="cnm-fb-btn cnm-fb-btn-secondary" id="cnmFbDiscardOutcomeDraftBtn">Discard draft</button>
+                    </div>
+                </div>
+
                 <div id="cnmFbLocalStorageFailBanner" class="cnm-fb-banner cnm-fb-banner-danger" hidden role="alert">
                     <div class="cnm-fb-banner-head">
                         <strong>Couldn&rsquo;t save on this device</strong>

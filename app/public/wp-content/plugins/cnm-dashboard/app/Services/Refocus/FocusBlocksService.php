@@ -295,7 +295,7 @@ class FocusBlocksService
             ],
             'active_session'          => $activeSession,
             'distraction_categories'  => self::DISTRACTION_CATEGORIES,
-            'capacity_days'           => $dmView['capacity_days'] ?? [],
+            'capacity_days'           => $dmView['day_capacity_options'] ?? ($dmView['capacity_days'] ?? []),
             'summary'                 => $historyAndSummary['summary'],
             'recent_sessions'         => $historyAndSummary['recent_sessions'],
             'reward_policy'           => [
@@ -444,7 +444,7 @@ class FocusBlocksService
                 if ($bDate !== '' && empty($rawBlock['date'])) {
                     $rawBlock['date'] = $bDate;
                 }
-                $norm = $this->normalizeRawBlockEntry($rawBlock, $bDate === $todayDate ? 'scheduled_today' : 'scheduled_other', $todayDate);
+                $norm = $this->normalizeRawBlockEntry($rawBlock, $bDate === $todayDate ? 'scheduled_today' : 'scheduled_other', $todayDate, $isParentViewer);
                 if ($norm !== null) {
                     $byId[$tid] = $norm;
                     if ($bDate === $todayDate) {
@@ -453,6 +453,23 @@ class FocusBlocksService
                         $scheduledOtherDays[] = $norm;
                     }
                 }
+            }
+        }
+
+        // Also include completed unscheduled tasks from canonical power_planner so post-commit recovery resolves authoritatively
+        foreach ((array) ($rawPlannerData['unscheduled'] ?? []) as $rawUnsched) {
+            if (!is_array($rawUnsched)) {
+                continue;
+            }
+            $tid = trim((string) ($rawUnsched['id'] ?? ''));
+            $st = strtolower(trim((string) ($rawUnsched['status'] ?? 'planned')));
+            if ($tid === '' || isset($byId[$tid]) || in_array($st, ['cancelled', 'deleted', 'removed'], true)) {
+                continue;
+            }
+            $norm = $this->normalizeRawBlockEntry($rawUnsched, 'unscheduled', $todayDate, $isParentViewer);
+            if ($norm !== null) {
+                $byId[$tid] = $norm;
+                $unscheduled[] = $norm;
             }
         }
 
@@ -562,7 +579,7 @@ class FocusBlocksService
      * @param array<string, mixed> $rawBlock
      * @return ?array<string, mixed>
      */
-    protected function normalizeRawBlockEntry(array $rawBlock, string $placementGroup, string $todayDate): ?array
+    protected function normalizeRawBlockEntry(array $rawBlock, string $placementGroup, string $todayDate, bool $isParentViewer = false): ?array
     {
         $id = trim((string) ($rawBlock['id'] ?? ''));
         if ($id === '') {
@@ -571,9 +588,10 @@ class FocusBlocksService
         $title = trim((string) ($rawBlock['title'] ?? ($rawBlock['topic'] ?? 'Study mission')));
         $criterion = trim((string) ($rawBlock['completion_criterion'] ?? ''));
         $objective = trim((string) ($rawBlock['objective'] ?? '')) ?: ($criterion !== '' ? $criterion : $title);
-        $dur = max(0, (int) ($rawBlock['duration_minutes'] ?? ($rawBlock['duration'] ?? 0)));
+        $isUntimed = !empty($rawBlock['is_untimed']);
+        $dur = $isUntimed ? 0 : max(0, (int) ($rawBlock['duration_minutes'] ?? ($rawBlock['duration'] ?? 0)));
         $sDate = trim((string) ($rawBlock['date'] ?? ($rawBlock['scheduled_date'] ?? '')));
-        $completed = !empty($rawBlock['completed']) || strtolower((string) ($rawBlock['status'] ?? '')) === 'completed';
+        $completed = !empty($rawBlock['is_completed']) || !empty($rawBlock['completed']) || strtolower((string) ($rawBlock['status'] ?? '')) === 'completed';
 
         return [
             'id'                   => $id,
@@ -584,7 +602,7 @@ class FocusBlocksService
             'completion_criterion' => $criterion,
             'objective_version'    => max(1, (int) ($rawBlock['objective_version'] ?? 1)),
             'duration_minutes'     => $dur,
-            'is_timed_duration'    => $dur > 0,
+            'is_timed_duration'    => !$isUntimed && $dur > 0,
             'scheduled_date'       => $sDate !== '' ? $sDate : null,
             'placement_group'      => $placementGroup,
             'placement_label'      => $placementGroup === 'scheduled_today' ? 'Scheduled today' : ($sDate !== '' ? "Scheduled · {$sDate}" : 'Unscheduled work'),
@@ -594,7 +612,7 @@ class FocusBlocksService
             'linked_activity'      => null,
             'recorded_focus_mins'  => 0,
             'next_step'            => trim((string) ($rawBlock['next_step'] ?? '')),
-            'blocked_reason'       => trim((string) ($rawBlock['blocked_reason'] ?? '')),
+            'blocked_reason'       => !$isParentViewer ? trim((string) ($rawBlock['blocked_reason'] ?? '')) : '',
         ];
     }
 
@@ -2644,7 +2662,7 @@ class FocusBlocksService
             'mission_objective_version'   => $snapVer,
             'mission_alignment'           => $alignment,
             'planner_revision'            => $plannerRevision,
-            'capacity_days'               => $dmView['capacity_days'] ?? [],
+            'capacity_days'               => $dmView['day_capacity_options'] ?? ($dmView['capacity_days'] ?? []),
             'title'                       => (string) ($snapshot['title'] ?? ($committedRow['objective'] ?? 'Focus Block')),
             'objective'                   => (string) ($committedRow['objective'] ?? ''),
             'subject'                     => (string) ($committedRow['subject_label'] ?? ($snapshot['subject'] ?? 'General')),

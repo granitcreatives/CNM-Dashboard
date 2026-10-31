@@ -69,9 +69,15 @@
         outcomeModal: {
             taskId: '',
             sessionUuid: '',
+            sessionId: 0,
             actionId: '',
             isReconcile: false,
+            isRecoveredDraft: false,
+            authoritativeFetched: false,
+            missionMissing: false,
+            expectedRevision: null,
             mission: null,
+            receipt: null,
         },
         inFlight: false,
         autoFinishingTimerEnd: false,
@@ -196,6 +202,58 @@
         } catch (e) {
             // Safe no-op
         }
+    }
+
+    function hasValidOutcomeRecoveryDraft(draft) {
+        return !!(
+            draft
+            && typeof draft.taskId === 'string'
+            && draft.taskId.trim() !== ''
+            && typeof draft.actionId === 'string'
+            && draft.actionId.trim() !== ''
+            && draft.fields
+            && typeof draft.fields === 'object'
+        );
+    }
+
+    function syncOutcomeRecoveryBanner() {
+        const banner = document.getElementById('cnmFbOutcomeRecoveryBanner');
+        const titleEl = document.getElementById('cnmFbOutcomeRecoveryTitle');
+        const pillEl = document.getElementById('cnmFbOutcomeRecoveryPill');
+        const bodyEl = document.getElementById('cnmFbOutcomeRecoveryBody');
+        const draft = readOutcomeRecoveryDraft();
+
+        if (!canEdit || isParentView || !hasValidOutcomeRecoveryDraft(draft)) {
+            if (banner) banner.hidden = true;
+            return false;
+        }
+
+        const outcomeLabels = {
+            completed: 'Completed',
+            partial: 'Partially completed',
+            blocked: 'Blocked',
+            could_not_start: "Couldn't start",
+        };
+        const chosenOutcome = outcomeLabels[draft.fields.outcome] || 'Mission outcome';
+        const missionTitle = (draft.missionSnapshot && draft.missionSnapshot.title)
+            || (draft.receiptSnapshot && draft.receiptSnapshot.title)
+            || 'linked mission';
+
+        if (titleEl) {
+            titleEl.textContent = draft.isReconcile
+                ? 'Edited mission outcome draft awaiting confirmation'
+                : 'Pending mission outcome draft';
+        }
+        if (pillEl) {
+            pillEl.textContent = 'Outcome pending';
+        }
+        if (bodyEl) {
+            bodyEl.textContent = 'Saved on this device for "' + missionTitle + '" (' + chosenOutcome + '). Your Focus Block study time is already saved — click Resume outcome draft to review against your latest plan and submit.';
+        }
+        if (banner) {
+            banner.hidden = false;
+        }
+        return true;
     }
 
     function buildActiveSessionSnapshot(active) {
@@ -931,12 +989,16 @@
         if (twoTab) twoTab.hidden = true;
         if (unc) unc.hidden = true;
 
+        const hasPendingOutcome = syncOutcomeRecoveryBanner();
+
         if (state.savedSessionReceipt) {
             if (readySec) readySec.hidden = true;
             if (activeSec) activeSec.hidden = true;
             if (finishSec) finishSec.hidden = true;
             if (savedSec) savedSec.hidden = false;
-            if (!state.pendingAction) setConnectionBadge('saved', 'Saved to workspace');
+            if (!state.pendingAction) {
+                setConnectionBadge(hasPendingOutcome ? 'pending_sync' : 'saved', hasPendingOutcome ? 'Outcome draft pending' : 'Saved to workspace');
+            }
             renderSavedReceipt();
             return;
         }
@@ -945,7 +1007,9 @@
         if (finishSec) finishSec.hidden = true;
         if (savedSec) savedSec.hidden = true;
         if (readySec) readySec.hidden = false;
-        if (!state.pendingAction) setConnectionBadge('saved', 'Saved to workspace');
+        if (!state.pendingAction) {
+            setConnectionBadge(hasPendingOutcome ? 'pending_sync' : 'saved', hasPendingOutcome ? 'Outcome draft pending' : 'Saved to workspace');
+        }
         renderReadyView();
     }
 
@@ -1545,9 +1609,11 @@
                 const opt = document.createElement('option');
                 opt.value = d.date;
                 const labelBase = d.day_label || d.label || d.date;
-                const capText = typeof d.remaining_minutes === 'number'
-                    ? (' · ' + Math.max(0, d.remaining_minutes) + 'm free')
-                    : '';
+                const capText = d.capacity_label
+                    ? (' · ' + d.capacity_label)
+                    : (typeof d.remaining_minutes === 'number'
+                        ? (' · ' + Math.max(0, d.remaining_minutes) + 'm free')
+                        : '');
                 opt.textContent = labelBase + ' (' + d.date + ')' + capText;
                 sel.appendChild(opt);
             });
@@ -1558,8 +1624,15 @@
             sel.appendChild(opt);
         }
 
-        if (preferredDate) {
-            const hasPref = Array.from(sel.options).some(function (o) { return o.value === preferredDate; });
+        if (preferredDate && /^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) {
+            let hasPref = Array.from(sel.options).some(function (o) { return o.value === preferredDate; });
+            if (!hasPref) {
+                const extraOpt = document.createElement('option');
+                extraOpt.value = preferredDate;
+                extraOpt.textContent = preferredDate;
+                sel.appendChild(extraOpt);
+                hasPref = true;
+            }
             if (hasPref) {
                 sel.value = preferredDate;
                 return;
@@ -1569,6 +1642,266 @@
         if (futureOpt) {
             sel.value = futureOpt.value;
         }
+    }
+
+    function normalizeAuthoritativeMission(m) {
+        if (!m || !m.id) return null;
+        const isUntimed = !!m.is_untimed || (m.has_duration === false);
+        const rawMins = typeof m.duration_minutes === 'number'
+            ? m.duration_minutes
+            : (typeof m.duration === 'number' ? m.duration : Number(m.duration_minutes || m.duration || 0));
+        const durMins = isUntimed ? 0 : Math.max(0, Number.isFinite(rawMins) ? rawMins : 0);
+        const isTimed = typeof m.is_timed_duration === 'boolean'
+            ? m.is_timed_duration
+            : (!isUntimed && durMins > 0);
+        return {
+            id: String(m.id),
+            title: String(m.title || 'Mission'),
+            subject: String(m.subject || 'General'),
+            chapter: String(m.chapter || m.topic || ''),
+            objective: String(m.objective || m.completion_criterion || m.title || ''),
+            completion_criterion: String(m.completion_criterion || ''),
+            objective_version: Math.max(1, Number(m.objective_version || 1)),
+            duration_minutes: durMins,
+            is_timed_duration: isTimed,
+            scheduled_date: m.scheduled_date ? String(m.scheduled_date) : null,
+            completed: !!(m.completed || m.is_completed || String(m.status || '').toLowerCase() === 'completed'),
+            next_step: String(m.next_step || ''),
+            blocked_reason: String(m.blocked_reason || ''),
+        };
+    }
+
+    function extractAuthoritativeFromMissionsView(missionsView, taskId) {
+        if (!missionsView || typeof missionsView !== 'object') {
+            return { hasView: false, revision: null, capacityDays: null, todayDate: null, mission: null };
+        }
+        const rev = Number.isInteger(missionsView.revision) ? missionsView.revision : null;
+        const capDays = Array.isArray(missionsView.day_capacity_options)
+            ? missionsView.day_capacity_options
+            : (Array.isArray(missionsView.capacity_days) ? missionsView.capacity_days : null);
+        const todayDate = (missionsView.clock && missionsView.clock.today_date)
+            ? String(missionsView.clock.today_date)
+            : null;
+
+        let matched = null;
+        if (taskId) {
+            const candidates = [];
+            if (missionsView.next_mission) candidates.push(missionsView.next_mission);
+            ['remaining_missions', 'overdue_missions', 'unscheduled_missions', 'completed_missions'].forEach(function (k) {
+                if (Array.isArray(missionsView[k])) {
+                    missionsView[k].forEach(function (item) { candidates.push(item); });
+                }
+            });
+            for (let i = 0; i < candidates.length; i++) {
+                const c = candidates[i];
+                if (c && String(c.id || '') === String(taskId)) {
+                    matched = normalizeAuthoritativeMission(c);
+                    break;
+                }
+            }
+        }
+
+        return {
+            hasView: true,
+            revision: rev,
+            capacityDays: capDays,
+            todayDate: todayDate,
+            mission: matched,
+        };
+    }
+
+    async function fetchAuthoritativeMissionState(taskId) {
+        if (!taskId) {
+            return { ok: false, status: 0, plannerRevision: null, mission: null, missionMissing: false, capacityDays: [], todayDate: '' };
+        }
+        const headers = {
+            'Accept': 'application/json',
+            'X-WP-Nonce': restNonce,
+        };
+
+        try {
+            const q = '?tab_id=' + encodeURIComponent(state.tabId) + '&focus_task_id=' + encodeURIComponent(taskId);
+            const resp = await window.fetch(restBaseUrl + q, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: headers,
+            });
+            let data = null;
+            try { data = await resp.json(); } catch (e) { data = null; }
+
+            if (resp.ok && data && data.status === 'ok' && data.focus_view) {
+                state.vm = data.focus_view;
+                syncServerClockOffset(state.vm);
+                const rev = Number.isInteger(data.focus_view.planner_revision) ? data.focus_view.planner_revision : null;
+                const map = findAllMissionsMap();
+                const sel = data.focus_view.ready && data.focus_view.ready.selected_mission;
+                const rawM = map[taskId] || (sel && String(sel.id) === String(taskId) ? sel : null);
+                const normM = rawM ? normalizeAuthoritativeMission(rawM) : null;
+                if (rev !== null) {
+                    return {
+                        ok: true,
+                        status: resp.status,
+                        plannerRevision: rev,
+                        mission: normM,
+                        missionMissing: !normM,
+                        capacityDays: Array.isArray(data.focus_view.capacity_days) ? data.focus_view.capacity_days : [],
+                        todayDate: String(data.focus_view.today_date || ''),
+                    };
+                }
+            }
+        } catch (err) {
+            // Fall through to Daily Missions endpoint check if Focus Blocks GET threw
+        }
+
+        if (dmRestBaseUrl) {
+            try {
+                const dmResp = await window.fetch(dmRestBaseUrl + '?highlight_task=' + encodeURIComponent(taskId), {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: headers,
+                });
+                let dmData = null;
+                try { dmData = await dmResp.json(); } catch (e) { dmData = null; }
+                if (dmResp.ok && dmData && dmData.status === 'ok' && dmData.missions_view) {
+                    const ext = extractAuthoritativeFromMissionsView(dmData.missions_view, taskId);
+                    if (ext.revision !== null && ext.mission) {
+                        if (state.vm) {
+                            state.vm.planner_revision = ext.revision;
+                            if (ext.capacityDays) state.vm.capacity_days = ext.capacityDays;
+                        }
+                        return {
+                            ok: true,
+                            status: dmResp.status,
+                            plannerRevision: ext.revision,
+                            mission: ext.mission,
+                            missionMissing: false,
+                            capacityDays: ext.capacityDays || [],
+                            todayDate: ext.todayDate || '',
+                        };
+                    }
+                }
+            } catch (err2) {
+                // Handled below via ok: false
+            }
+        }
+
+        return { ok: false, status: 0, plannerRevision: null, mission: null, missionMissing: false, capacityDays: [], todayDate: '' };
+    }
+
+    function buildReceiptFromOutcomeDraft(draft, authState) {
+        const snap = (draft && draft.receiptSnapshot) || {};
+        const mSnap = (draft && draft.missionSnapshot) || {};
+        const liveM = (authState && authState.mission) || normalizeAuthoritativeMission(mSnap);
+        const rev = (authState && authState.ok && Number.isInteger(authState.plannerRevision))
+            ? authState.plannerRevision
+            : (Number.isInteger(draft && draft.expectedRevision)
+                ? draft.expectedRevision
+                : Number(snap.planner_revision || (state.vm && state.vm.planner_revision) || 0));
+        const capDays = (authState && Array.isArray(authState.capacityDays) && authState.capacityDays.length)
+            ? authState.capacityDays
+            : (Array.isArray(state.vm && state.vm.capacity_days) ? state.vm.capacity_days : []);
+        const studyDate = snap.study_date
+            || (draft && draft.fields && draft.fields.study_date)
+            || (authState && authState.todayDate)
+            || (state.vm && state.vm.today_date)
+            || '';
+        const confMins = Math.max(0, Number(snap.confirmed_duration_minutes || 0));
+        const confSecs = Math.max(0, Number(snap.confirmed_duration_seconds || (confMins * 60)));
+
+        return {
+            session_id: Number(draft.sessionId || snap.session_id || 0),
+            session_uuid: String(draft.sessionUuid || snap.session_uuid || ''),
+            mission_id: String(draft.taskId),
+            mission_objective_version: Number(snap.mission_objective_version || mSnap.objective_version || (liveM && liveM.objective_version) || 1),
+            mission_alignment: (authState && authState.ok && authState.missionMissing)
+                ? { state: 'missing', explanation: 'The linked mission is no longer in Daily Missions.' }
+                : { state: 'matched', live_mission: liveM },
+            planner_revision: rev,
+            capacity_days: capDays,
+            title: String((liveM && liveM.title) || snap.title || mSnap.title || 'Mission'),
+            objective: String(snap.objective || (liveM && liveM.objective) || mSnap.objective || ''),
+            subject: String((liveM && liveM.subject) || snap.subject || mSnap.subject || 'General'),
+            chapter: String((liveM && liveM.chapter) || snap.chapter || ''),
+            outcome_label: String(snap.outcome_label || 'Saved session'),
+            confirmed_duration_seconds: confSecs,
+            confirmed_duration_minutes: confMins,
+            confirmed_formatted: String(snap.confirmed_formatted || (confMins + ' min')),
+            qualifies_for_rewards: !!snap.qualifies_for_rewards,
+            xp_earned: Number(snap.xp_earned || 0),
+            study_date: studyDate,
+        };
+    }
+
+    function updateOutcomeModalMissionContext(liveMission, fallbackReceipt) {
+        const rec = fallbackReceipt || state.outcomeModal.receipt || state.savedSessionReceipt || {};
+        const tEl = document.getElementById('cnmFbOutcomeMissionTitle');
+        if (tEl) {
+            tEl.textContent = 'Mission: ' + ((liveMission && liveMission.title) || rec.title || 'Mission')
+                + ' — Objective: ' + ((liveMission && liveMission.objective) || rec.objective || '');
+        }
+        const critWrap = document.getElementById('cnmFbCriterionConfirmWrap');
+        const critTxt = document.getElementById('cnmFbCriterionConfirmText');
+        const hasCrit = !!(liveMission && liveMission.completion_criterion && String(liveMission.completion_criterion).trim() !== '');
+        if (critWrap) critWrap.hidden = !hasCrit;
+        if (critTxt) critTxt.textContent = hasCrit ? String(liveMission.completion_criterion) : '';
+    }
+
+    function persistActiveOutcomeRecoveryDraft(overrides) {
+        const ov = overrides || {};
+        const rec = ov.receipt || state.outcomeModal.receipt || state.savedSessionReceipt || {};
+        const liveM = ov.mission || state.outcomeModal.mission || {};
+        const taskId = String(ov.taskId || state.outcomeModal.taskId || rec.mission_id || '');
+        const actionId = String(ov.actionId || state.outcomeModal.actionId || '');
+        if (!taskId || !actionId) {
+            return false;
+        }
+        const expRev = Number.isInteger(ov.expectedRevision)
+            ? ov.expectedRevision
+            : (Number.isInteger(state.outcomeModal.expectedRevision)
+                ? state.outcomeModal.expectedRevision
+                : Number(rec.planner_revision || (state.vm && state.vm.planner_revision) || 0));
+
+        const ok = writeOutcomeRecoveryDraft({
+            taskId: taskId,
+            sessionUuid: String(ov.sessionUuid !== undefined ? ov.sessionUuid : (state.outcomeModal.sessionUuid || rec.session_uuid || '')),
+            sessionId: Number(ov.sessionId !== undefined ? ov.sessionId : (state.outcomeModal.sessionId || rec.session_id || 0)),
+            actionId: actionId,
+            isReconcile: ov.isReconcile !== undefined ? !!ov.isReconcile : !!state.outcomeModal.isReconcile,
+            expectedRevision: expRev,
+            receiptSnapshot: {
+                session_id: Number(rec.session_id || state.outcomeModal.sessionId || 0),
+                session_uuid: String(rec.session_uuid || state.outcomeModal.sessionUuid || ''),
+                mission_id: taskId,
+                mission_objective_version: Number(rec.mission_objective_version || liveM.objective_version || 1),
+                title: String(liveM.title || rec.title || 'Mission'),
+                objective: String(rec.objective || liveM.objective || ''),
+                subject: String(rec.subject || liveM.subject || 'General'),
+                chapter: String(rec.chapter || liveM.chapter || ''),
+                confirmed_duration_seconds: Number(rec.confirmed_duration_seconds || 0),
+                confirmed_duration_minutes: Number(rec.confirmed_duration_minutes || 0),
+                confirmed_formatted: String(rec.confirmed_formatted || ''),
+                outcome_label: String(rec.outcome_label || 'Saved session'),
+                qualifies_for_rewards: !!rec.qualifies_for_rewards,
+                xp_earned: Number(rec.xp_earned || 0),
+                study_date: String(rec.study_date || ''),
+                planner_revision: expRev,
+            },
+            missionSnapshot: {
+                id: taskId,
+                title: String(liveM.title || rec.title || 'Mission'),
+                subject: String(liveM.subject || rec.subject || 'General'),
+                chapter: String(liveM.chapter || rec.chapter || ''),
+                objective: String(liveM.objective || rec.objective || ''),
+                objective_version: Math.max(1, Number(liveM.objective_version || rec.mission_objective_version || 1)),
+                completion_criterion: String(liveM.completion_criterion || ''),
+                duration_minutes: Math.max(0, Number(liveM.duration_minutes || 0)),
+                is_timed_duration: !!liveM.is_timed_duration,
+                scheduled_date: liveM.scheduled_date ? String(liveM.scheduled_date) : null,
+            },
+            fields: ov.fields || captureOutcomeModalFields(),
+        });
+        syncOutcomeRecoveryBanner();
+        return ok;
     }
 
     function captureOutcomeModalFields() {
@@ -1648,36 +1981,44 @@
         syncMissionOutcomePanels();
     }
 
-    function openMissionOutcomeModalForReceipt(receipt, triggerEl) {
+    function openMissionOutcomeModalForReceipt(receipt, triggerEl, options) {
         if (!receipt || !receipt.mission_id || !outcomeForm) return;
+        const opts = options || {};
         const align = receipt.mission_alignment || {};
         const missionsMap = findAllMissionsMap();
-        const liveMission = align.live_mission || missionsMap[receipt.mission_id] || {
-            id: receipt.mission_id,
-            title: receipt.title || 'Mission',
-            objective: receipt.objective || '',
-            completion_criterion: '',
-            duration_minutes: 0,
-            is_timed_duration: false,
-            scheduled_date: null,
-        };
+        const authState = opts.authState || null;
+        const rawLive = (authState && authState.mission)
+            || align.live_mission
+            || missionsMap[receipt.mission_id]
+            || {
+                id: receipt.mission_id,
+                title: receipt.title || 'Mission',
+                subject: receipt.subject || 'General',
+                objective: receipt.objective || '',
+                completion_criterion: '',
+                duration_minutes: 0,
+                is_timed_duration: false,
+                scheduled_date: null,
+            };
+        const liveMission = normalizeAuthoritativeMission(rawLive) || rawLive;
+        const missionMissing = !!(authState && authState.ok && authState.missionMissing) || align.state === 'missing';
+        const verifiedRev = (authState && authState.ok && Number.isInteger(authState.plannerRevision))
+            ? authState.plannerRevision
+            : (Number.isInteger(receipt.planner_revision) ? receipt.planner_revision : null);
 
-        state.outcomeModal.taskId = receipt.mission_id;
-        state.outcomeModal.sessionUuid = receipt.session_uuid || '';
+        state.outcomeModal.taskId = String(receipt.mission_id);
+        state.outcomeModal.sessionUuid = String(receipt.session_uuid || '');
+        state.outcomeModal.sessionId = Number(receipt.session_id || 0);
         state.outcomeModal.mission = liveMission;
+        state.outcomeModal.receipt = receipt;
         state.outcomeModal.isReconcile = false;
+        state.outcomeModal.isRecoveredDraft = false;
+        state.outcomeModal.authoritativeFetched = !!(authState && authState.ok);
+        state.outcomeModal.missionMissing = missionMissing;
+        state.outcomeModal.expectedRevision = verifiedRev;
 
-        const tEl = document.getElementById('cnmFbOutcomeMissionTitle');
-        if (tEl) {
-            tEl.textContent = 'Mission: ' + (liveMission.title || receipt.title) + ' — Objective: ' + (liveMission.objective || receipt.objective);
-        }
-
-        const critWrap = document.getElementById('cnmFbCriterionConfirmWrap');
-        const critTxt = document.getElementById('cnmFbCriterionConfirmText');
+        updateOutcomeModalMissionContext(liveMission, receipt);
         const critChk = document.getElementById('cnmFbConfirmCriterionInput');
-        const hasCrit = !!(liveMission.completion_criterion && String(liveMission.completion_criterion).trim() !== '');
-        if (critWrap) critWrap.hidden = !hasCrit;
-        if (critTxt) critTxt.textContent = hasCrit ? String(liveMission.completion_criterion) : '';
         if (critChk) critChk.checked = true;
 
         const defaultRadio = outcomeForm.querySelector('input[name="mission_outcome"][value="completed"]');
@@ -1716,35 +2057,66 @@
 
         const schedMode = document.getElementById('cnmFbRemainingScheduleMode');
         if (schedMode) schedMode.value = 'keep';
-        populateOutcomeCapacityDates(receipt, liveMission.scheduled_date || '');
+
+        const candidateRecovered = opts.recoveredDraft || readOutcomeRecoveryDraft();
+        const hasRecoveredForTask = hasValidOutcomeRecoveryDraft(candidateRecovered)
+            && String(candidateRecovered.taskId) === String(receipt.mission_id);
+        const preferredCapDate = (hasRecoveredForTask && candidateRecovered.fields && candidateRecovered.fields.remaining_target_date)
+            ? candidateRecovered.fields.remaining_target_date
+            : (liveMission.scheduled_date || '');
+        populateOutcomeCapacityDates(receipt, preferredCapDate);
+
         const customDate = document.getElementById('cnmFbRemainingCustomDate');
         if (customDate) customDate.value = '';
 
-        const todayDate = receipt.study_date || (state.vm && state.vm.today_date) || '';
+        const todayDate = (authState && authState.todayDate)
+            || receipt.study_date
+            || (state.vm && state.vm.today_date)
+            || '';
         const studyDate = document.getElementById('cnmFbOutcomeStudyDate');
         if (studyDate) {
-            studyDate.value = todayDate;
+            studyDate.value = receipt.study_date || todayDate;
             if (todayDate) studyDate.max = todayDate;
         }
         const noteEl = document.getElementById('cnmFbOutcomeNote');
         if (noteEl) noteEl.value = '';
 
         const submitBtn = document.getElementById('cnmFbSubmitMissionOutcomeBtn');
-        if (submitBtn) submitBtn.textContent = 'Save mission outcome';
+        if (submitBtn) {
+            submitBtn.textContent = 'Save mission outcome';
+            submitBtn.disabled = missionMissing;
+        }
         setOutcomeFormError('');
 
-        const recovered = readOutcomeRecoveryDraft();
-        if (recovered && recovered.taskId === receipt.mission_id && recovered.actionId) {
-            state.outcomeModal.actionId = recovered.actionId;
-            state.outcomeModal.isReconcile = !!recovered.isReconcile;
-            applyOutcomeModalFields(recovered.fields);
+        if (hasRecoveredForTask) {
+            state.outcomeModal.actionId = candidateRecovered.actionId;
+            state.outcomeModal.sessionUuid = String(candidateRecovered.sessionUuid || receipt.session_uuid || '');
+            state.outcomeModal.sessionId = Number(candidateRecovered.sessionId || receipt.session_id || 0);
+            state.outcomeModal.isReconcile = !!candidateRecovered.isReconcile;
+            state.outcomeModal.isRecoveredDraft = true;
+            applyOutcomeModalFields(candidateRecovered.fields);
             if (submitBtn && state.outcomeModal.isReconcile) {
                 submitBtn.textContent = 'Apply edited draft';
             }
-            setOutcomeFormError('Recovered unsaved mission outcome draft from this device. Review and submit to sync.');
+
+            if (missionMissing) {
+                setOutcomeFormError('This mission is no longer in Daily Missions. Your Focus Block study time remains saved; discard this draft to close.');
+            } else if (authState && !authState.ok) {
+                setOutcomeFormError('Restored your outcome draft from this device, but current mission state could not be fetched yet. Click Save mission outcome when connected to refresh and submit.');
+            } else {
+                const snapObjVer = Number((candidateRecovered.missionSnapshot && candidateRecovered.missionSnapshot.objective_version) || 0);
+                if (snapObjVer > 0 && Number(liveMission.objective_version || 1) > snapObjVer) {
+                    setOutcomeFormError('Restored your outcome draft and loaded the updated mission objective ("' + liveMission.objective + '"). Review your choices before submitting.');
+                } else {
+                    setOutcomeFormError('Restored unsaved mission outcome draft from this device against current mission state. Review and submit to sync.');
+                }
+            }
         } else {
             state.outcomeModal.actionId = makeActionId('fb_dm_out');
             syncMissionOutcomePanels();
+            if (missionMissing) {
+                setOutcomeFormError('This mission is no longer in Daily Missions. Your Focus Block study time remains saved.');
+            }
         }
 
         openModal('cnmFbMissionOutcomeModal', triggerEl);
@@ -1752,7 +2124,8 @@
 
     const openOutcomeBtn = document.getElementById('cnmFbOpenMissionOutcomeBtn');
     if (openOutcomeBtn) {
-        openOutcomeBtn.addEventListener('click', function () {
+        openOutcomeBtn.addEventListener('click', async function () {
+            if (state.inFlight) return;
             const receipt = state.savedSessionReceipt;
             if (!receipt || !receipt.mission_id) return;
             const align = receipt.mission_alignment || {};
@@ -1760,19 +2133,90 @@
                 showToast('Review and confirm the updated mission objective first.');
                 return;
             }
-            openMissionOutcomeModalForReceipt(receipt, openOutcomeBtn);
+            openOutcomeBtn.disabled = true;
+            let authState = null;
+            try {
+                authState = await fetchAuthoritativeMissionState(receipt.mission_id);
+                if (authState && authState.ok) {
+                    receipt.planner_revision = authState.plannerRevision;
+                    if (Array.isArray(authState.capacityDays) && authState.capacityDays.length) {
+                        receipt.capacity_days = authState.capacityDays;
+                    }
+                    if (authState.mission && receipt.mission_alignment) {
+                        receipt.mission_alignment.live_mission = authState.mission;
+                    }
+                }
+            } finally {
+                openOutcomeBtn.disabled = false;
+            }
+            openMissionOutcomeModalForReceipt(receipt, openOutcomeBtn, { authState: authState });
         });
     }
+
+    const resumeOutcomeDraftBtn = document.getElementById('cnmFbResumeOutcomeDraftBtn');
+    if (resumeOutcomeDraftBtn) {
+        resumeOutcomeDraftBtn.addEventListener('click', async function () {
+            if (state.inFlight) return;
+            const draft = readOutcomeRecoveryDraft();
+            if (!hasValidOutcomeRecoveryDraft(draft)) {
+                clearOutcomeRecoveryDraft();
+                renderAll();
+                return;
+            }
+            const origLabel = resumeOutcomeDraftBtn.textContent;
+            resumeOutcomeDraftBtn.disabled = true;
+            resumeOutcomeDraftBtn.textContent = 'Loading mission…';
+            let authState = null;
+            try {
+                authState = await fetchAuthoritativeMissionState(draft.taskId);
+            } finally {
+                resumeOutcomeDraftBtn.disabled = false;
+                resumeOutcomeDraftBtn.textContent = origLabel;
+            }
+            const restoredReceipt = buildReceiptFromOutcomeDraft(draft, authState);
+            if (!(state.vm && state.vm.active_session) && !state.pendingFinalSaveSnapshot && !state.committedConflictSession) {
+                state.savedSessionReceipt = restoredReceipt;
+            }
+            renderAll();
+            openMissionOutcomeModalForReceipt(restoredReceipt, resumeOutcomeDraftBtn, {
+                recoveredDraft: draft,
+                authState: authState,
+            });
+        });
+    }
+
+    const discardOutcomeDraftBtn = document.getElementById('cnmFbDiscardOutcomeDraftBtn');
+    if (discardOutcomeDraftBtn) {
+        discardOutcomeDraftBtn.addEventListener('click', function () {
+            clearOutcomeRecoveryDraft();
+            state.outcomeModal.isRecoveredDraft = false;
+            const outModal = document.getElementById('cnmFbMissionOutcomeModal');
+            if (outModal && !outModal.hidden) {
+                closeModal('cnmFbMissionOutcomeModal');
+            }
+            renderAll();
+            showToast('Discarded local mission outcome draft.');
+        });
+    }
+
     ['cnmFbCloseMissionOutcomeBtn', 'cnmFbCancelMissionOutcomeBtn'].forEach(function (id) {
         const b = document.getElementById(id);
         if (b) b.addEventListener('click', function () { closeModal('cnmFbMissionOutcomeModal'); });
     });
+
+    function syncOutcomeDraftFieldsIfPersisted() {
+        const existing = readOutcomeRecoveryDraft();
+        if (hasValidOutcomeRecoveryDraft(existing) && String(existing.taskId) === String(state.outcomeModal.taskId)) {
+            persistActiveOutcomeRecoveryDraft();
+        }
+    }
 
     if (outcomeForm) {
         outcomeForm.querySelectorAll('input[name="mission_outcome"]').forEach(function (r) {
             r.addEventListener('change', function () {
                 setOutcomeFormError('');
                 syncMissionOutcomePanels();
+                syncOutcomeDraftFieldsIfPersisted();
             });
         });
 
@@ -1784,13 +2228,20 @@
                 if (partUntimedEl.checked) {
                     partRemEl.value = '';
                 }
+                syncOutcomeDraftFieldsIfPersisted();
             });
         }
 
         const schedModeEl = document.getElementById('cnmFbRemainingScheduleMode');
         if (schedModeEl) {
-            schedModeEl.addEventListener('change', syncMissionOutcomePanels);
+            schedModeEl.addEventListener('change', function () {
+                syncMissionOutcomePanels();
+                syncOutcomeDraftFieldsIfPersisted();
+            });
         }
+
+        outcomeForm.addEventListener('input', syncOutcomeDraftFieldsIfPersisted);
+        outcomeForm.addEventListener('change', syncOutcomeDraftFieldsIfPersisted);
 
         outcomeForm.querySelectorAll('[data-fb-fill-blocked-next]').forEach(function (chip) {
             chip.addEventListener('click', function () {
@@ -1798,6 +2249,7 @@
                 if (inp) {
                     inp.value = chip.getAttribute('data-fb-fill-blocked-next') || '';
                     inp.focus();
+                    syncOutcomeDraftFieldsIfPersisted();
                 }
             });
         });
@@ -1805,10 +2257,55 @@
         outcomeForm.addEventListener('submit', async function (ev) {
             ev.preventDefault();
             if (state.inFlight) return;
-            const receipt = state.savedSessionReceipt;
+            const receipt = state.outcomeModal.receipt || state.savedSessionReceipt;
             if (!receipt || !receipt.mission_id || !dmRestBaseUrl) return;
 
+            const submitBtn = document.getElementById('cnmFbSubmitMissionOutcomeBtn');
+            if (state.outcomeModal.missionMissing) {
+                setOutcomeFormError('This mission is no longer in Daily Missions. Your Focus Block study time remains saved; discard this draft to close.');
+                return;
+            }
+
             setOutcomeFormError('');
+
+            // Ensure authoritative mission & planner revision state was fetched before submission
+            if (!state.outcomeModal.authoritativeFetched) {
+                state.inFlight = true;
+                if (submitBtn) submitBtn.disabled = true;
+                let preAuth = null;
+                try {
+                    preAuth = await fetchAuthoritativeMissionState(receipt.mission_id);
+                } finally {
+                    state.inFlight = false;
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+
+                if (!preAuth || !preAuth.ok) {
+                    const savedPre = persistActiveOutcomeRecoveryDraft({ receipt: receipt });
+                    setOutcomeFormError(savedPre
+                        ? 'Unable to fetch current mission state before submitting. Your outcome draft remains saved on this device — retry when reconnected.'
+                        : 'Unable to fetch current mission state before submitting. Keep this dialog open and retry when reconnected.');
+                    return;
+                }
+
+                if (preAuth.missionMissing) {
+                    state.outcomeModal.missionMissing = true;
+                    state.outcomeModal.authoritativeFetched = true;
+                    if (submitBtn) submitBtn.disabled = true;
+                    setOutcomeFormError('This mission was removed from Daily Missions before your outcome draft could sync. Your Focus Block study time remains saved; discard this draft to close.');
+                    return;
+                }
+
+                state.outcomeModal.mission = preAuth.mission;
+                state.outcomeModal.expectedRevision = preAuth.plannerRevision;
+                state.outcomeModal.authoritativeFetched = true;
+                receipt.planner_revision = preAuth.plannerRevision;
+                if (Array.isArray(preAuth.capacityDays) && preAuth.capacityDays.length) {
+                    receipt.capacity_days = preAuth.capacityDays;
+                }
+                updateOutcomeModalMissionContext(preAuth.mission, receipt);
+            }
+
             const liveMission = state.outcomeModal.mission || {};
             const outcomeVal = getSelectedMissionOutcomeValue();
             const todayDate = receipt.study_date || (state.vm && state.vm.today_date) || '';
@@ -1823,6 +2320,10 @@
                 state.outcomeModal.actionId = makeActionId('fb_dm_out');
             }
 
+            const expectedRevision = Number.isInteger(state.outcomeModal.expectedRevision)
+                ? state.outcomeModal.expectedRevision
+                : Number(receipt.planner_revision || (state.vm && state.vm.planner_revision) || 0);
+
             // manual_reported_minutes = 0 ensures timer-recorded Focus Block minutes are NEVER double-counted!
             const dmPayload = {
                 action_id: state.outcomeModal.actionId,
@@ -1832,7 +2333,7 @@
                 study_date: studyDateVal,
                 manual_reported_minutes: 0,
                 note: (document.getElementById('cnmFbOutcomeNote') ? document.getElementById('cnmFbOutcomeNote').value.trim() : ''),
-                expected_revision: Number(receipt.planner_revision || (state.vm && state.vm.planner_revision) || 0),
+                expected_revision: expectedRevision,
             };
 
             if (outcomeVal === 'completed') {
@@ -1912,15 +2413,12 @@
                 }
             }
 
-            const savedLocally = writeOutcomeRecoveryDraft({
-                taskId: receipt.mission_id,
-                sessionUuid: receipt.session_uuid || '',
-                actionId: state.outcomeModal.actionId,
-                isReconcile: state.outcomeModal.isReconcile,
-                fields: captureOutcomeModalFields(),
+            const savedLocally = persistActiveOutcomeRecoveryDraft({
+                receipt: receipt,
+                mission: liveMission,
+                expectedRevision: expectedRevision,
             });
 
-            const submitBtn = document.getElementById('cnmFbSubmitMissionOutcomeBtn');
             state.inFlight = true;
             if (submitBtn) submitBtn.disabled = true;
 
@@ -1952,37 +2450,123 @@
                 }
 
                 if (resp.ok && resData && resData.status === 'ok') {
-                    clearOutcomeRecoveryDraft();
-                    if (resData.daily_missions && typeof resData.daily_missions.planner_revision === 'number') {
-                        receipt.planner_revision = resData.daily_missions.planner_revision;
-                        if (state.vm) state.vm.planner_revision = resData.daily_missions.planner_revision;
+                    const okExt = extractAuthoritativeFromMissionsView(resData.missions_view, receipt.mission_id);
+                    const okRev = (okExt.hasView && Number.isInteger(okExt.revision))
+                        ? okExt.revision
+                        : (Number.isInteger(resData.revision) ? resData.revision : null);
+                    if (okRev !== null) {
+                        state.outcomeModal.expectedRevision = okRev;
+                        receipt.planner_revision = okRev;
+                        if (state.vm) state.vm.planner_revision = okRev;
                     }
+                    if (okExt.capacityDays && okExt.capacityDays.length) {
+                        receipt.capacity_days = okExt.capacityDays;
+                        if (state.vm) state.vm.capacity_days = okExt.capacityDays;
+                    }
+                    clearOutcomeRecoveryDraft();
+                    state.outcomeModal.isRecoveredDraft = false;
                     closeModal('cnmFbMissionOutcomeModal');
+                    if (openOutcomeBtn && state.savedSessionReceipt && String(state.savedSessionReceipt.mission_id) === String(receipt.mission_id)) {
+                        openOutcomeBtn.hidden = true;
+                    }
+                    renderAll();
                     showToast('Mission outcome recorded in Daily Missions.');
-                    if (openOutcomeBtn) openOutcomeBtn.hidden = true;
                     return;
                 }
 
                 if (resp.status === 409 && resData) {
-                    if (resData.daily_missions && typeof resData.daily_missions.planner_revision === 'number') {
-                        receipt.planner_revision = resData.daily_missions.planner_revision;
-                        if (state.vm) state.vm.planner_revision = resData.daily_missions.planner_revision;
+                    const cExt = extractAuthoritativeFromMissionsView(resData.missions_view, receipt.mission_id);
+                    let refreshedRev = (cExt.hasView && Number.isInteger(cExt.revision))
+                        ? cExt.revision
+                        : (Number.isInteger(resData.current_revision)
+                            ? resData.current_revision
+                            : (Number.isInteger(resData.revision) ? resData.revision : null));
+                    let refreshedMission = (cExt && cExt.mission)
+                        ? cExt.mission
+                        : (resData.committed_task ? normalizeAuthoritativeMission(resData.committed_task) : null);
+                    let conflictMissionMissing = false;
+
+                    if (!refreshedMission || refreshedRev === null) {
+                        const fallbackAuth = await fetchAuthoritativeMissionState(receipt.mission_id);
+                        if (fallbackAuth.ok) {
+                            refreshedRev = fallbackAuth.plannerRevision;
+                            refreshedMission = fallbackAuth.mission;
+                            conflictMissionMissing = !!fallbackAuth.missionMissing;
+                            if (Array.isArray(fallbackAuth.capacityDays) && fallbackAuth.capacityDays.length) {
+                                receipt.capacity_days = fallbackAuth.capacityDays;
+                            }
+                        }
                     }
+
+                    if (cExt && Array.isArray(cExt.capacityDays) && cExt.capacityDays.length) {
+                        receipt.capacity_days = cExt.capacityDays;
+                        if (state.vm) state.vm.capacity_days = cExt.capacityDays;
+                    }
+
+                    const curFields = captureOutcomeModalFields();
+                    populateOutcomeCapacityDates(receipt, curFields.remaining_target_date || (refreshedMission && refreshedMission.scheduled_date) || '');
+                    if (curFields.remaining_target_date) {
+                        const tSel = document.getElementById('cnmFbRemainingTargetDate');
+                        if (tSel) tSel.value = curFields.remaining_target_date;
+                    }
+
+                    if (refreshedMission) {
+                        state.outcomeModal.mission = refreshedMission;
+                        updateOutcomeModalMissionContext(refreshedMission, receipt);
+                    }
+
+                    const revisionRefreshed = Number.isInteger(refreshedRev) && refreshedRev >= 0;
+                    if (revisionRefreshed) {
+                        state.outcomeModal.expectedRevision = refreshedRev;
+                        receipt.planner_revision = refreshedRev;
+                        if (state.vm) state.vm.planner_revision = refreshedRev;
+                        state.outcomeModal.authoritativeFetched = !!(refreshedMission || conflictMissionMissing);
+                    } else {
+                        state.outcomeModal.authoritativeFetched = false;
+                    }
+
                     if (resData.error_code === 'action_already_committed_modified_draft') {
                         state.outcomeModal.actionId = makeActionId('fb_dm_out_rec');
                         state.outcomeModal.isReconcile = true;
-                        writeOutcomeRecoveryDraft({
-                            taskId: receipt.mission_id,
-                            sessionUuid: receipt.session_uuid || '',
-                            actionId: state.outcomeModal.actionId,
+                        persistActiveOutcomeRecoveryDraft({
+                            receipt: receipt,
+                            mission: state.outcomeModal.mission,
                             isReconcile: true,
-                            fields: captureOutcomeModalFields(),
+                            expectedRevision: revisionRefreshed ? refreshedRev : expectedRevision,
                         });
                         if (submitBtn) submitBtn.textContent = 'Apply edited draft';
-                        setOutcomeFormError(resData.error || 'Your earlier outcome already saved before the connection dropped. Click "Apply edited draft" to save your changes.');
+                        const baseRecMsg = resData.error || 'Your earlier outcome already saved before the connection dropped. Review your edits and click "Apply edited draft" to save your changes.';
+                        setOutcomeFormError(revisionRefreshed
+                            ? baseRecMsg
+                            : (baseRecMsg + ' Latest plan revision will be verified when you submit.'));
                         return;
                     }
-                    setOutcomeFormError((resData.error || 'Your plan changed in another tab.') + ' Refreshed latest revision — click Save mission outcome again.');
+
+                    if (conflictMissionMissing) {
+                        state.outcomeModal.missionMissing = true;
+                        setOutcomeFormError('This mission was removed in another tab. Your Focus Block study time remains saved; discard this draft to close.');
+                        return;
+                    }
+
+                    persistActiveOutcomeRecoveryDraft({
+                        receipt: receipt,
+                        mission: state.outcomeModal.mission,
+                        expectedRevision: revisionRefreshed ? refreshedRev : expectedRevision,
+                    });
+
+                    if (revisionRefreshed) {
+                        setOutcomeFormError('Your plan was updated in another tab. Refreshed latest revision — review your choices and click Save mission outcome again.');
+                    } else {
+                        setOutcomeFormError('Your plan changed in another tab, and the latest revision could not be loaded yet. Your outcome draft is saved on this device — retry when ready.');
+                    }
+                    return;
+                }
+
+                if (resp.status === 404) {
+                    state.outcomeModal.missionMissing = true;
+                    setOutcomeFormError((resData && resData.error)
+                        ? resData.error
+                        : 'This mission is no longer in Daily Missions. Your Focus Block study time remains saved.');
                     return;
                 }
 
@@ -2003,7 +2587,7 @@
                 setOutcomeFormError((resData && resData.error) ? resData.error : 'Unable to save mission outcome.');
             } finally {
                 state.inFlight = false;
-                if (submitBtn) submitBtn.disabled = false;
+                if (submitBtn) submitBtn.disabled = !!state.outcomeModal.missionMissing;
             }
         });
     }
@@ -2198,6 +2782,24 @@
         }
     }
 
+    /**
+     * Detect a pending mission-outcome draft on page load and offer `Resume outcome draft`.
+     */
+    function restorePendingOutcomeDraftOnLoad() {
+        if (!canEdit || isParentView) {
+            return;
+        }
+        const draft = readOutcomeRecoveryDraft();
+        if (!draft) {
+            return;
+        }
+        if (!hasValidOutcomeRecoveryDraft(draft)) {
+            clearOutcomeRecoveryDraft();
+            return;
+        }
+        syncOutcomeRecoveryBanner();
+    }
+
     // Expose narrow test/diagnostic hook for deterministic browser tests
     window.__cnmFocusBlocksRuntime = {
         getState: function () { return state; },
@@ -2217,11 +2819,12 @@
         },
     };
 
-    // Initial render + restore pending final-save draft + check tab_id ownership
+    // Initial render + restore pending final-save & mission-outcome drafts + check tab_id ownership
     if ([25, 45, 60, 90].indexOf(state.selectedDurationMins) === -1) {
         state.isCustomDuration = true;
     }
     restorePendingDraftOnLoad();
+    restorePendingOutcomeDraftOnLoad();
     renderAll();
     if (state.vm && state.vm.active_session) {
         refreshStateFromServer(true);
