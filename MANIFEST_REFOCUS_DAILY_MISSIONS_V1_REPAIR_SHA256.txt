@@ -1,0 +1,34 @@
+# CNM REFOCUS Daily Missions v1 — Focused Correctness Repair Package Manifest (SHA-256)
+# Generated: 2026-10-31T08:21:03+05:30
+# Branch: feat/connected-refocus-planning-journey
+# Repair Commit: dab6cc5e1873d19a822ce0b896319a3eb4f7c941
+# Baseline Commit: d6435f66e3b18e1ac902d34b3184bf0163c735c3
+# Base v1 Build: 4e22547 (Preceding Weekly Planner Repair: a5a2846; Frozen Blueprint Closure: acb2d10)
+# Status: Daily Missions v1 implemented; focused correctness repairs pending review.
+
+24269960175b8b1c3535189d234338c91fecd638b867187edfad66234e9023b1  changed_files/app/public/wp-content/plugins/cnm-dashboard/app/Services/MissionService.php  (8611 bytes)
+82691a0b97390d74576657a8d71c21e7e8dff96c3cd2155e261fb9ad61d5112f  changed_files/app/public/wp-content/plugins/cnm-dashboard/app/Services/Refocus/DailyMissionsService.php  (101030 bytes)
+619ea71308b01ebd7396455eecad6d8564ff834a2ae5e35a53e86859d8d034f3  changed_files/app/public/wp-content/plugins/cnm-dashboard/app/Services/Refocus/PlanJourneyService.php  (154585 bytes)
+34c04c7f928887770e0b391b665493f36182440907a48333248d6c8165650c3d  changed_files/app/public/wp-content/plugins/cnm-dashboard/app/Services/StudyActivityService.php  (18493 bytes)
+ed31220e2e86485a63c8c0f4f666150bf5c74055615b7cc84efdb63f461ec205  changed_files/app/public/wp-content/plugins/cnm-dashboard/assets/css/refocus-daily-missions.css  (39640 bytes)
+f4dece938c54e7e73b1c8d01173be972ac1234fbbba52cb4e344e7d00362fa57  changed_files/app/public/wp-content/plugins/cnm-dashboard/assets/js/refocus-daily-missions.js  (117609 bytes)
+702c706ae3c8ad73a153202995957abee1b9231543000a8db6dbddff264eba0c  changed_files/app/public/wp-content/plugins/cnm-dashboard/templates/dashboard/refocus/daily-missions-page.php  (63579 bytes)
+1d8efc8e6adc49a26ceffe2b7cb855558489118bff3cd746d07f283faa1b16c3  changed_files/docs/CNM_EXECUTION_BASELINE.md  (123315 bytes)
+8958a56540a074614f66be1b5091c9dbeec1f8f242aa2a75fd400abbc1e36d6e  changed_files/tests/Sprint1/RefocusDailyMissionsBrowserTest.js  (66403 bytes)
+e76fcd2cbd30868b8bd602c9eccf0acbd65cbc4b1acb8830a9e2ccc91f33927c  changed_files/tests/Sprint1/RefocusDailyMissionsTest.php  (89880 bytes)
+d20676b059ae6b705dd5da31b4eab9e1485115b01e7f20ee6a14a338f61d5894  diffs/refocus_daily_missions_v1_focused_repair.diff  (198879 bytes)
+61a8a84137eb884766860680cc599eec6e017985143294998a89e72424f5d988  diffs/refocus_daily_missions_v1_repair_commits.txt  (3946 bytes)
+6603e2bb4ed880c9675b0356fb636be92940a5f45d417cf54e5246b80ba5502e  diffs/refocus_daily_missions_v1_repair_with_baseline.diff  (263382 bytes)
+2bcf67a48c1b3ac3eaec225eea47ec66b719be1fc99659063d4465c68a22f205  logs/RefocusAffectedRegressions.log  (58892 bytes)
+ea7d75758c171551a0fa98bd1c1ebb60630425e58647fd6748cc3141fce8f912  logs/RefocusDailyMissionsBrowserRunner.log  (17040 bytes)
+a6a13f541071cd2529c7b2c8541f5a8f9944e37776610c3ac0f2338cec8e6791  logs/RefocusDailyMissionsTest.log  (9498 bytes)
+a03cdbd2ac236ccea14ca2d88042094403f1dd0d8401d65a29fc4524d155fe6a  logs/RefocusWeeklyPlannerBrowserRegression.log  (16919 bytes)
+d9723226e3469753e58434504fd073f8d7a62865be3214aebaf1d18ddd7581e3  screenshots/daily_missions_v1_all_completed_desktop.png  (184675 bytes)
+e68bc8f153cececf08c0cda8abad4ffc4a8a2131ff8c23943e155c22c9252832  screenshots/daily_missions_v1_desktop_main.png  (207618 bytes)
+d59c04662f4055f063ea757540990a68d7298528d592e48c9555ffeeca3b3293  screenshots/daily_missions_v1_desktop_record_outcome_modal.png  (211426 bytes)
+18ae87ced210399a58b0dbc73e103da188da40a200e5458677dd838aad844614  screenshots/daily_missions_v1_empty_starting_point_desktop.png  (131745 bytes)
+5891dfa0ee009b978b5b18584a7460e61fb46b92d413e2bf9748755bb0a382b5  screenshots/daily_missions_v1_focus_block_handoff_desktop.png  (179711 bytes)
+6bc09fe9ead62550b027223ef43a43d00f19ec3538e6bb965c0fa1117647926a  screenshots/daily_missions_v1_lost_response_reconcile_desktop.png  (200479 bytes)
+c343576d21a2f7de13eaee2594e91f692eca401dcd583d663a954e5ec616272b  screenshots/daily_missions_v1_mobile_390_main.png  (93127 bytes)
+c4d0b26bf51524595d9f795c5159ce22d9b9e4b9fff6350d6573e83f5991e6fe  screenshots/daily_missions_v1_mobile_390_nav_drawer.png  (57884 bytes)
+58ded9b74c712d01b28896bfe0ec4061f3fd8b0ac1bae69f1e58ef2b7fc6a617  screenshots/daily_missions_v1_parent_readonly_desktop.png  (198704 bytes)
