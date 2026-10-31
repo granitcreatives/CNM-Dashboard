@@ -1,0 +1,458 @@
+<?php
+/**
+ * Template: REFOCUS Mock Autopsy v1
+ *
+ * Route: /dashboard/refocus/mock-autopsy
+ * Connected Stores:
+ * - Authoritative assessment evidence (read-only): wp_cnm_checkpoint_attempts, wp_cnm_practice_question_engagements, wp_cnm_test_scores
+ * - Reflection & classifications: wp_cnm_mock_autopsies, wp_cnm_mock_autopsy_items
+ * - Canonical planner follow-through: wp_cnm_universal_tool_states (tool_type = 'power_planner', instance_key = 'default')
+ * - Spaced revision & reassessment: wp_cnm_review_items, wp_cnm_practice_reassessments
+ *
+ * Variables injected by RefocusMockAutopsyController:
+ * @var array<string, mixed> $autopsy_envelope
+ * @var string               $rest_base_url
+ * @var string               $rest_nonce
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+$pluginMainFile = defined('CNM_DASHBOARD_DIR')
+    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+    : (dirname(__DIR__, 3) . '/cnm-dashboard.php');
+
+$themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
+$themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
+$maCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-mock-autopsy.css';
+$maCssVer = is_file($maCssDiskPath) ? (string) filemtime($maCssDiskPath) : '1.0.0';
+$maJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-mock-autopsy.js';
+$maJsVer = is_file($maJsDiskPath) ? (string) filemtime($maJsDiskPath) : '1.0.0';
+
+$interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
+$themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
+$maCssUrl = add_query_arg('ver', $maCssVer, plugins_url('assets/css/refocus-mock-autopsy.css', $pluginMainFile));
+$maJsUrl = add_query_arg('ver', $maJsVer, plugins_url('assets/js/refocus-mock-autopsy.js', $pluginMainFile));
+
+$status = (string) ($autopsy_envelope['status'] ?? 'ok');
+$canEdit = !empty($autopsy_envelope['can_edit']);
+$student = is_array($autopsy_envelope['student'] ?? null) ? $autopsy_envelope['student'] : [];
+$studentId = (int) ($student['id'] ?? 0);
+$studentName = (string) ($student['display_name'] ?? 'Student');
+$studentInitials = (string) ($student['initials'] ?? 'ST');
+$isParentView = !empty($student['is_parent_view']);
+
+$navigation = is_array($autopsy_envelope['navigation'] ?? null) ? $autopsy_envelope['navigation'] : [];
+$backWorkspace = is_array($navigation['back_to_workspace'] ?? null)
+    ? $navigation['back_to_workspace']
+    : ['label' => 'My workspace', 'url' => site_url('/dashboard#today')];
+$overviewNav = is_array($navigation['overview'] ?? null)
+    ? $navigation['overview']
+    : ['key' => 'overview', 'label' => 'Overview', 'url' => site_url('/dashboard/refocus'), 'active' => false, 'accessible' => true];
+$navGroups = is_array($navigation['groups'] ?? null) ? $navigation['groups'] : [];
+$footerWorkspace = is_array($navigation['footer_workspace'] ?? null)
+    ? $navigation['footer_workspace']
+    : ['label' => 'Student workspace', 'url' => site_url('/dashboard#today')];
+
+$homeView = is_array($autopsy_envelope['home_view'] ?? null) ? $autopsy_envelope['home_view'] : null;
+$initialWorkspace = is_array($autopsy_envelope['initial_workspace'] ?? null) ? $autopsy_envelope['initial_workspace'] : null;
+$attemptError = is_array($autopsy_envelope['attempt_error'] ?? null) ? $autopsy_envelope['attempt_error'] : null;
+
+$mockAutopsyBaseUrl = $isParentView
+    ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/mock-autopsy'))
+    : site_url('/dashboard/refocus/mock-autopsy');
+$dailyMissionsUrl = $isParentView
+    ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/daily-missions'))
+    : site_url('/dashboard/refocus/daily-missions');
+$weeklyPlannerUrl = $isParentView
+    ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/weekly-planner'))
+    : site_url('/dashboard/refocus/weekly-planner');
+
+$currentLoginReturnUrl = site_url('/dashboard/refocus/mock-autopsy');
+if (!empty($_SERVER['QUERY_STRING'])) {
+    $currentLoginReturnUrl .= '?' . sanitize_text_field(wp_unslash((string) $_SERVER['QUERY_STRING']));
+}
+
+$renderNavIcon = static function (string $key): string {
+    return match ($key) {
+        'overview' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>',
+        'rank_snapshot' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V10"/><path d="M12 20V4"/><path d="M18 20v-6"/></svg>',
+        'blueprint' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 12h8"/><path d="M8 17h5"/></svg>',
+        'weekly_planner' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/></svg>',
+        'daily_missions' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
+        'focus_blocks' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>',
+        'mock_autopsy' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><circle cx="4.5" cy="6" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="4.5" cy="18" r="1.5"/></svg>',
+        'weekly_review' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V14"/><path d="M12 20V8"/><path d="M18 20V4"/></svg>',
+        'strategy_lessons' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 8h6"/><path d="M9 12h4"/></svg>',
+        'strategy_sessions' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        'progress_wins' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+        default => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>',
+    };
+};
+
+$bootPayload = [
+    'status'            => $status,
+    'can_edit'          => $canEdit,
+    'is_parent_view'    => $isParentView,
+    'student_id'        => $studentId,
+    'base_page_url'     => $mockAutopsyBaseUrl,
+    'daily_missions_url'=> $dailyMissionsUrl,
+    'weekly_planner_url'=> $weeklyPlannerUrl,
+    'rest_base_url'     => $rest_base_url,
+    'rest_nonce'        => $rest_nonce,
+    'login_url'         => wp_login_url($currentLoginReturnUrl),
+    'home_view'         => $homeView,
+    'initial_workspace' => $initialWorkspace,
+    'attempt_error'     => $attemptError,
+];
+?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+    <meta charset="<?php bloginfo('charset'); ?>">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REFOCUS · Mock Autopsy — CNM Student Workspace</title>
+    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($maCssUrl); ?>">
+</head>
+<body class="cnm-refocus-theme">
+<a class="cnm-rh-skip-link" href="#cnmMaMainContent">Skip to Mock Autopsy</a>
+
+<div class="cnm-rh-shell"
+     id="cnmMaShell"
+     data-autopsy-status="<?php echo esc_attr($status); ?>"
+     data-student-id="<?php echo esc_attr((string) $studentId); ?>"
+     data-can-edit="<?php echo $canEdit ? '1' : '0'; ?>"
+     data-is-parent-view="<?php echo $isParentView ? '1' : '0'; ?>"
+     data-rest-base-url="<?php echo esc_url($rest_base_url); ?>"
+     data-rest-nonce="<?php echo esc_attr($rest_nonce); ?>"
+     data-base-page-url="<?php echo esc_url($mockAutopsyBaseUrl); ?>"
+     data-login-url="<?php echo esc_url(wp_login_url($currentLoginReturnUrl)); ?>">
+
+    <div class="cnm-rh-backdrop" id="cnmRhBackdrop" aria-hidden="true"></div>
+
+    <!-- Program Navigation Rail (Strictly ONLY Mock Autopsy is active) -->
+    <aside class="cnm-rh-rail" id="cnmRhNavDrawer" aria-label="REFOCUS program navigation">
+        <div class="cnm-rh-rail-top">
+            <a class="cnm-rh-brand" href="<?php echo esc_url($isParentView ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus')) : site_url('/dashboard/refocus')); ?>">
+                <span class="cnm-rh-brand-mark">CNM</span>
+                <span class="cnm-rh-brand-sub">SYSTEM LABS</span>
+                <span class="cnm-rh-brand-prog">REFOCUS</span>
+            </a>
+            <button type="button" class="cnm-rh-drawer-close" id="cnmRhDrawerCloseBtn" aria-label="Close program menu">
+                &#10005; Close
+            </button>
+        </div>
+
+        <a class="cnm-rh-back-workspace" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
+            <span aria-hidden="true">&larr;</span>
+            <span><?php echo esc_html((string) $backWorkspace['label']); ?></span>
+        </a>
+
+        <div class="cnm-rh-overview-wrap">
+            <?php if (!empty($overviewNav['accessible'])): ?>
+                <a class="cnm-rh-nav-link"
+                   href="<?php echo esc_url((string) $overviewNav['url']); ?>"
+                   data-rh-nav-key="overview">
+                    <?php echo $renderNavIcon('overview'); ?>
+                    <span><?php echo esc_html((string) $overviewNav['label']); ?></span>
+                </a>
+            <?php else: ?>
+                <div class="cnm-rh-nav-disabled" aria-disabled="true">
+                    <span class="cnm-rh-nav-disabled-left">
+                        <?php echo $renderNavIcon('overview'); ?>
+                        <span><?php echo esc_html((string) $overviewNav['label']); ?></span>
+                    </span>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!empty($navGroups)): ?>
+            <nav class="cnm-rh-nav-groups" aria-label="REFOCUS tools">
+                <?php foreach ($navGroups as $group): ?>
+                    <div class="cnm-rh-nav-group">
+                        <div class="cnm-rh-nav-heading"><?php echo esc_html((string) ($group['heading'] ?? '')); ?></div>
+                        <?php foreach (($group['items'] ?? []) as $item): ?>
+                            <?php $isActiveItem = (($item['key'] ?? '') === 'mock_autopsy'); ?>
+                            <?php if (!empty($item['accessible'])): ?>
+                                <a class="cnm-rh-nav-link<?php echo $isActiveItem ? ' is-active' : ''; ?>"
+                                   href="<?php echo esc_url((string) $item['url']); ?>"
+                                   data-rh-nav-key="<?php echo esc_attr((string) $item['key']); ?>"
+                                   <?php echo $isActiveItem ? 'aria-current="page"' : ''; ?>>
+                                    <?php echo $renderNavIcon((string) $item['key']); ?>
+                                    <span><?php echo esc_html((string) $item['label']); ?></span>
+                                </a>
+                            <?php else: ?>
+                                <div class="cnm-rh-nav-disabled"
+                                     aria-disabled="true"
+                                     title="<?php echo esc_attr((string) ($item['unavailable_reason'] ?? 'Unavailable')); ?>">
+                                    <span class="cnm-rh-nav-disabled-left">
+                                        <?php echo $renderNavIcon((string) $item['key']); ?>
+                                        <span><?php echo esc_html((string) $item['label']); ?></span>
+                                    </span>
+                                    <span><?php echo esc_html((string) ($item['unavailable_badge'] ?? 'Unavailable')); ?></span>
+                                </div>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
+
+        <div class="cnm-rh-rail-footer">
+            <a class="cnm-rh-workspace-footer-link" href="<?php echo esc_url((string) $footerWorkspace['url']); ?>">
+                <span class="cnm-rh-avatar" aria-hidden="true"><?php echo esc_html($studentInitials); ?></span>
+                <span><?php echo esc_html((string) $footerWorkspace['label']); ?> &rsaquo;</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="cnm-rh-main-wrap">
+        <header class="cnm-rh-mobile-topbar">
+            <button type="button"
+                    class="cnm-rh-menu-btn"
+                    id="cnmRhMenuBtn"
+                    aria-expanded="false"
+                    aria-controls="cnmRhNavDrawer"
+                    aria-label="Open REFOCUS program menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/>
+                </svg>
+                <span>Menu</span>
+            </button>
+
+            <a class="cnm-rh-mobile-brand" href="<?php echo esc_url($isParentView ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus')) : site_url('/dashboard/refocus')); ?>">
+                <span class="cnm-rh-mobile-brand-mark">CNM</span>
+                <span class="cnm-rh-mobile-brand-sub">REFOCUS</span>
+            </a>
+
+            <a class="cnm-rh-mobile-avatar-link"
+               href="<?php echo esc_url((string) $backWorkspace['url']); ?>"
+               aria-label="<?php echo esc_attr($studentName . ' — Return to workspace'); ?>">
+                <?php echo esc_html($studentInitials); ?>
+            </a>
+        </header>
+
+        <main class="cnm-ma-main" id="cnmMaMainContent">
+            <?php if ($status === 'restricted'): ?>
+                <section class="cnm-ma-state-card cnm-ma-restricted-card" id="cnmMaRestrictedCard" role="alert">
+                    <span class="cnm-ma-kicker">REFOCUS · Access Required</span>
+                    <h1>Mock Autopsy</h1>
+                    <p><?php echo esc_html((string) ($autopsy_envelope['error_message'] ?? 'Active REFOCUS entitlement is required.')); ?></p>
+                    <div class="cnm-ma-state-actions">
+                        <a class="cnm-ma-btn cnm-ma-btn-gold" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>">View Programs</a>
+                    </div>
+                </section>
+            <?php elseif ($status === 'unavailable' || $homeView === null): ?>
+                <section class="cnm-ma-state-card cnm-ma-unavailable-card" id="cnmMaUnavailableCard" role="alert">
+                    <span class="cnm-ma-kicker">REFOCUS · Service Unavailable</span>
+                    <h1>Mock Autopsy is temporarily unavailable</h1>
+                    <p><?php echo esc_html((string) ($autopsy_envelope['error_message'] ?? 'Could not load Mock Autopsy right now. Your completed test attempts and saved reviews are untouched.')); ?></p>
+                    <div class="cnm-ma-state-actions">
+                        <button type="button" class="cnm-ma-btn cnm-ma-btn-gold" id="cnmMaReloadUnavailableBtn" onclick="window.location.reload();">Retry loading</button>
+                        <a class="cnm-ma-btn cnm-ma-btn-outline" href="<?php echo esc_url($dailyMissionsUrl); ?>">&larr; Daily Missions</a>
+                    </div>
+                </section>
+            <?php else: ?>
+                <!-- Top Utility Bar (Parent Read-Only Pill + Save/Connection State Pill) -->
+                <div class="cnm-ma-utility-bar" id="cnmMaUtilityBar">
+                    <div class="cnm-ma-utility-left">
+                        <button type="button" class="cnm-ma-back-all-link" id="cnmMaBackAllTestsBtn" hidden>
+                            <span aria-hidden="true">&lsaquo;</span>
+                            <span>All tests</span>
+                        </button>
+                        <span class="cnm-ma-kicker" id="cnmMaHomeKicker">REFOCUS / Review &amp; Improve</span>
+                        <?php if ($isParentView): ?>
+                            <span class="cnm-ma-parent-pill" id="cnmMaParentReadOnlyBadge">Read-only parent view · Private notes &amp; doubts hidden</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="cnm-ma-utility-right">
+                        <div class="cnm-ma-save-pill" id="cnmMaSaveStateBadge" data-state="saved" role="status" aria-live="polite">
+                            <span class="cnm-ma-save-dot" aria-hidden="true"></span>
+                            <span id="cnmMaSaveStateText">Saved</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Global Recovery / Pending Save / Session Expiry / Conflict Banners -->
+                <div id="cnmMaRecoveryBanner" class="cnm-ma-banner cnm-ma-banner-warn" hidden role="status" aria-live="polite">
+                    <div class="cnm-ma-banner-head">
+                        <strong id="cnmMaRecoveryTitle">Recovery draft available</strong>
+                        <span class="cnm-ma-pill cnm-ma-pill-amber" id="cnmMaRecoveryPill">Saved on this device</span>
+                    </div>
+                    <p id="cnmMaRecoveryBody">An unfinished Mock Autopsy draft or retryable action was preserved in this browser.</p>
+                    <div class="cnm-ma-banner-actions">
+                        <button type="button" class="cnm-ma-btn cnm-ma-btn-gold cnm-ma-btn-sm" id="cnmMaRecoveryResumeBtn">Resume &amp; retry</button>
+                        <button type="button" class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-sm" id="cnmMaRecoveryDiscardBtn">Discard local draft</button>
+                        <a class="cnm-ma-btn cnm-ma-btn-gold cnm-ma-btn-sm" id="cnmMaReauthLink" href="<?php echo esc_url(wp_login_url($currentLoginReturnUrl)); ?>" hidden>Sign in again</a>
+                    </div>
+                </div>
+
+                <div id="cnmMaConflictBanner" class="cnm-ma-banner cnm-ma-banner-conflict" hidden role="alert">
+                    <div class="cnm-ma-banner-head">
+                        <strong id="cnmMaConflictTitle">Update conflict detected</strong>
+                        <span class="cnm-ma-pill cnm-ma-pill-red" id="cnmMaConflictCodePill">Conflict</span>
+                    </div>
+                    <p id="cnmMaConflictBody"></p>
+                    <div id="cnmMaConflictComparison" class="cnm-ma-conflict-comparison" hidden></div>
+                    <div class="cnm-ma-banner-actions" id="cnmMaConflictActions">
+                        <button type="button" class="cnm-ma-btn cnm-ma-btn-gold cnm-ma-btn-sm" id="cnmMaConflictRefreshBtn">Review refreshed state</button>
+                        <button type="button" class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-sm" id="cnmMaConflictNewActionBtn" hidden>Save my newer edits as a new update</button>
+                    </div>
+                </div>
+
+                <div id="cnmMaGlobalToast" class="cnm-ma-banner cnm-ma-banner-ok" hidden role="status" aria-live="polite">
+                    <div class="cnm-ma-banner-head">
+                        <strong id="cnmMaGlobalToastText">Review saved</strong>
+                    </div>
+                </div>
+
+                <!-- Specific Attempt Error Card (404 / 403 / 400) -->
+                <section id="cnmMaAttemptErrorCard" class="cnm-ma-state-card" <?php echo $attemptError === null ? 'hidden' : ''; ?> role="alert">
+                    <span class="cnm-ma-kicker">Mock Autopsy · Cannot Open Test</span>
+                    <h2 id="cnmMaAttemptErrorHeading">Unable to open requested test attempt</h2>
+                    <p id="cnmMaAttemptErrorText"><?php echo esc_html((string) ($attemptError['message'] ?? '')); ?></p>
+                    <div class="cnm-ma-state-actions">
+                        <button type="button" class="cnm-ma-btn cnm-ma-btn-gold" id="cnmMaErrorBackHomeBtn">&larr; Back to eligible tests</button>
+                    </div>
+                </section>
+
+                <!-- VIEW A: Mock Autopsy Home (Eligible Completed Tests) -->
+                <section id="cnmMaHomeView" class="cnm-ma-view" <?php echo ($initialWorkspace !== null || $attemptError !== null) ? 'hidden' : ''; ?>>
+                    <header class="cnm-ma-home-header">
+                        <div>
+                            <h1 class="cnm-ma-page-title">Mock Autopsy</h1>
+                            <p class="cnm-ma-page-subtitle">Understand what happened in a completed test, identify recurring error causes, and schedule targeted follow-through in your study plan.</p>
+                        </div>
+                        <div class="cnm-ma-home-links">
+                            <a class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-sm" href="<?php echo esc_url($dailyMissionsUrl); ?>">Daily Missions</a>
+                            <a class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-sm" href="<?php echo esc_url($weeklyPlannerUrl); ?>">Weekly Planner</a>
+                        </div>
+                    </header>
+
+                    <div id="cnmMaHomeSummaryRow" class="cnm-ma-home-summary-grid" aria-label="Mock Autopsy overview"></div>
+                    <div id="cnmMaHomeListWrap" class="cnm-ma-home-list"></div>
+                </section>
+
+                <!-- VIEW B: 3-Step Analysis Workspace -->
+                <section id="cnmMaWorkspaceView" class="cnm-ma-view" <?php echo $initialWorkspace === null ? 'hidden' : ''; ?>>
+                    <!-- Authoritative Test Header Summary Card -->
+                    <div class="cnm-ma-test-header-card" id="cnmMaTestHeaderCard">
+                        <div class="cnm-ma-test-title-row">
+                            <div class="cnm-ma-test-title-wrap">
+                                <div class="cnm-ma-test-badges" id="cnmMaTestBadges"></div>
+                                <h1 class="cnm-ma-test-title" id="cnmMaTestTitle">Test Analysis</h1>
+                                <div class="cnm-ma-test-meta-sub" id="cnmMaTestMetaSub"></div>
+                            </div>
+                            <div class="cnm-ma-test-score-block">
+                                <span class="cnm-ma-score-main" id="cnmMaScoreObtained">0</span>
+                                <span class="cnm-ma-score-max" id="cnmMaScoreMax">/ 0</span>
+                            </div>
+                        </div>
+
+                        <div class="cnm-ma-mobile-step-meta" id="cnmMaMobileStepMeta"></div>
+
+                        <div class="cnm-ma-stats-strip" id="cnmMaStatsStrip" aria-label="Authoritative test statistics"></div>
+                    </div>
+
+                    <!-- 3-Step Flow Stepper -->
+                    <nav class="cnm-ma-stepper" id="cnmMaStepper" aria-label="Mock Autopsy steps">
+                        <button type="button" class="cnm-ma-step-btn is-active" data-step="1" id="cnmMaStepBtn1">
+                            <span class="cnm-ma-step-num">1</span>
+                            <span class="cnm-ma-step-label">Review questions</span>
+                        </button>
+                        <span class="cnm-ma-step-line" aria-hidden="true"></span>
+                        <button type="button" class="cnm-ma-step-btn" data-step="2" id="cnmMaStepBtn2">
+                            <span class="cnm-ma-step-num">2</span>
+                            <span class="cnm-ma-step-label">Find patterns</span>
+                        </button>
+                        <span class="cnm-ma-step-line" aria-hidden="true"></span>
+                        <button type="button" class="cnm-ma-step-btn" data-step="3" id="cnmMaStepBtn3">
+                            <span class="cnm-ma-step-num">3</span>
+                            <span class="cnm-ma-step-label">Choose actions</span>
+                        </button>
+                    </nav>
+
+                    <!-- STEP 1: Review the test (Questions list + Contextual Question Detail) -->
+                    <div id="cnmMaStep1Panel" class="cnm-ma-step-panel">
+                        <!-- Question List Card -->
+                        <div class="cnm-ma-card" id="cnmMaQuestionListCard">
+                            <div class="cnm-ma-card-head">
+                                <h2 class="cnm-ma-card-title" id="cnmMaStep1Heading">Review questions</h2>
+                                <span class="cnm-ma-subtle-note" id="cnmMaStep1SubtleNote"></span>
+                            </div>
+
+                            <!-- Aggregate-only data limitation notice (shown ONLY for aggregate manual test logs) -->
+                            <div id="cnmMaAggregateLimitationWrap" hidden></div>
+
+                            <!-- Question Filters (shown for question-level REINFORCE / checkpoint attempts) -->
+                            <div id="cnmMaFiltersWrap" class="cnm-ma-filters-wrap">
+                                <div class="cnm-ma-filter-pills" id="cnmMaOutcomeFilterPills" role="group" aria-label="Filter questions by result"></div>
+                                <div class="cnm-ma-secondary-filters">
+                                    <label class="cnm-ma-filter-select-wrap">
+                                        <span class="screen-reader-text">Filter by difficulty</span>
+                                        <select id="cnmMaDifficultyFilter" class="cnm-ma-select cnm-ma-select-compact" aria-label="Filter by difficulty">
+                                            <option value="all">All difficulties</option>
+                                        </select>
+                                    </label>
+                                    <label class="cnm-ma-filter-select-wrap">
+                                        <span class="screen-reader-text">Filter by subject or topic</span>
+                                        <select id="cnmMaTopicFilter" class="cnm-ma-select cnm-ma-select-compact" aria-label="Filter by subject or topic">
+                                            <option value="all">All topics</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Desktop Table & Mobile Stacked Cards -->
+                            <div id="cnmMaQuestionsDesktopTableWrap" class="cnm-ma-table-wrap"></div>
+                            <div id="cnmMaQuestionsMobileListWrap" class="cnm-ma-mobile-q-list"></div>
+                        </div>
+
+                        <!-- Contextual Question Detail Card / Drawer -->
+                        <div class="cnm-ma-detail-panel" id="cnmMaQuestionDetailPanel" hidden aria-live="polite"></div>
+
+                        <div class="cnm-ma-step-footer" id="cnmMaStep1Footer">
+                            <button type="button" class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-lg" id="cnmMaStep1ReturnLaterBtn">Return later</button>
+                            <button type="button" class="cnm-ma-btn cnm-ma-btn-gold cnm-ma-btn-lg" id="cnmMaStep1ContinueBtn">Save &amp; continue</button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Understand the errors (Find patterns) -->
+                    <div id="cnmMaStep2Panel" class="cnm-ma-step-panel" hidden>
+                        <div id="cnmMaStep2Content"></div>
+                        <div class="cnm-ma-step-footer">
+                            <button type="button" class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-lg" id="cnmMaStep2BackBtn">&larr; Review questions</button>
+                            <button type="button" class="cnm-ma-btn cnm-ma-btn-gold cnm-ma-btn-lg" id="cnmMaStep2ContinueBtn">Save &amp; choose actions</button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Choose corrections (Choose actions & Planner connection) -->
+                    <div id="cnmMaStep3Panel" class="cnm-ma-step-panel" hidden>
+                        <div id="cnmMaStep3Content"></div>
+                        <div class="cnm-ma-step-footer cnm-ma-step-footer-3">
+                            <button type="button" class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-lg" id="cnmMaStep3BackBtn">&larr; Find patterns</button>
+                            <?php if ($canEdit): ?>
+                                <button type="button" class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-lg" id="cnmMaStep3SaveDraftBtn">Save draft</button>
+                                <button type="button" class="cnm-ma-btn cnm-ma-btn-gold cnm-ma-btn-lg" id="cnmMaStep3ApplyBtn">Add selected to plan &amp; complete</button>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW C: Saved Analysis Detail (Separated Original Analysis vs Live Follow-Through) -->
+                <section id="cnmMaSavedDetailView" class="cnm-ma-view" hidden>
+                    <div id="cnmMaSavedDetailContent"></div>
+                </section>
+            <?php endif; ?>
+        </main>
+    </div>
+</div>
+
+<script id="cnmMockAutopsyBootData" type="application/json"><?php echo wp_json_encode($bootPayload); ?></script>
+<script src="<?php echo esc_url($maJsUrl); ?>" defer></script>
+</body>
+</html>

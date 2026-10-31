@@ -352,3 +352,13 @@ $router->post('/refocus/focus-blocks/session/extend', \CNM\Dashboard\App\Control
 $router->post('/refocus/focus-blocks/session/finish', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@finishSession');
 $router->post('/refocus/focus-blocks/session/save', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@saveSession');
 $router->post('/refocus/focus-blocks/session/reconcile-draft', \CNM\Dashboard\App\Controllers\RefocusFocusBlocksController::class . '@reconcileSavedSessionDraft');
+
+// 24. REFOCUS Mock Autopsy v1 Web & REST Routes (REINFORCE Evidence + Reflection + Canonical Planner Linkage)
+$router->web('/dashboard/refocus/mock-autopsy', 'CNM\\Dashboard\\App\\Controllers\\RefocusMockAutopsyController@showMockAutopsyWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/mock-autopsy', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@getHomeData');
+$router->get('/refocus/mock-autopsy/attempt', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@getAttemptData');
+$router->post('/refocus/mock-autopsy/question/save', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@saveQuestionReview');
+$router->post('/refocus/mock-autopsy/draft/save', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@saveDraft');
+$router->post('/refocus/mock-autopsy/corrections/apply', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@applyCorrections');

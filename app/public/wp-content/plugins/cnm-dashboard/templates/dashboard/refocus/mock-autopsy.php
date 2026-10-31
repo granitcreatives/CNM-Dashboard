@@ -393,6 +393,18 @@ $restNonce = wp_create_nonce('wp_rest');
         }
     </style>
 
+    <!-- Connected REFOCUS Mock Autopsy v1 Workspace Banner -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: rgba(17, 26, 43, 0.96); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 10px; padding: 14px 18px;">
+        <div>
+            <strong style="color: #F8FAFC; font-size: 13.5px;">Connected REFOCUS Mock Autopsy Workspace</strong>
+            <div style="color: #94A3B8; font-size: 12px; margin-top: 2px;">Analyse completed REINFORCE assessments and manual test logs with question-level classifications and planner linkage.</div>
+        </div>
+        <a href="<?php echo esc_url($selectedScoreId > 0 ? add_query_arg('score_id', $selectedScoreId, site_url('/dashboard/refocus/mock-autopsy')) : site_url('/dashboard/refocus/mock-autopsy')); ?>"
+           class="cnm-autopsy-btn-gold">
+            Open Mock Autopsy Workspace &rarr;
+        </a>
+    </div>
+
     <!-- 1. HERO HEADER BAR -->
     <div class="cnm-autopsy-header-bar">
         <div class="cnm-autopsy-title-block">

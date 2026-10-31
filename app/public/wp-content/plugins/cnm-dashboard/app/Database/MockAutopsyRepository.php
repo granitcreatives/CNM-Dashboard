@@ -46,6 +46,7 @@ class MockAutopsyRepository extends BaseRepository {
         'Misread question',
         'Time allocation',
         'Guessing or selection',
+        'Not studied yet',
         'Other',
         'Not sure'
     ];

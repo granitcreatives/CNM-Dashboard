@@ -417,13 +417,24 @@ $mediaMissing = empty($stream_url);
                                             <span style="font-size: 14px; color: var(--muted);">(<span id="cnm-result-correct-count"><?php echo esc_html($chkAttempt['correct_count'] ?? 0); ?></span> / <span id="cnm-result-total-count"><?php echo esc_html($chkAttempt['total_questions'] ?? 0); ?></span> correct)</span>
                                         </div>
                                     </div>
-                                    <div>
+                                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                         <?php 
                                         $passed = !empty($chkAttempt) && ((float)($chkAttempt['score_percentage'] ?? 0) >= (float)($chk['passing_percentage'] ?? 80));
+                                        $completedAttemptId = !empty($isChkCompleted) ? (int) ($chkAttempt['id'] ?? 0) : 0;
+                                        $mockAutopsyAttemptUrl = $completedAttemptId > 0
+                                            ? add_query_arg('attempt_id', $completedAttemptId, site_url('/dashboard/refocus/mock-autopsy'))
+                                            : site_url('/dashboard/refocus/mock-autopsy');
                                         ?>
                                         <span id="cnm-result-outcome-badge" class="tag <?php echo $passed ? 'gold' : ''; ?>" style="font-size: 13px; padding: 6px 14px; font-weight: 700;">
                                             <?php echo $passed ? '✓ PASSED' : '✕ NEEDS REVIEW'; ?>
                                         </span>
+                                        <a id="cnm-checkpoint-mock-autopsy-link"
+                                           class="btn sm"
+                                           href="<?php echo esc_url($mockAutopsyAttemptUrl); ?>"
+                                           data-base-url="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>"
+                                           style="<?php echo $completedAttemptId > 0 ? 'display: inline-flex;' : 'display: none;'; ?> align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 7px 14px; background: rgba(242, 184, 75, 0.14); border: 1px solid rgba(242, 184, 75, 0.45); color: #F2B84B; text-decoration: none; border-radius: 6px;">
+                                            Analyse in Mock Autopsy &rarr;
+                                        </a>
                                     </div>
                                 </div>
                             </div>
@@ -1601,6 +1612,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (badgeEl) {
                     badgeEl.textContent = isPass ? '✓ PASSED' : '✕ NEEDS REVIEW';
                     badgeEl.className = 'tag ' + (isPass ? 'gold' : '');
+                }
+
+                var autopsyLinkEl = document.getElementById('cnm-checkpoint-mock-autopsy-link');
+                var submittedAttemptId = (evalData.attempt && evalData.attempt.id) ? evalData.attempt.id : (evalData.attempt_id || (typeof chkAttemptId !== 'undefined' ? chkAttemptId : 0));
+                if (autopsyLinkEl && submittedAttemptId) {
+                    var baseAutopsyUrl = autopsyLinkEl.getAttribute('data-base-url') || '/dashboard/refocus/mock-autopsy';
+                    autopsyLinkEl.href = baseAutopsyUrl + (baseAutopsyUrl.indexOf('?') !== -1 ? '&' : '?') + 'attempt_id=' + encodeURIComponent(submittedAttemptId);
+                    autopsyLinkEl.style.display = 'inline-flex';
                 }
 
                 var listEl = document.getElementById('cnm-checkpoint-results-list');

@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.21.1';
+    public const TARGET_SCHEMA_VERSION = '8.22.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -101,6 +101,7 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddRankSnapshotTaxonomyAndActionsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddFocusBlocksV1RuntimeFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AllowUnratedFocusSessionSelfRatingMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMockAutopsyV1FieldsMigration());
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;

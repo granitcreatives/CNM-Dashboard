@@ -483,11 +483,17 @@ class RefocusHomeService
             ];
         }
 
+        $isScopedParent = ($isParentViewer && $studentId > 0);
+        $mockAutopsyUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/mock-autopsy'))
+            : site_url('/dashboard/refocus/mock-autopsy');
+
         $reviewImproveItems = [
             [
                 'key'        => 'mock_autopsy',
                 'label'      => 'Mock Autopsy',
-                'url'        => site_url('/dashboard#refocus-autopsy'),
+                'url'        => $mockAutopsyUrl,
+                'active'     => ($activeKey === 'mock_autopsy'),
                 'accessible' => $hasRefocus,
             ],
             [
@@ -508,7 +514,6 @@ class RefocusHomeService
             'accessible' => $hasRefocus,
         ];
 
-        $isScopedParent = ($isParentViewer && $studentId > 0);
         $overviewUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus'))
             : site_url('/dashboard/refocus');
@@ -1390,7 +1395,7 @@ class RefocusHomeService
             $sourceDescriptor = ($subject !== 'General' ? $subject . ' · ' : '') . 'Mock Autopsy follow-up';
             $primaryAction = [
                 'label' => 'Open Mock Autopsy',
-                'url'   => site_url('/dashboard#refocus-autopsy'),
+                'url'   => !empty($block['source_url']) ? (string) $block['source_url'] : site_url('/dashboard/refocus/mock-autopsy'),
                 'kind'  => 'open_autopsy',
             ];
             $secondaryAction = [
