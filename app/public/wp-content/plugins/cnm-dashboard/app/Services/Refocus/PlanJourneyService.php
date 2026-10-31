@@ -1716,14 +1716,427 @@ class PlanJourneyService {
     }
 
     /**
-     * Idempotently feed eligible Daily Missions completions into the shared XPService, Win Vault, and Streak engine.
-     * Never manufactures verified academic results (classified strictly as `execution` / `self_reported`).
+     * Capture an immutable snapshot of a mission's objective version and completion evidence
+     * at the exact moment a completion action is committed.
      *
-     * @param array<string, mixed> $normalizedTask
+     * @param array<string, mixed> $taskSnapshot
      * @return array<string, mixed>
      */
-    protected function awardMissionCompletionRewards(int $studentId, array $normalizedTask): array {
-        $taskId = (string) ($normalizedTask['id'] ?? '');
+    protected function buildImmutableCompletionEvidence(
+        array $taskSnapshot,
+        string $taskId,
+        int $objectiveVersion,
+        ?string $scheduledDate,
+        string $studyDate,
+        string $completedAtSql,
+        string $recordedAtIso,
+        string $completionNote,
+        bool $confirmedCondition,
+        ?int $manualReportedMinutes
+    ): array {
+        return [
+            'id'                      => $taskId,
+            'task_id'                 => $taskId,
+            'objective_version'       => max(1, $objectiveVersion),
+            'title'                   => (string) ($taskSnapshot['title'] ?? 'Study Mission'),
+            'subject'                 => (string) ($taskSnapshot['subject'] ?? 'General'),
+            'chapter'                 => (string) ($taskSnapshot['chapter'] ?? ''),
+            'subtopic'                => (string) ($taskSnapshot['subtopic'] ?? ''),
+            'objective'               => (string) ($taskSnapshot['objective'] ?? ''),
+            'completion_criterion'    => trim((string) ($taskSnapshot['completion_criterion'] ?? '')),
+            'confirmed_condition'     => $confirmedCondition,
+            'completion_note'         => $completionNote,
+            'scheduled_date'          => $scheduledDate,
+            'study_date'              => $studyDate,
+            'completed_at'            => $completedAtSql,
+            'recorded_at'             => $recordedAtIso,
+            'manual_reported_minutes' => $manualReportedMinutes,
+        ];
+    }
+
+    /**
+     * Mark committed completion actions for a specific `(task_id, objective_version)` as retracted
+     * when that same objective version is reopened or overwritten by a non-complete outcome.
+     * Advancing to a new `objective_version` via objective/criterion edit deliberately does NOT
+     * invalidate prior versions so genuinely missing rewards for an archived valid completion remain recoverable.
+     *
+     * @param array<string, mixed> $data
+     * @param array<string, mixed> $targetBlock
+     */
+    protected function invalidateCompletionActionsForTaskVersion(
+        array &$data,
+        array &$targetBlock,
+        string $taskId,
+        int $objectiveVersion,
+        string $reason
+    ): void {
+        if (isset($data['action_ledger']) && is_array($data['action_ledger'])) {
+            foreach ($data['action_ledger'] as &$entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                if (
+                    ($entry['kind'] ?? 'create') === 'outcome'
+                    && (string) ($entry['task_id'] ?? '') === $taskId
+                    && (($entry['outcome'] ?? 'completed') === 'completed')
+                    && max(1, (int) ($entry['objective_version'] ?? 1)) === $objectiveVersion
+                ) {
+                    $entry['completion_valid'] = false;
+                    $entry['retracted_reason'] = $reason;
+                }
+            }
+            unset($entry);
+        }
+
+        if (isset($targetBlock['completion_history']) && is_array($targetBlock['completion_history'])) {
+            foreach ($targetBlock['completion_history'] as &$hEntry) {
+                if (!is_array($hEntry)) {
+                    continue;
+                }
+                if (
+                    (($hEntry['action'] ?? '') === 'completed')
+                    && max(1, (int) ($hEntry['objective_version'] ?? 1)) === $objectiveVersion
+                ) {
+                    $hEntry['completion_valid'] = false;
+                    $hEntry['retracted_reason'] = $reason;
+                }
+            }
+            unset($hEntry);
+        }
+    }
+
+    /**
+     * Locate a previously committed outcome action record in `action_ledger`, falling back to
+     * `completion_history` if the 200-entry `action_ledger` ring buffer rotated past `$actionId`.
+     *
+     * @param array<string, mixed> $data
+     * @param array<string, mixed>|null $located
+     * @return array<string, mixed>|null
+     */
+    protected function findCommittedOutcomeActionRecord(
+        array $data,
+        ?array $located,
+        string $taskId,
+        string $actionId
+    ): ?array {
+        if ($actionId === '') {
+            return null;
+        }
+
+        $matchedHistoryRow = null;
+        if ($located !== null && is_array($located['block']['completion_history'] ?? null)) {
+            $history = $located['block']['completion_history'];
+            for ($i = count($history) - 1; $i >= 0; $i--) {
+                $hRow = $history[$i];
+                if (is_array($hRow) && (string) ($hRow['action_id'] ?? '') === $actionId) {
+                    $matchedHistoryRow = $hRow;
+                    break;
+                }
+            }
+        }
+
+        if (!empty($data['action_ledger'][$actionId]) && is_array($data['action_ledger'][$actionId])) {
+            $ledgerEntry = $data['action_ledger'][$actionId];
+            if (($ledgerEntry['kind'] ?? 'create') === 'outcome' && (string) ($ledgerEntry['task_id'] ?? '') === $taskId) {
+                if ($matchedHistoryRow !== null) {
+                    if (($matchedHistoryRow['completion_valid'] ?? true) === false) {
+                        $ledgerEntry['completion_valid'] = false;
+                    }
+                    if (empty($ledgerEntry['outcome']) && !empty($matchedHistoryRow['action'])) {
+                        $ledgerEntry['outcome'] = (string) $matchedHistoryRow['action'];
+                    }
+                    if (empty($ledgerEntry['objective_version']) && !empty($matchedHistoryRow['objective_version'])) {
+                        $ledgerEntry['objective_version'] = max(1, (int) $matchedHistoryRow['objective_version']);
+                    }
+                    if (empty($ledgerEntry['completion_evidence']) && is_array($matchedHistoryRow['completion_evidence'] ?? null)) {
+                        $ledgerEntry['completion_evidence'] = $matchedHistoryRow['completion_evidence'];
+                    }
+                }
+                return $ledgerEntry;
+            }
+        }
+
+        if ($matchedHistoryRow !== null && !empty($matchedHistoryRow['payload_hash'])) {
+            return [
+                'kind'                => 'outcome',
+                'outcome'             => (string) ($matchedHistoryRow['action'] ?? ''),
+                'task_id'             => $taskId,
+                'objective_version'   => isset($matchedHistoryRow['objective_version'])
+                    ? max(1, (int) $matchedHistoryRow['objective_version'])
+                    : null,
+                'payload_hash'        => (string) $matchedHistoryRow['payload_hash'],
+                'study_date'          => (string) ($matchedHistoryRow['study_date'] ?? ($matchedHistoryRow['recorded_on_date'] ?? '')),
+                'recorded_at'         => (string) ($matchedHistoryRow['recorded_at'] ?? ($matchedHistoryRow['timestamp'] ?? '')),
+                'created_at'          => (string) ($matchedHistoryRow['timestamp'] ?? ''),
+                'completion_valid'    => ($matchedHistoryRow['completion_valid'] ?? true) !== false,
+                'completion_evidence' => is_array($matchedHistoryRow['completion_evidence'] ?? null)
+                    ? $matchedHistoryRow['completion_evidence']
+                    : null,
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve the immutable completion evidence strictly bound to a committed completion action.
+     * Never derives objective version, title, objective, or criterion from a subsequently modified task block.
+     *
+     * @param array<string, mixed> $replayRecord
+     * @param array<string, mixed>|null $located
+     * @return array<string, mixed>|null
+     */
+    protected function extractBoundCompletionEvidenceForReplay(
+        array $replayRecord,
+        ?array $located,
+        string $taskId,
+        string $actionId
+    ): ?array {
+        if (is_array($replayRecord['completion_evidence'] ?? null) && !empty($replayRecord['completion_evidence'])) {
+            $ev = $replayRecord['completion_evidence'];
+            $ev['id'] = $taskId;
+            $ev['task_id'] = $taskId;
+            $ev['objective_version'] = max(1, (int) ($ev['objective_version'] ?? ($replayRecord['objective_version'] ?? 1)));
+            return $ev;
+        }
+
+        // Defensive legacy fallback for pre-repair ledger rows that lacked `completion_evidence`:
+        // reconstruct strictly from historical entries without ever reading changed live fields.
+        if ($located === null || !is_array($located['block']['completion_history'] ?? null)) {
+            return null;
+        }
+
+        $block = $located['block'];
+        $history = array_values($block['completion_history']);
+        $hitIdx = null;
+        for ($i = count($history) - 1; $i >= 0; $i--) {
+            $hRow = $history[$i];
+            if (is_array($hRow) && (string) ($hRow['action_id'] ?? '') === $actionId && (($hRow['action'] ?? '') === 'completed')) {
+                $hitIdx = $i;
+                break;
+            }
+        }
+        if ($hitIdx === null) {
+            return null;
+        }
+
+        $matchedRow = $history[$hitIdx];
+        if (is_array($matchedRow['completion_evidence'] ?? null) && !empty($matchedRow['completion_evidence'])) {
+            $ev = $matchedRow['completion_evidence'];
+            $ev['id'] = $taskId;
+            $ev['task_id'] = $taskId;
+            $ev['objective_version'] = max(1, (int) ($ev['objective_version'] ?? ($replayRecord['objective_version'] ?? 1)));
+            return $ev;
+        }
+
+        $subsequentResets = 0;
+        $firstResetArchiveRow = null;
+        $retractedBeforeFirstReset = false;
+        for ($j = $hitIdx + 1, $total = count($history); $j < $total; $j++) {
+            $afterRow = $history[$j];
+            if (!is_array($afterRow)) {
+                continue;
+            }
+            $afterAction = (string) ($afterRow['action'] ?? '');
+            if ($afterAction === 'criterion_modified_reopened') {
+                if ($subsequentResets === 0 && $j > $hitIdx && is_array($history[$j - 1] ?? null) && array_key_exists('previous_title', $history[$j - 1])) {
+                    $firstResetArchiveRow = $history[$j - 1];
+                }
+                $subsequentResets++;
+            } elseif ($subsequentResets === 0 && in_array($afterAction, ['reopened', 'partial', 'blocked', 'could_not_start'], true)) {
+                $retractedBeforeFirstReset = true;
+            }
+        }
+
+        if ($retractedBeforeFirstReset) {
+            return null;
+        }
+
+        $liveObjVer = max(1, (int) ($block['objective_version'] ?? 1));
+        $inferredObjVer = isset($replayRecord['objective_version'])
+            ? max(1, (int) $replayRecord['objective_version'])
+            : max(1, $liveObjVer - $subsequentResets);
+
+        $studyDate = (string) ($matchedRow['study_date'] ?? ($matchedRow['recorded_on_date'] ?? ($replayRecord['study_date'] ?? '')));
+        $completedAt = (string) ($matchedRow['timestamp'] ?? ($replayRecord['created_at'] ?? ''));
+        $recordedAt = (string) ($matchedRow['recorded_at'] ?? ($replayRecord['recorded_at'] ?? $completedAt));
+        $schedDate = isset($matchedRow['scheduled_date']) ? (string) $matchedRow['scheduled_date'] : ($located['date'] ?? null);
+        $note = (string) ($matchedRow['outcome'] ?? '');
+        $confirmed = array_key_exists('confirmed_condition', $matchedRow) ? (bool) $matchedRow['confirmed_condition'] : true;
+        $manualMins = (isset($matchedRow['manual_reported_minutes']) && is_numeric($matchedRow['manual_reported_minutes']))
+            ? (int) $matchedRow['manual_reported_minutes']
+            : null;
+
+        if ($subsequentResets > 0 || $inferredObjVer !== $liveObjVer) {
+            if ($firstResetArchiveRow === null) {
+                return null;
+            }
+            return $this->buildImmutableCompletionEvidence(
+                [
+                    'title'                => (string) ($firstResetArchiveRow['previous_title'] ?? 'Study Mission'),
+                    'subject'              => (string) ($block['subject'] ?? 'General'),
+                    'chapter'              => '',
+                    'subtopic'             => '',
+                    'objective'            => (string) ($firstResetArchiveRow['previous_objective'] ?? ''),
+                    'completion_criterion' => (string) ($matchedRow['criterion'] ?? ($firstResetArchiveRow['previous_criterion'] ?? '')),
+                ],
+                $taskId,
+                $inferredObjVer,
+                $schedDate,
+                $studyDate,
+                $completedAt,
+                $recordedAt,
+                $note,
+                $confirmed,
+                $manualMins
+            );
+        }
+
+        $isStillCompleted = !empty($block['is_completed'])
+            || in_array(strtolower((string) ($block['status'] ?? '')), ['completed', 'done', 'complete'], true);
+        if (!$isStillCompleted) {
+            return null;
+        }
+
+        $normLive = $this->normalizeTaskBlock($block, $located['date']);
+        $normLive['completion_criterion'] = (string) ($matchedRow['criterion'] ?? ($normLive['completion_criterion'] ?? ''));
+        return $this->buildImmutableCompletionEvidence(
+            $normLive,
+            $taskId,
+            $inferredObjVer,
+            $schedDate,
+            $studyDate,
+            $completedAt,
+            $recordedAt,
+            $note,
+            $confirmed,
+            $manualMins
+        );
+    }
+
+    /**
+     * Determine whether a replayed completion action remains eligible to recover genuinely missing rewards
+     * for its bound `(task_id, objective_version)`.
+     *
+     * Eligible when:
+     * - Bound immutable completion evidence is present and was not retracted (`completion_valid !== false`);
+     * - The canonical task exists and is not `Cancelled`; and
+     * - Either the task is still completed on that exact bound `objective_version`, OR the task later advanced
+     *   to a newer `objective_version` via objective/criterion edit (leaving the bound version as a valid
+     *   historical completion in `completion_history`).
+     *
+     * @param array<string, mixed> $replayRecord
+     * @param array<string, mixed>|null $located
+     * @param array<string, mixed>|null $boundEvidence
+     */
+    protected function isCommittedCompletionEligibleForRewardRecovery(
+        array $replayRecord,
+        ?array $located,
+        ?array $boundEvidence
+    ): bool {
+        if ($boundEvidence === null || $located === null || !is_array($located['block'] ?? null)) {
+            return false;
+        }
+        if (($replayRecord['completion_valid'] ?? true) === false) {
+            return false;
+        }
+
+        $block = $located['block'];
+        if (strtolower(trim((string) ($block['status'] ?? ''))) === 'cancelled') {
+            return false;
+        }
+
+        $boundObjVer = max(1, (int) ($boundEvidence['objective_version'] ?? 1));
+        $liveObjVer = max(1, (int) ($block['objective_version'] ?? 1));
+        if ($liveObjVer === $boundObjVer) {
+            return !empty($block['is_completed'])
+                || in_array(strtolower((string) ($block['status'] ?? '')), ['completed', 'done', 'complete'], true);
+        }
+
+        return $liveObjVer > $boundObjVer;
+    }
+
+    /**
+     * Handle idempotent replay (or modified-payload 409 conflict) for an already-committed outcome `action_id`.
+     * Never mutates the current task and never awards rewards against a changed objective version.
+     *
+     * @param array<string, mixed> $replayRecord
+     * @param array<string, mixed>|null $located
+     * @return array<string, mixed>
+     */
+    protected function handleCommittedOutcomeActionReplay(
+        int $studentId,
+        array $replayRecord,
+        ?array $located,
+        string $taskId,
+        string $actionId,
+        string $requestedOutcome,
+        string $outcomeFingerprint,
+        int $currentRevision,
+        ?int $expectedRevision
+    ): array {
+        $currentTaskNorm = $located !== null ? $this->normalizeTaskBlock($located['block'], $located['date']) : null;
+        if (!hash_equals((string) ($replayRecord['payload_hash'] ?? ''), $outcomeFingerprint)) {
+            throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+                "Conflict: Outcome action '{$actionId}' already committed an earlier version of this outcome before the response was lost. Review the saved state before applying new edits.",
+                409,
+                $currentRevision,
+                $expectedRevision ?? $currentRevision,
+                [
+                    'conflict_reason' => 'action_payload_mismatch',
+                    'action_id'       => $actionId,
+                    'committed_task'  => $currentTaskNorm,
+                ],
+                []
+            );
+        }
+
+        $committedOutcome = !empty($replayRecord['outcome']) ? (string) $replayRecord['outcome'] : $requestedOutcome;
+        $boundObjVer = isset($replayRecord['objective_version']) ? max(1, (int) $replayRecord['objective_version']) : null;
+        $rewards = null;
+
+        if ($committedOutcome === 'completed') {
+            $boundEvidence = $this->extractBoundCompletionEvidenceForReplay($replayRecord, $located, $taskId, $actionId);
+            if ($boundEvidence !== null) {
+                $boundObjVer = max(1, (int) ($boundEvidence['objective_version'] ?? 1));
+            }
+            if ($this->isCommittedCompletionEligibleForRewardRecovery($replayRecord, $located, $boundEvidence)) {
+                $rewards = $this->awardMissionCompletionRewards($studentId, $boundEvidence);
+            } else {
+                $rewards = [
+                    'xp_awarded'   => false,
+                    'xp_amount'    => 0,
+                    'win_recorded' => false,
+                    'duplicate'    => false,
+                    'streak_days'  => 0,
+                ];
+            }
+        }
+
+        return [
+            'success'                     => true,
+            'already_recorded'            => true,
+            'already_applied'             => true,
+            'outcome_state'               => $currentTaskNorm !== null ? ($currentTaskNorm['outcome_state'] ?? null) : $committedOutcome,
+            'committed_outcome'           => $committedOutcome,
+            'committed_objective_version' => $boundObjVer,
+            'task'                        => $currentTaskNorm,
+            'revision'                    => $currentRevision,
+            'rewards'                     => $rewards,
+            'message'                     => 'Outcome already recorded (idempotent request).',
+        ];
+    }
+
+    /**
+     * Idempotently feed eligible Daily Missions completions into the shared XPService, Win Vault, and Streak engine
+     * using strictly the committed action's immutable completion evidence and original `objective_version`.
+     * Never manufactures verified academic results (classified strictly as `execution` / `self_reported`).
+     *
+     * @param array<string, mixed> $completionEvidence
+     * @return array<string, mixed>
+     */
+    protected function awardMissionCompletionRewards(int $studentId, array $completionEvidence): array {
+        $taskId = (string) ($completionEvidence['task_id'] ?? ($completionEvidence['id'] ?? ''));
         if ($studentId <= 0 || $taskId === '') {
             return [
                 'xp_awarded'   => false,
@@ -1734,7 +2147,7 @@ class PlanJourneyService {
             ];
         }
 
-        $objectiveVersion = max(1, (int) ($normalizedTask['objective_version'] ?? 1));
+        $objectiveVersion = max(1, (int) ($completionEvidence['objective_version'] ?? 1));
         $xpAmount = \CNM\Dashboard\Services\XPPolicy::DAILY_MISSION;
         $xpSourceId = "mission_complete_{$taskId}_v{$objectiveVersion}";
         $xpAwarded = false;
@@ -1751,10 +2164,27 @@ class PlanJourneyService {
         $winRecorded = false;
         $isDuplicateWin = false;
         try {
-            $title = (string) ($normalizedTask['title'] ?? 'Study Mission');
-            $subject = (string) ($normalizedTask['subject'] ?? 'General');
-            $criterion = trim((string) ($normalizedTask['completion_criterion'] ?? ''));
-            $studentNowSql = $this->resolveStudentNow($studentId)->format('Y-m-d H:i:s');
+            $title = (string) ($completionEvidence['title'] ?? 'Study Mission');
+            $subject = (string) ($completionEvidence['subject'] ?? 'General');
+            $objectiveText = trim((string) ($completionEvidence['objective'] ?? ''));
+            $criterion = trim((string) ($completionEvidence['completion_criterion'] ?? ''));
+            $studyDateMeta = trim((string) ($completionEvidence['study_date'] ?? ''));
+            $boundCompletedAt = trim((string) ($completionEvidence['completed_at'] ?? ''));
+            $createdAtSql = $boundCompletedAt !== ''
+                ? $boundCompletedAt
+                : $this->resolveStudentNow($studentId)->format('Y-m-d H:i:s');
+            $winMetadata = [
+                'task_id'           => $taskId,
+                'objective_version' => $objectiveVersion,
+                'subject'           => $subject,
+                'evidence_type'     => 'self_reported',
+            ];
+            if ($objectiveText !== '') {
+                $winMetadata['objective'] = $objectiveText;
+            }
+            if ($studyDateMeta !== '') {
+                $winMetadata['study_date'] = $studyDateMeta;
+            }
             $winRes = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
                 'source_tool'        => 'daily_missions',
                 'source_event'       => 'mission_completed',
@@ -1765,16 +2195,11 @@ class PlanJourneyService {
                 'title'              => 'Mission Completed: ' . $title,
                 'description'        => sprintf('Reported mission completion for %s (%s).', $title, $subject),
                 'xp_earned'          => $xpAmount,
-                'created_at'         => $studentNowSql,
+                'created_at'         => $createdAtSql,
                 'evidence_reference' => $criterion !== ''
                     ? ('Self-reported criterion met: ' . $criterion)
                     : 'Self-reported mission completion',
-                'metadata'           => [
-                    'task_id'           => $taskId,
-                    'objective_version' => $objectiveVersion,
-                    'subject'           => $subject,
-                    'evidence_type'     => 'self_reported',
-                ],
+                'metadata'           => $winMetadata,
             ]);
             $isDuplicateWin = !empty($winRes['duplicate']);
             $winRecorded = !empty($winRes['success']) && !$isDuplicateWin;
@@ -1788,7 +2213,7 @@ class PlanJourneyService {
                 ? cnm_app(\CNM\Dashboard\Services\MissionService::class)
                 : new \CNM\Dashboard\Services\MissionService();
             $streakDto = $missionService->getStreakSummary($studentId);
-            $streakDays = (int) ($streakDto->currentStreak ?? 0);
+            $streakDays = (int) ($streakDto->streakCount ?? ($streakDto->currentStreak ?? 0));
         } catch (\Throwable $e) {
             $streakDays = 0;
         }
@@ -1953,38 +2378,20 @@ class PlanJourneyService {
 
         $located = $this->locateTaskInPlannerData($data, $taskId, $preferredDate);
 
-        // 0. Check action_id ledger for lost-response replay vs modified-payload conflict
-        if ($actionId !== null && $actionId !== '' && !empty($data['action_ledger'][$actionId]) && is_array($data['action_ledger'][$actionId])) {
-            $ledgerEntry = $data['action_ledger'][$actionId];
-            if (($ledgerEntry['kind'] ?? 'create') === 'outcome' && (string) ($ledgerEntry['task_id'] ?? '') === $taskId) {
-                $committedTaskNorm = $located !== null ? $this->normalizeTaskBlock($located['block'], $located['date']) : null;
-                if (hash_equals((string) ($ledgerEntry['payload_hash'] ?? ''), $outcomeFingerprint)) {
-                    $rewards = ($outcome === 'completed' && $committedTaskNorm !== null)
-                        ? $this->awardMissionCompletionRewards($studentId, $committedTaskNorm)
-                        : null;
-                    return [
-                        'success'          => true,
-                        'already_recorded' => true,
-                        'already_applied'  => true,
-                        'outcome_state'    => $outcome,
-                        'task'             => $committedTaskNorm,
-                        'revision'         => $currentRevision,
-                        'rewards'          => $rewards,
-                        'message'          => 'Outcome already recorded (idempotent request).',
-                    ];
-                }
-
-                throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
-                    "Conflict: Outcome action '{$actionId}' already committed an earlier version of this outcome before the response was lost. Review the saved state before applying new edits.",
-                    409,
+        // 0. Check action_id ledger (and completion_history fallback) for lost-response replay vs modified-payload conflict
+        if ($actionId !== null && $actionId !== '') {
+            $replayRecord = $this->findCommittedOutcomeActionRecord($data, $located, $taskId, $actionId);
+            if ($replayRecord !== null) {
+                return $this->handleCommittedOutcomeActionReplay(
+                    $studentId,
+                    $replayRecord,
+                    $located,
+                    $taskId,
+                    $actionId,
+                    $outcome,
+                    $outcomeFingerprint,
                     $currentRevision,
-                    $expectedRevision ?? $currentRevision,
-                    [
-                        'conflict_reason' => 'action_payload_mismatch',
-                        'action_id'       => $actionId,
-                        'committed_task'  => $committedTaskNorm,
-                    ],
-                    []
+                    $expectedRevision
                 );
             }
         }
@@ -2009,6 +2416,7 @@ class PlanJourneyService {
         if (($actionId === null || $actionId === '') && $outcome === 'completed' && $alreadyCompleted && $scheduleMode === 'keep') {
             $lastCompletedManualMins = null;
             $lastCompletedStudyDate = trim((string) ($targetBlock['completed_study_date'] ?? ''));
+            $lastCompletedHistoryRow = null;
             $existingHistory = is_array($targetBlock['completion_history'] ?? null) ? $targetBlock['completion_history'] : [];
             for ($hi = count($existingHistory) - 1; $hi >= 0; $hi--) {
                 $hRow = $existingHistory[$hi];
@@ -2016,6 +2424,7 @@ class PlanJourneyService {
                     continue;
                 }
                 if (($hRow['action'] ?? '') === 'completed') {
+                    $lastCompletedHistoryRow = $hRow;
                     if (array_key_exists('manual_reported_minutes', $hRow) && $hRow['manual_reported_minutes'] !== null && $hRow['manual_reported_minutes'] !== '' && is_numeric($hRow['manual_reported_minutes'])) {
                         $lastCompletedManualMins = (int) $hRow['manual_reported_minutes'];
                     }
@@ -2041,7 +2450,22 @@ class PlanJourneyService {
                     );
                 }
                 $normExisting = $this->normalizeTaskBlock($targetBlock, $foundDate);
-                $rewards = $this->awardMissionCompletionRewards($studentId, $normExisting);
+                $activeObjVer = max(1, (int) ($targetBlock['objective_version'] ?? 1));
+                $existingBoundEvidence = (is_array($lastCompletedHistoryRow['completion_evidence'] ?? null) && !empty($lastCompletedHistoryRow['completion_evidence']))
+                    ? $lastCompletedHistoryRow['completion_evidence']
+                    : $this->buildImmutableCompletionEvidence(
+                        $normExisting,
+                        $taskId,
+                        $activeObjVer,
+                        $foundDate,
+                        $lastCompletedStudyDate !== '' ? $lastCompletedStudyDate : $studyDate,
+                        (string) ($targetBlock['completed_at'] ?? $now),
+                        (string) ($targetBlock['recorded_at'] ?? $recordedAtIso),
+                        (string) ($targetBlock['completion_note'] ?? ''),
+                        $confirmedCondition,
+                        $lastCompletedManualMins
+                    );
+                $rewards = $this->awardMissionCompletionRewards($studentId, $existingBoundEvidence);
                 return [
                     'success'          => true,
                     'already_recorded' => true,
@@ -2057,6 +2481,12 @@ class PlanJourneyService {
 
         if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
             $targetBlock['completion_history'] = [];
+        }
+
+        $committedObjectiveVersion = max(1, (int) ($targetBlock['objective_version'] ?? 1));
+        $preOutcomeTaskSnapshot = $this->normalizeTaskBlock($targetBlock, $foundDate);
+        if ($outcome !== 'completed' && $alreadyCompleted) {
+            $this->invalidateCompletionActionsForTaskVersion($data, $targetBlock, $taskId, $committedObjectiveVersion, 'outcome_changed');
         }
 
         $entryId = ($actionId !== null && $actionId !== '')
@@ -2078,22 +2508,6 @@ class PlanJourneyService {
             $targetBlock['remaining_effort_minutes'] = 0;
             $targetBlock['blocked_reason'] = '';
             $targetBlock['updated_at'] = $now;
-
-            $targetBlock['completion_history'][] = [
-                'entry_id'                => $entryId,
-                'action_id'               => $actionId,
-                'timestamp'               => $now,
-                'recorded_at'             => $recordedAtIso,
-                'scheduled_date'          => $foundDate,
-                'study_date'              => $studyDate,
-                'recorded_on_date'        => $studyDate,
-                'action'                  => 'completed',
-                'outcome'                 => $cleanNote,
-                'confirmed_condition'     => $confirmedCondition,
-                'criterion'               => $targetBlock['completion_criterion'] ?? '',
-                'manual_reported_minutes' => $manualMinutes,
-                'self_reported'           => true,
-            ];
             $outcomeMessage = 'Mission marked completed.';
         } elseif ($outcome === 'partial') {
             $origDur = (!empty($targetBlock['original_duration']) && is_numeric($targetBlock['original_duration']) && (int) $targetBlock['original_duration'] > 0)
@@ -2248,10 +2662,45 @@ class PlanJourneyService {
             $destinationSummary = $foundDate ?? 'unscheduled';
         }
 
-        if ($outcome !== 'completed') {
+        $completionEvidence = null;
+        if ($outcome === 'completed') {
+            $completionEvidence = $this->buildImmutableCompletionEvidence(
+                $preOutcomeTaskSnapshot,
+                $taskId,
+                $committedObjectiveVersion,
+                $effectiveDate,
+                $studyDate,
+                $now,
+                $recordedAtIso,
+                (string) ($targetBlock['completion_note'] ?? $cleanNote),
+                $confirmedCondition,
+                $manualMinutes
+            );
+            $targetBlock['completion_history'][] = [
+                'entry_id'                => $entryId,
+                'action_id'               => $actionId,
+                'payload_hash'            => $outcomeFingerprint,
+                'objective_version'       => $committedObjectiveVersion,
+                'completion_valid'        => true,
+                'completion_evidence'     => $completionEvidence,
+                'timestamp'               => $now,
+                'recorded_at'             => $recordedAtIso,
+                'scheduled_date'          => $foundDate,
+                'study_date'              => $studyDate,
+                'recorded_on_date'        => $studyDate,
+                'action'                  => 'completed',
+                'outcome'                 => $cleanNote,
+                'confirmed_condition'     => $confirmedCondition,
+                'criterion'               => $targetBlock['completion_criterion'] ?? '',
+                'manual_reported_minutes' => $manualMinutes,
+                'self_reported'           => true,
+            ];
+        } else {
             $historyEntry = [
                 'entry_id'                => $entryId,
                 'action_id'               => $actionId,
+                'payload_hash'            => $outcomeFingerprint,
+                'objective_version'       => $committedObjectiveVersion,
                 'timestamp'               => $now,
                 'recorded_at'             => $recordedAtIso,
                 'scheduled_date'          => $foundDate,
@@ -2323,22 +2772,49 @@ class PlanJourneyService {
                 $data['action_ledger'] = [];
             }
             $data['action_ledger'][$actionId] = [
-                'kind'         => 'outcome',
-                'task_id'      => $taskId,
-                'payload_hash' => $outcomeFingerprint,
-                'study_date'   => $studyDate,
-                'recorded_at'  => $recordedAtIso,
-                'created_at'   => $now,
+                'kind'                => 'outcome',
+                'outcome'             => $outcome,
+                'task_id'             => $taskId,
+                'objective_version'   => $committedObjectiveVersion,
+                'payload_hash'        => $outcomeFingerprint,
+                'study_date'          => $studyDate,
+                'recorded_at'         => $recordedAtIso,
+                'created_at'          => $now,
+                'completion_valid'    => $outcome === 'completed',
+                'completion_evidence' => $completionEvidence,
             ];
             if (count($data['action_ledger']) > 200) {
                 $data['action_ledger'] = array_slice($data['action_ledger'], -200, 200, true);
             }
         }
 
-        $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        try {
+            $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        } catch (\CNM\Dashboard\Exceptions\StalePlannerConflictException $raceEx) {
+            if ($actionId !== null && $actionId !== '') {
+                [$freshData, $freshRevision] = $this->getPlannerState($studentId);
+                $freshLocated = $this->locateTaskInPlannerData($freshData, $taskId, $preferredDate);
+                $racedReplay = $this->findCommittedOutcomeActionRecord($freshData, $freshLocated, $taskId, $actionId);
+                if ($racedReplay !== null) {
+                    return $this->handleCommittedOutcomeActionReplay(
+                        $studentId,
+                        $racedReplay,
+                        $freshLocated,
+                        $taskId,
+                        $actionId,
+                        $outcome,
+                        $outcomeFingerprint,
+                        $freshRevision,
+                        $expectedRevision
+                    );
+                }
+            }
+            throw $raceEx;
+        }
+
         $normalizedTask = $this->normalizeTaskBlock($targetBlock, $effectiveDate);
-        if ($outcome === 'completed') {
-            $rewards = $this->awardMissionCompletionRewards($studentId, $normalizedTask);
+        if ($outcome === 'completed' && $completionEvidence !== null) {
+            $rewards = $this->awardMissionCompletionRewards($studentId, $completionEvidence);
         } else {
             $rewards = null;
             if ($alreadyCompleted) {
@@ -2361,7 +2837,8 @@ class PlanJourneyService {
     /**
      * Reopen a completed (or previously recorded) task idempotently.
      * Preserves `objective_version` so reopening and re-completing an unchanged objective never double-awards rewards,
-     * while clearing active completion state and recomputing persisted streak consistency.
+     * while clearing active completion state, marking retracted completion actions ineligible for missing-reward replay,
+     * and recomputing persisted streak consistency.
      */
     public function reopenTask(int $studentId, string $taskId, string $date, ?int $expectedRevision = null): array {
         [$data, $currentRevision] = $this->getPlannerState($studentId);
@@ -2399,6 +2876,14 @@ class PlanJourneyService {
             ];
         }
 
+        $reopenedObjectiveVersion = max(1, (int) ($targetBlock['objective_version'] ?? 1));
+        $wasCompletedBeforeReopen = !empty($targetBlock['is_completed'])
+            || in_array(strtolower((string) ($targetBlock['status'] ?? '')), ['completed', 'done', 'complete'], true)
+            || (($targetBlock['outcome_state'] ?? null) === 'completed');
+        if ($wasCompletedBeforeReopen) {
+            $this->invalidateCompletionActionsForTaskVersion($data, $targetBlock, $taskId, $reopenedObjectiveVersion, 'reopened');
+        }
+
         $studentNow = $this->resolveStudentNow($studentId);
         $now = $studentNow->format('Y-m-d H:i:s');
         $recordedAtIso = $studentNow->format(DATE_ATOM);
@@ -2419,6 +2904,7 @@ class PlanJourneyService {
             'timestamp'                     => $now,
             'recorded_at'                   => $recordedAtIso,
             'action'                        => 'reopened',
+            'objective_version'             => $reopenedObjectiveVersion,
             'previous_outcome'              => $prevOutcome,
             'previous_completed_at'         => $targetBlock['last_outcome_at'] ?? null,
             'previous_completed_study_date' => $prevCompletedStudyDate,

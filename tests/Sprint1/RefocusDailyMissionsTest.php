@@ -1662,6 +1662,339 @@ try {
         'After DB boundary errors clear, genuinely empty reads immediately recover to status="ok" with 0m, 0 wins, and 0 days'
     );
 
+    // =========================================================================
+    // AREA 13: Completion-Replay Reward Binding to Original Objective Version
+    //          & Immutable Evidence + Genuinely Missing Original-Reward Recovery
+    // =========================================================================
+    echo "\n--- Area 13: Completion-Replay Reward Binding & Missing-Reward Recovery ---\n";
+    $studentReplay = $makeUser('student', 'dm_replay_reward_binding', 'Asia/Kolkata');
+    $entRepo->grantEntitlement($studentReplay, 'refocus', ['source' => 'dmt_replay_reward_test', 'is_unlimited' => true]);
+    update_user_meta($studentReplay, 'cnm_student_entitlements', ['REFOCUS']);
+    update_user_meta($studentReplay, 'cnm_test_simulated_now_iso', '2026-11-05T10:00:00+05:30');
+    wp_set_current_user($studentReplay);
+
+    // 13a. Focused regression:
+    //  1) Complete version 1 and capture XP/win totals.
+    //  2) Change the objective, producing unfinished version 2.
+    //  3) Replay the original completion request.
+    //  4) Verify version 2 remains unfinished, with zero additional XP and zero new wins.
+    //  5) Complete version 2 through a fresh action and verify its legitimate reward occurs exactly once.
+    $m1CreateRes = dmtRest('POST', '/refocus/daily-missions/task/create', [
+        'action_id'            => 'dm_rep_m1_create_' . $runTag,
+        'title'                => 'Electrostatics Gauss Law Sheet v1',
+        'subject'              => 'Physics',
+        'objective'            => 'Solve 15 Gauss law problems',
+        'completion_criterion' => 'All 15 Gauss law derivations checked',
+        'date'                 => '2026-11-05',
+        'duration'             => 45,
+    ]);
+    $m1TaskId = (string) ($m1CreateRes['data']['task']['id'] ?? '');
+
+    $v1CompleteAct = 'dm_rep_m1_comp_v1_' . $runTag;
+    $v1CompletePayload = [
+        'action_id'           => $v1CompleteAct,
+        'task_id'             => $m1TaskId,
+        'date'                => '2026-11-05',
+        'view_date'           => '2026-11-05',
+        'outcome'             => 'completed',
+        'confirmed_condition' => true,
+        'note'                => 'Completed all 15 Gauss law derivations in v1.',
+        'expected_revision'   => (int) ($m1CreateRes['data']['revision'] ?? 0),
+    ];
+    $m1CompV1Res = dmtRest('POST', '/refocus/daily-missions/task/outcome', $v1CompletePayload);
+
+    $xpAfterV1 = (int) get_user_meta($studentReplay, 'cnm_total_xp', true);
+    $xpTxAfterV1 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_xp_transactions WHERE student_id = %d",
+        $studentReplay
+    ));
+    $winsAfterV1 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d",
+        $studentReplay
+    ));
+    $v1WinExists = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d AND event_key = %s",
+        $studentReplay,
+        "mission_{$studentReplay}_{$m1TaskId}_v1"
+    ));
+
+    dmtOk(
+        $m1CompV1Res['status'] === 200
+        && !empty($m1CompV1Res['data']['task']['is_completed'])
+        && (int) ($m1CompV1Res['data']['task']['objective_version'] ?? 0) === 1
+        && $xpAfterV1 === XPPolicy::DAILY_MISSION
+        && $xpTxAfterV1 === 1
+        && $winsAfterV1 === 1
+        && $v1WinExists === 1,
+        'Step 1: Completing version 1 awards 150 XP and 1 Win Vault entry bound to objective_version 1'
+    );
+
+    // Step 2: Change the objective -> produces unfinished version 2
+    $m1UpdateToV2Res = dmtRest('POST', '/refocus/daily-missions/task/update', [
+        'task_id'              => $m1TaskId,
+        'current_date'         => '2026-11-05',
+        'new_date'             => '2026-11-05',
+        'title'                => 'Electrostatics Potential & Capacitance v2',
+        'objective'            => 'Solve 20 potential energy and dielectric slab problems',
+        'completion_criterion' => 'All 20 dielectric slab problems verified',
+        'expected_revision'    => (int) ($m1CompV1Res['data']['revision'] ?? 0),
+    ]);
+    $revAtUnfinishedV2 = (int) ($m1UpdateToV2Res['data']['revision'] ?? 0);
+
+    dmtOk(
+        $m1UpdateToV2Res['status'] === 200
+        && !empty($m1UpdateToV2Res['data']['reset_completion'])
+        && empty($m1UpdateToV2Res['data']['task']['is_completed'])
+        && (($m1UpdateToV2Res['data']['task']['status'] ?? '') === 'Not Started')
+        && ($m1UpdateToV2Res['data']['task']['outcome_state'] ?? null) === null
+        && (int) ($m1UpdateToV2Res['data']['task']['objective_version'] ?? 0) === 2,
+        'Step 2: Changing the objective resets completion and produces unfinished objective_version 2'
+    );
+
+    // Step 3: Replay the original version 1 completion request
+    $m1ReplayV1OnV2Res = dmtRest('POST', '/refocus/daily-missions/task/outcome', $v1CompletePayload);
+    $m1GetAfterReplay = dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05']);
+
+    $xpAfterReplayOnV2 = (int) get_user_meta($studentReplay, 'cnm_total_xp', true);
+    $xpTxAfterReplayOnV2 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_xp_transactions WHERE student_id = %d",
+        $studentReplay
+    ));
+    $winsAfterReplayOnV2 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d",
+        $studentReplay
+    ));
+    $v2XpRowsAfterV1Replay = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_xp_transactions WHERE student_id = %d AND source_id = %s",
+        $studentReplay,
+        "mission_complete_{$m1TaskId}_v2"
+    ));
+    $v2WinRowsAfterV1Replay = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d AND event_key = %s",
+        $studentReplay,
+        "mission_{$studentReplay}_{$m1TaskId}_v2"
+    ));
+
+    $replayedNextMission = $m1GetAfterReplay['data']['missions_view']['next_mission'] ?? [];
+    dmtOk(
+        $m1ReplayV1OnV2Res['status'] === 200
+        && !empty($m1ReplayV1OnV2Res['data']['already_applied'])
+        && (int) ($m1ReplayV1OnV2Res['data']['committed_objective_version'] ?? 0) === 1
+        && (int) ($m1ReplayV1OnV2Res['data']['revision'] ?? -1) === $revAtUnfinishedV2
+        && empty($m1ReplayV1OnV2Res['data']['task']['is_completed'])
+        && (($m1ReplayV1OnV2Res['data']['task']['status'] ?? '') === 'Not Started')
+        && ($m1ReplayV1OnV2Res['data']['task']['outcome_state'] ?? null) === null
+        && (int) ($m1ReplayV1OnV2Res['data']['task']['objective_version'] ?? 0) === 2
+        && (($replayedNextMission['id'] ?? '') === $m1TaskId)
+        && empty($replayedNextMission['is_completed'])
+        && (int) ($replayedNextMission['objective_version'] ?? 0) === 2
+        && $xpAfterReplayOnV2 === $xpAfterV1
+        && $xpTxAfterReplayOnV2 === $xpTxAfterV1
+        && $winsAfterReplayOnV2 === $winsAfterV1
+        && $v2XpRowsAfterV1Replay === 0
+        && $v2WinRowsAfterV1Replay === 0,
+        'Steps 3 & 4: Replaying version 1 completion after objective change leaves version 2 unfinished with 0 additional XP and 0 new wins'
+    );
+
+    // Step 5: Complete version 2 through a fresh action and verify its legitimate reward occurs exactly once
+    $v2CompleteAct = 'dm_rep_m1_comp_v2_' . $runTag;
+    $v2CompletePayload = [
+        'action_id'           => $v2CompleteAct,
+        'task_id'             => $m1TaskId,
+        'date'                => '2026-11-05',
+        'view_date'           => '2026-11-05',
+        'outcome'             => 'completed',
+        'confirmed_condition' => true,
+        'note'                => 'Completed all 20 dielectric slab problems in v2.',
+        'expected_revision'   => $revAtUnfinishedV2,
+    ];
+    $m1CompV2Res = dmtRest('POST', '/refocus/daily-missions/task/outcome', $v2CompletePayload);
+    $xpAfterFreshV2 = (int) get_user_meta($studentReplay, 'cnm_total_xp', true);
+    $winsAfterFreshV2 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d",
+        $studentReplay
+    ));
+    $v2WinRow = $wpdb->get_row($wpdb->prepare(
+        "SELECT title, evidence_reference, metadata_json FROM {$p}cnm_win_vault WHERE student_id = %d AND event_key = %s",
+        $studentReplay,
+        "mission_{$studentReplay}_{$m1TaskId}_v2"
+    ), ARRAY_A);
+    $v2WinMeta = is_array($v2WinRow) ? (json_decode((string) ($v2WinRow['metadata_json'] ?? '{}'), true) ?: []) : [];
+
+    // Also replay version 2's fresh completion action once to confirm exact-once idempotency
+    $m1CompV2ReplayRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', $v2CompletePayload);
+    $xpAfterV2Replay = (int) get_user_meta($studentReplay, 'cnm_total_xp', true);
+    $winsAfterV2Replay = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d",
+        $studentReplay
+    ));
+
+    dmtOk(
+        $m1CompV2Res['status'] === 200
+        && !empty($m1CompV2Res['data']['task']['is_completed'])
+        && (int) ($m1CompV2Res['data']['task']['objective_version'] ?? 0) === 2
+        && ($xpAfterFreshV2 - $xpAfterV1) === XPPolicy::DAILY_MISSION
+        && ($winsAfterFreshV2 - $winsAfterV1) === 1
+        && is_array($v2WinRow)
+        && (($v2WinRow['title'] ?? '') === 'Mission Completed: Electrostatics Potential & Capacitance v2')
+        && (($v2WinRow['evidence_reference'] ?? '') === 'Self-reported criterion met: All 20 dielectric slab problems verified')
+        && (int) ($v2WinMeta['objective_version'] ?? 0) === 2
+        && $m1CompV2ReplayRes['status'] === 200
+        && !empty($m1CompV2ReplayRes['data']['already_applied'])
+        && $xpAfterV2Replay === $xpAfterFreshV2
+        && $winsAfterV2Replay === $winsAfterFreshV2,
+        'Step 5: Completing version 2 through a fresh action awards its legitimate _v2 XP and Win Vault entry exactly once'
+    );
+
+    // 13b. Preserve recovery of genuinely missing rewards for the original completion using strictly v1 immutable evidence
+    $m2CreateRes = dmtRest('POST', '/refocus/daily-missions/task/create', [
+        'action_id'            => 'dm_rep_m2_create_' . $runTag,
+        'title'                => 'Thermodynamics First Law v1',
+        'subject'              => 'Chemistry',
+        'objective'            => 'Complete 12 PV-diagram work problems',
+        'completion_criterion' => 'All 12 PV work integrals solved',
+        'date'                 => '2026-11-05',
+        'duration'             => 40,
+    ]);
+    $m2TaskId = (string) ($m2CreateRes['data']['task']['id'] ?? '');
+
+    $m2V1Act = 'dm_rep_m2_comp_v1_' . $runTag;
+    $m2V1Payload = [
+        'action_id'           => $m2V1Act,
+        'task_id'             => $m2TaskId,
+        'date'                => '2026-11-05',
+        'view_date'           => '2026-11-05',
+        'outcome'             => 'completed',
+        'confirmed_condition' => true,
+        'note'                => 'Solved all 12 PV integrals at 10:00 IST.',
+        'expected_revision'   => (int) ($m2CreateRes['data']['revision'] ?? 0),
+    ];
+    $m2CompV1Res = dmtRest('POST', '/refocus/daily-missions/task/outcome', $m2V1Payload);
+    $m2V1OriginalCompletedAt = (string) ($m2CompV1Res['data']['task']['completed_at'] ?? '');
+
+    // Simulate transient reward-persistence failure on Mission 2's v1 completion after canonical planner commit
+    $wpdb->delete($p . 'cnm_xp_transactions', [
+        'student_id' => $studentReplay,
+        'source_id'  => "mission_complete_{$m2TaskId}_v1",
+    ]);
+    update_user_meta($studentReplay, 'cnm_total_xp', $xpAfterV2Replay);
+    $wpdb->delete($p . 'cnm_win_vault', [
+        'student_id' => $studentReplay,
+        'event_key'  => "mission_{$studentReplay}_{$m2TaskId}_v1",
+    ]);
+
+    // Advance simulated clock and change Mission 2's objective to unfinished Version 2 BEFORE replaying v1's action
+    update_user_meta($studentReplay, 'cnm_test_simulated_now_iso', '2026-11-05T15:30:00+05:30');
+    $m2UpdateToV2Res = dmtRest('POST', '/refocus/daily-missions/task/update', [
+        'task_id'              => $m2TaskId,
+        'current_date'         => '2026-11-05',
+        'new_date'             => '2026-11-05',
+        'title'                => 'Thermodynamics Carnot & Entropy v2',
+        'objective'            => 'Complete 18 entropy and second-law problems',
+        'completion_criterion' => 'All 18 second-law proofs verified',
+        'expected_revision'    => (int) ($m2CompV1Res['data']['revision'] ?? 0),
+    ]);
+
+    $xpBeforeM2Recovery = (int) get_user_meta($studentReplay, 'cnm_total_xp', true);
+    $winsBeforeM2Recovery = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d",
+        $studentReplay
+    ));
+
+    // Replay Mission 2's original v1 completion action -> recovers ONLY missing _v1 rewards with v1's immutable evidence!
+    $m2RecoverV1Res = dmtRest('POST', '/refocus/daily-missions/task/outcome', $m2V1Payload);
+    $xpAfterM2Recovery = (int) get_user_meta($studentReplay, 'cnm_total_xp', true);
+    $winsAfterM2Recovery = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d",
+        $studentReplay
+    ));
+    $recoveredM2V1Win = $wpdb->get_row($wpdb->prepare(
+        "SELECT title, evidence_reference, created_at, metadata_json FROM {$p}cnm_win_vault WHERE student_id = %d AND event_key = %s",
+        $studentReplay,
+        "mission_{$studentReplay}_{$m2TaskId}_v1"
+    ), ARRAY_A);
+    $recoveredM2V1Meta = is_array($recoveredM2V1Win) ? (json_decode((string) ($recoveredM2V1Win['metadata_json'] ?? '{}'), true) ?: []) : [];
+    $m2V2WinCountDuringRecovery = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d AND event_key = %s",
+        $studentReplay,
+        "mission_{$studentReplay}_{$m2TaskId}_v2"
+    ));
+
+    dmtOk(
+        $m2RecoverV1Res['status'] === 200
+        && !empty($m2RecoverV1Res['data']['already_applied'])
+        && !empty($m2RecoverV1Res['data']['rewards']['xp_awarded'])
+        && !empty($m2RecoverV1Res['data']['rewards']['win_recorded'])
+        && empty($m2RecoverV1Res['data']['task']['is_completed'])
+        && (int) ($m2RecoverV1Res['data']['task']['objective_version'] ?? 0) === 2
+        && ($xpAfterM2Recovery - $xpBeforeM2Recovery) === XPPolicy::DAILY_MISSION
+        && ($winsAfterM2Recovery - $winsBeforeM2Recovery) === 1
+        && is_array($recoveredM2V1Win)
+        && (($recoveredM2V1Win['title'] ?? '') === 'Mission Completed: Thermodynamics First Law v1')
+        && (($recoveredM2V1Win['evidence_reference'] ?? '') === 'Self-reported criterion met: All 12 PV work integrals solved')
+        && (($recoveredM2V1Win['created_at'] ?? '') === $m2V1OriginalCompletedAt)
+        && (int) ($recoveredM2V1Meta['objective_version'] ?? 0) === 1
+        && (($recoveredM2V1Meta['objective'] ?? '') === 'Complete 12 PV-diagram work problems')
+        && $m2V2WinCountDuringRecovery === 0,
+        'Replay recovers genuinely missing _v1 XP and _v1 Win Vault row using strictly v1 immutable evidence & original timestamp while keeping v2 unfinished with 0 _v2 rewards'
+    );
+
+    // 13c. Explicitly reopened completion at version 1 does NOT mint missing rewards on stale replay
+    $m3CreateRes = dmtRest('POST', '/refocus/daily-missions/task/create', [
+        'action_id'            => 'dm_rep_m3_create_' . $runTag,
+        'title'                => 'Calculus Definite Integrals v1',
+        'subject'              => 'Mathematics',
+        'completion_criterion' => 'Solve 10 King property integrals',
+        'date'                 => '2026-11-05',
+        'duration'             => 35,
+    ]);
+    $m3TaskId = (string) ($m3CreateRes['data']['task']['id'] ?? '');
+    $m3V1Act = 'dm_rep_m3_comp_v1_' . $runTag;
+    $m3V1Payload = [
+        'action_id'           => $m3V1Act,
+        'task_id'             => $m3TaskId,
+        'date'                => '2026-11-05',
+        'outcome'             => 'completed',
+        'confirmed_condition' => true,
+        'expected_revision'   => (int) ($m3CreateRes['data']['revision'] ?? 0),
+    ];
+    $m3CompRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', $m3V1Payload);
+
+    // Simulate missing v1 reward, then student explicitly reopens v1
+    $wpdb->delete($p . 'cnm_xp_transactions', [
+        'student_id' => $studentReplay,
+        'source_id'  => "mission_complete_{$m3TaskId}_v1",
+    ]);
+    update_user_meta($studentReplay, 'cnm_total_xp', $xpAfterM2Recovery);
+    $wpdb->delete($p . 'cnm_win_vault', [
+        'student_id' => $studentReplay,
+        'event_key'  => "mission_{$studentReplay}_{$m3TaskId}_v1",
+    ]);
+    $m3ReopenRes = dmtRest('POST', '/refocus/daily-missions/task/reopen', [
+        'task_id'           => $m3TaskId,
+        'date'              => '2026-11-05',
+        'expected_revision' => (int) ($m3CompRes['data']['revision'] ?? 0),
+    ]);
+
+    $m3StaleReplayRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', $m3V1Payload);
+    $xpAfterM3StaleReplay = (int) get_user_meta($studentReplay, 'cnm_total_xp', true);
+    $winsAfterM3StaleReplay = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d",
+        $studentReplay
+    ));
+
+    dmtOk(
+        $m3ReopenRes['status'] === 200
+        && $m3StaleReplayRes['status'] === 200
+        && !empty($m3StaleReplayRes['data']['already_applied'])
+        && empty($m3StaleReplayRes['data']['task']['is_completed'])
+        && empty($m3StaleReplayRes['data']['rewards']['xp_awarded'])
+        && empty($m3StaleReplayRes['data']['rewards']['win_recorded'])
+        && $xpAfterM3StaleReplay === $xpAfterM2Recovery
+        && $winsAfterM3StaleReplay === $winsAfterM2Recovery,
+        'Explicitly reopened version 1 completion marks its action retracted so stale replay leaves task open and mints 0 rewards'
+    );
+
 } finally {
     echo "\n--- Cleanup Disposable Fixtures ---\n";
     wp_set_current_user(0);
