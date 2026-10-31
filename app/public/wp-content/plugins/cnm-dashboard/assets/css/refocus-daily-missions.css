@@ -410,7 +410,7 @@ body.cnm-refocus-theme {
     width: 100%;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 24px 26px 56px;
+    padding: 16px 24px 48px;
     min-width: 0;
 }
 
@@ -515,13 +515,14 @@ body.cnm-refocus-theme {
     justify-content: center;
     min-height: 44px;
     min-width: 44px;
-    padding: 6px 12px;
+    padding: 4px 10px;
     border-radius: var(--rh-radius-sm);
     border: 1px solid var(--rh-gold-border);
     background: var(--rh-gold-soft);
     color: var(--rh-attention-text);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
+    line-height: 1.2;
     cursor: pointer;
     text-decoration: none;
     transition: background-color 0.14s ease;
@@ -591,15 +592,15 @@ body.cnm-refocus-theme {
     color: var(--rh-text);
 }
 
-/* ─── Top Header: Selected Date, Timezone, Sync Pill & Controls ─── */
+/* ─── Top Header: Selected Date, Timezone, Streak, Sync Pill & Controls ─── */
 .cnm-dm-header {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 18px;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 18px;
-    padding-bottom: 16px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--rh-border);
 }
 
@@ -611,13 +612,13 @@ body.cnm-refocus-theme {
 .cnm-dm-eyebrow-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     flex-wrap: wrap;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 .cnm-dm-eyebrow {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.09em;
     text-transform: uppercase;
@@ -634,12 +635,13 @@ body.cnm-refocus-theme {
 
 .cnm-dm-day-badge,
 .cnm-dm-tz-badge,
+.cnm-dm-streak-badge,
 .cnm-dm-sync-pill {
     display: inline-flex;
     align-items: center;
-    padding: 3px 10px;
+    padding: 2px 9px;
     border-radius: 999px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.35;
 }
@@ -655,6 +657,18 @@ body.cnm-refocus-theme {
     border: 1px solid var(--rh-border);
     color: var(--rh-muted);
     font-weight: 600;
+}
+
+.cnm-dm-streak-badge {
+    background: var(--rh-card-elev);
+    border: 1px solid var(--rh-gold-border);
+    color: var(--rh-attention-text);
+}
+
+.cnm-dm-streak-badge.is-unavailable {
+    background: var(--rh-attention-soft);
+    border-color: var(--rh-attention-border);
+    color: var(--rh-muted);
 }
 
 .cnm-dm-sync-pill {
@@ -683,9 +697,9 @@ body.cnm-refocus-theme {
 
 .cnm-dm-page-title {
     margin: 0;
-    font-size: 27px;
+    font-size: 23px;
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1.18;
     color: var(--rh-text);
     letter-spacing: -0.015em;
     overflow-wrap: anywhere;
@@ -713,23 +727,23 @@ body.cnm-refocus-theme {
     flex-wrap: wrap;
 }
 
-/* ─── 4-Metric Summary Strip ─── */
+/* ─── Compact 4-Metric Summary Strip ─── */
 .cnm-dm-summary-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 24px;
+    gap: 10px;
+    margin-bottom: 14px;
 }
 
 .cnm-dm-summary-card {
     background: var(--rh-card);
     border: 1px solid var(--rh-border);
-    border-radius: var(--rh-radius-lg);
-    padding: 15px 16px;
+    border-radius: var(--rh-radius-md);
+    padding: 10px 13px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 6px;
+    gap: 3px;
     min-width: 0;
 }
 
@@ -737,12 +751,12 @@ body.cnm-refocus-theme {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
 }
 
 .cnm-dm-summary-label {
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -750,15 +764,15 @@ body.cnm-refocus-theme {
 }
 
 .cnm-dm-summary-pct {
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 800;
     color: var(--rh-gold);
 }
 
 .cnm-dm-summary-value {
-    font-size: 23px;
+    font-size: 19.5px;
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1.16;
     color: var(--rh-text);
     overflow-wrap: anywhere;
 }
@@ -768,7 +782,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-dm-summary-value--muted {
-    font-size: 18px;
+    font-size: 16px;
     color: var(--rh-muted);
 }
 
@@ -777,19 +791,19 @@ body.cnm-refocus-theme {
 }
 
 .cnm-dm-summary-sub {
-    font-size: 13px;
-    line-height: 1.4;
+    font-size: 12px;
+    line-height: 1.34;
     color: var(--rh-muted);
     overflow-wrap: anywhere;
 }
 
 .cnm-dm-summary-manual {
     margin-top: 2px;
-    padding: 4px 8px;
-    border-radius: 7px;
+    padding: 3px 7px;
+    border-radius: 6px;
     background: var(--rh-card-elev);
     border: 1px solid var(--rh-border);
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--rh-muted);
     overflow-wrap: anywhere;
@@ -798,8 +812,8 @@ body.cnm-refocus-theme {
 /* Mathematically exact progress bar (zero border width skew on track) */
 .cnm-dm-progress-track {
     width: 100%;
-    height: 10px;
-    margin: 4px 0 2px;
+    height: 8px;
+    margin: 2px 0 1px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -820,22 +834,97 @@ body.cnm-refocus-theme {
 .cnm-dm-workspace-body {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 16px;
     min-width: 0;
 }
 
 .cnm-dm-section {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
 }
 
 .cnm-dm-section--overdue {
-    padding: 16px 18px;
-    border-radius: var(--rh-radius-lg);
+    padding: 0;
+    border-radius: var(--rh-radius-md);
     background: rgba(242, 184, 75, 0.06);
     border: 1px solid var(--rh-attention-border);
+    overflow: hidden;
+}
+
+.cnm-dm-overdue-details {
+    width: 100%;
+}
+
+.cnm-dm-overdue-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 14px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.cnm-dm-overdue-summary::-webkit-details-marker {
+    display: none;
+}
+
+.cnm-dm-overdue-summary-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.cnm-dm-overdue-count-badge {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--rh-gold);
+    color: var(--rh-gold-ink);
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cnm-dm-overdue-title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.cnm-dm-overdue-heading-text {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--rh-text);
+    overflow-wrap: anywhere;
+}
+
+.cnm-dm-overdue-summary-hint {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rh-attention-text);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.cnm-dm-overdue-body {
+    padding: 12px 14px 14px;
+    border-top: 1px solid rgba(242, 184, 75, 0.24);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .cnm-dm-section--unscheduled {
@@ -1532,6 +1621,18 @@ body.cnm-refocus-theme {
     background: var(--rh-gold-soft);
 }
 
+.cnm-dm-study-date-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.cnm-dm-field-hint {
+    font-size: 12px;
+    line-height: 1.38;
+    color: var(--rh-muted);
+}
+
 .cnm-dm-optional-details {
     border-radius: var(--rh-radius-md);
     border: 1px solid var(--rh-border);
@@ -1631,13 +1732,15 @@ body.cnm-refocus-theme {
     }
 
     .cnm-dm-main {
-        padding: 16px 14px 44px;
+        padding: 12px 12px 40px;
     }
 
     .cnm-dm-header {
         flex-direction: column;
         align-items: stretch;
-        gap: 14px;
+        gap: 10px;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
     }
 
     .cnm-dm-header-title-group {
@@ -1645,13 +1748,13 @@ body.cnm-refocus-theme {
     }
 
     .cnm-dm-page-title {
-        font-size: 22px;
+        font-size: 20px;
     }
 
     .cnm-dm-header-controls {
         flex-direction: column;
         align-items: stretch;
-        gap: 10px;
+        gap: 8px;
     }
 
     .cnm-dm-day-nav {
@@ -1662,8 +1765,8 @@ body.cnm-refocus-theme {
     }
 
     .cnm-dm-day-nav .cnm-dm-btn {
-        padding: 8px 10px;
-        font-size: 13.5px;
+        padding: 7px 9px;
+        font-size: 13px;
     }
 
     .cnm-dm-header-actions {
@@ -1677,20 +1780,27 @@ body.cnm-refocus-theme {
 @media (max-width: 560px) {
     .cnm-dm-summary-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    #cnmDmCompletedSummaryCard,
-    #cnmDmAvailabilityCard {
-        grid-column: 1 / -1;
+        gap: 8px;
+        margin-bottom: 12px;
     }
 
     .cnm-dm-summary-card {
-        padding: 13px 14px;
+        padding: 9px 11px;
+        gap: 3px;
     }
 
     .cnm-dm-summary-value {
-        font-size: 20px;
+        font-size: 17.5px;
+    }
+
+    .cnm-dm-summary-value--muted {
+        font-size: 14.5px;
+    }
+
+    .cnm-dm-inline-action {
+        padding: 4px 8px;
+        font-size: 11.5px;
+        width: 100%;
     }
 
     .cnm-dm-mission-card,

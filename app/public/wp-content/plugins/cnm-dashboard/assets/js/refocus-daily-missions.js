@@ -43,6 +43,7 @@
         lastFocusedBeforeModal: null,
         taskDraftSession: null,
         outcomeDraftSession: null,
+        userToggledOverdueOpen: false,
         missionsIndex: new Map()
     };
 
@@ -80,6 +81,7 @@
 
         relativeBadge: document.getElementById('cnmDmRelativeBadge'),
         timezoneBadge: document.getElementById('cnmDmTimezoneBadge'),
+        streakBadge: document.getElementById('cnmDmStreakBadge'),
         syncStatusPill: document.getElementById('cnmDmSyncStatusPill'),
         dateHeading: document.getElementById('cnmDmDateHeading'),
 
@@ -105,6 +107,11 @@
 
         workspaceBody: document.getElementById('cnmDmWorkspaceBody'),
         overdueSection: document.getElementById('cnmDmOverdueSection'),
+        overdueDetails: document.getElementById('cnmDmOverdueDetails'),
+        overdueSummaryToggle: document.getElementById('cnmDmOverdueSummaryToggle'),
+        overdueCountBadge: document.getElementById('cnmDmOverdueCountBadge'),
+        overdueHeading: document.getElementById('cnmDmOverdueHeading'),
+        overdueSummaryHint: document.getElementById('cnmDmOverdueSummaryHint'),
         overdueList: document.getElementById('cnmDmOverdueList'),
         screenStateCard: document.getElementById('cnmDmScreenStateCard'),
         nextMissionSection: document.getElementById('cnmDmNextMissionSection'),
@@ -147,6 +154,7 @@
         remainingDateRow: document.getElementById('cnmDmRemainingDateRow'),
         remainingTargetDate: document.getElementById('cnmDmRemainingTargetDate'),
         remainingCustomDate: document.getElementById('cnmDmRemainingCustomDate'),
+        outcomeStudyDate: document.getElementById('cnmDmOutcomeStudyDate'),
         outcomeNote: document.getElementById('cnmDmOutcomeNote'),
         manualMinutes: document.getElementById('cnmDmManualMinutes'),
         outcomeFormError: document.getElementById('cnmDmOutcomeFormError'),
@@ -553,10 +561,15 @@
             pillsHtml += '<span class="cnm-dm-pill">' + escapeHtml(m.task_type) + '</span>';
         }
         if (m.focus_sessions && m.focus_sessions.label) {
-            pillsHtml += '<span class="cnm-dm-pill cnm-dm-pill--focus">' + escapeHtml(m.focus_sessions.label) + '</span>';
+            const focusUnavail = m.focus_sessions.status === 'unavailable';
+            const focusCls = focusUnavail ? 'cnm-dm-pill cnm-dm-pill--overdue' : 'cnm-dm-pill cnm-dm-pill--focus';
+            pillsHtml += '<span class="' + focusCls + '" data-focus-status="' + escapeHtml(m.focus_sessions.status || 'ok') + '">' + escapeHtml(m.focus_sessions.label) + '</span>';
         }
-        if (Number(m.manual_reported_minutes || 0) > 0) {
-            pillsHtml += '<span class="cnm-dm-pill">Manual report: ' + escapeHtml(String(m.manual_reported_minutes)) + 'm</span>';
+        const dayManualMins = (m.day_manual_reported_minutes !== undefined && m.day_manual_reported_minutes !== null)
+            ? Number(m.day_manual_reported_minutes)
+            : Number(m.manual_reported_minutes || 0);
+        if (dayManualMins > 0) {
+            pillsHtml += '<span class="cnm-dm-pill">Manual report: ' + escapeHtml(String(dayManualMins)) + 'm</span>';
         }
 
         const statusBadgeHtml =
@@ -753,6 +766,9 @@
         if (r.completed_effort_minutes != null) {
             details.push(r.completed_effort_minutes + ' min completed on this day');
         }
+        if (Number(r.manual_reported_minutes || 0) > 0) {
+            details.push(r.manual_reported_minutes + 'm manual study time on this day');
+        }
         if (r.where_now_label) {
             details.push(r.where_now_label);
         }
@@ -838,7 +854,12 @@
             extraHtml += '</div>';
         }
 
-        if (isAllCompleted && Array.isArray(ss.recorded_wins) && ss.recorded_wins.length > 0) {
+        if (isAllCompleted && ss.recorded_wins_status === 'unavailable') {
+            extraHtml +=
+                '<div class="cnm-dm-destination-missing" data-wins-status="unavailable">' +
+                    '<strong>Win Vault temporarily unavailable:</strong> Recorded wins could not be loaded right now.' +
+                '</div>';
+        } else if (isAllCompleted && Array.isArray(ss.recorded_wins) && ss.recorded_wins.length > 0) {
             extraHtml += '<div class="cnm-dm-wins-list" aria-label="Recorded wins for this day">';
             ss.recorded_wins.forEach(function (w) {
                 extraHtml +=
@@ -878,6 +899,13 @@
             }
         }
         return state.vm.day_capacity_options[0] || null;
+    }
+
+    function syncOverdueDisclosureHint() {
+        if (!els.overdueDetails || !els.overdueSummaryHint) {
+            return;
+        }
+        els.overdueSummaryHint.textContent = els.overdueDetails.open ? 'Hide \u25B4' : 'Review \u25BE';
     }
 
     function renderViewModel(vm) {
@@ -930,12 +958,27 @@
             els.openWeeklyPlannerLink.href = vm.links.weekly_planner_url;
         }
 
-        // 2. Summary Strip (4 Separated Metrics + Mathematically Exact Progress Bar)
+        // 2. Summary Strip (4 Separated Metrics + Streak Status + Mathematically Exact Progress Bar)
         const sum = vm.summary || {};
         const alloc = sum.allocated_time || {};
         const rec = sum.recorded_study_time || {};
         const comp = sum.completed_missions || {};
         const avail = sum.availability || {};
+        const streak = sum.streak || {};
+
+        if (els.streakBadge) {
+            const stStatus = streak.status || 'ok';
+            els.streakBadge.dataset.streakStatus = stStatus;
+            if (stStatus === 'unavailable') {
+                els.streakBadge.textContent = 'Streak: Unavailable';
+                els.streakBadge.classList.add('is-unavailable');
+            } else {
+                const stCount = Number(streak.current_streak || 0);
+                const stFmt = streak.formatted || (stCount + (stCount === 1 ? ' day' : ' days'));
+                els.streakBadge.textContent = 'Streak: ' + stFmt;
+                els.streakBadge.classList.remove('is-unavailable');
+            }
+        }
 
         if (els.allocatedValue) {
             els.allocatedValue.textContent = alloc.formatted || '0m';
@@ -944,7 +987,10 @@
             els.allocatedDetail.textContent = alloc.detail_label || '';
         }
         if (els.recordedValue) {
-            els.recordedValue.textContent = rec.formatted || '0m';
+            const recUnavail = rec.status === 'unavailable';
+            els.recordedValue.textContent = rec.formatted || (recUnavail ? 'Unavailable' : '0m');
+            els.recordedValue.dataset.recordedStatus = rec.status || 'ok';
+            els.recordedValue.className = 'cnm-dm-summary-value ' + (recUnavail ? 'cnm-dm-summary-value--muted' : 'cnm-dm-summary-value--emerald');
         }
         if (els.recordedDetail) {
             els.recordedDetail.textContent = rec.detail_label || '';
@@ -998,17 +1044,39 @@
                 : 'Set your study budget to compare planned missions against capacity.';
         }
 
-        // 3. Overdue / Earlier Unfinished Work
+        // 3. Overdue / Earlier Unfinished Work (Collapsed behind count by default)
         const overdueArr = Array.isArray(vm.overdue_missions) ? vm.overdue_missions : [];
         if (els.overdueSection && els.overdueList) {
             if (overdueArr.length > 0) {
+                if (els.overdueCountBadge) {
+                    els.overdueCountBadge.textContent = String(overdueArr.length);
+                }
+                if (els.overdueHeading) {
+                    els.overdueHeading.textContent = overdueArr.length === 1
+                        ? '1 unfinished mission from an earlier day'
+                        : (overdueArr.length + ' unfinished missions from earlier days');
+                }
                 els.overdueList.innerHTML = overdueArr.map(function (m) {
                     return renderMissionCard(m, 'overdue');
                 }).join('');
                 els.overdueSection.hidden = false;
+                if (els.overdueDetails && !state.userToggledOverdueOpen) {
+                    els.overdueDetails.open = false;
+                }
+                syncOverdueDisclosureHint();
             } else {
+                if (els.overdueCountBadge) {
+                    els.overdueCountBadge.textContent = '0';
+                }
+                if (els.overdueHeading) {
+                    els.overdueHeading.textContent = 'Earlier unfinished work (0)';
+                }
                 els.overdueList.innerHTML = '';
                 els.overdueSection.hidden = true;
+                if (els.overdueDetails) {
+                    els.overdueDetails.open = false;
+                }
+                state.userToggledOverdueOpen = false;
             }
         }
 
@@ -1342,6 +1410,11 @@
             els.remainingCustomDate.value = '';
         }
 
+        const liveToday = getCurrentDateInTimezone(state.timezone) || state.knownTodayDate || '';
+        if (els.outcomeStudyDate && liveToday) {
+            els.outcomeStudyDate.max = liveToday;
+        }
+
         if (restoredDraft && restoredDraft.fields) {
             const f = restoredDraft.fields;
             const targetRadio = els.outcomeForm.querySelector('input[name="outcome"][value="' + (f.outcome || 'completed') + '"]');
@@ -1375,6 +1448,9 @@
                 } else if (els.remainingCustomDate) {
                     els.remainingCustomDate.value = f.remaining_target_date;
                 }
+            }
+            if (els.outcomeStudyDate) {
+                els.outcomeStudyDate.value = f.study_date || liveToday;
             }
             if (els.outcomeNote) {
                 els.outcomeNote.value = f.note || '';
@@ -1414,6 +1490,9 @@
             if (els.remainingScheduleMode) {
                 els.remainingScheduleMode.value = 'date';
             }
+            if (els.outcomeStudyDate) {
+                els.outcomeStudyDate.value = liveToday;
+            }
             if (els.outcomeNote) {
                 els.outcomeNote.value = '';
             }
@@ -1447,6 +1526,18 @@
             action_id: state.outcomeDraftSession ? state.outcomeDraftSession.actionId : generateActionId('dm_out'),
             note: els.outcomeNote ? els.outcomeNote.value.trim() : ''
         };
+
+        const liveToday = getCurrentDateInTimezone(state.timezone) || state.knownTodayDate || '';
+        if (els.outcomeStudyDate) {
+            const studyDateVal = els.outcomeStudyDate.value.trim();
+            if (!studyDateVal || !/^\d{4}-\d{2}-\d{2}$/.test(studyDateVal)) {
+                return { error: 'Select a valid study / completion date (YYYY-MM-DD).' };
+            }
+            if (liveToday && studyDateVal > liveToday) {
+                return { error: 'Study / completion date cannot be in the future (' + liveToday + ' in your timezone).' };
+            }
+            payload.study_date = studyDateVal;
+        }
 
         if (els.manualMinutes && els.manualMinutes.value.trim() !== '') {
             const mm = parseInt(els.manualMinutes.value, 10);
@@ -1545,6 +1636,7 @@
                 blocked_next_step: els.blockedNextAction ? els.blockedNextAction.value.trim() : '',
                 remaining_schedule_mode: payload.remaining_schedule_mode,
                 remaining_target_date: payload.remaining_target_date,
+                study_date: payload.study_date,
                 note: payload.note,
                 manual_reported_minutes: payload.manual_reported_minutes
             }
@@ -2406,6 +2498,13 @@
             });
         }
 
+        if (els.overdueDetails) {
+            els.overdueDetails.addEventListener('toggle', function () {
+                state.userToggledOverdueOpen = Boolean(els.overdueDetails.open);
+                syncOverdueDisclosureHint();
+            });
+        }
+
         // Delegated workspace mission & screen-state actions
         if (els.workspaceBody) {
             els.workspaceBody.addEventListener('click', function (evt) {
@@ -2420,7 +2519,15 @@
                         navigateToDate(state.vm.selected_day.next_date, true);
                     } else if (kind === 'scroll_existing_work') {
                         const sel = stateBtn.dataset.targetAnchor || '#cnmDmUnscheduledSection';
-                        const targetEl = document.querySelector(sel) || els.unscheduledSection || els.overdueSection;
+                        const hasUnsch = els.unscheduledSection && !els.unscheduledSection.hidden;
+                        const targetEl = (!hasUnsch && els.overdueSection && !els.overdueSection.hidden)
+                            ? els.overdueSection
+                            : (document.querySelector(sel) || els.unscheduledSection || els.overdueSection);
+                        if (targetEl === els.overdueSection && els.overdueDetails) {
+                            els.overdueDetails.open = true;
+                            state.userToggledOverdueOpen = true;
+                            syncOverdueDisclosureHint();
+                        }
                         if (targetEl && typeof targetEl.scrollIntoView === 'function') {
                             targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }

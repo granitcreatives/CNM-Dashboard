@@ -7,6 +7,7 @@ use CNM\Dashboard\Database\UniversalToolRepository;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
 use CNM\Dashboard\Services\ChapterPriorityEngine;
 use CNM\Dashboard\Services\MissionService;
+use CNM\Dashboard\Services\StudyActivityService;
 use DateTimeImmutable;
 use DateTimeZone;
 use RuntimeException;
@@ -46,15 +47,95 @@ class DailyMissionsService
     public function __construct(
         ?PlanJourneyService $planService = null,
         ?UniversalToolRepository $toolRepo = null,
-        ?AuthorizationService $auth = null
+        ?AuthorizationService $auth = null,
+        ?object $wpdb = null
     ) {
-        global $wpdb;
-        $this->wpdb = $wpdb;
+        if ($wpdb !== null) {
+            $this->wpdb = $wpdb;
+        } else {
+            global $wpdb;
+            $this->wpdb = $wpdb;
+        }
         $this->toolRepo = $toolRepo ?? (function_exists('cnm_app')
             ? cnm_app(UniversalToolRepository::class)
             : new UniversalToolRepository());
         $this->planService = $planService ?? new PlanJourneyService($this->toolRepo);
         $this->auth = $auth ?? (function_exists('cnm_app') ? cnm_app(AuthorizationService::class) : null);
+    }
+
+    /**
+     * Execute a database read while suppressing stdout HTML error dumps and checking `$wpdb->last_error`
+     * (and `=== false`) immediately after the query. Throws `RuntimeException` on any DB failure.
+     */
+    protected function runCheckedDbCall(callable $queryFn, string $context): mixed
+    {
+        if (!is_object($this->wpdb)) {
+            throw new RuntimeException("Database connection unavailable during {$context}.");
+        }
+
+        $adapters = [$this->wpdb];
+        if (isset($GLOBALS['wpdb']) && is_object($GLOBALS['wpdb']) && $GLOBALS['wpdb'] !== $this->wpdb) {
+            $adapters[] = $GLOBALS['wpdb'];
+        }
+
+        $prevSuppress = [];
+        foreach ($adapters as $idx => $adapter) {
+            if (method_exists($adapter, 'suppress_errors')) {
+                $prevSuppress[$idx] = $adapter->suppress_errors(true);
+            }
+            if (property_exists($adapter, 'last_error') || isset($adapter->last_error)) {
+                $adapter->last_error = '';
+            }
+        }
+
+        try {
+            $result = $queryFn($this->wpdb);
+        } finally {
+            foreach ($adapters as $idx => $adapter) {
+                if (array_key_exists($idx, $prevSuppress) && method_exists($adapter, 'suppress_errors')) {
+                    $adapter->suppress_errors($prevSuppress[$idx]);
+                }
+            }
+        }
+
+        $lastError = '';
+        foreach ($adapters as $adapter) {
+            if (property_exists($adapter, 'last_error') || isset($adapter->last_error)) {
+                $err = trim((string) $adapter->last_error);
+                if ($err !== '') {
+                    $lastError = $err;
+                    break;
+                }
+            }
+        }
+
+        if ($result === false || $lastError !== '') {
+            throw new RuntimeException(sprintf(
+                'Database query failed during %s%s',
+                $context,
+                $lastError !== '' ? (': ' . $lastError) : '.'
+            ));
+        }
+
+        return $result;
+    }
+
+    /**
+     * Check table existence via `SHOW TABLES LIKE %s` while verifying `$wpdb->last_error === ''` immediately,
+     * so failed metadata queries throw instead of masquerading as missing/empty tables.
+     */
+    protected function tableExistsChecked(string $table, string $context): bool
+    {
+        if (!is_object($this->wpdb) || !method_exists($this->wpdb, 'suppress_errors')) {
+            return true;
+        }
+
+        $found = $this->runCheckedDbCall(
+            static fn($db) => $db->get_var($db->prepare('SHOW TABLES LIKE %s', $table)),
+            "{$context} (table check: {$table})"
+        );
+
+        return is_string($found) && $found === $table;
     }
 
     public function getPlanJourneyService(): PlanJourneyService
@@ -130,12 +211,22 @@ class DailyMissionsService
         }
 
         // 2. Read canonical `power_planner/default`, `blueprint/default`, and `rank_snapshot/default` strictly read-only
-        [$rawPlannerData, $currentRevision] = $this->planService->getRawPlannerState($studentId);
-        $rawBlueprintState = $this->toolRepo->getCurrentState($studentId, 'blueprint', 'default');
+        //    Checking database errors immediately so failed canonical reads return 503 Unavailable instead of fake empty day
+        [$rawPlannerData, $currentRevision] = $this->runCheckedDbCall(
+            fn() => $this->planService->getRawPlannerState($studentId),
+            'power_planner_state_read'
+        );
+        $rawBlueprintState = $this->runCheckedDbCall(
+            fn() => $this->toolRepo->getCurrentState($studentId, 'blueprint', 'default'),
+            'blueprint_state_read'
+        );
         $rawBlueprintData = ($rawBlueprintState !== null && is_array($rawBlueprintState->data_decoded ?? null))
             ? $rawBlueprintState->data_decoded
             : [];
-        $rawRankState = $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default');
+        $rawRankState = $this->runCheckedDbCall(
+            fn() => $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default'),
+            'rank_snapshot_state_read'
+        );
         $rawRankData = ($rawRankState !== null && is_array($rawRankState->data_decoded ?? null))
             ? $rawRankState->data_decoded
             : [];
@@ -144,9 +235,38 @@ class DailyMissionsService
         $availabilityConfig = $this->evaluateAvailability($rawPlannerData, $rawBlueprintData);
 
         // 4. Preload course/lesson catalog & Focus Block session metrics read-only
+        //    Failed Focus Block reads return an explicit unavailable state and NEVER substitute 0m
         $catalogIndex = $this->loadLessonCatalogIndex($studentId);
-        $focusByMission = $this->queryFocusSessionsByMission($studentId);
-        $recordedDayFocus = $this->queryRecordedFocusTimeForDate($studentId, $selectedDate, $tz);
+        $focusSessionsUnavailable = false;
+        $focusByMission = [];
+        if (isset($this->simulatedFailures['focus_sessions'])) {
+            $focusSessionsUnavailable = true;
+            $recordedDayFocus = [
+                'status'         => 'unavailable',
+                'minutes'        => null,
+                'formatted'      => 'Unavailable',
+                'sessions_count' => null,
+                'detail_label'   => 'Recorded Focus Block time temporarily unavailable',
+            ];
+        } else {
+            try {
+                $focusByMission = $this->queryFocusSessionsByMission($studentId);
+                $recordedDayFocus = $this->queryRecordedFocusTimeForDate($studentId, $selectedDate, $tz);
+                if (($recordedDayFocus['status'] ?? 'ok') === 'unavailable') {
+                    $focusSessionsUnavailable = true;
+                }
+            } catch (Throwable $e) {
+                $focusSessionsUnavailable = true;
+                $focusByMission = [];
+                $recordedDayFocus = [
+                    'status'         => 'unavailable',
+                    'minutes'        => null,
+                    'formatted'      => 'Unavailable',
+                    'sessions_count' => null,
+                    'detail_label'   => 'Recorded Focus Block time temporarily unavailable',
+                ];
+            }
+        }
 
         // 5. Inspect all canonical tasks across dated `planner` and `unscheduled`
         $plannerMap = is_array($rawPlannerData['planner'] ?? null) ? $rawPlannerData['planner'] : [];
@@ -156,6 +276,7 @@ class DailyMissionsService
         $totalActiveDatedTasksAcrossPlan = 0;
         $allocatedMinutesByDate = [];
         $untimedCountByDate = [];
+        $dayManualReportedMinutes = 0;
 
         $selectedDayScheduledAll = [];
         $overdueMissions = [];
@@ -186,6 +307,9 @@ class DailyMissionsService
                 $seenGlobalIds[$tId] = true;
                 $totalActiveDatedTasksAcrossPlan++;
 
+                // Aggregate dated manual study minutes strictly by actual `study_date`, independent of current task placement
+                $dayManualReportedMinutes += (int) ($norm['manual_minutes_by_date'][$selectedDate] ?? 0);
+
                 if (!empty($norm['has_duration']) && $norm['duration'] !== null) {
                     $allocatedMinutesByDate[$dStr] = ($allocatedMinutesByDate[$dStr] ?? 0) + (int) $norm['duration'];
                 } else {
@@ -198,7 +322,8 @@ class DailyMissionsService
                     $todayDate,
                     $catalogIndex,
                     $focusByMission[$tId] ?? null,
-                    $isParentViewer
+                    $isParentViewer,
+                    $focusSessionsUnavailable
                 );
 
                 if ($dStr === $selectedDate) {
@@ -235,6 +360,8 @@ class DailyMissionsService
             }
             $seenGlobalIds[$uId] = true;
 
+            $dayManualReportedMinutes += (int) ($normU['manual_minutes_by_date'][$selectedDate] ?? 0);
+
             $receipt = $this->extractOutcomeReceiptForDate($normU, $selectedDate, null, $isParentViewer);
             if ($receipt !== null) {
                 $recordedDayHistoryReceipts[] = $receipt;
@@ -246,7 +373,8 @@ class DailyMissionsService
                 $todayDate,
                 $catalogIndex,
                 $focusByMission[$uId] ?? null,
-                $isParentViewer
+                $isParentViewer,
+                $focusSessionsUnavailable
             );
         }
 
@@ -254,7 +382,6 @@ class DailyMissionsService
         $dayAllocatedMinutes = 0;
         $dayTimedDurationCount = 0;
         $dayUntimedCount = 0;
-        $dayManualReportedMinutes = 0;
         $incompleteOnDay = [];
         $completedOnDay = [];
 
@@ -265,7 +392,6 @@ class DailyMissionsService
             } else {
                 $dayUntimedCount++;
             }
-            $dayManualReportedMinutes += (int) ($m['manual_reported_minutes'] ?? 0);
 
             if (!empty($m['is_completed'])) {
                 $completedOnDay[] = $m;
@@ -390,21 +516,44 @@ class DailyMissionsService
             $untimedCountByDate
         );
 
-        // Read-only streak summary (0 DB writes!)
-        $streakDays = 0;
-        $lastActiveDate = 'Never';
-        try {
-            $missionSvc = function_exists('cnm_app')
-                ? cnm_app(MissionService::class)
-                : new MissionService();
-            $streakDto = method_exists($missionSvc, 'getStreakSummaryReadOnly')
-                ? $missionSvc->getStreakSummaryReadOnly($studentId)
-                : $missionSvc->getStreakSummary($studentId);
-            $streakDays = (int) ($streakDto->currentStreak ?? 0);
-            $lastActiveDate = (string) ($streakDto->lastActiveDate ?? 'Never');
-        } catch (Throwable $e) {
-            $streakDays = 0;
+        // Read-only streak summary (0 DB writes; never substitutes 0 on DB failure)
+        if (isset($this->simulatedFailures['streak'])) {
+            $streakState = [
+                'status'           => 'unavailable',
+                'current_streak'   => null,
+                'formatted'        => 'Unavailable',
+                'last_active_date' => null,
+                'detail_label'     => 'Streak temporarily unavailable',
+            ];
+        } else {
+            try {
+                $studySvc = new StudyActivityService($this->wpdb);
+                $missionSvc = new MissionService($this->wpdb, $studySvc);
+                $streakDto = $missionSvc->getStreakSummaryReadOnly($studentId);
+                $streakDays = (int) ($streakDto->streakCount ?? ($streakDto->currentStreak ?? 0));
+                $lastActiveDate = (string) ($streakDto->lastCompletedAt ?? ($streakDto->lastActiveDate ?? 'Never'));
+                $streakState = [
+                    'status'           => 'ok',
+                    'current_streak'   => $streakDays,
+                    'formatted'        => $streakDays === 1 ? '1 day' : "{$streakDays} days",
+                    'last_active_date' => $lastActiveDate,
+                    'detail_label'     => $streakDays > 0
+                        ? sprintf('%d meaningful study %s in a row', $streakDays, $streakDays === 1 ? 'day' : 'days')
+                        : 'No active study streak yet',
+                ];
+            } catch (Throwable $e) {
+                $streakState = [
+                    'status'           => 'unavailable',
+                    'current_streak'   => null,
+                    'formatted'        => 'Unavailable',
+                    'last_active_date' => null,
+                    'detail_label'     => 'Streak temporarily unavailable',
+                ];
+            }
         }
+
+        // Read-only Win Vault state for selected date (0 DB writes; never substitutes 0 on DB failure)
+        $recordedDayWinsState = $this->queryRecordedWinsStateForDay($studentId, $selectedDate, $tz, $completedOnDay);
 
         // 8. Build links (parent-scoped when applicable)
         $links = [
@@ -442,7 +591,7 @@ class DailyMissionsService
             $rawBlueprintData,
             $links,
             $isParentViewer,
-            $completedOnDay
+            $recordedDayWinsState
         );
 
         return [
@@ -512,10 +661,8 @@ class DailyMissionsService
                     'label'                 => $availabilityLabel,
                     'setup_action_label'    => $availabilityConfig['is_set'] ? 'Adjust availability' : 'Set availability',
                 ],
-                'streak'              => [
-                    'current_streak'   => $streakDays,
-                    'last_active_date' => $lastActiveDate,
-                ],
+                'streak'              => $streakState,
+                'wins'                => $recordedDayWinsState,
             ],
             'day_capacity_options'   => $dayCapacityOptions,
             'screen_state'           => $screenState,
@@ -673,29 +820,33 @@ class DailyMissionsService
         $lessonsTable = $this->wpdb->prefix . 'cnm_course_lessons';
 
         if (
-            $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $coursesTable)) !== $coursesTable
-            || $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $lessonsTable)) !== $lessonsTable
+            !$this->tableExistsChecked($coursesTable, 'lesson_catalog_courses')
+            || !$this->tableExistsChecked($lessonsTable, 'lesson_catalog_lessons')
         ) {
             return $index;
         }
 
         $isFixture = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
-        $hasCourseFixtureCol = (bool) $this->wpdb->get_var(
-            "SHOW COLUMNS FROM {$coursesTable} LIKE 'is_test_fixture'"
+        $hasCourseFixtureCol = (bool) $this->runCheckedDbCall(
+            static fn($db) => $db->get_var("SHOW COLUMNS FROM {$coursesTable} LIKE 'is_test_fixture'"),
+            'lesson_catalog_fixture_column_check'
         );
         $fixtureFilter = (!$isFixture && $hasCourseFixtureCol)
             ? 'WHERE COALESCE(c.is_test_fixture, 0) = 0'
             : '';
 
-        $rows = $this->wpdb->get_results(
-            "SELECT l.id, l.course_id, l.title, l.status AS lesson_status,
-                    c.title AS course_title, c.product_code, c.status AS course_status
-             FROM {$lessonsTable} l
-             LEFT JOIN {$coursesTable} c ON c.id = l.course_id
-             {$fixtureFilter}
-             ORDER BY l.id ASC
-             LIMIT 500",
-            ARRAY_A
+        $rows = $this->runCheckedDbCall(
+            static fn($db) => $db->get_results(
+                "SELECT l.id, l.course_id, l.title, l.status AS lesson_status,
+                        c.title AS course_title, c.product_code, c.status AS course_status
+                 FROM {$lessonsTable} l
+                 LEFT JOIN {$coursesTable} c ON c.id = l.course_id
+                 {$fixtureFilter}
+                 ORDER BY l.id ASC
+                 LIMIT 500",
+                ARRAY_A
+            ),
+            'lesson_catalog_select'
         ) ?: [];
 
         $entitledCache = [];
@@ -764,20 +915,27 @@ class DailyMissionsService
      */
     protected function queryFocusSessionsByMission(int $studentId): array
     {
+        if (isset($this->simulatedFailures['focus_sessions'])) {
+            throw new RuntimeException($this->simulatedFailures['focus_sessions']);
+        }
+
         $table = $this->wpdb->prefix . 'cnm_focus_sessions';
-        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+        if (!$this->tableExistsChecked($table, 'focus_sessions_by_mission')) {
             return [];
         }
 
-        $rows = $this->wpdb->get_results($this->wpdb->prepare(
-            "SELECT session_id, session_uuid, mission_id, duration_seconds, completion_status, started_at, completed_at
-             FROM {$table}
-             WHERE student_id = %d
-               AND mission_id IS NOT NULL
-               AND mission_id != ''
-             ORDER BY session_id ASC",
-            $studentId
-        ), ARRAY_A) ?: [];
+        $rows = $this->runCheckedDbCall(
+            static fn($db) => $db->get_results($db->prepare(
+                "SELECT session_id, session_uuid, mission_id, duration_seconds, completion_status, started_at, completed_at
+                 FROM {$table}
+                 WHERE student_id = %d
+                   AND mission_id IS NOT NULL
+                   AND mission_id != ''
+                 ORDER BY session_id ASC",
+                $studentId
+            ), ARRAY_A),
+            'focus_sessions_by_mission_select'
+        ) ?: [];
 
         $seenKeys = [];
         $grouped = [];
@@ -819,11 +977,14 @@ class DailyMissionsService
         }
 
         $activeTable = $this->wpdb->prefix . 'cnm_focus_sessions_active';
-        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $activeTable)) === $activeTable) {
-            $activeRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT mission_id, session_state FROM {$activeTable} WHERE student_id = %d AND mission_id IS NOT NULL AND mission_id != '' LIMIT 1",
-                $studentId
-            ), ARRAY_A);
+        if ($this->tableExistsChecked($activeTable, 'focus_sessions_active_by_mission')) {
+            $activeRow = $this->runCheckedDbCall(
+                static fn($db) => $db->get_row($db->prepare(
+                    "SELECT mission_id, session_state FROM {$activeTable} WHERE student_id = %d AND mission_id IS NOT NULL AND mission_id != '' LIMIT 1",
+                    $studentId
+                ), ARRAY_A),
+                'focus_sessions_active_by_mission_select'
+            );
             if (is_array($activeRow) && !empty($activeRow['mission_id'])) {
                 $amId = trim((string) $activeRow['mission_id']);
                 if ($amId !== '') {
@@ -853,6 +1014,7 @@ class DailyMissionsService
     /**
      * Query actual recorded Focus Block study time on `$selectedDate` in the student's timezone,
      * deduplicated by `uuid` / `session_id` so sessions are never double-counted.
+     * Checks database errors immediately (including `SHOW TABLES`) and returns `unavailable` (`null` minutes) on failure.
      *
      * @return array<string, mixed>
      */
@@ -861,39 +1023,52 @@ class DailyMissionsService
         if (isset($this->simulatedFailures['focus_sessions'])) {
             return [
                 'status'         => 'unavailable',
-                'minutes'        => 0,
+                'minutes'        => null,
                 'formatted'      => 'Unavailable',
-                'sessions_count' => 0,
+                'sessions_count' => null,
                 'detail_label'   => 'Recorded Focus Block time temporarily unavailable',
             ];
         }
 
-        $table = $this->wpdb->prefix . 'cnm_focus_sessions';
-        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+        try {
+            $table = $this->wpdb->prefix . 'cnm_focus_sessions';
+            if (!$this->tableExistsChecked($table, 'focus_sessions_for_date')) {
+                return [
+                    'status'         => 'ok',
+                    'minutes'        => 0,
+                    'formatted'      => '0m',
+                    'sessions_count' => 0,
+                    'detail_label'   => 'No Focus Block sessions recorded on this date',
+                ];
+            }
+
+            $startBound = (new DateTimeImmutable($selectedDate . ' 00:00:00', $tz))->format('Y-m-d H:i:s');
+            $endBound = (new DateTimeImmutable($selectedDate . ' 23:59:59', $tz))->format('Y-m-d H:i:s');
+
+            $rows = $this->runCheckedDbCall(
+                static fn($db) => $db->get_results($db->prepare(
+                    "SELECT session_id, session_uuid, duration_seconds, started_at, completed_at
+                     FROM {$table}
+                     WHERE student_id = %d
+                       AND completion_status = 'completed'
+                       AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
+                       AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s
+                     ORDER BY session_id ASC",
+                    $studentId,
+                    $startBound,
+                    $endBound
+                ), ARRAY_A),
+                'focus_sessions_for_date_select'
+            ) ?: [];
+        } catch (Throwable $e) {
             return [
-                'status'         => 'ok',
-                'minutes'        => 0,
-                'formatted'      => '0m',
-                'sessions_count' => 0,
-                'detail_label'   => 'No Focus Block sessions recorded on this date',
+                'status'         => 'unavailable',
+                'minutes'        => null,
+                'formatted'      => 'Unavailable',
+                'sessions_count' => null,
+                'detail_label'   => 'Recorded Focus Block time temporarily unavailable',
             ];
         }
-
-        $startBound = (new DateTimeImmutable($selectedDate . ' 00:00:00', $tz))->format('Y-m-d H:i:s');
-        $endBound = (new DateTimeImmutable($selectedDate . ' 23:59:59', $tz))->format('Y-m-d H:i:s');
-
-        $rows = $this->wpdb->get_results($this->wpdb->prepare(
-            "SELECT session_id, session_uuid, duration_seconds, started_at, completed_at
-             FROM {$table}
-             WHERE student_id = %d
-               AND completion_status = 'completed'
-               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) >= %s
-               AND COALESCE(NULLIF(completed_at, '0000-00-00 00:00:00'), started_at) <= %s
-             ORDER BY session_id ASC",
-            $studentId,
-            $startBound,
-            $endBound
-        ), ARRAY_A) ?: [];
 
         $seenKeys = [];
         $totalSecs = 0;
@@ -935,7 +1110,8 @@ class DailyMissionsService
         string $todayDate,
         array $catalogIndex,
         ?array $missionFocusStats,
-        bool $isParentViewer
+        bool $isParentViewer,
+        bool $focusSessionsUnavailable = false
     ): array {
         $taskId = (string) ($task['id'] ?? '');
         $source = strtolower(trim((string) ($task['source'] ?? 'planner')));
@@ -1274,20 +1450,33 @@ class DailyMissionsService
             default           => ['key' => 'not_started', 'label' => 'Not started'],
         };
 
-        $focusSummary = [
-            'completed_count'    => (int) ($missionFocusStats['completed_count'] ?? 0),
-            'recorded_minutes'   => (int) ($missionFocusStats['recorded_minutes'] ?? 0),
-            'has_active_session' => !empty($missionFocusStats['has_active_session']),
-            'label'              => ((int) ($missionFocusStats['recorded_minutes'] ?? 0)) > 0
-                ? sprintf(
-                    '%s recorded in %d Focus %s',
-                    $this->formatMinutesCompact((int) $missionFocusStats['recorded_minutes']),
-                    (int) $missionFocusStats['completed_count'],
-                    ((int) $missionFocusStats['completed_count']) === 1 ? 'Block' : 'Blocks'
-                )
-                : null,
-        ];
+        if ($focusSessionsUnavailable) {
+            $focusSummary = [
+                'status'             => 'unavailable',
+                'completed_count'    => null,
+                'recorded_minutes'   => null,
+                'has_active_session' => false,
+                'label'              => 'Focus Block time unavailable',
+            ];
+        } else {
+            $focusSummary = [
+                'status'             => 'ok',
+                'completed_count'    => (int) ($missionFocusStats['completed_count'] ?? 0),
+                'recorded_minutes'   => (int) ($missionFocusStats['recorded_minutes'] ?? 0),
+                'has_active_session' => !empty($missionFocusStats['has_active_session']),
+                'label'              => ((int) ($missionFocusStats['recorded_minutes'] ?? 0)) > 0
+                    ? sprintf(
+                        '%s recorded in %d Focus %s',
+                        $this->formatMinutesCompact((int) $missionFocusStats['recorded_minutes']),
+                        (int) $missionFocusStats['completed_count'],
+                        ((int) $missionFocusStats['completed_count']) === 1 ? 'Block' : 'Blocks'
+                    )
+                    : null,
+            ];
+        }
 
+        $dayManualMinsForTask = (int) ($task['manual_minutes_by_date'][$selectedDate] ?? 0);
+        $task['day_manual_reported_minutes'] = $dayManualMinsForTask;
         $task['scheduled_time_label'] = $scheduledTimeLabel;
         $task['duration_label'] = $durationLabel;
         $task['is_overdue'] = $isOverdue;
@@ -1327,8 +1516,9 @@ class DailyMissionsService
     }
 
     /**
-     * Extract a read-only outcome receipt when an outcome (e.g. partial progress) was recorded on `$selectedDate`
-     * and the task's remaining work now lives on `$currentPlacementDate` (another date or `null` unscheduled).
+     * Extract a read-only outcome receipt when an outcome (e.g. partial progress) was recorded with
+     * `study_date === $selectedDate` and the task's remaining work now lives on `$currentPlacementDate`
+     * (another date or `null` unscheduled).
      *
      * @param array<string, mixed> $normTask
      * @return array<string, mixed>|null
@@ -1349,9 +1539,9 @@ class DailyMissionsService
             if (!is_array($entry)) {
                 continue;
             }
-            $recDate = (string) ($entry['recorded_on_date'] ?? '');
+            $recStudyDate = trim((string) ($entry['study_date'] ?? ($entry['recorded_on_date'] ?? '')));
             $act = (string) ($entry['action'] ?? '');
-            if ($recDate === $selectedDate && in_array($act, ['partial', 'blocked', 'could_not_start', 'completed'], true)) {
+            if ($recStudyDate === $selectedDate && in_array($act, ['partial', 'blocked', 'could_not_start', 'completed'], true)) {
                 $matchedEntry = $entry;
                 break;
             }
@@ -1373,23 +1563,29 @@ class DailyMissionsService
             ? ('Remaining work moved to ' . (new DateTimeImmutable($currentPlacementDate))->format('D, j M'))
             : 'Remaining work left unscheduled';
 
+        $dayManualForReceipt = (int) ($normTask['manual_minutes_by_date'][$selectedDate] ?? 0);
+
         return [
-            'task_id'                  => (string) ($normTask['id'] ?? ''),
-            'title'                    => (string) ($normTask['title'] ?? 'Study mission'),
-            'subject'                  => (string) ($normTask['subject'] ?? 'General'),
-            'subject_key'              => (string) ($normTask['subject_key'] ?? 'general'),
-            'action'                   => $act,
-            'action_label'             => $actionLabel,
-            'completed_effort_minutes' => isset($matchedEntry['completed_effort_minutes']) && is_numeric($matchedEntry['completed_effort_minutes'])
+            'task_id'                   => (string) ($normTask['id'] ?? ''),
+            'title'                     => (string) ($normTask['title'] ?? 'Study mission'),
+            'subject'                   => (string) ($normTask['subject'] ?? 'General'),
+            'subject_key'               => (string) ($normTask['subject_key'] ?? 'general'),
+            'action'                    => $act,
+            'action_label'              => $actionLabel,
+            'study_date'                => $selectedDate,
+            'scheduled_date_at_record'  => isset($matchedEntry['scheduled_date']) ? $matchedEntry['scheduled_date'] : null,
+            'recorded_at'               => isset($matchedEntry['recorded_at']) ? (string) $matchedEntry['recorded_at'] : null,
+            'manual_reported_minutes'   => $dayManualForReceipt > 0 ? $dayManualForReceipt : null,
+            'completed_effort_minutes'  => isset($matchedEntry['completed_effort_minutes']) && is_numeric($matchedEntry['completed_effort_minutes'])
                 ? (int) $matchedEntry['completed_effort_minutes']
                 : null,
-            'remaining_effort_minutes' => isset($matchedEntry['remaining_effort_minutes']) && is_numeric($matchedEntry['remaining_effort_minutes'])
+            'remaining_effort_minutes'  => isset($matchedEntry['remaining_effort_minutes']) && is_numeric($matchedEntry['remaining_effort_minutes'])
                 ? (int) $matchedEntry['remaining_effort_minutes']
                 : null,
-            'next_step'                => (string) ($matchedEntry['next_step'] ?? ''),
-            'where_now_label'          => $whereNow,
-            'note'                     => $isParentViewer ? null : (string) ($matchedEntry['outcome'] ?? ''),
-            'timestamp'                => (string) ($matchedEntry['timestamp'] ?? ''),
+            'next_step'                 => (string) ($matchedEntry['next_step'] ?? ''),
+            'where_now_label'           => $whereNow,
+            'note'                      => $isParentViewer ? null : (string) ($matchedEntry['outcome'] ?? ''),
+            'timestamp'                 => (string) ($matchedEntry['timestamp'] ?? ''),
         ];
     }
 
@@ -1400,6 +1596,7 @@ class DailyMissionsService
      * @param array<string, mixed> $rawRankData
      * @param array<string, mixed> $rawBlueprintData
      * @param array<string, string> $links
+     * @param array<string, mixed> $recordedDayWinsState
      * @return array<string, mixed>
      */
     protected function resolveScreenState(
@@ -1418,8 +1615,11 @@ class DailyMissionsService
         array $rawBlueprintData,
         array $links,
         bool $isParentViewer,
-        array $completedOnDay = []
+        array $recordedDayWinsState = []
     ): array {
+        $winsStatus = (string) ($recordedDayWinsState['status'] ?? 'ok');
+        $winsCount = array_key_exists('count', $recordedDayWinsState) ? $recordedDayWinsState['count'] : 0;
+
         $ratingInspection = $this->inspectSavedRatings($studentId, $rawRankData);
         $hasBlueprintDraft = !empty($rawBlueprintData)
             && (!empty($rawBlueprintData['phase_plans']) || !empty($rawBlueprintData['status']) || !empty($rawBlueprintData['published_info']));
@@ -1434,19 +1634,21 @@ class DailyMissionsService
             // 9A: No ratings and no plan/setup started -> "Set your starting point" with subject-by-subject guidance
             if ($totalRated === 0 && !$availSet && !$hasBlueprintDraft) {
                 return [
-                    'mode'              => 'no_ratings_no_plan',
-                    'eyebrow'           => 'GETTING STARTED',
-                    'heading'           => 'Set your starting point',
-                    'description'       => 'Assess your topics subject by subject—rate one chapter at a time in Rank Snapshot so your 90-Day Blueprint and Weekly Plan reflect where you actually stand.',
-                    'subjects_guidance' => $ratingInspection['subjects'],
-                    'setup_steps'       => [],
-                    'recorded_wins'     => [],
-                    'primary_action'    => !$isParentViewer ? [
+                    'mode'                 => 'no_ratings_no_plan',
+                    'eyebrow'              => 'GETTING STARTED',
+                    'heading'              => 'Set your starting point',
+                    'description'          => 'Assess your topics subject by subject—rate one chapter at a time in Rank Snapshot so your 90-Day Blueprint and Weekly Plan reflect where you actually stand.',
+                    'subjects_guidance'    => $ratingInspection['subjects'],
+                    'setup_steps'          => [],
+                    'recorded_wins_status' => $winsStatus,
+                    'recorded_wins_count'  => $winsCount,
+                    'recorded_wins'        => [],
+                    'primary_action'       => !$isParentViewer ? [
                         'kind'  => 'link',
                         'label' => 'Start in Rank Snapshot',
                         'url'   => $links['rank_snapshot_url'],
                     ] : null,
-                    'secondary_action'  => !$isParentViewer ? [
+                    'secondary_action'     => !$isParentViewer ? [
                         'kind'  => 'open_add_mission',
                         'label' => 'Add a mission manually',
                         'url'   => null,
@@ -1487,12 +1689,12 @@ class DailyMissionsService
                 }
 
                 return [
-                    'mode'              => 'partially_completed_setup',
-                    'eyebrow'           => 'SAVED PROGRESS',
-                    'heading'           => 'Continue from your saved progress',
-                    'description'       => 'Your earlier setup work is saved. Pick up where you left off to turn your priorities into scheduled daily missions.',
-                    'subjects_guidance' => $ratingInspection['subjects'],
-                    'setup_steps'       => [
+                    'mode'                 => 'partially_completed_setup',
+                    'eyebrow'              => 'SAVED PROGRESS',
+                    'heading'              => 'Continue from your saved progress',
+                    'description'          => 'Your earlier setup work is saved. Pick up where you left off to turn your priorities into scheduled daily missions.',
+                    'subjects_guidance'    => $ratingInspection['subjects'],
+                    'setup_steps'          => [
                         [
                             'label'  => 'Topic ratings',
                             'status' => $totalRated > 0
@@ -1513,9 +1715,11 @@ class DailyMissionsService
                             'done'   => false,
                         ],
                     ],
-                    'recorded_wins'     => [],
-                    'primary_action'    => !$isParentViewer ? $resumeAction : null,
-                    'secondary_action'  => !$isParentViewer ? [
+                    'recorded_wins_status' => $winsStatus,
+                    'recorded_wins_count'  => $winsCount,
+                    'recorded_wins'        => [],
+                    'primary_action'       => !$isParentViewer ? $resumeAction : null,
+                    'secondary_action'     => !$isParentViewer ? [
                         'kind'  => 'link',
                         'label' => 'Plan your week',
                         'url'   => $links['weekly_planner_url'],
@@ -1525,25 +1729,27 @@ class DailyMissionsService
 
             // 9C: Ratings exist, no weekly plan -> "Plan your week."
             return [
-                'mode'              => 'ratings_no_plan',
-                'eyebrow'           => 'READY TO SCHEDULE',
-                'heading'           => 'Plan your week.',
-                'description'       => sprintf(
+                'mode'                 => 'ratings_no_plan',
+                'eyebrow'              => 'READY TO SCHEDULE',
+                'heading'              => 'Plan your week.',
+                'description'          => sprintf(
                     'You have %d saved topic %s across %d %s, with no weekly plan scheduled yet. Schedule your focus chapters in Weekly Planner so today\'s missions are ready to execute.',
                     $totalRated,
                     $totalRated === 1 ? 'rating' : 'ratings',
                     $ratingInspection['rated_subjects_count'],
                     $ratingInspection['rated_subjects_count'] === 1 ? 'subject' : 'subjects'
                 ),
-                'subjects_guidance' => $ratingInspection['subjects'],
-                'setup_steps'       => [],
-                'recorded_wins'     => [],
-                'primary_action'    => !$isParentViewer ? [
+                'subjects_guidance'    => $ratingInspection['subjects'],
+                'setup_steps'          => [],
+                'recorded_wins_status' => $winsStatus,
+                'recorded_wins_count'  => $winsCount,
+                'recorded_wins'        => [],
+                'primary_action'       => !$isParentViewer ? [
                     'kind'  => 'link',
                     'label' => 'Open Weekly Planner',
                     'url'   => $links['weekly_planner_url'],
                 ] : null,
-                'secondary_action'  => !$isParentViewer ? [
+                'secondary_action'     => !$isParentViewer ? [
                     'kind'  => 'open_add_mission',
                     'label' => 'Add a mission for this day',
                     'url'   => null,
@@ -1566,14 +1772,16 @@ class DailyMissionsService
                 : 'Your weekly plan has work on other days, with nothing scheduled on this date. Select work from your weekly plan or add a mission.';
 
             return [
-                'mode'              => 'day_empty',
-                'eyebrow'           => $isToday ? 'TODAY IS OPEN' : 'SELECTED DAY EMPTY',
-                'heading'           => $isToday ? 'No missions scheduled for today' : 'No missions scheduled for this day',
-                'description'       => $desc,
-                'subjects_guidance' => [],
-                'setup_steps'       => [],
-                'recorded_wins'     => [],
-                'primary_action'    => !$isParentViewer ? ($hasPoolWork ? [
+                'mode'                 => 'day_empty',
+                'eyebrow'              => $isToday ? 'TODAY IS OPEN' : 'SELECTED DAY EMPTY',
+                'heading'              => $isToday ? 'No missions scheduled for today' : 'No missions scheduled for this day',
+                'description'          => $desc,
+                'subjects_guidance'    => [],
+                'setup_steps'          => [],
+                'recorded_wins_status' => $winsStatus,
+                'recorded_wins_count'  => $winsCount,
+                'recorded_wins'        => [],
+                'primary_action'       => !$isParentViewer ? ($hasPoolWork ? [
                     'kind'  => 'scroll_existing_work',
                     'label' => $unscheduledCount > 0 ? 'Select from unscheduled work' : 'Review earlier unfinished work',
                     'url'   => '#cnmDmExistingWorkAnchor',
@@ -1582,7 +1790,7 @@ class DailyMissionsService
                     'label' => 'Select from Weekly Planner',
                     'url'   => $links['weekly_planner_url'],
                 ]) : null,
-                'secondary_action'  => !$isParentViewer ? [
+                'secondary_action'     => !$isParentViewer ? [
                     'kind'  => 'open_add_mission',
                     'label' => 'Add a mission',
                     'url'   => null,
@@ -1592,20 +1800,24 @@ class DailyMissionsService
 
         // 9E: Everything scheduled on selected day is completed -> show recorded wins and optional next action without auto-adding work
         if ($dayTotalCount > 0 && $dayIncompleteCount === 0 && $dayCompletedCount === $dayTotalCount) {
-            $recordedWins = $this->queryRecordedWinsForDay($studentId, $selectedDate, $tz, $completedOnDay);
+            $recordedWins = ($winsStatus === 'ok' && is_array($recordedDayWinsState['items'] ?? null))
+                ? $recordedDayWinsState['items']
+                : [];
             return [
-                'mode'              => 'all_completed',
-                'eyebrow'           => 'DAY COMPLETE',
-                'heading'           => 'All scheduled missions completed',
-                'description'       => sprintf(
+                'mode'                 => 'all_completed',
+                'eyebrow'              => 'DAY COMPLETE',
+                'heading'              => 'All scheduled missions completed',
+                'description'          => sprintf(
                     'You completed all %d scheduled %s for this day. No extra work has been added automatically.',
                     $dayCompletedCount,
                     $dayCompletedCount === 1 ? 'mission' : 'missions'
                 ),
-                'subjects_guidance' => [],
-                'setup_steps'       => [],
-                'recorded_wins'     => $recordedWins,
-                'primary_action'    => !$isParentViewer ? ($unscheduledCount > 0 ? [
+                'subjects_guidance'    => [],
+                'setup_steps'          => [],
+                'recorded_wins_status' => $winsStatus,
+                'recorded_wins_count'  => $winsCount,
+                'recorded_wins'        => $recordedWins,
+                'primary_action'       => !$isParentViewer ? ($unscheduledCount > 0 ? [
                     'kind'  => 'scroll_existing_work',
                     'label' => 'Optional: browse unscheduled work',
                     'url'   => '#cnmDmUnscheduledSection',
@@ -1614,7 +1826,7 @@ class DailyMissionsService
                     'label' => 'View Win Vault',
                     'url'   => $links['win_vault_url'],
                 ]) : null,
-                'secondary_action'  => !$isParentViewer ? [
+                'secondary_action'     => !$isParentViewer ? [
                     'kind'  => 'navigate_next_day',
                     'label' => 'Preview next day',
                     'url'   => null,
@@ -1624,15 +1836,17 @@ class DailyMissionsService
 
         // 9F: Active execution day
         return [
-            'mode'              => 'active_day',
-            'eyebrow'           => 'DAILY EXECUTION',
-            'heading'           => 'Focus on one mission at a time',
-            'description'       => '',
-            'subjects_guidance' => [],
-            'setup_steps'       => [],
-            'recorded_wins'     => [],
-            'primary_action'    => null,
-            'secondary_action'  => null,
+            'mode'                 => 'active_day',
+            'eyebrow'              => 'DAILY EXECUTION',
+            'heading'              => 'Focus on one mission at a time',
+            'description'          => '',
+            'subjects_guidance'    => [],
+            'setup_steps'          => [],
+            'recorded_wins_status' => $winsStatus,
+            'recorded_wins_count'  => $winsCount,
+            'recorded_wins'        => [],
+            'primary_action'       => null,
+            'secondary_action'     => null,
         ];
     }
 
@@ -1812,8 +2026,50 @@ class DailyMissionsService
     }
 
     /**
+     * Query actual recorded wins state in `wp_cnm_win_vault` for `$selectedDate` (read-only; never invents wins).
+     * Checks database errors immediately (including `SHOW TABLES`) and returns `unavailable` (`null` count) on failure.
+     *
+     * @param array<int, array<string, mixed>> $completedOnDay
+     * @return array<string, mixed>
+     */
+    protected function queryRecordedWinsStateForDay(int $studentId, string $selectedDate, DateTimeZone $tz, array $completedOnDay = []): array
+    {
+        if (isset($this->simulatedFailures['win_vault']) || isset($this->simulatedFailures['wins'])) {
+            return [
+                'status'       => 'unavailable',
+                'count'        => null,
+                'formatted'    => 'Unavailable',
+                'detail_label' => 'Recorded wins temporarily unavailable',
+                'items'        => null,
+            ];
+        }
+
+        try {
+            $wins = $this->queryRecordedWinsForDay($studentId, $selectedDate, $tz, $completedOnDay);
+            $cnt = count($wins);
+            return [
+                'status'       => 'ok',
+                'count'        => $cnt,
+                'formatted'    => $cnt === 1 ? '1 win' : "{$cnt} wins",
+                'detail_label' => $cnt > 0
+                    ? sprintf('%d recorded %s on this date', $cnt, $cnt === 1 ? 'win' : 'wins')
+                    : 'No wins recorded on this date',
+                'items'        => $wins,
+            ];
+        } catch (Throwable $e) {
+            return [
+                'status'       => 'unavailable',
+                'count'        => null,
+                'formatted'    => 'Unavailable',
+                'detail_label' => 'Recorded wins temporarily unavailable',
+                'items'        => null,
+            ];
+        }
+    }
+
+    /**
      * Query actual recorded wins in `wp_cnm_win_vault` for `$selectedDate` or matching `$completedOnDay` mission event keys
-     * (read-only; never invents wins).
+     * (read-only; checks DB errors immediately and throws `RuntimeException` on failure).
      *
      * @param array<int, array<string, mixed>> $completedOnDay
      * @return array<int, array<string, mixed>>
@@ -1821,7 +2077,7 @@ class DailyMissionsService
     protected function queryRecordedWinsForDay(int $studentId, string $selectedDate, DateTimeZone $tz, array $completedOnDay = []): array
     {
         $table = $this->wpdb->prefix . 'cnm_win_vault';
-        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+        if (!$this->tableExistsChecked($table, 'win_vault_for_day')) {
             return [];
         }
 
@@ -1848,28 +2104,34 @@ class DailyMissionsService
         if (!empty($eventKeys)) {
             $placeholders = implode(', ', array_fill(0, count($eventKeys), '%s'));
             $queryArgs = array_merge([$studentId, $startBound, $endBound], $eventKeys);
-            $rows = $this->wpdb->get_results($this->wpdb->prepare(
-                "SELECT win_id, source_tool, source_event, win_type, title, description, category, xp_earned, created_at
-                 FROM {$table}
-                 WHERE student_id = %d
-                   AND ((created_at >= %s AND created_at <= %s) OR event_key IN ({$placeholders}))
-                 ORDER BY win_id DESC
-                 LIMIT 10",
-                ...$queryArgs
-            ), ARRAY_A) ?: [];
+            $rows = $this->runCheckedDbCall(
+                static fn($db) => $db->get_results($db->prepare(
+                    "SELECT win_id, source_tool, source_event, win_type, title, description, category, xp_earned, created_at
+                     FROM {$table}
+                     WHERE student_id = %d
+                       AND ((created_at >= %s AND created_at <= %s) OR event_key IN ({$placeholders}))
+                     ORDER BY win_id DESC
+                     LIMIT 10",
+                    ...$queryArgs
+                ), ARRAY_A),
+                'win_vault_for_day_select'
+            ) ?: [];
         } else {
-            $rows = $this->wpdb->get_results($this->wpdb->prepare(
-                "SELECT win_id, source_tool, source_event, win_type, title, description, category, xp_earned, created_at
-                 FROM {$table}
-                 WHERE student_id = %d
-                   AND created_at >= %s
-                   AND created_at <= %s
-                 ORDER BY win_id DESC
-                 LIMIT 10",
-                $studentId,
-                $startBound,
-                $endBound
-            ), ARRAY_A) ?: [];
+            $rows = $this->runCheckedDbCall(
+                static fn($db) => $db->get_results($db->prepare(
+                    "SELECT win_id, source_tool, source_event, win_type, title, description, category, xp_earned, created_at
+                     FROM {$table}
+                     WHERE student_id = %d
+                       AND created_at >= %s
+                       AND created_at <= %s
+                     ORDER BY win_id DESC
+                     LIMIT 10",
+                    $studentId,
+                    $startBound,
+                    $endBound
+                ), ARRAY_A),
+                'win_vault_for_day_select'
+            ) ?: [];
         }
 
         $wins = [];

@@ -355,9 +355,13 @@ async function main() {
             document.getElementById('cnmDmNextDayBtn'),
             document.getElementById('cnmDmAddMissionBtn'),
             document.getElementById('cnmDmOpenWeeklyPlannerLink'),
+            document.getElementById('cnmDmOverdueSummaryToggle'),
             ...Array.from(document.querySelectorAll('#cnmDmNextMissionContainer .cnm-dm-btn'))
         ].filter(Boolean);
         const minTouchHeight = Math.min(...touchControls.map(el => Math.round(el.getBoundingClientRect().height)));
+
+        const summaryRect = document.getElementById('cnmDmSummaryStrip').getBoundingClientRect();
+        const nextSectionRect = document.getElementById('cnmDmNextMissionSection').getBoundingClientRect();
 
         // Long-title wrapping check (165+ chars must wrap onto >= 2 lines without horizontal overflow/ellipsis)
         const longCard = document.querySelector('[data-mission-id="${longTaskId}"]');
@@ -402,7 +406,12 @@ async function main() {
             parsedLabelPct,
             availVal,
             minTouchHeight,
+            summaryHeightPx: Math.round(summaryRect.height),
+            nextMissionTopPx: Math.round(nextSectionRect.top),
+            nextMissionBottomPx: Math.round(nextSectionRect.bottom),
             overdueVisible: !document.getElementById('cnmDmOverdueSection').hidden,
+            overdueCollapsedByDefault: document.getElementById('cnmDmOverdueDetails')?.open === false,
+            overdueCountBadgeText: document.getElementById('cnmDmOverdueCountBadge')?.textContent.trim() || '',
             overdueId: document.querySelector('#cnmDmOverdueList [data-mission-id]')?.getAttribute('data-mission-id') || '',
             nextActionLabels,
             draftBtns,
@@ -442,8 +451,17 @@ async function main() {
         `Keyboard Tab moves focus cleanly with visible :focus-visible outline (#${desktopAudit.focusedId}, outline=${desktopAudit.focusOutlineWidth}px)`
     );
     assert(
-        desktopAudit.overdueVisible && desktopAudit.overdueId === overdueTaskId,
-        'Yesterday unfinished work appears distinctly in Earlier Unfinished Work without being silently moved into today'
+        desktopAudit.overdueVisible
+        && desktopAudit.overdueCollapsedByDefault
+        && desktopAudit.overdueCountBadgeText === '1'
+        && desktopAudit.overdueId === overdueTaskId,
+        `Earlier unfinished work is collapsed behind its count ('${desktopAudit.overdueCountBadgeText}') by default without moving into today`
+    );
+    assert(
+        desktopAudit.summaryHeightPx <= 150
+        && desktopAudit.nextMissionTopPx < 430
+        && desktopAudit.nextMissionBottomPx <= 900,
+        `Compacted desktop execution screen keeps summary strip compact (${desktopAudit.summaryHeightPx}px) and Next mission prominent above 900px fold (top=${desktopAudit.nextMissionTopPx}px, bottom=${desktopAudit.nextMissionBottomPx}px)`
     );
     assert(
         desktopAudit.nextActionLabels[0] === 'Open lesson' && desktopAudit.nextActionLabels[1] === 'Study in a Focus Block',
@@ -529,7 +547,13 @@ async function main() {
     })()`);
     assert(rolloverShown, 'Midnight rollover detector surfaces explicit rollover notice without silently moving unfinished work');
 
-    // Move overdue task to today preserving canonical task ID
+    // Expand collapsed Earlier Unfinished Work disclosure and move overdue task to today preserving canonical task ID
+    await evalScript(`document.getElementById('cnmDmOverdueSummaryToggle').click()`);
+    await waitForCondition(
+        `document.getElementById('cnmDmOverdueDetails')?.open === true`,
+        5000,
+        'Earlier unfinished work disclosure expanded on click'
+    );
     await evalScript(`document.querySelector('#cnmDmOverdueList [data-mission-id="${overdueTaskId}"] [data-dm-action="move-to-today"]').click()`);
     await waitForCondition(
         `document.getElementById('cnmDmOverdueSection').hidden
@@ -629,21 +653,23 @@ async function main() {
     await evalScript(`document.querySelector('[data-mission-id="${longTaskId}"] [data-dm-action="record-outcome"]').click()`);
     await waitForCondition(`!document.getElementById('cnmDmOutcomeModal').hidden`, 5000, 'Record outcome modal opened');
 
-    // Verify all 4 required choices and accessible labels exist inside the modal
+    // Verify all 4 required choices, explicit Study / completion date input, and accessible labels exist inside the modal
     const modalAudit = await evalScript(`(() => {
         const choices = Array.from(document.querySelectorAll('#cnmDmOutcomeForm input[name="outcome"]')).map(r => r.value);
+        const studyDateVal = document.getElementById('cnmDmOutcomeStudyDate')?.value || '';
         const unlabeled = Array.from(document.querySelectorAll('#cnmDmOutcomeForm input:not([type="hidden"]), #cnmDmOutcomeForm select, #cnmDmOutcomeForm textarea'))
             .filter(el => {
                 if (el.id && document.querySelector('label[for="' + el.id + '"]')) return false;
                 if (el.closest('label')) return false;
                 return !el.getAttribute('aria-label');
             });
-        return { choices, unlabeledCount: unlabeled.length };
+        return { choices, studyDateVal, unlabeledCount: unlabeled.length };
     })()`);
     assert(
         JSON.stringify(modalAudit.choices) === JSON.stringify(['completed', 'partial', 'blocked', 'could_not_start'])
+        && modalAudit.studyDateVal === todayDate
         && modalAudit.unlabeledCount === 0,
-        'Record outcome modal provides all 4 required choices with 100% accessible form labels'
+        `Record outcome modal provides all 4 choices, explicit Study / completion date defaulting to today (${modalAudit.studyDateVal}), and 100% accessible labels`
     );
 
     // Choose Partially completed: 20m completed, 30m remaining, move remaining onto tomorrowDate + 15m manual study time
@@ -673,7 +699,11 @@ async function main() {
         15000,
         'Partial outcome saved, remaining work moved off today, and day receipt recorded'
     );
-    assert(true, 'Partially completed preserved task history receipt on today and moved remaining 30m to tomorrow');
+    const todayManualAfterPartial = await evalScript(`document.getElementById('cnmDmManualTimeDetail')?.textContent.trim() || ''`);
+    assert(
+        todayManualAfterPartial.includes('Manually reported: 15m'),
+        `Today (${todayDate}) retains its 15m manually reported study time after rescheduling remaining 30m to tomorrow (${todayManualAfterPartial})`
+    );
 
     // Record Blocked on draftTaskId with optional blocker reason + suggested next action chip
     await evalScript(`document.querySelector('[data-mission-id="${draftTaskId}"] [data-dm-action="record-outcome"]').click()`);
@@ -718,20 +748,26 @@ async function main() {
     const tomorrowPartialAudit = await evalScript(`(() => {
         const cardText = document.getElementById('cnmDmNextMissionContainer')?.textContent || '';
         const recVal = document.getElementById('cnmDmRecordedValue')?.textContent.trim() || '';
-        const manualText = document.getElementById('cnmDmManualTimeDetail')?.textContent.trim() || '';
+        const manualEl = document.getElementById('cnmDmManualTimeDetail');
+        const manualText = manualEl ? manualEl.textContent.trim() : '';
+        const manualHidden = manualEl ? manualEl.hidden === true : true;
         return {
             has30RemainingOf50: cardText.includes('30 min remaining (of 50 min)'),
             hasNextStep: cardText.includes('Solve concentric cavity problems Q9-Q14'),
+            hasMovedManualPill: cardText.includes('Manual report:'),
             recVal,
-            manualText
+            manualText,
+            manualHidden
         };
     })()`);
     assert(
         tomorrowPartialAudit.has30RemainingOf50
         && tomorrowPartialAudit.hasNextStep
         && tomorrowPartialAudit.recVal === '0m'
-        && tomorrowPartialAudit.manualText.includes('Manually reported: 15m'),
-        `Tomorrow shows remaining '30 min remaining (of 50 min)' and keeps 15m manual report strictly separate from 0m Focus Block sessions`
+        && tomorrowPartialAudit.manualHidden
+        && tomorrowPartialAudit.manualText === ''
+        && !tomorrowPartialAudit.hasMovedManualPill,
+        `Tomorrow (${tomorrowDate}) shows remaining '30 min remaining (of 50 min)' and initially has 0 reported manual minutes (moving remaining work did NOT move today's 15m study time)`
     );
 
     // Complete tomorrow's sole scheduled mission -> triggers Section 9 'all_completed' state with recorded Win Vault wins & zero auto-added work!
@@ -974,15 +1010,21 @@ async function main() {
 
         // Check no mission card overflows 390px viewport
         const maxCardRight = Math.max(...Array.from(document.querySelectorAll('.cnm-dm-mission-card, .cnm-dm-summary-card')).map(el => Math.round(el.getBoundingClientRect().right)));
+        const nextSectionRect = document.getElementById('cnmDmNextMissionSection').getBoundingClientRect();
+        const nextTitleEl = document.querySelector('#cnmDmNextMissionContainer .cnm-dm-mission-title');
+        const nextTitleRect = nextTitleEl ? nextTitleEl.getBoundingClientRect() : null;
 
         return {
             innerWidth: window.innerWidth,
+            innerHeight: window.innerHeight,
             overflowPx: document.documentElement.scrollWidth - window.innerWidth,
             maxCardRight,
             minHeight,
             minWidth,
             titleFontPx,
             subFontPx,
+            nextSectionTopPx: Math.round(nextSectionRect.top),
+            nextTitleBottomPx: nextTitleRect ? Math.round(nextTitleRect.bottom) : 9999,
             scrollHeight: document.documentElement.scrollHeight
         };
     })()`);
@@ -1000,6 +1042,10 @@ async function main() {
     assert(
         mobileAudit.titleFontPx >= 15 && mobileAudit.subFontPx >= 11.5,
         `Mobile typography remains readable (missionTitle=${mobileAudit.titleFontPx}px, secondaryLabel=${mobileAudit.subFontPx}px)`
+    );
+    assert(
+        mobileAudit.nextSectionTopPx < 650 && mobileAudit.nextTitleBottomPx <= 844,
+        `Compacted 390x844 mobile execution screen keeps Next mission prominent above the 844px fold (nextTop=${mobileAudit.nextSectionTopPx}px, nextTitleBottom=${mobileAudit.nextTitleBottomPx}px)`
     );
 
     await captureScreenshot('daily_missions_v1_mobile_390_main.png', false);

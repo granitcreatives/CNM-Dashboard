@@ -59,6 +59,7 @@ $allocSum = is_array($summary['allocated_time'] ?? null) ? $summary['allocated_t
 $recSum = is_array($summary['recorded_study_time'] ?? null) ? $summary['recorded_study_time'] : [];
 $compSum = is_array($summary['completed_missions'] ?? null) ? $summary['completed_missions'] : [];
 $availSum = is_array($summary['availability'] ?? null) ? $summary['availability'] : [];
+$streakSum = is_array($summary['streak'] ?? null) ? $summary['streak'] : [];
 $screenState = is_array($vm['screen_state'] ?? null) ? $vm['screen_state'] : [];
 $links = is_array($vm['links'] ?? null) ? $vm['links'] : [];
 
@@ -321,6 +322,17 @@ $renderNavIcon = static function (string $key): string {
                             <span class="cnm-dm-eyebrow">DAILY MISSIONS</span>
                             <span class="cnm-dm-day-badge" id="cnmDmRelativeBadge"><?php echo esc_html((string) ($selectedDay['relative_badge'] ?? 'Today')); ?></span>
                             <span class="cnm-dm-tz-badge" id="cnmDmTimezoneBadge" title="Student configured timezone"><?php echo esc_html((string) ($clock['timezone'] ?? 'Asia/Kolkata')); ?></span>
+                            <?php
+                            $streakStatus = (string) ($streakSum['status'] ?? 'ok');
+                            $streakCurrentCount = (int) ($streakSum['current_streak'] ?? 0);
+                            $streakFormatted = $streakStatus === 'unavailable'
+                                ? 'Unavailable'
+                                : (string) ($streakSum['formatted'] ?? ($streakCurrentCount . ($streakCurrentCount === 1 ? ' day' : ' days')));
+                            ?>
+                            <span class="cnm-dm-streak-badge<?php echo $streakStatus === 'unavailable' ? ' is-unavailable' : ''; ?>"
+                                  id="cnmDmStreakBadge"
+                                  data-streak-status="<?php echo esc_attr($streakStatus); ?>"
+                                  title="Study consistency streak"><?php echo esc_html('Streak: ' . $streakFormatted); ?></span>
                             <span class="cnm-dm-sync-pill" id="cnmDmSyncStatusPill" data-sync-state="saved" role="status" aria-live="polite">Saved</span>
                         </div>
                         <h1 class="cnm-dm-page-title" id="cnmDmDateHeading">
@@ -376,7 +388,10 @@ $renderNavIcon = static function (string $key): string {
 
                     <div class="cnm-dm-summary-card" id="cnmDmRecordedCard">
                         <div class="cnm-dm-summary-label">Recorded study time</div>
-                        <div class="cnm-dm-summary-value cnm-dm-summary-value--emerald" id="cnmDmRecordedValue"><?php echo esc_html((string) ($recSum['formatted'] ?? '0m')); ?></div>
+                        <?php $recStatus = (string) ($recSum['status'] ?? 'ok'); ?>
+                        <div class="cnm-dm-summary-value <?php echo $recStatus === 'unavailable' ? 'cnm-dm-summary-value--muted' : 'cnm-dm-summary-value--emerald'; ?>"
+                             id="cnmDmRecordedValue"
+                             data-recorded-status="<?php echo esc_attr($recStatus); ?>"><?php echo esc_html((string) ($recSum['formatted'] ?? ($recStatus === 'unavailable' ? 'Unavailable' : '0m'))); ?></div>
                         <div class="cnm-dm-summary-sub" id="cnmDmRecordedDetail"><?php echo esc_html((string) ($recSum['detail_label'] ?? 'From actual recorded Focus Blocks only')); ?></div>
                         <?php if (!empty($recSum['manual_detail_label'])): ?>
                             <div class="cnm-dm-summary-manual" id="cnmDmManualTimeDetail"><?php echo esc_html((string) $recSum['manual_detail_label']); ?></div>
@@ -427,16 +442,24 @@ $renderNavIcon = static function (string $key): string {
 
                 <!-- Dynamic Execution Workspace Root (Hydrated & updated live by refocus-daily-missions.js) -->
                 <div id="cnmDmWorkspaceBody" class="cnm-dm-workspace-body">
-                    <!-- Overdue / Earlier Unfinished Work Section -->
+                    <!-- Overdue / Earlier Unfinished Work Section (Collapsed behind count by default) -->
                     <section class="cnm-dm-section cnm-dm-section--overdue" id="cnmDmOverdueSection" aria-labelledby="cnmDmOverdueHeading" hidden>
-                        <div class="cnm-dm-section-header">
-                            <div>
-                                <div class="cnm-dm-eyebrow cnm-dm-eyebrow--attention">EARLIER UNFINISHED WORK</div>
-                                <h2 class="cnm-dm-section-title" id="cnmDmOverdueHeading">Unfinished from earlier days</h2>
+                        <details class="cnm-dm-overdue-details" id="cnmDmOverdueDetails">
+                            <summary class="cnm-dm-overdue-summary" id="cnmDmOverdueSummaryToggle">
+                                <span class="cnm-dm-overdue-summary-main">
+                                    <span class="cnm-dm-overdue-count-badge" id="cnmDmOverdueCountBadge">0</span>
+                                    <span class="cnm-dm-overdue-title-wrap">
+                                        <span class="cnm-dm-eyebrow cnm-dm-eyebrow--attention">EARLIER UNFINISHED WORK</span>
+                                        <span class="cnm-dm-overdue-heading-text" id="cnmDmOverdueHeading">Earlier unfinished work (0)</span>
+                                    </span>
+                                </span>
+                                <span class="cnm-dm-overdue-summary-hint" id="cnmDmOverdueSummaryHint">Review &#9662;</span>
+                            </summary>
+                            <div class="cnm-dm-overdue-body">
                                 <p class="cnm-dm-section-sub">Kept on their original scheduled dates—never moved into today automatically. Choose what fits today, pick another day, or leave unscheduled.</p>
+                                <div class="cnm-dm-card-stack" id="cnmDmOverdueList"></div>
                             </div>
-                        </div>
-                        <div class="cnm-dm-card-stack" id="cnmDmOverdueList"></div>
+                        </details>
                     </section>
 
                     <!-- Empty / Incomplete Setup / All-Completed State Card -->
@@ -613,6 +636,18 @@ $renderNavIcon = static function (string $key): string {
                                             <input type="date" class="cnm-dm-input" id="cnmDmRemainingCustomDate">
                                         </div>
                                     </div>
+                                </div>
+
+                                <!-- Explicit Study / Completion Date (Independent of Scheduled Task Placement) -->
+                                <div class="cnm-dm-field cnm-dm-study-date-field">
+                                    <label class="cnm-dm-label" for="cnmDmOutcomeStudyDate">Study / completion date</label>
+                                    <input type="date"
+                                           class="cnm-dm-input"
+                                           id="cnmDmOutcomeStudyDate"
+                                           name="study_date"
+                                           value="<?php echo esc_attr((string) ($clock['today_date'] ?? '')); ?>"
+                                           max="<?php echo esc_attr((string) ($clock['today_date'] ?? '')); ?>">
+                                    <span class="cnm-dm-field-hint" id="cnmDmOutcomeStudyDateHint">Defaults to today in your timezone (independent of scheduled task placement).</span>
                                 </div>
 
                                 <!-- Optional Manual Study Time (Kept strictly distinguishable from Focus Blocks) & Optional Reflection -->

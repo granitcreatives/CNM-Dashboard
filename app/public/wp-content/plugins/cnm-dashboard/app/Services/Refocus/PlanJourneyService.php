@@ -663,6 +663,85 @@ class PlanJourneyService {
     }
 
     /**
+     * Aggregate manually reported study minutes from dated outcome records (`study_date`),
+     * deduplicated by `entry_id` / `action_id` so retries never double-count and moving
+     * remaining work never moves previously recorded study time across calendar days.
+     *
+     * @param array<string, mixed> $blk
+     * @return array{by_date:array<string,int>,total:int,has_dated_entries:bool}
+     */
+    public static function aggregateDatedManualMinutesForBlock(array $blk): array {
+        $byDate = [];
+        $total = 0;
+        $hasDatedEntries = false;
+        $seenEntryKeys = [];
+
+        $history = is_array($blk['completion_history'] ?? null) ? $blk['completion_history'] : [];
+        foreach ($history as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            if (!isset($entry['manual_reported_minutes']) || $entry['manual_reported_minutes'] === null || $entry['manual_reported_minutes'] === '' || !is_numeric($entry['manual_reported_minutes'])) {
+                continue;
+            }
+
+            $dedupKey = !empty($entry['action_id'])
+                ? ('act:' . (string) $entry['action_id'])
+                : (!empty($entry['entry_id']) ? ('ent:' . (string) $entry['entry_id']) : null);
+            if ($dedupKey !== null) {
+                if (isset($seenEntryKeys[$dedupKey])) {
+                    continue;
+                }
+                $seenEntryKeys[$dedupKey] = true;
+            }
+
+            $studyDate = trim((string) ($entry['study_date'] ?? ($entry['recorded_on_date'] ?? '')));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $studyDate)) {
+                continue;
+            }
+
+            $hasDatedEntries = true;
+            $mins = max(0, (int) $entry['manual_reported_minutes']);
+            if ($mins > 0) {
+                $byDate[$studyDate] = ($byDate[$studyDate] ?? 0) + $mins;
+                $total += $mins;
+            }
+        }
+
+        if (!$hasDatedEntries && !empty($blk['manual_reported_minutes']) && is_numeric($blk['manual_reported_minutes']) && (int) $blk['manual_reported_minutes'] > 0) {
+            $legacyMins = (int) $blk['manual_reported_minutes'];
+            $total = $legacyMins;
+            $legacyDate = trim((string) ($blk['completed_study_date'] ?? ($blk['last_outcome_date'] ?? '')));
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $legacyDate)) {
+                $byDate[$legacyDate] = $legacyMins;
+            }
+        }
+
+        return [
+            'by_date'           => $byDate,
+            'total'             => $total,
+            'has_dated_entries' => $hasDatedEntries,
+        ];
+    }
+
+    /**
+     * Recompute and persist `wp_cnm_streaks` safely when a mission completion is reopened, reset, or removed.
+     */
+    protected function refreshPersistedStreakSafe(int $studentId): void {
+        if ($studentId <= 0) {
+            return;
+        }
+        try {
+            $missionService = function_exists('cnm_app')
+                ? cnm_app(\CNM\Dashboard\Services\MissionService::class)
+                : new \CNM\Dashboard\Services\MissionService();
+            $missionService->getStreakSummary($studentId);
+        } catch (\Throwable $e) {
+            // Do not fail canonical planner mutation if secondary streak table update is unavailable
+        }
+    }
+
+    /**
      * Normalize a task block into a rich, consistent representation.
      * Supports both dated scheduled tasks and unscheduled tasks ($scheduledDate === null).
      */
@@ -748,9 +827,12 @@ class PlanJourneyService {
         $remainingEffortMinutes = (isset($blk['remaining_effort_minutes']) && $blk['remaining_effort_minutes'] !== null && $blk['remaining_effort_minutes'] !== '' && is_numeric($blk['remaining_effort_minutes']))
             ? max(0, (int) $blk['remaining_effort_minutes'])
             : ($isDone ? 0 : $duration);
-        $manualReportedMinutes = (!empty($blk['manual_reported_minutes']) && is_numeric($blk['manual_reported_minutes']) && (int) $blk['manual_reported_minutes'] > 0)
-            ? (int) $blk['manual_reported_minutes']
-            : 0;
+        $manualAgg = self::aggregateDatedManualMinutesForBlock($blk);
+        $manualReportedMinutes = $manualAgg['total'];
+        $manualMinutesByDate = $manualAgg['by_date'];
+        $completedStudyDate = ($isDone && !empty($blk['completed_study_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $blk['completed_study_date']))
+            ? (string) $blk['completed_study_date']
+            : null;
         $objectiveVersion = max(1, (int) ($blk['objective_version'] ?? 1));
 
         return [
@@ -782,6 +864,7 @@ class PlanJourneyService {
             'completed_effort_minutes' => $completedEffortMinutes,
             'remaining_effort_minutes' => $remainingEffortMinutes,
             'manual_reported_minutes'  => $manualReportedMinutes,
+            'manual_minutes_by_date'   => $manualMinutesByDate,
             'duration_formatted'       => $durationFormatted,
             'priority'                 => $blk['priority'] ?? 'Medium',
             'status'                   => $status,
@@ -792,6 +875,8 @@ class PlanJourneyService {
             'blocked_reason'           => isset($blk['blocked_reason']) ? (string) $blk['blocked_reason'] : '',
             'next_step'                => isset($blk['next_step']) ? (string) $blk['next_step'] : '',
             'completed_at'             => $blk['completed_at'] ?? null,
+            'completed_study_date'     => $completedStudyDate,
+            'recorded_at'              => $blk['recorded_at'] ?? null,
             'last_outcome_at'          => $blk['last_outcome_at'] ?? ($blk['completed_at'] ?? null),
             'last_outcome_date'        => $blk['last_outcome_date'] ?? null,
             'completion_history'       => $blk['completion_history'] ?? [],
@@ -1163,25 +1248,31 @@ class PlanJourneyService {
                     $targetBlock['completion_history'] = [];
                 }
                 $targetBlock['completion_history'][] = [
-                    'timestamp'          => $targetBlock['completed_at'] ?? $now,
-                    'action'             => 'completed',
-                    'outcome'            => $targetBlock['completion_note'] ?? '',
-                    'previous_title'     => $targetBlock['title'] ?? '',
-                    'previous_objective' => $targetBlock['objective'] ?? '',
-                    'previous_criterion' => $targetBlock['completion_criterion'] ?? '',
-                    'confirmed'          => true,
-                    'self_reported'      => true,
+                    'timestamp'                     => $targetBlock['completed_at'] ?? $now,
+                    'recorded_at'                   => $targetBlock['recorded_at'] ?? ($targetBlock['completed_at'] ?? $now),
+                    'study_date'                    => $targetBlock['completed_study_date'] ?? null,
+                    'recorded_on_date'              => $targetBlock['completed_study_date'] ?? ($targetBlock['last_outcome_date'] ?? null),
+                    'scheduled_date'                => $targetBlock['scheduled_date'] ?? null,
+                    'action'                        => 'completed',
+                    'outcome'                       => $targetBlock['completion_note'] ?? '',
+                    'previous_title'                => $targetBlock['title'] ?? '',
+                    'previous_objective'            => $targetBlock['objective'] ?? '',
+                    'previous_criterion'            => $targetBlock['completion_criterion'] ?? '',
+                    'confirmed'                     => true,
+                    'self_reported'                 => true,
                 ];
                 $targetBlock['completion_history'][] = [
-                    'timestamp' => $now,
-                    'action'    => 'criterion_modified_reopened',
-                    'note'      => 'Objective or completion condition updated; fresh completion required.',
+                    'timestamp'                     => $now,
+                    'action'                        => 'criterion_modified_reopened',
+                    'previous_completed_study_date' => $targetBlock['completed_study_date'] ?? null,
+                    'note'                          => 'Objective or completion condition updated; fresh completion required.',
                 ];
 
                 $targetBlock['is_completed'] = false;
                 $targetBlock['status'] = 'Not Started';
                 $targetBlock['outcome_state'] = null;
                 $targetBlock['completed_at'] = null;
+                $targetBlock['completed_study_date'] = null;
                 $targetBlock['completion_note'] = '';
                 $targetBlock['blocked_reason'] = '';
                 $targetBlock['next_step'] = '';
@@ -1488,6 +1579,9 @@ class PlanJourneyService {
         }
 
         $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        if ($resetCompletion) {
+            $this->refreshPersistedStreakSafe($studentId);
+        }
 
         return [
             'success'          => true,
@@ -1502,6 +1596,8 @@ class PlanJourneyService {
 
     /**
      * Record honest self-reported task completion.
+     * Separates scheduled date (`$foundDate`), actual recording timestamp (`recorded_at`),
+     * and actual study/completion date (`study_date` / `completed_study_date` in student timezone).
      */
     public function recordCompletion(int $studentId, string $taskId, string $date, string $note, bool $confirmedCondition, ?int $expectedRevision = null): array {
         [$data, $currentRevision] = $this->getPlannerState($studentId);
@@ -1516,15 +1612,20 @@ class PlanJourneyService {
         $foundIndex = $located['index'];
         $targetBlock = $located['block'];
 
-        $now = wp_date('Y-m-d H:i:s');
+        $studentNow = $this->resolveStudentNow($studentId);
+        $todayStr = $studentNow->format('Y-m-d');
+        $recordedAtIso = $studentNow->format(DATE_ATOM);
+        $now = $studentNow->format('Y-m-d H:i:s');
         $cleanNote = sanitize_textarea_field($note);
 
         $targetBlock['is_completed'] = true;
         $targetBlock['status'] = 'Completed';
         $targetBlock['outcome_state'] = 'completed';
         $targetBlock['completed_at'] = $now;
+        $targetBlock['completed_study_date'] = $todayStr;
+        $targetBlock['recorded_at'] = $recordedAtIso;
         $targetBlock['last_outcome_at'] = $now;
-        $targetBlock['last_outcome_date'] = $foundDate ?? $this->resolveStudentNow($studentId)->format('Y-m-d');
+        $targetBlock['last_outcome_date'] = $todayStr;
         $targetBlock['completion_note'] = $cleanNote;
         $targetBlock['remaining_effort_minutes'] = 0;
         $targetBlock['blocked_reason'] = '';
@@ -1534,7 +1635,12 @@ class PlanJourneyService {
             $targetBlock['completion_history'] = [];
         }
         $targetBlock['completion_history'][] = [
+            'entry_id'            => 'cmp_' . bin2hex(random_bytes(6)),
             'timestamp'           => $now,
+            'recorded_at'         => $recordedAtIso,
+            'scheduled_date'      => $foundDate,
+            'study_date'          => $todayStr,
+            'recorded_on_date'    => $todayStr,
             'action'              => 'completed',
             'outcome'             => $cleanNote,
             'confirmed_condition' => $confirmedCondition,
@@ -1549,12 +1655,53 @@ class PlanJourneyService {
         }
 
         $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        $this->refreshPersistedStreakSafe($studentId);
 
         return [
             'success'  => true,
             'task'     => $this->normalizeTaskBlock($targetBlock, $foundDate),
             'revision' => $nextRevision,
             'message'  => 'Self-reported completion recorded successfully.',
+        ];
+    }
+
+    /**
+     * Resolve and validate the explicit study/completion date (`study_date`) for an outcome report.
+     * Never derives `study_date` from task scheduled placement (`$foundDate`) or implicit `view_date`.
+     * Defaults strictly to the student's current calendar date (`$todayStr`) when omitted.
+     *
+     * @param array<string, mixed> $payload
+     * @return array{explicit:?string,resolved:string}
+     */
+    protected function resolveExplicitOutcomeStudyDate(array $payload, string $todayStr): array {
+        $rawExplicit = '';
+        if (array_key_exists('study_date', $payload) && $payload['study_date'] !== null) {
+            $rawExplicit = trim(sanitize_text_field((string) $payload['study_date']));
+        } elseif (array_key_exists('recorded_on_date', $payload) && $payload['recorded_on_date'] !== null) {
+            $rawExplicit = trim(sanitize_text_field((string) $payload['recorded_on_date']));
+        }
+
+        if ($rawExplicit === '') {
+            return [
+                'explicit' => null,
+                'resolved' => $todayStr,
+            ];
+        }
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawExplicit)) {
+            throw new InvalidArgumentException('Invalid study_date. Expected YYYY-MM-DD.');
+        }
+        $parts = explode('-', $rawExplicit);
+        if (!checkdate((int) $parts[1], (int) $parts[2], (int) $parts[0])) {
+            throw new InvalidArgumentException('Invalid calendar date for study_date.');
+        }
+        if ($rawExplicit > $todayStr) {
+            throw new InvalidArgumentException("Study date ({$rawExplicit}) cannot be in the future relative to student today ({$todayStr}).");
+        }
+
+        return [
+            'explicit' => $rawExplicit,
+            'resolved' => $rawExplicit,
         ];
     }
 
@@ -1773,9 +1920,18 @@ class PlanJourneyService {
             }
         }
 
+        $studentNow = $this->resolveStudentNow($studentId);
+        $todayStr = $studentNow->format('Y-m-d');
+        $recordedAtIso = $studentNow->format(DATE_ATOM);
+        $now = $studentNow->format('Y-m-d H:i:s');
+        $studyDateInfo = $this->resolveExplicitOutcomeStudyDate($payload, $todayStr);
+        $explicitStudyDate = $studyDateInfo['explicit'];
+        $studyDate = $studyDateInfo['resolved'];
+
         $outcomeFingerprint = self::computeOutcomeActionFingerprint([
             'task_id'                  => $taskId,
             'outcome'                  => $outcome,
+            'explicit_study_date'      => $explicitStudyDate,
             'note'                     => $cleanNote,
             'confirmed_condition'      => $confirmedCondition,
             'next_step'                => $cleanNextStep,
@@ -1847,62 +2003,75 @@ class PlanJourneyService {
             throw new InvalidArgumentException('Please confirm the mission completion criterion, or record Partially completed instead.');
         }
 
-        // Idempotent repeat of `completed` on an already-completed mission when note/manual time are unchanged
+        // Idempotent repeat of `completed` without action_id when note, study_date, and manual time match last completed entry
         $alreadyCompleted = !empty($targetBlock['is_completed'])
             || in_array(strtolower((string) ($targetBlock['status'] ?? '')), ['completed', 'done', 'complete'], true);
-        if (
-            $outcome === 'completed'
-            && $alreadyCompleted
-            && $scheduleMode === 'keep'
-            && ($cleanNote === '' || $cleanNote === (string) ($targetBlock['completion_note'] ?? ''))
-            && ($manualMinutes === null || $manualMinutes === (int) ($targetBlock['manual_reported_minutes'] ?? 0))
-        ) {
-            if ($expectedRevision !== null && $expectedRevision !== $currentRevision) {
-                throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
-                    "Conflict: Stale planner revision. Client expected revision {$expectedRevision}, but current database revision is {$currentRevision}.",
-                    409,
-                    $currentRevision,
-                    $expectedRevision,
-                    $data,
-                    []
-                );
+        if (($actionId === null || $actionId === '') && $outcome === 'completed' && $alreadyCompleted && $scheduleMode === 'keep') {
+            $lastCompletedManualMins = null;
+            $lastCompletedStudyDate = trim((string) ($targetBlock['completed_study_date'] ?? ''));
+            $existingHistory = is_array($targetBlock['completion_history'] ?? null) ? $targetBlock['completion_history'] : [];
+            for ($hi = count($existingHistory) - 1; $hi >= 0; $hi--) {
+                $hRow = $existingHistory[$hi];
+                if (!is_array($hRow)) {
+                    continue;
+                }
+                if (($hRow['action'] ?? '') === 'completed') {
+                    if (array_key_exists('manual_reported_minutes', $hRow) && $hRow['manual_reported_minutes'] !== null && $hRow['manual_reported_minutes'] !== '' && is_numeric($hRow['manual_reported_minutes'])) {
+                        $lastCompletedManualMins = (int) $hRow['manual_reported_minutes'];
+                    }
+                    if ($lastCompletedStudyDate === '') {
+                        $lastCompletedStudyDate = trim((string) ($hRow['study_date'] ?? ($hRow['recorded_on_date'] ?? '')));
+                    }
+                    break;
+                }
             }
-            $normExisting = $this->normalizeTaskBlock($targetBlock, $foundDate);
-            $rewards = $this->awardMissionCompletionRewards($studentId, $normExisting);
-            return [
-                'success'          => true,
-                'already_recorded' => true,
-                'already_applied'  => true,
-                'outcome_state'    => 'completed',
-                'task'             => $normExisting,
-                'revision'         => $currentRevision,
-                'rewards'          => $rewards,
-                'message'          => 'Mission completion is already recorded.',
-            ];
-        }
-
-        $studentNow = $this->resolveStudentNow($studentId);
-        $todayStr = $studentNow->format('Y-m-d');
-        $recordedOnDate = (!empty($payload['recorded_on_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $payload['recorded_on_date']))
-            ? (string) $payload['recorded_on_date']
-            : ($foundDate ?? $todayStr);
-        $now = wp_date('Y-m-d H:i:s');
-
-        if ($manualMinutes !== null) {
-            $targetBlock['manual_reported_minutes'] = $manualMinutes;
+            if (
+                ($cleanNote === '' || $cleanNote === (string) ($targetBlock['completion_note'] ?? ''))
+                && $manualMinutes === $lastCompletedManualMins
+                && ($lastCompletedStudyDate === '' || $studyDate === $lastCompletedStudyDate)
+            ) {
+                if ($expectedRevision !== null && $expectedRevision !== $currentRevision) {
+                    throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+                        "Conflict: Stale planner revision. Client expected revision {$expectedRevision}, but current database revision is {$currentRevision}.",
+                        409,
+                        $currentRevision,
+                        $expectedRevision,
+                        $data,
+                        []
+                    );
+                }
+                $normExisting = $this->normalizeTaskBlock($targetBlock, $foundDate);
+                $rewards = $this->awardMissionCompletionRewards($studentId, $normExisting);
+                return [
+                    'success'          => true,
+                    'already_recorded' => true,
+                    'already_applied'  => true,
+                    'outcome_state'    => 'completed',
+                    'task'             => $normExisting,
+                    'revision'         => $currentRevision,
+                    'rewards'          => $rewards,
+                    'message'          => 'Mission completion is already recorded.',
+                ];
+            }
         }
 
         if (!isset($targetBlock['completion_history']) || !is_array($targetBlock['completion_history'])) {
             $targetBlock['completion_history'] = [];
         }
 
+        $entryId = ($actionId !== null && $actionId !== '')
+            ? $actionId
+            : ('out_' . bin2hex(random_bytes(6)));
+
         if ($outcome === 'completed') {
             $targetBlock['is_completed'] = true;
             $targetBlock['status'] = 'Completed';
             $targetBlock['outcome_state'] = 'completed';
             $targetBlock['completed_at'] = $now;
+            $targetBlock['completed_study_date'] = $studyDate;
+            $targetBlock['recorded_at'] = $recordedAtIso;
             $targetBlock['last_outcome_at'] = $now;
-            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            $targetBlock['last_outcome_date'] = $studyDate;
             if ($cleanNote !== '' || array_key_exists('note', $payload) || array_key_exists('completion_note', $payload)) {
                 $targetBlock['completion_note'] = $cleanNote;
             }
@@ -1911,9 +2080,14 @@ class PlanJourneyService {
             $targetBlock['updated_at'] = $now;
 
             $targetBlock['completion_history'][] = [
+                'entry_id'                => $entryId,
+                'action_id'               => $actionId,
                 'timestamp'               => $now,
+                'recorded_at'             => $recordedAtIso,
+                'scheduled_date'          => $foundDate,
+                'study_date'              => $studyDate,
+                'recorded_on_date'        => $studyDate,
                 'action'                  => 'completed',
-                'recorded_on_date'        => $recordedOnDate,
                 'outcome'                 => $cleanNote,
                 'confirmed_condition'     => $confirmedCondition,
                 'criterion'               => $targetBlock['completion_criterion'] ?? '',
@@ -1958,11 +2132,13 @@ class PlanJourneyService {
             $targetBlock['status'] = 'Partially Completed';
             $targetBlock['outcome_state'] = 'partial';
             $targetBlock['completed_at'] = null;
+            $targetBlock['completed_study_date'] = null;
+            $targetBlock['recorded_at'] = $recordedAtIso;
             $targetBlock['completion_note'] = $cleanNote;
             $targetBlock['next_step'] = $cleanNextStep;
             $targetBlock['blocked_reason'] = '';
             $targetBlock['last_outcome_at'] = $now;
-            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            $targetBlock['last_outcome_date'] = $studyDate;
             $targetBlock['updated_at'] = $now;
             $outcomeMessage = 'Partial progress saved on this mission.';
         } elseif ($outcome === 'blocked') {
@@ -1970,11 +2146,13 @@ class PlanJourneyService {
             $targetBlock['status'] = 'Blocked';
             $targetBlock['outcome_state'] = 'blocked';
             $targetBlock['completed_at'] = null;
+            $targetBlock['completed_study_date'] = null;
+            $targetBlock['recorded_at'] = $recordedAtIso;
             $targetBlock['blocked_reason'] = $cleanBlockedReason;
             $targetBlock['next_step'] = $cleanNextStep;
             $targetBlock['completion_note'] = $cleanNote;
             $targetBlock['last_outcome_at'] = $now;
-            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            $targetBlock['last_outcome_date'] = $studyDate;
             $targetBlock['updated_at'] = $now;
             $outcomeMessage = 'Blocker and next action recorded.';
         } else {
@@ -1983,11 +2161,13 @@ class PlanJourneyService {
             $targetBlock['status'] = "Couldn't Start";
             $targetBlock['outcome_state'] = 'could_not_start';
             $targetBlock['completed_at'] = null;
+            $targetBlock['completed_study_date'] = null;
+            $targetBlock['recorded_at'] = $recordedAtIso;
             $targetBlock['blocked_reason'] = '';
             $targetBlock['next_step'] = $cleanNextStep;
             $targetBlock['completion_note'] = $cleanNote;
             $targetBlock['last_outcome_at'] = $now;
-            $targetBlock['last_outcome_date'] = $recordedOnDate;
+            $targetBlock['last_outcome_date'] = $studyDate;
             $targetBlock['updated_at'] = $now;
             $outcomeMessage = "Recorded as couldn't start.";
         }
@@ -2070,9 +2250,14 @@ class PlanJourneyService {
 
         if ($outcome !== 'completed') {
             $historyEntry = [
+                'entry_id'                => $entryId,
+                'action_id'               => $actionId,
                 'timestamp'               => $now,
+                'recorded_at'             => $recordedAtIso,
+                'scheduled_date'          => $foundDate,
+                'study_date'              => $studyDate,
+                'recorded_on_date'        => $studyDate,
                 'action'                  => $outcome,
-                'recorded_on_date'        => $recordedOnDate,
                 'outcome'                 => $cleanNote,
                 'next_step'               => $cleanNextStep,
                 'remaining_destination'   => $destinationSummary,
@@ -2088,6 +2273,11 @@ class PlanJourneyService {
             }
             $targetBlock['completion_history'][] = $historyEntry;
         }
+
+        // Sync aggregated dated manual minutes so moving remaining work never overwrites or moves prior days' study time
+        $manualAgg = self::aggregateDatedManualMinutesForBlock($targetBlock);
+        $targetBlock['manual_minutes_by_date'] = $manualAgg['by_date'];
+        $targetBlock['manual_reported_minutes'] = $manualAgg['total'];
 
         // Write updated single block into its target placement
         if ($effectiveDate === null) {
@@ -2136,6 +2326,8 @@ class PlanJourneyService {
                 'kind'         => 'outcome',
                 'task_id'      => $taskId,
                 'payload_hash' => $outcomeFingerprint,
+                'study_date'   => $studyDate,
+                'recorded_at'  => $recordedAtIso,
                 'created_at'   => $now,
             ];
             if (count($data['action_ledger']) > 200) {
@@ -2145,9 +2337,14 @@ class PlanJourneyService {
 
         $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
         $normalizedTask = $this->normalizeTaskBlock($targetBlock, $effectiveDate);
-        $rewards = ($outcome === 'completed')
-            ? $this->awardMissionCompletionRewards($studentId, $normalizedTask)
-            : null;
+        if ($outcome === 'completed') {
+            $rewards = $this->awardMissionCompletionRewards($studentId, $normalizedTask);
+        } else {
+            $rewards = null;
+            if ($alreadyCompleted) {
+                $this->refreshPersistedStreakSafe($studentId);
+            }
+        }
 
         return [
             'success'          => true,
@@ -2163,7 +2360,8 @@ class PlanJourneyService {
 
     /**
      * Reopen a completed (or previously recorded) task idempotently.
-     * Preserves `objective_version` so reopening and re-completing an unchanged objective never double-awards rewards.
+     * Preserves `objective_version` so reopening and re-completing an unchanged objective never double-awards rewards,
+     * while clearing active completion state and recomputing persisted streak consistency.
      */
     public function reopenTask(int $studentId, string $taskId, string $date, ?int $expectedRevision = null): array {
         [$data, $currentRevision] = $this->getPlannerState($studentId);
@@ -2201,11 +2399,16 @@ class PlanJourneyService {
             ];
         }
 
-        $now = wp_date('Y-m-d H:i:s');
+        $studentNow = $this->resolveStudentNow($studentId);
+        $now = $studentNow->format('Y-m-d H:i:s');
+        $recordedAtIso = $studentNow->format(DATE_ATOM);
         $prevOutcome = $targetBlock['outcome_state'] ?? (!empty($targetBlock['is_completed']) ? 'completed' : null);
+        $prevCompletedStudyDate = $targetBlock['completed_study_date'] ?? null;
         $targetBlock['is_completed'] = false;
         $targetBlock['status'] = 'Not Started';
         $targetBlock['outcome_state'] = null;
+        $targetBlock['completed_at'] = null;
+        $targetBlock['completed_study_date'] = null;
         $targetBlock['blocked_reason'] = '';
         $targetBlock['updated_at'] = $now;
 
@@ -2213,10 +2416,12 @@ class PlanJourneyService {
             $targetBlock['completion_history'] = [];
         }
         $targetBlock['completion_history'][] = [
-            'timestamp'             => $now,
-            'action'                => 'reopened',
-            'previous_outcome'      => $prevOutcome,
-            'previous_completed_at' => $targetBlock['completed_at'] ?? null,
+            'timestamp'                     => $now,
+            'recorded_at'                   => $recordedAtIso,
+            'action'                        => 'reopened',
+            'previous_outcome'              => $prevOutcome,
+            'previous_completed_at'         => $targetBlock['last_outcome_at'] ?? null,
+            'previous_completed_study_date' => $prevCompletedStudyDate,
         ];
 
         if ($foundBucket === 'planner' && $foundDate !== null) {
@@ -2226,6 +2431,7 @@ class PlanJourneyService {
         }
 
         $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        $this->refreshPersistedStreakSafe($studentId);
 
         return [
             'success'  => true,
@@ -2298,7 +2504,12 @@ class PlanJourneyService {
             $msg = 'Task cancelled.';
         }
 
+        $wasCompleted = !empty($targetBlock['is_completed'])
+            || in_array(strtolower((string) ($targetBlock['status'] ?? '')), ['completed', 'done', 'complete'], true);
         $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        if ($wasCompleted) {
+            $this->refreshPersistedStreakSafe($studentId);
+        }
 
         return [
             'success'               => true,
@@ -2352,6 +2563,9 @@ class PlanJourneyService {
                     $data['unscheduled'][$located['index']] = $blk;
                 }
                 $nextRev = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+                if (!empty($blk['is_completed']) || strtolower($restoredStatus) === 'completed') {
+                    $this->refreshPersistedStreakSafe($studentId);
+                }
                 return [
                     'success'  => true,
                     'task'     => $this->normalizeTaskBlock($blk, $located['date']),
@@ -2413,6 +2627,9 @@ class PlanJourneyService {
         }
 
         $nextRev = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        if (!empty($rawBlock['is_completed']) || strtolower((string) ($rawBlock['status'] ?? '')) === 'completed') {
+            $this->refreshPersistedStreakSafe($studentId);
+        }
 
         return [
             'success'  => true,

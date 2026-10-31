@@ -28,6 +28,8 @@ use CNM\Dashboard\Database\EntitlementRepository;
 use CNM\Dashboard\Database\UniversalToolRepository;
 use CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController;
 use CNM\Dashboard\Modules\Refocus\Database\FocusSessionRepository;
+use CNM\Dashboard\Services\MissionService;
+use CNM\Dashboard\Services\StudyActivityService;
 use CNM\Dashboard\Services\XPPolicy;
 use CNM\Dashboard\Services\XPService;
 
@@ -122,6 +124,7 @@ function dmtCleanupUser(\wpdb $wpdb, string $p, int $uid): void
         'cnm_xp_transactions',
         'cnm_streaks',
         'cnm_test_scores',
+        'cnm_rise_logs',
     ] as $tbl) {
         $fullTbl = $p . $tbl;
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $fullTbl)) === $fullTbl) {
@@ -677,35 +680,39 @@ try {
     );
 
     // =========================================================================
-    // AREA 6: Record Outcome (Partial, Blocked, Couldn't Start, Objective Reset)
+    // AREA 6: Dated Outcome Evidence, Separated Manual Minutes, Blocked, Couldn't Start & Objective Reset
     // =========================================================================
-    echo "\n--- Area 6: Partial Outcome, Remaining-Work Scheduling, Blocked, Couldn't Start & Objective Reset ---\n";
-    // Record Partially completed on $firstTaskId (55m): 25m done, 30m remaining scheduled on 2026-11-06 + 15m manual study time
+    echo "\n--- Area 6: Dated Outcome Evidence (Nov 5 vs Nov 6 Manual Minutes), Blocked, Couldn't Start & Objective Reset ---\n";
+    // Step 6a: On 2026-11-05, report Partially completed on $firstTaskId (55m):
+    // 25m completed effort, 15m manual study time on 2026-11-05, and reschedule remaining 30m to 2026-11-06.
+    $nov5PartialActionId = 'dm_out_partial_nov5_' . $runTag;
     $partialRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
-        'action_id'                 => 'dm_out_partial_' . $runTag,
-        'task_id'                   => $firstTaskId,
-        'date'                      => '2026-11-05',
-        'view_date'                 => '2026-11-05',
-        'outcome'                   => 'partial',
-        'completed_effort_minutes'  => 25,
-        'remaining_duration_minutes'=> 30,
-        'next_step'                 => 'Finish spherical shell cavity problems Q11-Q18',
-        'remaining_schedule_mode'   => 'date',
-        'remaining_target_date'     => '2026-11-06',
-        'manual_reported_minutes'   => 15,
-        'note'                      => 'Private partial reflection note for student only',
-        'expected_revision'         => (int) ($afterFocusVm['revision'] ?? 0),
+        'action_id'                  => $nov5PartialActionId,
+        'task_id'                    => $firstTaskId,
+        'date'                       => '2026-11-05',
+        'view_date'                  => '2026-11-05',
+        'outcome'                    => 'partial',
+        'completed_effort_minutes'   => 25,
+        'remaining_duration_minutes' => 30,
+        'next_step'                  => 'Finish spherical shell cavity problems Q11-Q18',
+        'remaining_schedule_mode'    => 'date',
+        'remaining_target_date'      => '2026-11-06',
+        'manual_reported_minutes'    => 15,
+        'note'                       => 'Private partial reflection note for student only',
+        'expected_revision'          => (int) ($afterFocusVm['revision'] ?? 0),
     ]);
-    $vmAfterPartialToday = $partialRes['data']['missions_view'] ?? [];
-    $vmTomorrow = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-06']);
+    $vmNov5AfterReschedule = $partialRes['data']['missions_view'] ?? [];
+    $vmNov6Initial = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-06']);
 
     // Count how many instances of $firstTaskId exist across the entire canonical power_planner store
     [$rawAfterPartial, $revAfterPartial] = $planSvc->getRawPlannerState($studentMain);
     $firstTaskInstances = 0;
+    $movedBlockRaw = null;
     foreach (($rawAfterPartial['planner'] ?? []) as $dObj) {
         foreach (($dObj['blocks'] ?? []) as $b) {
             if (($b['id'] ?? '') === $firstTaskId) {
                 $firstTaskInstances++;
+                $movedBlockRaw = $b;
             }
         }
     }
@@ -715,19 +722,147 @@ try {
         }
     }
 
+    $nov5HistoryEntry = is_array($movedBlockRaw['completion_history'][0] ?? null) ? $movedBlockRaw['completion_history'][0] : [];
     dmtOk(
         $partialRes['status'] === 200
         && $firstTaskInstances === 1
-        && count($vmAfterPartialToday['recorded_day_receipts'] ?? []) === 1
-        && (($vmTomorrow['next_mission']['id'] ?? '') === $firstTaskId)
-        && (($vmTomorrow['next_mission']['outcome_state'] ?? '') === 'partial')
-        && ((int) ($vmTomorrow['next_mission']['duration'] ?? 0) === 30)
-        && ((int) ($vmTomorrow['next_mission']['original_duration'] ?? 0) === 55)
-        && (($vmTomorrow['next_mission']['next_step'] ?? '') === 'Finish spherical shell cavity problems Q11-Q18')
-        && ((int) ($vmTomorrow['summary']['recorded_study_time']['minutes'] ?? -1) === 0)
-        && ((int) ($vmTomorrow['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 15),
-        'Partial outcome preserves single task ID, adjusts remaining duration to 30m (of 55m) on 2026-11-06 without duplicating workload, leaves day receipt on 2026-11-05, and keeps 15m manual time separate from 0m Focus Blocks'
+        && count($vmNov5AfterReschedule['recorded_day_receipts'] ?? []) === 1
+        && ((int) ($vmNov5AfterReschedule['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 15)
+        && (($nov5HistoryEntry['scheduled_date'] ?? '') === '2026-11-05')
+        && (($nov5HistoryEntry['study_date'] ?? '') === '2026-11-05')
+        && str_starts_with((string) ($nov5HistoryEntry['recorded_at'] ?? ''), '2026-11-05T'),
+        'Nov 5 retains its 15 reported manual minutes after rescheduling remaining work to Nov 6, with scheduled_date, recorded_at, and study_date stored separately'
     );
+
+    dmtOk(
+        (($vmNov6Initial['next_mission']['id'] ?? '') === $firstTaskId)
+        && (($vmNov6Initial['next_mission']['outcome_state'] ?? '') === 'partial')
+        && ((int) ($vmNov6Initial['next_mission']['duration'] ?? 0) === 30)
+        && ((int) ($vmNov6Initial['next_mission']['original_duration'] ?? 0) === 55)
+        && ((int) ($vmNov6Initial['next_mission']['day_manual_reported_minutes'] ?? -1) === 0)
+        && ((int) ($vmNov6Initial['summary']['recorded_study_time']['minutes'] ?? -1) === 0)
+        && ((int) ($vmNov6Initial['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 0)
+        && (($vmNov6Initial['summary']['recorded_study_time']['manual_detail_label'] ?? null) === null),
+        'Nov 6 initially has 0 reported manual minutes (moving remaining 30m work to Nov 6 does NOT move Nov 5\'s 15m study time)'
+    );
+
+    // Step 6b: Advance student clock to Friday 2026-11-06 10:20 IST and report another 20 manual minutes on 2026-11-06
+    update_user_meta($studentMain, 'cnm_test_simulated_now_iso', '2026-11-06T10:20:00+05:30');
+    $nov6PartialActionId = 'dm_out_partial_nov6_' . $runTag;
+    $nov6ReportRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'                  => $nov6PartialActionId,
+        'task_id'                    => $firstTaskId,
+        'date'                       => '2026-11-06',
+        'view_date'                  => '2026-11-06',
+        'outcome'                    => 'partial',
+        'completed_effort_minutes'   => 10,
+        'remaining_duration_minutes' => 20,
+        'next_step'                  => 'Finish Q15-Q18 final numericals',
+        'remaining_schedule_mode'    => 'keep',
+        'manual_reported_minutes'    => 20,
+        'note'                       => 'Nov 6 follow-up off-timer session',
+        'expected_revision'          => $revAfterPartial,
+    ]);
+    $vmNov5AfterNov6Report = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-05']);
+    $vmNov6AfterNov6Report = $nov6ReportRes['data']['missions_view'] ?? [];
+
+    dmtOk(
+        $nov6ReportRes['status'] === 200
+        && ((int) ($vmNov5AfterNov6Report['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 15)
+        && ((int) ($vmNov6AfterNov6Report['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 20)
+        && ((int) ($vmNov6AfterNov6Report['next_mission']['day_manual_reported_minutes'] ?? -1) === 20),
+        'Reporting another 20 manual minutes on Nov 6 preserves Nov 5\'s entry and produces separate daily totals of 15 (Nov 5) and 20 (Nov 6)'
+    );
+
+    // Step 6c: Retry EITHER report (both Nov 5 and Nov 6 action_ids) -> leaves both daily totals unchanged (15 and 20)
+    $retryNov5Res = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'                  => $nov5PartialActionId,
+        'task_id'                    => $firstTaskId,
+        'date'                       => '2026-11-05',
+        'view_date'                  => '2026-11-05',
+        'outcome'                    => 'partial',
+        'completed_effort_minutes'   => 25,
+        'remaining_duration_minutes' => 30,
+        'next_step'                  => 'Finish spherical shell cavity problems Q11-Q18',
+        'remaining_schedule_mode'    => 'date',
+        'remaining_target_date'      => '2026-11-06',
+        'manual_reported_minutes'    => 15,
+        'note'                       => 'Private partial reflection note for student only',
+        'expected_revision'          => (int) ($afterFocusVm['revision'] ?? 0),
+    ]);
+    $retryNov6Res = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'                  => $nov6PartialActionId,
+        'task_id'                    => $firstTaskId,
+        'date'                       => '2026-11-06',
+        'view_date'                  => '2026-11-06',
+        'outcome'                    => 'partial',
+        'completed_effort_minutes'   => 10,
+        'remaining_duration_minutes' => 20,
+        'next_step'                  => 'Finish Q15-Q18 final numericals',
+        'remaining_schedule_mode'    => 'keep',
+        'manual_reported_minutes'    => 20,
+        'note'                       => 'Nov 6 follow-up off-timer session',
+        'expected_revision'          => $revAfterPartial,
+    ]);
+    $vmNov5AfterRetries = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-05']);
+    $vmNov6AfterRetries = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-06']);
+
+    dmtOk(
+        $retryNov5Res['status'] === 200
+        && !empty($retryNov5Res['data']['already_applied'])
+        && $retryNov6Res['status'] === 200
+        && !empty($retryNov6Res['data']['already_applied'])
+        && ((int) ($vmNov5AfterRetries['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 15)
+        && ((int) ($vmNov6AfterRetries['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 20),
+        'Retrying either the Nov 5 report or the Nov 6 report replays idempotently and leaves both daily totals unchanged (15 and 20)'
+    );
+
+    // Step 6d: Explicit historical study_date vs future study_date validation (never derived from task placement)
+    $futureStudyDateRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'               => 'dm_out_future_sd_' . $runTag,
+        'task_id'                 => $firstTaskId,
+        'date'                    => '2026-11-06',
+        'study_date'              => '2026-11-09',
+        'outcome'                 => 'partial',
+        'remaining_schedule_mode' => 'keep',
+        'manual_reported_minutes' => 10,
+        'expected_revision'       => (int) ($nov6ReportRes['data']['revision'] ?? 0),
+    ]);
+    $explicitHistRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'                  => 'dm_out_hist_nov4_' . $runTag,
+        'task_id'                    => $firstTaskId,
+        'date'                       => '2026-11-06',
+        'view_date'                  => '2026-11-06',
+        'study_date'                 => '2026-11-04',
+        'outcome'                    => 'partial',
+        'completed_effort_minutes'   => 10,
+        'remaining_duration_minutes' => 15,
+        'remaining_schedule_mode'    => 'keep',
+        'manual_reported_minutes'    => 10,
+        'note'                       => 'Explicit historical report for Nov 4 off-timer drill',
+        'expected_revision'          => (int) ($nov6ReportRes['data']['revision'] ?? 0),
+    ]);
+    $vmNov4Explicit = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-04']);
+    $vmNov5Still15  = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-05']);
+    $vmNov6Still20  = $dmSvc->getDailyMissionsViewModel($studentMain, ['selected_date' => '2026-11-06']);
+    $histHistoryList = $explicitHistRes['data']['task']['completion_history'] ?? [];
+    $latestHistEntry = !empty($histHistoryList) ? $histHistoryList[count($histHistoryList) - 1] : [];
+
+    dmtOk(
+        $futureStudyDateRes['status'] === 400
+        && $explicitHistRes['status'] === 200
+        && (($latestHistEntry['scheduled_date'] ?? '') === '2026-11-06')
+        && (($latestHistEntry['study_date'] ?? '') === '2026-11-04')
+        && str_starts_with((string) ($latestHistEntry['recorded_at'] ?? ''), '2026-11-06T10:20:00')
+        && ((int) ($vmNov4Explicit['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 10)
+        && ((int) ($vmNov5Still15['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 15)
+        && ((int) ($vmNov6Still20['summary']['recorded_study_time']['manual_reported_minutes'] ?? -1) === 20),
+        'Future study_date is rejected (HTTP 400), and explicit historical study_date (2026-11-04) records separately from scheduled_date (2026-11-06) and recorded_at (2026-11-06T10:20:00)'
+    );
+
+    // Return $studentMain simulated clock to 2026-11-05 for subsequent Nov 5 outcome & completion checks
+    update_user_meta($studentMain, 'cnm_test_simulated_now_iso', '2026-11-05T11:00:00+05:30');
+    $revAfterPartial = (int) ($explicitHistRes['data']['revision'] ?? $revAfterPartial);
 
     // Record Blocked on $draftLessonTaskId (optional blocker reason + useful next action, keep on day)
     $blockedRes = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
@@ -1178,6 +1313,353 @@ try {
         && ($st503['data']['status'] ?? '') === 'unavailable'
         && !empty($st503['data']['retryable']),
         'Empty state 9F: Read failure returns HTTP 503 status="unavailable" distinct from an empty day'
+    );
+
+    // =========================================================================
+    // AREA 11: Streak Integration (Dated Completion Evidence, REFOCUS-Only Positive Credit,
+    //          Overdue Non-Fabrication, Retry Idempotency, Timezone Rollover & Reopen)
+    // =========================================================================
+    echo "\n--- Area 11: Streak Integration (REFOCUS-Only Eligibility, Overdue Non-Fabrication, Timezone, Retry & Reopen) ---\n";
+    $studyActivitySvc = new StudyActivityService();
+    $missionStreakSvc = new MissionService();
+
+    // Create a strictly REFOCUS-only student in America/New_York (NO RISE entitlement, 0 RISE logs, 0 Focus Blocks, 0 Tests)
+    $studentRefocusOnly = $makeUser('student', 'dm_refocus_only_streak', 'America/New_York');
+    $entRepo->grantEntitlement($studentRefocusOnly, 'refocus', ['source' => 'dmt_streak_test', 'is_unlimited' => true]);
+    update_user_meta($studentRefocusOnly, 'cnm_student_entitlements', ['REFOCUS']);
+
+    // Pin UTC instant to 2026-11-06T02:30:00Z -> in UTC/IST it is already 2026-11-06,
+    // while in America/New_York (UTC-5) it is still Thursday 2026-11-05 21:30:00!
+    update_user_meta($studentRefocusOnly, 'cnm_test_simulated_now_iso', '2026-11-06T02:30:00Z');
+    wp_set_current_user($studentRefocusOnly);
+
+    // Schedule Mission A on yesterday (2026-11-04) so it is overdue on 2026-11-05, and leave Mission B unscheduled
+    $ovCreateA = dmtRest('POST', '/refocus/daily-missions/task/create', [
+        'action_id' => 'dm_streak_ov_a_' . $runTag,
+        'title'     => 'Overdue Capacitors Numerical Sheet',
+        'subject'   => 'Physics',
+        'date'      => '2026-11-04',
+        'duration'  => 40,
+    ]);
+    $ovTaskA = (string) ($ovCreateA['data']['task']['id'] ?? '');
+
+    $unschedCreateB = dmtRest('POST', '/refocus/daily-missions/task/create', [
+        'action_id'     => 'dm_streak_unsch_b_' . $runTag,
+        'title'         => 'Unscheduled Chemical Equilibrium Drill',
+        'subject'       => 'Chemistry',
+        'schedule_mode' => 'unscheduled',
+        'duration'      => 35,
+    ]);
+    $unschTaskB = (string) ($unschedCreateB['data']['task']['id'] ?? '');
+
+    // Complete overdue Mission A today (2026-11-05 in America/New_York) WITHOUT moving it off 2026-11-04
+    $compOvA = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'         => 'dm_streak_comp_a_' . $runTag,
+        'task_id'           => $ovTaskA,
+        'date'              => '2026-11-04',
+        'view_date'         => '2026-11-05',
+        'outcome'           => 'completed',
+        'expected_revision' => (int) ($unschedCreateB['data']['revision'] ?? 0),
+    ]);
+
+    dmtOk(
+        $compOvA['status'] === 200
+        && (($compOvA['data']['task']['scheduled_date'] ?? '') === '2026-11-04')
+        && (($compOvA['data']['task']['completed_study_date'] ?? '') === '2026-11-05')
+        && !$studyActivitySvc->isMeaningfulStudyDay($studentRefocusOnly, '2026-11-04')
+        && !$studyActivitySvc->isMeaningfulStudyDay($studentRefocusOnly, '2026-11-05')
+        && !$studyActivitySvc->isMeaningfulStudyDay($studentRefocusOnly, '2026-11-06'),
+        'Completing 1 overdue mission today stamps completed_study_date in student timezone (2026-11-05 NY, not 2026-11-04 scheduled or 2026-11-06 UTC) and NEVER fabricates activity yesterday'
+    );
+
+    // Complete second mission (unscheduled Mission B) on 2026-11-05 NY -> REFOCUS-only student reaches >= 2 completed missions on 2026-11-05!
+    $compUnschBActId = 'dm_streak_comp_b_' . $runTag;
+    $compUnschB = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'         => $compUnschBActId,
+        'task_id'           => $unschTaskB,
+        'date'              => '',
+        'view_date'         => '2026-11-05',
+        'outcome'           => 'completed',
+        'expected_revision' => (int) ($compOvA['data']['revision'] ?? 0),
+    ]);
+
+    $hasRiseTable = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $p . 'cnm_rise_logs')) === ($p . 'cnm_rise_logs'));
+    $riseRowCount = $hasRiseTable
+        ? (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_rise_logs WHERE student_id = %d", $studentRefocusOnly))
+        : 0;
+    $focusRowCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_focus_sessions WHERE student_id = %d", $studentRefocusOnly));
+    $testRowCount  = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_test_scores WHERE student_id = %d", $studentRefocusOnly));
+
+    $streakAfterTwo = $missionStreakSvc->getStreakSummary($studentRefocusOnly);
+    $dmGetAfterTwo  = dmtRest('GET', '/refocus/daily-missions');
+
+    dmtOk(
+        $compUnschB['status'] === 200
+        && $riseRowCount === 0
+        && $focusRowCount === 0
+        && $testRowCount === 0
+        && !$studyActivitySvc->isMeaningfulStudyDay($studentRefocusOnly, '2026-11-04')
+        && $studyActivitySvc->isMeaningfulStudyDay($studentRefocusOnly, '2026-11-05')
+        && !$studyActivitySvc->isMeaningfulStudyDay($studentRefocusOnly, '2026-11-06')
+        && $streakAfterTwo->streakCount === 1
+        && (($dmGetAfterTwo['data']['missions_view']['summary']['streak']['status'] ?? '') === 'ok')
+        && ((int) ($dmGetAfterTwo['data']['missions_view']['summary']['streak']['current_streak'] ?? -1) === 1),
+        'Eligible REFOCUS-only student (0 RISE logs, 0 Focus Blocks, 0 Tests) completing 2 missions on 2026-11-05 NY earns 1-day consistency streak credit without fabricating activity on 2026-11-04 or 2026-11-06'
+    );
+
+    // Retry completion of Mission B -> idempotent streak, XP & Win Vault
+    $xpBeforeStreakRetry = (int) get_user_meta($studentRefocusOnly, 'cnm_total_xp', true);
+    $winsBeforeStreakRetry = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d", $studentRefocusOnly));
+    $retryCompUnschB = dmtRest('POST', '/refocus/daily-missions/task/outcome', [
+        'action_id'         => $compUnschBActId,
+        'task_id'           => $unschTaskB,
+        'date'              => '',
+        'view_date'         => '2026-11-05',
+        'outcome'           => 'completed',
+        'expected_revision' => (int) ($compOvA['data']['revision'] ?? 0),
+    ]);
+    $streakAfterRetry = $missionStreakSvc->getStreakSummary($studentRefocusOnly);
+    $xpAfterStreakRetry = (int) get_user_meta($studentRefocusOnly, 'cnm_total_xp', true);
+    $winsAfterStreakRetry = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d", $studentRefocusOnly));
+
+    dmtOk(
+        $retryCompUnschB['status'] === 200
+        && !empty($retryCompUnschB['data']['already_applied'])
+        && $streakAfterRetry->streakCount === 1
+        && $xpAfterStreakRetry === $xpBeforeStreakRetry
+        && $xpAfterStreakRetry === (2 * XPPolicy::DAILY_MISSION)
+        && $winsAfterStreakRetry === $winsBeforeStreakRetry
+        && $winsAfterStreakRetry === 2,
+        'Retrying mission completion keeps consistency streak at 1 and preserves exact XPPolicy::DAILY_MISSION (2 * 150) and Win Vault idempotency'
+    );
+
+    // Reopen Mission A -> active completed count on 2026-11-05 drops from 2 to 1 -> no longer a meaningful study day -> streak drops to 0!
+    $reopenOvA = dmtRest('POST', '/refocus/daily-missions/task/reopen', [
+        'task_id'           => $ovTaskA,
+        'date'              => '2026-11-04',
+        'view_date'         => '2026-11-05',
+        'expected_revision' => (int) ($compUnschB['data']['revision'] ?? 0),
+    ]);
+    $streakAfterReopen = $missionStreakSvc->getStreakSummaryReadOnly($studentRefocusOnly);
+    $dmGetAfterReopen  = dmtRest('GET', '/refocus/daily-missions');
+
+    dmtOk(
+        $reopenOvA['status'] === 200
+        && !$studyActivitySvc->isMeaningfulStudyDay($studentRefocusOnly, '2026-11-05')
+        && $streakAfterReopen->streakCount === 0
+        && ((int) ($dmGetAfterReopen['data']['missions_view']['summary']['streak']['current_streak'] ?? -1) === 0),
+        'Reopening 1 of the 2 completed missions clears dated completion eligibility for 2026-11-05 and refreshes persisted streak back to 0'
+    );
+
+    // Verify preservation of other qualifying activity sources (Focus Session >= 25m, Test Submitted, Full RISE Routine)
+    $studentOtherSources = $makeUser('student', 'dm_other_sources', 'Asia/Kolkata');
+    $entRepo->grantEntitlement($studentOtherSources, 'refocus', ['source' => 'dmt_other_src', 'is_unlimited' => true]);
+    $wpdb->insert($p . 'cnm_focus_sessions', [
+        'session_uuid'             => 'fsec_other_src_' . $runTag,
+        'student_id'               => $studentOtherSources,
+        'planned_duration_seconds' => 1800,
+        'duration_seconds'         => 1500,
+        'completion_status'        => 'completed',
+        'objective'                => 'Alternating Current Deep Focus',
+        'started_at'               => '2026-11-02 09:00:00',
+        'completed_at'             => '2026-11-02 09:25:00',
+    ]);
+    $wpdb->insert($p . 'cnm_test_scores', [
+        'student_id'       => $studentOtherSources,
+        'test_name_custom' => 'Disposable Streak Source Verification Test ' . $runTag,
+        'test_scope'       => 'Physics',
+        'score_obtained'   => 72.00,
+        'max_marks'        => 100.00,
+        'score_percentage' => 72.00,
+        'attempt_date'     => '2026-11-03',
+        'submitted_at'     => '2026-11-03 14:00:00',
+    ]);
+    $riseQualifiesOk = true;
+    if ($hasRiseTable) {
+        $wpdb->insert($p . 'cnm_rise_logs', [
+            'student_id'                => $studentOtherSources,
+            'logged_date'               => '2026-11-04',
+            'morning_routine_completed' => 1,
+            'study_routine_completed'   => 1,
+            'evening_routine_completed' => 1,
+        ]);
+        $riseQualifiesOk = $studyActivitySvc->isMeaningfulStudyDay($studentOtherSources, '2026-11-04');
+    }
+    dmtOk(
+        $studyActivitySvc->isMeaningfulStudyDay($studentOtherSources, '2026-11-02')
+        && $studyActivitySvc->isMeaningfulStudyDay($studentOtherSources, '2026-11-03')
+        && $riseQualifiesOk,
+        'Existing qualifying streak activity sources preserved: >=25m Focus Session (2026-11-02), Test Submitted (2026-11-03), and full RISE routine (2026-11-04)'
+    );
+
+    // =========================================================================
+    // AREA 12: Real Database-Boundary Query Failures (SHOW TABLES & SELECT Errors)
+    //          vs Genuinely Empty Successful Zero Reads
+    // =========================================================================
+    echo "\n--- Area 12: Real Database-Boundary Query Failures (\$wpdb / MySQL Errors) vs Genuinely Empty Zero Reads ---\n";
+    $studentDbBoundary = $makeUser('student', 'dm_db_boundary', 'Asia/Kolkata');
+    $entRepo->grantEntitlement($studentDbBoundary, 'refocus', ['source' => 'dmt_db_boundary', 'is_unlimited' => true]);
+    update_user_meta($studentDbBoundary, 'cnm_student_entitlements', ['REFOCUS']);
+    update_user_meta($studentDbBoundary, 'cnm_test_simulated_now_iso', '2026-11-05T10:00:00+05:30');
+    wp_set_current_user($studentDbBoundary);
+
+    // Seed 1 active mission on 2026-11-05 so next_mission is populated while Focus Blocks, Wins & Streaks remain genuinely empty (0 rows)
+    $dbTaskCreate = dmtRest('POST', '/refocus/daily-missions/task/create', [
+        'action_id' => 'dm_db_bound_task_' . $runTag,
+        'title'     => 'Alternating Current Phasor Diagram Sheet',
+        'subject'   => 'Physics',
+        'date'      => '2026-11-05',
+        'duration'  => 45,
+    ]);
+
+    // 12a. Genuinely empty successful reads -> must return status='ok' and display zero cleanly
+    $emptyOkRes = dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05']);
+    $emptyOkSum = $emptyOkRes['data']['missions_view']['summary'] ?? [];
+    dmtOk(
+        $emptyOkRes['status'] === 200
+        && (($emptyOkSum['recorded_study_time']['status'] ?? '') === 'ok')
+        && (($emptyOkSum['recorded_study_time']['minutes'] ?? -1) === 0)
+        && (($emptyOkSum['recorded_study_time']['formatted'] ?? '') === '0m')
+        && (($emptyOkSum['wins']['status'] ?? '') === 'ok')
+        && (($emptyOkSum['wins']['count'] ?? -1) === 0)
+        && (($emptyOkSum['wins']['formatted'] ?? '') === '0 wins')
+        && (($emptyOkSum['streak']['status'] ?? '') === 'ok')
+        && (($emptyOkSum['streak']['current_streak'] ?? -1) === 0)
+        && (($emptyOkSum['streak']['formatted'] ?? '') === '0 days'),
+        'Genuinely empty successful database reads (0 rows, last_error="") return status="ok" and display 0m, 0 wins, and 0 days accurately'
+    );
+
+    /**
+     * Helper to inject a REAL MySQL query failure at the WordPress `$wpdb` SQL boundary
+     * (rewriting matching queries to select from a nonexistent table so `mysqli_query` fails
+     * and sets `$wpdb->last_error` genuinely — never using `setSimulatedFailure()`).
+     */
+    $withRealMysqlFailure = static function (callable $shouldFailQuery, callable $assertionBody) use ($wpdb): mixed {
+        $filter = static function (string $sql) use ($shouldFailQuery): string {
+            if (str_contains($sql, '__cnm_forced_real_mysql_boundary_error__')) {
+                return $sql;
+            }
+            if ($shouldFailQuery($sql)) {
+                return 'SELECT * FROM __cnm_forced_real_mysql_boundary_error__';
+            }
+            return $sql;
+        };
+        add_filter('query', $filter, 9999);
+        try {
+            return $assertionBody();
+        } finally {
+            remove_filter('query', $filter, 9999);
+            $wpdb->last_error = '';
+        }
+    };
+
+    // 12b. Real DB failures on Focus Blocks: (i) SHOW TABLES LIKE '%cnm_focus_sessions%' and (ii) SELECT FROM cnm_focus_sessions
+    $focusShowFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SHOW TABLES') !== false && stripos($sql, 'cnm_focus_sessions') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    $focusSelectFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SELECT') !== false && stripos($sql, 'cnm_focus_sessions') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    $fsVm1 = $focusShowFailRes['data']['missions_view'] ?? [];
+    $fsVm2 = $focusSelectFailRes['data']['missions_view'] ?? [];
+    $fsRec1 = $fsVm1['summary']['recorded_study_time'] ?? [];
+    $fsRec2 = $fsVm2['summary']['recorded_study_time'] ?? [];
+    dmtOk(
+        $focusShowFailRes['status'] === 200
+        && (($fsRec1['status'] ?? '') === 'unavailable')
+        && array_key_exists('minutes', $fsRec1) && $fsRec1['minutes'] === null
+        && (($fsRec1['formatted'] ?? '') === 'Unavailable')
+        && (($fsVm1['next_mission']['focus_sessions']['status'] ?? '') === 'unavailable')
+        && $focusSelectFailRes['status'] === 200
+        && (($fsRec2['status'] ?? '') === 'unavailable')
+        && array_key_exists('minutes', $fsRec2) && $fsRec2['minutes'] === null
+        && (($fsRec2['formatted'] ?? '') === 'Unavailable')
+        && (($fsVm2['next_mission']['focus_sessions']['status'] ?? '') === 'unavailable'),
+        'Real MySQL errors on Focus Block SHOW TABLES and SELECT both return status="unavailable" (minutes=null, formatted="Unavailable") and NEVER substitute 0m'
+    );
+
+    // 12c. Real DB failures on Win Vault: (i) SHOW TABLES LIKE '%cnm_win_vault%' and (ii) SELECT FROM cnm_win_vault
+    $winShowFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SHOW TABLES') !== false && stripos($sql, 'cnm_win_vault') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    $winSelectFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SELECT') !== false && stripos($sql, 'cnm_win_vault') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    $wvVm1 = $winShowFailRes['data']['missions_view'] ?? [];
+    $wvVm2 = $winSelectFailRes['data']['missions_view'] ?? [];
+    $wvWins1 = $wvVm1['summary']['wins'] ?? [];
+    $wvWins2 = $wvVm2['summary']['wins'] ?? [];
+    dmtOk(
+        $winShowFailRes['status'] === 200
+        && (($wvWins1['status'] ?? '') === 'unavailable')
+        && array_key_exists('count', $wvWins1) && $wvWins1['count'] === null
+        && (($wvWins1['formatted'] ?? '') === 'Unavailable')
+        && (($wvVm1['screen_state']['recorded_wins_status'] ?? '') === 'unavailable')
+        && $winSelectFailRes['status'] === 200
+        && (($wvWins2['status'] ?? '') === 'unavailable')
+        && array_key_exists('count', $wvWins2) && $wvWins2['count'] === null
+        && (($wvVm2['screen_state']['recorded_wins_status'] ?? '') === 'unavailable'),
+        'Real MySQL errors on Win Vault SHOW TABLES and SELECT both return status="unavailable" (count=null) and NEVER substitute 0 wins'
+    );
+
+    // 12d. Real DB failures on Streaks: (i) SHOW TABLES LIKE '%cnm_streaks%' and (ii) SELECT FROM cnm_streaks
+    $streakShowFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SHOW TABLES') !== false && stripos($sql, 'cnm_streaks') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    $streakSelectFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SELECT') !== false && stripos($sql, 'cnm_streaks') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    $stVm1 = $streakShowFailRes['data']['missions_view'] ?? [];
+    $stVm2 = $streakSelectFailRes['data']['missions_view'] ?? [];
+    $stSum1 = $stVm1['summary']['streak'] ?? [];
+    $stSum2 = $stVm2['summary']['streak'] ?? [];
+    dmtOk(
+        $streakShowFailRes['status'] === 200
+        && (($stSum1['status'] ?? '') === 'unavailable')
+        && array_key_exists('current_streak', $stSum1) && $stSum1['current_streak'] === null
+        && (($stSum1['formatted'] ?? '') === 'Unavailable')
+        && $streakSelectFailRes['status'] === 200
+        && (($stSum2['status'] ?? '') === 'unavailable')
+        && array_key_exists('current_streak', $stSum2) && $stSum2['current_streak'] === null
+        && (($stSum2['formatted'] ?? '') === 'Unavailable'),
+        'Real MySQL errors on Streak SHOW TABLES and SELECT both return status="unavailable" (current_streak=null, formatted="Unavailable") and NEVER substitute 0 days'
+    );
+
+    // 12e. Real DB failures on core canonical planner store (SELECT cnm_universal_tool_states) & course catalog table check -> HTTP 503 unavailable
+    $coreToolFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SELECT') !== false && stripos($sql, 'cnm_universal_tool_states') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    $catalogShowFailRes = $withRealMysqlFailure(
+        static fn(string $sql): bool => stripos($sql, 'SHOW TABLES') !== false && stripos($sql, 'cnm_courses') !== false,
+        static fn(): array => dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05'])
+    );
+    dmtOk(
+        $coreToolFailRes['status'] === 503
+        && (($coreToolFailRes['data']['status'] ?? '') === 'unavailable')
+        && $catalogShowFailRes['status'] === 503
+        && (($catalogShowFailRes['data']['status'] ?? '') === 'unavailable'),
+        'Real MySQL errors on canonical cnm_universal_tool_states SELECT and course catalog SHOW TABLES return HTTP 503 status="unavailable"'
+    );
+
+    // 12f. Confirm post-failure recovery immediately returns genuine zeros again
+    $recoveredZeroRes = dmtRest('GET', '/refocus/daily-missions', ['date' => '2026-11-05']);
+    $recZeroSum = $recoveredZeroRes['data']['missions_view']['summary'] ?? [];
+    dmtOk(
+        $recoveredZeroRes['status'] === 200
+        && (($recZeroSum['recorded_study_time']['status'] ?? '') === 'ok')
+        && (($recZeroSum['recorded_study_time']['minutes'] ?? -1) === 0)
+        && (($recZeroSum['wins']['status'] ?? '') === 'ok')
+        && (($recZeroSum['wins']['count'] ?? -1) === 0)
+        && (($recZeroSum['streak']['status'] ?? '') === 'ok')
+        && (($recZeroSum['streak']['current_streak'] ?? -1) === 0),
+        'After DB boundary errors clear, genuinely empty reads immediately recover to status="ok" with 0m, 0 wins, and 0 days'
     );
 
 } finally {
