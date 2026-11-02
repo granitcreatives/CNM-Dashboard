@@ -94,6 +94,7 @@ class AccessPolicy {
         '90_day_blueprint'     => self::PRODUCT_REFOCUS,
         'blueprint'            => self::PRODUCT_REFOCUS,
         'mock_autopsy'         => self::PRODUCT_REFOCUS,
+        'weekly_review'        => self::PRODUCT_REFOCUS,
         'review_queue'         => self::PRODUCT_REFOCUS,
         'streak_engine'        => self::PRODUCT_REFOCUS,
         'confidence_dashboard' => self::PRODUCT_REFOCUS,
@@ -133,6 +134,7 @@ class AccessPolicy {
         'exam_readiness',
         'daily_missions',
         'focus_blocks',
+        'weekly_review',
     ];
 
     /**

@@ -461,6 +461,11 @@ include __DIR__ . '/nav-header.php';
                             <textarea id="mentor-fb-text" class="field-textarea" rows="3" placeholder="Acknowledge what worked, address their obstacle or question, and explain why the suggested next action below is the priority."></textarea>
                         </div>
 
+                        <div style="margin-bottom: 14px;">
+                            <label class="field-label" for="mentor-fb-clarification">Clarification Question for Student (Optional)</label>
+                            <input type="text" id="mentor-fb-clarification" class="field-input" placeholder="e.g. Did the Rotational Dynamics errors happen under timed pressure or untimed practice?">
+                        </div>
+
                         <div style="background: var(--bg-inset); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 14px;">
                             <div class="mentor-eyebrow" style="margin-bottom: 10px;">CONCRETE SUGGESTED NEXT ACTION (STUDENT CAN ADD TO PLANNER)</div>
 
@@ -800,6 +805,52 @@ window.CNM_MENTORING_BOOT = {
         grid.appendChild(b4);
 
         body.appendChild(grid);
+
+        // Privacy flags + Submitted Snapshot vs Subsequent Activity distinction
+        var pFlags = sr.privacy_flags || {};
+        var flagRow = el('div', { style: 'display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;' });
+        flagRow.appendChild(el('span', { className: 'badge ' + (pFlags.include_reflections !== false ? 'badge-green' : 'badge-muted') },
+            pFlags.include_reflections !== false ? 'Personal Reflections Opted In' : 'Personal Reflections Kept Private'));
+        flagRow.appendChild(el('span', { className: 'badge ' + (pFlags.include_distraction_notes ? 'badge-amber' : 'badge-muted') },
+            pFlags.include_distraction_notes ? 'Distraction Notes Included' : 'Distraction Notes Excluded'));
+        flagRow.appendChild(el('span', { className: 'badge badge-gold', id: 'shared-review-discussion-status' },
+            'Discussion: ' + (sr.discussion_status === 'discussion_closed' ? 'Closed' : (sr.discussion_status === 'feedback_available' ? 'Feedback Available' : 'Awaiting Feedback'))));
+        body.appendChild(flagRow);
+
+        var subAct = detail.subsequent_activity || null;
+        if (subAct) {
+            var subBox = el('div', {
+                id: 'mentor-subsequent-activity-box',
+                style: 'margin-top:12px; background:var(--bg-inset); border:1px solid var(--border); border-left:3px solid var(--gold); border-radius:8px; padding:12px 14px; font-size:12.5px;'
+            });
+            subBox.appendChild(el('strong', { style: 'display:block; color:var(--gold); margin-bottom:4px;' },
+                'Submitted Snapshot vs Subsequent Activity (Since ' + (subAct.since_shared_at || sr.shared_at) + ')'));
+            subBox.appendChild(el('div', { style: 'color:var(--text);' },
+                (subAct.note || 'Subsequent activity is distinguished from the submitted review snapshot.') +
+                ' \u2014 New tasks completed since share: ' + (subAct.new_completed_tasks_count || 0) +
+                ' \u00b7 New practice attempts: ' + (subAct.new_practice_attempts_count || 0) +
+                ' \u00b7 New focus sessions: ' + (subAct.new_focus_sessions_count || 0) + ' (' + (subAct.new_focus_minutes || 0) + 'm).'));
+            body.appendChild(subBox);
+        }
+
+        // Discussion thread in Mentor Console
+        var thread = Array.isArray(sr.discussion_thread) ? sr.discussion_thread : [];
+        var discWrap = el('div', {
+            id: 'mentor-discussion-thread-box',
+            style: 'margin-top:12px; background:var(--bg-inset); border:1px solid var(--border); border-radius:8px; padding:12px 14px;'
+        });
+        discWrap.appendChild(el('div', { className: 'reflection-label' }, 'Contextual Review Discussion Thread'));
+        if (thread.length) {
+            thread.forEach(function(msg) {
+                var item = el('div', { style: 'font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--border);' });
+                item.appendChild(el('strong', { style: 'color:var(--gold);' }, (msg.author_name || msg.author_role || 'Participant') + ' (' + (msg.created_at || '') + '): '));
+                item.appendChild(el('span', null, msg.message || ''));
+                discWrap.appendChild(item);
+            });
+        } else {
+            discWrap.appendChild(el('div', { style: 'font-size:12px; color:var(--muted);' }, 'No follow-up discussion messages yet.'));
+        }
+        body.appendChild(discWrap);
     }
 
     function renderSeparatedEvidence(ev) {
@@ -991,8 +1042,10 @@ window.CNM_MENTORING_BOOT = {
     }
 
     function collectFeedbackPayload() {
+        var clarInput = document.getElementById('mentor-fb-clarification');
         return {
             feedback_text: document.getElementById('mentor-fb-text').value.trim(),
+            clarification_question: clarInput ? clarInput.value.trim() : '',
             suggested_action: {
                 title: document.getElementById('mentor-action-title').value.trim(),
                 subject: document.getElementById('mentor-action-subject').value,
@@ -1044,6 +1097,7 @@ window.CNM_MENTORING_BOOT = {
             body: JSON.stringify({
                 action_id: pending.actionId,
                 feedback_text: locked.feedback_text,
+                clarification_question: locked.clarification_question || '',
                 suggested_action: locked.suggested_action
             })
         })

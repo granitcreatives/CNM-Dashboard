@@ -503,22 +503,175 @@ class MentorWorkflowService {
         }
 
         $evidence = $this->buildSeparatedLearningEvidence($studentId, $effectiveWeekKey);
+        $submittedSnapshot = null;
+        $subsequentActivity = null;
+        if ($activeShare !== null) {
+            $submittedSnapshot = $this->filterSnapshotForMentor($activeShare);
+            $activeShare['snapshot'] = $submittedSnapshot['snapshot'];
+            $subsequentActivity = $this->buildSubsequentActivityAfterShare(
+                $studentId,
+                $effectiveWeekKey,
+                (string) ($activeShare['shared_at'] ?? '')
+            );
+        }
 
         return [
-            'success'           => true,
-            'assigned_mentor'   => $assigned,
-            'student'           => [
+            'success'             => true,
+            'assigned_mentor'     => $assigned,
+            'student'             => [
                 'student_id'     => $studentId,
                 'display_name'   => (string) $studentUser->display_name,
                 'email'          => (string) $studentUser->user_email,
                 'target_exam'    => get_user_meta($studentId, 'cnm_target_exam', true) ?: null,
                 'academic_class' => get_user_meta($studentId, 'cnm_academic_class', true) ?: (get_user_meta($studentId, 'cnm_class', true) ?: null),
             ],
-            'active_week_key'   => $effectiveWeekKey,
-            'shared_weeks'      => $sharedWeeks,
-            'shared_review'     => $activeShare,
-            'feedback_history'  => $feedbackList,
-            'learning_evidence' => $evidence,
+            'active_week_key'     => $effectiveWeekKey,
+            'shared_weeks'        => $sharedWeeks,
+            'shared_review'       => $activeShare,
+            'submitted_snapshot'  => $submittedSnapshot,
+            'subsequent_activity' => $subsequentActivity,
+            'feedback_history'    => $feedbackList,
+            'learning_evidence'   => $evidence,
+        ];
+    }
+
+    /**
+     * Filter a shared review snapshot according to its recorded privacy flags so unshared private reflections
+     * or distraction notes are never exposed to the mentor.
+     *
+     * @param array<string, mixed> $shareRow
+     * @return array<string, mixed>
+     */
+    protected function filterSnapshotForMentor(array $shareRow): array {
+        $snap = is_array($shareRow['snapshot'] ?? null) ? $shareRow['snapshot'] : [];
+        $flags = is_array($shareRow['privacy_flags'] ?? null) ? $shareRow['privacy_flags'] : [];
+        $includeReflections = array_key_exists('include_reflections', $flags)
+            ? !empty($flags['include_reflections'])
+            : true; // Legacy 8.19.0 shares without privacy_flags included the submitted fields
+        $includeDistractionNotes = !empty($flags['include_distraction_notes']);
+
+        if (!$includeReflections) {
+            $snap['what_worked'] = '';
+            $snap['what_got_in_way'] = '';
+            $snap['what_will_change'] = '';
+            $snap['blockers'] = [];
+            $snap['reflections_included'] = false;
+        } else {
+            $snap['reflections_included'] = true;
+        }
+
+        if (!$includeDistractionNotes && isset($snap['step1_summary']['contextual_evidence']['focus_blocks'])
+            && is_array($snap['step1_summary']['contextual_evidence']['focus_blocks'])
+        ) {
+            foreach ($snap['step1_summary']['contextual_evidence']['focus_blocks'] as &$fbItem) {
+                if (is_array($fbItem)) {
+                    unset($fbItem['distraction_notes'], $fbItem['quick_note']);
+                }
+            }
+            unset($fbItem);
+        }
+        $snap['distraction_notes_included'] = $includeDistractionNotes;
+
+        return [
+            'share_id'                   => (int) ($shareRow['id'] ?? 0),
+            'week_key'                   => (string) ($shareRow['week_key'] ?? ''),
+            'share_version'              => (int) ($shareRow['share_version'] ?? 1),
+            'shared_at'                  => (string) ($shareRow['shared_at'] ?? ''),
+            'evidence_kind'              => 'submitted_snapshot',
+            'label'                      => 'Submitted review snapshot (as of ' . (string) ($shareRow['shared_at'] ?? '') . ')',
+            'reflections_included'       => $snap['reflections_included'],
+            'distraction_notes_included' => $includeDistractionNotes,
+            'snapshot'                   => $snap,
+        ];
+    }
+
+    /**
+     * Build live activity recorded AFTER `$sharedAt` so the mentor workspace explicitly distinguishes
+     * submitted snapshot evidence from subsequent student activity.
+     *
+     * @return array<string, mixed>
+     */
+    protected function buildSubsequentActivityAfterShare(int $studentId, string $weekKey, string $sharedAt): array {
+        $tasksAfter = [];
+        $focusAfter = [];
+        $attemptsAfter = [];
+
+        if ($sharedAt !== '') {
+            $rawState = $this->getToolRepo()->getCurrentState($studentId, 'power_planner', 'default');
+            $rawData  = $rawState ? ($rawState->data_decoded ?? (json_decode($rawState->data ?? '', true) ?: [])) : [];
+            $planner  = is_array($rawData['planner'] ?? null) ? $rawData['planner'] : [];
+            foreach ($planner as $dateStr => $dayObj) {
+                foreach (($dayObj['blocks'] ?? []) as $blk) {
+                    if (!is_array($blk) || ($blk['status'] ?? '') === 'Cancelled') {
+                        continue;
+                    }
+                    $completedAt = (string) ($blk['completed_at'] ?? ($blk['updated_at'] ?? ''));
+                    if (!empty($blk['is_completed']) && $completedAt !== '' && strcmp($completedAt, $sharedAt) > 0) {
+                        $tasksAfter[] = [
+                            'id'             => (string) ($blk['id'] ?? ''),
+                            'title'          => (string) ($blk['title'] ?? ''),
+                            'subject'        => (string) ($blk['subject'] ?? 'General'),
+                            'scheduled_date' => (string) $dateStr,
+                            'completed_at'   => $completedAt,
+                        ];
+                    }
+                }
+            }
+
+            $focusTable = $this->wpdb->prefix . 'cnm_focus_sessions';
+            if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $focusTable)) === $focusTable) {
+                $fRows = $this->wpdb->get_results($this->wpdb->prepare(
+                    "SELECT session_id, objective, subject_label AS subject, duration_seconds, completion_status, started_at, completed_at
+                     FROM {$focusTable}
+                     WHERE student_id = %d AND COALESCE(completed_at, started_at) > %s
+                     ORDER BY started_at DESC LIMIT 10",
+                    $studentId,
+                    $sharedAt
+                ), ARRAY_A) ?: [];
+                foreach ($fRows as $fr) {
+                    $focusAfter[] = [
+                        'session_id'        => (int) $fr['session_id'],
+                        'objective'         => (string) ($fr['objective'] ?? 'Focus Block'),
+                        'subject'           => (string) ($fr['subject'] ?? 'General'),
+                        'duration_minutes'  => (int) round(((int) ($fr['duration_seconds'] ?? 0)) / 60),
+                        'completion_status' => (string) ($fr['completion_status'] ?? 'completed'),
+                        'recorded_at'       => (string) ($fr['completed_at'] ?: $fr['started_at']),
+                    ];
+                }
+            }
+
+            $attemptsTable = $this->wpdb->prefix . 'cnm_checkpoint_attempts';
+            if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $attemptsTable)) === $attemptsTable) {
+                $aRows = $this->wpdb->get_results($this->wpdb->prepare(
+                    "SELECT id, checkpoint_id, lesson_id, total_questions, correct_count, submitted_at
+                     FROM {$attemptsTable}
+                     WHERE student_id = %d AND status = 'completed' AND submitted_at > %s
+                     ORDER BY submitted_at DESC LIMIT 10",
+                    $studentId,
+                    $sharedAt
+                ), ARRAY_A) ?: [];
+                foreach ($aRows as $ar) {
+                    $attemptsAfter[] = [
+                        'attempt_id'      => (int) $ar['id'],
+                        'checkpoint_id'   => (int) $ar['checkpoint_id'],
+                        'lesson_id'       => (int) $ar['lesson_id'],
+                        'total_questions' => (int) $ar['total_questions'],
+                        'correct_count'   => (int) $ar['correct_count'],
+                        'submitted_at'    => (string) $ar['submitted_at'],
+                    ];
+                }
+            }
+        }
+
+        return [
+            'evidence_kind'                   => 'subsequent_activity',
+            'shared_at_cutoff'                => $sharedAt,
+            'label'                           => 'Subsequent activity after submission',
+            'policy_note'                     => 'Activity recorded after the student submitted this review snapshot is shown separately from the submitted snapshot.',
+            'has_subsequent_activity'         => (!empty($tasksAfter) || !empty($focusAfter) || !empty($attemptsAfter)),
+            'tasks_completed_after_share'     => $tasksAfter,
+            'focus_sessions_after_share'      => $focusAfter,
+            'checkpoint_attempts_after_share' => $attemptsAfter,
         ];
     }
 
@@ -819,11 +972,23 @@ class MentorWorkflowService {
         $this->assertMentorAssignedToStudent($mentorUserId, $studentId);
 
         $feedbackText = trim(sanitize_textarea_field((string) ($payload['feedback_text'] ?? '')));
-        if ($feedbackText === '') {
+        $clarificationQuestion = isset($payload['clarification_question'])
+            ? trim(sanitize_textarea_field((string) $payload['clarification_question']))
+            : '';
+
+        if ($feedbackText === '' && $clarificationQuestion === '') {
             throw new InvalidArgumentException('Mentor feedback text is required.');
         }
+        if ($feedbackText === '' && $clarificationQuestion !== '') {
+            $feedbackText = $clarificationQuestion;
+        }
 
+        $rawProposals = is_array($payload['proposals'] ?? null) ? $payload['proposals'] : [];
         $rawAction = is_array($payload['suggested_action'] ?? null) ? $payload['suggested_action'] : [];
+        if (empty($rawAction) && !empty($rawProposals) && is_array($rawProposals[0] ?? null)) {
+            $rawAction = $rawProposals[0];
+        }
+
         $title = trim(sanitize_text_field((string) ($rawAction['title'] ?? ($payload['action_title'] ?? ''))));
         if ($title === '') {
             throw new InvalidArgumentException('A concrete suggested next action title is required.');
@@ -836,8 +1001,9 @@ class MentorWorkflowService {
 
         $subject = trim(sanitize_text_field((string) ($rawAction['subject'] ?? 'General'))) ?: 'General';
         $taskType = trim(sanitize_text_field((string) ($rawAction['task_type'] ?? 'Practice'))) ?: 'Practice';
+        $isUntimed = !empty($rawAction['is_untimed']);
         $duration = isset($rawAction['duration_minutes']) ? (int) $rawAction['duration_minutes'] : 30;
-        if ($duration < 5 || $duration > 480) {
+        if (!$isUntimed && ($duration < 5 || $duration > 480)) {
             throw new InvalidArgumentException('Suggested action duration must be between 5 and 480 minutes.');
         }
 
@@ -869,11 +1035,69 @@ class MentorWorkflowService {
             'lesson_id'            => $lessonId,
         ];
 
-        $payloadHash = hash('sha256', (string) wp_json_encode([
+        $normalizedProposals = [];
+        if (!empty($rawProposals)) {
+            foreach (array_values($rawProposals) as $idx => $rp) {
+                if (!is_array($rp)) {
+                    continue;
+                }
+                $pTitle = trim(sanitize_text_field((string) ($rp['title'] ?? '')));
+                if ($pTitle === '') {
+                    continue;
+                }
+                $pCrit = trim(sanitize_textarea_field((string) ($rp['completion_criterion'] ?? $criterion)));
+                $pUntimed = !empty($rp['is_untimed']);
+                $pDur = isset($rp['duration_minutes']) ? (int) $rp['duration_minutes'] : $duration;
+                if (!$pUntimed) {
+                    $pDur = max(5, min(480, $pDur));
+                }
+                $pDate = null;
+                if (!empty($rp['target_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $rp['target_date'])) {
+                    $pDate = (string) $rp['target_date'];
+                }
+                $normalizedProposals[] = [
+                    'proposal_id'          => trim(sanitize_text_field((string) ($rp['proposal_id'] ?? ('mp_' . $sharedReviewId . '_' . ($idx + 1))))),
+                    'action_type'          => trim(sanitize_text_field((string) ($rp['action_type'] ?? 'add_practice'))),
+                    'title'                => $pTitle,
+                    'subject'              => trim(sanitize_text_field((string) ($rp['subject'] ?? $subject))) ?: 'General',
+                    'task_type'            => trim(sanitize_text_field((string) ($rp['task_type'] ?? $taskType))) ?: 'Practice',
+                    'duration_minutes'     => $pUntimed ? 0 : $pDur,
+                    'is_untimed'           => $pUntimed,
+                    'completion_criterion' => $pCrit !== '' ? $pCrit : $criterion,
+                    'target_date'          => $pDate,
+                    'lesson_id'            => !empty($rp['lesson_id']) ? (int) $rp['lesson_id'] : null,
+                    'reason'               => trim(sanitize_textarea_field((string) ($rp['reason'] ?? 'Suggested by your assigned mentor.'))),
+                ];
+            }
+        }
+        if (empty($normalizedProposals)) {
+            $normalizedProposals = [[
+                'proposal_id'          => 'mp_' . $sharedReviewId . '_1',
+                'action_type'          => 'add_practice',
+                'title'                => $suggestedAction['title'],
+                'subject'              => $suggestedAction['subject'],
+                'task_type'            => $suggestedAction['task_type'],
+                'duration_minutes'     => $suggestedAction['duration_minutes'],
+                'is_untimed'           => false,
+                'completion_criterion' => $suggestedAction['completion_criterion'],
+                'target_date'          => $suggestedAction['target_date'],
+                'lesson_id'            => $suggestedAction['lesson_id'],
+                'reason'               => 'Suggested by your assigned mentor.',
+            ]];
+        }
+
+        $hashInput = [
             'shared_review_id' => $sharedReviewId,
             'feedback_text'    => $feedbackText,
             'suggested_action' => $suggestedAction,
-        ]));
+        ];
+        if ($clarificationQuestion !== '') {
+            $hashInput['clarification_question'] = $clarificationQuestion;
+        }
+        if (!empty($payload['proposals'])) {
+            $hashInput['proposals'] = $normalizedProposals;
+        }
+        $payloadHash = hash('sha256', (string) wp_json_encode($hashInput));
 
         $isTestFixture = !empty($share['is_test_fixture']) || (bool) get_user_meta($studentId, 'cnm_is_test_fixture', true);
 
@@ -886,13 +1110,125 @@ class MentorWorkflowService {
             $suggestedAction,
             $actionId,
             $payloadHash,
-            $isTestFixture
+            $isTestFixture,
+            $clarificationQuestion !== '' ? $clarificationQuestion : null,
+            $normalizedProposals
         );
+
+        // Sync mentorship_status = 'feedback_available' on wp_cnm_weekly_reviews and wp_cnm_mentor_shared_reviews
+        $closeDiscussion = !empty($payload['close_discussion']);
+        $nextStatus = $closeDiscussion ? 'discussion_closed' : 'feedback_available';
+        $thread = is_array($share['discussion_thread'] ?? null) ? $share['discussion_thread'] : [];
+        if (!$created['replayed']) {
+            $thread[] = [
+                'message_id'  => 'msg_fb_' . (int) ($created['feedback']['id'] ?? 0),
+                'sender_role' => 'mentor',
+                'sender_id'   => $mentorUserId,
+                'sender_name' => (string) ($created['feedback']['mentor_name'] ?? 'Assigned Mentor'),
+                'message'     => $feedbackText,
+                'question'    => $clarificationQuestion !== '' ? $clarificationQuestion : null,
+                'created_at'  => current_time('mysql'),
+            ];
+            $this->repo->updateShareDiscussion($sharedReviewId, $nextStatus, $thread);
+            $this->syncWeeklyReviewMentorshipStatus($studentId, (string) $share['week_key'], $nextStatus);
+        }
 
         return [
             'success'  => true,
             'replayed' => (bool) $created['replayed'],
             'feedback' => $created['feedback'],
+        ];
+    }
+
+    /**
+     * Synchronize `mentorship_status` on `wp_cnm_weekly_reviews` when shared review or feedback changes.
+     */
+    public function syncWeeklyReviewMentorshipStatus(int $studentId, string $weekKey, string $mentorshipStatus): void {
+        $table = $this->wpdb->prefix . 'cnm_weekly_reviews';
+        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return;
+        }
+        $existingId = (int) $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT id FROM {$table} WHERE student_id = %d AND week_key = %s LIMIT 1",
+            $studentId,
+            $weekKey
+        ));
+        if ($existingId > 0) {
+            $this->wpdb->update(
+                $table,
+                [
+                    'mentorship_status' => $mentorshipStatus,
+                    'updated_at'        => current_time('mysql'),
+                ],
+                ['id' => $existingId],
+                ['%s', '%s'],
+                ['%d']
+            );
+        }
+    }
+
+    /**
+     * Mentor posts a follow-up discussion message or closes discussion on a shared review.
+     */
+    public function postMentorDiscussionMessage(int $mentorUserId, int $sharedReviewId, array $payload, string $actionId): array {
+        $this->assertEligibleMentor($mentorUserId);
+        if ($sharedReviewId <= 0) {
+            throw new InvalidArgumentException('Invalid shared_review_id.');
+        }
+        $actionId = trim($actionId);
+        if ($actionId === '' || strlen($actionId) > 128) {
+            throw new InvalidArgumentException('A valid action_id is required.');
+        }
+
+        $share = $this->repo->getShareById($sharedReviewId);
+        if (!$share) {
+            throw new RuntimeException('Shared weekly review not found.', 404);
+        }
+        $studentId = (int) $share['student_id'];
+        $assigned = $this->assertMentorAssignedToStudent($mentorUserId, $studentId);
+
+        $message = trim(sanitize_textarea_field((string) ($payload['message'] ?? '')));
+        $closeDiscussion = !empty($payload['close_discussion']);
+        if ($message === '' && !$closeDiscussion) {
+            throw new InvalidArgumentException('Please enter a message or choose to close the discussion.');
+        }
+
+        $thread = is_array($share['discussion_thread'] ?? null) ? $share['discussion_thread'] : [];
+        foreach ($thread as $entry) {
+            if (is_array($entry) && ($entry['action_id'] ?? '') === $actionId) {
+                $sameMsg = (($entry['message'] ?? '') === $message) && (!empty($entry['closed_discussion']) === $closeDiscussion);
+                if (!$sameMsg) {
+                    throw new RuntimeException('Replay conflict: action_id was already used with a different discussion message.', 409);
+                }
+                return [
+                    'success'           => true,
+                    'replayed'          => true,
+                    'discussion_status' => (string) $share['discussion_status'],
+                    'discussion_thread' => $thread,
+                ];
+            }
+        }
+
+        $nextStatus = $closeDiscussion ? 'discussion_closed' : 'feedback_available';
+        $thread[] = [
+            'message_id'        => 'msg_m_' . substr(hash('sha256', $sharedReviewId . ':' . $actionId), 0, 16),
+            'action_id'         => $actionId,
+            'sender_role'       => 'mentor',
+            'sender_id'         => $mentorUserId,
+            'sender_name'       => (string) ($assigned['mentor_name'] ?? 'Assigned Mentor'),
+            'message'           => $message !== '' ? $message : 'Marked review discussion as closed.',
+            'closed_discussion' => $closeDiscussion,
+            'created_at'        => current_time('mysql'),
+        ];
+
+        $this->repo->updateShareDiscussion($sharedReviewId, $nextStatus, $thread);
+        $this->syncWeeklyReviewMentorshipStatus($studentId, (string) $share['week_key'], $nextStatus);
+
+        return [
+            'success'           => true,
+            'replayed'          => false,
+            'discussion_status' => $nextStatus,
+            'discussion_thread' => $thread,
         ];
     }
 

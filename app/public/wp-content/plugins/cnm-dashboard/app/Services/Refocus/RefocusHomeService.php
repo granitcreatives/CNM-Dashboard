@@ -487,6 +487,9 @@ class RefocusHomeService
         $mockAutopsyUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/mock-autopsy'))
             : site_url('/dashboard/refocus/mock-autopsy');
+        $weeklyReviewUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/weekly-review'))
+            : site_url('/dashboard/refocus/weekly-review');
 
         $reviewImproveItems = [
             [
@@ -497,11 +500,11 @@ class RefocusHomeService
                 'accessible' => $hasRefocus,
             ],
             [
-                'key'                => 'weekly_review',
-                'label'              => 'Weekly Review',
-                'url'                => site_url('/dashboard?refocus_tab=review#plan'),
-                'accessible'         => $hasRefocus && !$isParentViewer,
-                'unavailable_reason' => $isParentViewer ? 'Weekly reflections are private to the student' : null,
+                'key'        => 'weekly_review',
+                'label'      => 'Weekly Review',
+                'url'        => $weeklyReviewUrl,
+                'active'     => ($activeKey === 'weekly_review'),
+                'accessible' => $hasRefocus,
             ],
         ];
         foreach ($strategyNavItems as $sNav) {
@@ -624,14 +627,14 @@ class RefocusHomeService
                 'assigned'    => true,
                 'label'       => 'My mentor',
                 'mentor_name' => (string) $assignedMentor['mentor_name'],
-                'url'         => site_url('/dashboard?refocus_tab=review#plan'),
+                'url'         => site_url('/dashboard/refocus/weekly-review'),
             ];
         }
         return [
             'assigned'    => false,
             'label'       => 'My mentor',
             'mentor_name' => null,
-            'url'         => site_url('/dashboard?refocus_tab=review#plan'),
+            'url'         => site_url('/dashboard/refocus/weekly-review'),
         ];
     }
 
@@ -2023,7 +2026,7 @@ class RefocusHomeService
             ]
             : [
                 'label' => 'Open weekly review',
-                'url'   => site_url('/dashboard?refocus_tab=review#plan'),
+                'url'   => site_url('/dashboard/refocus/weekly-review'),
             ];
 
         $secondaryAction = [
@@ -2337,7 +2340,7 @@ class RefocusHomeService
                         'has_playable_media' => false,
                         'action'             => [
                             'label' => 'Read mentor feedback',
-                            'url'   => site_url('/dashboard?refocus_tab=review#plan'),
+                            'url'   => site_url('/dashboard/refocus/weekly-review'),
                         ],
                     ];
                 }
@@ -2383,7 +2386,7 @@ class RefocusHomeService
                 'has_playable_media' => false,
                 'action'             => [
                     'label' => 'Open weekly review',
-                    'url'   => site_url('/dashboard?refocus_tab=review#plan'),
+                    'url'   => site_url('/dashboard/refocus/weekly-review'),
                 ],
             ];
         }

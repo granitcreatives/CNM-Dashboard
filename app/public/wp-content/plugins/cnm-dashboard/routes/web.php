@@ -282,6 +282,7 @@ $router->post('/mentoring/suggestions/{id}/add-to-plan', \CNM\Dashboard\App\Cont
 $router->get('/mentoring/mentor/students', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@listAssignedStudents');
 $router->get('/mentoring/mentor/students/{id}', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@getAssignedStudentDetail');
 $router->post('/mentoring/mentor/reviews/{id}/feedback', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@submitFeedback');
+$router->post('/mentoring/mentor/reviews/{id}/discussion', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@postDiscussion');
 
 $router->web('/admin/mentoring', 'CNM\\Dashboard\\App\\Controllers\\MentorWorkflowController@showMentorWorkspaceWeb', [
     LoginMiddleware::class,
@@ -362,3 +363,17 @@ $router->get('/refocus/mock-autopsy/attempt', \CNM\Dashboard\App\Controllers\Ref
 $router->post('/refocus/mock-autopsy/question/save', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@saveQuestionReview');
 $router->post('/refocus/mock-autopsy/draft/save', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@saveDraft');
 $router->post('/refocus/mock-autopsy/corrections/apply', \CNM\Dashboard\App\Controllers\RefocusMockAutopsyController::class . '@applyCorrections');
+
+// 25. REFOCUS Weekly Review & Mentorship v1 Web & REST Routes (Evidence + Reflection + Canonical Planner Adjustments + Mentor Sharing)
+$router->web('/dashboard/refocus/weekly-review', 'CNM\\Dashboard\\App\\Controllers\\RefocusWeeklyReviewController@showWeeklyReviewWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/weekly-review', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@getWorkspace');
+$router->post('/refocus/weekly-review/reflect', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@saveReflection');
+$router->post('/refocus/weekly-review/proposals-draft', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@saveProposalsDraft');
+$router->post('/refocus/weekly-review/apply', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@applyAdjustments');
+$router->post('/refocus/weekly-review/amend', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@amendReview');
+$router->post('/refocus/weekly-review/share', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@shareWithMentor');
+$router->post('/refocus/weekly-review/mentor-proposal-action', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@respondToMentorProposal');
+$router->post('/refocus/weekly-review/discussion', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@postStudentDiscussion');
+

@@ -263,6 +263,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddFocusBlocksV1RuntimeFieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AllowUnratedFocusSessionSelfRatingMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMockAutopsyV1FieldsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWeeklyReviewMentorshipV1Migration());
             return $migrator;
         });
 
@@ -528,6 +529,32 @@ class DatabaseServiceProvider extends ServiceProvider {
         $this->container->singleton(\CNM\Dashboard\App\Controllers\RefocusRankSnapshotController::class, function($container) {
             return new \CNM\Dashboard\App\Controllers\RefocusRankSnapshotController(
                 $container->make(\CNM\Dashboard\App\Services\Refocus\RankSnapshotService::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
+
+        // REFOCUS Weekly Review & Mentorship v1
+        $this->container->singleton(\CNM\Dashboard\App\Services\Refocus\WeeklyReviewService::class, function($container) {
+            return new \CNM\Dashboard\App\Services\Refocus\WeeklyReviewService(
+                null,
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                $container->make(\CNM\Dashboard\Database\MentorWorkflowRepository::class),
+                $container->make(\CNM\Dashboard\Services\Mentoring\MentorWorkflowService::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController(
+                $container->make(\CNM\Dashboard\App\Services\Refocus\WeeklyReviewService::class),
+                null,
                 $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
                 $container->make(\CNM\Dashboard\App\View::class)
             );

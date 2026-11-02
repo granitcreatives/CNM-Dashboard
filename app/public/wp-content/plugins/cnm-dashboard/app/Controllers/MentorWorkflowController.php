@@ -216,7 +216,7 @@ class MentorWorkflowController {
         }
 
         $params    = $this->extractParams($request);
-        $studentId = (int) ($params['id'] ?? 0);
+        $studentId = (int) ($params['id'] ?? $params['student_id'] ?? 0);
         $weekKey   = isset($params['week_key']) && $params['week_key'] !== '' ? (string) $params['week_key'] : null;
 
         try {
@@ -225,6 +225,10 @@ class MentorWorkflowController {
         } catch (Throwable $ex) {
             return $this->mapException($ex, 'Unable to load student mentoring evidence.');
         }
+    }
+
+    public function getMentorWorkspace(WP_REST_Request $request): WP_REST_Response {
+        return $this->getAssignedStudentDetail($request);
     }
 
     /**
@@ -245,6 +249,31 @@ class MentorWorkflowController {
             return new WP_REST_Response($result, 200);
         } catch (Throwable $ex) {
             return $this->mapException($ex, 'Unable to save mentor feedback.');
+        }
+    }
+
+    public function submitReviewFeedback(WP_REST_Request $request): WP_REST_Response {
+        return $this->submitFeedback($request);
+    }
+
+    /**
+     * POST /wp-json/cnm-dashboard/v1/mentoring/mentor/reviews/{id}/discussion
+     */
+    public function postMentorDiscussion(WP_REST_Request $request): WP_REST_Response {
+        [$mentorId, $err] = $this->authorizeMentorCaller();
+        if ($err !== null) {
+            return $err;
+        }
+
+        $params         = $this->extractParams($request);
+        $sharedReviewId = (int) ($params['id'] ?? $params['shared_review_id'] ?? 0);
+        $actionId       = (string) ($params['action_id'] ?? '');
+
+        try {
+            $result = $this->service->postMentorDiscussionMessage($mentorId, $sharedReviewId, $params, $actionId);
+            return new WP_REST_Response($result, 200);
+        } catch (Throwable $ex) {
+            return $this->mapException($ex, 'Unable to update mentor discussion.');
         }
     }
 

@@ -37,6 +37,27 @@ class MentorWorkflowRepository {
         return $this->tableFeedback;
     }
 
+    /**
+     * Assign or reassign a student to an eligible mentor via authoritative user meta (`cnm_assigned_mentor_id`).
+     */
+    public function assignMentor(int $studentId, int $mentorId, int $assignedBy = 0, string $notes = ''): void {
+        if ($studentId <= 0) {
+            return;
+        }
+        if ($mentorId <= 0) {
+            delete_user_meta($studentId, 'cnm_assigned_mentor_id');
+            return;
+        }
+        update_user_meta($studentId, 'cnm_assigned_mentor_id', $mentorId);
+        update_user_meta($studentId, 'cnm_mentor_assigned_at', current_time('mysql'));
+        if ($assignedBy > 0) {
+            update_user_meta($studentId, 'cnm_mentor_assigned_by', $assignedBy);
+        }
+        if ($notes !== '') {
+            update_user_meta($studentId, 'cnm_mentor_assignment_notes', $notes);
+        }
+    }
+
     public function withLock(string $key, callable $callback, int $timeout = 5) {
         $acquired = $this->wpdb->get_var($this->wpdb->prepare('SELECT GET_LOCK(%s, %d)', $key, $timeout));
         if ((int) $acquired !== 1) {
@@ -73,7 +94,10 @@ class MentorWorkflowRepository {
         array $snapshot,
         string $actionId,
         string $payloadHash,
-        bool $isTestFixture = false
+        bool $isTestFixture = false,
+        ?array $privacyFlags = null,
+        string $discussionStatus = 'awaiting_feedback',
+        ?array $discussionThread = null
     ): array {
         $actionId = trim($actionId);
         if ($actionId === '' || strlen($actionId) > 128) {
@@ -81,7 +105,8 @@ class MentorWorkflowRepository {
         }
 
         return $this->withLock("cnm_mentor_share_{$studentId}_{$weekKey}", function () use (
-            $studentId, $mentorId, $weekKey, $snapshot, $actionId, $payloadHash, $isTestFixture
+            $studentId, $mentorId, $weekKey, $snapshot, $actionId, $payloadHash, $isTestFixture,
+            $privacyFlags, $discussionStatus, $discussionThread
         ) {
             $existingByAction = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT * FROM {$this->tableShares} WHERE student_id = %d AND action_id = %s LIMIT 1",
@@ -116,8 +141,7 @@ class MentorWorkflowRepository {
                 $nextVer = $maxVer + 1;
                 $now = current_time('mysql');
 
-                $this->wpdb->last_error = '';
-                $ok = $this->wpdb->insert($this->tableShares, [
+                $insertRow = [
                     'student_id'      => $studentId,
                     'mentor_id'       => $mentorId,
                     'week_key'        => $weekKey,
@@ -127,7 +151,20 @@ class MentorWorkflowRepository {
                     'payload_hash'    => $payloadHash,
                     'is_test_fixture' => $isTestFixture ? 1 : 0,
                     'shared_at'       => $now,
-                ], ['%d', '%d', '%s', '%d', '%s', '%s', '%s', '%d', '%s']);
+                ];
+                $insertFormats = ['%d', '%d', '%s', '%d', '%s', '%s', '%s', '%d', '%s'];
+
+                if ($this->hasShareExtendedColumns()) {
+                    $insertRow['discussion_status'] = $discussionStatus ?: 'awaiting_feedback';
+                    $insertRow['privacy_flags_json'] = $privacyFlags !== null ? wp_json_encode($privacyFlags) : null;
+                    $insertRow['discussion_thread_json'] = $discussionThread !== null ? wp_json_encode($discussionThread) : null;
+                    $insertFormats[] = '%s';
+                    $insertFormats[] = '%s';
+                    $insertFormats[] = '%s';
+                }
+
+                $this->wpdb->last_error = '';
+                $ok = $this->wpdb->insert($this->tableShares, $insertRow, $insertFormats);
 
                 $insertId = (int) $this->wpdb->insert_id;
                 if ($ok === false || $insertId <= 0 || !empty($this->wpdb->last_error)) {
@@ -224,7 +261,10 @@ class MentorWorkflowRepository {
         array $suggestedAction,
         string $actionId,
         string $payloadHash,
-        bool $isTestFixture = false
+        bool $isTestFixture = false,
+        ?string $clarificationQuestion = null,
+        ?array $proposals = null,
+        ?array $studentDecisions = null
     ): array {
         $actionId = trim($actionId);
         if ($actionId === '' || strlen($actionId) > 128) {
@@ -232,7 +272,8 @@ class MentorWorkflowRepository {
         }
 
         return $this->withLock("cnm_mentor_fb_{$sharedReviewId}", function () use (
-            $sharedReviewId, $studentId, $mentorId, $weekKey, $feedbackText, $suggestedAction, $actionId, $payloadHash, $isTestFixture
+            $sharedReviewId, $studentId, $mentorId, $weekKey, $feedbackText, $suggestedAction,
+            $actionId, $payloadHash, $isTestFixture, $clarificationQuestion, $proposals, $studentDecisions
         ) {
             $existingByAction = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT * FROM {$this->tableFeedback} WHERE mentor_id = %d AND action_id = %s LIMIT 1",
@@ -258,9 +299,18 @@ class MentorWorkflowRepository {
 
             RuntimeEngine::beginTransaction();
             try {
+                $maxFbVer = 0;
+                if ($this->hasFeedbackExtendedColumns()) {
+                    $maxFbVer = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                        "SELECT COALESCE(MAX(feedback_version), 0) FROM {$this->tableFeedback}
+                         WHERE shared_review_id = %d",
+                        $sharedReviewId
+                    ));
+                }
+                $nextFbVer = max(1, $maxFbVer + 1);
                 $now = current_time('mysql');
-                $this->wpdb->last_error = '';
-                $ok = $this->wpdb->insert($this->tableFeedback, [
+
+                $insertRow = [
                     'shared_review_id'      => $sharedReviewId,
                     'student_id'            => $studentId,
                     'mentor_id'             => $mentorId,
@@ -275,7 +325,22 @@ class MentorWorkflowRepository {
                     'is_test_fixture'       => $isTestFixture ? 1 : 0,
                     'created_at'            => $now,
                     'updated_at'            => $now,
-                ], ['%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s']);
+                ];
+                $insertFormats = ['%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s'];
+
+                if ($this->hasFeedbackExtendedColumns()) {
+                    $insertRow['clarification_question'] = $clarificationQuestion !== null ? $clarificationQuestion : null;
+                    $insertRow['proposals_json'] = $proposals !== null ? wp_json_encode($proposals) : null;
+                    $insertRow['student_decisions_json'] = $studentDecisions !== null ? wp_json_encode($studentDecisions) : null;
+                    $insertRow['feedback_version'] = $nextFbVer;
+                    $insertFormats[] = '%s';
+                    $insertFormats[] = '%s';
+                    $insertFormats[] = '%s';
+                    $insertFormats[] = '%d';
+                }
+
+                $this->wpdb->last_error = '';
+                $ok = $this->wpdb->insert($this->tableFeedback, $insertRow, $insertFormats);
 
                 $insertId = (int) $this->wpdb->insert_id;
                 if ($ok === false || $insertId <= 0 || !empty($this->wpdb->last_error)) {
@@ -360,30 +425,128 @@ class MentorWorkflowRepository {
         }
     }
 
+    public function hasShareExtendedColumns(): bool {
+        static $cached = null;
+        if ($cached !== null) {
+            return $cached;
+        }
+        $col = $this->wpdb->get_var("SHOW COLUMNS FROM {$this->tableShares} LIKE 'discussion_status'");
+        $cached = !empty($col);
+        return $cached;
+    }
+
+    public function hasFeedbackExtendedColumns(): bool {
+        static $cached = null;
+        if ($cached !== null) {
+            return $cached;
+        }
+        $col = $this->wpdb->get_var("SHOW COLUMNS FROM {$this->tableFeedback} LIKE 'proposals_json'");
+        $cached = !empty($col);
+        return $cached;
+    }
+
+    public function updateShareDiscussion(int $shareId, string $discussionStatus, array $discussionThread): void {
+        if (!$this->hasShareExtendedColumns()) {
+            return;
+        }
+        $this->wpdb->last_error = '';
+        $updated = $this->wpdb->update(
+            $this->tableShares,
+            [
+                'discussion_status'      => $discussionStatus,
+                'discussion_thread_json' => wp_json_encode(array_values($discussionThread)),
+            ],
+            ['id' => $shareId],
+            ['%s', '%s'],
+            ['%d']
+        );
+        if ($updated === false || !empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Failed to update shared review discussion thread.', 500);
+        }
+    }
+
+    public function updateFeedbackDecisions(
+        int $feedbackId,
+        array $studentDecisions,
+        ?string $addedTaskId = null,
+        ?string $addedActionId = null
+    ): void {
+        $now = current_time('mysql');
+        $fields = [
+            'updated_at' => $now,
+        ];
+        $formats = ['%s'];
+        if ($this->hasFeedbackExtendedColumns()) {
+            $fields['student_decisions_json'] = wp_json_encode($studentDecisions);
+            $formats[] = '%s';
+        }
+        if ($addedTaskId !== null) {
+            $fields['added_task_id'] = $addedTaskId;
+            $fields['added_at'] = $now;
+            $formats[] = '%s';
+            $formats[] = '%s';
+        }
+        if ($addedActionId !== null) {
+            $fields['added_action_id'] = $addedActionId;
+            $formats[] = '%s';
+        }
+        $this->wpdb->last_error = '';
+        $updated = $this->wpdb->update(
+            $this->tableFeedback,
+            $fields,
+            ['id' => $feedbackId],
+            $formats,
+            ['%d']
+        );
+        if ($updated === false || !empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Failed to update student decision on mentor feedback.', 500);
+        }
+    }
+
     protected function hydrateShareRow(array $row): array {
         $snapshot = json_decode((string) ($row['snapshot_json'] ?? '{}'), true);
         if (!is_array($snapshot)) {
             $snapshot = [];
         }
+        $privacyFlags = [];
+        if (!empty($row['privacy_flags_json'])) {
+            $decodedFlags = json_decode((string) $row['privacy_flags_json'], true);
+            if (is_array($decodedFlags)) {
+                $privacyFlags = $decodedFlags;
+            }
+        } elseif (isset($snapshot['privacy_flags']) && is_array($snapshot['privacy_flags'])) {
+            $privacyFlags = $snapshot['privacy_flags'];
+        }
+        $discussionThread = [];
+        if (!empty($row['discussion_thread_json'])) {
+            $decodedThread = json_decode((string) $row['discussion_thread_json'], true);
+            if (is_array($decodedThread)) {
+                $discussionThread = array_values($decodedThread);
+            }
+        }
+        $hydratedSnapshot = array_merge($snapshot, [
+            'what_worked'     => (string) ($snapshot['what_worked'] ?? ''),
+            'what_got_in_way' => (string) ($snapshot['what_got_in_way'] ?? ''),
+            'adjustments'     => array_values(is_array($snapshot['adjustments'] ?? null) ? $snapshot['adjustments'] : []),
+            'mentor_question' => (string) ($snapshot['mentor_question'] ?? ''),
+            'auto_summary'    => is_array($snapshot['auto_summary'] ?? null) ? $snapshot['auto_summary'] : [],
+        ]);
         $mentorUser = get_userdata((int) ($row['mentor_id'] ?? 0));
         return [
-            'id'              => (int) $row['id'],
-            'student_id'      => (int) $row['student_id'],
-            'mentor_id'       => (int) $row['mentor_id'],
-            'mentor_name'     => $mentorUser ? (string) $mentorUser->display_name : 'Assigned Mentor',
-            'week_key'        => (string) $row['week_key'],
-            'share_version'   => (int) $row['share_version'],
-            'snapshot'        => [
-                'what_worked'     => (string) ($snapshot['what_worked'] ?? ''),
-                'what_got_in_way' => (string) ($snapshot['what_got_in_way'] ?? ''),
-                'adjustments'     => array_values(is_array($snapshot['adjustments'] ?? null) ? $snapshot['adjustments'] : []),
-                'mentor_question' => (string) ($snapshot['mentor_question'] ?? ''),
-                'auto_summary'    => is_array($snapshot['auto_summary'] ?? null) ? $snapshot['auto_summary'] : [],
-            ],
-            'action_id'       => (string) $row['action_id'],
-            'payload_hash'    => (string) $row['payload_hash'],
-            'is_test_fixture' => !empty($row['is_test_fixture']),
-            'shared_at'       => (string) $row['shared_at'],
+            'id'                => (int) $row['id'],
+            'student_id'        => (int) $row['student_id'],
+            'mentor_id'         => (int) $row['mentor_id'],
+            'mentor_name'       => $mentorUser ? (string) $mentorUser->display_name : 'Assigned Mentor',
+            'week_key'          => (string) $row['week_key'],
+            'share_version'     => (int) $row['share_version'],
+            'snapshot'          => $hydratedSnapshot,
+            'privacy_flags'     => $privacyFlags,
+            'discussion_status' => (string) ($row['discussion_status'] ?? 'awaiting_feedback'),
+            'discussion_thread' => $discussionThread,
+            'action_id'         => (string) $row['action_id'],
+            'payload_hash'      => (string) $row['payload_hash'],
+            'is_test_fixture'   => !empty($row['is_test_fixture']),
+            'shared_at'         => (string) $row['shared_at'],
         ];
     }
 
@@ -392,31 +555,66 @@ class MentorWorkflowRepository {
         if (!is_array($suggested)) {
             $suggested = [];
         }
+        $proposals = [];
+        if (!empty($row['proposals_json'])) {
+            $decodedProposals = json_decode((string) $row['proposals_json'], true);
+            if (is_array($decodedProposals)) {
+                $proposals = array_values($decodedProposals);
+            }
+        }
+        $decisions = [];
+        if (!empty($row['student_decisions_json'])) {
+            $decodedDecisions = json_decode((string) $row['student_decisions_json'], true);
+            if (is_array($decodedDecisions)) {
+                $decisions = $decodedDecisions;
+            }
+        }
+        $normalizedSuggested = [
+            'title'                => (string) ($suggested['title'] ?? ''),
+            'subject'              => (string) ($suggested['subject'] ?? 'General'),
+            'task_type'            => (string) ($suggested['task_type'] ?? 'Practice'),
+            'duration_minutes'     => (int) ($suggested['duration_minutes'] ?? 30),
+            'is_untimed'           => !empty($suggested['is_untimed']),
+            'completion_criterion' => (string) ($suggested['completion_criterion'] ?? ''),
+            'target_date'          => !empty($suggested['target_date']) ? (string) $suggested['target_date'] : null,
+            'lesson_id'            => !empty($suggested['lesson_id']) ? (int) $suggested['lesson_id'] : null,
+        ];
+        if (empty($proposals) && $normalizedSuggested['title'] !== '') {
+            $proposals = [[
+                'proposal_id'          => 'mentor_fb_' . (int) $row['id'] . '_p1',
+                'action_type'          => 'add_practice',
+                'title'                => $normalizedSuggested['title'],
+                'subject'              => $normalizedSuggested['subject'],
+                'task_type'            => $normalizedSuggested['task_type'],
+                'duration_minutes'     => $normalizedSuggested['duration_minutes'],
+                'is_untimed'           => $normalizedSuggested['is_untimed'],
+                'completion_criterion' => $normalizedSuggested['completion_criterion'],
+                'target_date'          => $normalizedSuggested['target_date'],
+                'lesson_id'            => $normalizedSuggested['lesson_id'],
+                'reason'               => 'Suggested by your assigned mentor.',
+            ]];
+        }
         $mentorUser = get_userdata((int) ($row['mentor_id'] ?? 0));
         return [
-            'id'               => (int) $row['id'],
-            'shared_review_id' => (int) $row['shared_review_id'],
-            'student_id'       => (int) $row['student_id'],
-            'mentor_id'        => (int) $row['mentor_id'],
-            'mentor_name'      => $mentorUser ? (string) $mentorUser->display_name : 'Assigned Mentor',
-            'week_key'         => (string) $row['week_key'],
-            'feedback_text'    => (string) $row['feedback_text'],
-            'suggested_action' => [
-                'title'                => (string) ($suggested['title'] ?? ''),
-                'subject'              => (string) ($suggested['subject'] ?? 'General'),
-                'task_type'            => (string) ($suggested['task_type'] ?? 'Practice'),
-                'duration_minutes'     => (int) ($suggested['duration_minutes'] ?? 30),
-                'completion_criterion' => (string) ($suggested['completion_criterion'] ?? ''),
-                'target_date'          => !empty($suggested['target_date']) ? (string) $suggested['target_date'] : null,
-                'lesson_id'            => !empty($suggested['lesson_id']) ? (int) $suggested['lesson_id'] : null,
-            ],
-            'action_id'        => (string) $row['action_id'],
-            'payload_hash'     => (string) $row['payload_hash'],
-            'added_task_id'    => !empty($row['added_task_id']) ? (string) $row['added_task_id'] : null,
-            'added_action_id'  => !empty($row['added_action_id']) ? (string) $row['added_action_id'] : null,
-            'added_at'         => !empty($row['added_at']) ? (string) $row['added_at'] : null,
-            'created_at'       => (string) $row['created_at'],
-            'updated_at'       => (string) $row['updated_at'],
+            'id'                     => (int) $row['id'],
+            'shared_review_id'       => (int) $row['shared_review_id'],
+            'student_id'             => (int) $row['student_id'],
+            'mentor_id'              => (int) $row['mentor_id'],
+            'mentor_name'            => $mentorUser ? (string) $mentorUser->display_name : 'Assigned Mentor',
+            'week_key'               => (string) $row['week_key'],
+            'feedback_text'          => (string) $row['feedback_text'],
+            'clarification_question' => (string) ($row['clarification_question'] ?? ''),
+            'suggested_action'       => $normalizedSuggested,
+            'proposals'              => $proposals,
+            'student_decisions'      => $decisions,
+            'feedback_version'       => (int) ($row['feedback_version'] ?? 1),
+            'action_id'              => (string) $row['action_id'],
+            'payload_hash'           => (string) $row['payload_hash'],
+            'added_task_id'          => !empty($row['added_task_id']) ? (string) $row['added_task_id'] : null,
+            'added_action_id'        => !empty($row['added_action_id']) ? (string) $row['added_action_id'] : null,
+            'added_at'               => !empty($row['added_at']) ? (string) $row['added_at'] : null,
+            'created_at'             => (string) $row['created_at'],
+            'updated_at'             => (string) $row['updated_at'],
         ];
     }
 }
