@@ -695,7 +695,8 @@ window.CNM_MENTORING_BOOT = {
         });
     }
 
-    function loadStudentDetail(studentId, weekKey) {
+    function loadStudentDetail(studentId, weekKey, retryCount) {
+        var attempt = retryCount || 0;
         selectedStudentId = studentId;
         renderStudentsList();
         showGlobalBanner('', false);
@@ -717,6 +718,12 @@ window.CNM_MENTORING_BOOT = {
             renderStudentWorkspace(currentDetail);
         })
         .catch(function() {
+            if (attempt < 2) {
+                setTimeout(function() {
+                    loadStudentDetail(studentId, weekKey, attempt + 1);
+                }, 250);
+                return;
+            }
             showGlobalBanner('Network error loading student workspace.', true);
         });
     }
@@ -1109,6 +1116,12 @@ window.CNM_MENTORING_BOOT = {
             var d = r.data || {};
             if (r.ok && d.success && d.feedback) {
                 clearPendingFeedback(shareId);
+                if (currentDetail) {
+                    var existingHist = Array.isArray(currentDetail.feedback_history) ? currentDetail.feedback_history.slice() : [];
+                    var filteredHist = existingHist.filter(function(item) { return Number(item.id) !== Number(d.feedback.id); });
+                    currentDetail.feedback_history = [d.feedback].concat(filteredHist);
+                    renderFeedbackSection(currentDetail);
+                }
                 setFeedbackFormLocked(false, {
                     feedback_text: '',
                     suggested_action: {
