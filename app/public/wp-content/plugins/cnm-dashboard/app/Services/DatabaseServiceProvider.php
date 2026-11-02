@@ -264,6 +264,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AllowUnratedFocusSessionSelfRatingMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMockAutopsyV1FieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWeeklyReviewMentorshipV1Migration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddStrategySessionsV1Migration());
             return $migrator;
         });
 
@@ -555,6 +556,29 @@ class DatabaseServiceProvider extends ServiceProvider {
             return new \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController(
                 $container->make(\CNM\Dashboard\App\Services\Refocus\WeeklyReviewService::class),
                 null,
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
+
+        // REFOCUS Strategy Sessions v1
+        $this->container->singleton(\CNM\Dashboard\App\Services\Refocus\StrategySessionsService::class, function($container) {
+            return new \CNM\Dashboard\App\Services\Refocus\StrategySessionsService(
+                null,
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class),
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class),
+                $container->make(\CNM\Dashboard\Database\CourseRepository::class),
+                $container->make(\CNM\Dashboard\Database\LectureProgressRepository::class),
+                $container->make(\CNM\Dashboard\Database\LessonBookmarkRepository::class),
+                $container->make(\CNM\Dashboard\Database\DoubtRepository::class),
+                $container->make(\CNM\Dashboard\Contracts\MediaProviderInterface::class),
+                $container->make(\CNM\Dashboard\Services\OutboxWorkerService::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController(
+                $container->make(\CNM\Dashboard\App\Services\Refocus\StrategySessionsService::class),
                 $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
                 $container->make(\CNM\Dashboard\App\View::class)
             );

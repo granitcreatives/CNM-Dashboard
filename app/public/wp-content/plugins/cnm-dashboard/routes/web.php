@@ -379,3 +379,27 @@ $router->post('/refocus/weekly-review/share', \CNM\Dashboard\App\Controllers\Ref
 $router->post('/refocus/weekly-review/mentor-proposal-action', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@respondToMentorProposal');
 $router->post('/refocus/weekly-review/discussion', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@postStudentDiscussion');
 
+// 26. REFOCUS Strategy Sessions v1 Web & REST Routes (Teaching Layer + Exercise/Application + Planner Handoff + Trial/Follow-Up)
+$router->web('/dashboard/refocus/strategy-sessions', 'CNM\\Dashboard\\App\\Controllers\\RefocusStrategySessionsController@showStrategySessionsWeb', [
+    LoginMiddleware::class,
+]);
+$router->web('/dashboard/refocus/strategy-sessions/{session_id}', 'CNM\\Dashboard\\App\\Controllers\\RefocusStrategySessionsController@showStrategySessionsWeb', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/strategy-sessions', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@getWorkspace');
+$router->get('/refocus/strategy-sessions/session', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@getSessionWorkspace');
+$router->get('/refocus/strategy-sessions/session/(?P<session_id>\d+)', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@getSessionWorkspace');
+$router->post('/refocus/strategy-sessions/author', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@authorSession');
+$router->post('/refocus/strategy-sessions/playback', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@recordPlayback');
+$router->post('/refocus/strategy-sessions/bookmark', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@saveBookmark');
+$router->post('/refocus/strategy-sessions/doubt', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@submitDoubt');
+$router->post('/refocus/strategy-sessions/exercise/save', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@saveExercise');
+$router->post('/refocus/strategy-sessions/exercise/preview-task-change', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@previewTaskChange');
+$router->post('/refocus/strategy-sessions/exercise/apply-task-change', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@applyTaskChange');
+$router->post('/refocus/strategy-sessions/application/review-task-change', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@previewTaskChange');
+$router->post('/refocus/strategy-sessions/application/apply-task-change', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@applyTaskChange');
+$router->post('/refocus/strategy-sessions/application/mark-tried', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@markMethodTried');
+$router->post('/refocus/strategy-sessions/application/follow-up', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@saveFollowUp');
+$router->post('/refocus/strategy-sessions/application/stop', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@stopApplication');
+
+

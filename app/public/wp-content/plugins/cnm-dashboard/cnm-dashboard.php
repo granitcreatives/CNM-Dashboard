@@ -120,6 +120,7 @@ add_action( 'deleted_user', function( $userId ) {
         'cnm_live_session_registrations',
         'cnm_live_session_attendance',
         'cnm_weekly_reviews',
+        'cnm_strategy_applications',
     ];
     foreach ( $tables as $table ) {
         $col = ( $table === 'cnm_notifications' ) ? 'recipient_id' : 'student_id';
