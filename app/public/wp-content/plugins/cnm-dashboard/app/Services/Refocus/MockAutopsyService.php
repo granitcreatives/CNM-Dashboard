@@ -104,6 +104,9 @@ class MockAutopsyService
     /** @var array<string, string> */
     protected array $simulatedFailures = [];
 
+    /** @var callable|null */
+    protected $failureInjectionHook = null;
+
     public function __construct(
         ?wpdb $wpdb = null,
         ?UniversalToolRepository $toolRepo = null,
@@ -133,6 +136,130 @@ class MockAutopsyService
     public function clearSimulatedFailures(): void
     {
         $this->simulatedFailures = [];
+    }
+
+    public function setFailureInjectionHook(?callable $hook): void
+    {
+        $this->failureInjectionHook = $hook;
+    }
+
+    public function clearFailureInjectionHook(): void
+    {
+        $this->failureInjectionHook = null;
+    }
+
+    /**
+     * Trigger deterministic mid-operation failure checkpoints for tests & disposable browser fixtures:
+     * - `after_first_planner_task`
+     * - `after_revision_creation`
+     * - `before_final_ledger_save`
+     *
+     * @param array<string, mixed> $context
+     */
+    protected function triggerFailureCheckpointIfArmed(int $studentId, string $checkpoint, array $context = []): void
+    {
+        if ($this->failureInjectionHook !== null) {
+            ($this->failureInjectionHook)($checkpoint, $studentId, $context);
+        }
+
+        if (isset($this->simulatedFailures[$checkpoint])) {
+            $msg = $this->simulatedFailures[$checkpoint];
+            unset($this->simulatedFailures[$checkpoint]);
+            throw new RuntimeException($msg);
+        }
+
+        if ($studentId > 0 && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true))) {
+            $transientKey = 'cnm_test_ma_fail_' . $studentId;
+            $cfg = get_transient($transientKey);
+            if (is_array($cfg) && (int) ($cfg['remaining'] ?? 0) > 0) {
+                $armedOp = strtolower(trim((string) ($cfg['operation'] ?? '')));
+                if ($armedOp === $checkpoint) {
+                    $cfg['remaining'] = (int) $cfg['remaining'] - 1;
+                    if ($cfg['remaining'] <= 0) {
+                        delete_transient($transientKey);
+                    } else {
+                        set_transient($transientKey, $cfg, 300);
+                    }
+                    throw new RuntimeException((string) ($cfg['message'] ?? "Simulated Mock Autopsy failure at {$checkpoint}."));
+                }
+            }
+        }
+    }
+
+    /**
+     * Resolve saved checkpoint version strictly from the recorded attempt snapshot / row
+     * (never from mutable live `wp_cnm_checkpoints.version`).
+     *
+     * @param array<string, mixed> $attemptRow
+     * @param array<string, mixed> $snapshot
+     */
+    protected function resolveAttemptCheckpointVersion(array $attemptRow, array $snapshot): int
+    {
+        if (isset($snapshot['checkpoint_version']) && is_numeric($snapshot['checkpoint_version']) && (int) $snapshot['checkpoint_version'] > 0) {
+            return (int) $snapshot['checkpoint_version'];
+        }
+        if (isset($attemptRow['checkpoint_version']) && is_numeric($attemptRow['checkpoint_version']) && (int) $attemptRow['checkpoint_version'] > 0) {
+            return (int) $attemptRow['checkpoint_version'];
+        }
+        return 1;
+    }
+
+    /**
+     * Resolve saved question/checkpoint version identity for reassessment keying & later-attempt matching.
+     *
+     * @param array<string, mixed>      $attemptRow
+     * @param array<string, mixed>      $snapshot
+     * @param array<string, mixed>|null $snapshotQuestion
+     */
+    protected function resolveAttemptQuestionVersion(array $attemptRow, array $snapshot, ?array $snapshotQuestion = null): int
+    {
+        if (is_array($snapshotQuestion)) {
+            if (isset($snapshotQuestion['question_version']) && is_numeric($snapshotQuestion['question_version']) && (int) $snapshotQuestion['question_version'] > 0) {
+                return (int) $snapshotQuestion['question_version'];
+            }
+            if (isset($snapshotQuestion['version']) && is_numeric($snapshotQuestion['version']) && (int) $snapshotQuestion['version'] > 0) {
+                return (int) $snapshotQuestion['version'];
+            }
+        }
+        return $this->resolveAttemptCheckpointVersion($attemptRow, $snapshot);
+    }
+
+    /**
+     * Compute a canonical content signature over a saved question snapshot (`question_text`, `correct_choice_id`, `choices`)
+     * so reassessment matching verifies saved snapshot identity when available.
+     *
+     * @param array<string, mixed>|null $snapshotQuestion
+     */
+    protected function computeQuestionSnapshotSignature(?array $snapshotQuestion): ?string
+    {
+        if (!is_array($snapshotQuestion) || empty($snapshotQuestion)) {
+            return null;
+        }
+        $qText = trim((string) ($snapshotQuestion['question_text'] ?? ''));
+        $correctId = trim((string) ($snapshotQuestion['correct_choice_id'] ?? ''));
+        $choicesRaw = $snapshotQuestion['choices'] ?? [];
+        if (is_string($choicesRaw)) {
+            $choicesRaw = json_decode($choicesRaw, true) ?: [];
+        }
+        $normChoices = [];
+        if (is_array($choicesRaw)) {
+            foreach ($choicesRaw as $ch) {
+                if (!is_array($ch)) {
+                    continue;
+                }
+                $cid = trim((string) ($ch['id'] ?? ''));
+                $ctxt = trim((string) ($ch['text'] ?? ''));
+                if ($correctId === '' && !empty($ch['is_correct']) && $cid !== '') {
+                    $correctId = $cid;
+                }
+                $normChoices[] = $cid . ':' . $ctxt;
+            }
+        }
+        if ($qText === '' && empty($normChoices)) {
+            return null;
+        }
+        sort($normChoices);
+        return hash('sha256', $qText . '|' . $correctId . '|' . implode('||', $normChoices));
     }
 
     /**
@@ -189,7 +316,7 @@ class MockAutopsyService
 
         $chkRows = $this->runCheckedDbRead('checkpoint_attempts', function () use ($tAttempts, $tCheckpoints, $tLessons, $tCourses, $studentId) {
             return $this->wpdb->get_results($this->wpdb->prepare(
-                "SELECT att.id, att.attempt_uuid, att.checkpoint_id, att.lesson_id, att.student_id,
+                "SELECT att.id, att.attempt_uuid, att.checkpoint_id, att.checkpoint_version, att.lesson_id, att.student_id,
                         att.attempt_number, att.status, att.score_percentage, att.score_obtained,
                         att.total_questions, att.correct_count, att.incorrect_count, att.unattempted_count,
                         att.snapshot_data, att.submitted_at, att.created_at,
@@ -235,6 +362,7 @@ class MockAutopsyService
             $items = $autopsy ? ($autopsiesData['items_by_autopsy'][$autopsy['autopsy_uid']] ?? []) : [];
 
             $snapshot = !empty($row['snapshot_data']) ? (json_decode((string) $row['snapshot_data'], true) ?: []) : [];
+            $chkVersion = $this->resolveAttemptCheckpointVersion($row, $snapshot);
             $scheme = $this->extractMarkingSchemeFromSnapshot($snapshot, (int) $row['total_questions'], (float) $row['score_obtained']);
 
             $correct = (int) $row['correct_count'];
@@ -262,6 +390,7 @@ class MockAutopsyService
                 $autopsy,
                 $items,
                 (int) $row['checkpoint_id'],
+                $chkVersion,
                 $attId,
                 true,
                 $plannerLookup,
@@ -275,6 +404,7 @@ class MockAutopsyService
                 'source_type'            => 'checkpoint_attempt',
                 'checkpoint_attempt_id'  => $attId,
                 'checkpoint_id'          => (int) $row['checkpoint_id'],
+                'checkpoint_version'     => $chkVersion,
                 'lesson_id'              => (int) $row['lesson_id'],
                 'score_id'               => null,
                 'is_aggregate_only'      => false,
@@ -347,6 +477,7 @@ class MockAutopsyService
             $followThrough = $this->computeFollowThroughSummary(
                 $autopsy,
                 $items,
+                0,
                 0,
                 0,
                 false,
@@ -644,7 +775,7 @@ class MockAutopsyService
 
         $snapshot = !empty($row['snapshot_data']) ? (json_decode((string) $row['snapshot_data'], true) ?: []) : [];
         $detailedResults = !empty($row['detailed_results']) ? (json_decode((string) $row['detailed_results'], true) ?: []) : [];
-        $chkVersion = (int) ($snapshot['checkpoint_version'] ?? ($row['checkpoint_version'] ?? 1));
+        $chkVersion = $this->resolveAttemptCheckpointVersion($row, $snapshot);
 
         $snapshotQuestionsById = [];
         foreach (($snapshot['questions'] ?? []) as $sq) {
@@ -810,11 +941,12 @@ class MockAutopsyService
                 ? (json_decode((string) $savedItem['proposed_correction_json'], true) ?: [])
                 : [];
 
-            $rqUid = "rq_chk_{$studentId}_{$checkpointId}_q{$qId}_v{$chkVersion}";
+            $qVer = $this->resolveAttemptQuestionVersion($row, $snapshot, $sq);
+            $rqUid = "rq_chk_{$studentId}_{$checkpointId}_q{$qId}_v{$qVer}";
             if (strlen($rqUid) > 64) {
                 $rqUid = substr($rqUid, 0, 64);
             }
-            $linkedReassess = $reassessLookup['by_chk_q'][$checkpointId . ':' . $qId] ?? null;
+            $linkedReassess = $reassessLookup['by_chk_ver_q'][$checkpointId . ':' . $qVer . ':' . $qId] ?? null;
             $linkedReviewItem = $reviewQueueLookup[$rqUid] ?? null;
 
             $doubtUrl = (!$contentRestricted && $lessonId > 0)
@@ -823,6 +955,7 @@ class MockAutopsyService
 
             $questions[] = [
                 'question_id'                 => $qId,
+                'question_version'            => $qVer,
                 'question_number'             => $qIndex,
                 'question_ref'                => 'Q' . $qIndex,
                 'entry_uid'                   => $savedItem['entry_uid'] ?? null,
@@ -879,11 +1012,12 @@ class MockAutopsyService
                 'doubt_url'                   => $doubtUrl,
                 'review_item_uid'             => $linkedReviewItem ? $rqUid : ($savedItem['review_item_uid'] ?? null),
                 'reassessment'                => $linkedReassess ? [
-                    'id'              => (int) $linkedReassess['id'],
-                    'status'          => (string) $linkedReassess['status'],
-                    'due_date'        => (string) $linkedReassess['due_date'],
-                    'attempts_count'  => (int) ($linkedReassess['attempts_count'] ?? 0),
-                    'last_mode'       => (string) ($linkedReassess['last_mode'] ?? 'independent'),
+                    'id'               => (int) $linkedReassess['id'],
+                    'question_version' => (int) ($linkedReassess['question_version'] ?? $qVer),
+                    'status'           => (string) $linkedReassess['status'],
+                    'due_date'         => (string) $linkedReassess['due_date'],
+                    'attempts_count'   => (int) ($linkedReassess['attempts_count'] ?? 0),
+                    'last_mode'        => (string) ($linkedReassess['last_mode'] ?? 'independent'),
                 ] : null,
             ];
         }
@@ -904,6 +1038,7 @@ class MockAutopsyService
         $dateRaw = !empty($row['submitted_at']) ? (string) $row['submitted_at'] : (string) ($row['created_at'] ?? '');
 
         $reviewInfo = $this->deriveReviewStatusAndAction($autopsy, $savedItemsRaw, $totalQ);
+        $pendingOpSummary = $this->buildPendingOperationSummary($autopsy, $plannerLookup, $reviewQueueLookup, $studentId, $checkpointId, $chkVersion);
 
         $historicalGapCounts = $this->loadHistoricalTopicConceptGapsReadOnly($studentId, $autopsy['autopsy_uid'] ?? '');
         $insights = $this->buildInsightsAndPriorities(
@@ -930,13 +1065,15 @@ class MockAutopsyService
             $lessonLinks,
             $plannerLookup,
             $reviewQueueLookup,
-            $reassessLookup
+            $reassessLookup,
+            $contentRestricted
         );
 
         $followThrough = $this->computeFollowThroughSummary(
             $autopsy,
             $savedItemsRaw,
             $checkpointId,
+            $chkVersion,
             $attemptId,
             true,
             $plannerLookup,
@@ -995,9 +1132,12 @@ class MockAutopsyService
                 'review_status_label'      => $reviewInfo['review_status_label'],
                 'current_step'             => $reviewInfo['current_step'],
                 'reviewed_questions_count' => $reviewInfo['reviewed_questions_count'],
-                'notes'                    => $autopsy !== null ? (string) ($autopsy['notes'] ?? '') : '',
+                'notes'                    => $pendingOpSummary !== null && $pendingOpSummary['requested_notes'] !== null
+                    ? (string) $pendingOpSummary['requested_notes']
+                    : ($autopsy !== null ? (string) ($autopsy['notes'] ?? '') : ''),
                 'reviewed_at'              => $autopsy['reviewed_at'] ?? null,
                 'updated_at'               => $autopsy['updated_at'] ?? null,
+                'pending_operation'        => $pendingOpSummary,
             ],
             'filters_meta'    => [
                 'counts' => [
@@ -1154,9 +1294,12 @@ class MockAutopsyService
             $reviewQueueLookup
         );
 
+        $pendingOpSummary = $this->buildPendingOperationSummary($autopsy, $plannerLookup, $reviewQueueLookup, $studentId, 0, 1);
+
         $followThrough = $this->computeFollowThroughSummary(
             $autopsy,
             $savedItemsRaw,
+            0,
             0,
             0,
             false,
@@ -1222,9 +1365,12 @@ class MockAutopsyService
                 'review_status_label'      => $reviewInfo['review_status_label'],
                 'current_step'             => $reviewInfo['current_step'],
                 'reviewed_questions_count' => count($selfReportedEntries),
-                'notes'                    => $autopsy !== null ? (string) ($autopsy['notes'] ?? '') : '',
+                'notes'                    => $pendingOpSummary !== null && $pendingOpSummary['requested_notes'] !== null
+                    ? (string) $pendingOpSummary['requested_notes']
+                    : ($autopsy !== null ? (string) ($autopsy['notes'] ?? '') : ''),
                 'reviewed_at'              => $autopsy['reviewed_at'] ?? null,
                 'updated_at'               => $autopsy['updated_at'] ?? null,
+                'pending_operation'        => $pendingOpSummary,
             ],
             'filters_meta'    => [
                 'counts'       => ['all' => 0, 'incorrect' => 0, 'unattempted' => 0, 'correct' => 0, 'flagged' => 0],
@@ -1607,10 +1753,11 @@ class MockAutopsyService
         array $lessonLinks,
         array $plannerLookup,
         array $reviewQueueLookup,
-        array $reassessLookup
+        array $reassessLookup,
+        bool $contentRestricted = false
     ): array {
         $savedDraftMap = [];
-        $customSavedList = [];
+        $savedDraftByQuestionId = [];
         if ($autopsy !== null && !empty($autopsy['selected_corrections_json'])) {
             $decoded = json_decode((string) $autopsy['selected_corrections_json'], true);
             if (is_array($decoded)) {
@@ -1620,11 +1767,41 @@ class MockAutopsyService
                     }
                     $uid = (string) $dItem['correction_uid'];
                     $savedDraftMap[$uid] = $dItem;
-                    if (!empty($dItem['is_custom'])) {
-                        $customSavedList[$uid] = $dItem;
+                    if (empty($dItem['is_custom']) && !empty($dItem['question_id'])) {
+                        $savedDraftByQuestionId[(int) $dItem['question_id']] = $dItem;
                     }
                 }
             }
+        }
+
+        $pendingOp = $this->findInProgressApplyOperation($autopsy);
+        $pendingCreatedUids = [];
+        if ($pendingOp !== null) {
+            foreach (($pendingOp['entry']['progress']['created_tasks'] ?? []) as $pUid => $pMeta) {
+                $pendingCreatedUids[(string) $pUid] = true;
+            }
+            foreach (($pendingOp['entry']['progress']['updated_tasks'] ?? []) as $pUid => $pMeta) {
+                $pendingCreatedUids[(string) $pUid] = true;
+            }
+            foreach (($pendingOp['entry']['planned_task_uids'] ?? []) as $pUid) {
+                if (isset($plannerLookup['by_autopsy_uid'][(string) $pUid])) {
+                    $pendingCreatedUids[(string) $pUid] = true;
+                }
+            }
+            foreach (($pendingOp['entry']['requested_corrections'] ?? []) as $reqCor) {
+                if (is_array($reqCor) && !empty($reqCor['correction_uid'])) {
+                    $uid = (string) $reqCor['correction_uid'];
+                    $savedDraftMap[$uid] = $reqCor;
+                    if (empty($reqCor['is_custom']) && !empty($reqCor['question_id'])) {
+                        $savedDraftByQuestionId[(int) $reqCor['question_id']] = $reqCor;
+                    }
+                }
+            }
+        }
+
+        $questionsById = [];
+        foreach ($questions as $qRow) {
+            $questionsById[(int) $qRow['question_id']] = $qRow;
         }
 
         $todayStr = (new DateTimeImmutable('now', $this->timezone))->modify('+1 day')->format('Y-m-d');
@@ -1639,26 +1816,34 @@ class MockAutopsyService
             }
 
             $qId = (int) $q['question_id'];
+            $qVer = (int) ($q['question_version'] ?? $chkVersion);
             $qRef = (string) $q['question_ref'];
+            $qRestricted = $contentRestricted || !empty($q['content_restricted']);
             $cause = !empty($q['is_classification_confirmed']) ? (string) ($q['primary_cause'] ?? '') : '';
             $causeLabel = $cause !== '' ? (self::CAUSE_LABELS[$cause] ?? $cause) : 'Unclassified mistake';
             $topicLabel = !empty($q['topic_mapped']) ? (string) $q['topic_label'] : 'Topic not mapped';
             $subjectName = ($q['subject_name'] ?? '') !== 'Subject not mapped' ? (string) $q['subject_name'] : 'General';
 
-            // Choose primary suggested action type from student's proposed_correction_type or confirmed cause
-            $preferredType = trim((string) ($q['proposed_correction_type'] ?? ''));
+            // Choose primary suggested action type from saved draft override, proposed_correction_type, or confirmed cause
+            $preferredType = '';
+            if (isset($savedDraftByQuestionId[$qId]['action_type']) && isset(self::CORRECTION_ACTION_TYPES[(string) $savedDraftByQuestionId[$qId]['action_type']])) {
+                $preferredType = (string) $savedDraftByQuestionId[$qId]['action_type'];
+            }
+            if ($preferredType === '') {
+                $preferredType = trim((string) ($q['proposed_correction_type'] ?? ''));
+            }
             if ($preferredType === '' || !isset(self::CORRECTION_ACTION_TYPES[$preferredType])) {
                 $preferredType = match ($cause) {
                     'Concept gap', 'Not studied yet', 'Recall gap' => 'revisit_concept_lesson',
                     'Method or application'                        => 'targeted_independent_practice',
                     'Calculation or algebra', 'Misread question'   => 'calculation_or_reading_drill',
                     'Time allocation', 'Guessing or selection'     => 'rework_without_solution',
-                    default                                        => ($isAssisted ? 'rework_without_solution' : 'rework_without_solution'),
+                    default                                        => 'rework_without_solution',
                 };
             }
 
             $correctionUid = sprintf('cor_chk_%d_q%d_%s', $attemptId, $qId, $preferredType);
-            $resourceInfo = $this->resolveCorrectionResource($preferredType, $lessonId, $qId, $topicLabel, $lessonLinks, !empty($q['content_restricted']));
+            $resourceInfo = $this->resolveCorrectionResource($preferredType, $lessonId, $qId, $topicLabel, $lessonLinks, $qRestricted);
             $meta = self::CORRECTION_ACTION_TYPES[$preferredType];
 
             $defaultTitle = $this->buildDefaultCorrectionTitle($preferredType, $topicLabel, $qRef, $testTitle, $resourceInfo);
@@ -1670,7 +1855,7 @@ class MockAutopsyService
                 ? sprintf('%s (%s) classified as "%s".', $qRef, $topicLabel, $causeLabel)
                 : sprintf('%s (%s) was %s%s.', $qRef, $topicLabel, strtolower((string) $q['outcome_label']), $isAssisted ? ' with assistance' : '');
 
-            $proposals[$correctionUid] = $this->hydrateCorrectionProposal(
+            $hydrated = $this->hydrateCorrectionProposal(
                 $correctionUid,
                 $preferredType,
                 $defaultTitle,
@@ -1682,7 +1867,7 @@ class MockAutopsyService
                 $q['sub_topic_id'] ? (int) $q['sub_topic_id'] : null,
                 $qId,
                 $qRef,
-                $outcome !== 'correct',
+                ($outcome !== 'correct') && !$qRestricted,
                 (int) $meta['default_minutes'],
                 $todayStr,
                 $resourceInfo,
@@ -1692,11 +1877,14 @@ class MockAutopsyService
                 $reassessLookup,
                 $studentId,
                 $checkpointId,
-                $chkVersion
+                $qVer
             );
+            $hydrated['partially_committed'] = isset($pendingCreatedUids[$correctionUid]);
+            $proposals[$correctionUid] = $hydrated;
         }
 
-        // Add optional reassessment / contextual doubt proposals if saved in draft or custom-added by student
+        // Add student-defined custom actions or additional authoritative question-linked proposals saved in draft
+        $customPattern = '/^cor_chk_' . $attemptId . '_custom_[A-Za-z0-9_\-]{1,48}$/';
         foreach ($savedDraftMap as $uid => $dItem) {
             if (isset($proposals[$uid])) {
                 continue;
@@ -1705,25 +1893,78 @@ class MockAutopsyService
             if (!isset(self::CORRECTION_ACTION_TYPES[$aType])) {
                 $aType = 'rework_without_solution';
             }
-            $qId = !empty($dItem['question_id']) ? (int) $dItem['question_id'] : 0;
-            $qRef = !empty($dItem['question_ref']) ? (string) $dItem['question_ref'] : ($qId > 0 ? ('Q' . $qId) : 'Custom');
-            $topicLbl = !empty($dItem['topic_label']) ? (string) $dItem['topic_label'] : 'Student-defined focus';
-            $subjName = !empty($dItem['subject_name']) ? (string) $dItem['subject_name'] : 'General';
-            $resInfo = $this->resolveCorrectionResource($aType, $lessonId, $qId, $topicLbl, $lessonLinks, false);
 
-            $proposals[$uid] = $this->hydrateCorrectionProposal(
-                $uid,
+            if (!empty($dItem['is_custom'])) {
+                if (!preg_match($customPattern, (string) $uid)) {
+                    continue;
+                }
+                $customDraft = $dItem;
+                $customDraft['is_custom'] = true;
+                $customDraft['enqueue_revision'] = false;
+                $hydrated = $this->hydrateCorrectionProposal(
+                    (string) $uid,
+                    $aType,
+                    (string) ($dItem['title'] ?? self::CORRECTION_ACTION_TYPES[$aType]['label']),
+                    (string) ($dItem['why_suggested'] ?? 'Student-defined correction added during Mock Autopsy.'),
+                    $testTitle . ' · Student-defined action',
+                    'General',
+                    'Student-defined action',
+                    null,
+                    null,
+                    null,
+                    'Custom',
+                    false,
+                    (int) (self::CORRECTION_ACTION_TYPES[$aType]['default_minutes'] ?? 25),
+                    $todayStr,
+                    [
+                        'is_mapped'       => false,
+                        'resource_label'  => 'Student-defined action',
+                        'destination_url' => null,
+                        'lesson_id'       => null,
+                    ],
+                    $customDraft,
+                    $plannerLookup,
+                    $reviewQueueLookup,
+                    $reassessLookup,
+                    $studentId,
+                    0,
+                    $chkVersion
+                );
+                $hydrated['partially_committed'] = isset($pendingCreatedUids[(string) $uid]);
+                $proposals[(string) $uid] = $hydrated;
+                continue;
+            }
+
+            // Question-linked saved draft item: strictly resolve from authoritative attempt snapshot questions
+            $qId = !empty($dItem['question_id']) ? (int) $dItem['question_id'] : 0;
+            if ($qId <= 0 || !isset($questionsById[$qId])) {
+                continue;
+            }
+            $expectedUid = sprintf('cor_chk_%d_q%d_%s', $attemptId, $qId, $aType);
+            if ((string) $uid !== $expectedUid) {
+                continue;
+            }
+            $qAuth = $questionsById[$qId];
+            $qVer = (int) ($qAuth['question_version'] ?? $chkVersion);
+            $qRef = (string) $qAuth['question_ref'];
+            $qRestricted = $contentRestricted || !empty($qAuth['content_restricted']);
+            $topicLbl = !empty($qAuth['topic_mapped']) ? (string) $qAuth['topic_label'] : 'Topic not mapped';
+            $subjName = ($qAuth['subject_name'] ?? '') !== 'Subject not mapped' ? (string) $qAuth['subject_name'] : 'General';
+            $resInfo = $this->resolveCorrectionResource($aType, $lessonId, $qId, $topicLbl, $lessonLinks, $qRestricted);
+
+            $hydrated = $this->hydrateCorrectionProposal(
+                (string) $uid,
                 $aType,
                 (string) ($dItem['title'] ?? self::CORRECTION_ACTION_TYPES[$aType]['label']),
                 (string) ($dItem['why_suggested'] ?? 'Added by student during Mock Autopsy review.'),
                 sprintf('%s · %s · %s', $testTitle, $qRef, $topicLbl),
                 $subjName,
                 $topicLbl !== 'Topic not mapped' ? $topicLbl : $testTitle,
-                !empty($dItem['topic_id']) ? (int) $dItem['topic_id'] : null,
-                !empty($dItem['sub_topic_id']) ? (int) $dItem['sub_topic_id'] : null,
-                $qId > 0 ? $qId : null,
+                $qAuth['topic_id'] ? (int) $qAuth['topic_id'] : null,
+                $qAuth['sub_topic_id'] ? (int) $qAuth['sub_topic_id'] : null,
+                $qId,
                 $qRef,
-                $qId > 0,
+                ((string) $qAuth['outcome'] !== 'correct') && !$qRestricted,
                 (int) (self::CORRECTION_ACTION_TYPES[$aType]['default_minutes'] ?? 25),
                 $todayStr,
                 $resInfo,
@@ -1733,36 +1974,39 @@ class MockAutopsyService
                 $reassessLookup,
                 $studentId,
                 $checkpointId,
-                $chkVersion
+                $qVer
             );
+            $hydrated['partially_committed'] = isset($pendingCreatedUids[(string) $uid]);
+            $proposals[(string) $uid] = $hydrated;
         }
 
         // Also surface any previously linked planner tasks for this attempt whose correction_uid wasn't in current proposals
         $prefix = 'cor_chk_' . $attemptId . '_';
         foreach ($plannerLookup['by_autopsy_uid'] as $aUid => $linkedTask) {
             if (str_starts_with((string) $aUid, $prefix) && !isset($proposals[$aUid])) {
-                $proposals[$aUid] = $this->hydrateCorrectionProposal(
+                $isCustomUid = str_contains((string) $aUid, '_custom_');
+                $hydrated = $this->hydrateCorrectionProposal(
                     (string) $aUid,
                     'rework_without_solution',
                     (string) ($linkedTask['title'] ?? 'Planned correction task'),
                     'Previously added to your canonical study plan from this test analysis.',
-                    $testTitle,
-                    (string) ($linkedTask['subject'] ?? 'General'),
-                    (string) ($linkedTask['chapter'] ?? $testTitle),
-                    $linkedTask['topic_id'] ?? null,
-                    $linkedTask['sub_topic_id'] ?? null,
+                    $isCustomUid ? ($testTitle . ' · Student-defined action') : $testTitle,
+                    $isCustomUid ? 'General' : (string) ($linkedTask['subject'] ?? 'General'),
+                    $isCustomUid ? 'Student-defined action' : (string) ($linkedTask['chapter'] ?? $testTitle),
+                    $isCustomUid ? null : ($linkedTask['topic_id'] ?? null),
+                    $isCustomUid ? null : ($linkedTask['sub_topic_id'] ?? null),
                     null,
-                    'Linked',
+                    $isCustomUid ? 'Custom' : 'Linked',
                     false,
                     (int) ($linkedTask['duration'] ?? 25),
                     $todayStr,
                     [
-                        'is_mapped'        => !empty($linkedTask['source_url']),
-                        'resource_label'   => !empty($linkedTask['source_url']) ? 'Mapped course lesson' : 'Student-defined correction task',
-                        'destination_url'  => $linkedTask['source_url'] ?? null,
-                        'lesson_id'        => $linkedTask['source_id'] ?? null,
+                        'is_mapped'        => !$isCustomUid && !$contentRestricted && !empty($linkedTask['source_url']),
+                        'resource_label'   => (!$isCustomUid && !$contentRestricted && !empty($linkedTask['source_url'])) ? 'Mapped course lesson' : 'Student-defined action',
+                        'destination_url'  => (!$isCustomUid && !$contentRestricted) ? ($linkedTask['source_url'] ?? null) : null,
+                        'lesson_id'        => (!$isCustomUid && !$contentRestricted) ? ($linkedTask['source_id'] ?? null) : null,
                     ],
-                    null,
+                    $isCustomUid ? ['is_custom' => true] : null,
                     $plannerLookup,
                     $reviewQueueLookup,
                     $reassessLookup,
@@ -1770,6 +2014,8 @@ class MockAutopsyService
                     $checkpointId,
                     $chkVersion
                 );
+                $hydrated['partially_committed'] = isset($pendingCreatedUids[(string) $aUid]);
+                $proposals[$aUid] = $hydrated;
             }
         }
 
@@ -1808,6 +2054,19 @@ class MockAutopsyService
             }
         }
 
+        $pendingOp = $this->findInProgressApplyOperation($autopsy);
+        $pendingCreatedUids = [];
+        if ($pendingOp !== null) {
+            foreach (($pendingOp['entry']['progress']['created_tasks'] ?? []) as $pUid => $pMeta) {
+                $pendingCreatedUids[(string) $pUid] = true;
+            }
+            foreach (($pendingOp['entry']['requested_corrections'] ?? []) as $reqCor) {
+                if (is_array($reqCor) && !empty($reqCor['correction_uid'])) {
+                    $savedDraftMap[(string) $reqCor['correction_uid']] = $reqCor;
+                }
+            }
+        }
+
         $tomorrowStr = (new DateTimeImmutable('now', $this->timezone))->modify('+1 day')->format('Y-m-d');
         $proposals = [];
 
@@ -1833,7 +2092,7 @@ class MockAutopsyService
                 $plannerLookup['by_autopsy_uid'][$cUid] = $legacyLinked;
             }
 
-            $proposals[$cUid] = $this->hydrateCorrectionProposal(
+            $hydrated = $this->hydrateCorrectionProposal(
                 $cUid,
                 'revisit_concept_lesson',
                 $defaultTitle,
@@ -1857,16 +2116,18 @@ class MockAutopsyService
                 $savedDraftMap[$cUid] ?? null,
                 $plannerLookup,
                 $reviewQueueLookup,
-                ['by_chk_q' => []],
+                ['by_chk_ver_q' => []],
                 $studentId,
                 0,
                 1
             );
+            $hydrated['partially_committed'] = isset($pendingCreatedUids[$cUid]);
+            $proposals[$cUid] = $hydrated;
         }
 
         if (empty($proposals)) {
             $cUid = 'cor_score_' . $scoreId . '_general';
-            $proposals[$cUid] = $this->hydrateCorrectionProposal(
+            $hydrated = $this->hydrateCorrectionProposal(
                 $cUid,
                 'targeted_independent_practice',
                 sprintf('Targeted follow-up practice for %s', $topicLabel !== 'Topic not mapped' ? $topicLabel : $testTitle),
@@ -1890,26 +2151,35 @@ class MockAutopsyService
                 $savedDraftMap[$cUid] ?? null,
                 $plannerLookup,
                 $reviewQueueLookup,
-                ['by_chk_q' => []],
+                ['by_chk_ver_q' => []],
                 $studentId,
                 0,
                 1
             );
+            $hydrated['partially_committed'] = isset($pendingCreatedUids[$cUid]);
+            $proposals[$cUid] = $hydrated;
         }
 
+        $customPattern = '/^cor_score_' . $scoreId . '_custom_[A-Za-z0-9_\-]{1,48}$/';
         foreach ($savedDraftMap as $uid => $dItem) {
             if (isset($proposals[$uid])) {
                 continue;
             }
+            if (empty($dItem['is_custom']) || !preg_match($customPattern, (string) $uid)) {
+                continue;
+            }
             $aType = isset(self::CORRECTION_ACTION_TYPES[$dItem['action_type'] ?? '']) ? (string) $dItem['action_type'] : 'targeted_independent_practice';
-            $proposals[$uid] = $this->hydrateCorrectionProposal(
-                $uid,
+            $customDraft = $dItem;
+            $customDraft['is_custom'] = true;
+            $customDraft['enqueue_revision'] = false;
+            $hydrated = $this->hydrateCorrectionProposal(
+                (string) $uid,
                 $aType,
                 (string) ($dItem['title'] ?? 'Student-defined correction'),
                 'Student-defined correction added during reflection.',
-                $testTitle,
-                (string) ($dItem['subject_name'] ?? $subjectLabel),
-                (string) ($dItem['topic_label'] ?? ($topicLabel !== 'Topic not mapped' ? $topicLabel : $testTitle)),
+                $testTitle . ' · Student-defined action',
+                'General',
+                'Student-defined action',
                 null,
                 null,
                 null,
@@ -1923,14 +2193,16 @@ class MockAutopsyService
                     'destination_url' => null,
                     'lesson_id'       => null,
                 ],
-                $dItem,
+                $customDraft,
                 $plannerLookup,
                 $reviewQueueLookup,
-                ['by_chk_q' => []],
+                ['by_chk_ver_q' => []],
                 $studentId,
                 0,
                 1
             );
+            $hydrated['partially_committed'] = isset($pendingCreatedUids[(string) $uid]);
+            $proposals[(string) $uid] = $hydrated;
         }
 
         return array_values($proposals);
@@ -2053,6 +2325,20 @@ class MockAutopsyService
             $replay = $this->checkAutopsyActionLedger($studentId, $autopsy, $actionId, $payloadHash, $selector);
             if ($replay !== null) {
                 return $replay;
+            }
+
+            $pendingApply = $this->findInProgressApplyOperation($autopsy);
+            if ($pendingApply !== null) {
+                throw new MockAutopsyConflictException(
+                    'A previous correction save was interrupted mid-operation. Complete or reconcile that pending save before editing question classifications.',
+                    'partial_commit_reconciliation_required',
+                    [
+                        'pending_action_id' => $pendingApply['action_id'],
+                        'current_version'   => $autopsy !== null ? (int) $autopsy['version'] : 0,
+                        'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
+                    ],
+                    409
+                );
             }
 
             // 2. Enforce expected_version concurrency guard
@@ -2244,7 +2530,7 @@ class MockAutopsyService
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
      */
-    public function saveDraftState(int $studentId, array $payload): array
+    public function saveDraftState(int $studentId, array $payload, bool $isAdmin = false): array
     {
         $actionId = $this->requireValidActionId($payload);
         $selector = $this->parseAttemptSelector($payload);
@@ -2263,44 +2549,66 @@ class MockAutopsyService
             }
         }
 
-        $sanitizedCorrections = null;
+        $rawNormalizedCorrections = null;
         if (array_key_exists('corrections', $payload) && is_array($payload['corrections'])) {
-            $sanitizedCorrections = $this->validateAndNormalizeCorrectionsInput($payload['corrections'], false);
+            $rawNormalizedCorrections = $this->validateAndNormalizeCorrectionsInput($payload['corrections'], false);
         }
-
-        $hashData = [
-            'op'           => 'save_draft',
-            'attempt_key'  => $selector['attempt_key'],
-            'current_step' => $step,
-            'notes'        => $notes,
-            'corrections'  => $sanitizedCorrections,
-        ];
-        $payloadHash = hash('sha256', (string) wp_json_encode($hashData));
 
         return $this->withStudentAutopsyLock($studentId, function () use (
             $studentId,
             $actionId,
-            $payloadHash,
             $selector,
             $expectedVersion,
             $step,
             $notes,
-            $sanitizedCorrections
+            $rawNormalizedCorrections,
+            $isAdmin
         ): array {
             if (isset($this->simulatedFailures['write'])) {
                 throw new RuntimeException($this->simulatedFailures['write']);
             }
 
-            // Ensure attempt exists, belongs to student, and is completed
-            $this->verifyAttemptOwnershipAndCompletion($studentId, $selector);
+            // Ensure attempt exists, belongs to student, is completed, and resolve authoritative provenance before any writes
+            $attemptCtx = $this->loadAuthoritativeAttemptProvenanceContext($studentId, $selector, $isAdmin);
+            $sanitizedCorrections = null;
+            if ($rawNormalizedCorrections !== null) {
+                $sanitizedCorrections = $this->resolveAndValidateCorrectionsProvenanceFromContext(
+                    $studentId,
+                    $selector,
+                    $attemptCtx,
+                    $rawNormalizedCorrections,
+                    $isAdmin,
+                    false
+                );
+            }
+
+            $hashData = [
+                'op'           => 'save_draft',
+                'attempt_key'  => $selector['attempt_key'],
+                'current_step' => $step,
+                'notes'        => $notes,
+                'corrections'  => $sanitizedCorrections,
+            ];
+            $payloadHash = hash('sha256', (string) wp_json_encode($hashData));
 
             $autopsy = $selector['source_type'] === 'checkpoint_attempt'
                 ? $this->loadAutopsyForCheckpointAttemptReadOnly($studentId, $selector['id'])
                 : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']);
 
-            $replay = $this->checkAutopsyActionLedger($studentId, $autopsy, $actionId, $payloadHash, $selector);
+            $replay = $this->checkAutopsyActionLedger($studentId, $autopsy, $actionId, $payloadHash, $selector, $isAdmin);
             if ($replay !== null) {
                 return $replay;
+            }
+
+            $pendingApply = $this->findInProgressApplyOperation($autopsy);
+            if ($pendingApply !== null) {
+                $plannerLookupForErr = $this->loadPlannerTasksLookupReadOnly($studentId);
+                throw new MockAutopsyConflictException(
+                    'A previous correction save was interrupted mid-operation. Complete or reconcile that pending save before saving new draft changes.',
+                    'partial_commit_reconciliation_required',
+                    $this->buildPartialReconciliationContext($studentId, $selector, $autopsy, $pendingApply, $plannerLookupForErr, $attemptCtx, $isAdmin),
+                    409
+                );
             }
 
             $currentVersion = $autopsy !== null ? (int) $autopsy['version'] : 0;
@@ -2310,10 +2618,16 @@ class MockAutopsyService
                     'version_conflict',
                     [
                         'current_version' => $currentVersion,
-                        'workspace'       => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
+                        'workspace'       => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
                     ],
                     409
                 );
+            }
+
+            // Never persist draft details claiming an already-linked planner task has edited fields that were not applied
+            if ($sanitizedCorrections !== null) {
+                $plannerLookup = $this->loadPlannerTasksLookupReadOnly($studentId);
+                $sanitizedCorrections = $this->syncCorrectionsWithLivePlanner($sanitizedCorrections, $plannerLookup['by_autopsy_uid']);
             }
 
             $isFixture = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true)) ? 1 : 0;
@@ -2326,6 +2640,7 @@ class MockAutopsyService
                 $ledger = [
                     $actionId => [
                         'op'                => 'save_draft',
+                        'state'             => 'completed',
                         'payload_hash'      => $payloadHash,
                         'version'           => $nextVersion,
                         'committed_at'      => $now,
@@ -2356,6 +2671,7 @@ class MockAutopsyService
                 $ledger = $this->decodeActionLedger($autopsy);
                 $ledger[$actionId] = [
                     'op'                => 'save_draft',
+                    'state'             => 'completed',
                     'payload_hash'      => $payloadHash,
                     'version'           => $nextVersion,
                     'committed_at'      => $now,
@@ -2364,9 +2680,7 @@ class MockAutopsyService
                         'notes'        => $notes !== null ? $notes : (string) ($autopsy['notes'] ?? ''),
                     ],
                 ];
-                if (count($ledger) > 120) {
-                    $ledger = array_slice($ledger, -120, 120, true);
-                }
+                $ledger = $this->trimCompletedLedgerEntries($ledger);
 
                 $updateFields = [
                     'current_step'       => $step,
@@ -2399,7 +2713,7 @@ class MockAutopsyService
                 'idempotent_replay' => false,
                 'action_id'         => $actionId,
                 'version'           => $nextVersion,
-                'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
+                'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
             ];
         });
     }
@@ -2409,10 +2723,15 @@ class MockAutopsyService
      * (dated or unscheduled, timed or untimed), optionally link student-confirmed items
      * to Revision Queue / Reassessment, and complete the analysis (including when 0 tasks are selected).
      *
+     * Binds `action_id` to its immutable request via a durable `in_progress` operation record
+     * before planner/revision side effects so interrupted partial commits are honestly represented,
+     * safely resumable on identical retries, and explicitly reconcilable on edited retries without
+     * wrapping transaction-owning services in nested SQL transactions.
+     *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
      */
-    public function applyCorrectionsAndComplete(int $studentId, array $payload): array
+    public function applyCorrectionsAndComplete(int $studentId, array $payload, bool $isAdmin = false): array
     {
         $actionId = $this->requireValidActionId($payload);
         $selector = $this->parseAttemptSelector($payload);
@@ -2438,87 +2757,295 @@ class MockAutopsyService
             $expectedPlannerRevision = (int) $payload['expected_planner_revision'];
         }
 
-        $hashData = [
-            'op'                => 'apply_corrections',
-            'attempt_key'       => $selector['attempt_key'],
-            'complete_analysis' => $completeAnalysis ? 1 : 0,
-            'notes'             => $notes,
-            'corrections'       => $normalizedCorrections,
-        ];
-        $payloadHash = hash('sha256', (string) wp_json_encode($hashData));
+        $reconcileActionId = isset($payload['reconcile_action_id']) ? trim(sanitize_text_field((string) $payload['reconcile_action_id'])) : '';
+        $reconcileResolution = isset($payload['reconcile_resolution']) ? strtolower(trim(sanitize_text_field((string) $payload['reconcile_resolution']))) : '';
+        if ($reconcileResolution !== '' && !in_array($reconcileResolution, ['apply_edits', 'keep_committed'], true)) {
+            throw new InvalidArgumentException('Invalid reconcile_resolution. Expected apply_edits or keep_committed.');
+        }
 
         return $this->withStudentAutopsyLock($studentId, function () use (
             $studentId,
             $actionId,
-            $payloadHash,
             $selector,
             $expectedVersion,
             $expectedPlannerRevision,
             $completeAnalysis,
             $notes,
-            $normalizedCorrections
+            $normalizedCorrections,
+            $reconcileActionId,
+            $reconcileResolution,
+            $isAdmin
         ): array {
             if (isset($this->simulatedFailures['write'])) {
                 throw new RuntimeException($this->simulatedFailures['write']);
             }
 
-            $attemptMeta = $this->verifyAttemptOwnershipAndCompletion($studentId, $selector);
+            // 1. Validate attempt ownership, completion, and server-side provenance BEFORE any writes
+            $attemptCtx = $this->loadAuthoritativeAttemptProvenanceContext($studentId, $selector, $isAdmin);
+            $resolvedCorrections = $this->resolveAndValidateCorrectionsProvenanceFromContext(
+                $studentId,
+                $selector,
+                $attemptCtx,
+                $normalizedCorrections,
+                $isAdmin,
+                true
+            );
+
+            $hashData = [
+                'op'                => 'apply_corrections',
+                'attempt_key'       => $selector['attempt_key'],
+                'complete_analysis' => $completeAnalysis ? 1 : 0,
+                'notes'             => $notes,
+                'corrections'       => $resolvedCorrections,
+            ];
+            $payloadHash = hash('sha256', (string) wp_json_encode($hashData));
 
             $autopsy = $selector['source_type'] === 'checkpoint_attempt'
                 ? $this->loadAutopsyForCheckpointAttemptReadOnly($studentId, $selector['id'])
                 : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']);
 
-            // 1. Check idempotent action_ledger_json BEFORE version / planner revision checks
-            $replay = $this->checkAutopsyActionLedger($studentId, $autopsy, $actionId, $payloadHash, $selector);
+            $currentVersion = $autopsy !== null ? (int) $autopsy['version'] : 0;
+            $ledger = $this->decodeActionLedger($autopsy);
+            $pendingOp = $this->findInProgressApplyOperation($autopsy);
+
+            // 2. Check completed action_ledger_json entries first for idempotent replay or post-commit edit detection
+            $replay = $this->checkAutopsyActionLedger($studentId, $autopsy, $actionId, $payloadHash, $selector, $isAdmin);
             if ($replay !== null) {
                 return $replay;
             }
 
-            // 2. Enforce autopsy expected_version concurrency guard
-            $currentVersion = $autopsy !== null ? (int) $autopsy['version'] : 0;
-            if ($expectedVersion !== $currentVersion) {
-                throw new MockAutopsyConflictException(
-                    'This analysis was modified in another tab. Review the latest saved state before applying corrections.',
-                    'version_conflict',
-                    [
-                        'current_version' => $currentVersion,
-                        'workspace'       => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
-                    ],
-                    409
-                );
-            }
-
-            // 3. Determine which corrections need canonical planner task creation vs already linked vs skipped
             $plannerLookup = $this->loadPlannerTasksLookupReadOnly($studentId);
             $currentPlannerRevision = (int) $plannerLookup['revision'];
 
+            $isFixture = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true)) ? 1 : 0;
+            $now = (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d H:i:s');
+
+            $resumingInProgress = false;
+            $allowLinkedTaskUpdates = ($reconcileResolution === 'apply_edits');
+            $effectiveOpActionId = $actionId;
+            $effectivePayloadHash = $payloadHash;
+            $effectiveComplete = $completeAnalysis;
+            $effectiveNotes = $notes;
+            $effectiveCorrections = $resolvedCorrections;
+            $supersededCreatedUids = [];
+            $priorProgress = [
+                'created_tasks'   => [],
+                'updated_tasks'   => [],
+                'deleted_tasks'   => [],
+                'revision_linked' => [],
+            ];
+
+            // 3. Reconcile or resume if a durable in_progress operation exists
+            if ($pendingOp !== null) {
+                $pActId = (string) $pendingOp['action_id'];
+                $pEntry = $pendingOp['entry'];
+                $pHash = (string) ($pEntry['payload_hash'] ?? '');
+
+                if ($actionId === $pActId) {
+                    if ($pHash !== '' && hash_equals($pHash, $payloadHash) && $reconcileResolution === '') {
+                        if ($expectedVersion !== $currentVersion) {
+                            throw new MockAutopsyConflictException(
+                                'This analysis version changed while recovering your pending save. Review the latest saved state before retrying.',
+                                'version_conflict',
+                                [
+                                    'current_version' => $currentVersion,
+                                    'workspace'       => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
+                                ],
+                                409
+                            );
+                        }
+                        $resumingInProgress = true;
+                        $effectiveComplete = !empty($pEntry['requested_complete']);
+                        $effectiveNotes = array_key_exists('requested_notes', $pEntry) ? $pEntry['requested_notes'] : $notes;
+                        $effectiveCorrections = is_array($pEntry['requested_corrections'] ?? null)
+                            ? $pEntry['requested_corrections']
+                            : $resolvedCorrections;
+                        $priorProgress = array_merge($priorProgress, is_array($pEntry['progress'] ?? null) ? $pEntry['progress'] : []);
+                    } else {
+                        if ($reconcileResolution === 'apply_edits') {
+                            throw new InvalidArgumentException('A fresh action_id is required when reconciling a partial commit with edited content.');
+                        }
+                        throw new MockAutopsyConflictException(
+                            'Your earlier correction commit made partial progress with different details. Explicitly reconcile whether to keep the committed details or apply your edited details.',
+                            'partial_commit_reconciliation_required',
+                            $this->buildPartialReconciliationContext($studentId, $selector, $autopsy, $pendingOp, $plannerLookup, $attemptCtx, $isAdmin),
+                            409
+                        );
+                    }
+                } else {
+                    if ($reconcileActionId !== $pActId || !in_array($reconcileResolution, ['apply_edits', 'keep_committed'], true)) {
+                        throw new MockAutopsyConflictException(
+                            'An earlier correction commit was interrupted after partial progress. Explicitly reconcile whether to keep the committed details or apply your edited details.',
+                            'partial_commit_reconciliation_required',
+                            $this->buildPartialReconciliationContext($studentId, $selector, $autopsy, $pendingOp, $plannerLookup, $attemptCtx, $isAdmin),
+                            409
+                        );
+                    }
+                    if ($expectedVersion !== $currentVersion) {
+                        throw new MockAutopsyConflictException(
+                            'This analysis was updated in another tab. Review the latest saved state before reconciling.',
+                            'version_conflict',
+                            [
+                                'current_version' => $currentVersion,
+                                'workspace'       => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
+                            ],
+                            409
+                        );
+                    }
+
+                    if ($reconcileResolution === 'keep_committed') {
+                        // Resume & finish the bound original operation without applying unconfirmed edits
+                        $resumingInProgress = true;
+                        $effectiveOpActionId = $pActId;
+                        $effectivePayloadHash = $pHash;
+                        $effectiveComplete = !empty($pEntry['requested_complete']);
+                        $effectiveNotes = array_key_exists('requested_notes', $pEntry) ? $pEntry['requested_notes'] : null;
+                        $effectiveCorrections = is_array($pEntry['requested_corrections'] ?? null)
+                            ? $pEntry['requested_corrections']
+                            : $resolvedCorrections;
+                        $priorProgress = array_merge($priorProgress, is_array($pEntry['progress'] ?? null) ? $pEntry['progress'] : []);
+                    } else {
+                        // 'apply_edits': mark superseded operation and bind new action_id to the reconciled request
+                        $ledger[$pActId]['state'] = 'reconciled_superseded';
+                        $ledger[$pActId]['superseded_by'] = $actionId;
+                        $ledger[$pActId]['reconciled_at'] = $now;
+                        $createdByOld = is_array($pEntry['progress']['created_tasks'] ?? null)
+                            ? array_keys($pEntry['progress']['created_tasks'])
+                            : [];
+                        $plannedByOld = is_array($pEntry['planned_task_uids'] ?? null)
+                            ? $pEntry['planned_task_uids']
+                            : [];
+                        foreach (array_unique(array_merge($createdByOld, $plannedByOld)) as $oldUid) {
+                            if (isset($plannerLookup['by_autopsy_uid'][(string) $oldUid])) {
+                                $supersededCreatedUids[] = (string) $oldUid;
+                            }
+                        }
+                        $allowLinkedTaskUpdates = true;
+                    }
+                }
+            } else {
+                // 4. Standard expected_version concurrency guard when no partial operation is pending
+                if ($expectedVersion !== $currentVersion) {
+                    throw new MockAutopsyConflictException(
+                        'This analysis was modified in another tab. Review the latest saved state before applying corrections.',
+                        'version_conflict',
+                        [
+                            'current_version' => $currentVersion,
+                            'workspace'       => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
+                        ],
+                        409
+                    );
+                }
+            }
+
+            // 5. Partition corrections against live canonical power_planner state
             $toPublishToPlanner = [];
+            $toUpdateInPlanner = [];
+            $toDeleteFromPlanner = [];
             $alreadyLinkedList = [];
             $skippedCount = 0;
+            $activeUids = [];
+            $plannedTaskUids = [];
+            $plannedRevisionUids = [];
 
-            foreach ($normalizedCorrections as $cor) {
+            foreach ($effectiveCorrections as $corIdx => $cor) {
+                $cUid = (string) $cor['correction_uid'];
                 if ($cor['schedule_choice'] === 'skip') {
                     $skippedCount++;
                     continue;
                 }
-                $cUid = $cor['correction_uid'];
+                $activeUids[$cUid] = true;
+
+                $wantsRev = !empty($cor['enqueue_revision']) || ($cor['action_type'] === 'schedule_reassessment');
+                if ($wantsRev && $selector['source_type'] === 'checkpoint_attempt' && !empty($cor['question_id'])) {
+                    $plannedRevisionUids[] = $cUid;
+                }
+
                 if (isset($plannerLookup['by_autopsy_uid'][$cUid])) {
+                    $existingTask = $plannerLookup['by_autopsy_uid'][$cUid];
+
+                    if ($resumingInProgress && isset($priorProgress['created_tasks'][$cUid])) {
+                        $plannedTaskUids[] = $cUid;
+                        continue;
+                    }
+                    if ($resumingInProgress && isset($priorProgress['updated_tasks'][$cUid])) {
+                        $plannedTaskUids[] = $cUid;
+                        continue;
+                    }
+
+                    if ($this->hasEditedLinkedTaskDetails($cor, $existingTask)) {
+                        if ($reconcileResolution === 'keep_committed') {
+                            $effectiveCorrections[$corIdx] = $this->copyLinkedTaskDetailsToCorrection($cor, $existingTask);
+                            $alreadyLinkedList[] = [
+                                'correction_uid' => $cUid,
+                                'task_id'        => $existingTask['id'],
+                                'status'         => $existingTask['status'],
+                            ];
+                            continue;
+                        }
+                        if ($allowLinkedTaskUpdates) {
+                            $plannedTaskUids[] = $cUid;
+                            $toUpdateInPlanner[] = [
+                                'correction'    => $cor,
+                                'existing_task' => $existingTask,
+                            ];
+                            continue;
+                        }
+                        throw new MockAutopsyConflictException(
+                            'A correction task is already in your study plan with earlier details. Explicitly reconcile whether to update the linked task or keep its committed details.',
+                            'linked_task_edit_requires_reconciliation',
+                            [
+                                'correction_uid'           => $cUid,
+                                'linked_task'              => $existingTask,
+                                'current_version'          => $currentVersion,
+                                'current_planner_revision' => $currentPlannerRevision,
+                                'workspace'                => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
+                            ],
+                            409
+                        );
+                    }
+
                     $alreadyLinkedList[] = [
                         'correction_uid' => $cUid,
-                        'task_id'        => $plannerLookup['by_autopsy_uid'][$cUid]['id'],
-                        'status'         => $plannerLookup['by_autopsy_uid'][$cUid]['status'],
+                        'task_id'        => $existingTask['id'],
+                        'status'         => $existingTask['status'],
                     ];
                     continue;
                 }
+
+                $plannedTaskUids[] = $cUid;
                 $toPublishToPlanner[] = $cor;
             }
 
-            // 4. If adding >= 1 new task to canonical power_planner, enforce expected_planner_revision check first!
-            if (!empty($toPublishToPlanner)) {
-                if ($expectedPlannerRevision === null) {
-                    throw new InvalidArgumentException('expected_planner_revision is required when adding corrections to your study plan.');
+            foreach ($supersededCreatedUids as $oldUid) {
+                if (!isset($activeUids[$oldUid]) && isset($plannerLookup['by_autopsy_uid'][$oldUid])) {
+                    $oldTask = $plannerLookup['by_autopsy_uid'][$oldUid];
+                    if (empty($oldTask['is_completed'])) {
+                        $toDeleteFromPlanner[] = [
+                            'correction_uid' => $oldUid,
+                            'existing_task'  => $oldTask,
+                        ];
+                    }
                 }
-                if ($expectedPlannerRevision !== $currentPlannerRevision) {
+            }
+
+            // 6. Enforce expected_planner_revision whenever canonical power_planner writes remain
+            $needsPlannerWrites = !empty($toPublishToPlanner) || !empty($toUpdateInPlanner) || !empty($toDeleteFromPlanner);
+            if ($needsPlannerWrites) {
+                if ($expectedPlannerRevision === null) {
+                    throw new InvalidArgumentException('expected_planner_revision is required when adding or updating corrections in your study plan.');
+                }
+                if ($resumingInProgress && $pendingOp !== null) {
+                    $boundPlanRev = (int) ($pendingOp['entry']['bound_planner_revision'] ?? $currentPlannerRevision);
+                    $lastPlanRev = (int) ($pendingOp['entry']['last_planner_revision'] ?? $currentPlannerRevision);
+                    $noExternalPlannerChange = ($currentPlannerRevision === $lastPlanRev);
+                    $plannerRevValid = ($expectedPlannerRevision === $currentPlannerRevision)
+                        || ($noExternalPlannerChange && $expectedPlannerRevision === $boundPlanRev);
+                } else {
+                    $plannerRevValid = ($expectedPlannerRevision === $currentPlannerRevision);
+                }
+
+                if (!$plannerRevValid) {
                     throw new MockAutopsyConflictException(
                         'Your study plan was updated in another tab or tool. Review the refreshed plan comparison below before adding these corrections.',
                         'planner_revision_conflict',
@@ -2526,198 +3053,326 @@ class MockAutopsyService
                             'current_planner_revision'  => $currentPlannerRevision,
                             'expected_planner_revision' => $expectedPlannerRevision,
                             'planner_context'           => $plannerLookup['context'],
-                            'workspace'                 => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
+                            'workspace'                 => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
                         ],
                         409
                     );
                 }
             }
 
-            // 5. Publish selected tasks idempotently to canonical power_planner via PlanJourneyService::createTask
-            $createdTasks = [];
+            // 7. Bind action_id to its immutable request via durable in_progress record BEFORE any side effects
+            $existingEntry = ($resumingInProgress && isset($ledger[$effectiveOpActionId]) && is_array($ledger[$effectiveOpActionId]))
+                ? $ledger[$effectiveOpActionId]
+                : [];
+
+            $opRecord = [
+                'op'                     => 'apply_corrections',
+                'action_id'              => $effectiveOpActionId,
+                'state'                  => 'in_progress',
+                'payload_hash'           => $effectivePayloadHash,
+                'bound_autopsy_version'  => $currentVersion,
+                'bound_planner_revision' => isset($existingEntry['bound_planner_revision'])
+                    ? (int) $existingEntry['bound_planner_revision']
+                    : $currentPlannerRevision,
+                'last_planner_revision'  => $currentPlannerRevision,
+                'requested_complete'     => $effectiveComplete,
+                'requested_notes'        => $effectiveNotes,
+                'requested_corrections'  => $effectiveCorrections,
+                'planned_task_uids'      => array_values(array_unique(array_merge(
+                    is_array($existingEntry['planned_task_uids'] ?? null) ? $existingEntry['planned_task_uids'] : [],
+                    $plannedTaskUids
+                ))),
+                'planned_revision_uids'  => array_values(array_unique(array_merge(
+                    is_array($existingEntry['planned_revision_uids'] ?? null) ? $existingEntry['planned_revision_uids'] : [],
+                    $plannedRevisionUids
+                ))),
+                'progress'               => $priorProgress,
+                'started_at'             => (string) ($existingEntry['started_at'] ?? $now),
+                'updated_at'             => $now,
+            ];
+            $ledger[$effectiveOpActionId] = $opRecord;
+
+            $autopsy = $this->persistDurableOperationProgress(
+                $studentId,
+                $selector,
+                $autopsy,
+                $ledger,
+                $currentVersion,
+                $isFixture,
+                $now
+            );
+
+            // 8. Execute canonical power_planner mutations sequentially with durable progress updates (no nested transactions)
             $runningPlannerRevision = $currentPlannerRevision;
-            foreach ($toPublishToPlanner as $cor) {
-                $cUid = $cor['correction_uid'];
-                $taskActionId = 'ma_plan_' . substr(hash('sha256', $studentId . ':' . $actionId . ':' . $cUid), 0, 28);
-                $isUnscheduled = ($cor['schedule_choice'] === 'unscheduled');
+            $plannerMutationStepsThisRun = 0;
 
-                $taskPayload = [
-                    'title'                => $cor['title'],
-                    'subject'              => $cor['subject_name'] !== '' ? $cor['subject_name'] : 'General',
-                    'chapter'              => $cor['topic_label'] !== '' && $cor['topic_label'] !== 'Topic not mapped'
-                        ? $cor['topic_label']
-                        : $attemptMeta['test_title'],
-                    'topic_id'             => $cor['topic_id'],
-                    'sub_topic_id'         => $cor['sub_topic_id'],
-                    'task_type'            => self::CORRECTION_ACTION_TYPES[$cor['action_type']]['task_type'] ?? 'Revision',
-                    'is_unscheduled'       => $isUnscheduled,
-                    'schedule_mode'        => $isUnscheduled ? 'unscheduled' : 'scheduled',
-                    'date'                 => $isUnscheduled ? null : $cor['scheduled_date'],
-                    'is_untimed'           => $cor['is_untimed'],
-                    'duration'             => $cor['is_untimed'] ? null : $cor['estimated_minutes'],
-                    'priority'             => 'High',
-                    'priority_reason'      => 'Mock Autopsy follow-up from ' . $attemptMeta['test_title'],
-                    'objective'            => $cor['why_suggested'],
-                    'completion_criterion' => 'Complete follow-up independently without relying on worked solutions.',
-                    'origin'               => 'mock_autopsy',
-                    'source'               => (!empty($cor['lesson_id']) && (int) $cor['lesson_id'] > 0) ? 'lesson' : 'mock_autopsy',
-                    'source_id'            => (!empty($cor['lesson_id']) && (int) $cor['lesson_id'] > 0) ? (int) $cor['lesson_id'] : null,
-                    'source_url'           => $cor['destination_url'],
-                    'source_title'         => $attemptMeta['test_title'],
-                    'autopsy_entry_uid'    => $cUid,
-                    'is_autopsy_task'      => true,
-                    'action_id'            => $taskActionId,
-                    'expected_revision'    => $runningPlannerRevision,
-                ];
+            try {
+                foreach ($toDeleteFromPlanner as $delSpec) {
+                    $delUid = (string) $delSpec['correction_uid'];
+                    $delTask = $delSpec['existing_task'];
+                    $delRes = $this->planService->cancelOrDeleteTask(
+                        $studentId,
+                        (string) $delTask['id'],
+                        (string) ($delTask['scheduled_date'] ?? ''),
+                        'delete',
+                        $runningPlannerRevision
+                    );
+                    $runningPlannerRevision = (int) ($delRes['revision'] ?? $runningPlannerRevision);
+                    $opRecord['progress']['deleted_tasks'][$delUid] = [
+                        'correction_uid' => $delUid,
+                        'task_id'        => (string) $delTask['id'],
+                    ];
+                    $opRecord['last_planner_revision'] = $runningPlannerRevision;
+                    $opRecord['updated_at'] = (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d H:i:s');
+                    $ledger[$effectiveOpActionId] = $opRecord;
+                    $autopsy = $this->persistDurableOperationProgress($studentId, $selector, $autopsy, $ledger, $currentVersion, $isFixture, $opRecord['updated_at']);
+                }
 
-                try {
+                foreach ($toUpdateInPlanner as $updSpec) {
+                    $cor = $updSpec['correction'];
+                    $existingTask = $updSpec['existing_task'];
+                    $cUid = (string) $cor['correction_uid'];
+                    $isUnscheduled = ($cor['schedule_choice'] === 'unscheduled');
+
+                    $updRes = $this->planService->updateTask($studentId, [
+                        'task_id'             => (string) $existingTask['id'],
+                        'current_date'        => (string) ($existingTask['scheduled_date'] ?? ''),
+                        'title'               => $cor['title'],
+                        'task_type'           => self::CORRECTION_ACTION_TYPES[$cor['action_type']]['task_type'] ?? 'Revision',
+                        'is_untimed'          => $cor['is_untimed'],
+                        'duration'            => $cor['is_untimed'] ? null : $cor['estimated_minutes'],
+                        'move_to_unscheduled' => $isUnscheduled,
+                        'new_date'            => $isUnscheduled ? '' : (string) $cor['scheduled_date'],
+                        'expected_revision'   => $runningPlannerRevision,
+                    ]);
+                    $runningPlannerRevision = (int) ($updRes['revision'] ?? $runningPlannerRevision);
+                    $opRecord['progress']['updated_tasks'][$cUid] = [
+                        'correction_uid' => $cUid,
+                        'task_id'        => $updRes['task']['id'] ?? $existingTask['id'],
+                        'scheduled_date' => $updRes['task']['scheduled_date'] ?? null,
+                        'is_unscheduled' => !empty($updRes['task']['is_unscheduled']),
+                    ];
+                    $opRecord['last_planner_revision'] = $runningPlannerRevision;
+                    $opRecord['updated_at'] = (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d H:i:s');
+                    $ledger[$effectiveOpActionId] = $opRecord;
+                    $autopsy = $this->persistDurableOperationProgress($studentId, $selector, $autopsy, $ledger, $currentVersion, $isFixture, $opRecord['updated_at']);
+
+                    $plannerMutationStepsThisRun++;
+                    if ($plannerMutationStepsThisRun === 1) {
+                        $this->triggerFailureCheckpointIfArmed($studentId, 'after_first_planner_task', [
+                            'action_id'      => $effectiveOpActionId,
+                            'correction_uid' => $cUid,
+                        ]);
+                    }
+                }
+
+                foreach ($toPublishToPlanner as $cor) {
+                    $cUid = (string) $cor['correction_uid'];
+                    $taskActionId = 'ma_plan_' . substr(hash('sha256', $studentId . ':' . $effectiveOpActionId . ':' . $cUid), 0, 28);
+                    $isUnscheduled = ($cor['schedule_choice'] === 'unscheduled');
+                    $isCustomItem = !empty($cor['is_custom']);
+
+                    $taskPayload = [
+                        'title'                => $cor['title'],
+                        'subject'              => $isCustomItem ? 'General' : ($cor['subject_name'] !== '' ? $cor['subject_name'] : 'General'),
+                        'chapter'              => $isCustomItem
+                            ? 'Student-defined action'
+                            : (($cor['topic_label'] !== '' && $cor['topic_label'] !== 'Topic not mapped')
+                                ? $cor['topic_label']
+                                : $attemptCtx['test_title']),
+                        'topic_id'             => $isCustomItem ? null : $cor['topic_id'],
+                        'sub_topic_id'         => $isCustomItem ? null : $cor['sub_topic_id'],
+                        'task_type'            => self::CORRECTION_ACTION_TYPES[$cor['action_type']]['task_type'] ?? 'Revision',
+                        'is_unscheduled'       => $isUnscheduled,
+                        'schedule_mode'        => $isUnscheduled ? 'unscheduled' : 'scheduled',
+                        'date'                 => $isUnscheduled ? null : $cor['scheduled_date'],
+                        'is_untimed'           => $cor['is_untimed'],
+                        'duration'             => $cor['is_untimed'] ? null : $cor['estimated_minutes'],
+                        'priority'             => 'High',
+                        'priority_reason'      => 'Mock Autopsy follow-up from ' . $attemptCtx['test_title'],
+                        'objective'            => $cor['why_suggested'],
+                        'completion_criterion' => 'Complete follow-up independently without relying on worked solutions.',
+                        'origin'               => 'mock_autopsy',
+                        'source'               => 'mock_autopsy',
+                        'source_id'            => (!$isCustomItem && !empty($cor['lesson_id']) && (int) $cor['lesson_id'] > 0) ? (int) $cor['lesson_id'] : null,
+                        'source_url'           => $isCustomItem ? null : $cor['destination_url'],
+                        'source_title'         => $attemptCtx['test_title'],
+                        'autopsy_entry_uid'    => $cUid,
+                        'is_autopsy_task'      => true,
+                        'action_id'            => $taskActionId,
+                        'expected_revision'    => $runningPlannerRevision,
+                    ];
+
                     $taskRes = $this->planService->createTask($studentId, $taskPayload);
                     $runningPlannerRevision = (int) ($taskRes['revision'] ?? $runningPlannerRevision);
-                    $createdTasks[] = [
+                    $opRecord['progress']['created_tasks'][$cUid] = [
                         'correction_uid'  => $cUid,
                         'task_id'         => $taskRes['task']['id'] ?? null,
                         'scheduled_date'  => $taskRes['task']['scheduled_date'] ?? null,
                         'is_unscheduled'  => !empty($taskRes['task']['is_unscheduled']),
                         'already_existed' => !empty($taskRes['already_existed']),
                     ];
-                } catch (StalePlannerConflictException $pEx) {
-                    $freshPlanner = $this->loadPlannerTasksLookupReadOnly($studentId);
-                    throw new MockAutopsyConflictException(
-                        'Your study plan changed while saving. Review the refreshed plan comparison and retry.',
-                        'planner_revision_conflict',
-                        [
-                            'current_planner_revision' => (int) $freshPlanner['revision'],
-                            'planner_context'          => $freshPlanner['context'],
-                            'workspace'                => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
-                        ],
-                        409
-                    );
+                    $opRecord['last_planner_revision'] = $runningPlannerRevision;
+                    $opRecord['updated_at'] = (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d H:i:s');
+                    $ledger[$effectiveOpActionId] = $opRecord;
+                    $autopsy = $this->persistDurableOperationProgress($studentId, $selector, $autopsy, $ledger, $currentVersion, $isFixture, $opRecord['updated_at']);
+
+                    $plannerMutationStepsThisRun++;
+                    if ($plannerMutationStepsThisRun === 1) {
+                        $this->triggerFailureCheckpointIfArmed($studentId, 'after_first_planner_task', [
+                            'action_id'      => $effectiveOpActionId,
+                            'correction_uid' => $cUid,
+                        ]);
+                    }
                 }
+            } catch (StalePlannerConflictException $pEx) {
+                $freshPlanner = $this->loadPlannerTasksLookupReadOnly($studentId);
+                throw new MockAutopsyConflictException(
+                    'Your study plan changed while saving. Review the refreshed plan comparison and retry.',
+                    'planner_revision_conflict',
+                    [
+                        'current_planner_revision' => (int) $freshPlanner['revision'],
+                        'planner_context'          => $freshPlanner['context'],
+                        'workspace'                => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
+                    ],
+                    409
+                );
             }
 
-            // 6. Link student-confirmed revision / reassessment items where requested & eligible
-            $revisionLinked = [];
-            foreach ($normalizedCorrections as $cor) {
+            // 9. Link student-confirmed revision / reassessment items where requested & eligible
+            $revisionCreatedThisRun = false;
+            foreach ($effectiveCorrections as $cor) {
                 if ($cor['schedule_choice'] === 'skip') {
                     continue;
                 }
+                $cUid = (string) $cor['correction_uid'];
                 $wantsRevision = !empty($cor['enqueue_revision']) || ($cor['action_type'] === 'schedule_reassessment');
                 if (!$wantsRevision) {
                     continue;
                 }
                 if ($selector['source_type'] === 'checkpoint_attempt' && !empty($cor['question_id'])) {
+                    if (isset($opRecord['progress']['revision_linked'][$cUid])) {
+                        continue;
+                    }
                     $revRes = $this->enqueueCheckpointQuestionToRevisionAndReassessment(
                         $studentId,
                         $selector['id'],
                         (int) $cor['question_id'],
-                        $cor['scheduled_date'] ?: null
+                        $cor['scheduled_date'] ?: null,
+                        $isAdmin
                     );
                     if ($revRes !== null) {
-                        $revisionLinked[] = $revRes;
+                        $opRecord['progress']['revision_linked'][$cUid] = $revRes;
+                        $opRecord['updated_at'] = (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d H:i:s');
+                        $ledger[$effectiveOpActionId] = $opRecord;
+                        $autopsy = $this->persistDurableOperationProgress($studentId, $selector, $autopsy, $ledger, $currentVersion, $isFixture, $opRecord['updated_at']);
+                        $revisionCreatedThisRun = true;
                     }
                 }
             }
 
-            // 7. Persist autopsy completion / draft state + action_ledger_json
-            $isFixture = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true)) ? 1 : 0;
-            $now = (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d H:i:s');
+            if ($revisionCreatedThisRun) {
+                $this->triggerFailureCheckpointIfArmed($studentId, 'after_revision_creation', [
+                    'action_id' => $effectiveOpActionId,
+                ]);
+            }
+
+            // 10. Failure injection point immediately before final analysis & ledger completion persistence
+            $this->triggerFailureCheckpointIfArmed($studentId, 'before_final_ledger_save', [
+                'action_id' => $effectiveOpActionId,
+            ]);
+
+            // 11. Sync saved corrections strictly with live canonical power_planner tasks so saved analysis never claims unapplied details
+            $freshPlannerAfter = $this->loadPlannerTasksLookupReadOnly($studentId);
+            $runningPlannerRevision = (int) $freshPlannerAfter['revision'];
+            $syncedCorrections = $this->syncCorrectionsWithLivePlanner($effectiveCorrections, $freshPlannerAfter['by_autopsy_uid']);
+
+            $createdTasks = array_values($opRecord['progress']['created_tasks']);
+            $updatedTasks = array_values($opRecord['progress']['updated_tasks']);
+            $revisionLinked = array_values($opRecord['progress']['revision_linked']);
+
+            $finalNow = (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d H:i:s');
             $tAutopsies = $this->wpdb->prefix . 'cnm_mock_autopsies';
             $nextVersion = $currentVersion + 1;
-            $targetStatus = $completeAnalysis ? 'completed' : ($autopsy['status'] ?? 'in_progress');
-            $reviewedAt = $completeAnalysis ? ($autopsy['reviewed_at'] ?? $now) : ($autopsy['reviewed_at'] ?? null);
+            $targetStatus = $effectiveComplete ? 'completed' : 'in_progress';
+            $reviewedAt = $effectiveComplete ? ($autopsy['reviewed_at'] ?? $finalNow) : ($autopsy['reviewed_at'] ?? null);
 
             $committedSummary = [
                 'created_tasks'         => $createdTasks,
                 'tasks_created_count'   => count($createdTasks),
+                'updated_tasks'         => $updatedTasks,
+                'tasks_updated_count'   => count($updatedTasks),
                 'already_linked'        => $alreadyLinkedList,
                 'already_linked_count'  => count($alreadyLinkedList),
                 'revision_linked'       => $revisionLinked,
                 'revision_linked_count' => count($revisionLinked),
                 'skipped_count'         => $skippedCount,
-                'completed_analysis'    => $completeAnalysis,
+                'completed_analysis'    => $effectiveComplete,
                 'planner_revision'      => $runningPlannerRevision,
+                'resumed_partial'       => $resumingInProgress,
+                'reconcile_resolution'  => $reconcileResolution !== '' ? $reconcileResolution : null,
             ];
 
-            if ($autopsy === null) {
-                $autopsyUid = 'aut_' . wp_generate_uuid4();
-                $ledger = [
-                    $actionId => [
-                        'op'                => 'apply_corrections',
-                        'payload_hash'      => $payloadHash,
-                        'version'           => $nextVersion,
-                        'committed_at'      => $now,
-                        'committed_summary' => $committedSummary,
-                    ],
-                ];
-                $ins = $this->wpdb->insert($tAutopsies, [
-                    'autopsy_uid'               => $autopsyUid,
-                    'student_id'                => $studentId,
-                    'score_id'                  => $selector['source_type'] === 'test_score' ? $selector['id'] : null,
-                    'source_type'               => $selector['source_type'],
-                    'checkpoint_attempt_id'     => $selector['source_type'] === 'checkpoint_attempt' ? $selector['id'] : null,
-                    'status'                    => $targetStatus,
-                    'current_step'              => 3,
-                    'notes'                     => $notes ?? '',
-                    'selected_corrections_json' => wp_json_encode($normalizedCorrections),
-                    'action_ledger_json'        => wp_json_encode($ledger),
-                    'reviewed_at'               => $reviewedAt,
-                    'version'                   => $nextVersion,
-                    'is_test_fixture'           => $isFixture,
-                    'created_at'                => $now,
-                    'updated_at'                => $now,
-                ]);
-                if ($ins === false) {
-                    throw new RuntimeException('Failed to persist Mock Autopsy completion: ' . $this->wpdb->last_error);
-                }
-            } else {
-                $ledger = $this->decodeActionLedger($autopsy);
-                $ledger[$actionId] = [
-                    'op'                => 'apply_corrections',
-                    'payload_hash'      => $payloadHash,
-                    'version'           => $nextVersion,
-                    'committed_at'      => $now,
-                    'committed_summary' => $committedSummary,
-                ];
-                if (count($ledger) > 120) {
-                    $ledger = array_slice($ledger, -120, 120, true);
-                }
+            $ledger[$effectiveOpActionId] = [
+                'op'                => 'apply_corrections',
+                'state'             => 'completed',
+                'payload_hash'      => $effectivePayloadHash,
+                'version'           => $nextVersion,
+                'committed_at'      => $finalNow,
+                'committed_summary' => $committedSummary,
+            ];
 
-                $updFields = [
-                    'status'                    => $targetStatus,
-                    'current_step'              => 3,
-                    'selected_corrections_json' => wp_json_encode($normalizedCorrections),
-                    'action_ledger_json'        => wp_json_encode($ledger),
-                    'reviewed_at'               => $reviewedAt,
-                    'version'                   => $nextVersion,
-                    'updated_at'                => $now,
+            if ($actionId !== $effectiveOpActionId) {
+                $ledger[$actionId] = [
+                    'op'                   => 'apply_corrections_reconcile',
+                    'state'                => 'completed',
+                    'payload_hash'         => $payloadHash,
+                    'reconciled_action_id' => $effectiveOpActionId,
+                    'resolution'           => $reconcileResolution,
+                    'version'              => $nextVersion,
+                    'committed_at'         => $finalNow,
+                    'committed_summary'    => $committedSummary,
                 ];
-                if ($notes !== null) {
-                    $updFields['notes'] = $notes;
-                }
-                $upd = $this->wpdb->update(
-                    $tAutopsies,
-                    $updFields,
-                    [
-                        'id'      => (int) $autopsy['id'],
-                        'version' => $currentVersion,
-                    ]
-                );
-                if ($upd === false) {
-                    throw new RuntimeException('Failed to update Mock Autopsy record: ' . $this->wpdb->last_error);
-                }
+            }
+            $ledger = $this->trimCompletedLedgerEntries($ledger);
+
+            $updFields = [
+                'status'                    => $targetStatus,
+                'current_step'              => 3,
+                'selected_corrections_json' => wp_json_encode($syncedCorrections),
+                'action_ledger_json'        => wp_json_encode($ledger),
+                'reviewed_at'               => $reviewedAt,
+                'version'                   => $nextVersion,
+                'updated_at'                => $finalNow,
+            ];
+            if ($effectiveNotes !== null) {
+                $updFields['notes'] = $effectiveNotes;
+            }
+
+            $upd = $this->wpdb->update(
+                $tAutopsies,
+                $updFields,
+                [
+                    'id'      => (int) $autopsy['id'],
+                    'version' => $currentVersion,
+                ]
+            );
+            if ($upd === false) {
+                throw new RuntimeException('Failed to update Mock Autopsy record: ' . $this->wpdb->last_error);
             }
 
             // Link planner_task_id back onto wp_cnm_mock_autopsy_items for provenance convenience
-            if ($autopsy !== null && !empty($createdTasks)) {
+            $allTouchedTasks = array_merge($createdTasks, $updatedTasks);
+            if ($autopsy !== null && !empty($allTouchedTasks)) {
                 $tItems = $this->wpdb->prefix . 'cnm_mock_autopsy_items';
-                foreach ($createdTasks as $ct) {
+                foreach ($allTouchedTasks as $ct) {
                     if (!empty($ct['task_id']) && preg_match('/_q(\d+)_/', (string) $ct['correction_uid'], $qm)) {
                         $this->wpdb->update(
                             $tItems,
                             [
                                 'action_task_published' => 1,
                                 'planner_task_id'       => (string) $ct['task_id'],
-                                'updated_at'            => $now,
+                                'updated_at'            => $finalNow,
                             ],
                             [
                                 'autopsy_uid' => (string) $autopsy['autopsy_uid'],
@@ -2734,7 +3389,7 @@ class MockAutopsyService
                 'action_id'         => $actionId,
                 'version'           => $nextVersion,
                 'summary'           => $committedSummary,
-                'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
+                'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
             ];
         });
     }
@@ -2754,6 +3409,7 @@ class MockAutopsyService
         if (isset($workspace['autopsy']) && is_array($workspace['autopsy'])) {
             $workspace['autopsy']['notes'] = '';
             $workspace['autopsy']['notes_redacted_for_parent'] = true;
+            $workspace['autopsy']['pending_operation'] = null;
         }
 
         if (isset($workspace['questions']) && is_array($workspace['questions'])) {
@@ -2845,7 +3501,10 @@ class MockAutopsyService
     }
 
     /**
-     * @param array<string, mixed>|null                 $autopsy
+     * Check completed action ledger entries for idempotent replay or post-commit modified draft conflict.
+     * In-progress or superseded operation entries return null so applyCorrectionsAndComplete can resume or reconcile them.
+     *
+     * @param array<string, mixed>|null                           $autopsy
      * @param array{source_type:string,id:int,attempt_key:string} $selector
      * @return array<string, mixed>|null
      */
@@ -2854,7 +3513,8 @@ class MockAutopsyService
         ?array $autopsy,
         string $actionId,
         string $payloadHash,
-        array $selector
+        array $selector,
+        bool $isAdmin = false
     ): ?array {
         if ($autopsy === null) {
             return null;
@@ -2865,6 +3525,11 @@ class MockAutopsyService
         }
 
         $stored = $ledger[$actionId];
+        $state = (string) ($stored['state'] ?? 'completed');
+        if ($state !== 'completed') {
+            return null;
+        }
+
         $storedHash = (string) ($stored['payload_hash'] ?? '');
         if ($storedHash !== '' && hash_equals($storedHash, $payloadHash)) {
             return [
@@ -2873,7 +3538,7 @@ class MockAutopsyService
                 'action_id'         => $actionId,
                 'version'           => (int) $autopsy['version'],
                 'summary'           => $stored['committed_summary'] ?? null,
-                'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
+                'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
             ];
         }
 
@@ -2884,7 +3549,7 @@ class MockAutopsyService
                 'action_id'        => $actionId,
                 'current_version'  => (int) $autopsy['version'],
                 'committed_record' => $stored['committed_summary'] ?? null,
-                'workspace'        => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key']]),
+                'workspace'        => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
             ],
             409
         );
@@ -2901,6 +3566,771 @@ class MockAutopsyService
         }
         $decoded = json_decode((string) $autopsy['action_ledger_json'], true);
         return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Trim old completed entries when the ledger exceeds 120 items without ever evicting an in_progress operation.
+     *
+     * @param array<string, array<string, mixed>> $ledger
+     * @return array<string, array<string, mixed>>
+     */
+    protected function trimCompletedLedgerEntries(array $ledger): array
+    {
+        if (count($ledger) <= 120) {
+            return $ledger;
+        }
+        $inProgress = [];
+        foreach ($ledger as $k => $v) {
+            if (is_array($v) && ($v['state'] ?? 'completed') === 'in_progress') {
+                $inProgress[$k] = $v;
+            }
+        }
+        $sliced = array_slice($ledger, -120, 120, true);
+        return array_merge($inProgress, $sliced);
+    }
+
+    /**
+     * Locate any durable `in_progress` `apply_corrections` operation record in `action_ledger_json`.
+     *
+     * @param array<string, mixed>|null $autopsy
+     * @return array{action_id:string,entry:array<string,mixed>}|null
+     */
+    protected function findInProgressApplyOperation(?array $autopsy): ?array
+    {
+        $ledger = $this->decodeActionLedger($autopsy);
+        if (empty($ledger)) {
+            return null;
+        }
+        $found = null;
+        foreach ($ledger as $actId => $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            if (($entry['op'] ?? '') === 'apply_corrections' && ($entry['state'] ?? '') === 'in_progress') {
+                $found = [
+                    'action_id' => (string) $actId,
+                    'entry'     => $entry,
+                ];
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * Build a live, honest summary of an interrupted `in_progress` correction commit for UI & API recovery.
+     *
+     * @param array<string, mixed>|null $autopsy
+     * @param array<string, mixed>      $plannerLookup
+     * @param array<string, mixed>      $reviewQueueLookup
+     * @return array<string, mixed>|null
+     */
+    protected function buildPendingOperationSummary(
+        ?array $autopsy,
+        array $plannerLookup,
+        array $reviewQueueLookup,
+        int $studentId,
+        int $checkpointId,
+        int $chkVersion
+    ): ?array {
+        $pending = $this->findInProgressApplyOperation($autopsy);
+        if ($pending === null) {
+            return null;
+        }
+
+        $entry = $pending['entry'];
+        $plannedTaskUids = is_array($entry['planned_task_uids'] ?? null) ? array_values($entry['planned_task_uids']) : [];
+        $plannedRevUids = is_array($entry['planned_revision_uids'] ?? null) ? array_values($entry['planned_revision_uids']) : [];
+
+        $committedTaskUids = [];
+        foreach (array_keys((array) ($entry['progress']['created_tasks'] ?? [])) as $u) {
+            $committedTaskUids[(string) $u] = true;
+        }
+        foreach (array_keys((array) ($entry['progress']['updated_tasks'] ?? [])) as $u) {
+            $committedTaskUids[(string) $u] = true;
+        }
+        foreach ($plannedTaskUids as $u) {
+            if (isset($plannerLookup['by_autopsy_uid'][(string) $u])) {
+                $committedTaskUids[(string) $u] = true;
+            }
+        }
+
+        $committedRevUids = [];
+        foreach (array_keys((array) ($entry['progress']['revision_linked'] ?? [])) as $u) {
+            $committedRevUids[(string) $u] = true;
+        }
+        if ($checkpointId > 0) {
+            foreach (($entry['requested_corrections'] ?? []) as $rc) {
+                if (!is_array($rc) || empty($rc['correction_uid']) || empty($rc['question_id'])) {
+                    continue;
+                }
+                $cUid = (string) $rc['correction_uid'];
+                if (!in_array($cUid, $plannedRevUids, true)) {
+                    continue;
+                }
+                $rqUid = substr("rq_chk_{$studentId}_{$checkpointId}_q" . (int) $rc['question_id'] . "_v{$chkVersion}", 0, 64);
+                if (isset($reviewQueueLookup[$rqUid])) {
+                    $committedRevUids[$cUid] = true;
+                }
+            }
+        }
+
+        return [
+            'action_id'                 => $pending['action_id'],
+            'state'                     => 'in_progress',
+            'payload_hash'              => (string) ($entry['payload_hash'] ?? ''),
+            'bound_autopsy_version'     => (int) ($entry['bound_autopsy_version'] ?? 0),
+            'bound_planner_revision'    => (int) ($entry['bound_planner_revision'] ?? 0),
+            'last_planner_revision'     => (int) ($entry['last_planner_revision'] ?? 0),
+            'tasks_committed_count'     => count($committedTaskUids),
+            'tasks_total_count'         => count($plannedTaskUids),
+            'committed_task_uids'       => array_keys($committedTaskUids),
+            'revisions_committed_count' => count($committedRevUids),
+            'revisions_total_count'     => count($plannedRevUids),
+            'committed_revision_uids'   => array_keys($committedRevUids),
+            'requested_notes'           => $entry['requested_notes'] ?? null,
+            'requested_complete'        => !empty($entry['requested_complete']),
+            'requested_corrections'     => is_array($entry['requested_corrections'] ?? null) ? $entry['requested_corrections'] : [],
+            'started_at'                => (string) ($entry['started_at'] ?? ''),
+        ];
+    }
+
+    /**
+     * Persist durable `in_progress` operation state without bumping `version` or marking the analysis `completed`.
+     *
+     * @param array{source_type:string,id:int,attempt_key:string} $selector
+     * @param array<string, mixed>|null                           $autopsy
+     * @param array<string, array<string, mixed>>                 $ledger
+     * @return array<string, mixed>
+     */
+    protected function persistDurableOperationProgress(
+        int $studentId,
+        array $selector,
+        ?array $autopsy,
+        array $ledger,
+        int $currentVersion,
+        int $isFixture,
+        string $nowSql
+    ): array {
+        $tAutopsies = $this->wpdb->prefix . 'cnm_mock_autopsies';
+
+        if ($autopsy === null) {
+            $autopsyUid = 'aut_' . wp_generate_uuid4();
+            $rowData = [
+                'autopsy_uid'               => $autopsyUid,
+                'student_id'                => $studentId,
+                'score_id'                  => $selector['source_type'] === 'test_score' ? $selector['id'] : null,
+                'source_type'               => $selector['source_type'],
+                'checkpoint_attempt_id'     => $selector['source_type'] === 'checkpoint_attempt' ? $selector['id'] : null,
+                'status'                    => 'in_progress',
+                'current_step'              => 3,
+                'notes'                     => '',
+                'selected_corrections_json' => null,
+                'action_ledger_json'        => wp_json_encode($ledger),
+                'reviewed_at'               => null,
+                'version'                   => 0,
+                'is_test_fixture'           => $isFixture,
+                'created_at'                => $nowSql,
+                'updated_at'                => $nowSql,
+            ];
+            $ins = $this->wpdb->insert($tAutopsies, $rowData);
+            if ($ins === false) {
+                throw new RuntimeException('Failed to create durable Mock Autopsy operation record: ' . $this->wpdb->last_error);
+            }
+            $rowData['id'] = (int) $this->wpdb->insert_id;
+            return $rowData;
+        }
+
+        $updFields = [
+            'status'             => 'in_progress',
+            'current_step'       => 3,
+            'action_ledger_json' => wp_json_encode($ledger),
+            'updated_at'         => $nowSql,
+        ];
+        $upd = $this->wpdb->update(
+            $tAutopsies,
+            $updFields,
+            [
+                'id'      => (int) $autopsy['id'],
+                'version' => $currentVersion,
+            ]
+        );
+        if ($upd === false) {
+            throw new RuntimeException('Failed to persist Mock Autopsy operation progress: ' . $this->wpdb->last_error);
+        }
+
+        $autopsy['status'] = 'in_progress';
+        $autopsy['current_step'] = 3;
+        $autopsy['action_ledger_json'] = $updFields['action_ledger_json'];
+        $autopsy['updated_at'] = $nowSql;
+        return $autopsy;
+    }
+
+    /**
+     * @param array{source_type:string,id:int,attempt_key:string} $selector
+     * @param array<string, mixed>|null                           $autopsy
+     * @param array{action_id:string,entry:array<string,mixed>}   $pendingOp
+     * @param array<string, mixed>                                $plannerLookup
+     * @param array<string, mixed>                                $attemptCtx
+     * @return array<string, mixed>
+     */
+    protected function buildPartialReconciliationContext(
+        int $studentId,
+        array $selector,
+        ?array $autopsy,
+        array $pendingOp,
+        array $plannerLookup,
+        array $attemptCtx,
+        bool $isAdmin
+    ): array {
+        $revLookup = $this->loadReviewQueueLookupReadOnly($studentId);
+        return [
+            'pending_action_id'        => $pendingOp['action_id'],
+            'current_version'          => $autopsy !== null ? (int) $autopsy['version'] : 0,
+            'current_planner_revision' => (int) ($plannerLookup['revision'] ?? 0),
+            'pending_operation'        => $this->buildPendingOperationSummary(
+                $autopsy,
+                $plannerLookup,
+                $revLookup,
+                $studentId,
+                (int) ($attemptCtx['checkpoint_id'] ?? 0),
+                (int) ($attemptCtx['checkpoint_version'] ?? 1)
+            ),
+            'workspace'                => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
+        ];
+    }
+
+    /**
+     * Return true if the submitted correction differs from the live canonical planner task's editable details.
+     *
+     * @param array<string, mixed> $cor
+     * @param array<string, mixed> $linkedTask
+     */
+    protected function hasEditedLinkedTaskDetails(array $cor, array $linkedTask): bool
+    {
+        if (trim((string) ($cor['title'] ?? '')) !== trim((string) ($linkedTask['title'] ?? ''))) {
+            return true;
+        }
+        $corUntimed = !empty($cor['is_untimed']);
+        $taskUntimed = !empty($linkedTask['is_untimed']);
+        if ($corUntimed !== $taskUntimed) {
+            return true;
+        }
+        if (!$corUntimed && (int) ($cor['estimated_minutes'] ?? 0) !== (int) ($linkedTask['duration'] ?? 0)) {
+            return true;
+        }
+        $corUnscheduled = (($cor['schedule_choice'] ?? 'dated') === 'unscheduled');
+        $taskUnscheduled = !empty($linkedTask['is_unscheduled']);
+        if ($corUnscheduled !== $taskUnscheduled) {
+            return true;
+        }
+        if (!$corUnscheduled && (string) ($cor['scheduled_date'] ?? '') !== (string) ($linkedTask['scheduled_date'] ?? '')) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Copy live canonical planner task fields onto a correction entry so saved analysis never claims unapplied edits.
+     *
+     * @param array<string, mixed> $cor
+     * @param array<string, mixed> $linkedTask
+     * @return array<string, mixed>
+     */
+    protected function copyLinkedTaskDetailsToCorrection(array $cor, array $linkedTask): array
+    {
+        $isUnscheduled = !empty($linkedTask['is_unscheduled']);
+        $isUntimed = !empty($linkedTask['is_untimed']);
+        $cor['title'] = (string) ($linkedTask['title'] ?? $cor['title']);
+        $cor['is_untimed'] = $isUntimed;
+        $cor['estimated_minutes'] = $isUntimed ? null : (int) ($linkedTask['duration'] ?? 25);
+        $cor['schedule_choice'] = $isUnscheduled ? 'unscheduled' : 'dated';
+        $cor['scheduled_date'] = $isUnscheduled ? null : (string) ($linkedTask['scheduled_date'] ?? '');
+        return $cor;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>>     $corrections
+     * @param array<string, array<string, mixed>>  $byAutopsyUid
+     * @return array<int, array<string, mixed>>
+     */
+    protected function syncCorrectionsWithLivePlanner(array $corrections, array $byAutopsyUid): array
+    {
+        foreach ($corrections as $idx => $cor) {
+            $uid = (string) ($cor['correction_uid'] ?? '');
+            if ($uid !== '' && isset($byAutopsyUid[$uid])) {
+                $corrections[$idx] = $this->copyLinkedTaskDetailsToCorrection($cor, $byAutopsyUid[$uid]);
+            }
+        }
+        return $corrections;
+    }
+
+    /**
+     * Load authoritative attempt snapshot, academic mappings, publication/entitlement boundary, and permitted lesson links
+     * for server-side correction provenance resolution and validation.
+     *
+     * @param array{source_type:string,id:int,attempt_key:string} $selector
+     * @return array<string, mixed>
+     */
+    protected function loadAuthoritativeAttemptProvenanceContext(int $studentId, array $selector, bool $isAdmin): array
+    {
+        if ($selector['source_type'] === 'checkpoint_attempt') {
+            $tAttempts = $this->wpdb->prefix . 'cnm_checkpoint_attempts';
+            $tCheckpoints = $this->wpdb->prefix . 'cnm_checkpoints';
+            $tLessons = $this->wpdb->prefix . 'cnm_course_lessons';
+            $tCourses = $this->wpdb->prefix . 'cnm_courses';
+
+            $row = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT att.*,
+                        chk.title AS checkpoint_title, chk.status AS checkpoint_status,
+                        l.title AS lesson_title, l.status AS lesson_status,
+                        c.title AS course_title, c.product_code, c.status AS course_status
+                 FROM {$tAttempts} att
+                 LEFT JOIN {$tCheckpoints} chk ON att.checkpoint_id = chk.id
+                 LEFT JOIN {$tLessons} l ON att.lesson_id = l.id
+                 LEFT JOIN {$tCourses} c ON l.course_id = c.id
+                 WHERE att.id = %d
+                 LIMIT 1",
+                $selector['id']
+            ), ARRAY_A);
+
+            if (!$row) {
+                throw new MockAutopsyConflictException('Assessment attempt not found.', 'attempt_not_found', [], 404);
+            }
+            if ((int) $row['student_id'] !== $studentId) {
+                throw new MockAutopsyConflictException('Forbidden: you cannot modify another student\'s test analysis.', 'attempt_ownership_denied', [], 403);
+            }
+            if (($row['status'] ?? '') !== 'completed') {
+                throw new InvalidArgumentException('Only completed test attempts can be analysed in Mock Autopsy.');
+            }
+
+            $checkpointId = (int) ($row['checkpoint_id'] ?? 0);
+            $lessonId = (int) ($row['lesson_id'] ?? 0);
+            $attemptNumber = (int) ($row['attempt_number'] ?? 1);
+            $prodCode = strtolower(trim((string) ($row['product_code'] ?? '')));
+
+            $hasCheckpoint = !empty($row['checkpoint_title']) && (($row['checkpoint_status'] ?? '') === 'published');
+            $hasLesson = !empty($row['lesson_title']) && (($row['lesson_status'] ?? '') === 'published');
+            $hasCourse = !empty($row['course_title']) && (($row['course_status'] ?? '') === 'published');
+            $hasCourseEntitlement = $isAdmin || ($prodCode !== '' && $this->entitlementRepo->hasAccess($studentId, $prodCode));
+            $sourceContentAvailable = ($hasCheckpoint && $hasLesson && $hasCourse && $hasCourseEntitlement);
+
+            $snapshot = !empty($row['snapshot_data']) ? (json_decode((string) $row['snapshot_data'], true) ?: []) : [];
+            $results = !empty($row['detailed_results']) ? (json_decode((string) $row['detailed_results'], true) ?: []) : [];
+            $chkVersion = $this->resolveAttemptCheckpointVersion($row, $snapshot);
+
+            $hasExplicitSnapshotQuestions = array_key_exists('questions', $snapshot) && is_array($snapshot['questions']);
+            $snapshotQuestionsById = [];
+            if ($hasExplicitSnapshotQuestions) {
+                foreach ($snapshot['questions'] as $sq) {
+                    if (is_array($sq) && isset($sq['id']) && is_numeric($sq['id'])) {
+                        $snapshotQuestionsById[(int) $sq['id']] = $sq;
+                    }
+                }
+            }
+
+            $questionsById = [];
+            $qIndex = 0;
+            foreach ($results as $res) {
+                if (!is_array($res)) {
+                    continue;
+                }
+                $qIndex++;
+                $qId = (int) ($res['question_id'] ?? 0);
+                if ($qId <= 0) {
+                    continue;
+                }
+                if ($hasExplicitSnapshotQuestions && !isset($snapshotQuestionsById[$qId])) {
+                    continue;
+                }
+                $sq = $snapshotQuestionsById[$qId] ?? [];
+
+                $isUnattempted = !empty($res['is_unattempted']) || (($res['user_choice'] ?? null) === null || ($res['user_choice'] ?? '') === '');
+                $isCorrect = !$isUnattempted && !empty($res['is_correct']);
+                $outcome = $isUnattempted ? 'unattempted' : ($isCorrect ? 'correct' : 'incorrect');
+
+                $rawSubTopicId = !empty($sq['sub_topic_id']) ? (int) $sq['sub_topic_id'] : (!empty($res['sub_topic_id']) ? (int) $res['sub_topic_id'] : null);
+                $rawTopicId = !empty($sq['topic_id']) ? (int) $sq['topic_id'] : (!empty($res['topic_id']) ? (int) $res['topic_id'] : null);
+                $rawSubjectId = !empty($sq['subject_id']) ? (int) $sq['subject_id'] : (!empty($res['subject_id']) ? (int) $res['subject_id'] : null);
+
+                $tax = ($rawSubTopicId || $rawTopicId || $rawSubjectId)
+                    ? $this->courseRepo->resolveAcademicTaxonomy($rawSubTopicId, $rawTopicId, $rawSubjectId)
+                    : [];
+
+                $authSubjectName = !empty($tax['subject_name']) ? (string) $tax['subject_name'] : '';
+                $authTopicName = !empty($tax['topic_name']) ? (string) $tax['topic_name'] : '';
+                $authSubTopicName = !empty($tax['sub_topic_name']) ? (string) $tax['sub_topic_name'] : '';
+                $topicMapped = ($authTopicName !== '' || $authSubTopicName !== '');
+                $authTopicLabel = $authSubTopicName !== ''
+                    ? $authSubTopicName
+                    : ($authTopicName !== '' ? $authTopicName : 'Topic not mapped');
+
+                $resolvedTopicId = !empty($tax['topic_id']) ? (int) $tax['topic_id'] : ($topicMapped ? $rawTopicId : null);
+                $resolvedSubTopicId = !empty($tax['sub_topic_id']) ? (int) $tax['sub_topic_id'] : ($authSubTopicName !== '' ? $rawSubTopicId : null);
+
+                $questionsById[$qId] = [
+                    'question_id'      => $qId,
+                    'question_version' => $this->resolveAttemptQuestionVersion($row, $snapshot, $sq),
+                    'question_ref'     => 'Q' . $qIndex,
+                    'outcome'          => $outcome,
+                    'topic_mapped'     => $topicMapped,
+                    'subject_name'     => $authSubjectName !== '' ? $authSubjectName : 'General',
+                    'topic_name'       => $authTopicName,
+                    'sub_topic_name'   => $authSubTopicName,
+                    'topic_label'      => $authTopicLabel,
+                    'topic_id'         => $resolvedTopicId,
+                    'sub_topic_id'     => $resolvedSubTopicId,
+                ];
+            }
+
+            $chkTitle = trim((string) ($row['checkpoint_title'] ?? ''));
+            $lesTitle = trim((string) ($row['lesson_title'] ?? ''));
+            $testTitle = $chkTitle !== '' ? $chkTitle : ($lesTitle !== '' ? ($lesTitle . ' Assessment') : ('Assessment Attempt #' . $selector['id']));
+            if ($attemptNumber > 1) {
+                $testTitle .= ' (Attempt #' . $attemptNumber . ')';
+            }
+
+            $lessonLinks = $sourceContentAvailable
+                ? $this->resolveLinkedLessonsForLesson($studentId, $lessonId, $isAdmin)
+                : ['current_lesson' => null, 'concept_lesson' => null, 'practice_lesson' => null];
+
+            return [
+                'source_type'              => 'checkpoint_attempt',
+                'attempt_id'               => $selector['id'],
+                'checkpoint_id'            => $checkpointId,
+                'checkpoint_version'       => $chkVersion,
+                'lesson_id'                => $lessonId,
+                'test_title'               => $testTitle,
+                'source_content_available' => $sourceContentAvailable,
+                'questions_by_id'          => $questionsById,
+                'lesson_links'             => $lessonLinks,
+            ];
+        }
+
+        // Aggregate test_score source
+        $tScores = $this->wpdb->prefix . 'cnm_test_scores';
+        $tRecords = $this->wpdb->prefix . 'cnm_test_records';
+        $sRow = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT s.score_id, s.student_id, s.test_name_custom, r.test_name
+             FROM {$tScores} s
+             LEFT JOIN {$tRecords} r ON s.test_id = r.test_id
+             WHERE s.score_id = %d LIMIT 1",
+            $selector['id']
+        ), ARRAY_A);
+        if (!$sRow) {
+            throw new MockAutopsyConflictException('Test score record not found.', 'attempt_not_found', [], 404);
+        }
+        if ((int) $sRow['student_id'] !== $studentId) {
+            throw new MockAutopsyConflictException('Forbidden: you cannot modify another student\'s test analysis.', 'attempt_ownership_denied', [], 403);
+        }
+        $title = trim((string) ($sRow['test_name'] ?? '')) ?: (trim((string) ($sRow['test_name_custom'] ?? '')) ?: ('Test Attempt #' . $selector['id']));
+
+        $autopsy = $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']);
+        $ownedEntryUids = [];
+        if ($autopsy !== null && !empty($autopsy['autopsy_uid'])) {
+            foreach ($this->loadAutopsyItemsByUidReadOnly($studentId, (string) $autopsy['autopsy_uid']) as $it) {
+                if (!empty($it['entry_uid'])) {
+                    $ownedEntryUids[(string) $it['entry_uid']] = (string) ($it['question_ref'] ?? 'Reflection');
+                }
+            }
+        }
+
+        return [
+            'source_type'              => 'test_score',
+            'score_id'                 => $selector['id'],
+            'checkpoint_id'            => 0,
+            'checkpoint_version'       => 0,
+            'lesson_id'                => 0,
+            'test_title'               => $title,
+            'source_content_available' => true,
+            'questions_by_id'          => [],
+            'owned_entry_uids'         => $ownedEntryUids,
+            'lesson_links'             => ['current_lesson' => null, 'concept_lesson' => null, 'practice_lesson' => null],
+        ];
+    }
+
+    /**
+     * Validate and resolve all correction provenance relationships strictly from authoritative attempt records.
+     * Rejects invalid question membership, forged correction/lesson/topic identities, custom items claiming
+     * unsupported provenance, and restricted/unpublished/unentitled revision creation before any writes.
+     *
+     * @param array{source_type:string,id:int,attempt_key:string} $selector
+     * @param array<string, mixed>                                $attemptCtx
+     * @param array<int, array<string, mixed>>                    $normalizedCorrections
+     * @return array<int, array<string, mixed>>
+     */
+    protected function resolveAndValidateCorrectionsProvenanceFromContext(
+        int $studentId,
+        array $selector,
+        array $attemptCtx,
+        array $normalizedCorrections,
+        bool $isAdmin,
+        bool $isApply
+    ): array {
+        $resolved = [];
+        $testTitle = (string) ($attemptCtx['test_title'] ?? '');
+
+        foreach ($normalizedCorrections as $cor) {
+            $cUid = (string) $cor['correction_uid'];
+            $actionType = (string) $cor['action_type'];
+            $isCustom = !empty($cor['is_custom']);
+
+            $rawSubjectSupplied = !empty($cor['raw_subject_supplied']);
+            $rawSubjectName = (string) ($cor['raw_subject_name'] ?? '');
+            $rawTopicSupplied = !empty($cor['raw_topic_supplied']);
+            $rawTopicLabel = (string) ($cor['raw_topic_label'] ?? '');
+            $rawTopicIdSupplied = !empty($cor['raw_topic_id_supplied']);
+            $rawSubTopicIdSupplied = !empty($cor['raw_sub_topic_id_supplied']);
+            $rawLessonIdSupplied = !empty($cor['raw_lesson_id_supplied']);
+            $rawDestSupplied = !empty($cor['raw_dest_supplied']);
+            $rawDestUrl = (string) ($cor['raw_dest_url'] ?? '');
+            $rawIsResourceMapped = !empty($cor['raw_is_resource_mapped']);
+
+            // Strip transient raw validation keys before returning canonical correction record
+            unset(
+                $cor['raw_subject_supplied'],
+                $cor['raw_subject_name'],
+                $cor['raw_topic_supplied'],
+                $cor['raw_topic_label'],
+                $cor['raw_topic_id_supplied'],
+                $cor['raw_sub_topic_id_supplied'],
+                $cor['raw_lesson_id_supplied'],
+                $cor['raw_dest_supplied'],
+                $cor['raw_dest_url'],
+                $cor['raw_is_resource_mapped']
+            );
+
+            // A. Student-defined custom actions: permitted, strictly labelled student-defined, zero unsupported provenance
+            if ($isCustom) {
+                $expectedCustomPattern = '/^cor_' . preg_quote($selector['attempt_key'], '/') . '_custom_[A-Za-z0-9_\-:.]{1,56}$/';
+                if (!preg_match($expectedCustomPattern, $cUid)) {
+                    throw new InvalidArgumentException('Custom correction_uid does not match the selected attempt context.');
+                }
+                if ($cor['question_id'] !== null) {
+                    throw new InvalidArgumentException('Student-defined custom actions cannot claim question_id provenance.');
+                }
+                if ($cor['question_ref'] !== '' && !in_array(strtolower($cor['question_ref']), ['custom', 'student-defined'], true)) {
+                    throw new InvalidArgumentException('Student-defined custom actions cannot claim question reference provenance.');
+                }
+                if ($rawLessonIdSupplied || $cor['lesson_id'] !== null || $rawDestSupplied || $cor['destination_url'] !== null || $rawIsResourceMapped) {
+                    throw new InvalidArgumentException('Student-defined custom actions cannot claim lesson or destination provenance.');
+                }
+                if ($rawTopicIdSupplied || $cor['topic_id'] !== null || $rawSubTopicIdSupplied || $cor['sub_topic_id'] !== null) {
+                    throw new InvalidArgumentException('Student-defined custom actions cannot claim curriculum topic_id or sub_topic_id provenance.');
+                }
+                if ($rawSubjectSupplied && !in_array(strtolower($rawSubjectName), ['general', 'custom', 'student-defined', 'student-defined action'], true)) {
+                    throw new InvalidArgumentException('Student-defined custom actions cannot claim curriculum subject provenance.');
+                }
+                $allowedCustomTopics = ['custom', 'student-defined', 'student-defined action', 'student-defined focus'];
+                if ($testTitle !== '') {
+                    $allowedCustomTopics[] = strtolower($testTitle);
+                }
+                if ($rawTopicSupplied && !in_array(strtolower($rawTopicLabel), $allowedCustomTopics, true)) {
+                    throw new InvalidArgumentException('Student-defined custom actions cannot claim curriculum topic provenance.');
+                }
+                if (!empty($cor['enqueue_revision']) || ($actionType === 'schedule_reassessment' && $cor['schedule_choice'] !== 'skip')) {
+                    throw new InvalidArgumentException('Student-defined custom actions cannot enqueue authoritative question revisions or reassessments.');
+                }
+
+                $cor['is_custom'] = true;
+                $cor['question_id'] = null;
+                $cor['question_ref'] = 'Custom';
+                $cor['subject_name'] = 'General';
+                $cor['topic_label'] = 'Student-defined action';
+                $cor['topic_id'] = null;
+                $cor['sub_topic_id'] = null;
+                $cor['lesson_id'] = null;
+                $cor['destination_url'] = null;
+                $cor['is_resource_mapped'] = false;
+                $cor['resource_label'] = 'Student-defined action';
+                $cor['enqueue_revision'] = false;
+                $resolved[] = $cor;
+                continue;
+            }
+
+            // B. Question-linked corrections on an authoritative checkpoint_attempt
+            if ($selector['source_type'] === 'checkpoint_attempt') {
+                $qId = $cor['question_id'] !== null ? (int) $cor['question_id'] : 0;
+                if ($qId <= 0 || !isset($attemptCtx['questions_by_id'][$qId])) {
+                    throw new InvalidArgumentException('Correction question_id does not belong to the selected assessment attempt snapshot.');
+                }
+                $qAuth = $attemptCtx['questions_by_id'][$qId];
+
+                $expectedUid = sprintf('cor_chk_%d_q%d_%s', (int) $selector['id'], $qId, $actionType);
+                if ($cUid !== $expectedUid) {
+                    throw new InvalidArgumentException('Invalid correction_uid for the selected attempt, question, and action context.');
+                }
+
+                if ($cor['question_ref'] !== '' && strcasecmp($cor['question_ref'], (string) $qAuth['question_ref']) !== 0) {
+                    throw new InvalidArgumentException('Forged question_ref does not match the selected attempt snapshot.');
+                }
+
+                if ($rawTopicIdSupplied && $cor['topic_id'] !== $qAuth['topic_id']) {
+                    throw new InvalidArgumentException('Forged topic_id does not match authoritative question curriculum mapping.');
+                }
+                if ($rawSubTopicIdSupplied && $cor['sub_topic_id'] !== $qAuth['sub_topic_id']) {
+                    throw new InvalidArgumentException('Forged sub_topic_id does not match authoritative question curriculum mapping.');
+                }
+
+                if ($rawSubjectSupplied) {
+                    $allowedSubjects = [strtolower((string) $qAuth['subject_name'])];
+                    if (empty($qAuth['topic_mapped'])) {
+                        $allowedSubjects[] = 'general';
+                        $allowedSubjects[] = 'subject not mapped';
+                    }
+                    if (!in_array(strtolower($rawSubjectName), $allowedSubjects, true)) {
+                        throw new InvalidArgumentException('Forged subject_name does not match authoritative question curriculum mapping.');
+                    }
+                }
+
+                if ($rawTopicSupplied) {
+                    $allowedTopics = [];
+                    if (!empty($qAuth['topic_mapped'])) {
+                        $allowedTopics[] = strtolower((string) $qAuth['topic_label']);
+                        if (!empty($qAuth['topic_name'])) {
+                            $allowedTopics[] = strtolower((string) $qAuth['topic_name']);
+                        }
+                        if (!empty($qAuth['sub_topic_name'])) {
+                            $allowedTopics[] = strtolower((string) $qAuth['sub_topic_name']);
+                        }
+                    } else {
+                        $allowedTopics[] = 'topic not mapped';
+                        if ($testTitle !== '') {
+                            $allowedTopics[] = strtolower($testTitle);
+                        }
+                    }
+                    if (!in_array(strtolower($rawTopicLabel), $allowedTopics, true)) {
+                        throw new InvalidArgumentException('Forged topic_label does not match authoritative question curriculum mapping.');
+                    }
+                }
+
+                // Resolve lesson destination using current publication & entitlement checks
+                $contentRestricted = empty($attemptCtx['source_content_available']);
+                $authResource = $this->resolveCorrectionResource(
+                    $actionType,
+                    (int) ($attemptCtx['lesson_id'] ?? 0),
+                    $qId,
+                    (string) $qAuth['topic_label'],
+                    $attemptCtx['lesson_links'],
+                    $contentRestricted
+                );
+
+                if ($rawLessonIdSupplied && $cor['lesson_id'] !== $authResource['lesson_id']) {
+                    throw new InvalidArgumentException('Forged or unauthorized lesson_id destination for this correction.');
+                }
+                if ($rawDestSupplied) {
+                    if ($authResource['destination_url'] === null) {
+                        throw new InvalidArgumentException('Forged or unauthorized destination_url for an unmapped or restricted lesson.');
+                    }
+                    if ($this->normalizeInternalUrlForComparison($rawDestUrl) !== $this->normalizeInternalUrlForComparison((string) $authResource['destination_url'])) {
+                        throw new InvalidArgumentException('Forged destination_url does not match the permitted lesson destination.');
+                    }
+                }
+                if ($rawIsResourceMapped && empty($authResource['is_mapped'])) {
+                    throw new InvalidArgumentException('Correction cannot claim mapped lesson provenance when no published, entitled lesson is available.');
+                }
+
+                // Enforce identical publication & entitlement boundary on revision & reassessment creation as on analysis view
+                $wantsRevision = !empty($cor['enqueue_revision']) || ($actionType === 'schedule_reassessment' && $cor['schedule_choice'] !== 'skip');
+                if ($wantsRevision) {
+                    if ($contentRestricted) {
+                        throw new MockAutopsyConflictException(
+                            'Source assessment content is unpublished or unentitled and cannot be copied into Revision Queue or Reassessment.',
+                            'source_restricted_for_revision',
+                            [],
+                            403
+                        );
+                    }
+                    if (($qAuth['outcome'] ?? '') === 'correct') {
+                        throw new InvalidArgumentException('Only missed or unanswered questions can be added to Revision Queue and Reassessment.');
+                    }
+                }
+
+                // Stamp all provenance strictly from authoritative server records
+                $cor['is_custom'] = false;
+                $cor['question_id'] = $qId;
+                $cor['question_ref'] = (string) $qAuth['question_ref'];
+                $cor['subject_name'] = (string) $qAuth['subject_name'];
+                $cor['topic_label'] = !empty($qAuth['topic_mapped']) ? (string) $qAuth['topic_label'] : $testTitle;
+                $cor['topic_id'] = $qAuth['topic_id'];
+                $cor['sub_topic_id'] = $qAuth['sub_topic_id'];
+                $cor['lesson_id'] = $authResource['lesson_id'];
+                $cor['destination_url'] = $authResource['destination_url'];
+                $cor['is_resource_mapped'] = !empty($authResource['is_mapped']);
+                $cor['resource_label'] = (string) ($authResource['resource_label'] ?? 'Student-defined action');
+                $resolved[] = $cor;
+                continue;
+            }
+
+            // C. Aggregate score self-reported reflection corrections: never permitted to claim question, lesson, or revision provenance
+            if ($cor['question_id'] !== null) {
+                throw new InvalidArgumentException('Aggregate score corrections cannot claim question_id provenance.');
+            }
+            if ($rawLessonIdSupplied || $cor['lesson_id'] !== null || $rawDestSupplied || $cor['destination_url'] !== null || $rawIsResourceMapped) {
+                throw new InvalidArgumentException('Aggregate score corrections cannot claim lesson destination provenance.');
+            }
+            if ($rawTopicIdSupplied || $cor['topic_id'] !== null || $rawSubTopicIdSupplied || $cor['sub_topic_id'] !== null) {
+                throw new InvalidArgumentException('Aggregate score corrections cannot claim curriculum topic_id or sub_topic_id provenance.');
+            }
+            if (!empty($cor['enqueue_revision']) || ($actionType === 'schedule_reassessment' && $cor['schedule_choice'] !== 'skip')) {
+                throw new InvalidArgumentException('Aggregate score records do not support question-level Revision Queue or Reassessment creation.');
+            }
+
+            $scoreId = (int) $selector['id'];
+            $generalUid = "cor_score_{$scoreId}_general";
+            $ownedEntryUids = is_array($attemptCtx['owned_entry_uids'] ?? null) ? $attemptCtx['owned_entry_uids'] : [];
+            $matchedEntryRef = null;
+            if ($cUid === $generalUid) {
+                $matchedEntryRef = 'Overall';
+            } elseif (str_starts_with($cUid, "cor_score_{$scoreId}_")) {
+                $entryPart = substr($cUid, strlen("cor_score_{$scoreId}_"));
+                if (isset($ownedEntryUids[$entryPart])) {
+                    $matchedEntryRef = (string) $ownedEntryUids[$entryPart];
+                }
+            }
+            if ($matchedEntryRef === null) {
+                throw new InvalidArgumentException('Invalid correction_uid for this aggregate test record.');
+            }
+
+            $cor['is_custom'] = false;
+            $cor['question_id'] = null;
+            $cor['question_ref'] = $matchedEntryRef;
+            $cor['subject_name'] = 'General';
+            $cor['topic_label'] = 'Student-defined action';
+            $cor['topic_id'] = null;
+            $cor['sub_topic_id'] = null;
+            $cor['lesson_id'] = null;
+            $cor['destination_url'] = null;
+            $cor['is_resource_mapped'] = false;
+            $cor['resource_label'] = 'Student-defined action (aggregate test record)';
+            $cor['enqueue_revision'] = false;
+            $resolved[] = $cor;
+        }
+
+        return $resolved;
+    }
+
+    protected function normalizeInternalUrlForComparison(string $url): string
+    {
+        $trimmed = trim($url);
+        if ($trimmed === '') {
+            return '';
+        }
+        $parts = wp_parse_url($trimmed);
+        if (!is_array($parts)) {
+            return $trimmed;
+        }
+        $siteHost = strtolower((string) wp_parse_url(site_url('/'), PHP_URL_HOST));
+        $urlHost = isset($parts['host']) ? strtolower((string) $parts['host']) : $siteHost;
+        $path = isset($parts['path']) ? rtrim((string) $parts['path'], '/') : '';
+        $query = [];
+        if (!empty($parts['query'])) {
+            parse_str((string) $parts['query'], $query);
+            if (($query['return_to'] ?? null) === 'mock_autopsy') {
+                unset($query['return_to']);
+            }
+            ksort($query);
+        }
+        return $urlHost . strtolower($path) . (!empty($query) ? ('?' . http_build_query($query)) : '');
     }
 
     /**
@@ -3128,25 +4558,59 @@ class MockAutopsyService
                 }
             }
 
+            $parsedIds = [];
+            $suppliedIdFlags = [];
+            foreach (['topic_id', 'sub_topic_id', 'question_id', 'lesson_id'] as $idField) {
+                $hasKey = array_key_exists($idField, $item) && $item[$idField] !== null && $item[$idField] !== '';
+                $suppliedIdFlags[$idField] = $hasKey;
+                if ($hasKey) {
+                    if (!is_numeric($item[$idField]) || (int) $item[$idField] <= 0) {
+                        throw new InvalidArgumentException('Invalid ' . $idField . '.');
+                    }
+                    $parsedIds[$idField] = (int) $item[$idField];
+                } else {
+                    $parsedIds[$idField] = null;
+                }
+            }
+
+            $rawSubjectSupplied = array_key_exists('subject_name', $item) && $item['subject_name'] !== null && trim((string) $item['subject_name']) !== '';
+            $rawSubjectName = $rawSubjectSupplied ? trim(sanitize_text_field((string) $item['subject_name'])) : '';
+
+            $rawTopicSupplied = array_key_exists('topic_label', $item) && $item['topic_label'] !== null && trim((string) $item['topic_label']) !== '';
+            $rawTopicLabel = $rawTopicSupplied ? trim(sanitize_text_field((string) $item['topic_label'])) : '';
+
+            $rawDestSupplied = array_key_exists('destination_url', $item) && $item['destination_url'] !== null && trim((string) $item['destination_url']) !== '';
+            $rawDestUrl = $rawDestSupplied ? trim((string) $item['destination_url']) : '';
+
             $out[] = [
-                'correction_uid'    => $cUid,
-                'action_type'       => $actionType,
-                'title'             => $title,
-                'why_suggested'     => trim(sanitize_textarea_field((string) ($item['why_suggested'] ?? ''))),
-                'subject_name'      => trim(sanitize_text_field((string) ($item['subject_name'] ?? 'General'))),
-                'topic_label'       => trim(sanitize_text_field((string) ($item['topic_label'] ?? ''))),
-                'topic_id'          => (!empty($item['topic_id']) && is_numeric($item['topic_id'])) ? (int) $item['topic_id'] : null,
-                'sub_topic_id'      => (!empty($item['sub_topic_id']) && is_numeric($item['sub_topic_id'])) ? (int) $item['sub_topic_id'] : null,
-                'question_id'       => (!empty($item['question_id']) && is_numeric($item['question_id'])) ? (int) $item['question_id'] : null,
-                'question_ref'      => trim(sanitize_text_field((string) ($item['question_ref'] ?? ''))),
-                'lesson_id'         => (!empty($item['lesson_id']) && is_numeric($item['lesson_id'])) ? (int) $item['lesson_id'] : null,
-                'destination_url'   => !empty($item['destination_url']) ? esc_url_raw((string) $item['destination_url']) : null,
-                'is_untimed'        => $isUntimed,
-                'estimated_minutes' => $minutes,
-                'schedule_choice'   => $scheduleChoice,
-                'scheduled_date'    => $scheduledDate,
-                'enqueue_revision'  => !empty($item['enqueue_revision']),
-                'is_custom'         => !empty($item['is_custom']),
+                'correction_uid'          => $cUid,
+                'action_type'             => $actionType,
+                'title'                   => $title,
+                'why_suggested'           => trim(sanitize_textarea_field((string) ($item['why_suggested'] ?? ''))),
+                'subject_name'            => $rawSubjectSupplied ? $rawSubjectName : 'General',
+                'topic_label'             => $rawTopicLabel,
+                'topic_id'                => $parsedIds['topic_id'],
+                'sub_topic_id'            => $parsedIds['sub_topic_id'],
+                'question_id'             => $parsedIds['question_id'],
+                'question_ref'            => trim(sanitize_text_field((string) ($item['question_ref'] ?? ''))),
+                'lesson_id'               => $parsedIds['lesson_id'],
+                'destination_url'         => $rawDestSupplied ? esc_url_raw($rawDestUrl) : null,
+                'is_untimed'              => $isUntimed,
+                'estimated_minutes'       => $minutes,
+                'schedule_choice'         => $scheduleChoice,
+                'scheduled_date'          => $scheduledDate,
+                'enqueue_revision'        => !empty($item['enqueue_revision']),
+                'is_custom'               => !empty($item['is_custom']),
+                'raw_subject_supplied'    => $rawSubjectSupplied,
+                'raw_subject_name'        => $rawSubjectName,
+                'raw_topic_supplied'      => $rawTopicSupplied,
+                'raw_topic_label'         => $rawTopicLabel,
+                'raw_topic_id_supplied'   => $suppliedIdFlags['topic_id'],
+                'raw_sub_topic_id_supplied' => $suppliedIdFlags['sub_topic_id'],
+                'raw_lesson_id_supplied'  => $suppliedIdFlags['lesson_id'],
+                'raw_dest_supplied'       => $rawDestSupplied,
+                'raw_dest_url'            => $rawDestUrl,
+                'raw_is_resource_mapped'  => !empty($item['is_resource_mapped']),
             ];
         }
 
@@ -3156,7 +4620,8 @@ class MockAutopsyService
     /**
      * Enqueue an eligible missed checkpoint question into `wp_cnm_review_items` and
      * `wp_cnm_practice_reassessments` idempotently using the exact canonical REINFORCE UID
-     * (`rq_chk_{student}_{checkpoint}_q{qid}_v{ver}`).
+     * (`rq_chk_{student}_{checkpoint}_q{qid}_v{ver}`), enforcing the exact same publication
+     * and entitlement boundary as the analysis view and preserving the saved snapshot version.
      *
      * @return array<string, mixed>|null
      */
@@ -3164,14 +4629,23 @@ class MockAutopsyService
         int $studentId,
         int $attemptId,
         int $questionId,
-        ?string $dueDate
+        ?string $dueDate,
+        bool $isAdmin = false
     ): ?array {
         $tAttempts = $this->wpdb->prefix . 'cnm_checkpoint_attempts';
         $tCheckpoints = $this->wpdb->prefix . 'cnm_checkpoints';
+        $tLessons = $this->wpdb->prefix . 'cnm_course_lessons';
+        $tCourses = $this->wpdb->prefix . 'cnm_courses';
+
         $attempt = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT att.*, chk.title AS checkpoint_title, chk.version AS chk_ver
+            "SELECT att.*,
+                    chk.title AS checkpoint_title, chk.status AS checkpoint_status,
+                    l.title AS lesson_title, l.status AS lesson_status,
+                    c.title AS course_title, c.product_code, c.status AS course_status
              FROM {$tAttempts} att
              LEFT JOIN {$tCheckpoints} chk ON att.checkpoint_id = chk.id
+             LEFT JOIN {$tLessons} l ON att.lesson_id = l.id
+             LEFT JOIN {$tCourses} c ON l.course_id = c.id
              WHERE att.id = %d AND att.student_id = %d AND att.status = 'completed'
              LIMIT 1",
             $attemptId,
@@ -3181,11 +4655,25 @@ class MockAutopsyService
             return null;
         }
 
+        $prodCode = strtolower(trim((string) ($attempt['product_code'] ?? '')));
+        $hasCheckpoint = !empty($attempt['checkpoint_title']) && (($attempt['checkpoint_status'] ?? '') === 'published');
+        $hasLesson = !empty($attempt['lesson_title']) && (($attempt['lesson_status'] ?? '') === 'published');
+        $hasCourse = !empty($attempt['course_title']) && (($attempt['course_status'] ?? '') === 'published');
+        $hasCourseEntitlement = $isAdmin || ($prodCode !== '' && $this->entitlementRepo->hasAccess($studentId, $prodCode));
+
+        if (!($hasCheckpoint && $hasLesson && $hasCourse && $hasCourseEntitlement)) {
+            throw new MockAutopsyConflictException(
+                'Source assessment content is unpublished or unentitled and cannot be copied into Revision Queue or Reassessment.',
+                'source_restricted_for_revision',
+                [],
+                403
+            );
+        }
+
         $checkpointId = (int) $attempt['checkpoint_id'];
         $lessonId = (int) $attempt['lesson_id'];
         $snapshot = !empty($attempt['snapshot_data']) ? (json_decode((string) $attempt['snapshot_data'], true) ?: []) : [];
         $results = !empty($attempt['detailed_results']) ? (json_decode((string) $attempt['detailed_results'], true) ?: []) : [];
-        $version = (int) ($snapshot['checkpoint_version'] ?? ($attempt['checkpoint_version'] ?? ($attempt['chk_ver'] ?? 1)));
 
         $matchedRes = null;
         foreach ($results as $r) {
@@ -3198,6 +4686,7 @@ class MockAutopsyService
             return null;
         }
 
+        $hasExplicitSnapshotQuestions = array_key_exists('questions', $snapshot) && is_array($snapshot['questions']);
         $snapshotQuestion = [];
         foreach (($snapshot['questions'] ?? []) as $sq) {
             if (is_array($sq) && (int) ($sq['id'] ?? 0) === $questionId) {
@@ -3205,6 +4694,12 @@ class MockAutopsyService
                 break;
             }
         }
+        if ($hasExplicitSnapshotQuestions && empty($snapshotQuestion)) {
+            return null;
+        }
+
+        $version = $this->resolveAttemptQuestionVersion($attempt, $snapshot, $snapshotQuestion);
+
         if (!empty($snapshotQuestion) && empty($snapshotQuestion['correct_choice_id'])) {
             if (!empty($matchedRes['correct_choice'])) {
                 $snapshotQuestion['correct_choice_id'] = (string) $matchedRes['correct_choice'];
@@ -3231,7 +4726,7 @@ class MockAutopsyService
             : [];
 
         $conceptTitle = $tax['topic_name'] ?? ($tax['sub_topic_name'] ?? (((string) ($attempt['checkpoint_title'] ?? 'Assessment')) . ' - Question #' . $questionId));
-        $subjectName = $tax['subject_name'] ?? 'Physics';
+        $subjectName = $tax['subject_name'] ?? 'General';
         $resolvedTopicId = $tax['topic_id'] ?? $topicId;
         $prompt = trim((string) ($snapshotQuestion['question_text'] ?? ($matchedRes['question_text'] ?? $conceptTitle)));
 
@@ -3272,6 +4767,7 @@ class MockAutopsyService
 
         return [
             'question_id'         => $questionId,
+            'question_version'    => $version,
             'review_item_uid'     => $itemUid,
             'already_in_revision' => $alreadyInReview,
             'reassessment_id'     => $reassessResult ? (int) ($reassessResult['reassessment']['id'] ?? 0) : null,
@@ -3319,22 +4815,32 @@ class MockAutopsyService
             : null;
         $inReviewQueue = ($rqUid !== null && isset($reviewQueueLookup[$rqUid]));
         $reassessRow = ($checkpointId > 0 && $questionId !== null && $questionId > 0)
-            ? ($reassessLookup['by_chk_q'][$checkpointId . ':' . $questionId] ?? null)
+            ? ($reassessLookup['by_chk_ver_q'][$checkpointId . ':' . $chkVersion . ':' . $questionId] ?? null)
             : null;
 
-        $isUntimed = $savedDraft !== null ? !empty($savedDraft['is_untimed']) : false;
-        $estMins = $isUntimed
-            ? null
-            : ($savedDraft !== null && isset($savedDraft['estimated_minutes']) && is_numeric($savedDraft['estimated_minutes'])
-                ? (int) $savedDraft['estimated_minutes']
-                : $defaultMinutes);
-
-        $schedChoice = $savedDraft !== null && in_array(($savedDraft['schedule_choice'] ?? ''), ['dated', 'unscheduled', 'skip'], true)
-            ? (string) $savedDraft['schedule_choice']
-            : ($alreadyAdded ? (!empty($linkedTask['is_unscheduled']) ? 'unscheduled' : 'dated') : 'dated');
-        $schedDate = $savedDraft !== null && !empty($savedDraft['scheduled_date'])
-            ? (string) $savedDraft['scheduled_date']
-            : ($alreadyAdded && !empty($linkedTask['scheduled_date']) ? (string) $linkedTask['scheduled_date'] : $defaultDate);
+        // When linked to canonical power_planner, always reflect the live planner task's details
+        // so saved analysis never claims unapplied edits.
+        if ($alreadyAdded) {
+            $isUntimed = !empty($linkedTask['is_untimed']);
+            $estMins = $isUntimed ? null : (int) ($linkedTask['duration'] ?? $defaultMinutes);
+            $schedChoice = !empty($linkedTask['is_unscheduled']) ? 'unscheduled' : 'dated';
+            $schedDate = !empty($linkedTask['scheduled_date']) ? (string) $linkedTask['scheduled_date'] : $defaultDate;
+            $resolvedTitle = (string) ($linkedTask['title'] ?? $defaultTitle);
+        } else {
+            $isUntimed = $savedDraft !== null ? !empty($savedDraft['is_untimed']) : false;
+            $estMins = $isUntimed
+                ? null
+                : ($savedDraft !== null && isset($savedDraft['estimated_minutes']) && is_numeric($savedDraft['estimated_minutes'])
+                    ? (int) $savedDraft['estimated_minutes']
+                    : $defaultMinutes);
+            $schedChoice = $savedDraft !== null && in_array(($savedDraft['schedule_choice'] ?? ''), ['dated', 'unscheduled', 'skip'], true)
+                ? (string) $savedDraft['schedule_choice']
+                : 'dated';
+            $schedDate = $savedDraft !== null && !empty($savedDraft['scheduled_date'])
+                ? (string) $savedDraft['scheduled_date']
+                : $defaultDate;
+            $resolvedTitle = ($savedDraft !== null && !empty($savedDraft['title'])) ? (string) $savedDraft['title'] : $defaultTitle;
+        }
 
         $linkedDestUrl = null;
         $linkedDestLabel = null;
@@ -3348,18 +4854,23 @@ class MockAutopsyService
             }
         }
 
+        $resolvedWhySuggested = ($savedDraft !== null && array_key_exists('why_suggested', $savedDraft))
+            ? (string) $savedDraft['why_suggested']
+            : $whySuggested;
+
         return [
             'correction_uid'        => $correctionUid,
             'action_type'           => $actionType,
             'action_type_label'     => self::CORRECTION_ACTION_TYPES[$actionType]['label'] ?? 'Follow-up correction',
-            'title'                 => ($savedDraft !== null && !empty($savedDraft['title'])) ? (string) $savedDraft['title'] : $defaultTitle,
-            'why_suggested'         => $whySuggested,
+            'title'                 => $resolvedTitle,
+            'why_suggested'         => $resolvedWhySuggested,
             'source_context'        => $sourceContext,
             'subject_name'          => $subjectName,
             'topic_label'           => $topicLabel,
             'topic_id'              => $topicId,
             'sub_topic_id'          => $subTopicId,
             'question_id'           => $questionId,
+            'question_version'      => ($checkpointId > 0 && $questionId !== null && $questionId > 0) ? $chkVersion : null,
             'question_ref'          => $questionRef,
             'is_untimed'            => $isUntimed,
             'estimated_minutes'     => $estMins,
@@ -3380,6 +4891,8 @@ class MockAutopsyService
                 'status'            => (string) $linkedTask['status'],
                 'is_completed'      => !empty($linkedTask['is_completed']),
                 'is_unscheduled'    => !empty($linkedTask['is_unscheduled']),
+                'is_untimed'        => !empty($linkedTask['is_untimed']),
+                'duration'          => $linkedTask['duration'] ?? null,
                 'scheduled_date'    => $linkedTask['scheduled_date'] ?? null,
                 'duration_label'    => !empty($linkedTask['is_untimed']) ? 'Untimed' : (((int) ($linkedTask['duration'] ?? 0)) . ' min'),
                 'destination_url'   => $linkedDestUrl,
@@ -3391,11 +4904,11 @@ class MockAutopsyService
 
     /**
      * Compute the 5 strictly separate follow-through states (Section 9):
-     * 1. Analysis reviewed
+     * 1. Analysis reviewed (honestly pending when an interrupted partial commit awaits recovery)
      * 2. Correction planned
      * 3. Correction task completed
-     * 4. Reassessment pending
-     * 5. Reassessment recorded (preserving independent vs assisted distinction)
+     * 4. Reassessment pending (scoped to saved checkpoint/question version)
+     * 5. Reassessment recorded (preserving independent vs assisted vs solution_viewed distinction)
      *
      * @param array<string, mixed>|null             $autopsy
      * @param array<int, array<string, mixed>>      $savedItems
@@ -3408,13 +4921,16 @@ class MockAutopsyService
         ?array $autopsy,
         array $savedItems,
         int $checkpointId,
+        int $checkpointVersion,
         int $checkpointAttemptId,
         bool $supportsMappedReassessment,
         array $plannerLookup,
         array $reassessLookup,
         ?array $corrections = null
     ): array {
-        $analysisReviewed = ($autopsy !== null && in_array(($autopsy['status'] ?? ''), ['completed', 'reviewed'], true));
+        $pendingOp = $this->findInProgressApplyOperation($autopsy);
+        $hasPartialCommit = ($pendingOp !== null);
+        $analysisReviewed = !$hasPartialCommit && ($autopsy !== null && in_array(($autopsy['status'] ?? ''), ['completed', 'reviewed'], true));
 
         // Collect all planner tasks linked to this attempt
         $linkedTasksMap = [];
@@ -3457,15 +4973,17 @@ class MockAutopsyService
             }
         }
 
-        // Collect reassessments linked to this checkpoint / attempt
+        // Collect reassessments linked to this exact (checkpoint_id, checkpoint_version) / source attempt
         $reassessPending = 0;
         $reassessRecorded = 0;
         $reassessIndependentPassed = 0;
         $reassessAssisted = 0;
+        $reassessSolutionViewed = 0;
         $reassessFailed = 0;
 
         if ($supportsMappedReassessment && $checkpointId > 0) {
-            $rows = $reassessLookup['by_checkpoint'][$checkpointId] ?? [];
+            $effVer = max(1, $checkpointVersion);
+            $rows = $reassessLookup['by_checkpoint_version']["{$checkpointId}:{$effVer}"] ?? [];
             foreach ($rows as $rRow) {
                 $srcAtt = (int) ($rRow['source_attempt_id'] ?? 0);
                 if ($srcAtt > 0 && $checkpointAttemptId > 0 && $srcAtt !== $checkpointAttemptId) {
@@ -3474,16 +4992,18 @@ class MockAutopsyService
                 $st = (string) ($rRow['status'] ?? 'pending');
                 $attCnt = (int) ($rRow['attempts_count'] ?? 0);
                 $mode = (string) ($rRow['last_mode'] ?? 'independent');
-                if ($attCnt > 0 || in_array($st, ['passed', 'failed'], true)) {
+                if ($attCnt > 0 || in_array($st, ['passed', 'failed', 'assisted', 'solution_viewed'], true)) {
                     $reassessRecorded++;
-                    if ($mode !== 'independent') {
+                    if ($mode === 'solution_viewed' || $st === 'solution_viewed') {
+                        $reassessSolutionViewed++;
+                    } elseif ($mode === 'assisted' || $st === 'assisted') {
                         $reassessAssisted++;
-                    } elseif ($st === 'passed') {
+                    } elseif ($st === 'passed' && $mode === 'independent') {
                         $reassessIndependentPassed++;
                     } else {
                         $reassessFailed++;
                     }
-                    if ($st !== 'passed') {
+                    if (!($st === 'passed' && $mode === 'independent')) {
                         $reassessPending++;
                     }
                 } else {
@@ -3492,12 +5012,15 @@ class MockAutopsyService
             }
         }
 
-        if ($plannedCount === 0 && $reassessPending === 0 && $reassessRecorded === 0) {
+        if ($plannedCount === 0 && $reassessPending === 0 && $reassessRecorded === 0 && !$hasPartialCommit) {
             $summaryLabel = $supportsMappedReassessment
                 ? 'No corrections planned yet'
                 : 'No corrections planned · Reassessment unavailable on aggregate record';
         } else {
             $parts = [];
+            if ($hasPartialCommit) {
+                $parts[] = 'Partial save (recovery needed)';
+            }
             $parts[] = sprintf('%d %s planned', $plannedCount, $plannedCount === 1 ? 'correction' : 'corrections');
             if ($plannedCount > 0) {
                 $parts[] = sprintf('%d of %d %s completed', $completedTaskCount, $plannedCount, $plannedCount === 1 ? 'task' : 'tasks');
@@ -3505,10 +5028,20 @@ class MockAutopsyService
             if (!$supportsMappedReassessment) {
                 $parts[] = 'Reassessment unavailable';
             } elseif ($reassessRecorded > 0) {
+                $nonIndepNotes = [];
+                if ($reassessAssisted > 0) {
+                    $nonIndepNotes[] = "{$reassessAssisted} assisted";
+                }
+                if ($reassessSolutionViewed > 0) {
+                    $nonIndepNotes[] = "{$reassessSolutionViewed} solution-viewed";
+                }
+                if ($reassessFailed > 0) {
+                    $nonIndepNotes[] = "{$reassessFailed} still pending";
+                }
                 $parts[] = sprintf(
                     'Reassessment recorded (%d independent passed%s)',
                     $reassessIndependentPassed,
-                    $reassessAssisted > 0 ? (", {$reassessAssisted} assisted") : ($reassessFailed > 0 ? (", {$reassessFailed} still pending") : '')
+                    !empty($nonIndepNotes) ? (', ' . implode(', ', $nonIndepNotes)) : ''
                 );
             } elseif ($reassessPending > 0) {
                 $parts[] = sprintf('Reassessment pending (%d)', $reassessPending);
@@ -3517,31 +5050,42 @@ class MockAutopsyService
         }
 
         return [
-            'analysis_reviewed'             => $analysisReviewed,
-            'analysis_state_label'          => $analysisReviewed ? 'Analysis reviewed' : ($autopsy !== null ? 'Analysis in draft' : 'Analysis not started'),
-            'correction_planned_count'      => $plannedCount,
-            'correction_planned_label'      => $plannedCount > 0
+            'has_partial_commit'                       => $hasPartialCommit,
+            'analysis_reviewed'                        => $analysisReviewed,
+            'analysis_state_label'                     => $hasPartialCommit
+                ? 'Partial save — recovery needed'
+                : ($analysisReviewed ? 'Analysis reviewed' : ($autopsy !== null ? 'Analysis in draft' : 'Analysis not started')),
+            'correction_planned_count'                 => $plannedCount,
+            'correction_planned_label'                 => $plannedCount > 0
                 ? sprintf('%d %s planned in study plan', $plannedCount, $plannedCount === 1 ? 'correction' : 'corrections')
                 : 'No corrections added to plan',
-            'correction_completed_count'    => $completedTaskCount,
-            'correction_completed_label'    => $plannedCount > 0
+            'correction_completed_count'               => $completedTaskCount,
+            'correction_completed_label'               => $plannedCount > 0
                 ? sprintf('%d of %d planned %s completed (activity logged, not mastery)', $completedTaskCount, $plannedCount, $plannedCount === 1 ? 'task' : 'tasks')
                 : 'No planned correction tasks yet',
-            'reassessment_available'        => $supportsMappedReassessment,
-            'reassessment_pending_count'    => $reassessPending,
-            'reassessment_pending_label'    => !$supportsMappedReassessment
+            'reassessment_available'                   => $supportsMappedReassessment,
+            'reassessment_pending_count'               => $reassessPending,
+            'reassessment_pending_label'               => !$supportsMappedReassessment
                 ? 'Reassessment unavailable (no question-level mapping)'
                 : ($reassessPending > 0 ? sprintf('%d question %s pending', $reassessPending, $reassessPending === 1 ? 'reassessment' : 'reassessments') : 'No pending reassessments queued'),
-            'reassessment_recorded_count'   => $reassessRecorded,
-            'reassessment_independent_passed_count' => $reassessIndependentPassed,
-            'reassessment_assisted_count'   => $reassessAssisted,
-            'reassessment_failed_count'     => $reassessFailed,
-            'reassessment_recorded_label'   => !$supportsMappedReassessment
+            'reassessment_recorded_count'              => $reassessRecorded,
+            'reassessment_independent_passed_count'    => $reassessIndependentPassed,
+            'reassessment_assisted_count'              => $reassessAssisted,
+            'reassessment_solution_viewed_count'       => $reassessSolutionViewed,
+            'reassessment_failed_count'                => $reassessFailed,
+            'reassessment_recorded_label'              => !$supportsMappedReassessment
                 ? 'Unavailable on aggregate record'
                 : ($reassessRecorded > 0
-                    ? sprintf('%d recorded (%d independent pass, %d assisted, %d needs retry)', $reassessRecorded, $reassessIndependentPassed, $reassessAssisted, $reassessFailed)
+                    ? sprintf(
+                        '%d recorded (%d independent pass, %d assisted, %d solution-viewed, %d needs retry)',
+                        $reassessRecorded,
+                        $reassessIndependentPassed,
+                        $reassessAssisted,
+                        $reassessSolutionViewed,
+                        $reassessFailed
+                    )
                     : 'No reassessment recorded yet'),
-            'summary_label'                 => $summaryLabel,
+            'summary_label'                            => $summaryLabel,
         ];
     }
 
@@ -3567,6 +5111,17 @@ class MockAutopsyService
                 'current_step'             => 1,
                 'primary_action_key'       => 'start',
                 'primary_action_label'     => 'Start analysis',
+            ];
+        }
+
+        if ($this->findInProgressApplyOperation($autopsy) !== null) {
+            return [
+                'review_status'            => 'draft',
+                'review_status_label'      => 'Partial save — recovery needed',
+                'reviewed_questions_count' => $confirmedCount,
+                'current_step'             => 3,
+                'primary_action_key'       => 'continue',
+                'primary_action_label'     => 'Recover partial save',
             ];
         }
 
@@ -4046,11 +5601,9 @@ class MockAutopsyService
     }
 
     /**
-     * Load student reassessments and latest attempt mode (`independent` vs `assisted`) read-only.
-     * Standalone reassessment submissions in `wp_cnm_practice_reassessment_attempts` are always `independent`
-     * (no hints offered by PracticeLoopRepository::submitReassessment); if a student re-attempts the checkpoint
-     * later with hints or solution viewed (`wp_cnm_practice_events`), that later attempt is recorded as `assisted`
-     * rather than an independent pass.
+     * Load student reassessments scoped strictly by `(checkpoint_id, question_version, question_id)` read-only,
+     * keeping `independent`, `assisted`, and `solution_viewed` evidence strictly separate and never counting
+     * a later answer on a different checkpoint/question version as evidence for an older question version.
      *
      * @return array<string, mixed>
      */
@@ -4071,12 +5624,12 @@ class MockAutopsyService
             ), ARRAY_A);
         }, 'Unable to read practice reassessment status');
 
-        // Check later completed checkpoint attempts for any pending reassessment questions (preserving assisted vs independent)
+        // Check later completed checkpoint attempts strictly matching saved checkpoint/question version & snapshot identity
         $laterCheckpointOutcomes = [];
         if (!empty($rows)) {
             $laterAtts = $this->runCheckedDbRead('reassessment_later_attempts', function () use ($tAttempts, $studentId) {
                 return $this->wpdb->get_results($this->wpdb->prepare(
-                    "SELECT id, checkpoint_id, attempt_number, detailed_results
+                    "SELECT id, checkpoint_id, checkpoint_version, attempt_number, snapshot_data, detailed_results
                      FROM {$tAttempts}
                      WHERE student_id = %d AND status = 'completed'
                      ORDER BY id ASC",
@@ -4088,65 +5641,99 @@ class MockAutopsyService
                 $lAttId = (int) ($la['id'] ?? 0);
                 $lChkId = (int) ($la['checkpoint_id'] ?? 0);
                 $lAttNum = (int) ($la['attempt_number'] ?? 1);
+                $lSnap = !empty($la['snapshot_data']) ? (json_decode((string) $la['snapshot_data'], true) ?: []) : [];
                 $lRes = !empty($la['detailed_results']) ? (json_decode((string) $la['detailed_results'], true) ?: []) : [];
                 if (empty($lRes)) {
                     continue;
                 }
+
+                $lSnapQuestionsById = [];
+                foreach (($lSnap['questions'] ?? []) as $lSqItem) {
+                    if (is_array($lSqItem) && isset($lSqItem['id']) && is_numeric($lSqItem['id'])) {
+                        $lSnapQuestionsById[(int) $lSqItem['id']] = $lSqItem;
+                    }
+                }
+
                 $lSummary = $this->practiceRepo->buildSummary($studentId, $lChkId, $lAttNum, $lRes);
                 foreach (($lSummary['questions'] ?? []) as $qEv) {
                     if (!is_array($qEv) || empty($qEv['question_id']) || ($qEv['mode'] ?? '') === 'unanswered') {
                         continue;
                     }
-                    $laterCheckpointOutcomes[$lChkId . ':' . (int) $qEv['question_id']][] = [
-                        'attempt_id' => $lAttId,
-                        'mode'       => (string) $qEv['mode'],
-                        'is_correct' => !empty($qEv['is_correct']),
+                    $evQId = (int) $qEv['question_id'];
+                    $evSq = $lSnapQuestionsById[$evQId] ?? [];
+                    $evVer = $this->resolveAttemptQuestionVersion($la, $lSnap, $evSq);
+                    $evSig = !empty($evSq) ? $this->computeQuestionSnapshotSignature($evSq) : '';
+
+                    $laterCheckpointOutcomes["{$lChkId}:{$evVer}:{$evQId}"][] = [
+                        'attempt_id'       => $lAttId,
+                        'question_version' => $evVer,
+                        'snapshot_sig'     => $evSig,
+                        'mode'             => (string) $qEv['mode'],
+                        'is_correct'       => !empty($qEv['is_correct']),
                     ];
                 }
             }
         }
 
-        $byChkQ = [];
-        $byCheckpoint = [];
+        $byChkVerQ = [];
+        $byCheckpointVersion = [];
         foreach (($rows ?: []) as $r) {
             $chkId = (int) ($r['checkpoint_id'] ?? 0);
             $qId = (int) ($r['question_id'] ?? 0);
+            $qVer = max(1, (int) ($r['question_version'] ?? 1));
             $srcAttId = (int) ($r['source_attempt_id'] ?? 0);
-            $key = $chkId . ':' . $qId;
+            $verKey = "{$chkId}:{$qVer}:{$qId}";
+            $chkVerKey = "{$chkId}:{$qVer}";
+
+            $rSnap = !empty($r['question_snapshot']) ? (json_decode((string) $r['question_snapshot'], true) ?: []) : [];
+            $rSig = !empty($rSnap) ? $this->computeQuestionSnapshotSignature($rSnap) : '';
 
             $standaloneAttempts = max((int) ($r['attempt_count'] ?? 0), (int) ($r['attempts_count'] ?? 0));
+            $r['question_version'] = $qVer;
             $r['attempts_count'] = $standaloneAttempts;
             $r['last_mode'] = 'independent';
 
-            if ($standaloneAttempts === 0 && ($r['status'] ?? 'pending') === 'pending' && !empty($laterCheckpointOutcomes[$key])) {
-                foreach ($laterCheckpointOutcomes[$key] as $laterEv) {
+            if ($standaloneAttempts === 0 && ($r['status'] ?? 'pending') === 'pending' && !empty($laterCheckpointOutcomes[$verKey])) {
+                foreach ($laterCheckpointOutcomes[$verKey] as $laterEv) {
                     if ($srcAttId > 0 && $laterEv['attempt_id'] <= $srcAttId) {
                         continue;
                     }
-                    $r['attempts_count'] = 1;
-                    if ($laterEv['is_correct'] && $laterEv['mode'] === 'independent') {
-                        $r['last_mode'] = 'independent';
+                    if ($rSig !== '' && $laterEv['snapshot_sig'] !== '' && !hash_equals($rSig, $laterEv['snapshot_sig'])) {
+                        continue;
+                    }
+
+                    $evMode = in_array($laterEv['mode'], ['independent', 'assisted', 'solution_viewed'], true)
+                        ? (string) $laterEv['mode']
+                        : 'independent';
+
+                    $r['attempts_count'] = (int) $r['attempts_count'] + 1;
+                    $r['last_mode'] = $evMode;
+
+                    if ($laterEv['is_correct'] && $evMode === 'independent') {
                         $r['status'] = 'passed';
+                        break;
+                    }
+                    if ($laterEv['is_correct'] && $evMode === 'solution_viewed') {
+                        // Solution-viewed answer: kept strictly distinct from both independent pass and assisted answer
+                        $r['status'] = 'solution_viewed';
                     } elseif ($laterEv['is_correct']) {
-                        // Assisted or solution-viewed correct answer: NEVER counts as independent reassessment pass!
-                        $r['last_mode'] = 'assisted';
+                        // Assisted answer: kept strictly distinct from both independent pass and solution_viewed
                         $r['status'] = 'assisted';
                     } else {
-                        $r['last_mode'] = $laterEv['mode'] === 'independent' ? 'independent' : 'assisted';
                         $r['status'] = 'failed';
                     }
                 }
             }
 
-            if (!isset($byChkQ[$key])) {
-                $byChkQ[$key] = $r;
+            if (!isset($byChkVerQ[$verKey])) {
+                $byChkVerQ[$verKey] = $r;
             }
-            $byCheckpoint[$chkId][] = $r;
+            $byCheckpointVersion[$chkVerKey][] = $r;
         }
 
         return [
-            'by_chk_q'      => $byChkQ,
-            'by_checkpoint' => $byCheckpoint,
+            'by_chk_ver_q'          => $byChkVerQ,
+            'by_checkpoint_version' => $byCheckpointVersion,
         ];
     }
 

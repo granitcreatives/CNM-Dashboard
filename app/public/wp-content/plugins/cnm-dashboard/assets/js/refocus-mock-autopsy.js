@@ -351,7 +351,8 @@
         if (!ws || !ws.attempt) return;
 
         var autopsy = ws.autopsy || {};
-        state.currentStep = opts.forceStep || Number(autopsy.current_step || 1);
+        var hasPendingOp = Boolean(autopsy.pending_operation && autopsy.pending_operation.action_id);
+        state.currentStep = opts.forceStep || (hasPendingOp ? 3 : Number(autopsy.current_step || 1));
         if (state.currentStep < 1 || state.currentStep > 3) state.currentStep = 1;
 
         state.reflectionNotesDraft = String(autopsy.notes || '');
@@ -384,13 +385,17 @@
             if (els.workspaceView) els.workspaceView.removeAttribute('data-mobile-detail');
         }
 
-        // Choose view: if reviewed and not explicitly editing, open Saved Analysis Detail (View C); else Workspace (View B)
+        // Choose view: if reviewed and no partial commit awaits recovery, open Saved Analysis Detail (View C); else Workspace (View B)
         if (opts.forceView) {
             state.activeView = opts.forceView;
-        } else if (autopsy.review_status === 'reviewed' && !opts.editMode) {
+        } else if (!hasPendingOp && autopsy.review_status === 'reviewed' && !opts.editMode) {
             state.activeView = 'saved_detail';
         } else {
             state.activeView = 'workspace';
+        }
+
+        if (hasPendingOp && !IS_PARENT_VIEW) {
+            setSaveStatus('unsaved', 'Partial save \u00b7 Recovery needed');
         }
 
         syncUrlAttemptParam(ws.attempt);
@@ -398,8 +403,38 @@
 
     function renderRecoveryBanner() {
         if (!els.recoveryBanner || !CAN_EDIT) return;
+        if (els.conflictBanner && !els.conflictBanner.hidden) {
+            els.recoveryBanner.hidden = true;
+            return;
+        }
         var currentKey = (state.workspace && state.workspace.attempt) ? state.workspace.attempt.attempt_key : null;
+        var srvPending = (state.workspace && state.workspace.autopsy && state.workspace.autopsy.pending_operation)
+            ? state.workspace.autopsy.pending_operation
+            : null;
         var rec = currentKey ? readRecoveryRecord(currentKey) : findAnyRecoveryRecord();
+
+        if (srvPending && !state.inFlight) {
+            var attTitle = (state.workspace && state.workspace.attempt && state.workspace.attempt.test_title)
+                ? state.workspace.attempt.test_title
+                : (currentKey || 'Test analysis');
+            var committedTasks = Number(srvPending.tasks_committed_count || 0);
+            var totalTasks = Number(srvPending.tasks_total_count || 0);
+            var committedRevs = Number(srvPending.revisions_committed_count || 0);
+            var totalRevs = Number(srvPending.revisions_total_count || 0);
+
+            els.recoveryBanner.hidden = false;
+            els.recoveryTitle.textContent = 'Partial correction save needs recovery (' + attTitle + ')';
+            els.recoveryPill.textContent = 'Partial progress: ' + committedTasks + ' of ' + totalTasks + ' tasks saved';
+            els.recoveryBody.textContent = 'An earlier save created ' + committedTasks + ' of ' + totalTasks + ' planned tasks' +
+                (totalRevs > 0 ? (' and ' + committedRevs + ' of ' + totalRevs + ' revision items') : '') +
+                ' before finishing. Retry safely to resume without duplicates, or edit details below to reconcile.';
+            els.recoveryResumeBtn.textContent = 'Retry pending save';
+            if (els.recoveryDiscardBtn) els.recoveryDiscardBtn.hidden = true;
+            return;
+        }
+
+        if (els.recoveryDiscardBtn) els.recoveryDiscardBtn.hidden = false;
+
         if (!rec) {
             els.recoveryBanner.hidden = true;
             return;
@@ -428,24 +463,36 @@
             els.conflictComparison.hidden = true;
             els.conflictComparison.textContent = '';
         }
-        if (els.conflictNewActionBtn) els.conflictNewActionBtn.hidden = true;
+        if (els.conflictNewActionBtn) {
+            els.conflictNewActionBtn.hidden = true;
+            els.conflictNewActionBtn.textContent = 'Save newer edits as new update';
+        }
         state.pendingConflictNewActionFn = null;
+        state.pendingConflictKeepFn = null;
         state.activeConflictCode = null;
     }
 
-    function showConflictBanner(errCode, message, comparisonHtml, onNewActionFn) {
+    function showConflictBanner(errCode, message, comparisonHtml, onNewActionFn, opts) {
+        opts = opts || {};
         if (!els.conflictBanner) return;
         state.activeConflictCode = errCode || null;
-        setSaveStatus('conflict', 'Conflict detected');
+        setSaveStatus('conflict', 'Reconciliation required');
         els.conflictBanner.hidden = false;
+
+        var isPartialReconcile = (errCode === 'partial_commit_reconciliation_required' || errCode === 'linked_task_edit_requires_reconciliation');
+
         els.conflictCodePill.textContent = errCode === 'planner_revision_conflict'
             ? 'Plan updated'
-            : (errCode === 'action_already_committed_modified_draft' ? 'Already committed' : 'Version conflict');
+            : (isPartialReconcile
+                ? 'Reconciliation needed'
+                : (errCode === 'action_already_committed_modified_draft' ? 'Already committed' : 'Version conflict'));
         els.conflictTitle.textContent = errCode === 'planner_revision_conflict'
             ? 'Your study plan changed before these corrections were added'
-            : (errCode === 'action_already_committed_modified_draft'
-                ? 'Earlier save already succeeded on the server'
-                : 'This analysis was updated in another session');
+            : (isPartialReconcile
+                ? 'Partial progress exists with earlier correction details'
+                : (errCode === 'action_already_committed_modified_draft'
+                    ? 'Earlier save already succeeded on the server'
+                    : 'This analysis was updated in another session'));
         els.conflictBody.textContent = message || 'Review the refreshed server state before applying new changes.';
 
         if (comparisonHtml && els.conflictComparison) {
@@ -455,14 +502,17 @@
             els.conflictComparison.hidden = true;
         }
 
+        state.pendingConflictKeepFn = typeof opts.onKeepFn === 'function' ? opts.onKeepFn : null;
+
         if (typeof onNewActionFn === 'function' && els.conflictNewActionBtn) {
             state.pendingConflictNewActionFn = onNewActionFn;
             els.conflictNewActionBtn.hidden = false;
-            els.conflictRefreshBtn.textContent = 'Keep committed server record';
+            els.conflictNewActionBtn.textContent = opts.newActionLabel || (isPartialReconcile ? 'Apply edited details to plan' : 'Save newer edits as new update');
+            els.conflictRefreshBtn.textContent = opts.keepLabel || (isPartialReconcile ? 'Keep committed details & finish' : 'Keep committed server record');
         } else if (els.conflictNewActionBtn) {
             state.pendingConflictNewActionFn = null;
             els.conflictNewActionBtn.hidden = true;
-            els.conflictRefreshBtn.textContent = 'Review refreshed state';
+            els.conflictRefreshBtn.textContent = opts.keepLabel || 'Review refreshed state';
         }
     }
 
@@ -1338,9 +1388,10 @@
             '</div>';
         }).join('');
 
+        var hasPendingServerOp = Boolean(ws.autopsy && ws.autopsy.pending_operation && ws.autopsy.pending_operation.action_id);
         var selectedNewCount = 0;
         var cardsHtml = state.correctionsDraft.map(function (c, idx) {
-            if (c.already_added && c.linked_task) {
+            if (c.already_added && c.linked_task && !c.partially_committed) {
                 var lt = c.linked_task;
                 return '<div class="cnm-ma-correction-card is-already-added" data-correction-uid="' + escHtml(c.correction_uid) + '">' +
                     '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">' +
@@ -1374,16 +1425,32 @@
                 ? '<a href="' + escHtml(c.destination_url) + '" style="color:#93C5FD; text-decoration:underline;">' + escHtml(c.resource_label) + ' &nearr;</a>'
                 : '<span style="color:#CBD5E1;">' + escHtml(c.resource_label || 'Student-defined action') + '</span>';
 
-            return '<div class="cnm-ma-correction-card' + (c.schedule_choice === 'skip' ? ' is-skipped' : '') + '" data-correction-idx="' + idx + '" data-correction-uid="' + escHtml(c.correction_uid) + '">' +
+            var partialStripHtml = '';
+            if (c.partially_committed && c.linked_task) {
+                var plt = c.linked_task;
+                partialStripHtml = '<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); font-size:12.5px; color:#FDE68A;">' +
+                    '<strong>Saved in plan right now:</strong> &ldquo;' + escHtml(plt.title || c.title) + '&rdquo; &middot; ' +
+                    (plt.is_unscheduled ? 'Unscheduled' : ('Scheduled ' + escHtml(plt.scheduled_date))) + ' &middot; ' + escHtml(plt.duration_label || 'Saved') +
+                    ' <span style="color:#CBD5E1;">(edit below only if you want to reconcile changes)</span>' +
+                '</div>';
+            }
+
+            return '<div class="cnm-ma-correction-card' + (c.schedule_choice === 'skip' ? ' is-skipped' : '') + (c.partially_committed ? ' is-partially-committed' : '') + '" data-correction-idx="' + idx + '" data-correction-uid="' + escHtml(c.correction_uid) + '">' +
                 '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">' +
                     '<div>' +
                         '<span class="cnm-ma-kicker">' + escHtml(c.source_context || 'Test follow-up') + '</span>' +
                         '<div style="font-size:12.5px; color:#94A3B8; margin-top:2px;">Why suggested: ' + escHtml(c.why_suggested) + '</div>' +
                     '</div>' +
-                    '<span class="cnm-ma-pill ' + (c.schedule_choice === 'skip' ? 'cnm-ma-pill-slate' : 'cnm-ma-pill-amber') + '">' +
-                        (c.schedule_choice === 'skip' ? 'Skipped' : (c.schedule_choice === 'unscheduled' ? 'Unscheduled' : ('Scheduled: ' + escHtml(c.scheduled_date || ws.today_date)))) +
-                    '</span>' +
+                    '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+                        (c.partially_committed && c.linked_task
+                            ? '<span class="cnm-ma-pill cnm-ma-pill-amber">Partial save: currently in plan (' + escHtml(c.linked_task.duration_label || 'saved') + ')</span>'
+                            : '') +
+                        '<span class="cnm-ma-pill ' + (c.schedule_choice === 'skip' ? 'cnm-ma-pill-slate' : 'cnm-ma-pill-amber') + '">' +
+                            (c.schedule_choice === 'skip' ? 'Skipped' : (c.schedule_choice === 'unscheduled' ? 'Unscheduled' : ('Scheduled: ' + escHtml(c.scheduled_date || ws.today_date)))) +
+                        '</span>' +
+                    '</div>' +
                 '</div>' +
+                partialStripHtml +
                 '<div class="cnm-ma-correction-grid">' +
                     '<div>' +
                         '<label class="cnm-ma-label">What to do (editable)</label>' +
@@ -1391,7 +1458,7 @@
                     '</div>' +
                     '<div>' +
                         '<label class="cnm-ma-label">Correction type</label>' +
-                        '<select class="cnm-ma-select cnm-ma-cor-type" data-idx="' + idx + '"' + (!CAN_EDIT ? ' disabled' : '') + '>' + typeOpts + '</select>' +
+                        '<select class="cnm-ma-select cnm-ma-cor-type" data-idx="' + idx + '"' + ((!CAN_EDIT || c.partially_committed) ? ' disabled' : '') + '>' + typeOpts + '</select>' +
                     '</div>' +
                 '</div>' +
                 '<div style="margin-top:10px; font-size:12.5px; color:#94A3B8;">Available destination / resource: ' + resourceHtml + '</div>' +
@@ -1434,9 +1501,15 @@
         }).join('');
 
         if (els.step3ApplyBtn) {
-            els.step3ApplyBtn.textContent = selectedNewCount > 0
-                ? ('Add ' + selectedNewCount + ' ' + (selectedNewCount === 1 ? 'action' : 'actions') + ' to plan & complete')
-                : 'Complete analysis without adding tasks';
+            if (hasPendingServerOp) {
+                els.step3ApplyBtn.textContent = selectedNewCount > 0
+                    ? ('Resume or reconcile ' + selectedNewCount + ' ' + (selectedNewCount === 1 ? 'action' : 'actions') + ' & complete')
+                    : 'Finish pending analysis save';
+            } else {
+                els.step3ApplyBtn.textContent = selectedNewCount > 0
+                    ? ('Add ' + selectedNewCount + ' ' + (selectedNewCount === 1 ? 'action' : 'actions') + ' to plan & complete')
+                    : 'Complete analysis without adding tasks';
+            }
         }
 
         els.step3Content.innerHTML =
@@ -1689,6 +1762,92 @@
                 return errMsg;
             }
 
+            if (errCode === 'partial_commit_reconciliation_required' || errCode === 'linked_task_edit_requires_reconciliation') {
+                if (latestWs) {
+                    state.workspace.autopsy = latestWs.autopsy || state.workspace.autopsy;
+                    state.workspace.planner_context = latestWs.planner_context || state.workspace.planner_context;
+                }
+                var pendingActId = (res.data && res.data.pending_action_id)
+                    ? String(res.data.pending_action_id)
+                    : ((state.workspace && state.workspace.autopsy && state.workspace.autopsy.pending_operation && state.workspace.autopsy.pending_operation.action_id)
+                        ? String(state.workspace.autopsy.pending_operation.action_id)
+                        : '');
+                var pOp = (res.data && res.data.pending_operation)
+                    ? res.data.pending_operation
+                    : ((state.workspace && state.workspace.autopsy) ? state.workspace.autopsy.pending_operation : null);
+
+                var diffRows = [];
+                if (latestWs && Array.isArray(latestWs.corrections)) {
+                    var srvByUid = {};
+                    latestWs.corrections.forEach(function (sc) { srvByUid[sc.correction_uid] = sc; });
+                    (state.correctionsDraft || []).forEach(function (dc) {
+                        var sc = srvByUid[dc.correction_uid];
+                        if (!sc || !sc.linked_task) return;
+                        var lt = sc.linked_task;
+                        var curMins = lt.is_untimed ? 'Untimed' : (Number(lt.duration || 0) + ' min');
+                        var newMins = dc.is_untimed ? 'Untimed' : (Number(dc.estimated_minutes || 0) + ' min');
+                        var curSched = lt.is_unscheduled ? 'Unscheduled' : ('Scheduled ' + lt.scheduled_date);
+                        var newSched = dc.schedule_choice === 'skip'
+                            ? 'Remove / Skip'
+                            : (dc.schedule_choice === 'unscheduled' ? 'Unscheduled' : ('Scheduled ' + dc.scheduled_date));
+                        if (String(lt.title || '').trim() !== String(dc.title || '').trim() || curMins !== newMins || curSched !== newSched) {
+                            diffRows.push(
+                                '<div><strong>' + escHtml(dc.question_ref || 'Correction') + ':</strong> ' +
+                                'Currently in plan: &ldquo;' + escHtml(lt.title) + '&rdquo; (' + escHtml(curSched) + ', ' + escHtml(curMins) + ') &rarr; ' +
+                                'Your edited draft: &ldquo;' + escHtml(dc.title) + '&rdquo; (' + escHtml(newSched) + ', ' + escHtml(newMins) + ')</div>'
+                            );
+                        }
+                    });
+                }
+
+                var reconcileHtml = '';
+                if (pOp) {
+                    reconcileHtml += '<div><strong>Partial progress on server:</strong> ' +
+                        Number(pOp.tasks_committed_count || 0) + ' of ' + Number(pOp.tasks_total_count || 0) + ' planned tasks saved' +
+                        (Number(pOp.revisions_total_count || 0) > 0
+                            ? (' &middot; ' + Number(pOp.revisions_committed_count || 0) + ' of ' + Number(pOp.revisions_total_count || 0) + ' revision items linked')
+                            : '') +
+                        '.</div>';
+                }
+                if (diffRows.length > 0) {
+                    reconcileHtml += '<div style="margin-top:6px; display:grid; gap:4px;">' + diffRows.join('') + '</div>';
+                }
+
+                showConflictBanner(
+                    errCode,
+                    errMsg,
+                    reconcileHtml || 'Choose whether to update the committed planner task with your edited details or keep the committed details and finish.',
+                    function () {
+                        saveLocalDraftSnapshot({ pending_action: null });
+                        hideConflictBanner();
+                        submitApplyCorrections(true, {
+                            reconcile_action_id: pendingActId,
+                            reconcile_resolution: 'apply_edits'
+                        });
+                    },
+                    {
+                        newActionLabel: 'Apply edited details to plan',
+                        keepLabel: pendingActId ? 'Keep committed details & finish' : 'Keep committed task details',
+                        onKeepFn: function () {
+                            saveLocalDraftSnapshot({ pending_action: null });
+                            if (pendingActId) {
+                                submitApplyCorrections(true, {
+                                    reconcile_action_id: pendingActId,
+                                    reconcile_resolution: 'keep_committed'
+                                });
+                            } else if (state.workspace && state.workspace.attempt) {
+                                openAttemptByKey(state.workspace.attempt.attempt_key, {
+                                    forceView: 'workspace',
+                                    forceStep: 3,
+                                    editMode: true
+                                });
+                            }
+                        }
+                    }
+                );
+                return errMsg;
+            }
+
             if (errCode === 'action_already_committed_modified_draft') {
                 if (latestWs) {
                     state.workspace.autopsy = latestWs.autopsy || state.workspace.autopsy;
@@ -1731,8 +1890,9 @@
             return errMsg;
         }
 
-        if (res.httpStatus === 400) {
-            setSaveStatus('failed', 'Validation error');
+        if (res.httpStatus === 400 || res.httpStatus === 403 || res.httpStatus === 404) {
+            saveLocalDraftSnapshot({ pending_action: null });
+            setSaveStatus('failed', res.httpStatus === 403 ? 'Action restricted' : 'Validation error');
             return (res.data && res.data.error) ? res.data.error : 'Please check your input and try again.';
         }
 
@@ -1964,12 +2124,13 @@
     }
 
     // Mutation 3: Apply Corrections to Canonical Planner & Complete Analysis
-    function submitApplyCorrections(forceNewAction) {
+    function submitApplyCorrections(forceNewAction, reconcileOpts) {
         if (!CAN_EDIT || !state.workspace || !state.workspace.attempt || state.inFlight) return;
         var ws = state.workspace;
         var att = ws.attempt;
         var aut = ws.autopsy || {};
         var planCtx = ws.planner_context || {};
+        var srvPending = (aut && aut.pending_operation && aut.pending_operation.action_id) ? aut.pending_operation : null;
 
         var content = {
             complete_analysis: 1,
@@ -1978,7 +2139,7 @@
         };
 
         var idInfo = resolveActionIdForMutation(att.attempt_key, 'apply', content, Boolean(forceNewAction));
-        if (idInfo.modifiedAfterAmbiguous) {
+        if (!reconcileOpts && idInfo.modifiedAfterAmbiguous) {
             state.inFlight = true;
             setSaveStatus('saving', 'Checking server commit\u2026');
             apiRequest('GET', '/attempt', { attempt_key: att.attempt_key }).then(function (chkRes) {
@@ -1986,6 +2147,13 @@
                 if (chkRes.ok && chkRes.data && chkRes.data.workspace) {
                     var srvWs = chkRes.data.workspace;
                     var srvVer = srvWs.autopsy ? Number(srvWs.autopsy.version || 0) : 0;
+                    if (srvWs.autopsy && srvWs.autopsy.pending_operation && srvWs.autopsy.pending_operation.action_id) {
+                        state.workspace.autopsy = srvWs.autopsy;
+                        state.workspace.planner_context = srvWs.planner_context || state.workspace.planner_context;
+                        saveLocalDraftSnapshot({ pending_action: null });
+                        submitApplyCorrections(true);
+                        return;
+                    }
                     if (srvVer > Number(aut.version || 0)) {
                         state.workspace.autopsy = srvWs.autopsy;
                         state.workspace.planner_context = srvWs.planner_context || state.workspace.planner_context;
@@ -2007,8 +2175,12 @@
             return;
         }
 
+        var effectiveActionId = reconcileOpts
+            ? generateActionId('ma_apply')
+            : (srvPending ? String(srvPending.action_id) : idInfo.action_id);
+
         var reqBody = {
-            action_id: idInfo.action_id,
+            action_id: effectiveActionId,
             attempt_key: att.attempt_key,
             expected_version: Number(aut.version || 0),
             expected_planner_revision: (planCtx.planner_revision !== undefined && planCtx.planner_revision !== null)
@@ -2018,10 +2190,16 @@
             notes: state.reflectionNotesDraft,
             corrections: state.correctionsDraft
         };
+        if (reconcileOpts && reconcileOpts.reconcile_resolution) {
+            reqBody.reconcile_resolution = String(reconcileOpts.reconcile_resolution);
+            if (reconcileOpts.reconcile_action_id) {
+                reqBody.reconcile_action_id = String(reconcileOpts.reconcile_action_id);
+            }
+        }
 
         var pendingRecord = {
             op: 'apply',
-            action_id: idInfo.action_id,
+            action_id: effectiveActionId,
             fingerprint: idInfo.fingerprint,
             payload: reqBody,
             content: content,
@@ -2115,8 +2293,19 @@
 
     function resumeOrRetryRecovery() {
         var currentKey = (state.workspace && state.workspace.attempt) ? state.workspace.attempt.attempt_key : null;
+        var srvPending = (state.workspace && state.workspace.autopsy && state.workspace.autopsy.pending_operation)
+            ? state.workspace.autopsy.pending_operation
+            : null;
         var rec = currentKey ? readRecoveryRecord(currentKey) : findAnyRecoveryRecord();
-        if (!rec) return;
+        if (!rec) {
+            if (srvPending) {
+                state.activeView = 'workspace';
+                state.currentStep = 3;
+                renderAll();
+                submitApplyCorrections(false);
+            }
+            return;
+        }
 
         var applyRecoveredState = function () {
             if (rec.current_step) state.currentStep = Number(rec.current_step);
@@ -2125,7 +2314,7 @@
                 var srvMap = {};
                 (state.workspace.corrections || []).forEach(function (sc) { srvMap[sc.correction_uid] = sc; });
                 state.correctionsDraft = rec.corrections_draft.map(function (dc) {
-                    if (srvMap[dc.correction_uid] && srvMap[dc.correction_uid].already_added) {
+                    if (srvMap[dc.correction_uid] && srvMap[dc.correction_uid].already_added && !srvMap[dc.correction_uid].partially_committed) {
                         return JSON.parse(JSON.stringify(srvMap[dc.correction_uid]));
                     }
                     return dc;
@@ -2152,6 +2341,10 @@
                     renderAll();
                     submitApplyCorrections(false);
                 }
+            } else if (state.workspace && state.workspace.autopsy && state.workspace.autopsy.pending_operation) {
+                state.currentStep = 3;
+                renderAll();
+                submitApplyCorrections(false);
             } else {
                 setSaveStatus('device', 'Draft restored');
                 showToast('Restored unsaved draft from this device');
@@ -2276,9 +2469,9 @@
                 action_type_label: 'Attempt targeted independent practice',
                 title: 'Targeted follow-up practice: ' + (att.test_title || 'Test review'),
                 why_suggested: 'Student-defined correction added during Mock Autopsy.',
-                source_context: (att.test_title || 'Test') + ' · Custom action',
+                source_context: (att.test_title || 'Test') + ' · Student-defined action',
                 subject_name: 'General',
-                topic_label: att.test_title || 'Custom',
+                topic_label: 'Student-defined action',
                 topic_id: null,
                 sub_topic_id: null,
                 question_id: null,
@@ -2429,7 +2622,19 @@
         if (e.target.classList.contains('cnm-ma-cor-type')) {
             var tIdx = Number(e.target.getAttribute('data-idx'));
             if (state.correctionsDraft[tIdx]) {
-                state.correctionsDraft[tIdx].action_type = e.target.value;
+                var corItem = state.correctionsDraft[tIdx];
+                var nextType = e.target.value;
+                corItem.action_type = nextType;
+                var actionTax = (state.workspace && state.workspace.action_taxonomy) ? state.workspace.action_taxonomy : {};
+                if (actionTax[nextType] && actionTax[nextType].label) {
+                    corItem.action_type_label = actionTax[nextType].label;
+                }
+                if (!corItem.is_custom && !corItem.partially_committed && corItem.question_id && state.workspace && state.workspace.attempt && state.workspace.attempt.checkpoint_attempt_id) {
+                    corItem.correction_uid = 'cor_chk_' + state.workspace.attempt.checkpoint_attempt_id + '_q' + corItem.question_id + '_' + nextType;
+                    corItem.lesson_id = null;
+                    corItem.destination_url = null;
+                    corItem.is_resource_mapped = false;
+                }
                 state.workspaceDirty = true;
                 saveLocalDraftSnapshot();
                 renderStep3Panel();
@@ -2592,6 +2797,12 @@
 
     if (els.conflictRefreshBtn) {
         els.conflictRefreshBtn.addEventListener('click', function () {
+            if (typeof state.pendingConflictKeepFn === 'function') {
+                var keepFn = state.pendingConflictKeepFn;
+                hideConflictBanner();
+                keepFn();
+                return;
+            }
             var wasPlannerConflict = (state.activeConflictCode === 'planner_revision_conflict');
             var preservedCorrections = wasPlannerConflict && Array.isArray(state.correctionsDraft)
                 ? JSON.parse(JSON.stringify(state.correctionsDraft))

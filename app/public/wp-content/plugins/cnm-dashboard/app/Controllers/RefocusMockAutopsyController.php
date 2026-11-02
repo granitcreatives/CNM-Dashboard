@@ -406,7 +406,7 @@ class RefocusMockAutopsyController
         }
 
         try {
-            $result = $mutationFn($targetStudentId, $params);
+            $result = $mutationFn($targetStudentId, $params, $isAdmin);
 
             $simPostCommitErr = $this->consumeFixtureFailureIfArmed($targetStudentId, $operation . '_post_commit');
             if ($simPostCommitErr !== null) {
@@ -466,7 +466,7 @@ class RefocusMockAutopsyController
         return $this->executeMutation(
             $request,
             'draft_save',
-            fn(int $sid, array $p) => $this->autopsyService->saveDraftState($sid, $p)
+            fn(int $sid, array $p, bool $adm = false) => $this->autopsyService->saveDraftState($sid, $p, $adm)
         );
     }
 
@@ -478,7 +478,7 @@ class RefocusMockAutopsyController
         return $this->executeMutation(
             $request,
             'apply_corrections',
-            fn(int $sid, array $p) => $this->autopsyService->applyCorrectionsAndComplete($sid, $p)
+            fn(int $sid, array $p, bool $adm = false) => $this->autopsyService->applyCorrectionsAndComplete($sid, $p, $adm)
         );
     }
 

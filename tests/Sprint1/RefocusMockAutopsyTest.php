@@ -902,10 +902,10 @@ try {
         'complete_analysis'         => 1,
         'corrections'               => [
             [
-                'correction_uid'    => 'cor_chk_' . $attemptAId . '_q' . $qIds[0],
+                'correction_uid'    => 'cor_chk_' . $attemptAId . '_q' . $qIds[0] . '_revisit_concept_lesson',
                 'action_type'       => 'revisit_concept_lesson',
                 'title'             => 'Revisit Moment of Inertia concept lesson (Q1)',
-                'subject_name'      => 'Physics',
+                'subject_name'      => 'FX Physics ' . $ts,
                 'topic_label'       => 'Moment of Inertia FX',
                 'topic_id'          => $topicCId,
                 'sub_topic_id'      => $subTopicCId,
@@ -932,10 +932,10 @@ try {
     $applyActionId = 'ma_apply_main_' . $ts;
     $applyCorrectionsList = [
         [
-            'correction_uid'    => 'cor_chk_' . $attemptAId . '_q' . $qIds[0],
+            'correction_uid'    => 'cor_chk_' . $attemptAId . '_q' . $qIds[0] . '_revisit_concept_lesson',
             'action_type'       => 'revisit_concept_lesson',
             'title'             => 'Revisit Moment of Inertia concept lesson (Q1)',
-            'subject_name'      => 'Physics',
+            'subject_name'      => 'FX Physics ' . $ts,
             'topic_label'       => 'Moment of Inertia FX',
             'topic_id'          => $topicCId,
             'sub_topic_id'      => $subTopicCId,
@@ -950,11 +950,11 @@ try {
             'enqueue_revision'  => true,
         ],
         [
-            'correction_uid'   => 'cor_chk_' . $attemptAId . '_q' . $qIds[2],
+            'correction_uid'   => 'cor_chk_' . $attemptAId . '_q' . $qIds[2] . '_rework_without_solution',
             'action_type'      => 'rework_without_solution',
             'title'            => 'Rework Q3 net torque cross-product without solution',
-            'subject_name'     => 'Physics',
-            'topic_label'      => 'Torque Drill',
+            'subject_name'     => 'General',
+            'topic_label'      => 'Topic not mapped',
             'question_id'      => $qIds[2],
             'question_ref'     => 'Q3',
             'is_untimed'       => true,
@@ -1029,7 +1029,7 @@ try {
     foreach (($wsReviewed['corrections'] ?? []) as $cItem) {
         $corMap[$cItem['correction_uid']] = $cItem;
     }
-    $q1Cor = $corMap['cor_chk_' . $attemptAId . '_q' . $qIds[0]] ?? [];
+    $q1Cor = $corMap['cor_chk_' . $attemptAId . '_q' . $qIds[0] . '_revisit_concept_lesson'] ?? [];
     $q1TaskId = (string) ($q1Cor['linked_task']['task_id'] ?? '');
 
     // Add a genuinely NEW custom correction later under a fresh action_id -> must add 1 new task (not treated as retry of old action)
@@ -1200,8 +1200,1204 @@ try {
         && $inventedXpCount === 0,
         'Authoritative checkpoint attempt, manual test score, and student-owned Rank Snapshot ratings remain byte-identical, with 0 invented Mock Autopsy XP transactions'
     );
+
+    // =========================================================================
+    // 12. FOCUSED REPAIR 1: SERVER-SIDE CORRECTION PROVENANCE & REVISION BOUNDARY
+    // =========================================================================
+    $studentProv = (int) wp_insert_user([
+        'user_login'   => 'ma_fx_prov_' . $ts,
+        'user_pass'    => wp_generate_password(16),
+        'user_email'   => "ma_fx_prov_{$ts}@example.test",
+        'display_name' => 'Fixture Provenance Student',
+        'role'         => 'student',
+    ]);
+    $createdUsers[] = $studentProv;
+    update_user_meta($studentProv, 'cnm_is_test_fixture', '1');
+    $entRepo->grantEntitlement($studentProv, 'refocus', ['source' => 'ma_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($studentProv, 'reinforce', ['source' => 'ma_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($studentProv, 'reconnect', ['source' => 'ma_test', 'is_unlimited' => true]);
+    update_user_meta($studentProv, 'cnm_student_entitlements', ['REFOCUS', 'REINFORCE', 'RECONNECT']);
+
+    $wpdb->insert($p . 'cnm_course_lessons', [
+        'course_id'       => $conceptCourseId,
+        'slug'            => 'fx-foreign-lesson-' . $ts,
+        'title'           => 'Foreign Unrelated Lesson',
+        'media_provider'  => 'local_fixture',
+        'media_reference' => 'fx_for_les_' . $ts,
+        'status'          => 'published',
+        'created_at'      => current_time('mysql'),
+        'updated_at'      => current_time('mysql'),
+    ]);
+    $foreignLessonId = (int) $wpdb->insert_id;
+    $createdLessonIds[] = $foreignLessonId;
+
+    $wpdb->insert($p . 'cnm_checkpoints', [
+        'lesson_id'          => $practiceLessonId,
+        'title'              => 'Foreign Checkpoint [FIXTURE]',
+        'passing_percentage' => 70,
+        'status'             => 'published',
+        'version'            => 1,
+    ]);
+    $foreignChkId = (int) $wpdb->insert_id;
+    $createdCheckpointIds[] = $foreignChkId;
+
+    $wpdb->insert($p . 'cnm_checkpoint_questions', [
+        'checkpoint_id'     => $foreignChkId,
+        'question_text'     => 'Foreign question outside selected attempt snapshot.',
+        'choices'           => wp_json_encode([['id' => 'a', 'text' => 'Yes', 'is_correct' => true]]),
+        'correct_choice_id' => 'a',
+        'explanation'       => 'Foreign.',
+        'sort_order'        => 1,
+        'created_at'        => current_time('mysql'),
+        'updated_at'        => current_time('mysql'),
+    ]);
+    $foreignQId = (int) $wpdb->insert_id;
+    $createdQuestionIds[] = $foreignQId;
+
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_att_prov_' . $ts,
+        'checkpoint_id'      => $chkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentProv,
+        'attempt_number'     => 1,
+        'status'             => 'completed',
+        'checkpoint_version' => 1,
+        'score_percentage'   => 25.00,
+        'score_obtained'     => 2.00,
+        'total_questions'    => 4,
+        'correct_count'      => 1,
+        'incorrect_count'    => 2,
+        'unattempted_count'  => 1,
+        'snapshot_data'      => wp_json_encode($snapshotData),
+        'detailed_results'   => wp_json_encode($detailedResults),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $attProvId = (int) $wpdb->insert_id;
+
+    $assertZeroStudentSideEffects = static function (int $sid) use ($wpdb, $p, $toolRepo): bool {
+        $planRow = $toolRepo->getCurrentState($sid, 'power_planner', 'default');
+        $revCnt = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_review_items WHERE student_id = %d", $sid));
+        $reaCnt = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_practice_reassessments WHERE student_id = %d", $sid));
+        $autCnt = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_mock_autopsies WHERE student_id = %d", $sid));
+        return ($planRow === null && $revCnt === 0 && $reaCnt === 0 && $autCnt === 0);
+    };
+
+    wp_set_current_user($studentProv);
+
+    // 12A. Foreign / non-member question submitted with owned attempt -> 400 + zero writes
+    $rejForeignQ = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'         => 'prov_for_q_' . $ts,
+        'attempt_id'        => $attProvId,
+        'expected_version'  => 0,
+        'complete_analysis' => 1,
+        'corrections'       => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_q{$foreignQId}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Foreign question injection',
+            'question_id'       => $foreignQId,
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+        ]],
+    ]));
+    $rejNonExistentQ = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'         => 'prov_non_q_' . $ts,
+        'attempt_id'        => $attProvId,
+        'expected_version'  => 0,
+        'complete_analysis' => 1,
+        'corrections'       => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_q999888_rework_without_solution",
+            'action_type'       => 'rework_without_solution',
+            'title'             => 'Non-member question injection',
+            'question_id'       => 999888,
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+        ]],
+    ]));
+    maOk(
+        $rejForeignQ->get_status() === 400
+        && $rejNonExistentQ->get_status() === 400
+        && $assertZeroStudentSideEffects($studentProv),
+        'Foreign and non-member question_id submitted with an owned attempt rejected (400) with zero planner, revision, reassessment, or autopsy writes'
+    );
+
+    // 12B. Forged correction_uid, lesson/destination, topic/subject taxonomy, and custom-action provenance claims -> 400 + zero writes
+    $forgedPayloads = [
+        'mismatched_correction_uid' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_q{$qIds[1]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'UID points to Q2 while question_id is Q1',
+            'question_id'       => $qIds[0],
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+        ]],
+        'forged_lesson_id' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Forged lesson ID',
+            'question_id'       => $qIds[0],
+            'lesson_id'         => $foreignLessonId,
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+        ]],
+        'forged_destination_url' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Forged destination URL',
+            'question_id'       => $qIds[0],
+            'destination_url'   => site_url('/dashboard/courses/lesson/' . $foreignLessonId),
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+        ]],
+        'forged_topic_id' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Forged topic ID',
+            'question_id'       => $qIds[0],
+            'topic_id'          => 999777,
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+        ]],
+        'forged_subject_or_topic_label' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Forged curriculum subject',
+            'question_id'       => $qIds[0],
+            'subject_name'      => 'Forged Biology',
+            'topic_label'       => 'Forged Genetics',
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+        ]],
+        'custom_claiming_question_id' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_custom_badq",
+            'action_type'       => 'targeted_independent_practice',
+            'title'             => 'Custom claiming question',
+            'question_id'       => $qIds[0],
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'is_custom'         => true,
+        ]],
+        'custom_claiming_lesson_or_topic' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_custom_badles",
+            'action_type'       => 'targeted_independent_practice',
+            'title'             => 'Custom claiming lesson & topic',
+            'topic_id'          => $topicCId,
+            'lesson_id'         => $conceptLessonId,
+            'subject_name'      => 'FX Physics ' . $ts,
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'is_custom'         => true,
+        ]],
+        'custom_claiming_revision' => [[
+            'correction_uid'    => "cor_chk_{$attProvId}_custom_badrev",
+            'action_type'       => 'targeted_independent_practice',
+            'title'             => 'Custom claiming revision queue',
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+            'is_custom'         => true,
+        ]],
+    ];
+
+    $allForgedRejected = true;
+    $fIdx = 0;
+    foreach ($forgedPayloads as $caseKey => $badList) {
+        $fIdx++;
+        $rApply = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+            'action_id'         => "prov_bad_ap_{$fIdx}_{$ts}",
+            'attempt_id'        => $attProvId,
+            'expected_version'  => 0,
+            'complete_analysis' => 1,
+            'corrections'       => $badList,
+        ]));
+        $rDraft = $ctrl->saveDraft(maReq('POST', '/refocus/mock-autopsy/draft/save', [
+            'action_id'        => "prov_bad_dr_{$fIdx}_{$ts}",
+            'attempt_id'       => $attProvId,
+            'expected_version' => 0,
+            'current_step'     => 3,
+            'corrections'      => $badList,
+        ]));
+        if ($rApply->get_status() !== 400 || $rDraft->get_status() !== 400) {
+            echo "  [DIAG] Forged provenance case '{$caseKey}' returned apply={$rApply->get_status()} draft={$rDraft->get_status()}" . PHP_EOL;
+            $allForgedRejected = false;
+        }
+    }
+    maOk(
+        $allForgedRejected && $assertZeroStudentSideEffects($studentProv),
+        'All forged correction_uid, lesson, destination, curriculum topic/subject, and custom-provenance claims rejected (400) on both draft & apply with zero writes'
+    );
+
+    // 12C. Unpublished or unentitled source submitted for revision / reassessment creation -> 403 + zero writes
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_att_prov_restr_' . $ts,
+        'checkpoint_id'      => $draftChkId,
+        'lesson_id'          => $draftLessonId,
+        'student_id'         => $studentProv,
+        'attempt_number'     => 1,
+        'status'             => 'completed',
+        'checkpoint_version' => 1,
+        'score_percentage'   => 0.00,
+        'score_obtained'     => 0.00,
+        'total_questions'    => 1,
+        'correct_count'      => 0,
+        'incorrect_count'    => 1,
+        'unattempted_count'  => 0,
+        'snapshot_data'      => wp_json_encode(['questions' => [
+            ['id' => 999002, 'question_text' => 'TOP_SECRET_UNPUBLISHED_PROMPT_' . $ts, 'choices' => [['id' => 'a', 'text' => 'Ans', 'is_correct' => true]], 'explanation' => 'Secret'],
+        ]]),
+        'detailed_results'   => wp_json_encode([
+            ['question_id' => 999002, 'user_choice' => 'b', 'correct_choice' => 'a', 'is_correct' => false],
+        ]),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $provRestrAttemptId = (int) $wpdb->insert_id;
+
+    $unpubRevRes = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'         => 'prov_unpub_rev_' . $ts,
+        'attempt_id'        => $provRestrAttemptId,
+        'expected_version'  => 0,
+        'complete_analysis' => 1,
+        'corrections'       => [[
+            'correction_uid'    => "cor_chk_{$provRestrAttemptId}_q999002_rework_without_solution",
+            'action_type'       => 'rework_without_solution',
+            'title'             => 'Attempt to copy unpublished prompt to revision queue',
+            'question_id'       => 999002,
+            'estimated_minutes' => 20,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+        ]],
+    ]));
+    $unpubReassessRes = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'         => 'prov_unpub_rea_' . $ts,
+        'attempt_id'        => $provRestrAttemptId,
+        'expected_version'  => 0,
+        'complete_analysis' => 1,
+        'corrections'       => [[
+            'correction_uid'    => "cor_chk_{$provRestrAttemptId}_q999002_schedule_reassessment",
+            'action_type'       => 'schedule_reassessment',
+            'title'             => 'Attempt to schedule reassessment on unpublished source',
+            'question_id'       => 999002,
+            'estimated_minutes' => 20,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => false,
+        ]],
+    ]));
+
+    // Unentitled source: student has REFOCUS (can access Mock Autopsy) but NO REINFORCE entitlement for the published assessment course
+    $studentNoReinf = (int) wp_insert_user([
+        'user_login'   => 'ma_fx_noreinf_' . $ts,
+        'user_pass'    => wp_generate_password(16),
+        'user_email'   => "ma_fx_noreinf_{$ts}@example.test",
+        'display_name' => 'Fixture No Reinforce Student',
+        'role'         => 'student',
+    ]);
+    $createdUsers[] = $studentNoReinf;
+    update_user_meta($studentNoReinf, 'cnm_is_test_fixture', '1');
+    $entRepo->grantEntitlement($studentNoReinf, 'refocus', ['source' => 'ma_test', 'is_unlimited' => true]);
+    update_user_meta($studentNoReinf, 'cnm_student_entitlements', ['REFOCUS']);
+
+    $unentSnap = $snapshotData;
+    $unentSnap['questions'][0]['question_text'] = 'UNENTITLED_PROTECTED_PROMPT_' . $ts;
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_att_unent_src_' . $ts,
+        'checkpoint_id'      => $chkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentNoReinf,
+        'attempt_number'     => 1,
+        'status'             => 'completed',
+        'checkpoint_version' => 1,
+        'score_percentage'   => 25.00,
+        'score_obtained'     => 2.00,
+        'total_questions'    => 4,
+        'correct_count'      => 1,
+        'incorrect_count'    => 2,
+        'unattempted_count'  => 1,
+        'snapshot_data'      => wp_json_encode($unentSnap),
+        'detailed_results'   => wp_json_encode($detailedResults),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $unentSrcAttemptId = (int) $wpdb->insert_id;
+
+    wp_set_current_user($studentNoReinf);
+    $unentViewWs = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $unentSrcAttemptId]))->get_data()['workspace'] ?? [];
+    $unentRevRes = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'         => 'prov_unent_rev_' . $ts,
+        'attempt_id'        => $unentSrcAttemptId,
+        'expected_version'  => 0,
+        'complete_analysis' => 1,
+        'corrections'       => [[
+            'correction_uid'    => "cor_chk_{$unentSrcAttemptId}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Exfiltrate unentitled prompt via revision queue',
+            'question_id'       => $qIds[0],
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+        ]],
+    ]));
+
+    $leakedUnpubCount = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_review_items WHERE recall_prompt LIKE %s OR recall_prompt LIKE %s",
+        '%TOP_SECRET_UNPUBLISHED_PROMPT_%',
+        '%UNENTITLED_PROTECTED_PROMPT_%'
+    ));
+    $leakedReassessCount = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_practice_reassessments WHERE question_snapshot LIKE %s OR question_snapshot LIKE %s",
+        '%TOP_SECRET_UNPUBLISHED_PROMPT_%',
+        '%UNENTITLED_PROTECTED_PROMPT_%'
+    ));
+
+    maOk(
+        $unpubRevRes->get_status() === 403
+        && (($unpubRevRes->get_data()['error_code'] ?? '') === 'source_restricted_for_revision')
+        && $unpubReassessRes->get_status() === 403
+        && (($unpubReassessRes->get_data()['error_code'] ?? '') === 'source_restricted_for_revision')
+        && ($unentViewWs['attempt']['source_content_available'] ?? true) === false
+        && $unentRevRes->get_status() === 403
+        && (($unentRevRes->get_data()['error_code'] ?? '') === 'source_restricted_for_revision')
+        && $leakedUnpubCount === 0
+        && $leakedReassessCount === 0
+        && $assertZeroStudentSideEffects($studentProv)
+        && $assertZeroStudentSideEffects($studentNoReinf),
+        'Unpublished and unentitled assessments cannot copy question content into Revision Queue or Reassessment (403 source_restricted_for_revision) and leave zero writes'
+    );
+
+    // 12D. Legitimate mapped correction (derived server-side without browser metadata) + legitimate student-defined custom action
+    wp_set_current_user($studentProv);
+    $legitProvRes = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => 'prov_legit_ok_' . $ts,
+        'attempt_id'                => $attProvId,
+        'expected_version'          => 0,
+        'expected_planner_revision' => 0,
+        'complete_analysis'         => 1,
+        'notes'                     => 'Legitimate mapped + student-defined custom submission.',
+        'corrections'       => [
+            [
+                'correction_uid'    => "cor_chk_{$attProvId}_q{$qIds[0]}_revisit_concept_lesson",
+                'action_type'       => 'revisit_concept_lesson',
+                'title'             => 'Server-resolved concept lesson review (Q1)',
+                'question_id'       => $qIds[0],
+                'estimated_minutes' => 30,
+                'is_untimed'        => false,
+                'schedule_choice'   => 'dated',
+                'scheduled_date'    => $todayStr,
+                'enqueue_revision'  => true,
+            ],
+            [
+                'correction_uid'    => "cor_chk_{$attProvId}_custom_legit1",
+                'action_type'       => 'targeted_independent_practice',
+                'title'             => 'Student-defined 20m formula sheet check',
+                'estimated_minutes' => 20,
+                'is_untimed'        => false,
+                'schedule_choice'   => 'dated',
+                'scheduled_date'    => $todayStr,
+                'is_custom'         => true,
+            ],
+        ],
+    ]));
+    $provPlanBlocks = $toolRepo->getCurrentState($studentProv, 'power_planner', 'default')->data_decoded['planner'][$todayStr]['blocks'] ?? [];
+    $mappedTaskBlk = null;
+    $customTaskBlk = null;
+    foreach ($provPlanBlocks as $blk) {
+        if (($blk['autopsy_entry_uid'] ?? '') === "cor_chk_{$attProvId}_q{$qIds[0]}_revisit_concept_lesson") {
+            $mappedTaskBlk = $blk;
+        } elseif (($blk['autopsy_entry_uid'] ?? '') === "cor_chk_{$attProvId}_custom_legit1") {
+            $customTaskBlk = $blk;
+        }
+    }
+    maOk(
+        $legitProvRes->get_status() === 200
+        && $mappedTaskBlk !== null
+        && ($mappedTaskBlk['subject'] ?? '') === 'FX Physics ' . $ts
+        && ($mappedTaskBlk['chapter'] ?? '') === 'Moment of Inertia FX'
+        && (int) ($mappedTaskBlk['topic_id'] ?? 0) === $topicCId
+        && (int) ($mappedTaskBlk['sub_topic_id'] ?? 0) === $subTopicCId
+        && (int) ($mappedTaskBlk['source_id'] ?? 0) === $conceptLessonId
+        && ($mappedTaskBlk['source_url'] ?? '') === site_url('/dashboard/courses/lesson/' . $conceptLessonId . '?return_to=mock_autopsy')
+        && $customTaskBlk !== null
+        && ($customTaskBlk['subject'] ?? '') === 'General'
+        && ($customTaskBlk['chapter'] ?? '') === 'Student-defined action'
+        && empty($customTaskBlk['topic_id'])
+        && empty($customTaskBlk['sub_topic_id'])
+        && empty($customTaskBlk['source_id'])
+        && empty($customTaskBlk['source_url']),
+        'Legitimate mapped correction derives academic taxonomy & lesson destination server-side, while legitimate custom action is strictly labelled Student-defined action'
+    );
+
+    // =========================================================================
+    // 13. FOCUSED REPAIR 2: PRESERVE REASSESSMENT VERSION IDENTITY
+    // =========================================================================
+    $studentVer = (int) wp_insert_user([
+        'user_login'   => 'ma_fx_ver_' . $ts,
+        'user_pass'    => wp_generate_password(16),
+        'user_email'   => "ma_fx_ver_{$ts}@example.test",
+        'display_name' => 'Fixture Version Identity Student',
+        'role'         => 'student',
+    ]);
+    $createdUsers[] = $studentVer;
+    update_user_meta($studentVer, 'cnm_is_test_fixture', '1');
+    $entRepo->grantEntitlement($studentVer, 'refocus', ['source' => 'ma_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($studentVer, 'reinforce', ['source' => 'ma_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($studentVer, 'reconnect', ['source' => 'ma_test', 'is_unlimited' => true]);
+    update_user_meta($studentVer, 'cnm_student_entitlements', ['REFOCUS', 'REINFORCE', 'RECONNECT']);
+
+    $wpdb->insert($p . 'cnm_checkpoints', [
+        'lesson_id'          => $practiceLessonId,
+        'title'              => 'Versioned Flywheel Checkpoint [FIXTURE]',
+        'passing_percentage' => 75,
+        'status'             => 'published',
+        'version'            => 1,
+    ]);
+    $verChkId = (int) $wpdb->insert_id;
+    $createdCheckpointIds[] = $verChkId;
+
+    $wpdb->insert($p . 'cnm_checkpoint_questions', [
+        'checkpoint_id'     => $verChkId,
+        'question_text'     => 'V1: Angular impulse on a flywheel of radius R.',
+        'choices'           => wp_json_encode([
+            ['id' => 'a', 'text' => 'I * alpha', 'is_correct' => false],
+            ['id' => 'b', 'text' => 'Delta L', 'is_correct' => true],
+        ]),
+        'correct_choice_id' => 'b',
+        'explanation'       => 'V1 explanation.',
+        'sort_order'        => 1,
+        'subject_id'        => $subjId,
+        'topic_id'          => $topicCId,
+        'sub_topic_id'      => $subTopicCId,
+        'created_at'        => current_time('mysql'),
+        'updated_at'        => current_time('mysql'),
+    ]);
+    $verQId = (int) $wpdb->insert_id;
+    $createdQuestionIds[] = $verQId;
+
+    $snapV1 = [
+        'checkpoint_version' => 1,
+        'questions'          => [[
+            'id'                => $verQId,
+            'version'           => 1,
+            'question_text'     => 'V1: Angular impulse on a flywheel of radius R.',
+            'choices'           => [
+                ['id' => 'a', 'text' => 'I * alpha', 'is_correct' => false],
+                ['id' => 'b', 'text' => 'Delta L', 'is_correct' => true],
+            ],
+            'correct_choice_id' => 'b',
+            'subject_id'        => $subjId,
+            'topic_id'          => $topicCId,
+            'sub_topic_id'      => $subTopicCId,
+        ]],
+    ];
+    $snapV2 = [
+        'checkpoint_version' => 2,
+        'questions'          => [[
+            'id'                => $verQId,
+            'version'           => 2,
+            'question_text'     => 'V2: Revised flywheel question where choice A is now correct.',
+            'choices'           => [
+                ['id' => 'a', 'text' => 'tau * dt', 'is_correct' => true],
+                ['id' => 'b', 'text' => 'm * v', 'is_correct' => false],
+            ],
+            'correct_choice_id' => 'a',
+            'subject_id'        => $subjId,
+            'topic_id'          => $topicCId,
+            'sub_topic_id'      => $subTopicCId,
+        ]],
+    ];
+
+    // Student fails V1 (attempt #1) and schedules reassessment on V1
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_ver_att1_' . $ts,
+        'checkpoint_id'      => $verChkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentVer,
+        'attempt_number'     => 1,
+        'status'             => 'completed',
+        'checkpoint_version' => 1,
+        'score_percentage'   => 0.00,
+        'score_obtained'     => 0.00,
+        'total_questions'    => 1,
+        'correct_count'      => 0,
+        'incorrect_count'    => 1,
+        'unattempted_count'  => 0,
+        'snapshot_data'      => wp_json_encode($snapV1),
+        'detailed_results'   => wp_json_encode([
+            ['question_id' => $verQId, 'user_choice' => 'a', 'correct_choice' => 'b', 'is_correct' => false],
+        ]),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $attV1Id = (int) $wpdb->insert_id;
+
+    wp_set_current_user($studentVer);
+    $enqV1Res = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => 'ver_enq_v1_' . $ts,
+        'attempt_id'                => $attV1Id,
+        'expected_version'          => 0,
+        'expected_planner_revision' => 0,
+        'complete_analysis'         => 1,
+        'corrections'               => [[
+            'correction_uid'    => "cor_chk_{$attV1Id}_q{$verQId}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Review flywheel impulse V1',
+            'question_id'       => $verQId,
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+        ]],
+    ]));
+    maOk($enqV1Res->get_status() === 200, 'Version 1 reassessment enqueued from V1 attempt snapshot');
+
+    // 13A. Later V2 attempt answers same (checkpoint_id, question_id) independently correct -> V1 MUST remain pending!
+    $wpdb->update($p . 'cnm_checkpoints', ['version' => 2], ['id' => $verChkId]);
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_ver_att2_v2ok_' . $ts,
+        'checkpoint_id'      => $verChkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentVer,
+        'attempt_number'     => 2,
+        'status'             => 'completed',
+        'checkpoint_version' => 2,
+        'score_percentage'   => 100.00,
+        'score_obtained'     => 4.00,
+        'total_questions'    => 1,
+        'correct_count'      => 1,
+        'incorrect_count'    => 0,
+        'unattempted_count'  => 0,
+        'snapshot_data'      => wp_json_encode($snapV2),
+        'detailed_results'   => wp_json_encode([
+            ['question_id' => $verQId, 'user_choice' => 'a', 'correct_choice' => 'a', 'is_correct' => true],
+        ]),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 2, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v2_ind_' . $ts, 'a');
+
+    $wsV1AfterV2Pass = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV1Id]))->get_data()['workspace'] ?? [];
+    $ftV1AfterV2Pass = $wsV1AfterV2Pass['follow_through'] ?? [];
+    maOk(
+        ($wsV1AfterV2Pass['questions'][0]['reassessment']['status'] ?? '') === 'pending'
+        && (int) ($ftV1AfterV2Pass['reassessment_pending_count'] ?? -1) === 1
+        && (int) ($ftV1AfterV2Pass['reassessment_independent_passed_count'] ?? -1) === 0
+        && (int) ($ftV1AfterV2Pass['reassessment_recorded_count'] ?? -1) === 0,
+        'Version 1 pending reassessment does NOT become passed when a later Version 2 attempt answers the same (checkpoint_id, question_id) correctly'
+    );
+
+    // 13B. Matching-version solution_viewed answer AND matching-version assisted answer kept strictly separate and never counted as independent pass
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_ver_att3_v1sol_' . $ts,
+        'checkpoint_id'      => $verChkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentVer,
+        'attempt_number'     => 3,
+        'status'             => 'completed',
+        'checkpoint_version' => 1,
+        'score_percentage'   => 100.00,
+        'score_obtained'     => 4.00,
+        'total_questions'    => 1,
+        'correct_count'      => 1,
+        'incorrect_count'    => 0,
+        'unattempted_count'  => 0,
+        'snapshot_data'      => wp_json_encode($snapV1),
+        'detailed_results'   => wp_json_encode([
+            ['question_id' => $verQId, 'user_choice' => 'b', 'correct_choice' => 'b', 'is_correct' => true],
+        ]),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 3, $verQId, PracticeLoopRepository::EVENT_SOLUTION, 'ver_v1_sol_' . $ts, null, true);
+    $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 3, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v1_sol_ans_' . $ts, 'b');
+
+    $wsV1AfterSol = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV1Id]))->get_data()['workspace'] ?? [];
+    $ftV1AfterSol = $wsV1AfterSol['follow_through'] ?? [];
+
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_ver_att4_v1hint_' . $ts,
+        'checkpoint_id'      => $verChkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentVer,
+        'attempt_number'     => 4,
+        'status'             => 'completed',
+        'checkpoint_version' => 1,
+        'score_percentage'   => 100.00,
+        'score_obtained'     => 4.00,
+        'total_questions'    => 1,
+        'correct_count'      => 1,
+        'incorrect_count'    => 0,
+        'unattempted_count'  => 0,
+        'snapshot_data'      => wp_json_encode($snapV1),
+        'detailed_results'   => wp_json_encode([
+            ['question_id' => $verQId, 'user_choice' => 'b', 'correct_choice' => 'b', 'is_correct' => true],
+        ]),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 4, $verQId, PracticeLoopRepository::EVENT_HINT, 'ver_v1_hint_' . $ts);
+    $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 4, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v1_hint_ans_' . $ts, 'b');
+
+    $wsV1AfterHint = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV1Id]))->get_data()['workspace'] ?? [];
+    $ftV1AfterHint = $wsV1AfterHint['follow_through'] ?? [];
+
+    maOk(
+        ($wsV1AfterSol['questions'][0]['reassessment']['status'] ?? '') === 'solution_viewed'
+        && (int) ($ftV1AfterSol['reassessment_solution_viewed_count'] ?? -1) === 1
+        && (int) ($ftV1AfterSol['reassessment_assisted_count'] ?? -1) === 0
+        && (int) ($ftV1AfterSol['reassessment_independent_passed_count'] ?? -1) === 0
+        && ($wsV1AfterHint['questions'][0]['reassessment']['status'] ?? '') === 'assisted'
+        && (int) ($ftV1AfterHint['reassessment_assisted_count'] ?? -1) === 1
+        && (int) ($ftV1AfterHint['reassessment_independent_passed_count'] ?? -1) === 0,
+        'Matching-version solution_viewed and assisted answers are tracked separately and never counted as an independent pass'
+    );
+
+    // 13C & 13D. Matching-version independent answer passes V1, while a separate V2 reassessment record stays pending without overwriting or cross-attribution
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_ver_att5_v1ind_' . $ts,
+        'checkpoint_id'      => $verChkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentVer,
+        'attempt_number'     => 5,
+        'status'             => 'completed',
+        'checkpoint_version' => 1,
+        'score_percentage'   => 100.00,
+        'score_obtained'     => 4.00,
+        'total_questions'    => 1,
+        'correct_count'      => 1,
+        'incorrect_count'    => 0,
+        'unattempted_count'  => 0,
+        'snapshot_data'      => wp_json_encode($snapV1),
+        'detailed_results'   => wp_json_encode([
+            ['question_id' => $verQId, 'user_choice' => 'b', 'correct_choice' => 'b', 'is_correct' => true],
+        ]),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 5, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v1_ind5_' . $ts, 'b');
+
+    // Create a failed V2 attempt (#6) and enqueue V2 reassessment alongside V1
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'       => wp_generate_uuid4(),
+        'action_id'          => 'fx_ver_att6_v2fail_' . $ts,
+        'checkpoint_id'      => $verChkId,
+        'lesson_id'          => $practiceLessonId,
+        'student_id'         => $studentVer,
+        'attempt_number'     => 6,
+        'status'             => 'completed',
+        'checkpoint_version' => 2,
+        'score_percentage'   => 0.00,
+        'score_obtained'     => 0.00,
+        'total_questions'    => 1,
+        'correct_count'      => 0,
+        'incorrect_count'    => 1,
+        'unattempted_count'  => 0,
+        'snapshot_data'      => wp_json_encode($snapV2),
+        'detailed_results'   => wp_json_encode([
+            ['question_id' => $verQId, 'user_choice' => 'b', 'correct_choice' => 'a', 'is_correct' => false],
+        ]),
+        'created_at'         => current_time('mysql'),
+        'updated_at'         => current_time('mysql'),
+        'submitted_at'       => current_time('mysql'),
+    ]);
+    $attV2FailId = (int) $wpdb->insert_id;
+
+    $verPlanRevBeforeV2 = (int) ($toolRepo->getCurrentState($studentVer, 'power_planner', 'default')->data_decoded['revision'] ?? 0);
+    $enqV2Res = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => 'ver_enq_v2_' . $ts,
+        'attempt_id'                => $attV2FailId,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $verPlanRevBeforeV2,
+        'complete_analysis'         => 1,
+        'corrections'               => [[
+            'correction_uid'    => "cor_chk_{$attV2FailId}_q{$verQId}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Review flywheel impulse V2',
+            'question_id'       => $verQId,
+            'estimated_minutes' => 25,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+        ]],
+    ]));
+
+    $reassessVerRows = $wpdb->get_results($wpdb->prepare(
+        "SELECT question_version, status FROM {$p}cnm_practice_reassessments WHERE student_id = %d AND checkpoint_id = %d AND question_id = %d ORDER BY question_version ASC",
+        $studentVer,
+        $verChkId,
+        $verQId
+    ), ARRAY_A);
+
+    $wsV1Final = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV1Id]))->get_data()['workspace'] ?? [];
+    $wsV2Final = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV2FailId]))->get_data()['workspace'] ?? [];
+
+    maOk(
+        $enqV2Res->get_status() === 200
+        && count($reassessVerRows) === 2
+        && (int) ($reassessVerRows[0]['question_version'] ?? 0) === 1
+        && (int) ($reassessVerRows[1]['question_version'] ?? 0) === 2
+        && ($wsV1Final['questions'][0]['reassessment']['status'] ?? '') === 'passed'
+        && (int) ($wsV1Final['follow_through']['reassessment_independent_passed_count'] ?? -1) === 1
+        && (int) ($wsV1Final['follow_through']['reassessment_pending_count'] ?? -1) === 0
+        && ($wsV2Final['questions'][0]['reassessment']['status'] ?? '') === 'pending'
+        && (int) ($wsV2Final['follow_through']['reassessment_pending_count'] ?? -1) === 1
+        && (int) ($wsV2Final['follow_through']['reassessment_independent_passed_count'] ?? -1) === 0,
+        'Matching-version independent answer attributes pass to V1 while multiple version records (V1 & V2) coexist without overwriting or cross-attributing status'
+    );
+
+    // =========================================================================
+    // 14. FOCUSED REPAIR 3: RECOVERABLE PARTIAL CORRECTION COMMITS
+    // =========================================================================
+    $studentRec = (int) wp_insert_user([
+        'user_login'   => 'ma_fx_rec_' . $ts,
+        'user_pass'    => wp_generate_password(16),
+        'user_email'   => "ma_fx_rec_{$ts}@example.test",
+        'display_name' => 'Fixture Partial Recovery Student',
+        'role'         => 'student',
+    ]);
+    $createdUsers[] = $studentRec;
+    update_user_meta($studentRec, 'cnm_is_test_fixture', '1');
+    $entRepo->grantEntitlement($studentRec, 'refocus', ['source' => 'ma_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($studentRec, 'reinforce', ['source' => 'ma_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($studentRec, 'reconnect', ['source' => 'ma_test', 'is_unlimited' => true]);
+    update_user_meta($studentRec, 'cnm_student_entitlements', ['REFOCUS', 'REINFORCE', 'RECONNECT']);
+
+    $recAttemptIds = [];
+    for ($i = 1; $i <= 4; $i++) {
+        $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+            'attempt_uuid'       => wp_generate_uuid4(),
+            'action_id'          => "fx_rec_att_{$i}_{$ts}",
+            'checkpoint_id'      => $chkId,
+            'lesson_id'          => $practiceLessonId,
+            'student_id'         => $studentRec,
+            'attempt_number'     => $i,
+            'status'             => 'completed',
+            'checkpoint_version' => 1,
+            'score_percentage'   => 25.00,
+            'score_obtained'     => 2.00,
+            'total_questions'    => 4,
+            'correct_count'      => 1,
+            'incorrect_count'    => 2,
+            'unattempted_count'  => 1,
+            'snapshot_data'      => wp_json_encode($snapshotData),
+            'detailed_results'   => wp_json_encode($detailedResults),
+            'created_at'         => current_time('mysql'),
+            'updated_at'         => current_time('mysql'),
+            'submitted_at'       => current_time('mysql'),
+        ]);
+        $recAttemptIds[$i] = (int) $wpdb->insert_id;
+    }
+
+    $countAutopsyTasksForAttempt = static function (int $sid, int $attId) use ($toolRepo): array {
+        $st = $toolRepo->getCurrentState($sid, 'power_planner', 'default');
+        if (!$st || !is_array($st->data_decoded)) {
+            return [];
+        }
+        $prefix = "cor_chk_{$attId}_";
+        $found = [];
+        foreach (($st->data_decoded['planner'] ?? []) as $dt => $dayObj) {
+            foreach (($dayObj['blocks'] ?? []) as $blk) {
+                $stVal = strtolower(trim((string) ($blk['status'] ?? '')));
+                if ($stVal === 'cancelled') {
+                    continue;
+                }
+                if (str_starts_with((string) ($blk['autopsy_entry_uid'] ?? ''), $prefix)) {
+                    $blk['_bucket'] = 'dated:' . $dt;
+                    $found[] = $blk;
+                }
+            }
+        }
+        foreach (($st->data_decoded['unscheduled'] ?? []) as $blk) {
+            $stVal = strtolower(trim((string) ($blk['status'] ?? '')));
+            if ($stVal === 'cancelled') {
+                continue;
+            }
+            if (str_starts_with((string) ($blk['autopsy_entry_uid'] ?? ''), $prefix)) {
+                $blk['_bucket'] = 'unscheduled';
+                $found[] = $blk;
+            }
+        }
+        return $found;
+    };
+
+    wp_set_current_user($studentRec);
+
+    // 14A. Failure injected AFTER FIRST PLANNER TASK + Honest Partial State + Identical Retry
+    $attF1 = $recAttemptIds[1];
+    $actF1 = 'rec_f1_act_' . $ts;
+    $f1Corrections = [
+        [
+            'correction_uid'    => "cor_chk_{$attF1}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'F1 Task 1: Concept Lesson Q1',
+            'question_id'       => $qIds[0],
+            'estimated_minutes' => 30,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+        ],
+        [
+            'correction_uid'    => "cor_chk_{$attF1}_q{$qIds[2]}_rework_without_solution",
+            'action_type'       => 'rework_without_solution',
+            'title'             => 'F1 Task 2: Rework Q3 Torque',
+            'question_id'       => $qIds[2],
+            'estimated_minutes' => 25,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'unscheduled',
+            'enqueue_revision'  => false,
+        ],
+    ];
+
+    $autopsySvc->setSimulatedFailure('after_first_planner_task', 'Simulated crash after first planner task');
+    $resF1Crash = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => $actF1,
+        'attempt_id'                => $attF1,
+        'expected_version'          => 0,
+        'expected_planner_revision' => 0,
+        'complete_analysis'         => 1,
+        'notes'                     => 'F1 recovery note.',
+        'corrections'               => $f1Corrections,
+    ]));
+    $autopsySvc->clearSimulatedFailures();
+
+    $tasksMidF1 = $countAutopsyTasksForAttempt($studentRec, $attF1);
+    $wsMidF1 = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attF1]))->get_data()['workspace'] ?? [];
+
+    $resF1Retry = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => $actF1,
+        'attempt_id'                => $attF1,
+        'expected_version'          => 0,
+        'expected_planner_revision' => 0,
+        'complete_analysis'         => 1,
+        'notes'                     => 'F1 recovery note.',
+        'corrections'               => $f1Corrections,
+    ]));
+    $tasksDoneF1 = $countAutopsyTasksForAttempt($studentRec, $attF1);
+    $revCntF1 = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_review_items WHERE student_id = %d", $studentRec));
+
+    maOk(
+        $resF1Crash->get_status() === 503
+        && count($tasksMidF1) === 1
+        && ($wsMidF1['autopsy']['review_status'] ?? '') === 'draft'
+        && ($wsMidF1['autopsy']['review_status_label'] ?? '') === 'Partial save — recovery needed'
+        && ($wsMidF1['follow_through']['analysis_reviewed'] ?? true) === false
+        && !empty($wsMidF1['follow_through']['has_partial_commit'])
+        && ($wsMidF1['autopsy']['pending_operation']['action_id'] ?? '') === $actF1
+        && (int) ($wsMidF1['autopsy']['pending_operation']['tasks_committed_count'] ?? -1) === 1
+        && (int) ($wsMidF1['autopsy']['pending_operation']['tasks_total_count'] ?? -1) === 2
+        && $resF1Retry->get_status() === 200
+        && ($resF1Retry->get_data()['workspace']['autopsy']['review_status'] ?? '') === 'reviewed'
+        && array_key_exists('pending_operation', $resF1Retry->get_data()['workspace']['autopsy'] ?? [])
+        && $resF1Retry->get_data()['workspace']['autopsy']['pending_operation'] === null
+        && count($tasksDoneF1) === 2
+        && $revCntF1 === 1,
+        'Failure after_first_planner_task represents partial progress honestly (1 of 2 tasks, draft recovery needed) and identical retry finishes Task 2 + revision with 0 duplicates'
+    );
+
+    // 14B. Failure injected AFTER REVISION CREATION + Post-Reload Identical Retry
+    $attF2 = $recAttemptIds[2];
+    $actF2 = 'rec_f2_act_' . $ts;
+    $f2Corrections = [
+        [
+            'correction_uid'    => "cor_chk_{$attF2}_q{$qIds[1]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'F2 Task 1: Skater Angular Momentum Q2',
+            'question_id'       => $qIds[1],
+            'estimated_minutes' => 25,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => true,
+        ],
+    ];
+    $planRevBeforeF2 = (int) ($toolRepo->getCurrentState($studentRec, 'power_planner', 'default')->data_decoded['revision'] ?? 0);
+
+    $autopsySvc->setSimulatedFailure('after_revision_creation', 'Simulated crash after revision creation');
+    $resF2Crash = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => $actF2,
+        'attempt_id'                => $attF2,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $planRevBeforeF2,
+        'complete_analysis'         => 1,
+        'notes'                     => 'F2 post-revision crash note.',
+        'corrections'               => $f2Corrections,
+    ]));
+    $autopsySvc->clearSimulatedFailures();
+
+    $wsMidF2 = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attF2]))->get_data()['workspace'] ?? [];
+    $reloadedPlanRevF2 = (int) ($wsMidF2['planner_context']['planner_revision'] ?? 0);
+
+    // Post-reload identical retry using reloaded planner_revision and original bound action_id
+    $resF2Retry = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => $actF2,
+        'attempt_id'                => $attF2,
+        'expected_version'          => (int) ($wsMidF2['autopsy']['version'] ?? 0),
+        'expected_planner_revision' => $reloadedPlanRevF2,
+        'complete_analysis'         => 1,
+        'notes'                     => 'F2 post-revision crash note.',
+        'corrections'               => $f2Corrections,
+    ]));
+    $tasksDoneF2 = $countAutopsyTasksForAttempt($studentRec, $attF2);
+    $revCntAfterF2 = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_review_items WHERE student_id = %d", $studentRec));
+    $reaCntAfterF2 = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_practice_reassessments WHERE student_id = %d", $studentRec));
+
+    maOk(
+        $resF2Crash->get_status() === 503
+        && ($wsMidF2['autopsy']['review_status'] ?? '') === 'draft'
+        && (int) ($wsMidF2['autopsy']['pending_operation']['tasks_committed_count'] ?? -1) === 1
+        && (int) ($wsMidF2['autopsy']['pending_operation']['revisions_committed_count'] ?? -1) === 1
+        && $resF2Retry->get_status() === 200
+        && ($resF2Retry->get_data()['workspace']['autopsy']['review_status'] ?? '') === 'reviewed'
+        && count($tasksDoneF2) === 1
+        && $revCntAfterF2 === 2
+        && $reaCntAfterF2 === 2,
+        'Failure after_revision_creation preserves task + revision progress honestly and post-reload identical retry completes ledger with 0 duplicate tasks or revision items'
+    );
+
+    // 14C. Failure injected BEFORE FINAL LEDGER SAVE + Edited Retry Requires Explicit Reconciliation (keep_committed vs apply_edits)
+    $attF3K = $recAttemptIds[3];
+    $actF3K = 'rec_f3k_act_' . $ts;
+    $f3kOrigCorrections = [
+        [
+            'correction_uid'    => "cor_chk_{$attF3K}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Original Committed Q1 Title',
+            'question_id'       => $qIds[0],
+            'estimated_minutes' => 30,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => false,
+        ],
+    ];
+    $planRevBeforeF3K = (int) ($toolRepo->getCurrentState($studentRec, 'power_planner', 'default')->data_decoded['revision'] ?? 0);
+    $autopsySvc->setSimulatedFailure('before_final_ledger_save', 'Simulated crash right before final ledger save');
+    $resF3KCrash = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => $actF3K,
+        'attempt_id'                => $attF3K,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $planRevBeforeF3K,
+        'complete_analysis'         => 1,
+        'notes'                     => 'Original F3K note.',
+        'corrections'               => $f3kOrigCorrections,
+    ]));
+    $autopsySvc->clearSimulatedFailures();
+
+    // Edited retry WITHOUT reconciliation (both reusing bound action_id AND minting a fresh action_id) -> MUST return 409 partial_commit_reconciliation_required!
+    $f3kEditedCorrections = $f3kOrigCorrections;
+    $f3kEditedCorrections[0]['title'] = 'UNRECONCILED EDITED Q1 TITLE';
+    $f3kEditedCorrections[0]['estimated_minutes'] = 50;
+
+    $resF3KEditSameAct = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => $actF3K,
+        'attempt_id'                => $attF3K,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $planRevBeforeF3K,
+        'complete_analysis'         => 1,
+        'notes'                     => 'Edited note without reconciliation.',
+        'corrections'               => $f3kEditedCorrections,
+    ]));
+    $resF3KEditNewAct = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => 'rec_f3k_unrec_new_' . $ts,
+        'attempt_id'                => $attF3K,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $planRevBeforeF3K,
+        'complete_analysis'         => 1,
+        'notes'                     => 'Edited note without reconciliation.',
+        'corrections'               => $f3kEditedCorrections,
+    ]));
+
+    // Reload workspace before reconciliation -> must NEVER claim edited details were applied while linked task has original details!
+    $wsBeforeReconcileF3K = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attF3K]))->get_data()['workspace'] ?? [];
+    $q1TitleBeforeReconcile = '';
+    foreach (($wsBeforeReconcileF3K['corrections'] ?? []) as $wc) {
+        if (($wc['correction_uid'] ?? '') === "cor_chk_{$attF3K}_q{$qIds[0]}_revisit_concept_lesson") {
+            $q1TitleBeforeReconcile = (string) ($wc['title'] ?? '');
+        }
+    }
+
+    // Explicit reconciliation: keep_committed
+    $resF3KKeep = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => 'rec_f3k_keep_' . $ts,
+        'attempt_id'                => $attF3K,
+        'expected_version'          => 0,
+        'expected_planner_revision' => (int) ($wsBeforeReconcileF3K['planner_context']['planner_revision'] ?? 0),
+        'complete_analysis'         => 1,
+        'notes'                     => 'Edited note discarded via keep_committed.',
+        'corrections'               => $f3kEditedCorrections,
+        'reconcile_action_id'       => $actF3K,
+        'reconcile_resolution'      => 'keep_committed',
+    ]));
+    $tasksF3K = $countAutopsyTasksForAttempt($studentRec, $attF3K);
+    $savedJsonF3K = (string) $wpdb->get_var($wpdb->prepare(
+        "SELECT selected_corrections_json FROM {$p}cnm_mock_autopsies WHERE student_id = %d AND checkpoint_attempt_id = %d",
+        $studentRec,
+        $attF3K
+    ));
+
+    maOk(
+        $resF3KCrash->get_status() === 503
+        && $resF3KEditSameAct->get_status() === 409
+        && (($resF3KEditSameAct->get_data()['error_code'] ?? '') === 'partial_commit_reconciliation_required')
+        && $resF3KEditNewAct->get_status() === 409
+        && (($resF3KEditNewAct->get_data()['error_code'] ?? '') === 'partial_commit_reconciliation_required')
+        && $q1TitleBeforeReconcile === 'Original Committed Q1 Title'
+        && $resF3KKeep->get_status() === 200
+        && count($tasksF3K) === 1
+        && ($tasksF3K[0]['title'] ?? '') === 'Original Committed Q1 Title'
+        && (int) ($tasksF3K[0]['duration'] ?? 0) === 30
+        && strpos($savedJsonF3K, 'Original Committed Q1 Title') !== false
+        && strpos($savedJsonF3K, 'UNRECONCILED EDITED Q1 TITLE') === false,
+        'Failure before_final_ledger_save rejects edited retries with 409 partial_commit_reconciliation_required, never claims unapplied edits, and keep_committed finishes honestly with 0 duplicates'
+    );
+
+    // 14D. Edited Reload Recovery with Explicit apply_edits Reconciliation (in-place planner task update + remaining task creation + synced saved analysis)
+    $attF3E = $recAttemptIds[4];
+    $actF3E = 'rec_f3e_act_' . $ts;
+    $f3eInitial = [
+        [
+            'correction_uid'    => "cor_chk_{$attF3E}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Initial Pre-Crash Q1 Task',
+            'question_id'       => $qIds[0],
+            'estimated_minutes' => 30,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => false,
+        ],
+        [
+            'correction_uid'    => "cor_chk_{$attF3E}_q{$qIds[2]}_rework_without_solution",
+            'action_type'       => 'rework_without_solution',
+            'title'             => 'Initial Pending Q3 Task',
+            'question_id'       => $qIds[2],
+            'estimated_minutes' => 20,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'unscheduled',
+            'enqueue_revision'  => false,
+        ],
+    ];
+
+    $planRevBeforeF3E = (int) ($toolRepo->getCurrentState($studentRec, 'power_planner', 'default')->data_decoded['revision'] ?? 0);
+    $autopsySvc->setSimulatedFailure('after_first_planner_task', 'Simulated crash after Task 1 before edited reload recovery');
+    $resF3ECrash = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => $actF3E,
+        'attempt_id'                => $attF3E,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $planRevBeforeF3E,
+        'complete_analysis'         => 1,
+        'notes'                     => 'Initial F3E note.',
+        'corrections'               => $f3eInitial,
+    ]));
+    $autopsySvc->clearSimulatedFailures();
+
+    $tasksBeforeApplyEdits = $countAutopsyTasksForAttempt($studentRec, $attF3E);
+    $origTask1Id = (string) ($tasksBeforeApplyEdits[0]['id'] ?? '');
+
+    // Reload workspace, edit Task 1 (title + 45m + unscheduled) and Task 2 (title + 35m + dated), and reconcile with apply_edits
+    $wsReloadF3E = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attF3E]))->get_data()['workspace'] ?? [];
+    $f3eReconciled = [
+        [
+            'correction_uid'    => "cor_chk_{$attF3E}_q{$qIds[0]}_revisit_concept_lesson",
+            'action_type'       => 'revisit_concept_lesson',
+            'title'             => 'Reconciled Updated Q1 Task',
+            'question_id'       => $qIds[0],
+            'estimated_minutes' => 45,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'unscheduled',
+            'enqueue_revision'  => false,
+        ],
+        [
+            'correction_uid'    => "cor_chk_{$attF3E}_q{$qIds[2]}_rework_without_solution",
+            'action_type'       => 'rework_without_solution',
+            'title'             => 'Reconciled Created Q3 Task',
+            'question_id'       => $qIds[2],
+            'estimated_minutes' => 35,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'dated',
+            'scheduled_date'    => $todayStr,
+            'enqueue_revision'  => false,
+        ],
+    ];
+
+    $resF3EApplyEdits = $ctrl->applyCorrections(maReq('POST', '/refocus/mock-autopsy/corrections/apply', [
+        'action_id'                 => 'rec_f3e_apply_edits_' . $ts,
+        'attempt_id'                => $attF3E,
+        'expected_version'          => (int) ($wsReloadF3E['autopsy']['version'] ?? 0),
+        'expected_planner_revision' => (int) ($wsReloadF3E['planner_context']['planner_revision'] ?? 0),
+        'complete_analysis'         => 1,
+        'notes'                     => 'Reconciled F3E note.',
+        'corrections'               => $f3eReconciled,
+        'reconcile_action_id'       => $actF3E,
+        'reconcile_resolution'      => 'apply_edits',
+    ]));
+
+    $tasksAfterApplyEdits = $countAutopsyTasksForAttempt($studentRec, $attF3E);
+    $taskByEntryUid = [];
+    foreach ($tasksAfterApplyEdits as $tb) {
+        $taskByEntryUid[(string) ($tb['autopsy_entry_uid'] ?? '')] = $tb;
+    }
+    $t1After = $taskByEntryUid["cor_chk_{$attF3E}_q{$qIds[0]}_revisit_concept_lesson"] ?? null;
+    $t2After = $taskByEntryUid["cor_chk_{$attF3E}_q{$qIds[2]}_rework_without_solution"] ?? null;
+    $savedJsonF3E = (string) $wpdb->get_var($wpdb->prepare(
+        "SELECT selected_corrections_json FROM {$p}cnm_mock_autopsies WHERE student_id = %d AND checkpoint_attempt_id = %d",
+        $studentRec,
+        $attF3E
+    ));
+
+    maOk(
+        $resF3ECrash->get_status() === 503
+        && count($tasksBeforeApplyEdits) === 1
+        && $origTask1Id !== ''
+        && $resF3EApplyEdits->get_status() === 200
+        && count($tasksAfterApplyEdits) === 2
+        && $t1After !== null
+        && ($t1After['id'] ?? '') === $origTask1Id
+        && ($t1After['title'] ?? '') === 'Reconciled Updated Q1 Task'
+        && (int) ($t1After['duration'] ?? 0) === 45
+        && ($t1After['_bucket'] ?? '') === 'unscheduled'
+        && (int) ($t1After['topic_id'] ?? 0) === $topicCId
+        && (int) ($t1After['source_id'] ?? 0) === $conceptLessonId
+        && $t2After !== null
+        && ($t2After['title'] ?? '') === 'Reconciled Created Q3 Task'
+        && (int) ($t2After['duration'] ?? 0) === 35
+        && ($t2After['_bucket'] ?? '') === 'dated:' . $todayStr
+        && strpos($savedJsonF3E, 'Reconciled Updated Q1 Task') !== false
+        && strpos($savedJsonF3E, 'Initial Pre-Crash Q1 Task') === false,
+        'Edited reload recovery with apply_edits updates committed Task 1 in-place (preserving task_id & provenance), creates Task 2, syncs saved analysis, and produces 0 duplicates'
+    );
 } finally {
     $autopsySvc->clearSimulatedFailures();
+    $autopsySvc->clearFailureInjectionHook();
     foreach ($createdQuestionIds as $qid) {
         $wpdb->delete($p . 'cnm_checkpoint_questions', ['id' => (int) $qid]);
     }
