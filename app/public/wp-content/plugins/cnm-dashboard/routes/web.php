@@ -373,6 +373,8 @@ $router->post('/refocus/weekly-review/reflect', \CNM\Dashboard\App\Controllers\R
 $router->post('/refocus/weekly-review/proposals-draft', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@saveProposalsDraft');
 $router->post('/refocus/weekly-review/apply', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@applyAdjustments');
 $router->post('/refocus/weekly-review/amend', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@amendReview');
+$router->get('/refocus/weekly-review/share-preview', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@previewShareWithMentor');
+$router->post('/refocus/weekly-review/share-preview', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@previewShareWithMentor');
 $router->post('/refocus/weekly-review/share', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@shareWithMentor');
 $router->post('/refocus/weekly-review/mentor-proposal-action', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@respondToMentorProposal');
 $router->post('/refocus/weekly-review/discussion', \CNM\Dashboard\App\Controllers\RefocusWeeklyReviewController::class . '@postStudentDiscussion');

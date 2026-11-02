@@ -419,7 +419,10 @@ class PracticeLoopRepository {
             if ($qid <= 0) {
                 continue;
             }
-            $answered = empty($res['is_unattempted']);
+            $statusNorm = strtolower(trim((string) ($res['status'] ?? '')));
+            $answered = empty($res['is_unattempted'])
+                && empty($res['is_unanswered'])
+                && !in_array($statusNorm, ['unattempted', 'unanswered', 'skipped'], true);
             $d = self::deriveMode($grouped[$qid] ?? [], $answered);
             $correct = !empty($res['is_correct']);
 

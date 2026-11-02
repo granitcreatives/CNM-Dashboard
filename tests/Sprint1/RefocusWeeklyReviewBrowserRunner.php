@@ -30,6 +30,7 @@ $cliOpts = getopt('', [
     'helper-action::',
     'student-id::',
     'target-date::',
+    'failure-point::',
     'artifact-dir::',
 ]);
 
@@ -39,6 +40,82 @@ if (!empty($cliOpts['helper-action'])) {
     if ($sid <= 0) {
         fwrite(STDERR, "Invalid student-id\n");
         exit(1);
+    }
+
+    if ($act === 'arm_failure') {
+        $fp = (string) ($cliOpts['failure-point'] ?? '');
+        set_transient('cnm_test_wr_fail_' . $sid, [
+            'operation' => $fp,
+            'remaining' => 1,
+            'message'   => "Simulated Weekly Review failure at {$fp}.",
+        ], 300);
+        echo PHP_EOL . wp_json_encode([
+            'armed'         => true,
+            'failure_point' => $fp,
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
+    if ($act === 'bump_review_version') {
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT id, version, amendments_json FROM {$p}cnm_weekly_reviews WHERE student_id = %d ORDER BY id DESC LIMIT 1",
+            $sid
+        ), ARRAY_A);
+        $newVer = 0;
+        if (is_array($row) && !empty($row['id'])) {
+            $newVer = ((int) $row['version']) + 1;
+            $amends = json_decode((string) ($row['amendments_json'] ?? '[]'), true) ?: [];
+            $amends[] = [
+                'amendment_id'   => 'amd_concurrent_' . substr(md5((string) microtime(true)), 0, 8),
+                'action_id'      => 'act_concurrent_' . substr(md5((string) microtime(true)), 0, 8),
+                'note'           => 'Concurrent review amendment recorded before share confirmation.',
+                'amendment_note' => 'Concurrent review amendment recorded before share confirmation.',
+                'created_at'     => current_time('mysql'),
+            ];
+            $wpdb->update(
+                $p . 'cnm_weekly_reviews',
+                [
+                    'version'         => $newVer,
+                    'amendments_json' => wp_json_encode($amends),
+                    'updated_at'      => current_time('mysql'),
+                ],
+                ['id' => (int) $row['id']]
+            );
+        }
+        echo PHP_EOL . wp_json_encode([
+            'bumped'  => true,
+            'version' => $newVer,
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
+    if ($act === 'verify_state') {
+        $toolRepo = new UniversalToolRepository();
+        $planRow = $toolRepo->getCurrentState($sid, 'power_planner', 'default');
+        $planData = is_object($planRow) && is_array($planRow->data_decoded ?? null) ? $planRow->data_decoded : [];
+        $mentorTasks = [];
+        foreach (($planData['planner'] ?? []) as $dKey => $dObj) {
+            foreach (($dObj['blocks'] ?? []) as $blk) {
+                if (is_array($blk) && (($blk['origin'] ?? '') === 'mentor_suggestion' || !empty($blk['mentor_feedback_id']))) {
+                    $mentorTasks[] = [
+                        'id'       => (string) ($blk['id'] ?? ''),
+                        'title'    => (string) ($blk['title'] ?? ''),
+                        'duration' => (int) ($blk['duration'] ?? 0),
+                        'date'     => (string) $dKey,
+                    ];
+                }
+            }
+        }
+        $shareCount = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$p}cnm_mentor_shared_reviews WHERE student_id = %d",
+            $sid
+        ));
+        echo PHP_EOL . wp_json_encode([
+            'mentor_task_count' => count($mentorTasks),
+            'mentor_tasks'      => $mentorTasks,
+            'share_count'       => $shareCount,
+        ]) . PHP_EOL;
+        exit(0);
     }
 
     if ($act === 'bump_planner_revision') {

@@ -895,6 +895,9 @@ class PlanJourneyService {
             'autopsy_entry_uid'        => $blk['autopsy_entry_uid'] ?? null,
             'is_autopsy_task'          => !empty($blk['is_autopsy_task']) || !empty($blk['autopsy_entry_uid']),
             'mentor_feedback_id'       => !empty($blk['mentor_feedback_id']) ? (int) $blk['mentor_feedback_id'] : null,
+            'mentor_feedback_version'  => !empty($blk['mentor_feedback_version']) ? (int) $blk['mentor_feedback_version'] : null,
+            'mentor_proposal_id'       => !empty($blk['mentor_proposal_id']) ? (string) $blk['mentor_proposal_id'] : null,
+            'mentor_proposal_key'      => !empty($blk['mentor_proposal_key']) ? (string) $blk['mentor_proposal_key'] : null,
             'mentor_id'                => !empty($blk['mentor_id']) ? (int) $blk['mentor_id'] : null,
             'action_id'                => $blk['action_id'] ?? null,
             'created_at'               => $blk['created_at'] ?? null,
@@ -1025,6 +1028,9 @@ class PlanJourneyService {
         }
 
         $mentorFeedbackId = !empty($payload['mentor_feedback_id']) ? (int) $payload['mentor_feedback_id'] : null;
+        $mentorFeedbackVersion = !empty($payload['mentor_feedback_version']) ? (int) $payload['mentor_feedback_version'] : null;
+        $mentorProposalId = !empty($payload['mentor_proposal_id']) ? sanitize_text_field((string) $payload['mentor_proposal_id']) : null;
+        $mentorProposalKey = !empty($payload['mentor_proposal_key']) ? sanitize_text_field((string) $payload['mentor_proposal_key']) : null;
         $mentorId = !empty($payload['mentor_id']) ? (int) $payload['mentor_id'] : null;
 
         // Build canonical task block & deterministic payload fingerprint before checking action_id idempotency
@@ -1040,52 +1046,59 @@ class PlanJourneyService {
         $scheduledDate = $isUnscheduled ? null : $date;
 
         $newBlock = [
-            'id'                   => $taskId,
-            'title'                => $title,
-            'subject'              => sanitize_text_field($payload['subject'] ?? 'General'),
-            'chapter'              => $chapter,
-            'chapter_key'          => !empty($payload['chapter_key']) ? sanitize_text_field((string) $payload['chapter_key']) : null,
-            'topic_id'             => (!empty($payload['topic_id']) && is_numeric($payload['topic_id'])) ? (int) $payload['topic_id'] : null,
-            'subtopic'             => $subtopic,
-            'sub_topic_id'         => $subTopicId,
-            'objective'            => $objective,
-            'objective_version'    => 1,
-            'task_type'            => sanitize_text_field($payload['task_type'] ?? ($source === 'lesson' ? 'Theory' : 'Study')),
-            'scheduled_date'       => $scheduledDate,
-            'day'                  => $dayName,
-            'slot'                 => sanitize_text_field($payload['slot'] ?? ($startTime ?? 'Flexible')),
-            'start_time'           => $startTime,
-            'duration'             => $duration,
-            'original_duration'    => $duration,
-            'is_untimed'           => $isUntimed,
-            'priority'             => sanitize_text_field($payload['priority'] ?? 'Medium'),
-            'priority_reason'      => $priorityReason !== '' ? $priorityReason : null,
-            'status'               => 'Not Started',
-            'outcome_state'        => null,
-            'is_completed'         => false,
-            'completion_criterion' => sanitize_textarea_field($payload['completion_criterion'] ?? ''),
-            'completion_note'      => '',
-            'blocked_reason'       => '',
-            'next_step'            => '',
-            'completed_at'         => null,
-            'completion_history'   => [],
-            'notes'                => $notes,
-            'origin'               => !empty($payload['origin']) ? sanitize_text_field((string) $payload['origin']) : null,
-            'blueprint_task_id'    => !empty($payload['blueprint_task_id']) ? sanitize_text_field((string) $payload['blueprint_task_id']) : null,
-            'blueprint_phase'      => !empty($payload['blueprint_phase']) ? sanitize_text_field((string) $payload['blueprint_phase']) : null,
-            'source'               => $source,
-            'source_id'            => $sourceId,
-            'source_url'           => $sourceUrl,
-            'source_title'         => sanitize_text_field($payload['source_title'] ?? $title),
-            'roadmap_priority_id'  => !empty($payload['roadmap_priority_id']) ? sanitize_text_field((string) $payload['roadmap_priority_id']) : null,
-            'review_item_uid'      => !empty($payload['review_item_uid']) ? sanitize_text_field((string) $payload['review_item_uid']) : null,
-            'autopsy_entry_uid'    => !empty($payload['autopsy_entry_uid']) ? sanitize_text_field((string) $payload['autopsy_entry_uid']) : null,
-            'is_autopsy_task'      => !empty($payload['is_autopsy_task']) || !empty($payload['autopsy_entry_uid']),
-            'mentor_feedback_id'   => $mentorFeedbackId,
-            'mentor_id'            => $mentorId,
-            'action_id'            => $actionId,
-            'created_at'           => $now,
-            'updated_at'           => $now,
+            'id'                      => $taskId,
+            'title'                   => $title,
+            'subject'                 => sanitize_text_field($payload['subject'] ?? 'General'),
+            'chapter'                 => $chapter,
+            'chapter_key'             => !empty($payload['chapter_key']) ? sanitize_text_field((string) $payload['chapter_key']) : null,
+            'topic_id'                => (!empty($payload['topic_id']) && is_numeric($payload['topic_id'])) ? (int) $payload['topic_id'] : null,
+            'subtopic'                => $subtopic,
+            'sub_topic_id'            => $subTopicId,
+            'objective'               => $objective,
+            'objective_version'       => 1,
+            'task_type'               => sanitize_text_field($payload['task_type'] ?? ($source === 'lesson' ? 'Theory' : 'Study')),
+            'scheduled_date'          => $scheduledDate,
+            'day'                     => $dayName,
+            'slot'                    => sanitize_text_field($payload['slot'] ?? ($startTime ?? 'Flexible')),
+            'start_time'              => $startTime,
+            'duration'                => $duration,
+            'original_duration'       => $duration,
+            'is_untimed'              => $isUntimed,
+            'priority'                => sanitize_text_field($payload['priority'] ?? 'Medium'),
+            'priority_reason'         => $priorityReason !== '' ? $priorityReason : null,
+            'status'                  => 'Not Started',
+            'outcome_state'           => null,
+            'is_completed'            => false,
+            'completion_criterion'    => sanitize_textarea_field($payload['completion_criterion'] ?? ''),
+            'completion_note'         => '',
+            'blocked_reason'          => '',
+            'next_step'               => '',
+            'completed_at'            => null,
+            'completion_history'      => [],
+            'notes'                   => $notes,
+            'origin'                  => !empty($payload['origin']) ? sanitize_text_field((string) $payload['origin']) : null,
+            'blueprint_task_id'       => !empty($payload['blueprint_task_id']) ? sanitize_text_field((string) $payload['blueprint_task_id']) : null,
+            'blueprint_phase'         => !empty($payload['blueprint_phase']) ? sanitize_text_field((string) $payload['blueprint_phase']) : null,
+            'source'                  => $source,
+            'source_id'               => $sourceId,
+            'source_url'              => $sourceUrl,
+            'source_title'            => sanitize_text_field($payload['source_title'] ?? $title),
+            'roadmap_priority_id'     => !empty($payload['roadmap_priority_id']) ? sanitize_text_field((string) $payload['roadmap_priority_id']) : null,
+            'review_item_uid'         => !empty($payload['review_item_uid']) ? sanitize_text_field((string) $payload['review_item_uid']) : null,
+            'weekly_review_proposal_id' => !empty($payload['weekly_review_proposal_id'])
+                ? sanitize_text_field((string) $payload['weekly_review_proposal_id'])
+                : (!empty($payload['review_item_uid']) ? sanitize_text_field((string) $payload['review_item_uid']) : null),
+            'weekly_review_week_key'  => !empty($payload['weekly_review_week_key']) ? sanitize_text_field((string) $payload['weekly_review_week_key']) : null,
+            'autopsy_entry_uid'       => !empty($payload['autopsy_entry_uid']) ? sanitize_text_field((string) $payload['autopsy_entry_uid']) : null,
+            'is_autopsy_task'         => !empty($payload['is_autopsy_task']) || !empty($payload['autopsy_entry_uid']),
+            'mentor_feedback_id'      => $mentorFeedbackId,
+            'mentor_feedback_version' => $mentorFeedbackVersion,
+            'mentor_proposal_id'      => $mentorProposalId,
+            'mentor_proposal_key'     => $mentorProposalKey,
+            'mentor_id'               => $mentorId,
+            'action_id'               => $actionId,
+            'created_at'              => $now,
+            'updated_at'              => $now,
         ];
         $requestFingerprint = self::computeCreateFingerprintFromBlock($newBlock, $scheduledDate);
         if ($actionId !== null && $actionId !== '') {
@@ -1108,13 +1121,29 @@ class PlanJourneyService {
 
         // 1. Cross-date & unscheduled deduplication for mentor suggested next actions
         if ($mentorFeedbackId !== null && $mentorFeedbackId > 0) {
+            $matchesMentorProposal = static function (array $existingBlock) use ($mentorFeedbackId, $mentorFeedbackVersion, $mentorProposalId): bool {
+                if ((int) ($existingBlock['mentor_feedback_id'] ?? 0) !== $mentorFeedbackId) {
+                    return false;
+                }
+                if ($mentorProposalId !== null && $mentorProposalId !== '') {
+                    if ((string) ($existingBlock['mentor_proposal_id'] ?? '') !== $mentorProposalId) {
+                        return false;
+                    }
+                    if ($mentorFeedbackVersion !== null && $mentorFeedbackVersion > 0 && !empty($existingBlock['mentor_feedback_version'])) {
+                        return (int) $existingBlock['mentor_feedback_version'] === $mentorFeedbackVersion;
+                    }
+                    return true;
+                }
+                return empty($existingBlock['mentor_proposal_id']);
+            };
+
             foreach ($data['planner'] as $dStr => $dObj) {
                 if (!empty($dObj['blocks']) && is_array($dObj['blocks'])) {
                     foreach ($dObj['blocks'] as $existingBlock) {
                         if (strtolower((string) ($existingBlock['status'] ?? '')) === 'cancelled') {
                             continue;
                         }
-                        if ((int) ($existingBlock['mentor_feedback_id'] ?? 0) === $mentorFeedbackId) {
+                        if ($matchesMentorProposal($existingBlock)) {
                             return [
                                 'success'         => true,
                                 'task'            => $this->normalizeTaskBlock($existingBlock, (string) $dStr),
@@ -1128,7 +1157,7 @@ class PlanJourneyService {
             }
             foreach ($data['unscheduled'] as $existingBlock) {
                 if (is_array($existingBlock) && strtolower((string) ($existingBlock['status'] ?? '')) !== 'cancelled') {
-                    if ((int) ($existingBlock['mentor_feedback_id'] ?? 0) === $mentorFeedbackId) {
+                    if ($matchesMentorProposal($existingBlock)) {
                         return [
                             'success'         => true,
                             'task'            => $this->normalizeTaskBlock($existingBlock, null),

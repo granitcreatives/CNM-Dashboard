@@ -458,7 +458,9 @@ class WeeklyReviewService
         }
         unset($hItem);
 
-        $activeStep = $requestedStep ?? (int) ($reviewRecord['current_step'] ?? 1);
+        $pendingOperation = $this->findInProgressApplyOperation($reviewRecord);
+
+        $activeStep = $requestedStep ?? ($pendingOperation !== null ? 3 : (int) ($reviewRecord['current_step'] ?? 1));
         $activeStep = max(1, min(3, $activeStep));
 
         $activeView = 'workspace';
@@ -469,8 +471,6 @@ class WeeklyReviewService
         } elseif ($reviewStatus === 'completed' && $requestedStep === null && $requestedView === null) {
             $activeView = 'detail';
         }
-
-        $pendingOperation = $this->findInProgressApplyOperation($reviewRecord);
 
         // Build normalized UI evidence alias with both list and {count, items} structures
         $fbSessions = is_array($step1Evidence['contextual_evidence']['focus_blocks'] ?? null)
@@ -1466,6 +1466,7 @@ class WeeklyReviewService
         $indCorrect = 0;
         $indIncorrect = 0;
         $totalQuestionsAttempted = 0;
+        $unansweredQuestionsCount = 0;
         $assistedAttemptsCount = 0;
         $solutionViewsCount = 0;
         $attemptItems = [];
@@ -1504,29 +1505,36 @@ class WeeklyReviewService
                 $sum = $this->practiceRepo->buildSummary($studentId, $cid, $attNum, $detailed);
                 $c = $sum['counts'] ?? [];
 
-                $attTotalQ = (int) ($sum['total_questions'] ?? $att['total_questions']);
+                $attRecordedQuestions = (int) ($sum['total_questions'] ?? count($detailed));
+                $attTotalQ = max($attRecordedQuestions, (int) ($att['total_questions'] ?? $attRecordedQuestions));
                 $attIndCorrect = (int) ($c['independent_correct'] ?? 0);
                 $attIndIncorrect = (int) ($c['independent_incorrect'] ?? 0);
+                $attIndDenominator = $attIndCorrect + $attIndIncorrect;
                 $attAssisted = (int) (($c['assisted_correct'] ?? 0) + ($c['assisted_incorrect'] ?? 0));
                 $attSolViewed = (int) (($c['solution_viewed_correct'] ?? 0) + ($c['solution_viewed_incorrect'] ?? 0));
+                $attUnanswered = (int) ($c['unanswered'] ?? 0) + max(0, $attTotalQ - $attRecordedQuestions);
 
                 $totalQuestionsAttempted += $attTotalQ;
                 $indCorrect += $attIndCorrect;
                 $indIncorrect += $attIndIncorrect;
                 $assistedAttemptsCount += $attAssisted;
                 $solutionViewsCount += $attSolViewed;
+                $unansweredQuestionsCount += $attUnanswered;
 
                 $attemptItems[] = [
-                    'attempt_id'           => (int) $att['id'],
-                    'checkpoint_id'        => $cid,
-                    'lesson_id'            => (int) $att['lesson_id'],
-                    'lesson_title'         => (string) ($att['lesson_title'] ?: ('Lesson #' . (int) $att['lesson_id'])),
-                    'attempt_number'       => $attNum,
-                    'total_questions'      => $attTotalQ,
-                    'independent_correct'  => $attIndCorrect,
-                    'assisted_questions'   => $attAssisted,
-                    'solution_views'       => $attSolViewed,
-                    'submitted_at'         => (string) $att['submitted_at'],
+                    'attempt_id'              => (int) $att['id'],
+                    'checkpoint_id'           => $cid,
+                    'lesson_id'               => (int) $att['lesson_id'],
+                    'lesson_title'            => (string) ($att['lesson_title'] ?: ('Lesson #' . (int) $att['lesson_id'])),
+                    'attempt_number'          => $attNum,
+                    'total_questions'         => $attTotalQ,
+                    'independent_correct'     => $attIndCorrect,
+                    'independent_incorrect'   => $attIndIncorrect,
+                    'independent_denominator' => $attIndDenominator,
+                    'assisted_questions'      => $attAssisted,
+                    'solution_views'          => $attSolViewed,
+                    'unanswered_questions'    => $attUnanswered,
+                    'submitted_at'            => (string) $att['submitted_at'],
                 ];
             }
         }
@@ -1566,22 +1574,38 @@ class WeeklyReviewService
             $solutionViewsCount += count($extraSolutions);
         }
 
-        $independentDenominator = $totalQuestionsAttempted;
+        // Independent correctness denominator includes ONLY independently answered questions.
+        // Assisted, solution-viewed, and unanswered questions never enter this denominator.
+        $independentDenominator = $indCorrect + $indIncorrect;
         $independentAccuracyPct = $independentDenominator > 0
             ? round(($indCorrect / $independentDenominator) * 100, 1)
             : null;
 
+        // Separately labelled coverage measure: independent successes / all questions (never "independent accuracy").
+        $coverageDenominator = $totalQuestionsAttempted;
+        $coveragePct = $coverageDenominator > 0
+            ? round(($indCorrect / $coverageDenominator) * 100, 1)
+            : null;
+
         return [
-            'independent_correct_count'   => $indCorrect,
-            'independent_incorrect_count' => $indIncorrect,
-            'independent_denominator'     => $independentDenominator,
-            'independent_label'           => sprintf('%d / %d independent answers', $indCorrect, $independentDenominator),
-            'independent_accuracy_pct'    => $independentAccuracyPct,
-            'assisted_attempts_count'     => $assistedAttemptsCount,
-            'solution_views_count'        => $solutionViewsCount,
-            'activity_measures_separate'  => true,
-            'overlap_explanation'         => 'Assisted attempts and solution views are separate activity measures. Because a student may use a hint and also view a solution on the same question, these activity measures may overlap and must not be added together or treated as independent mastery.',
-            'attempts'                    => $attemptItems,
+            'independent_correct_count'        => $indCorrect,
+            'independent_incorrect_count'      => $indIncorrect,
+            'independent_denominator'          => $independentDenominator,
+            'independent_label'                => sprintf('%d / %d independent answers', $indCorrect, $independentDenominator),
+            'independent_accuracy_pct'         => $independentAccuracyPct,
+            'total_questions_count'            => $coverageDenominator,
+            'unanswered_questions_count'       => $unansweredQuestionsCount,
+            'independent_coverage_count'       => $indCorrect,
+            'independent_coverage_denominator' => $coverageDenominator,
+            'independent_coverage_pct'         => $coveragePct,
+            'independent_coverage_label'       => sprintf('%d / %d total questions solved independently (coverage)', $indCorrect, $coverageDenominator),
+            'assisted_attempts_count'          => $assistedAttemptsCount,
+            'assisted_questions_count'         => $assistedAttemptsCount,
+            'solution_views_count'             => $solutionViewsCount,
+            'solution_viewed_questions_count'  => $solutionViewsCount,
+            'activity_measures_separate'       => true,
+            'overlap_explanation'              => 'Assisted attempts and solution views are separate activity measures. Because a student may use a hint and also view a solution on the same question, these activity measures may overlap and must not be added together or treated as independent mastery.',
+            'attempts'                         => $attemptItems,
         ];
     }
 
@@ -2190,6 +2214,19 @@ class WeeklyReviewService
                 return $replay;
             }
 
+            if ($reviewRecord['review_status'] === 'completed') {
+                throw new WeeklyReviewConflictException(
+                    'This weekly review is already completed and its historical record is protected. Use an explicit dated amendment to record post-completion additions.',
+                    'completed_review_immutable',
+                    [
+                        'current_version' => (int) $reviewRecord['version'],
+                        'review_status'   => 'completed',
+                        'workspace'       => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'view' => 'detail', 'can_edit' => true]),
+                    ],
+                    409
+                );
+            }
+
             $currentVersion = (int) $reviewRecord['version'];
             if ($expectedVersion !== $currentVersion) {
                 throw new WeeklyReviewConflictException(
@@ -2528,35 +2565,39 @@ class WeeklyReviewService
         $conceptCandidate = $this->findRealConceptCandidate($studentId, $step1Evidence, $step2Reflection);
         if ($conceptCandidate !== null) {
             $pid = 'wr_prop_' . $weekKey . '_concept_' . $conceptCandidate['key'];
+            $cIsCustom = !empty($conceptCandidate['is_custom']);
+            $cChoice = (string) ($conceptCandidate['schedule_choice'] ?? ($cIsCustom ? 'skip' : 'date'));
             $generated[$pid] = [
-                'proposal_id'         => $pid,
-                'proposal_type'       => 'add_concept',
-                'proposal_type_label' => self::PROPOSAL_TYPES['add_concept']['label'],
-                'is_custom'           => false,
-                'provenance_label'    => 'Evidence-supported proposal',
-                'target_task_id'      => null,
-                'source_date'         => null,
-                'source_in_next_week' => false,
-                'subject'             => $conceptCandidate['subject'],
-                'chapter'             => $conceptCandidate['chapter'],
-                'task_type'           => 'Theory',
-                'title'               => $conceptCandidate['title'],
-                'description'         => sprintf(
-                    'Add %d min concept review for %s (%s).',
+                'proposal_id'                 => $pid,
+                'proposal_type'               => 'add_concept',
+                'proposal_type_label'         => self::PROPOSAL_TYPES['add_concept']['label'],
+                'is_custom'                   => $cIsCustom,
+                'provenance_label'            => (string) ($conceptCandidate['provenance_label'] ?? ($cIsCustom ? 'Student-defined action' : 'Evidence-supported proposal')),
+                'target_task_id'              => null,
+                'source_date'                 => null,
+                'source_in_next_week'         => false,
+                'subject'                     => $conceptCandidate['subject'],
+                'chapter'                     => $conceptCandidate['chapter'],
+                'task_type'                   => 'Theory',
+                'title'                       => $conceptCandidate['title'],
+                'description'                 => sprintf(
+                    'Add %d min (Editable estimate) concept review for %s (%s).',
                     $conceptCandidate['duration_minutes'],
                     $conceptCandidate['title'],
                     $conceptCandidate['subject']
                 ),
-                'reason'              => $conceptCandidate['reason'],
-                'supporting_evidence' => $conceptCandidate['supporting_evidence'],
-                'before_minutes'      => 0,
-                'estimated_minutes'   => $conceptCandidate['duration_minutes'],
-                'is_untimed'          => false,
-                'schedule_choice'     => 'date',
-                'scheduled_date'      => $day2,
-                'selected'            => true,
-                'lesson_id'           => $conceptCandidate['lesson_id'],
-                'completion_criterion'=> $conceptCandidate['completion_criterion'],
+                'reason'                      => $conceptCandidate['reason'],
+                'supporting_evidence'         => $conceptCandidate['supporting_evidence'],
+                'before_minutes'              => 0,
+                'estimated_minutes'           => $conceptCandidate['duration_minutes'],
+                'effort_is_editable_estimate' => true,
+                'effort_estimate_label'       => 'Editable estimate',
+                'is_untimed'                  => false,
+                'schedule_choice'             => $cChoice,
+                'scheduled_date'              => $cChoice === 'date' ? $day2 : null,
+                'selected'                    => array_key_exists('selected', $conceptCandidate) ? (bool) $conceptCandidate['selected'] : ($cChoice !== 'skip'),
+                'lesson_id'                   => $conceptCandidate['lesson_id'],
+                'completion_criterion'        => $conceptCandidate['completion_criterion'],
             ];
         }
 
@@ -2565,34 +2606,44 @@ class WeeklyReviewService
         $practiceCandidate = $this->findRealPracticeCandidate($studentId, $step1Evidence, $step2Reflection);
         if ($practiceCandidate !== null) {
             $pid = 'wr_prop_' . $weekKey . '_practice_' . $practiceCandidate['key'];
+            $pIsCustom = !empty($practiceCandidate['is_custom']);
+            $pChoice = (string) ($practiceCandidate['schedule_choice'] ?? ($pIsCustom ? 'skip' : 'date'));
+            $pDefaultSelected = array_key_exists('selected', $practiceCandidate)
+                ? (bool) $practiceCandidate['selected']
+                : (!$pIsCustom && $pChoice !== 'skip' && count($generated) < 3);
+            if (!$pDefaultSelected && !isset($practiceCandidate['schedule_choice'])) {
+                $pChoice = 'skip';
+            }
             $generated[$pid] = [
-                'proposal_id'         => $pid,
-                'proposal_type'       => 'add_practice',
-                'proposal_type_label' => self::PROPOSAL_TYPES['add_practice']['label'],
-                'is_custom'           => false,
-                'provenance_label'    => 'Evidence-supported proposal',
-                'target_task_id'      => null,
-                'source_date'         => null,
-                'source_in_next_week' => false,
-                'subject'             => $practiceCandidate['subject'],
-                'chapter'             => $practiceCandidate['chapter'],
-                'task_type'           => 'Practice',
-                'title'               => $practiceCandidate['title'],
-                'description'         => sprintf(
-                    'Add %d min independent problem-solving block for %s.',
+                'proposal_id'                 => $pid,
+                'proposal_type'               => 'add_practice',
+                'proposal_type_label'         => self::PROPOSAL_TYPES['add_practice']['label'],
+                'is_custom'                   => $pIsCustom,
+                'provenance_label'            => (string) ($practiceCandidate['provenance_label'] ?? ($pIsCustom ? 'Student-defined action' : 'Evidence-supported proposal')),
+                'target_task_id'              => null,
+                'source_date'                 => null,
+                'source_in_next_week'         => false,
+                'subject'                     => $practiceCandidate['subject'],
+                'chapter'                     => $practiceCandidate['chapter'],
+                'task_type'                   => 'Practice',
+                'title'                       => $practiceCandidate['title'],
+                'description'                 => sprintf(
+                    'Add %d min (Editable estimate) independent problem-solving block for %s.',
                     $practiceCandidate['duration_minutes'],
                     $practiceCandidate['title']
                 ),
-                'reason'              => $practiceCandidate['reason'],
-                'supporting_evidence' => $practiceCandidate['supporting_evidence'],
-                'before_minutes'      => 0,
-                'estimated_minutes'   => $practiceCandidate['duration_minutes'],
-                'is_untimed'          => false,
-                'schedule_choice'     => 'date',
-                'scheduled_date'      => $day3,
-                'selected'            => (count($generated) < 3),
-                'lesson_id'           => $practiceCandidate['lesson_id'],
-                'completion_criterion'=> $practiceCandidate['completion_criterion'],
+                'reason'                      => $practiceCandidate['reason'],
+                'supporting_evidence'         => $practiceCandidate['supporting_evidence'],
+                'before_minutes'              => 0,
+                'estimated_minutes'           => $practiceCandidate['duration_minutes'],
+                'effort_is_editable_estimate' => true,
+                'effort_estimate_label'       => 'Editable estimate',
+                'is_untimed'                  => false,
+                'schedule_choice'             => $pChoice,
+                'scheduled_date'              => $pChoice === 'date' ? $day3 : null,
+                'selected'                    => $pDefaultSelected,
+                'lesson_id'                   => $practiceCandidate['lesson_id'],
+                'completion_criterion'        => $practiceCandidate['completion_criterion'],
             ];
         }
 
@@ -2602,32 +2653,34 @@ class WeeklyReviewService
         if ($correctionCandidate !== null) {
             $pid = 'wr_prop_' . $weekKey . '_corr_' . $correctionCandidate['key'];
             $generated[$pid] = [
-                'proposal_id'         => $pid,
-                'proposal_type'       => 'schedule_correction',
-                'proposal_type_label' => self::PROPOSAL_TYPES['schedule_correction']['label'],
-                'is_custom'           => false,
-                'provenance_label'    => 'Evidence-supported proposal',
-                'target_task_id'      => null,
-                'source_date'         => null,
-                'source_in_next_week' => false,
-                'subject'             => $correctionCandidate['subject'],
-                'chapter'             => $correctionCandidate['chapter'],
-                'task_type'           => 'Revision',
-                'title'               => $correctionCandidate['title'],
-                'description'         => sprintf(
-                    'Schedule %d min correction/reassessment block: %s.',
+                'proposal_id'                 => $pid,
+                'proposal_type'               => 'schedule_correction',
+                'proposal_type_label'         => self::PROPOSAL_TYPES['schedule_correction']['label'],
+                'is_custom'                   => !empty($correctionCandidate['is_custom']),
+                'provenance_label'            => (string) ($correctionCandidate['provenance_label'] ?? 'Evidence-supported proposal'),
+                'target_task_id'              => null,
+                'source_date'                 => null,
+                'source_in_next_week'         => false,
+                'subject'                     => $correctionCandidate['subject'],
+                'chapter'                     => $correctionCandidate['chapter'],
+                'task_type'                   => 'Revision',
+                'title'                       => $correctionCandidate['title'],
+                'description'                 => sprintf(
+                    'Schedule %d min (Editable estimate) correction/reassessment block: %s.',
                     $correctionCandidate['duration_minutes'],
                     $correctionCandidate['title']
                 ),
-                'reason'              => $correctionCandidate['reason'],
-                'supporting_evidence' => $correctionCandidate['supporting_evidence'],
-                'before_minutes'      => 0,
-                'estimated_minutes'   => $correctionCandidate['duration_minutes'],
-                'is_untimed'          => false,
-                'schedule_choice'     => 'unscheduled',
-                'scheduled_date'      => null,
-                'selected'            => false,
-                'lesson_id'           => $correctionCandidate['lesson_id'],
+                'reason'                      => $correctionCandidate['reason'],
+                'supporting_evidence'         => $correctionCandidate['supporting_evidence'],
+                'before_minutes'              => 0,
+                'estimated_minutes'           => $correctionCandidate['duration_minutes'],
+                'effort_is_editable_estimate' => true,
+                'effort_estimate_label'       => 'Editable estimate',
+                'is_untimed'                  => false,
+                'schedule_choice'             => 'unscheduled',
+                'scheduled_date'              => null,
+                'selected'                    => false,
+                'lesson_id'                   => $correctionCandidate['lesson_id'],
                 'completion_criterion'=> $correctionCandidate['completion_criterion'],
             ];
         }
@@ -2787,13 +2840,56 @@ class WeeklyReviewService
             }
         }
 
-        // Synchronize against applied_adjustments and live power_planner tasks so already-applied proposals
-        // show their existing task link and are never re-applied as duplicates
+        // Synchronize against applied_adjustments, any active in-progress operation's applied_by_proposal,
+        // and live power_planner tasks so already-applied proposals show their existing task link and are never re-applied as duplicates
         $appliedByProposalId = [];
         foreach (($reviewRecord['applied_adjustments'] ?? []) as $appAdj) {
             if (is_array($appAdj) && !empty($appAdj['proposal_id'])) {
                 $appliedByProposalId[(string) $appAdj['proposal_id']] = $appAdj;
             }
+        }
+        $inProgOpForProposals = $this->findInProgressApplyOperation($reviewRecord);
+        if ($inProgOpForProposals !== null) {
+            foreach (($inProgOpForProposals['entry']['progress']['applied_by_proposal'] ?? []) as $pKey => $appAdj) {
+                if (is_array($appAdj)) {
+                    $appliedByProposalId[(string) ($appAdj['proposal_id'] ?? $pKey)] = $appAdj;
+                }
+            }
+        }
+
+        if (!empty($draftList)) {
+            $draftPids = [];
+            $draftNonCustomTypes = [];
+            foreach ($draftList as $dItem) {
+                if (is_array($dItem) && !empty($dItem['proposal_id'])) {
+                    $dPid = (string) $dItem['proposal_id'];
+                    $draftPids[$dPid] = true;
+                    $dType = (string) ($dItem['proposal_type'] ?? '');
+                    if ($dType !== '' && $dType !== 'custom_action' && empty($dItem['is_custom'])) {
+                        $draftNonCustomTypes[$dType] = true;
+                    }
+                }
+            }
+            $orderedGenerated = [];
+            foreach ($draftList as $dItem) {
+                if (is_array($dItem) && !empty($dItem['proposal_id'])) {
+                    $dPid = (string) $dItem['proposal_id'];
+                    if (isset($generated[$dPid])) {
+                        $orderedGenerated[$dPid] = $generated[$dPid];
+                    }
+                }
+            }
+            foreach ($generated as $gPid => $gProp) {
+                if (isset($orderedGenerated[$gPid])) {
+                    continue;
+                }
+                $gType = (string) ($gProp['proposal_type'] ?? '');
+                if (isset($draftNonCustomTypes[$gType]) && !isset($appliedByProposalId[$gPid])) {
+                    continue;
+                }
+                $orderedGenerated[$gPid] = $gProp;
+            }
+            $generated = $orderedGenerated;
         }
 
         $liveTaskLookup = $this->buildLivePlannerTaskLookup($rawPlannerData);
@@ -2846,9 +2942,18 @@ class WeeklyReviewService
                 $prop['status'] = $prop['selected'] ? 'selected' : 'skipped';
             }
 
+            $isFixedEffortEstimate = in_array((string) ($prop['proposal_type'] ?? ''), ['add_concept', 'add_practice', 'schedule_correction', 'custom_action', 'reduce_scope'], true)
+                || !empty($prop['effort_is_editable_estimate'])
+                || !empty($prop['is_custom']);
+            $prop['effort_is_editable_estimate'] = $isFixedEffortEstimate;
+            $prop['effort_estimate_label'] = !empty($prop['is_untimed'])
+                ? 'Untimed'
+                : ($isFixedEffortEstimate ? 'Editable estimate' : 'Saved task duration');
             $prop['effort_label'] = !empty($prop['is_untimed'])
                 ? 'Untimed'
-                : (((int) ($prop['estimated_minutes'] ?? 0)) . ' min');
+                : ($isFixedEffortEstimate
+                    ? (((int) ($prop['estimated_minutes'] ?? 0)) . ' min (Editable estimate)')
+                    : (((int) ($prop['estimated_minutes'] ?? 0)) . ' min'));
             $prop['impact_summary'] = $this->computeProposalImpactLine($prop, $nextMondayStr, $nextSundayStr);
 
             // Normalized UI aliases for refocus-weekly-review.js
@@ -2858,7 +2963,7 @@ class WeeklyReviewService
             $prop['what_changes'] = (string) ($prop['description'] ?? '');
             $prop['why'] = (string) ($prop['reason'] ?? '');
             $prop['is_student_defined'] = !empty($prop['is_custom']);
-            $prop['is_student_defined_estimate'] = !empty($prop['is_custom']);
+            $prop['is_student_defined_estimate'] = !empty($prop['is_custom']) || $isFixedEffortEstimate;
             $prop['impact_on_existing_work'] = $prop['impact_summary'];
             if (is_array($prop['supporting_evidence'] ?? null) && isset($prop['supporting_evidence'][0])) {
                 $prop['supporting_evidence_items'] = $prop['supporting_evidence'];
@@ -3283,8 +3388,327 @@ class WeeklyReviewService
     }
 
     /**
+     * Normalize an academic subject string from source metadata without ever defaulting to Physics.
+     */
+    protected function normalizeAcademicSubject(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $clean = trim($raw);
+        if ($clean === '') {
+            return null;
+        }
+        $lower = strtolower($clean);
+        if (in_array($lower, ['general', 'none', 'unknown', 'unmapped', 'n/a', 'na'], true)) {
+            return null;
+        }
+        if (str_contains($lower, 'chem')) {
+            return 'Chemistry';
+        }
+        if (str_contains($lower, 'math')) {
+            return 'Mathematics';
+        }
+        if (str_contains($lower, 'phys')) {
+            return 'Physics';
+        }
+        if (str_contains($lower, 'bio') || str_contains($lower, 'botan') || str_contains($lower, 'zoolog')) {
+            return 'Biology';
+        }
+        return ucwords($clean);
+    }
+
+    /**
+     * Derive an academic subject from course/lesson/chapter titles when explicit subject metadata is absent,
+     * returning null when no justified academic subject mapping exists (never defaulting to Physics).
+     */
+    protected function deriveSubjectFromText(string ...$texts): ?string
+    {
+        foreach ($texts as $txt) {
+            $lower = strtolower(trim($txt));
+            if ($lower === '') {
+                continue;
+            }
+            if (preg_match('/\b(chemistry|organic|inorganic|stoichiometr|mole\s+concept|equilibrium|electrochem|thermochem|chemical|atomic\s+structure|periodic|coordination|aldehyd|ketone|amine|haloalkane|polymer|biomolecule|redox|ionic|p-block|d-block|s-block|solutions|kinetics)\b/i', $lower)) {
+                return 'Chemistry';
+            }
+            if (preg_match('/\b(mathematics|maths|math|calculus|algebra|trigonometr|coordinate\s+geometr|parabola|ellipse|hyperbola|conic|integral|integration|differential|derivative|probability|permutation|combination|binomial|matrix|matrices|determinant|vector|complex\s+number|quadratic|sequence|series|straight\s+line|circle|limits|continuity)\b/i', $lower)) {
+                return 'Mathematics';
+            }
+            if (preg_match('/\b(physics|kinematics|rotational|electrostatics|magnetism|optics|gravitation|thermodynamics|waves|oscillations|shm|current\s+electricity|capacitor|inductance|alternating\s+current|modern\s+physics|semiconductor|nuclear|photoelectric|mechanics|fluid|friction|work\s+power|newton|torque|coulomb|gauss)\b/i', $lower)) {
+                return 'Physics';
+            }
+            if (preg_match('/\b(biology|botany|zoology|genetics|ecology|cell\s+biology|photosynthesis|respiration|physiology|reproduction|evolution|biotechnology)\b/i', $lower)) {
+                return 'Biology';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Verify that a lesson is published, belongs to a published course, is entitled for `$studentId`,
+     * and has a justified academic/syllabus mapping.
+     *
+     * @return array{lesson_id:int,lesson_title:string,course_title:string,subject:string,chapter:string,topic_id:?int,sub_topic_id:?int}|null
+     */
+    protected function resolveEntitledPublishedLesson(int $studentId, int $lessonId, int $checkpointId = 0): ?array
+    {
+        $lessonsTable = $this->wpdb->prefix . 'cnm_course_lessons';
+        $coursesTable = $this->wpdb->prefix . 'cnm_courses';
+        $checkpointsTable = $this->wpdb->prefix . 'cnm_checkpoints';
+
+        if ($lessonId <= 0 && $checkpointId > 0
+            && $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $checkpointsTable)) === $checkpointsTable
+        ) {
+            $cpLessonId = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT lesson_id FROM {$checkpointsTable} WHERE id = %d LIMIT 1",
+                $checkpointId
+            ));
+            if ($cpLessonId > 0) {
+                $lessonId = $cpLessonId;
+            }
+        }
+
+        if ($lessonId <= 0) {
+            return null;
+        }
+
+        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $lessonsTable)) !== $lessonsTable
+            || $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $coursesTable)) !== $coursesTable
+        ) {
+            return null;
+        }
+
+        $row = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT l.id AS lesson_id, l.course_id, l.title AS lesson_title, l.status AS lesson_status,
+                    c.title AS course_title, c.status AS course_status, c.product_code
+             FROM {$lessonsTable} l
+             INNER JOIN {$coursesTable} c ON c.id = l.course_id
+             WHERE l.id = %d
+             LIMIT 1",
+            $lessonId
+        ), ARRAY_A);
+
+        if (!is_array($row) || empty($row['lesson_id'])) {
+            return null;
+        }
+
+        // 1. Verify both lesson and course publication status
+        if (strtolower(trim((string) ($row['lesson_status'] ?? ''))) !== 'published'
+            || strtolower(trim((string) ($row['course_status'] ?? ''))) !== 'published'
+        ) {
+            return null;
+        }
+
+        // 2. Verify student entitlement for the course product_code
+        $productCode = trim((string) ($row['product_code'] ?? ''));
+        if ($productCode !== '' && !$this->entitlementRepo->hasAccess($studentId, $productCode)) {
+            return null;
+        }
+        if ($this->courseRepo->getLessonForStudent($lessonId, $studentId) === null) {
+            return null;
+        }
+
+        // 3. Resolve academic mapping from lesson metadata, syllabus taxonomy, and course/lesson records
+        $meta = $this->courseRepo->getLessonMeta($lessonId);
+        if (!empty($meta['unmapped']) || !empty($meta['missing_mapping'])) {
+            return null;
+        }
+
+        $courseTitle = trim((string) ($row['course_title'] ?? ''));
+        $lessonTitle = trim((string) ($row['lesson_title'] ?? ''));
+
+        $subject = $this->normalizeAcademicSubject(isset($meta['subject']) ? (string) $meta['subject'] : null);
+        $chapter = trim((string) ($meta['chapter'] ?? ($meta['topic_title'] ?? ($meta['chapter_title'] ?? ''))));
+
+        $metaSubTopicId = !empty($meta['sub_topic_id']) ? (int) $meta['sub_topic_id'] : null;
+        $metaTopicId = !empty($meta['topic_id']) ? (int) $meta['topic_id'] : null;
+        $metaSubjectId = !empty($meta['subject_id']) ? (int) $meta['subject_id'] : null;
+        $taxonomy = $this->courseRepo->resolveAcademicTaxonomy($metaSubTopicId, $metaTopicId, $metaSubjectId);
+        $topicId = !empty($taxonomy['topic_id']) ? (int) $taxonomy['topic_id'] : $metaTopicId;
+        $subTopicId = !empty($taxonomy['sub_topic_id']) ? (int) $taxonomy['sub_topic_id'] : $metaSubTopicId;
+
+        if ($subject === null && !empty($taxonomy['subject_name'])) {
+            $subject = $this->normalizeAcademicSubject((string) $taxonomy['subject_name']);
+        }
+        if ($chapter === '' && !empty($taxonomy['topic_name'])) {
+            $chapter = trim((string) $taxonomy['topic_name']);
+        }
+
+        if (($subject === null || $chapter === '') && $topicId !== null && $topicId > 0) {
+            $topicsTable = $this->wpdb->prefix . 'cnm_syllabus_topics';
+            if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $topicsTable)) === $topicsTable) {
+                $tRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT title, subject FROM {$topicsTable} WHERE id = %d LIMIT 1",
+                    $topicId
+                ), ARRAY_A);
+                if (is_array($tRow)) {
+                    if ($subject === null && !empty($tRow['subject'])) {
+                        $subject = $this->normalizeAcademicSubject((string) $tRow['subject']);
+                    }
+                    if ($chapter === '' && !empty($tRow['title'])) {
+                        $chapter = trim((string) $tRow['title']);
+                    }
+                }
+            }
+        }
+
+        if ($subject === null) {
+            $subject = $this->deriveSubjectFromText($chapter, $lessonTitle, $courseTitle);
+        }
+
+        // Require a justified academic subject mapping (never fall back to hardcoded Physics)
+        if ($subject === null) {
+            return null;
+        }
+
+        if ($chapter === '') {
+            $chapter = $lessonTitle !== '' ? $lessonTitle : $courseTitle;
+        }
+        if ($chapter === '') {
+            return null;
+        }
+
+        return [
+            'lesson_id'    => (int) $row['lesson_id'],
+            'lesson_title' => $lessonTitle !== '' ? $lessonTitle : $chapter,
+            'course_title' => $courseTitle,
+            'subject'      => $subject,
+            'chapter'      => $chapter,
+            'topic_id'     => $topicId,
+            'sub_topic_id' => $subTopicId,
+        ];
+    }
+
+    /**
+     * Find a published, entitled lesson that is explicitly mapped to the given chapter/subject for `$studentId`.
+     * Never selects an arbitrary first published lesson.
+     */
+    protected function findEntitledPublishedLessonForChapter(int $studentId, string $chapterTitle, string $subject): ?int
+    {
+        $lessonsTable = $this->wpdb->prefix . 'cnm_course_lessons';
+        $coursesTable = $this->wpdb->prefix . 'cnm_courses';
+        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $lessonsTable)) !== $lessonsTable
+            || $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $coursesTable)) !== $coursesTable
+        ) {
+            return null;
+        }
+
+        $normTarget = strtolower(preg_replace('/[^a-z0-9]+/', '', $chapterTitle));
+        if ($normTarget === '') {
+            return null;
+        }
+
+        $rows = $this->wpdb->get_results(
+            "SELECT l.id AS lesson_id, l.title AS lesson_title
+             FROM {$lessonsTable} l
+             INNER JOIN {$coursesTable} c ON c.id = l.course_id
+             WHERE l.status = 'published' AND c.status = 'published'
+             ORDER BY l.id ASC LIMIT 50",
+            ARRAY_A
+        ) ?: [];
+
+        foreach ($rows as $r) {
+            $lid = (int) ($r['lesson_id'] ?? 0);
+            if ($lid <= 0) {
+                continue;
+            }
+            $ctx = $this->resolveEntitledPublishedLesson($studentId, $lid);
+            if ($ctx === null) {
+                continue;
+            }
+            if (strcasecmp($ctx['subject'], $subject) !== 0) {
+                continue;
+            }
+            $normChap = strtolower(preg_replace('/[^a-z0-9]+/', '', $ctx['chapter']));
+            $normTitle = strtolower(preg_replace('/[^a-z0-9]+/', '', $ctx['lesson_title']));
+            if (($normChap !== '' && ($normChap === $normTarget || str_contains($normChap, $normTarget) || str_contains($normTarget, $normChap)))
+                || ($normTitle !== '' && ($normTitle === $normTarget || str_contains($normTitle, $normTarget) || str_contains($normTarget, $normTitle)))
+            ) {
+                return $lid;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve chapter title, subject, and optional entitled lesson mapping from a `rank_snapshot` chapter key.
+     * Returns null if the chapter key has no valid academic subject mapping (never hardcoding Physics).
+     *
+     * @param array<string, mixed> $rankData
+     * @return array{chapter_title:string,subject:string,lesson_id:?int}|null
+     */
+    protected function resolveChapterMetadata(int $studentId, string $chapterKey, array $rankData): ?array
+    {
+        $rawChapters = is_array($rankData['chapters'] ?? null) ? $rankData['chapters'] : [];
+        $entry = is_array($rawChapters[$chapterKey] ?? null) ? $rawChapters[$chapterKey] : null;
+        if ($entry !== null && (!empty($entry['unmapped']) || !empty($entry['missing_mapping']))) {
+            return null;
+        }
+
+        $subject = $entry !== null
+            ? $this->normalizeAcademicSubject(isset($entry['subject']) ? (string) $entry['subject'] : null)
+            : null;
+        $chapTitle = $entry !== null
+            ? trim((string) ($entry['title'] ?? ($entry['chapter_title'] ?? ($entry['name'] ?? ''))))
+            : '';
+
+        $master = ChapterPriorityEngine::getMasterChaptersList();
+        $normKey = strtolower(preg_replace('/[^a-z0-9]+/', '', $chapterKey));
+
+        foreach ($master as $classNorm => $subjectsMap) {
+            if (!is_array($subjectsMap)) {
+                continue;
+            }
+            foreach ($subjectsMap as $masterSubj => $chapList) {
+                if (!is_array($chapList)) {
+                    continue;
+                }
+                foreach ($chapList as $masterChapName) {
+                    $chapId = md5($classNorm . '_' . $masterSubj . '_' . $masterChapName);
+                    $normMaster = strtolower(preg_replace('/[^a-z0-9]+/', '', (string) $masterChapName));
+                    if ($chapterKey === $chapId
+                        || strcasecmp($chapterKey, (string) $masterChapName) === 0
+                        || ($normKey !== '' && $normMaster !== '' && ($normKey === $normMaster || str_contains($normMaster, $normKey) || str_contains($normKey, $normMaster)))
+                    ) {
+                        if ($subject === null) {
+                            $subject = $this->normalizeAcademicSubject((string) $masterSubj);
+                        }
+                        if ($chapTitle === '') {
+                            $chapTitle = (string) $masterChapName;
+                        }
+                        break 3;
+                    }
+                }
+            }
+        }
+
+        if ($chapTitle === '' && !preg_match('/^[a-f0-9]{32}$/i', $chapterKey)) {
+            $chapTitle = ucwords(str_replace(['_', '-'], ' ', $chapterKey));
+        }
+
+        if ($subject === null && $chapTitle !== '') {
+            $subject = $this->deriveSubjectFromText($chapTitle);
+        }
+
+        if ($subject === null || $chapTitle === '') {
+            return null;
+        }
+
+        $linkedLessonId = $this->findEntitledPublishedLessonForChapter($studentId, $chapTitle, $subject);
+
+        return [
+            'chapter_title' => $chapTitle,
+            'subject'       => $subject,
+            'lesson_id'     => $linkedLessonId,
+        ];
+    }
+
+    /**
      * Find a real published & entitled concept lesson or B/C-rated syllabus chapter for `add_concept`.
-     * Never invents lessons or chapters outside the student's real syllabus/courses.
+     * Never invents lessons or chapters outside the student's real syllabus/courses, never hardcodes Physics,
+     * and never selects the first published lesson as a fallback recommendation.
      *
      * @param array<string, mixed> $step1Evidence
      * @param array<string, mixed> $step2Reflection
@@ -3295,95 +3719,118 @@ class WeeklyReviewService
         array $step1Evidence,
         array $step2Reflection
     ): ?array {
-        $lessonsTable = $this->wpdb->prefix . 'cnm_course_lessons';
-        $coursesTable = $this->wpdb->prefix . 'cnm_courses';
-
-        // 1. Check if any checkpoint attempt in the week had incorrect independent answers on a published lesson
+        // 1. Check if any checkpoint attempt in the week had non-mastered questions on a published, entitled, mapped lesson
         foreach (($step1Evidence['learning_results']['attempts'] ?? []) as $att) {
             if (!is_array($att)) {
                 continue;
             }
             $lid = (int) ($att['lesson_id'] ?? 0);
+            $cid = (int) ($att['checkpoint_id'] ?? 0);
             $indCorr = (int) ($att['independent_correct'] ?? 0);
+            $indDenom = (int) ($att['independent_denominator'] ?? 0);
             $totQ = (int) ($att['total_questions'] ?? 0);
-            if ($lid > 0 && $totQ > $indCorr) {
-                $lessonTitle = (string) ($att['lesson_title'] ?? ('Lesson #' . $lid));
+            if ($totQ > $indCorr || $indDenom > $indCorr) {
+                $lessonCtx = $this->resolveEntitledPublishedLesson($studentId, $lid, $cid);
+                if ($lessonCtx === null) {
+                    continue;
+                }
+                $resolvedLid = (int) $lessonCtx['lesson_id'];
+                $lessonTitle = (string) $lessonCtx['lesson_title'];
                 return [
-                    'key'                  => 'les_' . $lid,
-                    'lesson_id'            => $lid,
-                    'subject'              => 'Physics',
-                    'chapter'              => $lessonTitle,
-                    'title'                => 'Concept review: ' . $lessonTitle,
-                    'duration_minutes'     => 35,
-                    'reason'               => sprintf('Independent checkpoint score was %d/%d on %s this week.', $indCorr, $totQ, $lessonTitle),
-                    'supporting_evidence'  => [
-                        sprintf('Assessed checkpoint attempt: %d/%d independent answers on "%s".', $indCorr, $totQ, $lessonTitle),
-                        'Linked to published lesson #' . $lid . '.',
+                    'key'                         => 'les_' . $resolvedLid,
+                    'lesson_id'                   => $resolvedLid,
+                    'subject'                     => $lessonCtx['subject'],
+                    'chapter'                     => $lessonCtx['chapter'],
+                    'title'                       => 'Concept review: ' . $lessonTitle,
+                    'duration_minutes'            => 35,
+                    'effort_is_editable_estimate' => true,
+                    'effort_estimate_label'       => 'Editable estimate',
+                    'reason'                      => sprintf(
+                        'Independent checkpoint score was %d/%d (%d/%d total questions) on %s this week.',
+                        $indCorr,
+                        $indDenom,
+                        $indCorr,
+                        $totQ,
+                        $lessonTitle
+                    ),
+                    'supporting_evidence'         => [
+                        sprintf('Assessed checkpoint attempt: %d/%d independent answers (%d/%d total coverage) on "%s" (%s).', $indCorr, $indDenom, $indCorr, $totQ, $lessonTitle, $lessonCtx['subject']),
+                        'Linked to published & entitled lesson #' . $resolvedLid . '.',
                     ],
-                    'completion_criterion' => 'Review core concept derivation and solve 2 foundational examples without hints.',
+                    'completion_criterion'        => 'Review core concept derivation and solve 2 foundational examples without hints.',
                 ];
             }
         }
 
-        // 2. Check student's B/C-rated chapters from Rank Snapshot
+        // 2. Check student's B/C-rated chapters from Rank Snapshot (resolving actual subject & academic mapping)
         $rankState = $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default');
         $rankData = ($rankState && is_array($rankState->data_decoded ?? null)) ? $rankState->data_decoded : [];
         $grades = ChapterPriorityEngine::extractEffectiveChapterGrades($rankData, $studentId);
+        foreach (($rankData['chapters'] ?? []) as $ck => $ci) {
+            if (!isset($grades[$ck]) && is_array($ci) && !empty($ci['grade'])) {
+                $grades[(string) $ck] = strtoupper(trim((string) $ci['grade']));
+            }
+        }
         foreach ($grades as $chapKey => $grade) {
             if (in_array((string) $grade, ['C', 'B'], true)) {
-                $chapTitle = ucwords(str_replace(['_', '-'], ' ', (string) $chapKey));
+                $chapMeta = $this->resolveChapterMetadata($studentId, (string) $chapKey, $rankData);
+                if ($chapMeta === null) {
+                    continue;
+                }
+                $chapTitle = $chapMeta['chapter_title'];
+                $chapSubject = $chapMeta['subject'];
+                $hasMappedLesson = !empty($chapMeta['lesson_id']);
                 return [
-                    'key'                  => 'chap_' . substr(md5((string) $chapKey), 0, 8),
-                    'lesson_id'            => null,
-                    'subject'              => 'Physics',
-                    'chapter'              => $chapTitle,
-                    'title'                => 'Concept reinforcement: ' . $chapTitle,
-                    'duration_minutes'     => 35,
-                    'reason'               => sprintf('Your saved Rank Snapshot rating for %s is %s.', $chapTitle, (string) $grade),
-                    'supporting_evidence'  => [
-                        sprintf('Student self-rating in Rank Snapshot: %s (%s).', (string) $grade, $chapTitle),
+                    'key'                         => 'chap_' . substr(md5((string) $chapKey), 0, 8),
+                    'lesson_id'                   => $chapMeta['lesson_id'],
+                    'is_custom'                   => !$hasMappedLesson,
+                    'provenance_label'            => $hasMappedLesson ? 'Evidence-supported proposal' : 'Student-defined action',
+                    'subject'                     => $chapSubject,
+                    'chapter'                     => $chapTitle,
+                    'title'                       => 'Concept reinforcement: ' . $chapTitle,
+                    'duration_minutes'            => 35,
+                    'effort_is_editable_estimate' => true,
+                    'effort_estimate_label'       => 'Editable estimate',
+                    'reason'                      => sprintf('Your saved Rank Snapshot rating for %s (%s) is %s.', $chapTitle, $chapSubject, (string) $grade),
+                    'supporting_evidence'         => [
+                        sprintf('Student self-rating in Rank Snapshot: %s (%s · %s).', (string) $grade, $chapTitle, $chapSubject),
                     ],
-                    'completion_criterion' => 'Summarize core formulas and complete 3 concept checks independently.',
+                    'completion_criterion'        => 'Summarize core formulas and complete 3 concept checks independently.',
                 ];
             }
         }
 
-        // 3. Check published & entitled courses for a published lesson
-        if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $lessonsTable)) === $lessonsTable
-            && $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $coursesTable)) === $coursesTable
-        ) {
-            $row = $this->wpdb->get_row(
-                "SELECT l.id AS lesson_id, l.title AS lesson_title, c.title AS course_title, c.product_code
-                 FROM {$lessonsTable} l
-                 INNER JOIN {$coursesTable} c ON c.id = l.course_id
-                 WHERE l.status = 'published' AND c.status = 'published'
-                 ORDER BY l.id ASC LIMIT 1",
-                ARRAY_A
-            );
-            if (is_array($row) && !empty($row['lesson_id'])) {
-                $lid = (int) $row['lesson_id'];
-                $lTitle = (string) $row['lesson_title'];
-                return [
-                    'key'                  => 'pub_' . $lid,
-                    'lesson_id'            => $lid,
-                    'subject'              => 'Physics',
-                    'chapter'              => (string) ($row['course_title'] ?? 'Core Syllabus'),
-                    'title'                => 'Concept study: ' . $lTitle,
-                    'duration_minutes'     => 35,
-                    'reason'               => 'Published concept lesson available in your syllabus.',
-                    'supporting_evidence'  => [
-                        sprintf('Published lesson: "%s" (%s).', $lTitle, (string) ($row['course_title'] ?? 'Course')),
-                    ],
-                    'completion_criterion' => 'Watch concept segment and write key summary notes.',
-                ];
-            }
+        // 3. Do NOT select the first published lesson as a fallback recommendation.
+        //    If the student explicitly reported `concept_difficulty` in Step 2 but no mapped lesson/chapter exists,
+        //    offer an explicitly student-defined action.
+        if (in_array('concept_difficulty', $step2Reflection['blockers'] ?? [], true)) {
+            return [
+                'key'                         => 'student_defined_concept',
+                'lesson_id'                   => null,
+                'is_custom'                   => true,
+                'provenance_label'            => 'Student-defined action',
+                'subject'                     => 'General',
+                'chapter'                     => 'Student-defined action',
+                'title'                       => 'Student-defined concept review block',
+                'duration_minutes'            => 35,
+                'effort_is_editable_estimate' => true,
+                'effort_estimate_label'       => 'Editable estimate',
+                'schedule_choice'             => 'skip',
+                'selected'                    => false,
+                'reason'                      => 'You reported Concept difficulty in Step 2, and no mapped lesson or chapter was found for an automatic proposal.',
+                'supporting_evidence'         => [
+                    'Student-defined action: choose your own subject, topic, and editable effort estimate.',
+                ],
+                'completion_criterion'        => 'Define the concept topic you want to review and summarize its core principles.',
+            ];
         }
 
         return null;
     }
 
     /**
-     * Find a real independent practice candidate for `add_practice`.
+     * Find a real independent practice candidate for `add_practice`, deriving subject and academic mappings
+     * from actual source records and verifying lesson publication, entitlement, and mapping.
      *
      * @param array<string, mixed> $step1Evidence
      * @param array<string, mixed> $step2Reflection
@@ -3399,51 +3846,118 @@ class WeeklyReviewService
         $solViews = (int) ($lr['solution_views_count'] ?? 0);
         $indDenom = (int) ($lr['independent_denominator'] ?? 0);
         $indCorr = (int) ($lr['independent_correct_count'] ?? 0);
+        $totQ = (int) ($lr['total_questions_count'] ?? 0);
         $hasPracticeBlocker = in_array('practice_gap', $step2Reflection['blockers'] ?? [], true)
             || in_array('concept_difficulty', $step2Reflection['blockers'] ?? [], true);
 
-        if (!empty($lr['attempts']) && is_array($lr['attempts'][0] ?? null)) {
-            $att = $lr['attempts'][0];
-            $lessonTitle = (string) ($att['lesson_title'] ?? 'Checkpoint Topic');
-            $lid = !empty($att['lesson_id']) ? (int) $att['lesson_id'] : null;
+        // 1. Check checkpoint attempts in the reviewed week for a verified published, entitled, mapped lesson
+        foreach (($lr['attempts'] ?? []) as $att) {
+            if (!is_array($att)) {
+                continue;
+            }
+            $lid = (int) ($att['lesson_id'] ?? 0);
+            $cid = (int) ($att['checkpoint_id'] ?? 0);
+            $lessonCtx = $this->resolveEntitledPublishedLesson($studentId, $lid, $cid);
+            if ($lessonCtx === null) {
+                continue;
+            }
+            $resolvedLid = (int) $lessonCtx['lesson_id'];
+            $lessonTitle = (string) $lessonCtx['lesson_title'];
             return [
-                'key'                  => 'att_' . (int) ($att['attempt_id'] ?? 1),
-                'lesson_id'            => $lid,
-                'subject'              => 'Physics',
-                'chapter'              => $lessonTitle,
-                'title'                => 'Independent practice: ' . $lessonTitle,
-                'duration_minutes'     => 40,
-                'reason'               => sprintf(
-                    'This week recorded %d/%d independent answers (%d assisted, %d solution views).',
+                'key'                         => 'att_' . (int) ($att['attempt_id'] ?? $resolvedLid),
+                'lesson_id'                   => $resolvedLid,
+                'subject'                     => $lessonCtx['subject'],
+                'chapter'                     => $lessonCtx['chapter'],
+                'title'                       => 'Independent practice: ' . $lessonTitle,
+                'duration_minutes'            => 40,
+                'effort_is_editable_estimate' => true,
+                'effort_estimate_label'       => 'Editable estimate',
+                'reason'                      => sprintf(
+                    'This week recorded %d/%d independent answers (%d/%d total questions; %d assisted, %d solution views) on %s.',
                     $indCorr,
                     $indDenom,
+                    $indCorr,
+                    $totQ,
                     $assistedCount,
-                    $solViews
+                    $solViews,
+                    $lessonTitle
                 ),
-                'supporting_evidence'  => [
-                    sprintf('Weekly learning results: %d/%d independent answers.', $indCorr, $indDenom),
+                'supporting_evidence'         => [
+                    sprintf('Weekly learning results on "%s" (%s): %d/%d independent answers.', $lessonTitle, $lessonCtx['subject'], $indCorr, $indDenom),
                     sprintf('Separate activity measures: %d assisted attempts, %d solution views.', $assistedCount, $solViews),
                 ],
-                'completion_criterion' => 'Solve 6 problems independently without opening hints or worked solutions.',
+                'completion_criterion'        => 'Solve 6 problems independently without opening hints or worked solutions.',
             ];
         }
 
-        if ($hasPracticeBlocker || $indDenom === 0) {
+        // 2. If no attempt resolved to a published & entitled lesson, check if a B/C-rated Rank Snapshot chapter
+        //    provides a justified academic mapping (only when no unentitled/unmapped attempt was the sole trigger,
+        //    or when the student has a saved B/C chapter rating).
+        $rankState = $this->toolRepo->getCurrentState($studentId, 'rank_snapshot', 'default');
+        $rankData = ($rankState && is_array($rankState->data_decoded ?? null)) ? $rankState->data_decoded : [];
+        $grades = ChapterPriorityEngine::extractEffectiveChapterGrades($rankData, $studentId);
+        foreach (($rankData['chapters'] ?? []) as $ck => $ci) {
+            if (!isset($grades[$ck]) && is_array($ci) && !empty($ci['grade'])) {
+                $grades[(string) $ck] = strtoupper(trim((string) $ci['grade']));
+            }
+        }
+        foreach ($grades as $chapKey => $grade) {
+            if (in_array((string) $grade, ['C', 'B'], true)) {
+                $chapMeta = $this->resolveChapterMetadata($studentId, (string) $chapKey, $rankData);
+                if ($chapMeta === null) {
+                    continue;
+                }
+                $hasMappedLesson = !empty($chapMeta['lesson_id']);
+                return [
+                    'key'                         => 'prac_chap_' . substr(md5((string) $chapKey), 0, 8),
+                    'lesson_id'                   => $chapMeta['lesson_id'],
+                    'is_custom'                   => !$hasMappedLesson,
+                    'provenance_label'            => $hasMappedLesson ? 'Evidence-supported proposal' : 'Student-defined action',
+                    'subject'                     => $chapMeta['subject'],
+                    'chapter'                     => $chapMeta['chapter_title'],
+                    'title'                       => 'Independent practice: ' . $chapMeta['chapter_title'],
+                    'duration_minutes'            => 40,
+                    'effort_is_editable_estimate' => true,
+                    'effort_estimate_label'       => 'Editable estimate',
+                    'reason'                      => sprintf(
+                        'Grounded in your %s Rank Snapshot rating (%s) and %d/%d independent answers this week.',
+                        $chapMeta['chapter_title'],
+                        (string) $grade,
+                        $indCorr,
+                        $indDenom
+                    ),
+                    'supporting_evidence'         => array_values(array_filter([
+                        sprintf('Saved Rank Snapshot chapter rating: %s in %s (%s).', (string) $grade, $chapMeta['chapter_title'], $chapMeta['subject']),
+                        sprintf('Weekly independent checkpoint answers: %d / %d.', $indCorr, $indDenom),
+                        $hasPracticeBlocker ? 'Step 2 student-reported blocker: Practice gap.' : null,
+                    ])),
+                    'completion_criterion'        => 'Complete 8 timed questions independently before checking any solutions.',
+                ];
+            }
+        }
+
+        // 3. If no justified academic/lesson mapping exists, offer an explicitly student-defined action when
+        //    the student reported a practice/concept blocker, or no automatic proposal otherwise.
+        if ($hasPracticeBlocker) {
             return [
-                'key'                  => 'ind_drill',
-                'lesson_id'            => null,
-                'subject'              => 'Physics',
-                'chapter'              => 'Independent Problem Set',
-                'title'                => 'Timed independent practice set (no hints or solutions)',
-                'duration_minutes'     => 40,
-                'reason'               => $hasPracticeBlocker
-                    ? 'You selected Practice gap / Concept difficulty in Step 2.'
-                    : 'No independent checkpoint attempts were recorded this week.',
-                'supporting_evidence'  => array_values(array_filter([
-                    sprintf('Weekly independent checkpoint answers: %d / %d.', $indCorr, $indDenom),
-                    $hasPracticeBlocker ? 'Step 2 student-reported blocker: Practice gap.' : null,
-                ])),
-                'completion_criterion' => 'Complete 8 timed questions independently before checking any solutions.',
+                'key'                         => 'student_defined_practice',
+                'lesson_id'                   => null,
+                'is_custom'                   => true,
+                'provenance_label'            => 'Student-defined action',
+                'subject'                     => 'General',
+                'chapter'                     => 'Student-defined action',
+                'title'                       => 'Student-defined independent practice block',
+                'duration_minutes'            => 40,
+                'effort_is_editable_estimate' => true,
+                'effort_estimate_label'       => 'Editable estimate',
+                'schedule_choice'             => 'skip',
+                'selected'                    => false,
+                'reason'                      => 'You selected Practice gap / Concept difficulty in Step 2, and no mapped lesson or chapter was found for an automatic recommendation.',
+                'supporting_evidence'         => [
+                    'Student-defined action: no automatic subject or lesson mapping was assumed.',
+                    'Step 2 student-reported blocker: Practice gap / Concept difficulty.',
+                ],
+                'completion_criterion'        => 'Define your target topic and solve problems independently without hints or solutions.',
             ];
         }
 
@@ -3451,7 +3965,8 @@ class WeeklyReviewService
     }
 
     /**
-     * Find a real Mock Autopsy correction or spaced reassessment candidate for `schedule_correction`.
+     * Find a real Mock Autopsy correction or spaced reassessment candidate for `schedule_correction`,
+     * deriving subject and academic mappings from actual source records without hardcoding Physics.
      *
      * @param array<string, mixed> $step1Evidence
      * @return array<string, mixed>|null
@@ -3467,48 +3982,67 @@ class WeeklyReviewService
                     continue;
                 }
                 $entryUid = (string) ($ui['entry_uid'] ?? 'item');
-                $subj = (string) ($ui['subject'] ?: 'Physics');
-                $chap = (string) ($ui['chapter_link'] ?: 'Mock Autopsy Follow-up');
+                $chap = trim((string) ($ui['chapter_link'] ?? ''));
+                $subj = $this->normalizeAcademicSubject(isset($ui['subject']) ? (string) $ui['subject'] : null);
+                if ($subj === null && $chap !== '') {
+                    $subj = $this->deriveSubjectFromText($chap);
+                }
+                if ($subj === null || $chap === '') {
+                    continue;
+                }
                 $cause = (string) ($ui['primary_cause'] ?: 'Error follow-up');
                 return [
-                    'key'                  => preg_replace('/[^A-Za-z0-9_]/', '', $entryUid),
-                    'lesson_id'            => null,
-                    'subject'              => $subj,
-                    'chapter'              => $chap,
-                    'title'                => 'Mock Autopsy correction: ' . $chap,
-                    'duration_minutes'     => 25,
-                    'reason'               => sprintf('Unscheduled Mock Autopsy correction item (%s).', $cause),
-                    'supporting_evidence'  => [
-                        sprintf('Mock Autopsy (%s): %s · %s.', (string) ($ma['autopsy_uid'] ?? ''), $chap, $cause),
+                    'key'                         => preg_replace('/[^A-Za-z0-9_]/', '', $entryUid),
+                    'lesson_id'                   => null,
+                    'subject'                     => $subj,
+                    'chapter'                     => $chap,
+                    'title'                       => 'Mock Autopsy correction: ' . $chap,
+                    'duration_minutes'            => 25,
+                    'effort_is_editable_estimate' => true,
+                    'effort_estimate_label'       => 'Editable estimate',
+                    'reason'                      => sprintf('Unscheduled Mock Autopsy correction item (%s · %s).', $subj, $cause),
+                    'supporting_evidence'         => [
+                        sprintf('Mock Autopsy (%s): %s (%s) · %s.', (string) ($ma['autopsy_uid'] ?? ''), $chap, $subj, $cause),
                     ],
-                    'completion_criterion' => 'Rework the missed question independently without looking at the solution.',
+                    'completion_criterion'        => 'Rework the missed question independently without looking at the solution.',
                 ];
             }
         }
 
         $reassessTable = $this->wpdb->prefix . 'cnm_practice_reassessments';
         if ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $reassessTable)) === $reassessTable) {
-            $row = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT id, lesson_id, question_id, due_date, status
+            $rows = $this->wpdb->get_results($this->wpdb->prepare(
+                "SELECT id, lesson_id, checkpoint_id, question_id, due_date, status
                  FROM {$reassessTable}
                  WHERE student_id = %d AND status != 'passed'
-                 ORDER BY due_date ASC, id ASC LIMIT 1",
+                 ORDER BY due_date ASC, id ASC LIMIT 10",
                 $studentId
-            ), ARRAY_A);
-            if (is_array($row) && !empty($row['id'])) {
+            ), ARRAY_A) ?: [];
+            foreach ($rows as $row) {
+                if (!is_array($row) || empty($row['id'])) {
+                    continue;
+                }
                 $rid = (int) $row['id'];
+                $lid = !empty($row['lesson_id']) ? (int) $row['lesson_id'] : 0;
+                $cid = !empty($row['checkpoint_id']) ? (int) $row['checkpoint_id'] : 0;
+                $lessonCtx = $this->resolveEntitledPublishedLesson($studentId, $lid, $cid);
+                if ($lessonCtx === null) {
+                    continue;
+                }
                 return [
-                    'key'                  => 'reassess_' . $rid,
-                    'lesson_id'            => !empty($row['lesson_id']) ? (int) $row['lesson_id'] : null,
-                    'subject'              => 'Physics',
-                    'chapter'              => 'Spaced Reassessment',
-                    'title'                => 'Spaced reassessment: Question #' . (int) ($row['question_id'] ?? $rid),
-                    'duration_minutes'     => 20,
-                    'reason'               => 'Pending spaced reassessment from a previously assisted or missed checkpoint question.',
-                    'supporting_evidence'  => [
-                        sprintf('Pending reassessment #%d (status: %s).', $rid, (string) ($row['status'] ?? 'pending')),
+                    'key'                         => 'reassess_' . $rid,
+                    'lesson_id'                   => (int) $lessonCtx['lesson_id'],
+                    'subject'                     => $lessonCtx['subject'],
+                    'chapter'                     => $lessonCtx['chapter'],
+                    'title'                       => sprintf('Spaced reassessment: %s (Question #%d)', $lessonCtx['lesson_title'], (int) ($row['question_id'] ?? $rid)),
+                    'duration_minutes'            => 20,
+                    'effort_is_editable_estimate' => true,
+                    'effort_estimate_label'       => 'Editable estimate',
+                    'reason'                      => sprintf('Pending spaced reassessment on %s (%s) from a previously assisted or missed checkpoint question.', $lessonCtx['lesson_title'], $lessonCtx['subject']),
+                    'supporting_evidence'         => [
+                        sprintf('Pending reassessment #%d on "%s" (%s, status: %s).', $rid, $lessonCtx['lesson_title'], $lessonCtx['subject'], (string) ($row['status'] ?? 'pending')),
                     ],
-                    'completion_criterion' => 'Pass the reassessment question independently without hints or solution views.',
+                    'completion_criterion'        => 'Pass the reassessment question independently without hints or solution views.',
                 ];
             }
         }
@@ -3723,6 +4257,19 @@ class WeeklyReviewService
                 return $replay;
             }
 
+            if ($reviewRecord['review_status'] === 'completed') {
+                throw new WeeklyReviewConflictException(
+                    'This weekly review is already completed and its historical record is protected. Use an explicit dated amendment to record post-completion additions.',
+                    'completed_review_immutable',
+                    [
+                        'current_version' => (int) $reviewRecord['version'],
+                        'review_status'   => 'completed',
+                        'workspace'       => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'view' => 'detail', 'can_edit' => true]),
+                    ],
+                    409
+                );
+            }
+
             $currentVersion = (int) $reviewRecord['version'];
             if ($expectedVersion !== $currentVersion) {
                 throw new WeeklyReviewConflictException(
@@ -3807,15 +4354,16 @@ class WeeklyReviewService
                 $type = 'custom_action';
             }
             $isCustom = !empty($item['is_custom']) || !empty($item['is_student_defined']) || ($type === 'custom_action');
+            $isAlreadyAppliedItem = !empty($item['already_applied']) || (($item['status'] ?? '') === 'applied');
             $choice = strtolower(trim((string) ($item['schedule_choice'] ?? 'skip')));
             if (!in_array($choice, ['date', 'unscheduled', 'skip'], true)) {
-                $choice = !empty($item['selected']) ? 'date' : 'skip';
+                $choice = (!empty($item['selected']) || $isAlreadyAppliedItem) ? 'date' : 'skip';
             }
-            if ((array_key_exists('selected', $item) && empty($item['selected']))
-                || (($item['status'] ?? '') === 'skipped')
+            if ((($item['status'] ?? '') === 'skipped')
+                || (!$isAlreadyAppliedItem && array_key_exists('selected', $item) && empty($item['selected']))
             ) {
                 $choice = 'skip';
-            } elseif (!empty($item['selected']) && $choice === 'skip') {
+            } elseif ((!empty($item['selected']) || $isAlreadyAppliedItem) && $choice === 'skip' && (($item['status'] ?? '') !== 'skipped')) {
                 $choice = 'date';
             }
 
@@ -3929,45 +4477,24 @@ class WeeklyReviewService
 
             // 2. Check if there is an existing durable `in_progress` operation in `action_ledger_json`
             $inProgressOp = $this->findInProgressApplyOperation($reviewRecord);
-            $resumingInProgress = false;
-            $effectiveOpActionId = $actionId;
-            $effectivePayloadHash = $payloadHash;
-            $effectiveDrafts = $normalizedDrafts;
 
-            if ($inProgressOp !== null) {
-                $inProgActionId = (string) $inProgressOp['action_id'];
-                $inProgEntry = $inProgressOp['entry'];
-                $inProgHash = (string) ($inProgEntry['payload_hash'] ?? '');
-
-                if (hash_equals($inProgHash, $payloadHash)) {
-                    $resumingInProgress = true;
-                    $effectiveOpActionId = $inProgActionId;
-                } else {
-                    if (!in_array($reconcileResolution, ['apply_edits', 'keep_committed'], true)) {
-                        throw new WeeklyReviewConflictException(
-                            'Part of your previous Weekly Review plan application already committed before the connection was interrupted, and your draft has since been edited. Choose whether to keep the already committed changes or apply your edited request.',
-                            'partial_commit_reconciliation_required',
-                            [
-                                'in_progress_action_id' => $inProgActionId,
-                                'committed_progress'    => $inProgEntry['progress'] ?? [],
-                                'current_version'       => (int) $reviewRecord['version'],
-                                'workspace'             => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'step' => 3, 'can_edit' => true]),
-                            ],
-                            409
-                        );
-                    }
-                    $resumingInProgress = true;
-                    $effectiveOpActionId = $inProgActionId;
-                    if ($reconcileResolution === 'keep_committed') {
-                        $effectiveDrafts = is_array($inProgEntry['drafts'] ?? null) ? $inProgEntry['drafts'] : $normalizedDrafts;
-                        $effectivePayloadHash = $inProgHash;
-                    }
-                }
+            // Protect completed historical reviews when no in-progress recovery operation is active
+            if ($inProgressOp === null && $reviewRecord['review_status'] === 'completed' && empty($payload['allow_completed_revision'])) {
+                throw new WeeklyReviewConflictException(
+                    'This weekly review is already completed and its historical snapshot is protected. Use an explicit dated amendment to record post-completion notes.',
+                    'completed_review_immutable',
+                    [
+                        'current_version' => (int) $reviewRecord['version'],
+                        'review_status'   => 'completed',
+                        'workspace'       => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'view' => 'detail', 'can_edit' => true]),
+                    ],
+                    409
+                );
             }
 
-            // 3. Enforce review version guard
+            // 3. Enforce review version guard (both on initial apply and during recovery/reconciliation)
             $currentVersion = (int) $reviewRecord['version'];
-            if (!$resumingInProgress && $expectedVersion !== $currentVersion) {
+            if ($expectedVersion !== $currentVersion) {
                 throw new WeeklyReviewConflictException(
                     'This weekly review was updated in another tab or session. Review the latest state and retry.',
                     'version_conflict',
@@ -3977,6 +4504,114 @@ class WeeklyReviewService
                     ],
                     409
                 );
+            }
+
+            $resumingInProgress = false;
+            $isIdenticalRetry = false;
+            $effectiveOpActionId = $actionId;
+            $effectivePayloadHash = $payloadHash;
+            $effectiveDrafts = $normalizedDrafts;
+            $inProgHash = '';
+            $inProgOriginalDrafts = [];
+
+            if ($inProgressOp !== null) {
+                $inProgActionId = (string) $inProgressOp['action_id'];
+                $inProgEntry = $inProgressOp['entry'];
+                $inProgHash = (string) ($inProgEntry['payload_hash'] ?? '');
+                $inProgOriginalDrafts = is_array($inProgEntry['drafts'] ?? null) ? $inProgEntry['drafts'] : [];
+
+                $isEquivalentRetryDrafts = hash_equals($inProgHash, $payloadHash)
+                    || $this->areProposalDraftsEquivalentForRetry($inProgOriginalDrafts, $normalizedDrafts);
+
+                if ($isEquivalentRetryDrafts && $reconcileResolution === '') {
+                    $resumingInProgress = true;
+                    $isIdenticalRetry = true;
+                    $effectiveOpActionId = $inProgActionId;
+                    $effectiveDrafts = !empty($inProgOriginalDrafts) ? $inProgOriginalDrafts : $normalizedDrafts;
+                    $effectivePayloadHash = $inProgHash;
+                } else {
+                    $allowedResolutions = [
+                        'apply_edits',
+                        'keep_committed',
+                        'keep_committed_finish_remaining',
+                        'keep_committed_cancel_remaining',
+                    ];
+                    if (!in_array($reconcileResolution, $allowedResolutions, true)) {
+                        $appliedSoFar = is_array($inProgEntry['progress']['applied_by_proposal'] ?? null)
+                            ? $inProgEntry['progress']['applied_by_proposal']
+                            : [];
+                        $remainingOriginalCount = 0;
+                        foreach ($inProgOriginalDrafts as $od) {
+                            if (is_array($od)
+                                && !empty($od['selected'])
+                                && (($od['schedule_choice'] ?? 'skip') !== 'skip')
+                                && !isset($appliedSoFar[(string) ($od['proposal_id'] ?? '')])
+                            ) {
+                                $remainingOriginalCount++;
+                            }
+                        }
+                        throw new WeeklyReviewConflictException(
+                            'Part of your previous Weekly Review plan application already committed before the connection was interrupted, and your draft has since been edited. Choose whether to apply your edited details (updating already-committed tasks in place) or keep the committed details (and either finish or cancel remaining original operations).',
+                            'partial_commit_reconciliation_required',
+                            [
+                                'in_progress_action_id'    => $inProgActionId,
+                                'committed_progress'       => $inProgEntry['progress'] ?? [],
+                                'original_drafts'          => $inProgOriginalDrafts,
+                                'remaining_original_count' => $remainingOriginalCount,
+                                'reconciliation_options'   => [
+                                    [
+                                        'decision'    => 'apply_edits',
+                                        'label'       => 'Apply edited details',
+                                        'description' => 'Updates already-applied tasks with your edited details (preserving task IDs) and completes remaining selected proposals.',
+                                    ],
+                                    [
+                                        'decision'    => 'keep_committed_finish_remaining',
+                                        'label'       => 'Keep committed details & finish remaining',
+                                        'description' => sprintf('Preserves already-committed tasks as originally requested and finishes the %d remaining original selected operation(s).', $remainingOriginalCount),
+                                    ],
+                                    [
+                                        'decision'    => 'keep_committed_cancel_remaining',
+                                        'label'       => 'Keep committed details & cancel remaining',
+                                        'description' => sprintf('Preserves already-committed tasks as originally requested and cancels the %d remaining unapplied operation(s).', $remainingOriginalCount),
+                                    ],
+                                ],
+                                'current_version'          => $currentVersion,
+                                'current_planner_revision' => $livePlannerRevision,
+                                'workspace'                => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'step' => 3, 'can_edit' => true]),
+                            ],
+                            409
+                        );
+                    }
+
+                    $resumingInProgress = true;
+                    $effectiveOpActionId = $inProgActionId;
+
+                    if (in_array($reconcileResolution, ['keep_committed', 'keep_committed_finish_remaining'], true)) {
+                        $effectiveDrafts = !empty($inProgOriginalDrafts) ? $inProgOriginalDrafts : $normalizedDrafts;
+                        $effectivePayloadHash = $inProgHash;
+                    } elseif ($reconcileResolution === 'keep_committed_cancel_remaining') {
+                        $appliedMap = is_array($inProgEntry['progress']['applied_by_proposal'] ?? null)
+                            ? $inProgEntry['progress']['applied_by_proposal']
+                            : [];
+                        $cancelledDrafts = [];
+                        foreach ($inProgOriginalDrafts as $od) {
+                            if (!is_array($od)) {
+                                continue;
+                            }
+                            $odPid = (string) ($od['proposal_id'] ?? '');
+                            if ($odPid !== '' && isset($appliedMap[$odPid])) {
+                                $cancelledDrafts[] = $od;
+                            } else {
+                                $od['schedule_choice'] = 'skip';
+                                $od['scheduled_date'] = null;
+                                $od['selected'] = false;
+                                $cancelledDrafts[] = $od;
+                            }
+                        }
+                        $effectiveDrafts = $cancelledDrafts;
+                        $effectivePayloadHash = $inProgHash;
+                    }
+                }
             }
 
             // Build merged proposals with the effective drafts
@@ -3993,8 +4628,56 @@ class WeeklyReviewService
                 $rawPlannerData
             );
 
+            $inProgAppliedMap = ($resumingInProgress && isset($reviewRecord['action_ledger'][$effectiveOpActionId]['progress']['applied_by_proposal']) && is_array($reviewRecord['action_ledger'][$effectiveOpActionId]['progress']['applied_by_proposal']))
+                ? $reviewRecord['action_ledger'][$effectiveOpActionId]['progress']['applied_by_proposal']
+                : [];
+
             $selectedToApply = [];
+            $alreadyAppliedToUpdate = [];
+
             foreach ($mergedProposals as $mp) {
+                $mpId = (string) ($mp['proposal_id'] ?? '');
+                if ($resumingInProgress && isset($inProgAppliedMap[$mpId])) {
+                    if ($reconcileResolution === 'apply_edits') {
+                        $prevApp = $inProgAppliedMap[$mpId];
+                        $committedTaskId = (string) ($prevApp['task_id'] ?? '');
+                        if ($committedTaskId !== '') {
+                            $reqChoice = (string) ($mp['schedule_choice'] ?? 'date');
+                            $reqIsUnscheduled = ($reqChoice === 'unscheduled');
+                            $reqDate = $reqIsUnscheduled ? null : (string) ($mp['scheduled_date'] ?? '');
+                            $reqUntimed = !empty($mp['is_untimed']);
+                            $reqMins = $reqUntimed ? 0 : max(5, (int) ($mp['estimated_minutes'] ?? 30));
+                            $reqTitle = trim((string) ($mp['title'] ?? ''));
+                            $reqSubject = trim((string) ($mp['subject'] ?? 'General'));
+                            $reqCrit = trim((string) ($mp['completion_criterion'] ?? ''));
+
+                            $prevIsUnscheduled = !empty($prevApp['is_unscheduled']);
+                            $prevDate = $prevIsUnscheduled ? null : (string) ($prevApp['scheduled_date'] ?? '');
+                            $prevUntimed = !empty($prevApp['is_untimed']);
+                            $prevMins = $prevUntimed ? 0 : (int) ($prevApp['duration_minutes'] ?? 0);
+                            $prevTitle = trim((string) ($prevApp['title'] ?? ''));
+                            $prevSubject = trim((string) ($prevApp['subject'] ?? 'General'));
+                            $prevCrit = trim((string) ($prevApp['completion_criterion'] ?? ''));
+
+                            $detailsChanged = (
+                                $reqChoice === 'skip'
+                                || $reqTitle !== $prevTitle
+                                || $reqSubject !== $prevSubject
+                                || $reqIsUnscheduled !== $prevIsUnscheduled
+                                || $reqDate !== $prevDate
+                                || $reqUntimed !== $prevUntimed
+                                || $reqMins !== $prevMins
+                                || ($reqCrit !== '' && $prevCrit !== '' && $reqCrit !== $prevCrit)
+                            );
+                            if ($detailsChanged) {
+                                $mp['committed_task_id'] = $committedTaskId;
+                                $mp['prev_applied'] = $prevApp;
+                                $alreadyAppliedToUpdate[] = $mp;
+                            }
+                        }
+                    }
+                    continue;
+                }
                 if (!empty($mp['already_applied'])) {
                     continue;
                 }
@@ -4003,8 +4686,10 @@ class WeeklyReviewService
                 }
             }
 
-            // 4. Enforce canonical planner revision guard when applying plan changes
-            if (!$completeWithoutChanges && !empty($selectedToApply) && !$resumingInProgress) {
+            // 4. Enforce canonical planner revision guard when applying plan changes (including during recovery!)
+            //    Account for planner revisions caused by this operation itself, while detecting external planner edits.
+            $needsPlannerCheck = !$completeWithoutChanges && (!empty($selectedToApply) || !empty($alreadyAppliedToUpdate) || $resumingInProgress);
+            if ($needsPlannerCheck) {
                 if (!array_key_exists('expected_planner_revision', $payload)
                     || $payload['expected_planner_revision'] === null
                     || $payload['expected_planner_revision'] === ''
@@ -4012,7 +4697,29 @@ class WeeklyReviewService
                     throw new InvalidArgumentException('expected_planner_revision is required when applying plan changes.');
                 }
                 $expectedPlannerRev = (int) $payload['expected_planner_revision'];
-                if ($expectedPlannerRev !== $livePlannerRevision) {
+                $opEntryForRev = ($resumingInProgress && isset($reviewRecord['action_ledger'][$effectiveOpActionId]) && is_array($reviewRecord['action_ledger'][$effectiveOpActionId]))
+                    ? $reviewRecord['action_ledger'][$effectiveOpActionId]
+                    : null;
+                $lastOpPlannerRev = $opEntryForRev !== null
+                    ? (int) ($opEntryForRev['last_planner_revision'] ?? $livePlannerRevision)
+                    : $livePlannerRevision;
+                $initOpPlannerRev = $opEntryForRev !== null
+                    ? (int) ($opEntryForRev['initial_planner_revision'] ?? $lastOpPlannerRev)
+                    : $livePlannerRevision;
+
+                $externalPlannerEditOccurred = $resumingInProgress && ($livePlannerRevision !== $lastOpPlannerRev);
+                $revisionAcceptable = false;
+                if (!$resumingInProgress) {
+                    $revisionAcceptable = ($expectedPlannerRev === $livePlannerRevision);
+                } elseif ($externalPlannerEditOccurred) {
+                    // External edit happened after partial commit -> caller MUST have refreshed comparison at livePlannerRevision
+                    $revisionAcceptable = ($expectedPlannerRev === $livePlannerRevision);
+                } else {
+                    // No external edit: accept either the current planner revision (after partial commit) or the initial revision of this operation
+                    $revisionAcceptable = ($expectedPlannerRev === $livePlannerRevision || $expectedPlannerRev === $initOpPlannerRev);
+                }
+
+                if (!$revisionAcceptable) {
                     $refreshedComparison = $this->buildPlanComparison(
                         $studentId,
                         $weekBounds,
@@ -4024,10 +4731,13 @@ class WeeklyReviewService
                         'Your study plan changed since this comparison was generated. Review the refreshed before/after comparison and confirm again.',
                         'planner_revision_conflict',
                         [
-                            'current_planner_revision' => $livePlannerRevision,
-                            'plan_comparison'          => $refreshedComparison,
-                            'refreshed_comparison'     => $refreshedComparison,
-                            'workspace'                => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'step' => 3, 'can_edit' => true]),
+                            'current_planner_revision'      => $livePlannerRevision,
+                            'external_planner_edit'         => $externalPlannerEditOccurred,
+                            'operation_last_planner_rev'    => $lastOpPlannerRev,
+                            'operation_initial_planner_rev' => $initOpPlannerRev,
+                            'plan_comparison'               => $refreshedComparison,
+                            'refreshed_comparison'          => $refreshedComparison,
+                            'workspace'                     => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'step' => 3, 'can_edit' => true]),
                         ],
                         409
                     );
@@ -4035,21 +4745,26 @@ class WeeklyReviewService
             }
 
             // 5. Initialize or resume durable `in_progress` operation record in `action_ledger_json`
+            //    Preserve original request identity (`payload_hash` and `drafts`) on `$opRecord`.
             $ledger = $reviewRecord['action_ledger'];
             $opRecord = ($resumingInProgress && isset($ledger[$effectiveOpActionId]) && is_array($ledger[$effectiveOpActionId]))
                 ? $ledger[$effectiveOpActionId]
                 : [
-                    'op'                    => 'apply_adjustments',
-                    'state'                 => 'in_progress',
-                    'payload_hash'          => $effectivePayloadHash,
-                    'drafts'                => $effectiveDrafts,
-                    'started_at'            => current_time('mysql'),
-                    'last_planner_revision' => $livePlannerRevision,
-                    'progress'              => [
+                    'op'                       => 'apply_adjustments',
+                    'state'                    => 'in_progress',
+                    'payload_hash'             => $effectivePayloadHash,
+                    'drafts'                   => $effectiveDrafts,
+                    'started_at'               => current_time('mysql'),
+                    'initial_review_version'   => $currentVersion,
+                    'initial_planner_revision' => $livePlannerRevision,
+                    'last_planner_revision'    => $livePlannerRevision,
+                    'progress'                 => [
                         'applied_by_proposal' => [],
                     ],
                 ];
 
+            // If an external planner edit was acknowledged with a refreshed expected_planner_revision, sync last_planner_revision
+            $opRecord['last_planner_revision'] = $livePlannerRevision;
             $ledger[$effectiveOpActionId] = $opRecord;
             $reviewRecord = $this->persistReviewRow(
                 $studentId,
@@ -4062,12 +4777,88 @@ class WeeklyReviewService
                 ]
             );
 
-            // 6. Execute selected proposals against canonical `PlanJourneyService`
+            // 6. Execute updates to already-applied proposals (when `apply_edits`) and remaining selected proposals
             $runningPlannerRevision = $livePlannerRevision;
             $mutationsThisRun = 0;
+            $reconciledUpdatedTaskIds = [];
 
-            if (!$completeWithoutChanges && !empty($selectedToApply) && $reconcileResolution !== 'keep_committed') {
+            if (!$completeWithoutChanges && $reconcileResolution !== 'keep_committed_cancel_remaining') {
                 try {
+                    // 6a. If `apply_edits`, explicitly update already-applied tasks whose requested details changed, preserving task_id
+                    if ($resumingInProgress && $reconcileResolution === 'apply_edits' && !empty($alreadyAppliedToUpdate)) {
+                        foreach ($alreadyAppliedToUpdate as $updProp) {
+                            $pid = (string) $updProp['proposal_id'];
+                            $committedTaskId = (string) $updProp['committed_task_id'];
+                            $prevApp = is_array($updProp['prev_applied'] ?? null) ? $updProp['prev_applied'] : [];
+                            $choice = (string) ($updProp['schedule_choice'] ?? 'date');
+
+                            if ($choice === 'skip') {
+                                if (($prevApp['operation_kind'] ?? '') === 'created_new') {
+                                    $remRes = $this->planService->removeTask($studentId, [
+                                        'task_id'           => $committedTaskId,
+                                        'action'            => 'cancel',
+                                        'expected_revision' => $runningPlannerRevision,
+                                    ]);
+                                    $runningPlannerRevision = (int) ($remRes['revision'] ?? $runningPlannerRevision);
+                                }
+                                unset($opRecord['progress']['applied_by_proposal'][$pid]);
+                            } else {
+                                $isUnscheduled = ($choice === 'unscheduled');
+                                $targetDate = $isUnscheduled ? null : (string) $updProp['scheduled_date'];
+                                $isUntimed = !empty($updProp['is_untimed']);
+                                $estMins = $isUntimed ? null : max(5, (int) ($updProp['estimated_minutes'] ?? 30));
+
+                                $updRes = $this->planService->updateTask($studentId, [
+                                    'task_id'              => $committedTaskId,
+                                    'title'                => (string) $updProp['title'],
+                                    'subject'              => (string) $updProp['subject'],
+                                    'is_unscheduled'       => $isUnscheduled,
+                                    'schedule_mode'        => $isUnscheduled ? 'unscheduled' : 'scheduled',
+                                    'new_date'             => $targetDate,
+                                    'target_date'          => $targetDate,
+                                    'date'                 => $targetDate,
+                                    'is_untimed'           => $isUntimed,
+                                    'duration'             => $estMins,
+                                    'completion_criterion' => (string) ($updProp['completion_criterion'] ?: 'Complete weekly review adjustment.'),
+                                    'expected_revision'    => $runningPlannerRevision,
+                                ]);
+                                $runningPlannerRevision = (int) ($updRes['revision'] ?? $runningPlannerRevision);
+                                $reconciledUpdatedTaskIds[] = $committedTaskId;
+
+                                $opRecord['progress']['applied_by_proposal'][$pid] = [
+                                    'proposal_id'          => $pid,
+                                    'proposal_type'        => (string) $updProp['proposal_type'],
+                                    'operation_kind'       => (string) ($prevApp['operation_kind'] ?? 'created_new'),
+                                    'reconciled_updated'   => true,
+                                    'task_id'              => (string) ($updRes['task']['id'] ?? $committedTaskId),
+                                    'title'                => (string) ($updRes['task']['title'] ?? $updProp['title']),
+                                    'subject'              => (string) ($updRes['task']['subject'] ?? $updProp['subject']),
+                                    'scheduled_date'       => $updRes['task']['scheduled_date'] ?? $targetDate,
+                                    'is_unscheduled'       => !empty($updRes['task']['is_unscheduled']),
+                                    'duration_minutes'     => $isUntimed ? 0 : (int) $estMins,
+                                    'is_untimed'           => $isUntimed,
+                                    'completion_criterion' => (string) ($updProp['completion_criterion'] ?? ''),
+                                    'target_week_key'      => $nextWeekKey,
+                                    'applied_at'           => $prevApp['applied_at'] ?? current_time('mysql'),
+                                    'updated_at'           => current_time('mysql'),
+                                ];
+                            }
+
+                            $opRecord['last_planner_revision'] = $runningPlannerRevision;
+                            $ledger[$effectiveOpActionId] = $opRecord;
+                            $reviewRecord = $this->persistReviewRow(
+                                $studentId,
+                                $weekBounds,
+                                $reviewRecord,
+                                [
+                                    'action_ledger_json' => wp_json_encode($ledger),
+                                    'updated_at'         => current_time('mysql'),
+                                ]
+                            );
+                        }
+                    }
+
+                    // 6b. Apply remaining selected proposals (for initial run, identical retry, `apply_edits`, or `keep_committed` / `keep_committed_finish_remaining`)
                     foreach ($selectedToApply as $prop) {
                         $pid = (string) $prop['proposal_id'];
                         if (isset($opRecord['progress']['applied_by_proposal'][$pid])) {
@@ -4100,18 +4891,19 @@ class WeeklyReviewService
                             ]);
                             $runningPlannerRevision = (int) ($updRes['revision'] ?? $runningPlannerRevision);
                             $appliedEntry = [
-                                'proposal_id'     => $pid,
-                                'proposal_type'   => $pType,
-                                'operation_kind'  => 'updated_existing',
-                                'task_id'         => (string) ($updRes['task']['id'] ?? $targetTaskId),
-                                'title'           => (string) ($updRes['task']['title'] ?? $prop['title']),
-                                'subject'         => (string) ($updRes['task']['subject'] ?? $prop['subject']),
-                                'scheduled_date'  => $updRes['task']['scheduled_date'] ?? $targetDate,
-                                'is_unscheduled'  => !empty($updRes['task']['is_unscheduled']),
-                                'duration_minutes'=> $isUntimed ? 0 : (int) $estMins,
-                                'is_untimed'      => $isUntimed,
-                                'target_week_key' => $nextWeekKey,
-                                'applied_at'      => current_time('mysql'),
+                                'proposal_id'          => $pid,
+                                'proposal_type'        => $pType,
+                                'operation_kind'       => 'updated_existing',
+                                'task_id'              => (string) ($updRes['task']['id'] ?? $targetTaskId),
+                                'title'                => (string) ($updRes['task']['title'] ?? $prop['title']),
+                                'subject'              => (string) ($updRes['task']['subject'] ?? $prop['subject']),
+                                'scheduled_date'       => $updRes['task']['scheduled_date'] ?? $targetDate,
+                                'is_unscheduled'       => !empty($updRes['task']['is_unscheduled']),
+                                'duration_minutes'     => $isUntimed ? 0 : (int) $estMins,
+                                'is_untimed'           => $isUntimed,
+                                'completion_criterion' => (string) ($prop['completion_criterion'] ?? ''),
+                                'target_week_key'      => $nextWeekKey,
+                                'applied_at'           => current_time('mysql'),
                             ];
                         } else {
                             $taskActionId = 'wr_plan_' . substr(hash('sha256', $studentId . ':' . $effectiveOpActionId . ':' . $pid), 0, 28);
@@ -4137,18 +4929,19 @@ class WeeklyReviewService
                             ]);
                             $runningPlannerRevision = (int) ($createRes['revision'] ?? $runningPlannerRevision);
                             $appliedEntry = [
-                                'proposal_id'     => $pid,
-                                'proposal_type'   => $pType,
-                                'operation_kind'  => 'created_new',
-                                'task_id'         => (string) ($createRes['task']['id'] ?? ''),
-                                'title'           => (string) ($createRes['task']['title'] ?? $prop['title']),
-                                'subject'         => (string) ($createRes['task']['subject'] ?? $prop['subject']),
-                                'scheduled_date'  => $createRes['task']['scheduled_date'] ?? $targetDate,
-                                'is_unscheduled'  => !empty($createRes['task']['is_unscheduled']),
-                                'duration_minutes'=> $isUntimed ? 0 : (int) $estMins,
-                                'is_untimed'      => $isUntimed,
-                                'target_week_key' => $nextWeekKey,
-                                'applied_at'      => current_time('mysql'),
+                                'proposal_id'          => $pid,
+                                'proposal_type'        => $pType,
+                                'operation_kind'       => 'created_new',
+                                'task_id'              => (string) ($createRes['task']['id'] ?? ''),
+                                'title'                => (string) ($createRes['task']['title'] ?? $prop['title']),
+                                'subject'              => (string) ($createRes['task']['subject'] ?? $prop['subject']),
+                                'scheduled_date'       => $createRes['task']['scheduled_date'] ?? $targetDate,
+                                'is_unscheduled'       => !empty($createRes['task']['is_unscheduled']),
+                                'duration_minutes'     => $isUntimed ? 0 : (int) $estMins,
+                                'is_untimed'           => $isUntimed,
+                                'completion_criterion' => (string) ($prop['completion_criterion'] ?: 'Complete weekly review adjustment.'),
+                                'target_week_key'      => $nextWeekKey,
+                                'applied_at'           => current_time('mysql'),
                             ];
                         }
 
@@ -4230,25 +5023,69 @@ class WeeklyReviewService
                 $frozenSnapshot = $step1Evidence;
             }
 
+            $remainingOpsStatus = 'completed_all';
+            $reconcileExplanation = null;
+            if ($resumingInProgress && $reconcileResolution !== '') {
+                if ($reconcileResolution === 'apply_edits') {
+                    $remainingOpsStatus = 'applied_edits_and_finished_remaining';
+                    $reconcileExplanation = 'Updated already-committed task details in place (preserving task IDs) and completed remaining selected adjustments.';
+                } elseif ($reconcileResolution === 'keep_committed_cancel_remaining') {
+                    $remainingOpsStatus = 'cancelled_remaining';
+                    $reconcileExplanation = 'Preserved already-committed task details from your original request and cancelled remaining unapplied adjustments.';
+                } else {
+                    $remainingOpsStatus = 'finished_original';
+                    $reconcileExplanation = 'Preserved already-committed task details from your original request and finished applying the remaining original selected adjustments.';
+                }
+            }
+
+            $isEditedReconcile = ($resumingInProgress && !$isIdenticalRetry && (!hash_equals($inProgHash, $payloadHash) || $reconcileResolution === 'apply_edits'));
+            $reconcileOpActionId = $isEditedReconcile
+                ? (($actionId !== $effectiveOpActionId) ? $actionId : ($effectiveOpActionId . '_reconcile_' . substr($payloadHash, 0, 8)))
+                : null;
+
             $committedSummary = [
-                'review_status'            => $targetReviewStatus,
-                'complete_without_changes' => ($completeWithoutChanges || empty($newlyApplied)),
-                'applied_count'            => count($newlyApplied),
-                'applied_adjustments'      => $newlyApplied,
-                'planner_revision'         => $finalPlannerRev,
-                'resumed_partial'          => $resumingInProgress,
-                'reconcile_resolution'     => $reconcileResolution !== '' ? $reconcileResolution : null,
+                'review_status'               => $targetReviewStatus,
+                'complete_without_changes'    => ($completeWithoutChanges || empty($newlyApplied)),
+                'applied_count'               => count($newlyApplied),
+                'applied_adjustments'         => $newlyApplied,
+                'reconciled_updated_task_ids' => $reconciledUpdatedTaskIds,
+                'planner_revision'            => $finalPlannerRev,
+                'resumed_partial'             => $resumingInProgress,
+                'original_action_id'          => $effectiveOpActionId,
+                'reconcile_operation_id'      => $reconcileOpActionId,
+                'reconcile_resolution'        => $reconcileResolution !== '' ? $reconcileResolution : null,
+                'remaining_operations_status' => $remainingOpsStatus,
+                'reconciliation_explanation'  => $reconcileExplanation,
             ];
 
+            // Preserve original request identity (`payload_hash` and `drafts`) on `$ledger[$effectiveOpActionId]`;
+            // record edited reconciliation under a separately identifiable operation `$ledger[$reconcileOpActionId]`.
             $ledger[$effectiveOpActionId] = [
-                'op'                => 'apply_adjustments',
-                'state'             => 'completed',
-                'payload_hash'      => $effectivePayloadHash,
-                'version'           => $nextVersion,
-                'committed_at'      => $now,
-                'committed_summary' => $committedSummary,
+                'op'                       => 'apply_adjustments',
+                'state'                    => $isEditedReconcile ? 'reconciled' : 'completed',
+                'payload_hash'             => $inProgHash !== '' ? $inProgHash : $effectivePayloadHash,
+                'drafts'                   => !empty($inProgOriginalDrafts) ? $inProgOriginalDrafts : $effectiveDrafts,
+                'initial_planner_revision' => $opRecord['initial_planner_revision'] ?? $livePlannerRevision,
+                'last_planner_revision'    => $finalPlannerRev,
+                'reconciled_by_action_id'  => $reconcileOpActionId,
+                'reconcile_resolution'     => $reconcileResolution !== '' ? $reconcileResolution : null,
+                'version'                  => $nextVersion,
+                'committed_at'             => $now,
+                'committed_summary'        => $committedSummary,
             ];
-            if ($actionId !== $effectiveOpActionId) {
+            if ($reconcileOpActionId !== null) {
+                $ledger[$reconcileOpActionId] = [
+                    'op'                   => 'apply_adjustments_reconcile',
+                    'state'                => 'completed',
+                    'payload_hash'         => $payloadHash,
+                    'drafts'               => $effectiveDrafts,
+                    'reconciled_action_id' => $effectiveOpActionId,
+                    'resolution'           => $reconcileResolution,
+                    'version'              => $nextVersion,
+                    'committed_at'         => $now,
+                    'committed_summary'    => $committedSummary,
+                ];
+            } elseif ($actionId !== $effectiveOpActionId) {
                 $ledger[$actionId] = [
                     'op'                   => 'apply_adjustments_reconcile',
                     'state'                => 'completed',
@@ -4455,6 +5292,8 @@ class WeeklyReviewService
 
         $enrichedFeedback = [];
         foreach ($feedbackRows as $fb) {
+            $fbId = (int) ($fb['id'] ?? 0);
+            $fbVersion = max(1, (int) ($fb['feedback_version'] ?? 1));
             $decisions = is_array($fb['student_decisions'] ?? null) ? $fb['student_decisions'] : [];
             $enrichedProposals = [];
             foreach (($fb['proposals'] ?? []) as $mp) {
@@ -4463,33 +5302,66 @@ class WeeklyReviewService
                 }
                 $mpId = (string) ($mp['proposal_id'] ?? 'mp_1');
                 $dec = is_array($decisions[$mpId] ?? null) ? $decisions[$mpId] : null;
-                $linkedTaskId = (string) ($dec['task_id'] ?? ($fb['added_task_id'] ?? ''));
-                $liveTask = ($linkedTaskId !== '' && isset($liveLookup['by_id'][$linkedTaskId]))
-                    ? $liveLookup['by_id'][$linkedTaskId]
-                    : null;
+                $liveTask = $this->locateMentorProposalTaskInPlanner(
+                    $studentId,
+                    $fbId,
+                    $fbVersion,
+                    $mpId,
+                    $dec,
+                    $liveLookup
+                );
+                $linkedTaskId = $liveTask !== null
+                    ? (string) $liveTask['id']
+                    : (string) ($dec['task_id'] ?? ($fb['added_task_id'] ?? ''));
 
                 $targetDate = !empty($mp['target_date']) ? (string) $mp['target_date'] : $weekBounds['next_monday_date'];
                 $mpUntimed = !empty($mp['is_untimed']);
                 $mpDur = $mpUntimed ? 0 : max(5, (int) ($mp['duration_minutes'] ?? 30));
 
+                $effectiveTitle = $liveTask !== null
+                    ? (string) ($liveTask['title'] ?? ($dec['edited_title'] ?? $mp['title']))
+                    : (string) ($dec['edited_title'] ?? $mp['title']);
+                $effectiveSubject = $liveTask !== null
+                    ? (string) ($liveTask['subject'] ?? ($mp['subject'] ?? 'General'))
+                    : (string) ($mp['subject'] ?? 'General');
+                $effectiveUntimed = $liveTask !== null
+                    ? (!empty($liveTask['is_untimed']) || (int) ($liveTask['duration'] ?? 0) <= 0)
+                    : (array_key_exists('is_untimed', $dec ?? []) ? !empty($dec['is_untimed']) : $mpUntimed);
+                $effectiveDur = $effectiveUntimed
+                    ? null
+                    : ($liveTask !== null
+                        ? (int) ($liveTask['duration'] ?? $mpDur)
+                        : (int) ($dec['edited_duration'] ?? $mpDur));
+                $effectiveChoice = $liveTask !== null
+                    ? (!empty($liveTask['is_unscheduled']) ? 'unscheduled' : 'date')
+                    : (string) ($dec['schedule_choice'] ?? 'date');
+                $effectiveSchedDate = $liveTask !== null
+                    ? ($liveTask['scheduled_date'] ?? null)
+                    : (string) ($dec['scheduled_date'] ?? $targetDate);
+
                 // Build explicit pre-application plan comparison for this mentor proposal
                 $syntheticProposal = [[
                     'proposal_id'       => $mpId,
                     'proposal_type'     => (string) ($mp['action_type'] ?? 'add_practice'),
-                    'title'             => (string) ($dec['edited_title'] ?? $mp['title']),
-                    'subject'           => (string) ($mp['subject'] ?? 'General'),
-                    'is_untimed'        => $mpUntimed,
-                    'estimated_minutes' => $mpUntimed ? null : (int) ($dec['edited_duration'] ?? $mpDur),
-                    'schedule_choice'   => (string) ($dec['schedule_choice'] ?? 'date'),
-                    'scheduled_date'    => (string) ($dec['scheduled_date'] ?? $targetDate),
+                    'title'             => $effectiveTitle,
+                    'subject'           => $effectiveSubject,
+                    'is_untimed'        => $effectiveUntimed,
+                    'estimated_minutes' => $effectiveDur,
+                    'schedule_choice'   => $effectiveChoice,
+                    'scheduled_date'    => $effectiveSchedDate,
                     'selected'          => true,
                     'already_applied'   => false,
                     'provenance_label'  => 'Mentor-proposed action',
                 ]];
                 $mpComparison = $this->buildPlanComparison($studentId, $weekBounds, $syntheticProposal, $rawPlannerData, $plannerRev);
 
-                $mp['decision'] = $dec['decision'] ?? ($liveTask !== null ? 'accept' : 'pending');
+                $mp['feedback_id'] = $fbId;
+                $mp['feedback_version'] = $fbVersion;
+                $mp['proposal_identity_key'] = sprintf('stu_%d:fb_%d:v_%d:prop_%s', $studentId, $fbId, $fbVersion, $mpId);
+                $mp['already_applied'] = ($liveTask !== null);
+                $mp['decision'] = $dec['decision'] ?? ($liveTask !== null ? 'accepted' : 'pending');
                 $mp['decided_at'] = $dec['decided_at'] ?? ($fb['added_at'] ?? null);
+                $mp['decision_history'] = is_array($dec['decision_history'] ?? null) ? $dec['decision_history'] : [];
                 $mp['scheduled_task_id'] = $liveTask !== null ? (string) $liveTask['id'] : ($linkedTaskId !== '' ? $linkedTaskId : null);
                 $mp['scheduled_task_url'] = ($mp['scheduled_task_id'] !== null)
                     ? $this->buildExistingTaskDestinationUrl(
@@ -4507,6 +5379,19 @@ class WeeklyReviewService
             $enrichedFeedback[] = $fb;
         }
 
+        $defaultSharePreview = $this->buildShareableSnapshotData(
+            $studentId,
+            $weekBounds,
+            $reviewRecord,
+            $rawPlannerData,
+            $assignedMentor,
+            [
+                'include_reflections'       => false,
+                'include_distraction_notes' => false,
+                'mentor_question'           => (string) ($reviewRecord['reflection']['mentor_question'] ?? ''),
+            ]
+        );
+
         return [
             'mentorship_status'          => $mentorshipStatus,
             'mentorship_status_label'    => self::MENTORSHIP_STATUS_LABELS[$mentorshipStatus] ?? 'Not shared',
@@ -4523,6 +5408,7 @@ class WeeklyReviewService
             'is_shared'                  => ($latestShare !== null && $isRetrievableByCurrentMentor),
             'shared_review'              => ($latestShare !== null && $isRetrievableByCurrentMentor) ? $latestShare : null,
             'shared_snapshot'            => ($latestShare !== null && $isRetrievableByCurrentMentor) ? $latestShare : null,
+            'share_preview'              => $defaultSharePreview,
             'feedback_items'             => $enrichedFeedback,
             'feedback_history'           => $enrichedFeedback,
             'latest_feedback'            => $enrichedFeedback[0] ?? null,
@@ -4541,9 +5427,178 @@ class WeeklyReviewService
     }
 
     /**
+     * Build the exact server-side shareable snapshot and immutable `snapshot_hash` binding
+     * used for both the preview modal (`getSharePreview`) and share submission (`shareWithMentor`).
+     *
+     * @param array<string, mixed>      $weekBounds
+     * @param array<string, mixed>      $reviewRecord
+     * @param array<string, mixed>      $rawPlannerData
+     * @param array<string, mixed>|null $assignedMentor
+     * @param array<string, mixed>      $options
+     * @return array<string, mixed>
+     */
+    protected function buildShareableSnapshotData(
+        int $studentId,
+        array $weekBounds,
+        array $reviewRecord,
+        array $rawPlannerData,
+        ?array $assignedMentor,
+        array $options = []
+    ): array {
+        $weekKey = (string) $weekBounds['week_key'];
+        $reviewVersion = (int) ($reviewRecord['version'] ?? 1);
+        $reviewStatus = (string) ($reviewRecord['review_status'] ?? 'not_started');
+        $recipientMentorId = $assignedMentor !== null ? (int) $assignedMentor['mentor_id'] : null;
+        $recipientMentorName = $assignedMentor['mentor_name'] ?? null;
+
+        $includeReflections = !empty($options['include_reflections']);
+        $includeDistractionNotes = !empty($options['include_distraction_notes']);
+        $privacyFlags = [
+            'include_reflections'       => $includeReflections,
+            'include_distraction_notes' => $includeDistractionNotes,
+        ];
+
+        $refl = is_array($reviewRecord['reflection'] ?? null) ? $reviewRecord['reflection'] : [];
+        $mentorQuestion = array_key_exists('mentor_question', $options)
+            ? mb_substr(trim(sanitize_textarea_field((string) $options['mentor_question'])), 0, 1500)
+            : (string) ($refl['mentor_question'] ?? '');
+
+        $step1 = ($reviewStatus === 'completed' && !empty($reviewRecord['evidence_snapshot']))
+            ? $reviewRecord['evidence_snapshot']
+            : $this->buildStep1Evidence($studentId, $weekBounds, $rawPlannerData);
+
+        if (!$includeDistractionNotes && isset($step1['contextual_evidence']['focus_blocks'])
+            && is_array($step1['contextual_evidence']['focus_blocks'])
+        ) {
+            foreach ($step1['contextual_evidence']['focus_blocks'] as &$fb) {
+                if (is_array($fb)) {
+                    unset($fb['distraction_notes'], $fb['quick_note']);
+                }
+            }
+            unset($fb);
+        }
+
+        $appliedAdjs = is_array($reviewRecord['applied_adjustments'] ?? null) ? $reviewRecord['applied_adjustments'] : [];
+        $plannedDraftAdjs = [];
+        $adjTitles = [];
+        foreach ($appliedAdjs as $aa) {
+            if (is_array($aa) && !empty($aa['title'])) {
+                $adjTitles[] = (string) $aa['title'];
+            }
+        }
+        foreach (($reviewRecord['proposals_draft'] ?? []) as $pd) {
+            if (is_array($pd) && !empty($pd['selected']) && (($pd['schedule_choice'] ?? 'skip') !== 'skip')) {
+                $plannedDraftAdjs[] = $pd;
+                if (empty($appliedAdjs) && !empty($pd['title'])) {
+                    $adjTitles[] = (string) $pd['title'];
+                }
+            }
+        }
+
+        $snapshot = [
+            'what_worked'         => $includeReflections ? (string) ($refl['what_worked'] ?? '') : '',
+            'what_got_in_way'     => $includeReflections ? (string) ($refl['what_got_in_way'] ?? '') : '',
+            'what_will_change'    => $includeReflections ? (string) ($refl['what_will_change'] ?? '') : '',
+            'blockers'            => $includeReflections ? array_values(is_array($refl['blockers'] ?? null) ? $refl['blockers'] : []) : [],
+            'other_blocker_note'  => $includeReflections ? (string) ($refl['other_blocker_note'] ?? '') : '',
+            'attached_evidence'   => $includeReflections ? array_values(is_array($refl['attached_evidence'] ?? null) ? $refl['attached_evidence'] : []) : [],
+            'amendments'          => $includeReflections ? array_values(is_array($reviewRecord['amendments'] ?? null) ? $reviewRecord['amendments'] : []) : [],
+            'adjustments'         => array_slice($adjTitles, 0, 5),
+            'applied_adjustments' => $appliedAdjs,
+            'planned_adjustments' => $plannedDraftAdjs,
+            'mentor_question'     => $mentorQuestion,
+            'privacy_flags'       => $privacyFlags,
+            'step1_summary'       => [
+                'task_outcomes'       => $step1['task_outcomes'],
+                'study_time'          => $step1['study_time'],
+                'learning_results'    => $step1['learning_results'],
+                'contextual_evidence' => $step1['contextual_evidence'],
+            ],
+            'auto_summary'        => [
+                'total_scheduled'  => (int) ($step1['task_outcomes']['total_scheduled'] ?? 0),
+                'total_completed'  => (int) ($step1['task_outcomes']['completed_count'] ?? 0),
+                'total_unfinished' => (int) ($step1['task_outcomes']['unfinished_count'] ?? 0),
+                'total_minutes'    => (int) ($step1['study_time']['timer_recorded_minutes'] ?? 0),
+            ],
+        ];
+
+        $snapshotHash = hash('sha256', (string) wp_json_encode([
+            'week_key'            => $weekKey,
+            'review_version'      => $reviewVersion,
+            'review_status'       => $reviewStatus,
+            'recipient_mentor_id' => $recipientMentorId,
+            'privacy_flags'       => $privacyFlags,
+            'mentor_question'     => $mentorQuestion,
+            'snapshot'            => $snapshot,
+        ]));
+
+        return [
+            'week_key'              => $weekKey,
+            'review_version'        => $reviewVersion,
+            'review_status'         => $reviewStatus,
+            'recipient_mentor_id'   => $recipientMentorId,
+            'recipient_mentor_name' => $recipientMentorName,
+            'privacy_flags'         => $privacyFlags,
+            'mentor_question'       => $mentorQuestion,
+            'snapshot_hash'         => $snapshotHash,
+            'preview_token'         => $snapshotHash,
+            'snapshot'              => $snapshot,
+            'sections'              => [
+                'task_outcomes'       => $step1['task_outcomes'],
+                'study_time'          => $step1['study_time'],
+                'learning_results'    => $step1['learning_results'],
+                'contextual_evidence' => $step1['contextual_evidence'],
+                'reflections'         => [
+                    'included'           => $includeReflections,
+                    'what_worked'        => $snapshot['what_worked'],
+                    'what_got_in_way'    => $snapshot['what_got_in_way'],
+                    'what_will_change'   => $snapshot['what_will_change'],
+                    'blockers'           => $snapshot['blockers'],
+                    'other_blocker_note' => $snapshot['other_blocker_note'],
+                    'attached_evidence'  => $snapshot['attached_evidence'],
+                ],
+                'adjustments'         => [
+                    'titles'              => $snapshot['adjustments'],
+                    'applied_adjustments' => $appliedAdjs,
+                    'planned_adjustments' => $plannedDraftAdjs,
+                ],
+                'mentor_question'     => $mentorQuestion,
+            ],
+        ];
+    }
+
+    /**
+     * Public endpoint helper to generate an exact server-built shareable snapshot preview
+     * bound to `review_version`, `recipient_mentor_id`, `privacy_flags`, and `snapshot_hash`.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    public function getSharePreview(int $studentId, array $payload = []): array
+    {
+        $weekBounds = $this->resolveWeekBounds($studentId, isset($payload['week_key']) ? (string) $payload['week_key'] : null);
+        $rawPlannerInfo = $this->fetchRawPlannerState($studentId);
+        $rawPlannerData = is_array($rawPlannerInfo['data'] ?? null) ? $rawPlannerInfo['data'] : [];
+        $reviewRecord = $this->loadReviewRowReadOnly($studentId, $weekBounds, $rawPlannerData);
+        $assignedMentor = $this->mentorService->getAssignedMentorForStudent($studentId);
+
+        return $this->buildShareableSnapshotData(
+            $studentId,
+            $weekBounds,
+            $reviewRecord,
+            $rawPlannerData,
+            $assignedMentor,
+            $payload
+        );
+    }
+
+    /**
      * Student deliberately shares an immutable dated Weekly Review snapshot with their assigned mentor
-     * (`POST /refocus/weekly-review/share`), enforcing opt-in personal reflections and excluding distraction notes
-     * unless deliberately included.
+     * (`POST /refocus/weekly-review/share`), enforcing:
+     * - Opt-in personal reflections and default exclusion of distraction notes
+     * - Server-side binding to `expected_version` (`review_version`), `expected_mentor_id` (`recipient_mentor_id`),
+     *   `privacy_flags`, and `expected_snapshot_hash` (`snapshot_hash`)
+     * - Stable `action_id` replay across failure, reload, and retry without creating duplicate share versions
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
@@ -4574,100 +5629,56 @@ class WeeklyReviewService
             $rawPlannerData = is_array($rawPlannerInfo['data'] ?? null) ? $rawPlannerInfo['data'] : [];
             $reviewRecord = $this->loadReviewRowReadOnly($studentId, $weekBounds, $rawPlannerData);
 
-            // Privacy flags: personal reflections are opt-in; distraction notes are excluded by default
-            $includeReflections = !empty($payload['include_reflections']);
-            $includeDistractionNotes = !empty($payload['include_distraction_notes']);
-            $privacyFlags = [
-                'include_reflections'       => $includeReflections,
-                'include_distraction_notes' => $includeDistractionNotes,
-            ];
-
-            $refl = $reviewRecord['reflection'];
-            $mentorQuestion = array_key_exists('mentor_question', $payload)
-                ? mb_substr(trim(sanitize_textarea_field((string) $payload['mentor_question'])), 0, 1500)
-                : (string) ($refl['mentor_question'] ?? '');
-
-            $step1 = ($reviewRecord['review_status'] === 'completed' && !empty($reviewRecord['evidence_snapshot']))
-                ? $reviewRecord['evidence_snapshot']
-                : $this->buildStep1Evidence($studentId, $weekBounds, $rawPlannerData);
-
-            // Strip distraction notes from snapshot unless explicitly opted in
-            if (!$includeDistractionNotes && isset($step1['contextual_evidence']['focus_blocks'])
-                && is_array($step1['contextual_evidence']['focus_blocks'])
-            ) {
-                foreach ($step1['contextual_evidence']['focus_blocks'] as &$fb) {
-                    if (is_array($fb)) {
-                        unset($fb['distraction_notes'], $fb['quick_note']);
-                    }
-                }
-                unset($fb);
-            }
-
-            $appliedAdjs = is_array($reviewRecord['applied_adjustments'] ?? null) ? $reviewRecord['applied_adjustments'] : [];
-            $adjTitles = [];
-            foreach ($appliedAdjs as $aa) {
-                if (is_array($aa) && !empty($aa['title'])) {
-                    $adjTitles[] = (string) $aa['title'];
-                }
-            }
-            if (empty($adjTitles)) {
-                foreach (($reviewRecord['proposals_draft'] ?? []) as $pd) {
-                    if (is_array($pd) && !empty($pd['selected']) && !empty($pd['title'])) {
-                        $adjTitles[] = (string) $pd['title'];
-                    }
-                }
-            }
-
-            $snapshot = [
-                'what_worked'         => $includeReflections ? (string) ($refl['what_worked'] ?? '') : '',
-                'what_got_in_way'     => $includeReflections ? (string) ($refl['what_got_in_way'] ?? '') : '',
-                'what_will_change'    => $includeReflections ? (string) ($refl['what_will_change'] ?? '') : '',
-                'blockers'            => $includeReflections ? ($refl['blockers'] ?? []) : [],
-                'adjustments'         => array_slice($adjTitles, 0, 5),
-                'applied_adjustments' => $appliedAdjs,
-                'mentor_question'     => $mentorQuestion,
-                'attached_evidence'   => $refl['attached_evidence'] ?? [],
-                'privacy_flags'       => $privacyFlags,
-                'step1_summary'       => [
-                    'task_outcomes'       => $step1['task_outcomes'],
-                    'study_time'          => $step1['study_time'],
-                    'learning_results'    => $step1['learning_results'],
-                    'contextual_evidence' => $step1['contextual_evidence'],
-                ],
-                'auto_summary'        => [
-                    'total_scheduled'  => (int) ($step1['task_outcomes']['total_scheduled'] ?? 0),
-                    'total_completed'  => (int) ($step1['task_outcomes']['completed_count'] ?? 0),
-                    'total_unfinished' => (int) ($step1['task_outcomes']['unfinished_count'] ?? 0),
-                    'total_minutes'    => (int) ($step1['study_time']['timer_recorded_minutes'] ?? 0),
-                ],
-            ];
-
-            $payloadHash = hash('sha256', (string) wp_json_encode([
-                'week_key'        => $weekKey,
-                'mentor_id'       => $mentorId,
-                'privacy_flags'   => $privacyFlags,
-                'mentor_question' => $mentorQuestion,
-                'what_worked'     => $snapshot['what_worked'],
-                'what_got_in_way' => $snapshot['what_got_in_way'],
-                'adjustments'     => $snapshot['adjustments'],
-            ]));
-
+            // 1. Check if this share `action_id` already committed on an earlier attempt (before a lost response / reload)
             $existingShare = $this->mentorRepo->findShareByStudentAction($studentId, $actionId);
             if ($existingShare !== null) {
-                if ((string) $existingShare['payload_hash'] !== $payloadHash
-                    || (string) $existingShare['week_key'] !== $weekKey
-                    || (int) $existingShare['mentor_id'] !== $mentorId
-                ) {
+                $storedSnap = is_array($existingShare['snapshot'] ?? null) ? $existingShare['snapshot'] : [];
+                $storedFlags = is_array($existingShare['privacy_flags'] ?? null)
+                    ? $existingShare['privacy_flags']
+                    : (is_array($storedSnap['privacy_flags'] ?? null) ? $storedSnap['privacy_flags'] : []);
+                $storedBinding = is_array($storedSnap['share_binding'] ?? null) ? $storedSnap['share_binding'] : [];
+
+                $reqIncludeRefl = !empty($payload['include_reflections']);
+                $reqIncludeDist = !empty($payload['include_distraction_notes']);
+                $reqQuestion = array_key_exists('mentor_question', $payload)
+                    ? mb_substr(trim(sanitize_textarea_field((string) $payload['mentor_question'])), 0, 1500)
+                    : (string) ($storedSnap['mentor_question'] ?? '');
+                $reqSnapHash = isset($payload['expected_snapshot_hash'])
+                    ? trim((string) $payload['expected_snapshot_hash'])
+                    : (isset($payload['snapshot_hash']) ? trim((string) $payload['snapshot_hash']) : '');
+
+                $sameSelection = (
+                    (string) $existingShare['week_key'] === $weekKey
+                    && (int) $existingShare['mentor_id'] === $mentorId
+                    && (!empty($storedFlags['include_reflections']) === $reqIncludeRefl)
+                    && (!empty($storedFlags['include_distraction_notes']) === $reqIncludeDist)
+                    && ((string) ($storedSnap['mentor_question'] ?? '') === $reqQuestion)
+                );
+                if ($sameSelection && $reqSnapHash !== '' && !empty($storedBinding['snapshot_hash'])) {
+                    $sameSelection = hash_equals((string) $storedBinding['snapshot_hash'], $reqSnapHash);
+                }
+
+                if (!$sameSelection) {
+                    $freshPreview = $this->buildShareableSnapshotData(
+                        $studentId,
+                        $weekBounds,
+                        $reviewRecord,
+                        $rawPlannerData,
+                        $assignedMentor,
+                        $payload
+                    );
                     throw new WeeklyReviewConflictException(
-                        'Your previous share request already succeeded on the server, and your share selection has since changed.',
+                        'Your previous share request already succeeded on the server, and your share selection has since changed. Review the current snapshot preview and submit as an explicit new share.',
                         'action_already_committed_modified_draft',
                         [
                             'shared_review' => $existingShare,
+                            'share_preview' => $freshPreview,
                             'workspace'     => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
                         ],
                         409
                     );
                 }
+
                 return [
                     'status'            => 'ok',
                     'idempotent_replay' => true,
@@ -4676,6 +5687,69 @@ class WeeklyReviewService
                     'workspace'         => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
                 ];
             }
+
+            // 2. Build the authoritative server-side shareable snapshot for the current state & privacy selections
+            $livePreview = $this->buildShareableSnapshotData(
+                $studentId,
+                $weekBounds,
+                $reviewRecord,
+                $rawPlannerData,
+                $assignedMentor,
+                $payload
+            );
+
+            // 3. Enforce preview bindings server-side (`review_version`, `recipient_mentor_id`, `snapshot_hash`)
+            $expectedReviewVersion = $payload['expected_version'] ?? ($payload['expected_review_version'] ?? ($payload['review_version'] ?? null));
+            $expectedMentorId = $payload['expected_mentor_id'] ?? ($payload['recipient_mentor_id'] ?? ($payload['mentor_id'] ?? null));
+            $expectedSnapshotHash = $payload['expected_snapshot_hash'] ?? ($payload['snapshot_hash'] ?? ($payload['preview_token'] ?? null));
+
+            $staleReason = null;
+            if ($expectedReviewVersion === null || $expectedReviewVersion === '' || !is_numeric($expectedReviewVersion)
+                || $expectedMentorId === null || $expectedMentorId === '' || !is_numeric($expectedMentorId)
+                || !is_string($expectedSnapshotHash) || trim($expectedSnapshotHash) === ''
+            ) {
+                $staleReason = 'preview_binding_required';
+            } elseif ((int) $expectedReviewVersion !== (int) $reviewRecord['version']) {
+                $staleReason = 'review_version_changed';
+            } elseif ((int) $expectedMentorId !== $mentorId) {
+                $staleReason = 'mentor_assignment_changed';
+            } elseif (!hash_equals((string) $livePreview['snapshot_hash'], trim($expectedSnapshotHash))) {
+                $staleReason = 'snapshot_hash_mismatch';
+            }
+
+            if ($staleReason !== null) {
+                throw new WeeklyReviewConflictException(
+                    'The weekly review, mentor assignment, or selected snapshot content changed since your preview was generated. Review the refreshed snapshot preview before sharing.',
+                    'share_preview_stale',
+                    [
+                        'stale_reason'            => $staleReason,
+                        'current_version'         => (int) $reviewRecord['version'],
+                        'current_mentor_id'       => $mentorId,
+                        'current_snapshot_hash'   => $livePreview['snapshot_hash'],
+                        'share_preview'           => $livePreview,
+                        'workspace'               => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
+                    ],
+                    409
+                );
+            }
+
+            $privacyFlags = $livePreview['privacy_flags'];
+            $mentorQuestion = (string) $livePreview['mentor_question'];
+            $snapshot = $livePreview['snapshot'];
+            $snapshot['share_binding'] = [
+                'snapshot_hash'       => $livePreview['snapshot_hash'],
+                'review_version'      => (int) $reviewRecord['version'],
+                'recipient_mentor_id' => $mentorId,
+                'privacy_flags'       => $privacyFlags,
+            ];
+
+            $payloadHash = hash('sha256', (string) wp_json_encode([
+                'week_key'        => $weekKey,
+                'mentor_id'       => $mentorId,
+                'privacy_flags'   => $privacyFlags,
+                'mentor_question' => $mentorQuestion,
+                'snapshot_hash'   => $livePreview['snapshot_hash'],
+            ]));
 
             $isFixture = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
             $initialThread = [];
@@ -4720,22 +5794,89 @@ class WeeklyReviewService
                 ]
             );
 
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_share_committed', [
+                'action_id' => $actionId,
+                'share_id'  => $created['share']['id'] ?? null,
+            ]);
+
             return [
                 'status'            => 'ok',
                 'idempotent_replay' => (bool) $created['replayed'],
                 'action_id'         => $actionId,
                 'shared_review'     => $created['share'],
+                'share_preview'     => $livePreview,
                 'workspace'         => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
             ];
         });
     }
 
     /**
+     * Locate an already-applied planner task for a mentor proposal by `(student_id, feedback_id, feedback_version, proposal_id)`
+     * across both `student_decisions` and live `power_planner/default` blocks.
+     *
+     * @param array<string, mixed>|null $existingDecision
+     * @param array<string, mixed>      $liveLookup
+     * @return array<string, mixed>|null
+     */
+    protected function locateMentorProposalTaskInPlanner(
+        int $studentId,
+        int $feedbackId,
+        int $feedbackVersion,
+        string $proposalId,
+        ?array $existingDecision,
+        array $liveLookup
+    ): ?array {
+        $byId = is_array($liveLookup['by_id'] ?? null) ? $liveLookup['by_id'] : [];
+
+        if ($existingDecision !== null) {
+            $decTaskId = trim((string) ($existingDecision['task_id'] ?? ($existingDecision['scheduled_task_id'] ?? '')));
+            if ($decTaskId !== '' && isset($byId[$decTaskId])) {
+                return $byId[$decTaskId];
+            }
+            foreach (($existingDecision['decision_history'] ?? []) as $hEntry) {
+                if (is_array($hEntry)) {
+                    $hTid = trim((string) ($hEntry['task_id'] ?? ''));
+                    if ($hTid !== '' && isset($byId[$hTid])) {
+                        return $byId[$hTid];
+                    }
+                }
+            }
+        }
+
+        $proposalIdentityKey = sprintf('stu_%d:fb_%d:v_%d:prop_%s', $studentId, $feedbackId, $feedbackVersion, $proposalId);
+        $deterministicTaskActionId = 'wr_mprop_' . substr(hash('sha256', $proposalIdentityKey), 0, 24);
+
+        foreach ($byId as $task) {
+            if (!is_array($task)) {
+                continue;
+            }
+            if ((string) ($task['mentor_proposal_key'] ?? '') === $proposalIdentityKey) {
+                return $task;
+            }
+            if ((string) ($task['action_id'] ?? '') === $deterministicTaskActionId) {
+                return $task;
+            }
+            if ((int) ($task['mentor_feedback_id'] ?? 0) === $feedbackId
+                && (string) ($task['mentor_proposal_id'] ?? '') === $proposalId
+            ) {
+                if (empty($task['mentor_feedback_version']) || (int) $task['mentor_feedback_version'] === $feedbackVersion) {
+                    return $task;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Student responds to a mentor proposal (`Accept` / `Edit` / `Discuss` / `Skip`)
      * (`POST /refocus/weekly-review/mentor-proposal-action`).
      *
-     * Accepted/edited mentor proposals enforce the same explicit before/after plan comparison
-     * and `expected_planner_revision` conflict check as Step 3 adjustments, never silently overwriting the student's plan.
+     * Identifies applied mentor proposals by `(student_id, feedback_id, feedback_version, proposal_id)`—not only
+     * the current request `action_id`:
+     * - Repeated acceptance with a fresh `action_id` returns the existing linked task without creating duplicates.
+     * - Editing an already-applied proposal updates the existing task in-place via an explicit edit/reconciliation path.
+     * - Maintains a durable `decision_history` across all actions on the proposal.
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
@@ -4769,6 +5910,7 @@ class WeeklyReviewService
                 );
             }
 
+            $feedbackVersion = max(1, (int) ($fb['feedback_version'] ?? 1));
             $weekKey = (string) $fb['week_key'];
             $weekBounds = $this->resolveWeekBounds($studentId, $weekKey);
             $proposals = is_array($fb['proposals'] ?? null) ? $fb['proposals'] : [];
@@ -4783,13 +5925,24 @@ class WeeklyReviewService
                 throw new InvalidArgumentException('Specified mentor proposal_id was not found on this feedback record.');
             }
             $effectiveProposalId = (string) $targetProposal['proposal_id'];
+            $proposalIdentityKey = sprintf('stu_%d:fb_%d:v_%d:prop_%s', $studentId, $feedbackId, $feedbackVersion, $effectiveProposalId);
+            $deterministicTaskActionId = 'wr_mprop_' . substr(hash('sha256', $proposalIdentityKey), 0, 24);
 
             $decisions = is_array($fb['student_decisions'] ?? null) ? $fb['student_decisions'] : [];
             $existingDecision = is_array($decisions[$effectiveProposalId] ?? null) ? $decisions[$effectiveProposalId] : null;
+            $decisionHistory = is_array($existingDecision['decision_history'] ?? null) ? $existingDecision['decision_history'] : [];
+            if ($existingDecision !== null && empty($decisionHistory) && !empty($existingDecision['action_id'])) {
+                $seedEntry = $existingDecision;
+                unset($seedEntry['decision_history']);
+                $decisionHistory[] = $seedEntry;
+            }
 
             $editedTitle = isset($payload['title']) && trim((string) $payload['title']) !== ''
                 ? mb_substr(trim(sanitize_text_field((string) $payload['title'])), 0, 180)
                 : (string) $targetProposal['title'];
+            $editedSubject = isset($payload['subject']) && trim((string) $payload['subject']) !== ''
+                ? mb_substr(trim(sanitize_text_field((string) $payload['subject'])), 0, 60)
+                : (string) ($targetProposal['subject'] ?: 'General');
             $isUntimed = array_key_exists('is_untimed', $payload)
                 ? !empty($payload['is_untimed'])
                 : !empty($targetProposal['is_untimed']);
@@ -4813,24 +5966,45 @@ class WeeklyReviewService
                 : '';
 
             $payloadHash = hash('sha256', (string) wp_json_encode([
-                'feedback_id'     => $feedbackId,
-                'proposal_id'     => $effectiveProposalId,
-                'decision'        => $decision,
-                'title'           => $editedTitle,
-                'is_untimed'      => $isUntimed,
-                'duration'        => $editedDuration,
-                'schedule_choice' => $scheduleChoice,
-                'scheduled_date'  => $scheduledDate,
-                'discussion_note' => $discussionNote,
+                'feedback_id'      => $feedbackId,
+                'feedback_version' => $feedbackVersion,
+                'proposal_id'      => $effectiveProposalId,
+                'decision'         => $decision,
+                'title'            => $editedTitle,
+                'subject'          => $editedSubject,
+                'is_untimed'       => $isUntimed,
+                'duration'         => $editedDuration,
+                'schedule_choice'  => $scheduleChoice,
+                'scheduled_date'   => $scheduledDate,
+                'discussion_note'  => $discussionNote,
             ]));
 
-            if ($existingDecision !== null && ($existingDecision['action_id'] ?? '') === $actionId) {
-                if (($existingDecision['payload_hash'] ?? '') !== $payloadHash) {
+            $rawPlannerInfo = $this->fetchRawPlannerState($studentId);
+            $rawPlannerData = is_array($rawPlannerInfo['data'] ?? null) ? $rawPlannerInfo['data'] : [];
+            $livePlannerRev = (int) ($rawPlannerInfo['revision'] ?? 0);
+            $liveLookup = $this->buildLivePlannerTaskLookup($rawPlannerData);
+
+            // Locate any existing linked task by `(student_id, feedback_id, feedback_version, proposal_id)`
+            $existingLinkedTask = $this->locateMentorProposalTaskInPlanner(
+                $studentId,
+                $feedbackId,
+                $feedbackVersion,
+                $effectiveProposalId,
+                $existingDecision,
+                $liveLookup
+            );
+
+            // 1. Check durable `decision_history` for this exact `action_id`
+            foreach ($decisionHistory as $histItem) {
+                if (!is_array($histItem) || ($histItem['action_id'] ?? '') !== $actionId) {
+                    continue;
+                }
+                if (($histItem['payload_hash'] ?? '') !== $payloadHash) {
                     throw new WeeklyReviewConflictException(
                         'Your previous mentor proposal action already succeeded with different parameters.',
                         'action_already_committed_modified_draft',
                         [
-                            'committed_decision' => $existingDecision,
+                            'committed_decision' => $histItem,
                             'workspace'          => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
                         ],
                         409
@@ -4839,93 +6013,256 @@ class WeeklyReviewService
                 return [
                     'status'            => 'ok',
                     'idempotent_replay' => true,
+                    'already_applied'   => ($existingLinkedTask !== null),
                     'action_id'         => $actionId,
-                    'decision'          => $existingDecision,
+                    'task_id'           => $existingLinkedTask !== null ? (string) $existingLinkedTask['id'] : ($histItem['task_id'] ?? null),
+                    'decision'          => $existingDecision ?? $histItem,
                     'workspace'         => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
                 ];
             }
 
-            $rawPlannerInfo = $this->fetchRawPlannerState($studentId);
-            $rawPlannerData = is_array($rawPlannerInfo['data'] ?? null) ? $rawPlannerInfo['data'] : [];
-            $livePlannerRev = (int) ($rawPlannerInfo['revision'] ?? 0);
+            // 2. If the mentor proposal already has an applied linked task in the planner,
+            //    enforce stable proposal identity (`student_id`, `feedback_id`, `feedback_version`, `proposal_id`).
+            $createdTaskId = $existingLinkedTask !== null ? (string) $existingLinkedTask['id'] : null;
+            $wasAlreadyApplied = ($existingLinkedTask !== null);
+            $updatedExistingTask = false;
 
-            $createdTaskId = null;
             if (in_array($decision, ['accept', 'edit'], true)) {
-                if (!array_key_exists('expected_planner_revision', $payload)
-                    || $payload['expected_planner_revision'] === null
-                    || $payload['expected_planner_revision'] === ''
-                ) {
-                    throw new InvalidArgumentException('expected_planner_revision is required when accepting or editing a mentor proposal into your study plan.');
-                }
-                $expectedPlannerRev = (int) $payload['expected_planner_revision'];
-                if ($expectedPlannerRev !== $livePlannerRev) {
-                    $synthetic = [[
-                        'proposal_id'       => $effectiveProposalId,
-                        'proposal_type'     => (string) ($targetProposal['action_type'] ?? 'add_practice'),
-                        'title'             => $editedTitle,
-                        'subject'           => (string) ($targetProposal['subject'] ?? 'General'),
-                        'is_untimed'        => $isUntimed,
-                        'estimated_minutes' => $isUntimed ? null : $editedDuration,
-                        'schedule_choice'   => $scheduleChoice,
-                        'scheduled_date'    => $scheduledDate,
-                        'selected'          => true,
-                        'already_applied'   => false,
-                        'provenance_label'  => 'Mentor-proposed action',
-                    ]];
-                    $refreshedComparison = $this->buildPlanComparison($studentId, $weekBounds, $synthetic, $rawPlannerData, $livePlannerRev);
-                    throw new WeeklyReviewConflictException(
-                        'Your study plan changed since this mentor proposal comparison was generated. Review the refreshed comparison and confirm again.',
-                        'planner_revision_conflict',
-                        [
-                            'current_planner_revision' => $livePlannerRev,
-                            'plan_comparison'          => $refreshedComparison,
-                            'workspace'                => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
-                        ],
-                        409
+                if ($existingLinkedTask !== null) {
+                    $existingIsUnscheduled = !empty($existingLinkedTask['is_unscheduled']);
+                    $existingDate = $existingIsUnscheduled ? null : (string) ($existingLinkedTask['scheduled_date'] ?? '');
+                    $existingUntimed = !empty($existingLinkedTask['is_untimed']) || (int) ($existingLinkedTask['duration'] ?? 0) <= 0;
+                    $existingDur = $existingUntimed ? 0 : (int) ($existingLinkedTask['duration'] ?? 0);
+                    $existingTitle = trim((string) ($existingLinkedTask['title'] ?? ''));
+                    $existingSubject = trim((string) ($existingLinkedTask['subject'] ?? 'General'));
+
+                    $detailsMatchExisting = (
+                        $existingTitle === $editedTitle
+                        && $existingSubject === $editedSubject
+                        && $existingIsUnscheduled === ($scheduleChoice === 'unscheduled')
+                        && $existingDate === $scheduledDate
+                        && $existingUntimed === $isUntimed
+                        && $existingDur === ($isUntimed ? 0 : $editedDuration)
                     );
+
+                    $reconcileFlag = strtolower(trim((string) ($payload['reconcile_decision'] ?? ($payload['reconcile_resolution'] ?? ''))));
+                    $isExplicitEditUpdate = ($decision === 'edit')
+                        || !empty($payload['update_existing'])
+                        || in_array($reconcileFlag, ['update_existing', 'apply_edits'], true);
+
+                    if ($detailsMatchExisting && ($decision === 'accept' || !$isExplicitEditUpdate)) {
+                        // Repeated acceptance (even with a fresh action_id or after a post-task-creation failure before decision save):
+                        // Return the existing linked task without creating a duplicate, and ensure decision history is persisted.
+                        $now = current_time('mysql');
+                        $historyRecord = [
+                            'proposal_id'            => $effectiveProposalId,
+                            'feedback_id'            => $feedbackId,
+                            'feedback_version'       => $feedbackVersion,
+                            'proposal_identity_key'  => $proposalIdentityKey,
+                            'decision'               => 'accepted',
+                            'raw_decision'           => $decision,
+                            'action_id'              => $actionId,
+                            'payload_hash'           => $payloadHash,
+                            'edited_title'           => $editedTitle,
+                            'edited_subject'         => $editedSubject,
+                            'edited_duration'        => $isUntimed ? null : $editedDuration,
+                            'is_untimed'             => $isUntimed,
+                            'schedule_choice'        => $scheduleChoice,
+                            'scheduled_date'         => $scheduledDate,
+                            'task_id'                => $createdTaskId,
+                            'scheduled_task_id'      => $createdTaskId,
+                            'reused_existing_task'   => true,
+                            'decided_at'             => $now,
+                        ];
+                        $decisionHistory[] = $historyRecord;
+                        $decisionEntry = $historyRecord;
+                        $decisionEntry['decision_history'] = $decisionHistory;
+                        $decisions[$effectiveProposalId] = $decisionEntry;
+
+                        $this->mentorRepo->updateFeedbackDecisions(
+                            $feedbackId,
+                            $decisions,
+                            $createdTaskId,
+                            $actionId
+                        );
+
+                        return [
+                            'status'            => 'ok',
+                            'idempotent_replay' => true,
+                            'already_applied'   => true,
+                            'action_id'         => $actionId,
+                            'task_id'           => $createdTaskId,
+                            'decision'          => $decisionEntry,
+                            'workspace'         => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
+                        ];
+                    }
+
+                    if (!$detailsMatchExisting && !$isExplicitEditUpdate) {
+                        throw new WeeklyReviewConflictException(
+                            'This mentor proposal has already been applied to your study plan. To change its title, duration, or schedule, use an explicit edit/update action to update the existing task.',
+                            'mentor_proposal_already_applied_modified',
+                            [
+                                'proposal_id'      => $effectiveProposalId,
+                                'existing_task_id' => $createdTaskId,
+                                'existing_task'    => $existingLinkedTask,
+                                'workspace'        => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
+                            ],
+                            409
+                        );
+                    }
+
+                    // Explicit edit/reconciliation of an already-applied mentor proposal:
+                    // Enforce planner concurrency guard and update the existing task in-place preserving `task_id`.
+                    if (!array_key_exists('expected_planner_revision', $payload)
+                        || $payload['expected_planner_revision'] === null
+                        || $payload['expected_planner_revision'] === ''
+                    ) {
+                        throw new InvalidArgumentException('expected_planner_revision is required when updating an applied mentor proposal.');
+                    }
+                    $expectedPlannerRev = (int) $payload['expected_planner_revision'];
+                    if ($expectedPlannerRev !== $livePlannerRev) {
+                        $synthetic = [[
+                            'proposal_id'       => $effectiveProposalId,
+                            'proposal_type'     => 'move_task',
+                            'target_task_id'    => $createdTaskId,
+                            'title'             => $editedTitle,
+                            'subject'           => $editedSubject,
+                            'is_untimed'        => $isUntimed,
+                            'estimated_minutes' => $isUntimed ? null : $editedDuration,
+                            'schedule_choice'   => $scheduleChoice,
+                            'scheduled_date'    => $scheduledDate,
+                            'selected'          => true,
+                            'already_applied'   => false,
+                            'provenance_label'  => 'Mentor-proposed action (update)',
+                        ]];
+                        $refreshedComparison = $this->buildPlanComparison($studentId, $weekBounds, $synthetic, $rawPlannerData, $livePlannerRev);
+                        throw new WeeklyReviewConflictException(
+                            'Your study plan changed since this mentor proposal comparison was generated. Review the refreshed comparison and confirm again.',
+                            'planner_revision_conflict',
+                            [
+                                'current_planner_revision' => $livePlannerRev,
+                                'plan_comparison'          => $refreshedComparison,
+                                'workspace'                => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
+                            ],
+                            409
+                        );
+                    }
+
+                    if (!$detailsMatchExisting) {
+                        $isUnscheduled = ($scheduleChoice === 'unscheduled');
+                        $updRes = $this->planService->updateTask($studentId, [
+                            'task_id'              => $createdTaskId,
+                            'title'                => $editedTitle,
+                            'subject'              => $editedSubject,
+                            'is_unscheduled'       => $isUnscheduled,
+                            'schedule_mode'        => $isUnscheduled ? 'unscheduled' : 'scheduled',
+                            'new_date'             => $isUnscheduled ? null : $scheduledDate,
+                            'target_date'          => $isUnscheduled ? null : $scheduledDate,
+                            'date'                 => $isUnscheduled ? null : $scheduledDate,
+                            'is_untimed'           => $isUntimed,
+                            'duration'             => $isUntimed ? null : $editedDuration,
+                            'completion_criterion' => (string) ($targetProposal['completion_criterion'] ?: 'Complete mentor-suggested action.'),
+                            'expected_revision'    => $livePlannerRev,
+                        ]);
+                        $createdTaskId = (string) ($updRes['task']['id'] ?? $createdTaskId);
+                        $updatedExistingTask = true;
+                    }
+                } else {
+                    // First-time application of this mentor proposal
+                    if (!array_key_exists('expected_planner_revision', $payload)
+                        || $payload['expected_planner_revision'] === null
+                        || $payload['expected_planner_revision'] === ''
+                    ) {
+                        throw new InvalidArgumentException('expected_planner_revision is required when accepting or editing a mentor proposal into your study plan.');
+                    }
+                    $expectedPlannerRev = (int) $payload['expected_planner_revision'];
+                    if ($expectedPlannerRev !== $livePlannerRev) {
+                        $synthetic = [[
+                            'proposal_id'       => $effectiveProposalId,
+                            'proposal_type'     => (string) ($targetProposal['action_type'] ?? 'add_practice'),
+                            'title'             => $editedTitle,
+                            'subject'           => $editedSubject,
+                            'is_untimed'        => $isUntimed,
+                            'estimated_minutes' => $isUntimed ? null : $editedDuration,
+                            'schedule_choice'   => $scheduleChoice,
+                            'scheduled_date'    => $scheduledDate,
+                            'selected'          => true,
+                            'already_applied'   => false,
+                            'provenance_label'  => 'Mentor-proposed action',
+                        ]];
+                        $refreshedComparison = $this->buildPlanComparison($studentId, $weekBounds, $synthetic, $rawPlannerData, $livePlannerRev);
+                        throw new WeeklyReviewConflictException(
+                            'Your study plan changed since this mentor proposal comparison was generated. Review the refreshed comparison and confirm again.',
+                            'planner_revision_conflict',
+                            [
+                                'current_planner_revision' => $livePlannerRev,
+                                'plan_comparison'          => $refreshedComparison,
+                                'workspace'                => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
+                            ],
+                            409
+                        );
+                    }
+
+                    $isUnscheduled = ($scheduleChoice === 'unscheduled');
+                    $taskRes = $this->planService->createTask($studentId, [
+                        'title'                   => $editedTitle,
+                        'subject'                 => $editedSubject,
+                        'task_type'               => (string) ($targetProposal['task_type'] ?: 'Practice'),
+                        'is_unscheduled'          => $isUnscheduled,
+                        'schedule_mode'           => $isUnscheduled ? 'unscheduled' : 'scheduled',
+                        'date'                    => $isUnscheduled ? null : $scheduledDate,
+                        'is_untimed'              => $isUntimed,
+                        'duration'                => $isUntimed ? null : $editedDuration,
+                        'completion_criterion'    => (string) ($targetProposal['completion_criterion'] ?: 'Complete mentor-suggested action.'),
+                        'origin'                  => 'mentor_suggestion',
+                        'source'                  => !empty($targetProposal['lesson_id']) ? 'lesson' : 'mentor_suggestion',
+                        'source_id'               => !empty($targetProposal['lesson_id']) ? (int) $targetProposal['lesson_id'] : $feedbackId,
+                        'source_title'            => 'Mentor Suggestion · ' . (string) ($fb['mentor_name'] ?? 'Assigned Mentor'),
+                        'mentor_feedback_id'      => $feedbackId,
+                        'mentor_feedback_version' => $feedbackVersion,
+                        'mentor_proposal_id'      => $effectiveProposalId,
+                        'mentor_proposal_key'     => $proposalIdentityKey,
+                        'mentor_id'               => (int) $fb['mentor_id'],
+                        'action_id'               => $deterministicTaskActionId,
+                        'expected_revision'       => $livePlannerRev,
+                    ]);
+                    $createdTaskId = (string) ($taskRes['task']['id'] ?? '');
                 }
 
-                $isUnscheduled = ($scheduleChoice === 'unscheduled');
-                $taskRes = $this->planService->createTask($studentId, [
-                    'title'                => $editedTitle,
-                    'subject'              => (string) ($targetProposal['subject'] ?: 'General'),
-                    'task_type'            => (string) ($targetProposal['task_type'] ?: 'Practice'),
-                    'is_unscheduled'       => $isUnscheduled,
-                    'schedule_mode'        => $isUnscheduled ? 'unscheduled' : 'scheduled',
-                    'date'                 => $isUnscheduled ? null : $scheduledDate,
-                    'is_untimed'           => $isUntimed,
-                    'duration'             => $isUntimed ? null : $editedDuration,
-                    'completion_criterion' => (string) ($targetProposal['completion_criterion'] ?: 'Complete mentor-suggested action.'),
-                    'origin'               => 'mentor_suggestion',
-                    'source'               => !empty($targetProposal['lesson_id']) ? 'lesson' : 'mentor_suggestion',
-                    'source_id'            => !empty($targetProposal['lesson_id']) ? (int) $targetProposal['lesson_id'] : $feedbackId,
-                    'source_title'         => 'Mentor Suggestion · ' . (string) ($fb['mentor_name'] ?? 'Assigned Mentor'),
-                    'mentor_feedback_id'   => $feedbackId,
-                    'mentor_proposal_id'   => $effectiveProposalId,
-                    'mentor_id'            => (int) $fb['mentor_id'],
-                    'action_id'            => 'wr_mp_' . substr(hash('sha256', $studentId . ':' . $actionId . ':' . $effectiveProposalId), 0, 26),
-                    'expected_revision'    => $livePlannerRev,
+                // Failure checkpoint after task creation/update but before decision persistence in wp_cnm_mentor_review_feedback
+                $this->triggerFailureCheckpointIfArmed($studentId, 'after_mentor_proposal_task_created', [
+                    'action_id'   => $actionId,
+                    'feedback_id' => $feedbackId,
+                    'proposal_id' => $effectiveProposalId,
+                    'task_id'     => $createdTaskId,
                 ]);
-                $createdTaskId = (string) ($taskRes['task']['id'] ?? '');
             }
 
             $now = current_time('mysql');
-            $decisionEntry = [
-                'proposal_id'       => $effectiveProposalId,
-                'decision'          => $decision === 'accept' ? 'accepted' : ($decision === 'edit' ? 'edited' : ($decision === 'skip' ? 'skipped' : $decision)),
-                'raw_decision'      => $decision,
-                'action_id'         => $actionId,
-                'payload_hash'      => $payloadHash,
-                'edited_title'      => $editedTitle,
-                'edited_duration'   => $isUntimed ? null : $editedDuration,
-                'is_untimed'        => $isUntimed,
-                'schedule_choice'   => $scheduleChoice,
-                'scheduled_date'    => $scheduledDate,
-                'task_id'           => $createdTaskId,
-                'scheduled_task_id' => $createdTaskId,
-                'discussion_note'   => $discussionNote !== '' ? $discussionNote : null,
-                'decided_at'        => $now,
+            $historyRecord = [
+                'proposal_id'           => $effectiveProposalId,
+                'feedback_id'           => $feedbackId,
+                'feedback_version'      => $feedbackVersion,
+                'proposal_identity_key' => $proposalIdentityKey,
+                'decision'              => $decision === 'accept' ? 'accepted' : ($decision === 'edit' ? 'edited' : ($decision === 'skip' ? 'skipped' : $decision)),
+                'raw_decision'          => $decision,
+                'action_id'             => $actionId,
+                'payload_hash'          => $payloadHash,
+                'edited_title'          => $editedTitle,
+                'edited_subject'        => $editedSubject,
+                'edited_duration'       => $isUntimed ? null : $editedDuration,
+                'is_untimed'            => $isUntimed,
+                'schedule_choice'       => $scheduleChoice,
+                'scheduled_date'        => $scheduledDate,
+                'task_id'               => $createdTaskId,
+                'scheduled_task_id'     => $createdTaskId,
+                'updated_existing_task' => $updatedExistingTask,
+                'discussion_note'       => $discussionNote !== '' ? $discussionNote : null,
+                'decided_at'            => $now,
             ];
+            $decisionHistory[] = $historyRecord;
+            $decisionEntry = $historyRecord;
+            $decisionEntry['decision_history'] = $decisionHistory;
             $decisions[$effectiveProposalId] = $decisionEntry;
 
             $this->mentorRepo->updateFeedbackDecisions(
@@ -4956,11 +6293,14 @@ class WeeklyReviewService
             }
 
             return [
-                'status'            => 'ok',
-                'idempotent_replay' => false,
-                'action_id'         => $actionId,
-                'decision'          => $decisionEntry,
-                'workspace'         => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
+                'status'                => 'ok',
+                'idempotent_replay'     => false,
+                'already_applied'       => ($wasAlreadyApplied || $createdTaskId !== null),
+                'updated_existing_task' => $updatedExistingTask,
+                'action_id'             => $actionId,
+                'task_id'               => $createdTaskId,
+                'decision'              => $decisionEntry,
+                'workspace'             => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
             ];
         });
     }
@@ -5252,7 +6592,26 @@ class WeeklyReviewService
 
         $stored = $ledger[$actionId];
         $state = (string) ($stored['state'] ?? 'completed');
-        if ($state !== 'completed') {
+        if ($state === 'in_progress') {
+            return null;
+        }
+        if ($state === 'reconciled') {
+            $recOpId = (string) ($stored['reconciled_by_action_id'] ?? '');
+            if ($recOpId !== '' && isset($ledger[$recOpId]) && is_array($ledger[$recOpId])) {
+                $recHash = (string) ($ledger[$recOpId]['payload_hash'] ?? '');
+                if ($recHash !== '' && hash_equals($recHash, $payloadHash)) {
+                    return [
+                        'status'            => 'ok',
+                        'idempotent_replay' => true,
+                        'action_id'         => $actionId,
+                        'version'           => (int) $reviewRecord['version'],
+                        'summary'           => $ledger[$recOpId]['committed_summary'] ?? null,
+                        'workspace'         => $this->getWorkspaceEnvelope($studentId, ['week_key' => $weekKey, 'can_edit' => true]),
+                    ];
+                }
+            }
+        }
+        if (!in_array($state, ['completed', 'reconciled'], true)) {
             return null;
         }
 
@@ -5279,6 +6638,71 @@ class WeeklyReviewService
             ],
             409
         );
+    }
+
+    /**
+     * Check whether incoming normalized drafts represent an unedited reload/retry of `$originalDrafts`.
+     *
+     * @param array<int, array<string, mixed>> $originalDrafts
+     * @param array<int, array<string, mixed>> $incomingDrafts
+     */
+    protected function areProposalDraftsEquivalentForRetry(array $originalDrafts, array $incomingDrafts): bool
+    {
+        if (empty($originalDrafts) && empty($incomingDrafts)) {
+            return true;
+        }
+        $origSelected = [];
+        $origAll = [];
+        foreach ($originalDrafts as $od) {
+            if (!is_array($od) || empty($od['proposal_id'])) {
+                continue;
+            }
+            $pid = (string) $od['proposal_id'];
+            $origAll[$pid] = $od;
+            if (!empty($od['selected']) && (($od['schedule_choice'] ?? 'skip') !== 'skip')) {
+                $origSelected[$pid] = $od;
+            }
+        }
+
+        $incSelected = [];
+        foreach ($incomingDrafts as $id) {
+            if (!is_array($id) || empty($id['proposal_id'])) {
+                continue;
+            }
+            $pid = (string) $id['proposal_id'];
+            if (!empty($id['selected']) && (($id['schedule_choice'] ?? 'skip') !== 'skip')) {
+                $incSelected[$pid] = $id;
+            } elseif (isset($origSelected[$pid])) {
+                return false;
+            }
+        }
+
+        if (count($origSelected) !== count($incSelected)) {
+            return false;
+        }
+
+        foreach ($origSelected as $pid => $od) {
+            if (!isset($incSelected[$pid])) {
+                return false;
+            }
+            $id = $incSelected[$pid];
+            if ((string) ($od['title'] ?? '') !== (string) ($id['title'] ?? '')
+                || (string) ($od['subject'] ?? 'General') !== (string) ($id['subject'] ?? 'General')
+                || (string) ($od['schedule_choice'] ?? 'date') !== (string) ($id['schedule_choice'] ?? 'date')
+                || (string) ($od['scheduled_date'] ?? '') !== (string) ($id['scheduled_date'] ?? '')
+                || (!empty($od['is_untimed']) !== !empty($id['is_untimed']))
+                || ((int) ($od['estimated_minutes'] ?? 0) !== (int) ($id['estimated_minutes'] ?? 0))
+            ) {
+                return false;
+            }
+            $origCrit = trim((string) ($od['completion_criterion'] ?? ''));
+            $incCrit = trim((string) ($id['completion_criterion'] ?? ''));
+            if ($origCrit !== '' && $incCrit !== '' && $origCrit !== $incCrit) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

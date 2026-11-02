@@ -315,6 +315,7 @@ async function main() {
                 timerVal: document.getElementById('cnmWrTimerMinutesVal')?.textContent.trim() || '',
                 manualVal: document.getElementById('cnmWrManualMinutesVal')?.textContent.trim() || '',
                 indepVal: document.getElementById('cnmWrIndependentVal')?.textContent.trim() || '',
+                indepCovVal: document.getElementById('cnmWrIndependentCoverageVal')?.textContent.trim() || '',
                 assistedVal: document.getElementById('cnmWrAssistedVal')?.textContent.trim() || '',
                 solVal: document.getElementById('cnmWrSolutionViewsVal')?.textContent.trim() || '',
                 overlapNote: document.getElementById('cnmWrLearningOverlapNote')?.textContent.trim() || ''
@@ -353,11 +354,12 @@ async function main() {
             `Study time shows timer-recorded (${step1Desktop.timerVal}) and manually reported (${step1Desktop.manualVal}) separately`
         );
         assert(
-            step1Desktop.indepVal === '1 / 3' &&
+            step1Desktop.indepVal === '1 / 1' &&
+            step1Desktop.indepCovVal === '1 / 3' &&
             step1Desktop.assistedVal === '1' &&
             step1Desktop.solVal === '1' &&
             step1Desktop.overlapNote.includes('may overlap'),
-            'Learning results shows independent correctness (1 / 3) separately from assisted attempts and solution views with overlap explanation'
+            'Learning results shows independent correctness (1 / 1 independent answers, excluding assisted/solution-viewed from denominator) and coverage (1 / 3) separately from assisted attempts and solution views'
         );
 
         await captureShot(tab, '01_desktop_step1_review_your_week.png');
@@ -674,12 +676,59 @@ async function main() {
             'Stale-plan conflict banner explains refreshed before/after comparison and requests renewed confirmation'
         );
 
-        // Confirm again with refreshed planner revision -> succeeds and completes review!
+        // Confirm again with refreshed planner revision, but arm a simulated partial-application failure after Proposal 1 of 2!
+        runPhpHelper([
+            '--helper-action=arm_failure',
+            `--student-id=${studentId}`,
+            '--failure-point=after_first_planner_mutation'
+        ]);
         await tab.evalScript(`document.getElementById('cnmWrApplyConfirmBtn').click()`);
+        await tab.waitForCondition(
+            `!!document.querySelector('.cnm-wr-banner-error')`,
+            10000,
+            'Partial application failure after Proposal 1 of 2 reported cleanly'
+        );
+
+        // Close confirm modal and reload workspace to verify durable partial-application state & edit Proposal 1
+        await tab.send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/weekly-review` });
+        await tab.waitForCondition(
+            `document.readyState === 'complete' && !!document.getElementById('cnmWrPendingOperationBanner')`,
+            12000,
+            'Reloaded workspace exposes #cnmWrPendingOperationBanner with Proposal 1 applied and Proposal 2 remaining'
+        );
+
+        // Edit already-applied Proposal 1's title and duration, then trigger apply to exercise reconciliation UI!
+        await tab.evalScript(`(() => {
+            const firstTitleIn = document.querySelector('[data-proposal-title]');
+            if (firstTitleIn) {
+                firstTitleIn.value = firstTitleIn.value + ' (Edited 35m)';
+                firstTitleIn.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            const firstDurIn = document.querySelector('[data-proposal-duration]');
+            if (firstDurIn) {
+                firstDurIn.value = '35';
+                firstDurIn.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        })()`);
+
+        await tab.evalScript(`document.getElementById('cnmWrReviewChangesBtn').click()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmWrConfirmModal')`, 6000, 'Confirm modal reopened after editing already-applied Proposal 1');
+        await tab.evalScript(`document.getElementById('cnmWrApplyConfirmBtn').click()`);
+        await tab.waitForCondition(
+            `!!document.getElementById('cnmWrReconcileBanner') && !!document.getElementById('cnmWrReconcileApplyEditsBtn') && !!document.getElementById('cnmWrReconcileKeepCommittedBtn') && !!document.getElementById('cnmWrReconcileKeepCancelRemainingBtn')`,
+            10000,
+            'Reconciliation banner displayed with Apply edited details and Keep committed details (finish / cancel remaining) buttons'
+        );
+
+        await tab.evalScript(`document.getElementById('cnmWrReconcileBanner')?.scrollIntoView({ block: 'start' })`);
+        await captureShot(tab, '11_desktop_partial_apply_reconciliation_banner.png');
+
+        // Click "Apply edited details" (#cnmWrReconcileApplyEditsBtn) -> updates Proposal 1 task in place (preserving task_id) and finishes Proposal 2!
+        await tab.evalScript(`document.getElementById('cnmWrReconcileApplyEditsBtn').click()`);
         await tab.waitForCondition(
             `document.getElementById('cnmWrReviewStatusBadge')?.getAttribute('data-review-status') === 'completed' && !!document.getElementById('cnmWrCompletedDetailCard')`,
             12000,
-            'Weekly Review completed and proposals applied'
+            'Explicit reconciliation (Apply edited details) updated Proposal 1 task in place, finished Proposal 2, and completed review'
         );
 
         const postApplyAudit = await tab.evalScript(`(() => {
@@ -688,13 +737,16 @@ async function main() {
                 href: a.getAttribute('href') || ''
             }));
             const frozenBadge = document.getElementById('cnmWrFrozenSnapshotBadge')?.textContent.trim() || '';
-            return { links, frozenBadge };
+            const detailText = (document.getElementById('cnmWrCompletedDetailCard')?.textContent || '') + ' ' +
+                (document.getElementById('cnmWrProposalsList')?.textContent || '');
+            return { links, frozenBadge, hasEditedTitle: detailText.includes('(Edited 35m)') };
         })()`);
 
         assert(
             postApplyAudit.links.length === 2 &&
+            postApplyAudit.hasEditedTitle &&
             postApplyAudit.links.every(l => l.text.includes('View existing task in Planner') && (l.href.includes('highlight_task=') || l.href.includes('task_id='))),
-            'Already applied proposals show authoritative links to the existing tasks in Planner'
+            'Already applied proposals show authoritative links to the existing tasks in Planner (with Proposal 1 updated in place)'
         );
         assert(
             postApplyAudit.frozenBadge === 'Frozen historical snapshot',
@@ -715,11 +767,15 @@ async function main() {
         );
 
         // =========================================================================
-        // STEP 5: Controlled Mentor Sharing, Mentor Queue/Feedback & Student Acceptance
+        // STEP 5: Preview-Bound Mentor Sharing, Stale Preview Detection, Lost Response Retry & Stable Mentor Proposal Application
         // =========================================================================
-        logStep('5. Controlled Mentor Sharing -> Mentor Queue/Feedback (/admin/mentoring) -> Student Proposal Acceptance');
+        logStep('5. Preview-Bound Mentor Sharing -> Stale preview detection & lost post-commit retry -> Mentor Queue -> Stable Student Proposal Application');
         await tab.evalScript(`document.getElementById('cnmWrOpenShareModalBtn').click()`);
-        await tab.waitForCondition(`!!document.getElementById('cnmWrShareModal')`, 6000, 'Mentor Share Preview Modal open');
+        await tab.waitForCondition(
+            `!!document.getElementById('cnmWrShareModal') && document.querySelectorAll('#cnmWrShareSnapshotPreview details').length >= 3 && !!document.getElementById('cnmWrSharePreviewHashBadge')`,
+            8000,
+            'Mentor Share Preview Modal open with all included sections and server snapshot hash badge'
+        );
 
         const shareModalAudit = await tab.evalScript(`(() => {
             return {
@@ -727,6 +783,8 @@ async function main() {
                 reflChecked: !!document.getElementById('cnmWrShareIncludeReflections')?.checked,
                 distChecked: !!document.getElementById('cnmWrShareIncludeDistractions')?.checked,
                 distLine: document.getElementById('cnmWrSharePreviewDistractionsLine')?.textContent.trim() || '',
+                detailsCount: document.querySelectorAll('#cnmWrShareSnapshotPreview details').length,
+                hashBadge: document.getElementById('cnmWrSharePreviewHashBadge')?.textContent.trim() || '',
                 previewText: document.getElementById('cnmWrShareSnapshotPreview')?.textContent.trim() || ''
             };
         })()`);
@@ -740,19 +798,63 @@ async function main() {
             shareModalAudit.distLine.includes('Excluded'),
             'Focus Block distraction notes are excluded by default unless deliberately included'
         );
+        assert(
+            shareModalAudit.detailsCount >= 3 && shareModalAudit.hashBadge.includes('Snapshot ID:'),
+            `Share preview modal renders all expandable included sections (count=${shareModalAudit.detailsCount}) and snapshot hash binding (${shareModalAudit.hashBadge})`
+        );
 
         await tab.evalScript(`(() => {
             const q = document.getElementById('cnmWrShareMentorQuestion');
             q.value = 'Should I prioritize Rotational Dynamics torque drills before Equilibrium?';
             q.dispatchEvent(new Event('input', { bubbles: true }));
+            document.querySelectorAll('#cnmWrShareSnapshotPreview details').forEach(d => { d.open = true; });
         })()`);
+        await new Promise(r => setTimeout(r, 350));
         await captureShot(tab, '07_desktop_mentor_share_preview_modal.png');
 
+        // Bump review version concurrently while preview modal is open -> verify 409 share_preview_stale requires fresh preview!
+        runPhpHelper([
+            '--helper-action=bump_review_version',
+            `--student-id=${studentId}`
+        ]);
+        await tab.evalScript(`document.getElementById('cnmWrConfirmShareBtn').click()`);
+        await tab.waitForCondition(
+            `!!document.getElementById('cnmWrShareStaleBanner')`,
+            8000,
+            'Stale share preview rejected with 409 share_preview_stale and refreshed preview banner displayed'
+        );
+
+        // Now test lost post-commit share response (after_share_committed) followed by reload and retry with stable action_id!
+        runPhpHelper([
+            '--helper-action=arm_failure',
+            `--student-id=${studentId}`,
+            '--failure-point=after_share_committed'
+        ]);
+        await tab.evalScript(`document.getElementById('cnmWrConfirmShareBtn').click()`);
+        await tab.waitForCondition(
+            `!!document.querySelector('.cnm-wr-banner-error')`,
+            8000,
+            'Simulated post-commit response loss after share row creation'
+        );
+
+        // Reload page, reopen share modal (which restores stable pending share action_id), and confirm -> replays idempotently without duplicate share!
+        await tab.send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/weekly-review` });
+        await tab.waitForCondition(
+            `document.readyState === 'complete' && !!document.getElementById('cnmWrOpenShareModalBtn')`,
+            12000,
+            'Reloaded completed review workspace'
+        );
+        await tab.evalScript(`document.getElementById('cnmWrOpenShareModalBtn').click()`);
+        await tab.waitForCondition(
+            `!!document.getElementById('cnmWrShareModal') && !!document.getElementById('cnmWrConfirmShareBtn')`,
+            8000,
+            'Reopened share modal with preserved pending share action_id'
+        );
         await tab.evalScript(`document.getElementById('cnmWrConfirmShareBtn').click()`);
         await tab.waitForCondition(
             `document.getElementById('cnmWrMentorshipStatusBadge')?.getAttribute('data-mentorship-status') === 'awaiting_feedback'`,
             10000,
-            'Mentorship status updated to Awaiting feedback after sharing immutable snapshot'
+            'Identical retry confirmed original share and updated mentorship status to Awaiting feedback without duplicate share rows'
         );
 
         // Switch to Mentor session and open /admin/mentoring
@@ -805,7 +907,8 @@ async function main() {
             'Mentor feedback and concrete proposal saved'
         );
 
-        // Switch back to Student session on /dashboard/refocus/weekly-review and accept the mentor proposal
+        // Switch back to Student session on /dashboard/refocus/weekly-review and test:
+        // Accept -> accept with fresh action ID -> reload -> accept again -> Edit Applied Task (verify 1 linked task!)
         await setCookieOnTab(tab, studentCookie);
         await tab.send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/weekly-review` });
         await tab.waitForCondition(
@@ -814,6 +917,7 @@ async function main() {
             'Student Weekly Review shows Mentorship: Feedback available and mentor proposal card'
         );
 
+        // 1st Accept
         await tab.evalScript(`document.querySelector('[data-mentor-action="accept"]').click()`);
         await tab.waitForCondition(`!!document.getElementById('cnmWrMentorProposalModal')`, 6000, 'Mentor proposal plan comparison modal open');
         await tab.evalScript(`document.getElementById('cnmWrConfirmMentorProposalBtn').click()`);
@@ -821,6 +925,66 @@ async function main() {
             `document.getElementById('cnmWrMentorFeedbackSection')?.textContent.includes('Decision: ACCEPTED')`,
             10000,
             'Mentor proposal accepted and scheduled into canonical planner'
+        );
+
+        // 2nd Accept (with fresh action_id)
+        await tab.evalScript(`document.querySelector('[data-mentor-action="accept"]').click()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmWrMentorProposalModal')`, 6000, 'Mentor proposal modal open for repeated accept');
+        await tab.evalScript(`document.getElementById('cnmWrConfirmMentorProposalBtn').click()`);
+        await tab.waitForCondition(
+            `!document.getElementById('cnmWrMentorProposalModal') && document.getElementById('cnmWrMentorFeedbackSection')?.textContent.includes('Decision: ACCEPTED')`,
+            10000,
+            'Repeated accept with fresh action_id replayed existing task without duplication'
+        );
+
+        // Reload page and 3rd Accept
+        await tab.send('Page.navigate', { url: `${siteUrl}/dashboard/refocus/weekly-review` });
+        await tab.waitForCondition(
+            `document.readyState === 'complete' && !!document.querySelector('[data-mentor-action="accept"]')`,
+            12000,
+            'Reloaded page shows already-applied mentor proposal controls'
+        );
+        await tab.evalScript(`document.querySelector('[data-mentor-action="accept"]').click()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmWrMentorProposalModal')`, 6000, 'Mentor proposal modal open after reload');
+        await tab.evalScript(`document.getElementById('cnmWrConfirmMentorProposalBtn').click()`);
+        await tab.waitForCondition(
+            `!document.getElementById('cnmWrMentorProposalModal')`,
+            10000,
+            'Third accept after reload confirmed single existing task'
+        );
+
+        // Explicit Edit Applied Task -> updates existing task in place to 45m
+        await tab.evalScript(`document.querySelector('[data-mentor-action="edit"]').click()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmWrMentorProposalModal')`, 6000, 'Mentor proposal edit modal open');
+        await tab.evalScript(`(() => {
+            const tIn = document.getElementById('cnmWrMentorPropEditTitle');
+            if (tIn) {
+                tIn.value = 'Mentor Guided Torque Free-Body Diagram Drill (Edited 45m)';
+                tIn.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            const dIn = document.getElementById('cnmWrMentorPropEditDuration');
+            if (dIn) {
+                dIn.value = '45';
+                dIn.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            document.getElementById('cnmWrConfirmMentorProposalBtn').click();
+        })()`);
+        await tab.waitForCondition(
+            `!document.getElementById('cnmWrMentorProposalModal') && document.getElementById('cnmWrMentorFeedbackSection')?.textContent.includes('Decision: EDITED')`,
+            10000,
+            'Explicit Edit Applied Task updated existing mentor task in place and recorded durable decision history'
+        );
+
+        const stateVerify = runPhpHelper([
+            '--helper-action=verify_state',
+            `--student-id=${studentId}`
+        ]);
+        assert(
+            stateVerify.mentor_task_count === 1 &&
+            stateVerify.mentor_tasks[0].duration === 45 &&
+            stateVerify.mentor_tasks[0].title === 'Mentor Guided Torque Free-Body Diagram Drill (Edited 45m)' &&
+            stateVerify.share_count === 1,
+            `Verified exactly 1 linked mentor task in planner (duration=${stateVerify.mentor_tasks[0]?.duration}m) and 1 shared review row in DB (share_count=${stateVerify.share_count})`
         );
 
         await tab.evalScript(`document.getElementById('cnmWrMentorFeedbackSection')?.scrollIntoView({ block: 'start' })`);

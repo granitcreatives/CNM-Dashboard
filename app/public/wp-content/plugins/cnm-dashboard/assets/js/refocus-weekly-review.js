@@ -24,24 +24,28 @@
 
     var state = {
         workspace: boot.workspace || null,
-        activeStep: 1,
+        activeStep: (boot.workspace && boot.workspace.active_step) || 1,
         showHistoryPanel: false,
         showCustomForm: false,
         expandedEvidence: {},
         confirmModalOpen: false,
         shareModalOpen: false,
-        mentorProposalModal: null, // { feedbackId, proposal, mode: 'accept'|'edit' }
+        mentorProposalModal: null, // { feedbackId, feedbackVersion, proposalId, proposal, mode: 'accept'|'edit', alreadyApplied: bool }
         banner: null, // { type: 'info'|'warning'|'error'|'success', text: string, actions: [] }
-        reconcileConflict: null, // { errorCode, message, actionId, pendingPayload }
+        reconcileConflict: null, // { errorCode, message, actionId, completeWithoutChanges, options }
         stalePlanConflict: false,
-        pendingActionId: null,
+        pendingActionId: (boot.workspace && boot.workspace.review && boot.workspace.review.pending_operation && boot.workspace.review.pending_operation.action_id) || null,
         pendingActionPayloadHash: null,
+        pendingMentorAction: null,
         deviceSaveVerified: false,
         shareForm: {
             includeReflections: true,
             includeDistractionNotes: false,
-            mentorQuestion: ''
-        }
+            mentorQuestion: (boot.workspace && boot.workspace.reflections && boot.workspace.reflections.mentor_question) || ''
+        },
+        sharePreview: (boot.workspace && boot.workspace.mentorship && boot.workspace.mentorship.share_preview) || null,
+        sharePreviewPromise: null,
+        shareStaleConflict: null
     };
 
     function initMobileNavDrawer() {
@@ -81,6 +85,45 @@
         return 'cnm_wr_draft_v1_' + studentId + '_' + (weekKey || 'current');
     }
 
+    function getPendingShareStorageKey(weekKey) {
+        return 'cnm_wr_pending_share_v1_' + studentId + '_' + (weekKey || 'current');
+    }
+
+    function buildShareSelectionKey(weekKey, includeReflections, includeDistractionNotes, mentorQuestion) {
+        return JSON.stringify({
+            week_key: weekKey || 'current',
+            include_reflections: !!includeReflections,
+            include_distraction_notes: !!includeDistractionNotes,
+            mentor_question: String(mentorQuestion || '').trim()
+        });
+    }
+
+    function loadPendingShareRecord(weekKey) {
+        if (!canEdit) return null;
+        try {
+            var raw = window.localStorage.getItem(getPendingShareStorageKey(weekKey));
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            if (!parsed || parsed.week_key !== (weekKey || 'current') || !parsed.action_id) return null;
+            return parsed;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function savePendingShareRecord(weekKey, record) {
+        if (!canEdit) return;
+        try {
+            window.localStorage.setItem(getPendingShareStorageKey(weekKey), JSON.stringify(record));
+        } catch (err) {}
+    }
+
+    function clearPendingShareRecord(weekKey) {
+        try {
+            window.localStorage.removeItem(getPendingShareStorageKey(weekKey));
+        } catch (err) {}
+    }
+
     function saveLocalRecoveryDraft() {
         if (!canEdit || !state.workspace) return false;
         var wk = state.workspace.week_key || 'current';
@@ -89,6 +132,7 @@
             week_key: wk,
             base_version: (state.workspace.review && state.workspace.review.version) || 0,
             saved_at: new Date().toISOString(),
+            pending_action_id: state.pendingActionId || null,
             reflections: state.workspace.reflections || {},
             proposals: state.workspace.proposals || []
         };
@@ -119,14 +163,33 @@
     function checkAndRestoreLocalDraft() {
         if (!canEdit || !state.workspace) return;
         var wk = state.workspace.week_key || 'current';
+        var rev = state.workspace.review || {};
+        if (rev.pending_operation && rev.pending_operation.action_id) {
+            state.pendingActionId = rev.pending_operation.action_id;
+            state.activeStep = 3;
+        }
+        if (state.workspace.mentorship && state.workspace.mentorship.share_preview) {
+            state.sharePreview = state.workspace.mentorship.share_preview;
+        }
+        var pendingShare = loadPendingShareRecord(wk);
+        if (pendingShare) {
+            state.shareForm.includeReflections = !!pendingShare.include_reflections;
+            state.shareForm.includeDistractionNotes = !!pendingShare.include_distraction_notes;
+            state.shareForm.mentorQuestion = pendingShare.mentor_question || '';
+        }
         try {
             var raw = window.localStorage.getItem(getDraftStorageKey(wk));
             if (!raw) return;
             var parsed = JSON.parse(raw);
             if (!parsed || parsed.week_key !== wk) return;
-            var serverVer = (state.workspace.review && state.workspace.review.version) || 0;
-            if (parsed.base_version === serverVer && parsed.reflections) {
-                state.workspace.reflections = parsed.reflections;
+            var serverVer = rev.version || 0;
+            if (parsed.base_version === serverVer && rev.review_status !== 'completed') {
+                if (parsed.reflections) {
+                    state.workspace.reflections = parsed.reflections;
+                }
+                if (parsed.pending_action_id && !state.pendingActionId) {
+                    state.pendingActionId = parsed.pending_action_id;
+                }
                 state.deviceSaveVerified = true;
             }
         } catch (err) {
@@ -541,8 +604,7 @@
                 id: 'cnmWrOpenShareModalBtn'
             }, 'Preview & share with mentor');
             shareBtn.addEventListener('click', function () {
-                state.shareModalOpen = true;
-                renderApp();
+                openMentorShareModal(ws);
             });
             pickerRow.appendChild(shareBtn);
         }
@@ -585,6 +647,30 @@
 
         if (state.reconcileConflict) {
             root.appendChild(renderReconcileBanner(state.reconcileConflict));
+        } else if (rev.pending_operation && rev.review_status !== 'completed' && canEdit && !isParentView) {
+            var pendOp = rev.pending_operation;
+            var appliedMap = (pendOp.progress && pendOp.progress.applied_by_proposal) || {};
+            var appliedSoFarCount = Object.keys(appliedMap).length;
+            var pendBanner = el('div', {
+                className: 'cnm-wr-banner cnm-wr-banner-warning',
+                id: 'cnmWrPendingOperationBanner',
+                role: 'alert'
+            });
+            pendBanner.appendChild(el('div', null, [
+                el('strong', { style: 'display:block; margin-bottom:4px;' }, 'Interrupted Plan Application Detected'),
+                el('span', null, appliedSoFarCount + ' adjustment(s) from your previous submission were committed before the connection was interrupted. Click below to finish the remaining selected adjustments without duplicating tasks, or edit any proposal first to reconcile.')
+            ]));
+            var pendBtn = el('button', {
+                type: 'button',
+                className: 'cnm-wr-btn cnm-wr-btn-primary',
+                id: 'cnmWrRetryPendingApplyBtn'
+            }, 'Complete interrupted plan application');
+            pendBtn.addEventListener('click', function () {
+                state.pendingActionId = pendOp.action_id || state.pendingActionId;
+                executeApplyAdjustments(ws, false, pendBtn);
+            });
+            pendBanner.appendChild(pendBtn);
+            root.appendChild(pendBanner);
         }
 
         // 4. Optional Home & History Overview Panel (View A & C)
@@ -715,6 +801,20 @@
         card.appendChild(el('p', { className: 'cnm-wr-secondary-copy' },
             'Completed weekly reviews preserve their historical evidence snapshot. Later activity in other weeks does not rewrite this completed review. You may add an explicit dated amendment below.'));
 
+        var appliedAdjs = Array.isArray(rev.applied_adjustments) ? rev.applied_adjustments : [];
+        if (appliedAdjs.length > 0) {
+            var appSummaryBox = el('div', { className: 'cnm-wr-context-box', id: 'cnmWrCompletedAppliedList' });
+            appSummaryBox.appendChild(el('strong', null, 'Applied adjustments (' + appliedAdjs.length + ')'));
+            var appUl = el('ul', { className: 'cnm-wr-context-list' });
+            appliedAdjs.forEach(function (adj) {
+                appUl.appendChild(el('li', null, (adj.title || 'Task') + ' (' + (adj.subject || 'General') + ') \u2014 ' +
+                    (adj.is_unscheduled ? 'Unscheduled' : (adj.scheduled_date || 'Scheduled')) +
+                    (adj.duration_minutes ? (' \u00b7 ' + adj.duration_minutes + ' min') : '')));
+            });
+            appSummaryBox.appendChild(appUl);
+            card.appendChild(appSummaryBox);
+        }
+
         var amendments = Array.isArray(rev.amendments) ? rev.amendments : [];
         if (amendments.length > 0) {
             var amList = el('div', { className: 'cnm-wr-proposals-list', id: 'cnmWrAmendmentsList' });
@@ -841,16 +941,23 @@
             sTime.missing_timer_notice || sTime.separation_note || 'Missing timer data does not mean you did not study. Timer-recorded Focus Block minutes and manually reported task minutes are shown separately and never combined into duplicate minutes.'));
         sumGrid.appendChild(stCard);
 
-        // 3. Learning Results (Independent correctness with denominator + separate assisted/solution views)
+        // 3. Learning Results (Independent correctness on independently answered questions + separate coverage + separate assisted/solution views)
         var lrCard = el('article', { className: 'cnm-wr-summary-card', id: 'cnmWrSummaryLearning' });
         lrCard.appendChild(el('div', { className: 'cnm-wr-eyebrow' }, '3. LEARNING RESULTS'));
         lrCard.appendChild(el('h2', { className: 'cnm-wr-section-title' },
             'Independent: ' + (learn.independent_label || '0 / 0')));
         var lrMetrics = el('div', { className: 'cnm-wr-metric-grid' });
         lrMetrics.appendChild(el('div', { className: 'cnm-wr-metric-box' }, [
-            el('span', { className: 'cnm-wr-metric-label' }, 'Independent correctness'),
+            el('span', { className: 'cnm-wr-metric-label' }, 'Independent correctness (independent answers)'),
             el('span', { className: 'cnm-wr-metric-value', id: 'cnmWrIndependentVal' },
                 (learn.independent_correct || 0) + ' / ' + (learn.independent_denominator || 0))
+        ]));
+        lrMetrics.appendChild(el('div', { className: 'cnm-wr-metric-box' }, [
+            el('span', { className: 'cnm-wr-metric-label' }, 'Question coverage (independent / all questions)'),
+            el('span', { className: 'cnm-wr-metric-value', id: 'cnmWrIndependentCoverageVal' },
+                (learn.independent_coverage_count !== undefined ? learn.independent_coverage_count : (learn.independent_correct || 0)) +
+                ' / ' +
+                (learn.independent_coverage_denominator !== undefined ? learn.independent_coverage_denominator : (learn.total_questions_evaluated || 0)))
         ]));
         lrMetrics.appendChild(el('div', { className: 'cnm-wr-metric-box' }, [
             el('span', { className: 'cnm-wr-metric-label' }, 'Assisted attempts'),
@@ -869,7 +976,7 @@
         ]));
         lrCard.appendChild(lrMetrics);
         lrCard.appendChild(el('div', { className: 'cnm-wr-policy-note', id: 'cnmWrLearningOverlapNote' },
-            learn.activity_overlap_explanation || 'Assisted attempts and solution views are separate activity measures that may overlap with each other and must not be added together or treated as independent mastery.'));
+            learn.activity_overlap_explanation || 'Independent correctness counts only questions answered independently without hints or solution views. Assisted attempts and solution views are separate activity measures that may overlap with each other and must not be added together or treated as independent mastery.'));
         sumGrid.appendChild(lrCard);
 
         wrap.appendChild(sumGrid);
@@ -1415,8 +1522,11 @@
         var effortBadgeText = prop.is_untimed
             ? 'Untimed'
             : ((parseInt(prop.duration_minutes, 10) || 0) + ' min');
-        selRow.appendChild(el('span', { className: 'cnm-wr-badge' },
-            effortBadgeText + (prop.is_student_defined_estimate ? ' (Student estimate)' : '')));
+        var effortQualifier = prop.is_student_defined
+            ? ' (Student estimate)'
+            : (prop.effort_is_editable_estimate ? (' (' + (prop.effort_estimate_label || 'Editable estimate') + ')') : '');
+        selRow.appendChild(el('span', { className: 'cnm-wr-badge', 'data-effort-estimate-badge': prop.proposal_id },
+            effortBadgeText + effortQualifier));
         card.appendChild(selRow);
 
         // 2. Subject row
@@ -1466,9 +1576,32 @@
         evPanel.appendChild(el('div', null, 'Impact on existing work: ' + (prop.impact_on_existing_work || 'Preserves unrelated scheduled commitments.')));
         card.appendChild(evPanel);
 
-        // Editable controls when not applied
-        if (!isApplied && canEdit) {
+        // Editable controls when not applied (or while review is still in draft / partial-application recovery)
+        var isReviewCompleted = ws.review && ws.review.review_status === 'completed';
+        var hasPendingRecoveryOp = !!(ws.review && ws.review.pending_operation);
+        if ((!isApplied || !isReviewCompleted) && canEdit) {
             var ctrls = el('div', { className: 'cnm-wr-proposal-controls' });
+
+            if (isApplied || hasPendingRecoveryOp) {
+                var titleGroup = el('div', { className: 'cnm-wr-field-group' });
+                titleGroup.appendChild(el('label', { className: 'cnm-wr-field-hint' }, 'Proposed task title'));
+                var titleInput = el('input', {
+                    type: 'text',
+                    className: 'cnm-wr-input',
+                    value: prop.title || '',
+                    'data-proposal-title': prop.proposal_id
+                });
+                titleInput.addEventListener('change', function (e) {
+                    var nt = e.target.value.trim();
+                    if (nt) {
+                        prop.title = nt;
+                    }
+                    saveLocalRecoveryDraft();
+                    renderApp();
+                });
+                titleGroup.appendChild(titleInput);
+                ctrls.appendChild(titleGroup);
+            }
 
             // Scheduling choice (Scheduled date vs Unscheduled)
             var schGroup = el('div', { className: 'cnm-wr-field-group' });
@@ -1494,7 +1627,7 @@
             var dtInput = el('input', {
                 type: 'date',
                 className: 'cnm-wr-input',
-                value: prop.target_date || ws.next_week_start || '',
+                value: prop.target_date || prop.scheduled_date || ws.next_week_start || '',
                 min: ws.next_week_start || '',
                 max: ws.next_week_end || '',
                 disabled: prop.schedule_choice === 'unscheduled',
@@ -1502,6 +1635,7 @@
             });
             dtInput.addEventListener('change', function (e) {
                 prop.target_date = e.target.value;
+                prop.scheduled_date = e.target.value;
                 saveLocalRecoveryDraft();
                 renderApp();
             });
@@ -1510,7 +1644,8 @@
 
             // Effort estimate (minutes)
             var durGroup = el('div', { className: 'cnm-wr-field-group' });
-            durGroup.appendChild(el('label', { className: 'cnm-wr-field-hint' }, 'Effort estimate (minutes)'));
+            durGroup.appendChild(el('label', { className: 'cnm-wr-field-hint' },
+                'Effort estimate (minutes)' + (prop.effort_is_editable_estimate ? ' \u00b7 Editable estimate' : '')));
             var durInput = el('input', {
                 type: 'number',
                 className: 'cnm-wr-input',
@@ -1524,6 +1659,7 @@
             durInput.addEventListener('change', function (e) {
                 var v = Math.max(5, Math.min(240, parseInt(e.target.value, 10) || 30));
                 prop.duration_minutes = v;
+                prop.estimated_minutes = v;
                 saveLocalRecoveryDraft();
                 renderApp();
             });
@@ -1730,13 +1866,15 @@
             renderApp();
         });
 
+        var hasPendingOrApplied = !!(ws.review && ws.review.pending_operation) ||
+            (Array.isArray(ws.proposals) && ws.proposals.some(function (p) { return p && p.status === 'applied'; }));
         var applyBtn = el('button', {
             type: 'button',
             className: 'cnm-wr-btn cnm-wr-btn-primary',
             id: 'cnmWrApplyConfirmBtn'
-        }, count > 0 ? pluralChanges(count, 'Apply') : 'Complete without changes');
+        }, count > 0 ? pluralChanges(count, 'Apply') : (hasPendingOrApplied ? 'Finalize applied changes' : 'Complete without changes'));
         applyBtn.addEventListener('click', function () {
-            executeApplyAdjustments(ws, count === 0, applyBtn);
+            executeApplyAdjustments(ws, count === 0 && !hasPendingOrApplied, applyBtn);
         });
 
         actions.appendChild(cancelBtn);
@@ -1759,8 +1897,11 @@
 
     function executeApplyAdjustments(ws, completeWithoutChanges, btnNode) {
         if (btnNode) btnNode.disabled = true;
-        var actId = state.pendingActionId || generateActionId('wr_apply');
+        var actId = state.pendingActionId ||
+            (ws.review && ws.review.pending_operation && ws.review.pending_operation.action_id) ||
+            generateActionId('wr_apply');
         state.pendingActionId = actId;
+        saveLocalRecoveryDraft();
 
         apiRequest('apply', 'POST', {
             week_key: ws.week_key,
@@ -1789,7 +1930,8 @@
                 state.reconcileConflict = null;
                 clearLocalRecoveryDraft(ws.week_key);
                 state.workspace = r.data.workspace;
-                var appliedCount = (r.data.apply_summary && r.data.apply_summary.applied_count) || 0;
+                var summaryObj = r.data.apply_summary || r.data.summary || {};
+                var appliedCount = summaryObj.applied_count || 0;
                 state.banner = {
                     type: 'success',
                     text: completeWithoutChanges || appliedCount === 0
@@ -1804,16 +1946,18 @@
             if (r.status === 409 && r.data) {
                 var errCode = r.data.error_code || '';
                 if (r.data.workspace) {
-                    // Preserve user's unapplied edits while updating planner_revision & review version
+                    // Preserve user's current proposal edits in memory while updating planner_revision & review version
                     var latestWs = r.data.workspace;
                     latestWs.proposals = ws.proposals;
-                    if (r.data.refreshed_comparison) {
-                        latestWs.plan_comparison = r.data.refreshed_comparison;
+                    if (r.data.refreshed_comparison || r.data.plan_comparison) {
+                        latestWs.plan_comparison = r.data.refreshed_comparison || r.data.plan_comparison;
                     }
                     state.workspace = latestWs;
                 }
                 if (errCode === 'planner_revision_conflict') {
-                    state.pendingActionId = null;
+                    if (!(state.workspace && state.workspace.review && state.workspace.review.pending_operation)) {
+                        state.pendingActionId = null;
+                    }
                     state.stalePlanConflict = true;
                     state.confirmModalOpen = true;
                     renderApp();
@@ -1821,10 +1965,14 @@
                 }
                 if (errCode === 'partial_commit_reconciliation_required' || errCode === 'action_already_committed_modified_draft') {
                     state.confirmModalOpen = false;
+                    var inProgId = r.data.in_progress_action_id || actId;
+                    state.pendingActionId = inProgId;
                     state.reconcileConflict = {
                         errorCode: errCode,
-                        message: r.data.error || 'A previous submission already applied part or all of these adjustments, and your current draft has edits. Choose how to reconcile:',
-                        actionId: actId,
+                        message: r.data.error || 'Part of your previous Weekly Review plan application already committed before the connection was interrupted, and your draft has since been edited. Choose how to reconcile:',
+                        actionId: inProgId,
+                        remainingOriginalCount: r.data.remaining_original_count !== undefined ? r.data.remaining_original_count : 0,
+                        options: r.data.reconciliation_options || [],
                         completeWithoutChanges: !!completeWithoutChanges
                     };
                     renderApp();
@@ -1863,17 +2011,22 @@
             id: 'cnmWrReconcileBanner',
             role: 'alert'
         });
+        var remCount = conflict.remainingOriginalCount || 0;
         box.appendChild(el('div', null, [
-            el('strong', { style: 'display:block; margin-bottom:4px;' }, 'Explicit Reconciliation Required'),
-            el('span', null, conflict.message)
+            el('strong', { style: 'display:block; margin-bottom:4px;' }, 'Explicit Partial-Application Reconciliation Required'),
+            el('div', null, conflict.message),
+            el('div', { className: 'cnm-wr-secondary-copy', style: 'margin-top:6px;' },
+                'Choose "Apply edited details" to update already-applied tasks in place (preserving task IDs) and finish remaining selected work, or choose "Keep committed details" and specify whether the ' +
+                remCount + ' remaining original operation(s) should finish or be cancelled.')
         ]));
 
-        var acts = el('div', { style: 'display:flex; gap:10px; flex-wrap:wrap;' });
+        var acts = el('div', { style: 'display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;' });
         var applyEditsBtn = el('button', {
             type: 'button',
             className: 'cnm-wr-btn cnm-wr-btn-primary',
-            id: 'cnmWrReconcileApplyEditsBtn'
-        }, 'Apply my latest edits');
+            id: 'cnmWrReconcileApplyEditsBtn',
+            'data-wr-reconcile': 'apply_edits'
+        }, 'Apply edited details');
         applyEditsBtn.addEventListener('click', function () {
             sendReconcileDecision('apply_edits');
         });
@@ -1881,14 +2034,26 @@
         var keepCommittedBtn = el('button', {
             type: 'button',
             className: 'cnm-wr-btn cnm-wr-btn-secondary',
-            id: 'cnmWrReconcileKeepCommittedBtn'
-        }, 'Keep already committed state');
+            id: 'cnmWrReconcileKeepCommittedBtn',
+            'data-wr-reconcile': 'keep_committed'
+        }, 'Keep committed details & finish remaining');
         keepCommittedBtn.addEventListener('click', function () {
             sendReconcileDecision('keep_committed');
         });
 
+        var keepCancelBtn = el('button', {
+            type: 'button',
+            className: 'cnm-wr-btn cnm-wr-btn-ghost',
+            id: 'cnmWrReconcileKeepCancelRemainingBtn',
+            'data-wr-reconcile': 'keep_committed_cancel_remaining'
+        }, 'Keep committed details & cancel remaining');
+        keepCancelBtn.addEventListener('click', function () {
+            sendReconcileDecision('keep_committed_cancel_remaining');
+        });
+
         acts.appendChild(applyEditsBtn);
         acts.appendChild(keepCommittedBtn);
+        acts.appendChild(keepCancelBtn);
         box.appendChild(acts);
         return box;
     }
@@ -1898,24 +2063,60 @@
         var conflict = state.reconcileConflict;
         if (!ws || !conflict) return;
 
+        var reconcileActionId = decision === 'apply_edits'
+            ? generateActionId('wr_reconcile_edit')
+            : conflict.actionId;
+
         apiRequest('apply', 'POST', {
             week_key: ws.week_key,
             expected_version: (ws.review && ws.review.version) || 0,
             expected_planner_revision: ws.planner_revision || 0,
-            action_id: conflict.actionId,
+            action_id: reconcileActionId,
             reconcile_decision: decision,
+            reconcile_resolution: decision,
             complete_without_changes: conflict.completeWithoutChanges,
             proposals: ws.proposals || []
         }).then(function (r) {
             if (r.ok && r.data && r.data.workspace) {
                 state.pendingActionId = null;
                 state.reconcileConflict = null;
+                state.stalePlanConflict = false;
+                clearLocalRecoveryDraft(ws.week_key);
                 state.workspace = r.data.workspace;
+                var summaryObj = r.data.apply_summary || r.data.summary || {};
+                var explanation = summaryObj.reconciliation_explanation || (
+                    decision === 'keep_committed_cancel_remaining'
+                        ? 'Kept committed task details and cancelled remaining unapplied operations.'
+                        : (decision === 'keep_committed' || decision === 'keep_committed_finish_remaining'
+                            ? 'Kept committed task details and finished remaining original selected operations.'
+                            : 'Applied your edited details (preserving task IDs) and finished remaining selected adjustments.')
+                );
                 state.banner = {
                     type: 'success',
-                    text: decision === 'keep_committed'
-                        ? 'Kept the already committed review and planner state.'
-                        : 'Reconciled and applied your latest adjustment edits.'
+                    text: explanation
+                };
+                renderApp();
+            } else if (r.status === 409 && r.data) {
+                if (r.data.workspace) {
+                    var latestWs = r.data.workspace;
+                    latestWs.proposals = ws.proposals;
+                    if (r.data.refreshed_comparison || r.data.plan_comparison) {
+                        latestWs.plan_comparison = r.data.refreshed_comparison || r.data.plan_comparison;
+                    }
+                    state.workspace = latestWs;
+                }
+                if (r.data.error_code === 'planner_revision_conflict') {
+                    state.stalePlanConflict = true;
+                    state.banner = {
+                        type: 'warning',
+                        text: r.data.error || 'Your Weekly Planner was edited externally before recovery. The comparison has been refreshed against the latest planner revision — click your reconciliation choice again to confirm.'
+                    };
+                    renderApp();
+                    return;
+                }
+                state.banner = {
+                    type: 'warning',
+                    text: r.data.error || 'Conflict detected during reconciliation. Workspace refreshed.'
                 };
                 renderApp();
             } else {
@@ -1928,17 +2129,167 @@
         });
     }
 
+    function openMentorShareModal(ws) {
+        state.shareModalOpen = true;
+        state.shareStaleConflict = null;
+        var pendingShare = loadPendingShareRecord(ws.week_key);
+        if (pendingShare) {
+            state.shareForm.includeReflections = !!pendingShare.include_reflections;
+            state.shareForm.includeDistractionNotes = !!pendingShare.include_distraction_notes;
+            state.shareForm.mentorQuestion = pendingShare.mentor_question || '';
+        } else if (ws.mentorship && ws.mentorship.share_preview) {
+            state.sharePreview = ws.mentorship.share_preview;
+        }
+        renderApp();
+        refreshSharePreview(ws);
+    }
+
+    function refreshSharePreview(ws) {
+        if (!ws) return Promise.resolve(null);
+        var reqBody = {
+            week_key: ws.week_key,
+            include_reflections: !!state.shareForm.includeReflections,
+            include_distraction_notes: !!state.shareForm.includeDistractionNotes,
+            mentor_question: state.shareForm.mentorQuestion || ''
+        };
+        var p = apiRequest('share-preview', 'POST', reqBody).then(function (r) {
+            if (r.ok && r.data && r.data.share_preview) {
+                state.sharePreview = r.data.share_preview;
+                var prevContainer = document.getElementById('cnmWrShareSnapshotPreview');
+                if (prevContainer && state.shareModalOpen) {
+                    populateShareSnapshotPreviewDom(prevContainer, ws, state.sharePreview);
+                }
+                return state.sharePreview;
+            }
+            return state.sharePreview;
+        }).catch(function () {
+            return state.sharePreview;
+        }).finally(function () {
+            if (state.sharePreviewPromise === p) {
+                state.sharePreviewPromise = null;
+            }
+        });
+        state.sharePreviewPromise = p;
+        return p;
+    }
+
+    function populateShareSnapshotPreviewDom(prevBox, ws, sharePrev) {
+        prevBox.textContent = '';
+        var snap = (sharePrev && sharePrev.snapshot) || {};
+        var s1 = snap.step1_summary || ws.step1_review || {};
+        var ev = ws.evidence || {};
+        var tasks = s1.task_outcomes || ev.task_outcomes || {};
+        var sTime = s1.study_time || ev.study_time || {};
+        var learn = s1.learning_results || ev.learning_results || {};
+        var ctx = s1.contextual_evidence || (ws.step1_review && ws.step1_review.contextual_evidence) || {};
+        var refl = snap.reflections !== undefined ? snap.reflections : (state.shareForm.includeReflections ? (ws.reflections || {}) : null);
+        var blockers = Array.isArray(snap.blockers) ? snap.blockers : (state.shareForm.includeReflections ? ((ws.reflections && ws.reflections.selected_blockers) || []) : []);
+        var attEv = Array.isArray(snap.attached_evidence) ? snap.attached_evidence : (state.shareForm.includeReflections ? ((ws.reflections && ws.reflections.attached_evidence) || []) : []);
+        var appAdj = Array.isArray(snap.applied_adjustments) ? snap.applied_adjustments : ((ws.review && ws.review.applied_adjustments) || []);
+        var selProps = Array.isArray(snap.selected_proposals) ? snap.selected_proposals : [];
+        var planComp = snap.plan_comparison || ws.plan_comparison || {};
+        var snapAmendments = Array.isArray(snap.amendments) ? snap.amendments : ((ws.review && ws.review.amendments) || []);
+        var snapQuestion = snap.mentor_question !== undefined ? snap.mentor_question : (state.shareForm.mentorQuestion || '');
+        var snapHash = (sharePrev && sharePrev.snapshot_hash) || '';
+
+        prevBox.setAttribute('data-snapshot-hash', snapHash);
+        prevBox.setAttribute('data-preview-version', String((sharePrev && sharePrev.review_version) !== undefined ? sharePrev.review_version : ((ws.review && ws.review.version) || 0)));
+        prevBox.setAttribute('data-preview-mentor-id', String((sharePrev && sharePrev.recipient_mentor_id) || ((ws.mentorship && ws.mentorship.mentor_id) || 0)));
+
+        var headRow = el('div', { style: 'display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;' });
+        headRow.appendChild(el('div', { className: 'cnm-wr-eyebrow' }, 'SERVER-BUILT SHAREABLE SNAPSHOT PREVIEW (ALL INCLUDED SECTIONS)'));
+        if (snapHash) {
+            headRow.appendChild(el('span', { className: 'cnm-wr-badge', id: 'cnmWrSharePreviewHashBadge' }, 'Snapshot ID: ' + snapHash.slice(0, 12)));
+        }
+        prevBox.appendChild(headRow);
+
+        var totalTasks = tasks.total_scheduled !== undefined ? tasks.total_scheduled : (tasks.total_committed_tasks || 0);
+        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy' },
+            'Tasks: ' + (tasks.completed_count || 0) + '/' + totalTasks + ' completed \u00b7 ' +
+            'Timer: ' + (sTime.timer_recorded_label || sTime.timer_recorded_formatted || '0m') + ' (Manual: ' + (sTime.manual_reported_label || sTime.manually_reported_formatted || '0m') + ') \u00b7 ' +
+            'Independent correctness: ' + ((learn.independent_correct_count !== undefined ? learn.independent_correct_count : (learn.independent_correct || 0)) + ' / ' + (learn.independent_denominator || 0)) +
+            ' (Coverage: ' + (learn.independent_coverage_count !== undefined ? learn.independent_coverage_count : (learn.independent_correct || 0)) + '/' + (learn.independent_coverage_denominator !== undefined ? learn.independent_coverage_denominator : (learn.total_questions_evaluated || 0)) + ')'));
+
+        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy', id: 'cnmWrSharePreviewReflectionsLine' },
+            state.shareForm.includeReflections && refl
+                ? ('Personal reflections included: "' + (refl.what_worked || '\u2014') + '" / "' + (refl.what_got_in_way || '\u2014') + '" / "' + (refl.what_will_change || '\u2014') + '" \u00b7 Blockers: ' + (blockers.length || 0) + ' \u00b7 Attached evidence: ' + (attEv.length || 0))
+                : 'Personal reflections, self-reported blockers & attached evidence: Excluded (kept private)'));
+
+        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy', id: 'cnmWrSharePreviewDistractionsLine' },
+            state.shareForm.includeDistractionNotes
+                ? 'Focus Block distraction notes: Included'
+                : 'Focus Block distraction notes: Excluded'));
+
+        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy', id: 'cnmWrSharePreviewQuestionLine' },
+            'Mentor question: ' + (snapQuestion ? ('"' + snapQuestion + '"') : 'None')));
+
+        // Expandable Section 1: Task Outcomes & Study Time
+        var det1 = el('details', { 'data-share-preview-section': 'tasks_and_time', style: 'margin-top:6px;' });
+        det1.appendChild(el('summary', { style: 'cursor:pointer; font-weight:600; font-size:14px;' },
+            'Included Section 1: Task Outcomes (' + totalTasks + ') & Study Time Breakdown'));
+        var det1Body = el('div', { className: 'cnm-wr-secondary-copy', style: 'padding:6px 0 6px 12px;' });
+        det1Body.appendChild(el('div', null,
+            'Completed: ' + (tasks.completed_count || 0) + ' \u00b7 Partial: ' + (tasks.partial_count || 0) +
+            ' \u00b7 Blocked: ' + (tasks.blocked_count || 0) + ' \u00b7 Unfinished: ' + (tasks.unfinished_count || 0)));
+        var allTaskBuckets = [].concat(tasks.completed_tasks || [], tasks.partial_tasks || [], tasks.blocked_tasks || [], tasks.unfinished_tasks || []);
+        allTaskBuckets.forEach(function (tItem) {
+            det1Body.appendChild(el('div', null, '\u2022 ' + (tItem.title || 'Task') + ' (' + (tItem.subject || 'General') + ') \u2014 ' + (tItem.outcome_bucket || tItem.status || 'recorded')));
+        });
+        det1.appendChild(det1Body);
+        prevBox.appendChild(det1);
+
+        // Expandable Section 2: Learning Results & Contextual Evidence
+        var det2 = el('details', { 'data-share-preview-section': 'learning_and_context', style: 'margin-top:4px;' });
+        var fbArr = Array.isArray(ctx.focus_blocks) ? ctx.focus_blocks : ((ctx.focus_blocks && ctx.focus_blocks.items) || []);
+        var maArr = Array.isArray(ctx.mock_autopsies) ? ctx.mock_autopsies : ((ctx.mock_autopsy && ctx.mock_autopsy.autopsies) || []);
+        det2.appendChild(el('summary', { style: 'cursor:pointer; font-weight:600; font-size:14px;' },
+            'Included Section 2: Learning Results, Focus Blocks (' + fbArr.length + '), Mock Autopsies (' + maArr.length + ') & Context'));
+        var det2Body = el('div', { className: 'cnm-wr-secondary-copy', style: 'padding:6px 0 6px 12px;' });
+        det2Body.appendChild(el('div', null,
+            'Assisted attempts: ' + (learn.assisted_attempts_count || 0) + ' \u00b7 Solution views: ' + (learn.solution_views_count || 0) +
+            ' \u00b7 Reassessments passed: ' + (learn.reassessments_passed || 0) + '/' + (learn.reassessments_total || 0)));
+        fbArr.forEach(function (fbItem) {
+            var dNotes = Array.isArray(fbItem.distraction_notes) && fbItem.distraction_notes.length > 0
+                ? (' [Distraction notes: ' + JSON.stringify(fbItem.distraction_notes) + ']')
+                : ' [Distraction notes omitted]';
+            det2Body.appendChild(el('div', null, '\u2022 Focus Block: ' + (fbItem.objective || fbItem.title || 'Session') + ' (' + (fbItem.duration_minutes || fbItem.minutes_in_week || 0) + 'm)' + dNotes));
+        });
+        det2.appendChild(det2Body);
+        prevBox.appendChild(det2);
+
+        // Expandable Section 3: Next-Week Adjustments, Plan Comparison & Amendments
+        var det3 = el('details', { 'data-share-preview-section': 'adjustments_and_amendments', style: 'margin-top:4px;' });
+        det3.appendChild(el('summary', { style: 'cursor:pointer; font-weight:600; font-size:14px;' },
+            'Included Section 3: Applied Adjustments (' + appAdj.length + '), Selected Proposals (' + selProps.length + ') & Amendments (' + snapAmendments.length + ')'));
+        var det3Body = el('div', { className: 'cnm-wr-secondary-copy', style: 'padding:6px 0 6px 12px;' });
+        det3Body.appendChild(el('div', null,
+            'Next-week allocated time: ' + formatMinutes(planComp.allocated_minutes_before || 0) + ' \u2192 ' + formatMinutes(planComp.allocated_minutes_after || 0)));
+        appAdj.forEach(function (adj) {
+            det3Body.appendChild(el('div', null, '\u2022 Applied: ' + (adj.title || 'Adjustment') + ' (' + (adj.subject || 'General') + ')'));
+        });
+        selProps.forEach(function (sp) {
+            det3Body.appendChild(el('div', null, '\u2022 Proposal: ' + (sp.title || 'Proposal') + ' (' + (sp.subject || 'General') + ')'));
+        });
+        snapAmendments.forEach(function (am) {
+            det3Body.appendChild(el('div', null, '\u2022 Amendment (' + (am.created_at || am.amended_at || '') + '): ' + (am.note || am.amendment_note || '')));
+        });
+        det3.appendChild(det3Body);
+        prevBox.appendChild(det3);
+
+        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy', style: 'margin-top:6px;' },
+            'Submission is cryptographically bound to this review version, recipient mentor, privacy selection, and snapshot hash. Later private edits will not alter this shared snapshot.'));
+    }
+
     /**
      * Controlled Mentor Sharing Modal ("Preview & share with mentor")
-     * - Shows assigned mentor's name (or honest "No mentor assigned" state without response-time promises).
-     * - Personal reflections are opt-in.
-     * - Distraction notes excluded unless deliberately included.
-     * - Previews exact immutable dated snapshot.
+     * - Uses one server-built shareable snapshot for preview and submission.
+     * - Binds submission to review_version, recipient_mentor_id, privacy_flags, and snapshot_hash.
+     * - Previews all included sections with expandable details.
+     * - Keeps a stable share action_id through failure, reload, and retry.
      */
     function renderMentorShareModal(ws) {
         var ment = ws.mentorship || {};
-        var refl = ws.reflections || {};
-        var ev = ws.evidence || {};
+        var sharePrev = state.sharePreview || ment.share_preview || null;
 
         var backdrop = el('div', {
             className: 'cnm-wr-modal-backdrop',
@@ -1961,6 +2312,14 @@
             }, '\u2715 Close')
         ]));
 
+        if (state.shareStaleConflict) {
+            dialog.appendChild(el('div', {
+                className: 'cnm-wr-banner cnm-wr-banner-warning',
+                id: 'cnmWrShareStaleBanner',
+                role: 'alert'
+            }, state.shareStaleConflict));
+        }
+
         if (!ment.has_assigned_mentor) {
             dialog.appendChild(el('div', {
                 className: 'cnm-wr-banner cnm-wr-banner-info',
@@ -1972,7 +2331,8 @@
                 id: 'cnmWrAssignedMentorBox'
             }, [
                 el('span', { className: 'cnm-wr-metric-label' }, 'Assigned Mentor'),
-                el('strong', { style: 'font-size:18px; color:#dfc182;', id: 'cnmWrAssignedMentorName' }, ment.mentor_name || 'Assigned Mentor')
+                el('strong', { style: 'font-size:18px; color:#dfc182;', id: 'cnmWrAssignedMentorName' },
+                    (sharePrev && sharePrev.recipient_mentor_name) || ment.mentor_name || 'Assigned Mentor')
             ]));
         }
 
@@ -1989,7 +2349,9 @@
         });
         reflOptCb.addEventListener('change', function (e) {
             state.shareForm.includeReflections = !!e.target.checked;
+            state.shareStaleConflict = null;
             renderApp();
+            refreshSharePreview(ws);
         });
         reflOptLabel.appendChild(reflOptCb);
         reflOptLabel.appendChild(el('span', null, 'Include my personal reflections & self-reported blockers (Opt-in)'));
@@ -2004,7 +2366,9 @@
         });
         distOptCb.addEventListener('change', function (e) {
             state.shareForm.includeDistractionNotes = !!e.target.checked;
+            state.shareStaleConflict = null;
             renderApp();
+            refreshSharePreview(ws);
         });
         distOptLabel.appendChild(distOptCb);
         distOptLabel.appendChild(el('span', null, 'Include Focus Block distraction notes (Excluded by default unless checked)'));
@@ -2019,27 +2383,20 @@
         qInput.value = state.shareForm.mentorQuestion || '';
         qInput.addEventListener('input', function (e) {
             state.shareForm.mentorQuestion = e.target.value;
+            state.shareStaleConflict = null;
+            var qLine = document.getElementById('cnmWrSharePreviewQuestionLine');
+            if (qLine) {
+                var trimmed = String(state.shareForm.mentorQuestion || '').trim();
+                qLine.textContent = 'Mentor question: ' + (trimmed ? ('"' + trimmed + '"') : 'None');
+            }
+            refreshSharePreview(ws);
         });
         optBox.appendChild(qInput);
         dialog.appendChild(optBox);
 
-        // Exact Preview of What Will Be Shared
+        // Full Server-Built Snapshot Preview Box
         var prevBox = el('div', { className: 'cnm-wr-context-box', id: 'cnmWrShareSnapshotPreview' });
-        prevBox.appendChild(el('div', { className: 'cnm-wr-eyebrow' }, 'EXACT SNAPSHOT PREVIEW (IMMUTABLE ONCE SHARED)'));
-        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy' },
-            'Tasks: ' + ((ev.task_outcomes && ev.task_outcomes.completed_count) || 0) + '/' + ((ev.task_outcomes && ev.task_outcomes.total_committed_tasks) || 0) + ' completed \u00b7 ' +
-            'Timer: ' + ((ev.study_time && ev.study_time.timer_recorded_formatted) || '0m') + ' \u00b7 ' +
-            'Independent correctness: ' + ((ev.learning_results && ev.learning_results.independent_label) || '0 / 0')));
-        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy', id: 'cnmWrSharePreviewReflectionsLine' },
-            state.shareForm.includeReflections
-                ? ('Personal reflections included: "' + (refl.what_worked || '—') + '" / "' + (refl.what_got_in_way || '—') + '"')
-                : 'Personal reflections & blockers: Excluded (kept private)'));
-        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy', id: 'cnmWrSharePreviewDistractionsLine' },
-            state.shareForm.includeDistractionNotes
-                ? 'Focus Block distraction notes: Included'
-                : 'Focus Block distraction notes: Excluded'));
-        prevBox.appendChild(el('div', { className: 'cnm-wr-secondary-copy' },
-            'Later private edits to your reflection draft will not alter this shared snapshot.'));
+        populateShareSnapshotPreviewDom(prevBox, ws, sharePrev);
         dialog.appendChild(prevBox);
 
         var actions = el('div', { style: 'display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap;' });
@@ -2050,6 +2407,7 @@
         }, 'Cancel');
         closeBtn.addEventListener('click', function () {
             state.shareModalOpen = false;
+            state.shareStaleConflict = null;
             renderApp();
         });
         actions.appendChild(closeBtn);
@@ -2059,33 +2417,103 @@
             className: 'cnm-wr-btn cnm-wr-btn-primary',
             id: 'cnmWrConfirmShareBtn',
             disabled: !ment.has_assigned_mentor
-        }, ment.has_assigned_mentor ? ('Share snapshot with ' + (ment.mentor_name || 'mentor')) : 'No mentor assigned');
+        }, ment.has_assigned_mentor ? ('Share snapshot with ' + ((sharePrev && sharePrev.recipient_mentor_name) || ment.mentor_name || 'mentor')) : 'No mentor assigned');
         confirmShareBtn.addEventListener('click', function () {
             confirmShareBtn.disabled = true;
-            apiRequest('share', 'POST', {
-                week_key: ws.week_key,
-                expected_version: (ws.review && ws.review.version) || 0,
-                action_id: generateActionId('wr_share'),
-                include_reflections: state.shareForm.includeReflections,
-                include_distraction_notes: state.shareForm.includeDistractionNotes,
-                mentor_question: state.shareForm.mentorQuestion || ''
+            var waitForPreview = state.sharePreviewPromise ? state.sharePreviewPromise : Promise.resolve(state.sharePreview || ment.share_preview);
+            waitForPreview.then(function (activePreview) {
+                var curSelectionKey = buildShareSelectionKey(
+                    ws.week_key,
+                    state.shareForm.includeReflections,
+                    state.shareForm.includeDistractionNotes,
+                    state.shareForm.mentorQuestion
+                );
+                var existingPending = loadPendingShareRecord(ws.week_key);
+                var shareActionId;
+                var expVer;
+                var expMentorId;
+                var expHash;
+
+                if (existingPending && existingPending.selection_key === curSelectionKey) {
+                    shareActionId = existingPending.action_id;
+                    expVer = existingPending.expected_version !== undefined
+                        ? existingPending.expected_version
+                        : ((activePreview && activePreview.review_version !== undefined) ? activePreview.review_version : ((ws.review && ws.review.version) || 0));
+                    expMentorId = existingPending.expected_mentor_id || (activePreview && activePreview.recipient_mentor_id) || ment.mentor_id || 0;
+                    expHash = existingPending.expected_snapshot_hash || (activePreview && activePreview.snapshot_hash) || '';
+                } else {
+                    shareActionId = generateActionId('wr_share');
+                    expVer = (activePreview && activePreview.review_version !== undefined)
+                        ? activePreview.review_version
+                        : ((ws.review && ws.review.version) || 0);
+                    expMentorId = (activePreview && activePreview.recipient_mentor_id) || ment.mentor_id || 0;
+                    expHash = (activePreview && activePreview.snapshot_hash) || '';
+                    savePendingShareRecord(ws.week_key, {
+                        week_key: ws.week_key,
+                        action_id: shareActionId,
+                        selection_key: curSelectionKey,
+                        include_reflections: !!state.shareForm.includeReflections,
+                        include_distraction_notes: !!state.shareForm.includeDistractionNotes,
+                        mentor_question: String(state.shareForm.mentorQuestion || '').trim(),
+                        expected_version: expVer,
+                        expected_mentor_id: expMentorId,
+                        expected_snapshot_hash: expHash
+                    });
+                }
+
+                return apiRequest('share', 'POST', {
+                    week_key: ws.week_key,
+                    expected_version: expVer,
+                    expected_mentor_id: expMentorId,
+                    expected_snapshot_hash: expHash,
+                    action_id: shareActionId,
+                    include_reflections: !!state.shareForm.includeReflections,
+                    include_distraction_notes: !!state.shareForm.includeDistractionNotes,
+                    mentor_question: state.shareForm.mentorQuestion || ''
+                });
             }).then(function (r) {
                 confirmShareBtn.disabled = false;
                 if (r.ok && r.data && r.data.workspace) {
+                    clearPendingShareRecord(ws.week_key);
                     state.shareModalOpen = false;
+                    state.shareStaleConflict = null;
                     state.workspace = r.data.workspace;
+                    if (state.workspace.mentorship && state.workspace.mentorship.share_preview) {
+                        state.sharePreview = state.workspace.mentorship.share_preview;
+                    }
                     state.banner = {
                         type: 'success',
-                        text: 'Immutable weekly review snapshot shared with ' + (ment.mentor_name || 'your mentor') + '.'
+                        text: r.data.idempotent_replay
+                            ? ('Confirmed your previously submitted weekly review snapshot with ' + (ment.mentor_name || 'your mentor') + ' (no duplicate created).')
+                            : ('Immutable weekly review snapshot shared with ' + (ment.mentor_name || 'your mentor') + '.')
                     };
                     renderApp();
-                } else {
-                    state.banner = {
-                        type: 'error',
-                        text: (r.data && r.data.error) || 'Could not share snapshot right now.'
-                    };
-                    renderApp();
+                    return;
                 }
+                if (r.status === 409 && r.data) {
+                    clearPendingShareRecord(ws.week_key);
+                    if (r.data.workspace) {
+                        state.workspace = r.data.workspace;
+                    }
+                    if (r.data.share_preview) {
+                        state.sharePreview = r.data.share_preview;
+                    }
+                    state.shareStaleConflict = r.data.error || 'Your review, mentor assignment, or selected content changed since this preview was generated. Please review the refreshed preview below and confirm to share.';
+                    renderApp();
+                    return;
+                }
+                state.banner = {
+                    type: 'error',
+                    text: (r.data && r.data.error) || 'Could not share snapshot right now. Your pending share is preserved — click Share again to retry.'
+                };
+                renderApp();
+            }).catch(function () {
+                confirmShareBtn.disabled = false;
+                state.banner = {
+                    type: 'error',
+                    text: 'Network interruption while sharing snapshot. Click Share again to safely retry without creating a duplicate share.'
+                };
+                renderApp();
             });
         });
         actions.appendChild(confirmShareBtn);
@@ -2097,6 +2525,7 @@
             if (topClose) {
                 topClose.addEventListener('click', function () {
                     state.shareModalOpen = false;
+                    state.shareStaleConflict = null;
                     renderApp();
                 });
             }
@@ -2133,7 +2562,8 @@
         fbList.forEach(function (fb) {
             var fbBox = el('div', {
                 className: 'cnm-wr-context-box',
-                'data-mentor-feedback-id': String(fb.id)
+                'data-mentor-feedback-id': String(fb.id),
+                'data-mentor-feedback-version': String(fb.version || 1)
             });
             fbBox.appendChild(el('strong', { style: 'color:#dfc182;' },
                 'Feedback from ' + (fb.mentor_name || 'Mentor') + ' \u00b7 ' + (fb.created_at || '')));
@@ -2150,21 +2580,34 @@
 
             props.forEach(function (mp) {
                 var pId = mp.proposal_id || ('mp_' + fb.id);
-                var dec = decisions[pId] || null;
+                var dec = decisions[pId] || mp.student_decision || null;
+                var linkedTaskId = (dec && (dec.scheduled_task_id || dec.task_id)) || mp.applied_task_id || null;
+                var isAppliedProposal = !!mp.already_applied || !!linkedTaskId;
+                var histArr = Array.isArray(mp.decision_history)
+                    ? mp.decision_history
+                    : (dec && Array.isArray(dec.decision_history) ? dec.decision_history : []);
+
                 var pCard = el('div', {
                     className: 'cnm-wr-comparison-row',
-                    'data-mentor-proposal-id': pId
+                    'data-mentor-proposal-id': pId,
+                    'data-mentor-applied-task-id': linkedTaskId || ''
                 });
                 pCard.appendChild(el('strong', null,
-                    'Mentor Proposal: ' + (mp.title || 'Suggested Action') + ' (' + (mp.subject || 'General') + ', ' + (mp.duration_minutes || 35) + 'm on ' + (mp.target_date || ws.next_week_start) + ')'));
+                    'Mentor Proposal: ' + (mp.title || 'Suggested Action') + ' (' + (mp.subject || 'General') + ', ' + (mp.duration_minutes || mp.estimated_minutes || 35) + 'm on ' + (mp.target_date || mp.scheduled_date || ws.next_week_start) + ')'));
                 pCard.appendChild(el('div', { className: 'cnm-wr-secondary-copy' },
                     'Done means: ' + (mp.completion_criterion || 'Complete action and record outcome.')));
 
-                if (dec && (dec.decision === 'accepted' || dec.decision === 'edited')) {
-                    pCard.appendChild(el('span', { className: 'cnm-wr-badge cnm-wr-badge-green' },
-                        'Decision: ' + dec.decision.toUpperCase() + (dec.scheduled_task_id ? (' \u00b7 Task ' + dec.scheduled_task_id) : '')));
+                if ((dec && (dec.decision === 'accepted' || dec.decision === 'edited')) || isAppliedProposal) {
+                    var decLabel = dec && dec.decision ? dec.decision.toUpperCase() : 'ACCEPTED';
+                    pCard.appendChild(el('span', { className: 'cnm-wr-badge cnm-wr-badge-green', 'data-mentor-decision-badge': pId },
+                        'Decision: ' + decLabel + (linkedTaskId ? (' \u00b7 Task ' + linkedTaskId) : '')));
                 } else if (dec && dec.decision === 'skipped') {
-                    pCard.appendChild(el('span', { className: 'cnm-wr-badge' }, 'Decision: Skipped'));
+                    pCard.appendChild(el('span', { className: 'cnm-wr-badge', 'data-mentor-decision-badge': pId }, 'Decision: Skipped'));
+                }
+
+                if (histArr.length > 0) {
+                    pCard.appendChild(el('div', { className: 'cnm-wr-secondary-copy', 'data-mentor-decision-history-count': String(histArr.length) },
+                        'Durable action history: ' + histArr.length + ' recorded decision(s)'));
                 }
 
                 if (canEdit) {
@@ -2178,9 +2621,11 @@
                     acceptBtn.addEventListener('click', function () {
                         state.mentorProposalModal = {
                             feedbackId: fb.id,
+                            feedbackVersion: fb.version || 1,
                             proposalId: pId,
                             proposal: JSON.parse(JSON.stringify(mp)),
-                            mode: 'accept'
+                            mode: 'accept',
+                            alreadyApplied: isAppliedProposal
                         };
                         renderApp();
                     });
@@ -2190,13 +2635,15 @@
                         className: 'cnm-wr-btn cnm-wr-btn-secondary',
                         'data-mentor-action': 'edit',
                         style: 'min-height:38px; padding:6px 12px;'
-                    }, 'Edit & Accept');
+                    }, isAppliedProposal ? 'Edit Applied Task' : 'Edit & Accept');
                     editBtn.addEventListener('click', function () {
                         state.mentorProposalModal = {
                             feedbackId: fb.id,
+                            feedbackVersion: fb.version || 1,
                             proposalId: pId,
                             proposal: JSON.parse(JSON.stringify(mp)),
-                            mode: 'edit'
+                            mode: 'edit',
+                            alreadyApplied: isAppliedProposal
                         };
                         renderApp();
                     });
@@ -2210,7 +2657,7 @@
                     discussBtn.addEventListener('click', function () {
                         var note = window.prompt('Enter your question or comment for your mentor about this proposal:', 'Could we adjust the scope of this task?');
                         if (!note) return;
-                        submitMentorProposalDecision(ws, fb.id, pId, 'discuss', mp, note);
+                        submitMentorProposalDecision(ws, fb.id, fb.version || 1, pId, 'discuss', mp, note);
                     });
 
                     var skipBtn = el('button', {
@@ -2220,7 +2667,7 @@
                         style: 'min-height:38px; padding:6px 12px;'
                     }, 'Skip');
                     skipBtn.addEventListener('click', function () {
-                        submitMentorProposalDecision(ws, fb.id, pId, 'skip', mp, '');
+                        submitMentorProposalDecision(ws, fb.id, fb.version || 1, pId, 'skip', mp, '');
                     });
 
                     btnRow.appendChild(acceptBtn);
@@ -2309,7 +2756,7 @@
         var mp = modalCfg.proposal || {};
         var isEdit = modalCfg.mode === 'edit';
         var baseComp = ws.plan_comparison || {};
-        var dur = parseInt(mp.duration_minutes, 10) || 35;
+        var dur = parseInt(mp.duration_minutes || mp.estimated_minutes, 10) || 35;
 
         var backdrop = el('div', {
             className: 'cnm-wr-modal-backdrop',
@@ -2340,16 +2787,18 @@
             });
             dIn.addEventListener('change', function (e) {
                 mp.duration_minutes = parseInt(e.target.value, 10) || 35;
+                mp.estimated_minutes = mp.duration_minutes;
                 renderApp();
             });
             var dtIn = el('input', {
                 type: 'date',
                 className: 'cnm-wr-input',
                 id: 'cnmWrMentorPropEditDate',
-                value: mp.target_date || ws.next_week_start || ''
+                value: mp.target_date || mp.scheduled_date || ws.next_week_start || ''
             });
             dtIn.addEventListener('change', function (e) {
                 mp.target_date = e.target.value;
+                mp.scheduled_date = e.target.value;
             });
             editFields.appendChild(tIn);
             editFields.appendChild(dIn);
@@ -2358,7 +2807,9 @@
         }
 
         var allocBefore = parseInt(baseComp.allocated_minutes_before, 10) || 0;
-        var allocAfter = allocBefore + (parseInt(mp.duration_minutes, 10) || 35);
+        var allocAfter = modalCfg.alreadyApplied
+            ? allocBefore
+            : (allocBefore + (parseInt(mp.duration_minutes || mp.estimated_minutes, 10) || 35));
         dialog.appendChild(el('div', { className: 'cnm-wr-comparison-row' }, [
             el('strong', null, 'Before \u2192 After Allocated Time (' + (ws.next_week_key || '') + ')'),
             el('div', null, formatMinutes(allocBefore) + ' \u2192 ' + formatMinutes(allocAfter) + ' (+' + (allocAfter - allocBefore) + 'm)')
@@ -2374,9 +2825,9 @@
             type: 'button',
             className: 'cnm-wr-btn cnm-wr-btn-primary',
             id: 'cnmWrConfirmMentorProposalBtn'
-        }, 'Confirm & Add to Plan');
+        }, modalCfg.alreadyApplied && isEdit ? 'Confirm & Update Linked Task' : 'Confirm & Add to Plan');
         confirmBtn.addEventListener('click', function () {
-            submitMentorProposalDecision(ws, modalCfg.feedbackId, modalCfg.proposalId, modalCfg.mode, mp, '');
+            submitMentorProposalDecision(ws, modalCfg.feedbackId, modalCfg.feedbackVersion || 1, modalCfg.proposalId, modalCfg.mode, mp, '');
         });
         acts.appendChild(cancelBtn);
         acts.appendChild(confirmBtn);
@@ -2385,19 +2836,25 @@
         return backdrop;
     }
 
-    function submitMentorProposalDecision(ws, feedbackId, proposalId, decision, mp, discussionNote) {
+    function submitMentorProposalDecision(ws, feedbackId, feedbackVersion, proposalId, decision, mp, discussionNote) {
+        var durVal = parseInt(mp.duration_minutes || mp.estimated_minutes, 10) || 35;
+        var tDate = mp.target_date || mp.scheduled_date || ws.next_week_start || '';
         apiRequest('mentor-proposal-action', 'POST', {
             week_key: ws.week_key,
             feedback_id: feedbackId,
+            feedback_version: feedbackVersion || 1,
             proposal_id: proposalId,
             decision: decision,
+            reconcile_decision: decision === 'edit' ? 'update_existing' : undefined,
             expected_planner_revision: ws.planner_revision || 0,
             action_id: generateActionId('wr_mp_' + decision),
             title: mp.title || '',
-            subject: mp.subject || 'Physics',
+            subject: mp.subject || 'General',
             task_type: mp.task_type || 'Practice',
-            duration_minutes: parseInt(mp.duration_minutes, 10) || 35,
-            target_date: mp.target_date || ws.next_week_start || '',
+            duration_minutes: durVal,
+            estimated_minutes: durVal,
+            target_date: tDate,
+            scheduled_date: tDate,
             schedule_choice: mp.schedule_choice || 'date',
             completion_criterion: mp.completion_criterion || '',
             discussion_note: discussionNote || ''
@@ -2407,7 +2864,11 @@
                 state.workspace = r.data.workspace;
                 state.banner = {
                     type: 'success',
-                    text: 'Mentor proposal decision (' + decision + ') recorded.'
+                    text: r.data.idempotent_replay
+                        ? ('Mentor proposal already applied to Task ' + (r.data.task_id || '') + ' (existing task preserved).')
+                        : (r.data.updated_existing_task
+                            ? ('Updated existing linked task (' + (r.data.task_id || '') + ') for mentor proposal.')
+                            : ('Mentor proposal decision (' + decision + ') recorded.'))
                 };
                 renderApp();
             } else if (r.status === 409 && r.data && r.data.workspace) {

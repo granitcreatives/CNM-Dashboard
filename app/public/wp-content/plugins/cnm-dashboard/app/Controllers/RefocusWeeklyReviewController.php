@@ -455,6 +455,47 @@ class RefocusWeeklyReviewController
     }
 
     /**
+     * GET|POST /wp-json/cnm-dashboard/v1/refocus/weekly-review/share-preview
+     * Builds the exact server-side shareable snapshot preview and hash without mutating state.
+     */
+    public function previewShareWithMentor(WP_REST_Request $request): WP_REST_Response
+    {
+        [$targetStudentId, $errResponse] = $this->authorizeAccess($request, true);
+        if ($errResponse !== null) {
+            return $errResponse;
+        }
+
+        $params = $this->extractParams($request);
+        try {
+            $preview = $this->reviewService->getSharePreview($targetStudentId, $params);
+            return new WP_REST_Response([
+                'status'        => 'ok',
+                'share_preview' => $preview,
+            ], 200);
+        } catch (WeeklyReviewConflictException $ce) {
+            $httpCode = $ce->getHttpStatus();
+            return new WP_REST_Response(array_merge([
+                'status'     => $httpCode === 409 ? 'conflict' : 'error',
+                'error_code' => $ce->getErrorCode(),
+                'error'      => $ce->getMessage(),
+            ], $ce->getContextData()), $httpCode);
+        } catch (InvalidArgumentException $ie) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'validation_error',
+                'error'      => $ie->getMessage(),
+            ], 400);
+        } catch (Throwable $e) {
+            return new WP_REST_Response([
+                'status'     => 'unavailable',
+                'retryable'  => true,
+                'error_code' => 'weekly_review_service_unavailable',
+                'error'      => 'Could not build share preview right now. Please retry.',
+            ], 503);
+        }
+    }
+
+    /**
      * POST /wp-json/cnm-dashboard/v1/refocus/weekly-review/share
      */
     public function shareWithMentor(WP_REST_Request $request): WP_REST_Response

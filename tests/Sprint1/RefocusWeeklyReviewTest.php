@@ -135,6 +135,9 @@ wrOk(
 
 $createdUsers = [];
 $createdCheckpoints = [];
+$createdCourses = [];
+$createdLessons = [];
+$createdTopics = [];
 
 try {
     $ts = time();
@@ -577,13 +580,17 @@ try {
 
     wrOk(
         (int) ($lRes['independent_correct_count'] ?? -1) === 3
-        && (int) ($lRes['independent_denominator'] ?? -1) === 5
+        && (int) ($lRes['independent_denominator'] ?? -1) === 3
+        && (int) ($lRes['independent_coverage_count'] ?? -1) === 3
+        && (int) ($lRes['independent_coverage_denominator'] ?? -1) === 5
+        && str_contains((string) ($lRes['independent_coverage_label'] ?? ''), '3 / 5')
+        && !str_contains(strtolower((string) ($lRes['independent_coverage_label'] ?? '')), 'independent accuracy')
         && (int) ($lRes['assisted_attempts_count'] ?? -1) >= 1
         && (int) ($lRes['solution_views_count'] ?? -1) >= 1
         && !isset($wsData['step1_review']['weekly_score'])
         && ($wsData['plan_history']['original_history_available'] ?? true) === false
         && ($wsData['plan_history']['notice'] ?? '') === 'Based on the current saved plan; original commitment history unavailable.',
-        'Step 1 Learning results report 3/5 independent correctness separately from assisted/solution views, with zero weekly score and explicit current-plan limitation notice'
+        'Step 1 Learning results report 3/3 independent correctness (excluding assisted/solution-viewed from denominator) and 3/5 coverage separately, with zero weekly score and explicit current-plan limitation notice'
     );
 
     // ------------------------------------------------------------------
@@ -934,9 +941,19 @@ try {
 
     // 9b. Assign Mentor M1 to Student A and share with `include_reflections = false` and `include_distraction_notes = false`
     $mentorRepo->assignMentor($studentA, $mentorM1, $studentA, 'Assigned for Weekly Review v1 test');
+    $prevRes1 = $controller->previewShareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share-preview', [
+        'week_key'                  => $curWeekKey,
+        'include_reflections'       => false,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Should I prioritize Rotational Motion or Electrostatics first next week?',
+    ]));
+    $prevData1 = $prevRes1->get_data()['share_preview'] ?? [];
     $resSharePrivate = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
         'week_key'                  => $curWeekKey,
         'action_id'                 => 'act_share_priv_' . $ts,
+        'expected_version'          => $prevData1['review_version'] ?? 0,
+        'expected_mentor_id'        => $prevData1['recipient_mentor_id'] ?? $mentorM1,
+        'expected_snapshot_hash'    => $prevData1['snapshot_hash'] ?? '',
         'include_reflections'       => false,
         'include_distraction_notes' => false,
         'mentor_question'           => 'Should I prioritize Rotational Motion or Electrostatics first next week?',
@@ -956,10 +973,20 @@ try {
         'Selective sharing: opt-out of personal reflections and default exclusion of distraction notes strips both from the shared mentor snapshot'
     );
 
-    // 9c. Share v2 opting IN to personal reflections, then edit private reflection later and verify shared snapshot is immutable!
+    // 9c. Share v2 opting IN to personal reflections, then verify completed-review immutability & shared snapshot immutability!
+    $prevRes2 = $controller->previewShareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share-preview', [
+        'week_key'                  => $curWeekKey,
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Please review my reflection and suggest one practice block.',
+    ]));
+    $prevData2 = $prevRes2->get_data()['share_preview'] ?? [];
     $resShareOptIn = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
         'week_key'                  => $curWeekKey,
         'action_id'                 => 'act_share_optin_' . $ts,
+        'expected_version'          => $prevData2['review_version'] ?? 0,
+        'expected_mentor_id'        => $prevData2['recipient_mentor_id'] ?? $mentorM1,
+        'expected_snapshot_hash'    => $prevData2['snapshot_hash'] ?? '',
         'include_reflections'       => true,
         'include_distraction_notes' => false,
         'mentor_question'           => 'Please review my reflection and suggest one practice block.',
@@ -967,20 +994,31 @@ try {
     $shareOptInData = $resShareOptIn->get_data();
     $shareId = (int) ($shareOptInData['shared_review']['id'] ?? 0);
 
-    // Later private reflection edit by Student A:
+    // Direct reflection edit attempt on completed review is rejected with 409 completed_review_immutable,
+    // and dated amendment records post-completion notes without altering the already shared snapshot:
     $curVerBeforePrivEdit = (int) $shareOptInData['workspace']['review']['version'];
-    $controller->saveReflection(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/reflect', [
+    $resDirectMutateCompleted = $controller->saveReflection(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/reflect', [
         'week_key'         => $curWeekKey,
         'expected_version' => $curVerBeforePrivEdit,
         'action_id'        => 'act_refl_later_priv_' . $ts,
-        'what_worked'      => 'LATER PRIVATE EDIT THAT MUST NOT ALTER SHARED SNAPSHOT',
+        'what_worked'      => 'LATER PRIVATE EDIT THAT MUST NOT ALTER COMPLETED OR SHARED SNAPSHOT',
+    ]));
+    $resLaterAmend = $controller->amendReview(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/amend', [
+        'week_key'         => $curWeekKey,
+        'expected_version' => $curVerBeforePrivEdit,
+        'action_id'        => 'act_amend_after_share_' . $ts,
+        'amendment_note'   => 'Post-share amendment that must not alter already shared snapshot.',
     ]));
 
     $storedShareAfterPrivEdit = $mentorRepo->getShareById($shareId);
     wrOk(
         $shareId > 0
-        && ($storedShareAfterPrivEdit['snapshot']['what_worked'] ?? '') === 'Morning 50-minute Focus Block on Rotational Motion worked well.',
-        'Shared snapshot is immutable: later private reflection edits do not alter an already shared snapshot'
+        && $resDirectMutateCompleted->get_status() === 409
+        && (($resDirectMutateCompleted->get_data()['error_code'] ?? '') === 'completed_review_immutable')
+        && $resLaterAmend->get_status() === 200
+        && ($storedShareAfterPrivEdit['snapshot']['what_worked'] ?? '') === 'Morning 50-minute Focus Block on Rotational Motion worked well.'
+        && count($storedShareAfterPrivEdit['snapshot']['amendments'] ?? []) === 1,
+        'Completed review rejects direct reflection overwrite (409 completed_review_immutable) and later amendments do not alter an already shared snapshot'
     );
 
     // 9d. Mentor M1 views submission queue & detail (distinguishing post-submission activity from submitted snapshot)
@@ -1170,7 +1208,1068 @@ try {
         'Weekly Review never modifies authoritative test scores (142.50), student-owned Rank Snapshot ratings (C), or invents XP rewards (0 XP)'
     );
 
+    // ------------------------------------------------------------------
+    // 11. Focused Correctness Repairs Verification (Findings 1–5)
+    // ------------------------------------------------------------------
+    echo PHP_EOL . "--- Section 11: Focused Correctness Repairs (Findings 1 to 5) ---" . PHP_EOL;
+
+    // Create a clean disposable student for isolated Finding 1–5 scenarios
+    $studentF = (int) wp_insert_user([
+        'user_login'   => 'wr_stud_f_' . $ts,
+        'user_pass'    => 'Pass123!@#',
+        'user_email'   => "wr_stud_f_{$ts}@example.test",
+        'display_name' => 'Focused Repair Student',
+        'role'         => 'student',
+    ]);
+    $createdUsers[] = $studentF;
+    update_user_meta($studentF, 'cnm_is_test_fixture', 1);
+    update_user_meta($studentF, 'cnm_timezone', 'Asia/Kolkata');
+    $entRepo->grantEntitlement($studentF, 'refocus', ['source' => 'wr_v1_test', 'is_unlimited' => true]);
+    $entRepo->grantEntitlement($studentF, 'reinforce', ['source' => 'wr_v1_test', 'is_unlimited' => true]);
+    update_user_meta($studentF, 'cnm_student_entitlements', ['REFOCUS', 'REINFORCE']);
+
+    wp_set_current_user($studentF);
+    $fBounds = $reviewService->resolveWeekBounds($studentF);
+    $fWeek1 = $fBounds['week_key'];
+    $fWeek2 = $fBounds['prev_week_key'];
+    $fWeek2Bounds = $reviewService->resolveWeekBounds($studentF, $fWeek2);
+    $fWeek3 = $fWeek2Bounds['prev_week_key'];
+    $fWeek3Bounds = $reviewService->resolveWeekBounds($studentF, $fWeek3);
+    $fWeek4 = $fWeek3Bounds['prev_week_key'];
+    $fWeek4Bounds = $reviewService->resolveWeekBounds($studentF, $fWeek4);
+
+    // ------------------------------------------------------------------
+    // Finding 1A: Mixed independent (1 correct, 1 incorrect), assisted (1), solution-viewed (1), unanswered (1)
+    //             AND zero independent answers in another week
+    // ------------------------------------------------------------------
+    $w1Mon = $fBounds['monday_date'];
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'      => 'att_f1_mixed_' . $ts,
+        'action_id'         => 'act_f1_mixed_' . $ts,
+        'checkpoint_id'     => 9911,
+        'lesson_id'         => 201,
+        'student_id'        => $studentF,
+        'attempt_number'    => 1,
+        'status'            => 'completed',
+        'total_questions'   => 5,
+        'correct_count'     => 2,
+        'incorrect_count'   => 2,
+        'unattempted_count' => 1,
+        'score_percentage'  => 40.00,
+        'score_obtained'    => 2.00,
+        'detailed_results'  => wp_json_encode([
+            ['question_id' => 701, 'is_correct' => true,  'is_unattempted' => false], // independent correct
+            ['question_id' => 702, 'is_correct' => false, 'is_unattempted' => false], // independent incorrect
+            ['question_id' => 703, 'is_correct' => true,  'is_unattempted' => false], // assisted
+            ['question_id' => 704, 'is_correct' => false, 'is_unattempted' => false], // solution_viewed
+            ['question_id' => 705, 'is_correct' => false, 'is_unattempted' => true, 'status' => 'unattempted'], // unanswered
+        ]),
+        'created_at'        => $w1Mon . ' 00:05:00',
+        'updated_at'        => $w1Mon . ' 00:20:00',
+        'submitted_at'      => $w1Mon . ' 00:20:00',
+    ]);
+    $wpdb->insert($p . 'cnm_practice_events', [
+        'student_id'       => $studentF,
+        'lesson_id'        => 201,
+        'checkpoint_id'    => 9911,
+        'attempt_number'   => 1,
+        'question_id'      => 703,
+        'event_type'       => 'hint_viewed',
+        'bypassed_attempt' => 0,
+        'action_id'        => 'ev_f1_hint_' . $ts,
+        'created_at'       => $w1Mon . ' 00:08:00',
+    ]);
+    $wpdb->insert($p . 'cnm_practice_events', [
+        'student_id'       => $studentF,
+        'lesson_id'        => 201,
+        'checkpoint_id'    => 9911,
+        'attempt_number'   => 1,
+        'question_id'      => 704,
+        'event_type'       => 'solution_viewed',
+        'bypassed_attempt' => 1,
+        'action_id'        => 'ev_f1_sol_' . $ts,
+        'created_at'       => $w1Mon . ' 00:10:00',
+    ]);
+
+    $wsF1Mixed = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek1]);
+    $lrMixed = $wsF1Mixed['step1_review']['learning_results'] ?? [];
+    wrOk(
+        (int) ($lrMixed['independent_correct_count'] ?? -1) === 1
+        && (int) ($lrMixed['independent_incorrect_count'] ?? -1) === 1
+        && (int) ($lrMixed['independent_denominator'] ?? -1) === 2
+        && (int) ($lrMixed['assisted_questions_count'] ?? -1) === 1
+        && (int) ($lrMixed['solution_viewed_questions_count'] ?? -1) === 1
+        && (int) ($lrMixed['unanswered_questions_count'] ?? -1) === 1
+        && (int) ($lrMixed['independent_coverage_count'] ?? -1) === 1
+        && (int) ($lrMixed['independent_coverage_denominator'] ?? -1) === 5
+        && ($lrMixed['independent_label'] ?? '') === '1 / 2 independent answers',
+        'Finding 1: Mixed results include ONLY independently answered questions in independent_denominator (1/2), excluding assisted (1), solution-viewed (1), and unanswered (1), and expose coverage (1/5) separately'
+    );
+
+    // Seed a checkpoint attempt in $fWeek2 with ZERO independent answers (1 assisted, 1 solution-viewed, 1 unanswered)
+    $w2Tue = (new DateTimeImmutable($fWeek2Bounds['monday_date']))->modify('+1 day')->format('Y-m-d');
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'      => 'att_f1_noind_' . $ts,
+        'action_id'         => 'act_f1_noind_' . $ts,
+        'checkpoint_id'     => 9912,
+        'lesson_id'         => 202,
+        'student_id'        => $studentF,
+        'attempt_number'    => 1,
+        'status'            => 'completed',
+        'total_questions'   => 3,
+        'correct_count'     => 1,
+        'incorrect_count'   => 1,
+        'unattempted_count' => 1,
+        'score_percentage'  => 33.33,
+        'score_obtained'    => 1.00,
+        'detailed_results'  => wp_json_encode([
+            ['question_id' => 801, 'is_correct' => true,  'is_unattempted' => false], // assisted
+            ['question_id' => 802, 'is_correct' => false, 'is_unattempted' => false], // solution_viewed
+            ['question_id' => 803, 'is_correct' => false, 'is_unattempted' => true, 'status' => 'skipped'], // unanswered
+        ]),
+        'created_at'        => $w2Tue . ' 11:00:00',
+        'updated_at'        => $w2Tue . ' 11:20:00',
+        'submitted_at'      => $w2Tue . ' 11:20:00',
+    ]);
+    $wpdb->insert($p . 'cnm_practice_events', [
+        'student_id'       => $studentF,
+        'lesson_id'        => 202,
+        'checkpoint_id'    => 9912,
+        'attempt_number'   => 1,
+        'question_id'      => 801,
+        'event_type'       => 'hint_viewed',
+        'bypassed_attempt' => 0,
+        'action_id'        => 'ev_f1_noind_h_' . $ts,
+        'created_at'       => $w2Tue . ' 11:05:00',
+    ]);
+    $wpdb->insert($p . 'cnm_practice_events', [
+        'student_id'       => $studentF,
+        'lesson_id'        => 202,
+        'checkpoint_id'    => 9912,
+        'attempt_number'   => 1,
+        'question_id'      => 802,
+        'event_type'       => 'solution_viewed',
+        'bypassed_attempt' => 1,
+        'action_id'        => 'ev_f1_noind_s_' . $ts,
+        'created_at'       => $w2Tue . ' 11:10:00',
+    ]);
+
+    $wsF1NoInd = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek2]);
+    $lrNoInd = $wsF1NoInd['step1_review']['learning_results'] ?? [];
+    wrOk(
+        (int) ($lrNoInd['independent_correct_count'] ?? -1) === 0
+        && (int) ($lrNoInd['independent_denominator'] ?? -1) === 0
+        && ($lrNoInd['independent_label'] ?? '') === '0 / 0 independent answers'
+        && (int) ($lrNoInd['independent_coverage_count'] ?? -1) === 0
+        && (int) ($lrNoInd['independent_coverage_denominator'] ?? -1) === 3,
+        'Finding 1: Zero independent answers reports 0 / 0 independent answers (never 0 / 3) while coverage reports 0 / 3'
+    );
+
+    // ------------------------------------------------------------------
+    // Finding 1B: Recommendation provenance — Chemistry & Mathematics evidence,
+    //             publication & entitlement checks, no first-published-lesson fallback,
+    //             missing mappings -> student-defined action, and editable effort estimates
+    // ------------------------------------------------------------------
+    // Seed 3 courses & lessons:
+    // 1. Entitled & published Chemistry course + lesson ("Chemical Equilibrium Le Chatelier Lesson")
+    // 2. Entitled & published Mathematics course + lesson ("Definite Integrals King Property Lesson")
+    // 3. Unentitled published course + lesson ("Unentitled Quantum Chemistry Lesson", product_code='unentitled_prod_xyz')
+    // 4. Draft (unpublished) course + lesson ("Draft Unpublished Lesson")
+    $wpdb->insert($p . 'cnm_courses', [
+        'title'        => 'Chemistry Mastery: Chemical Equilibrium',
+        'slug'         => 'wr-chem-eq-' . $ts,
+        'description'  => 'Chemistry course',
+        'product_code' => 'reinforce',
+        'status'       => 'published',
+        'created_by'   => $studentF,
+        'created_at'   => current_time('mysql'),
+        'updated_at'   => current_time('mysql'),
+    ]);
+    $chemCourseId = (int) $wpdb->insert_id;
+    $createdCourses[] = $chemCourseId;
+
+    $wpdb->insert($p . 'cnm_course_lessons', [
+        'course_id'        => $chemCourseId,
+        'title'            => 'Chemical Equilibrium Le Chatelier Principle',
+        'slug'             => 'wr-chem-lesson-' . $ts,
+        'status'           => 'published',
+        'sort_order'       => 1,
+        'duration_seconds' => 1500,
+        'created_at'       => current_time('mysql'),
+        'updated_at'       => current_time('mysql'),
+    ]);
+    $chemLessonId = (int) $wpdb->insert_id;
+    $createdLessons[] = $chemLessonId;
+
+    $wpdb->insert($p . 'cnm_courses', [
+        'title'        => 'Mathematics Mastery: Definite Integrals & Calculus',
+        'slug'         => 'wr-math-int-' . $ts,
+        'description'  => 'Mathematics course',
+        'product_code' => 'reinforce',
+        'status'       => 'published',
+        'created_by'   => $studentF,
+        'created_at'   => current_time('mysql'),
+        'updated_at'   => current_time('mysql'),
+    ]);
+    $mathCourseId = (int) $wpdb->insert_id;
+    $createdCourses[] = $mathCourseId;
+
+    $wpdb->insert($p . 'cnm_course_lessons', [
+        'course_id'        => $mathCourseId,
+        'title'            => 'Definite Integrals King Property & Reduction',
+        'slug'             => 'wr-math-lesson-' . $ts,
+        'status'           => 'published',
+        'sort_order'       => 1,
+        'duration_seconds' => 1800,
+        'created_at'       => current_time('mysql'),
+        'updated_at'       => current_time('mysql'),
+    ]);
+    $mathLessonId = (int) $wpdb->insert_id;
+    $createdLessons[] = $mathLessonId;
+
+    $wpdb->insert($p . 'cnm_courses', [
+        'title'        => 'Unentitled Course: Chemical Kinetics',
+        'slug'         => 'wr-unent-course-' . $ts,
+        'description'  => 'Unentitled course',
+        'product_code' => 'elite_unentitled_' . $ts,
+        'status'       => 'published',
+        'created_by'   => $studentF,
+        'created_at'   => current_time('mysql'),
+        'updated_at'   => current_time('mysql'),
+    ]);
+    $unentCourseId = (int) $wpdb->insert_id;
+    $createdCourses[] = $unentCourseId;
+
+    $wpdb->insert($p . 'cnm_course_lessons', [
+        'course_id'        => $unentCourseId,
+        'title'            => 'Unentitled Chemical Kinetics Lesson',
+        'slug'             => 'wr-unent-lesson-' . $ts,
+        'status'           => 'published',
+        'sort_order'       => 1,
+        'duration_seconds' => 1200,
+        'created_at'       => current_time('mysql'),
+        'updated_at'       => current_time('mysql'),
+    ]);
+    $unentLessonId = (int) $wpdb->insert_id;
+    $createdLessons[] = $unentLessonId;
+
+    $wpdb->insert($p . 'cnm_course_lessons', [
+        'course_id'        => $chemCourseId,
+        'title'            => 'Unpublished Draft Chemistry Lesson',
+        'slug'             => 'wr-draft-lesson-' . $ts,
+        'status'           => 'draft',
+        'sort_order'       => 2,
+        'duration_seconds' => 1200,
+        'created_at'       => current_time('mysql'),
+        'updated_at'       => current_time('mysql'),
+    ]);
+    $draftLessonId = (int) $wpdb->insert_id;
+    $createdLessons[] = $draftLessonId;
+
+    // Seed Chemistry checkpoint attempt on $chemLessonId and Mathematics blocked task + Mock Autopsy item in $fWeek3
+    $w3Wed = (new DateTimeImmutable($fWeek3Bounds['monday_date']))->modify('+2 days')->format('Y-m-d');
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'      => 'att_f1_chem_' . $ts,
+        'action_id'         => 'act_f1_chem_' . $ts,
+        'checkpoint_id'     => 9913,
+        'lesson_id'         => $chemLessonId,
+        'student_id'        => $studentF,
+        'attempt_number'    => 1,
+        'status'            => 'completed',
+        'total_questions'   => 2,
+        'correct_count'     => 0,
+        'incorrect_count'   => 2,
+        'unattempted_count' => 0,
+        'score_percentage'  => 0.00,
+        'score_obtained'    => 0.00,
+        'detailed_results'  => wp_json_encode([
+            ['question_id' => 901, 'is_correct' => false, 'is_unattempted' => false],
+            ['question_id' => 902, 'is_correct' => false, 'is_unattempted' => false],
+        ]),
+        'created_at'        => $w3Wed . ' 10:00:00',
+        'updated_at'        => $w3Wed . ' 10:20:00',
+        'submitted_at'      => $w3Wed . ' 10:20:00',
+    ]);
+    $chemAttId = (int) $wpdb->insert_id;
+
+    // Also seed an attempt on the UNENTITLED lesson ($unentLessonId) and DRAFT lesson ($draftLessonId) to ensure they are rejected
+    $wpdb->insert($p . 'cnm_checkpoint_attempts', [
+        'attempt_uuid'      => 'att_f1_unent_' . $ts,
+        'action_id'         => 'act_f1_unent_' . $ts,
+        'checkpoint_id'     => 9914,
+        'lesson_id'         => $unentLessonId,
+        'student_id'        => $studentF,
+        'attempt_number'    => 1,
+        'status'            => 'completed',
+        'total_questions'   => 1,
+        'correct_count'     => 0,
+        'incorrect_count'   => 1,
+        'unattempted_count' => 0,
+        'score_percentage'  => 0.00,
+        'score_obtained'    => 0.00,
+        'detailed_results'  => wp_json_encode([
+            ['question_id' => 903, 'is_correct' => false, 'is_unattempted' => false],
+        ]),
+        'created_at'        => $w3Wed . ' 11:00:00',
+        'updated_at'        => $w3Wed . ' 11:10:00',
+        'submitted_at'      => $w3Wed . ' 11:10:00',
+    ]);
+
+    // Seed Mathematics Mock Autopsy correction item & Mathematics Rank Snapshot priority chapter
+    $mathAutopsyUid = 'ma_f1_math_' . $ts;
+    $wpdb->insert($p . 'cnm_mock_autopsies', [
+        'autopsy_uid'           => $mathAutopsyUid,
+        'student_id'            => $studentF,
+        'source_type'           => 'checkpoint_attempt',
+        'checkpoint_attempt_id' => $chemAttId,
+        'status'                => 'completed',
+        'notes'                 => 'Mathematics definite integrals properties error.',
+        'version'               => 1,
+        'reviewed_at'           => $w3Wed . ' 15:00:00',
+        'created_at'            => $w3Wed . ' 14:30:00',
+        'updated_at'            => $w3Wed . ' 15:00:00',
+        'is_test_fixture'       => 1,
+    ]);
+    $wpdb->insert($p . 'cnm_mock_autopsy_items', [
+        'entry_uid'             => 'mai_f1_math_' . $ts,
+        'autopsy_uid'           => $mathAutopsyUid,
+        'student_id'            => $studentF,
+        'checkpoint_attempt_id' => $chemAttId,
+        'question_id'           => 901,
+        'subject'               => 'Mathematics',
+        'chapter_link'          => 'Definite Integrals',
+        'primary_cause'         => 'Formula application error',
+        'corrective_action'     => 'Practice Definite Integrals King Property.',
+        'action_task_published' => 0,
+        'created_at'            => $w3Wed . ' 15:00:00',
+        'updated_at'            => $w3Wed . ' 15:00:00',
+        'is_test_fixture'       => 1,
+    ]);
+
+    $wsF1ChemMath = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek3]);
+    $f1Props = $wsF1ChemMath['proposals'] ?? [];
+    $foundChemProposal = false;
+    $foundMathProposal = false;
+    $leakedUnentitledOrDraft = false;
+    $allFixedHaveEditableEstimateLabel = true;
+    foreach ($f1Props as $fp) {
+        if ((int) ($fp['lesson_id'] ?? 0) === $unentLessonId || (int) ($fp['lesson_id'] ?? 0) === $draftLessonId) {
+            $leakedUnentitledOrDraft = true;
+        }
+        if (($fp['subject'] ?? '') === 'Chemistry' && (int) ($fp['lesson_id'] ?? 0) === $chemLessonId) {
+            $foundChemProposal = true;
+        }
+        if (($fp['subject'] ?? '') === 'Mathematics') {
+            $foundMathProposal = true;
+        }
+        if (in_array((string) ($fp['proposal_type'] ?? ''), ['add_concept', 'add_practice', 'schedule_correction'], true)) {
+            if (empty($fp['effort_is_editable_estimate']) || ($fp['effort_estimate_label'] ?? '') !== 'Editable estimate') {
+                $allFixedHaveEditableEstimateLabel = false;
+            }
+        }
+    }
+    wrOk(
+        $foundChemProposal
+        && $foundMathProposal
+        && !$leakedUnentitledOrDraft
+        && $allFixedHaveEditableEstimateLabel,
+        'Finding 1: Recommendations derive Chemistry & Mathematics subjects from real entitled published source records, exclude unentitled/draft lessons, never hardcode Physics, and label fixed effort defaults as "Editable estimate"'
+    );
+
+    // Test missing lesson mapping in $fWeek4: mark prior mock autopsy item published and seed Rank Snapshot topic with no matching lesson in DB
+    $wpdb->update($p . 'cnm_mock_autopsy_items', ['action_task_published' => 1], ['entry_uid' => 'mai_f1_math_' . $ts]);
+    $toolRepo->saveState($studentF, 'rank_snapshot', 'default', [
+        'chapters' => [
+            'surface_chemistry_colloids' => [
+                'title'      => 'Surface Chemistry & Colloids',
+                'subject'    => 'Chemistry',
+                'grade'      => 'C',
+                'updated_at' => $fWeek4Bounds['monday_date'] . ' 10:00:00',
+            ],
+        ],
+    ]);
+    $wsF1MissingMap = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek4]);
+    $missingMapProps = $wsF1MissingMap['proposals'] ?? [];
+    $selectedFirstPublishedFallback = false;
+    $offeredStudentDefinedForUnmapped = false;
+    foreach ($missingMapProps as $mp) {
+        if (!empty($mp['lesson_id'])) {
+            // Since no lesson matches "Surface Chemistry & Colloids", lesson_id MUST be null!
+            $selectedFirstPublishedFallback = true;
+        }
+        if (($mp['subject'] ?? '') === 'Chemistry'
+            && !empty($mp['is_custom'])
+            && ($mp['provenance_label'] ?? '') === 'Student-defined action'
+        ) {
+            $offeredStudentDefinedForUnmapped = true;
+        }
+    }
+    wrOk(
+        !$selectedFirstPublishedFallback && $offeredStudentDefinedForUnmapped,
+        'Finding 1: When no justified lesson mapping exists, helper never selects the first published lesson as a personalised recommendation and instead offers an explicitly student-defined action'
+    );
+
+    // ------------------------------------------------------------------
+    // Finding 2: Partial-Application Recovery (all reconciliation paths,
+    //            in-place task update preserving task_id, external planner edit,
+    //            and reload recovery before final completion save)
+    // ------------------------------------------------------------------
+    $f2Props = [
+        [
+            'proposal_id'       => 'prop_f2_task1',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'F2 Original Task 1 (Chemistry)',
+            'subject'           => 'Chemistry',
+            'estimated_minutes' => 30,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fBounds['next_monday_date'],
+            'selected'          => true,
+        ],
+        [
+            'proposal_id'       => 'prop_f2_task2',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'F2 Original Task 2 (Mathematics)',
+            'subject'           => 'Mathematics',
+            'estimated_minutes' => 40,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fBounds['next_monday_date'],
+            'selected'          => true,
+        ],
+    ];
+
+    // 2A: Failure after proposal 1 of 2 -> Edited proposal 1 after it already committed -> `apply_edits` updates task 1 in place preserving task_id!
+    [, $f2InitPlanRev] = $planService->getRawPlannerState($studentF);
+    $f2Action1 = 'act_f2_edit_rec_' . $ts;
+    $reviewService->setSimulatedFailure('after_first_planner_mutation', 'Drop after proposal 1 of 2.');
+    $resF2Drop1 = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek1,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $f2InitPlanRev,
+        'action_id'                 => $f2Action1,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2Props,
+    ]));
+
+    $wsAfterF2Drop1 = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek1]);
+    $committedTask1Id = (string) ($wsAfterF2Drop1['review']['pending_operation']['progress']['applied_by_proposal']['prop_f2_task1']['task_id'] ?? '');
+
+    // Simulate external planner edit before recovery -> verify 409 planner_revision_conflict is enforced during recovery!
+    $planService->createTask($studentF, [
+        'action_id' => 'ext_plan_edit_' . $ts,
+        'title'     => 'External Planner Task Added Before Recovery',
+        'subject'   => 'Physics',
+        'task_type' => 'Revision',
+        'date'      => $fBounds['next_monday_date'],
+        'duration'  => 15,
+    ]);
+    $resF2ExtConflict = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek1,
+        'expected_version'          => (int) $wsAfterF2Drop1['review']['version'],
+        'expected_planner_revision' => (int) $wsAfterF2Drop1['planner_revision'], // stale due to external edit!
+        'action_id'                 => $f2Action1,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2Props,
+    ]));
+    $extConflictData = $resF2ExtConflict->get_data();
+    wrOk(
+        $resF2Drop1->get_status() === 503
+        && $committedTask1Id !== ''
+        && $resF2ExtConflict->get_status() === 409
+        && ($extConflictData['error_code'] ?? '') === 'planner_revision_conflict'
+        && !empty($extConflictData['external_planner_edit']),
+        'Finding 2: Recovery detects external planner edits (409 planner_revision_conflict with refreshed comparison) while retaining committed proposal 1 task ID'
+    );
+
+    // Edit ALREADY-COMMITTED Proposal 1 (title -> "F2 Edited Task 1 (45m)", duration -> 45m) and reconcile with `apply_edits`
+    $f2EditedProps = $f2Props;
+    $f2EditedProps[0]['title'] = 'F2 Edited Task 1 (Chemistry 45m)';
+    $f2EditedProps[0]['estimated_minutes'] = 45;
+    $reconcileEditActionId = 'act_f2_reconcile_op_' . $ts;
+
+    $resF2ApplyEdits = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek1,
+        'expected_version'          => (int) $wsAfterF2Drop1['review']['version'],
+        'expected_planner_revision' => (int) $extConflictData['current_planner_revision'],
+        'action_id'                 => $reconcileEditActionId,
+        'reconcile_decision'        => 'apply_edits',
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2EditedProps,
+    ]));
+    $f2ApplyEditsData = $resF2ApplyEdits->get_data();
+    [$f2PlannerAfterEdits] = $planService->getRawPlannerState($studentF);
+    $f2MonBlocks = $f2PlannerAfterEdits['planner'][$fBounds['next_monday_date']]['blocks'] ?? [];
+    $updatedTask1Block = null;
+    $f2Task1MatchCount = 0;
+    foreach ($f2MonBlocks as $blk) {
+        if (($blk['id'] ?? '') === $committedTask1Id) {
+            $updatedTask1Block = $blk;
+        }
+        if (($blk['weekly_review_proposal_id'] ?? '') === 'prop_f2_task1') {
+            $f2Task1MatchCount++;
+        }
+    }
+    $f2RowAfterEdits = $wpdb->get_row($wpdb->prepare(
+        "SELECT action_ledger_json FROM {$p}cnm_weekly_reviews WHERE student_id = %d AND week_key = %s",
+        $studentF,
+        $fWeek1
+    ), ARRAY_A);
+    $f2Ledger = json_decode((string) ($f2RowAfterEdits['action_ledger_json'] ?? '{}'), true) ?: [];
+
+    wrOk(
+        $resF2ApplyEdits->get_status() === 200
+        && $f2Task1MatchCount === 1
+        && $updatedTask1Block !== null
+        && ($updatedTask1Block['title'] ?? '') === 'F2 Edited Task 1 (Chemistry 45m)'
+        && (int) ($updatedTask1Block['duration'] ?? 0) === 45
+        && in_array($committedTask1Id, $f2ApplyEditsData['apply_summary']['reconciled_updated_task_ids'] ?? [], true)
+        && isset($f2Ledger[$f2Action1])
+        && ($f2Ledger[$f2Action1]['state'] ?? '') === 'reconciled'
+        && ($f2Ledger[$f2Action1]['drafts'][0]['title'] ?? '') === 'F2 Original Task 1 (Chemistry)'
+        && isset($f2Ledger[$reconcileEditActionId])
+        && ($f2Ledger[$reconcileEditActionId]['op'] ?? '') === 'apply_adjustments_reconcile',
+        'Finding 2: "Apply edited details" updates already-applied Proposal 1 in place (preserving task_id without duplication), finishes Proposal 2, preserves original request identity in ledger, and records a separate reconciliation operation'
+    );
+
+    // 2B: Test `keep_committed` (finish remaining original operations without saving unapplied edits) on $fWeek2
+    $f2KeepProps = [
+        [
+            'proposal_id'       => 'prop_f2_keep1',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'Keep1 Original Title (25m)',
+            'subject'           => 'Chemistry',
+            'estimated_minutes' => 25,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fWeek2Bounds['next_monday_date'],
+            'selected'          => true,
+        ],
+        [
+            'proposal_id'       => 'prop_f2_keep2',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'Keep2 Original Title (35m)',
+            'subject'           => 'Mathematics',
+            'estimated_minutes' => 35,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fWeek2Bounds['next_monday_date'],
+            'selected'          => true,
+        ],
+    ];
+    [, $f2KeepPlanRev] = $planService->getRawPlannerState($studentF);
+    $keepActionId = 'act_f2_keep_' . $ts;
+    $reviewService->setSimulatedFailure('after_first_planner_mutation', 'Drop after keep1.');
+    $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek2,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $f2KeepPlanRev,
+        'action_id'                 => $keepActionId,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2KeepProps,
+    ]));
+    $wsAfterKeepDrop = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek2]);
+
+    // Send edited proposals with `reconcile_decision = 'keep_committed'` ( passing original initial planner revision to verify self-caused revision is accounted for!)
+    $unappliedEditedKeepProps = $f2KeepProps;
+    $unappliedEditedKeepProps[0]['title'] = 'UNAPPLIED EDIT THAT MUST NOT BE SAVED';
+    $unappliedEditedKeepProps[1]['title'] = 'UNAPPLIED EDIT 2 THAT MUST NOT BE SAVED';
+    $resKeepFinish = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek2,
+        'expected_version'          => (int) $wsAfterKeepDrop['review']['version'],
+        'expected_planner_revision' => $f2KeepPlanRev, // initial revision before self-caused mutation!
+        'action_id'                 => $keepActionId,
+        'reconcile_decision'        => 'keep_committed',
+        'complete_without_changes'  => false,
+        'proposals'                 => $unappliedEditedKeepProps,
+    ]));
+    $keepFinishData = $resKeepFinish->get_data();
+    $keepSavedRow = $wpdb->get_row($wpdb->prepare(
+        "SELECT proposals_draft_json, applied_adjustments_json FROM {$p}cnm_weekly_reviews WHERE student_id = %d AND week_key = %s",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
+    wrOk(
+        $resKeepFinish->get_status() === 200
+        && (int) ($keepFinishData['apply_summary']['applied_count'] ?? 0) === 2
+        && ($keepFinishData['apply_summary']['remaining_operations_status'] ?? '') === 'finished_original'
+        && !str_contains((string) ($keepSavedRow['proposals_draft_json'] ?? ''), 'UNAPPLIED EDIT')
+        && !str_contains((string) ($keepSavedRow['applied_adjustments_json'] ?? ''), 'UNAPPLIED EDIT'),
+        'Finding 2: "Keep committed details" accounts for self-caused planner revision, finishes remaining original Proposal 2, and never saves claims of unapplied edits'
+    );
+
+    // 2C: Test `keep_committed_cancel_remaining` on $fWeek3 AND failure before final completion save on $fWeek4
+    $f2CancelProps = [
+        [
+            'proposal_id'       => 'prop_f2_canc1',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'Canc1 Committed Task',
+            'subject'           => 'Chemistry',
+            'estimated_minutes' => 20,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fWeek3Bounds['next_monday_date'],
+            'selected'          => true,
+        ],
+        [
+            'proposal_id'       => 'prop_f2_canc2',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'Canc2 Remaining Task To Cancel',
+            'subject'           => 'Mathematics',
+            'estimated_minutes' => 25,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fWeek3Bounds['next_monday_date'],
+            'selected'          => true,
+        ],
+    ];
+    [, $f2CancPlanRev] = $planService->getRawPlannerState($studentF);
+    $cancActionId = 'act_f2_canc_' . $ts;
+    $reviewService->setSimulatedFailure('after_first_planner_mutation', 'Drop after canc1.');
+    $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek3,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $f2CancPlanRev,
+        'action_id'                 => $cancActionId,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2CancelProps,
+    ]));
+    $wsAfterCancDrop = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek3]);
+    $resKeepCancel = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek3,
+        'expected_version'          => (int) $wsAfterCancDrop['review']['version'],
+        'expected_planner_revision' => (int) $wsAfterCancDrop['planner_revision'],
+        'action_id'                 => $cancActionId,
+        'reconcile_decision'        => 'keep_committed_cancel_remaining',
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2CancelProps,
+    ]));
+    $keepCancelData = $resKeepCancel->get_data();
+    wrOk(
+        $resKeepCancel->get_status() === 200
+        && (int) ($keepCancelData['apply_summary']['applied_count'] ?? 0) === 1
+        && ($keepCancelData['apply_summary']['remaining_operations_status'] ?? '') === 'cancelled_remaining',
+        'Finding 2: "Keep committed details & cancel remaining" preserves committed Proposal 1, explicitly cancels Proposal 2, and reports applied_count = 1 (never claiming full application)'
+    );
+
+    // 2D: Failure before final completion save (`before_final_review_save`) followed by reload (`getWorkspace`) and retry
+    $f2FinalSaveProps = [
+        [
+            'proposal_id'       => 'prop_f2_fin1',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'FinalSave Recovery Task',
+            'subject'           => 'Chemistry',
+            'estimated_minutes' => 25,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fWeek4Bounds['next_monday_date'],
+            'selected'          => true,
+        ],
+    ];
+    [, $f2FinPlanRev] = $planService->getRawPlannerState($studentF);
+    $finSaveActionId = 'act_f2_finsave_' . $ts;
+    $reviewService->setSimulatedFailure('before_final_review_save', 'Drop right before final completion save.');
+    $resFinDrop = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek4,
+        'expected_version'          => 0,
+        'expected_planner_revision' => $f2FinPlanRev,
+        'action_id'                 => $finSaveActionId,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2FinalSaveProps,
+    ]));
+    $wsReloadedAfterFinDrop = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek4]);
+    $resFinRetry = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek4,
+        'expected_version'          => (int) $wsReloadedAfterFinDrop['review']['version'],
+        'expected_planner_revision' => (int) $wsReloadedAfterFinDrop['planner_revision'],
+        'action_id'                 => $finSaveActionId,
+        'complete_without_changes'  => false,
+        'proposals'                 => $wsReloadedAfterFinDrop['proposals'],
+    ]));
+    [$finPlannerData] = $planService->getRawPlannerState($studentF);
+    $finTaskMatches = 0;
+    foreach (($finPlannerData['planner'][$fWeek4Bounds['next_monday_date']]['blocks'] ?? []) as $blk) {
+        if (($blk['weekly_review_proposal_id'] ?? '') === 'prop_f2_fin1') {
+            $finTaskMatches++;
+        }
+    }
+    wrOk(
+        $resFinDrop->get_status() === 503
+        && $resFinRetry->get_status() === 200
+        && ($resFinRetry->get_data()['workspace']['review']['review_status'] ?? '') === 'completed'
+        && $finTaskMatches === 1,
+        'Finding 2: Failure before final completion save followed by reload and retry completes the review with zero duplicated tasks'
+    );
+
+    // ------------------------------------------------------------------
+    // Finding 3: Stable Mentor Proposal Application
+    //            Accept -> accept with fresh action ID -> reload -> accept again (1 task)
+    //            + Edited acceptance updating existing task
+    //            + Failure after task creation (`after_mentor_proposal_task_created`) before decision persistence
+    // ------------------------------------------------------------------
+    $mentorRepo->assignMentor($studentF, $mentorM1, $studentF, 'Assigned for Finding 3 & 4 tests');
+    $f3Prev = $reviewService->getSharePreview($studentF, ['week_key' => $fWeek1]);
+    $f3ShareRes = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
+        'week_key'               => $fWeek1,
+        'action_id'              => 'act_f3_share_' . $ts,
+        'expected_version'       => $f3Prev['review_version'],
+        'expected_mentor_id'     => $f3Prev['recipient_mentor_id'],
+        'expected_snapshot_hash' => $f3Prev['snapshot_hash'],
+    ]));
+    $f3ShareId = (int) ($f3ShareRes->get_data()['shared_review']['id'] ?? 0);
+
+    wp_set_current_user($mentorM1);
+    $f3FbRes = $mentorController->submitReviewFeedback(wrReq('POST', '/cnm-dashboard/v1/mentoring/mentor/review-feedback', [
+        'shared_review_id' => $f3ShareId,
+        'action_id'        => 'act_f3_fb_' . $ts,
+        'feedback_text'    => 'Complete these Chemistry & Mathematics follow-up blocks.',
+        'proposals'        => [
+            [
+                'proposal_id'          => 'mp_f3_stable_1',
+                'action_type'          => 'add_practice',
+                'title'                => 'Mentor Equilibrium Practice Set',
+                'subject'              => 'Chemistry',
+                'task_type'            => 'Practice',
+                'duration_minutes'     => 35,
+                'target_date'          => $fBounds['next_monday_date'],
+                'completion_criterion' => 'Solve 10 equilibrium problems.',
+            ],
+            [
+                'proposal_id'          => 'mp_f3_crash_recover_2',
+                'action_type'          => 'add_practice',
+                'title'                => 'Mentor Definite Integrals Drill',
+                'subject'              => 'Mathematics',
+                'task_type'            => 'Practice',
+                'duration_minutes'     => 40,
+                'target_date'          => $fBounds['next_monday_date'],
+                'completion_criterion' => 'Solve 8 definite integral problems.',
+            ],
+        ],
+    ]));
+    $f3FeedbackId = (int) ($f3FbRes->get_data()['feedback']['id'] ?? 0);
+
+    wp_set_current_user($studentF);
+    $wsF3 = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek1]);
+
+    // Step 1: Accept `mp_f3_stable_1` with action_id #1
+    $resMp1 = $controller->respondToMentorProposal(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/mentor-proposal-action', [
+        'week_key'                  => $fWeek1,
+        'feedback_id'               => $f3FeedbackId,
+        'proposal_id'               => 'mp_f3_stable_1',
+        'decision'                  => 'accept',
+        'expected_planner_revision' => (int) $wsF3['planner_revision'],
+        'action_id'                 => 'act_mp3_accept_1_' . $ts,
+    ]));
+    $mpTask1Id = (string) ($resMp1->get_data()['task_id'] ?? '');
+
+    // Step 2: Accept `mp_f3_stable_1` AGAIN with a FRESH action_id #2
+    $resMp2 = $controller->respondToMentorProposal(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/mentor-proposal-action', [
+        'week_key'                  => $fWeek1,
+        'feedback_id'               => $f3FeedbackId,
+        'proposal_id'               => 'mp_f3_stable_1',
+        'decision'                  => 'accept',
+        'expected_planner_revision' => (int) ($resMp1->get_data()['workspace']['planner_revision'] ?? 0),
+        'action_id'                 => 'act_mp3_accept_2_fresh_' . $ts,
+    ]));
+
+    // Step 3: Reload workspace (`getWorkspace`) and Accept AGAIN with a FRESH action_id #3
+    $wsF3Reloaded = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek1]);
+    $resMp3 = $controller->respondToMentorProposal(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/mentor-proposal-action', [
+        'week_key'                  => $fWeek1,
+        'feedback_id'               => $f3FeedbackId,
+        'proposal_id'               => 'mp_f3_stable_1',
+        'decision'                  => 'accept',
+        'expected_planner_revision' => (int) $wsF3Reloaded['planner_revision'],
+        'action_id'                 => 'act_mp3_accept_3_after_reload_' . $ts,
+    ]));
+
+    // Verify plain `accept` with modified parameters on already-applied proposal returns 409 mentor_proposal_already_applied_modified
+    $resMpModifiedAcceptConflict = $controller->respondToMentorProposal(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/mentor-proposal-action', [
+        'week_key'                  => $fWeek1,
+        'feedback_id'               => $f3FeedbackId,
+        'proposal_id'               => 'mp_f3_stable_1',
+        'decision'                  => 'accept',
+        'title'                     => 'Modified Without Explicit Edit Mode',
+        'duration_minutes'          => 55,
+        'expected_planner_revision' => (int) $wsF3Reloaded['planner_revision'],
+        'action_id'                 => 'act_mp3_mod_conflict_' . $ts,
+    ]));
+
+    // Step 4: Explicit `edit` on already-applied `mp_f3_stable_1` updates existing task in place preserving $mpTask1Id
+    $resMpEditExisting = $controller->respondToMentorProposal(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/mentor-proposal-action', [
+        'week_key'                  => $fWeek1,
+        'feedback_id'               => $f3FeedbackId,
+        'proposal_id'               => 'mp_f3_stable_1',
+        'decision'                  => 'edit',
+        'reconcile_decision'        => 'update_existing',
+        'title'                     => 'Mentor Equilibrium Practice Set (Edited 45m)',
+        'duration_minutes'          => 45,
+        'target_date'               => $fBounds['next_monday_date'],
+        'expected_planner_revision' => (int) $wsF3Reloaded['planner_revision'],
+        'action_id'                 => 'act_mp3_edit_existing_' . $ts,
+    ]));
+    $mpEditData = $resMpEditExisting->get_data();
+
+    [$f3Planner] = $planService->getRawPlannerState($studentF);
+    $mp1TaskCount = 0;
+    $mp1Block = null;
+    foreach (($f3Planner['planner'][$fBounds['next_monday_date']]['blocks'] ?? []) as $blk) {
+        if ((int) ($blk['mentor_feedback_id'] ?? 0) === $f3FeedbackId
+            && ($blk['mentor_proposal_id'] ?? '') === 'mp_f3_stable_1'
+        ) {
+            $mp1TaskCount++;
+            $mp1Block = $blk;
+        }
+    }
+
+    wrOk(
+        $resMp1->get_status() === 200
+        && $resMp2->get_status() === 200
+        && !empty($resMp2->get_data()['idempotent_replay'])
+        && ($resMp2->get_data()['task_id'] ?? '') === $mpTask1Id
+        && $resMp3->get_status() === 200
+        && !empty($resMp3->get_data()['idempotent_replay'])
+        && ($resMp3->get_data()['task_id'] ?? '') === $mpTask1Id
+        && $resMpModifiedAcceptConflict->get_status() === 409
+        && (($resMpModifiedAcceptConflict->get_data()['error_code'] ?? '') === 'mentor_proposal_already_applied_modified')
+        && $resMpEditExisting->get_status() === 200
+        && !empty($mpEditData['updated_existing_task'])
+        && ($mpEditData['task_id'] ?? '') === $mpTask1Id
+        && $mp1TaskCount === 1
+        && ($mp1Block['title'] ?? '') === 'Mentor Equilibrium Practice Set (Edited 45m)'
+        && (int) ($mp1Block['duration'] ?? 0) === 45
+        && count($mpEditData['decision']['decision_history'] ?? []) === 4,
+        'Finding 3: Accept -> accept with fresh action ID -> reload -> accept again returns the single existing task (1 linked task); editing updates task in place preserving task_id and maintains durable decision_history'
+    );
+
+    // Step 5: Failure after task creation (`after_mentor_proposal_task_created`) before decision persistence on `mp_f3_crash_recover_2`
+    [, $revBeforeMpCrash] = $planService->getRawPlannerState($studentF);
+    $reviewService->setSimulatedFailure('after_mentor_proposal_task_created', 'Simulated crash after task creation before decision save.');
+    $resMpCrash = $controller->respondToMentorProposal(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/mentor-proposal-action', [
+        'week_key'                  => $fWeek1,
+        'feedback_id'               => $f3FeedbackId,
+        'proposal_id'               => 'mp_f3_crash_recover_2',
+        'decision'                  => 'accept',
+        'expected_planner_revision' => $revBeforeMpCrash,
+        'action_id'                 => 'act_mp3_crash_1_' . $ts,
+    ]));
+
+    // Retry with a FRESH action_id after the crash -> locates task in planner, persists decision, and creates 0 duplicates!
+    [, $revAfterMpCrash] = $planService->getRawPlannerState($studentF);
+    $resMpRecover = $controller->respondToMentorProposal(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/mentor-proposal-action', [
+        'week_key'                  => $fWeek1,
+        'feedback_id'               => $f3FeedbackId,
+        'proposal_id'               => 'mp_f3_crash_recover_2',
+        'decision'                  => 'accept',
+        'expected_planner_revision' => $revAfterMpCrash,
+        'action_id'                 => 'act_mp3_crash_2_fresh_' . $ts,
+    ]));
+    [$f3PlannerAfterRecover] = $planService->getRawPlannerState($studentF);
+    $mp2TaskCount = 0;
+    foreach (($f3PlannerAfterRecover['planner'][$fBounds['next_monday_date']]['blocks'] ?? []) as $blk) {
+        if ((int) ($blk['mentor_feedback_id'] ?? 0) === $f3FeedbackId
+            && ($blk['mentor_proposal_id'] ?? '') === 'mp_f3_crash_recover_2'
+        ) {
+            $mp2TaskCount++;
+        }
+    }
+    wrOk(
+        $resMpCrash->get_status() === 503
+        && $resMpRecover->get_status() === 200
+        && $mp2TaskCount === 1,
+        'Finding 3: Failure after mentor proposal task creation but before decision persistence recovers cleanly on retry with exactly 1 linked task'
+    );
+
+    // ------------------------------------------------------------------
+    // Finding 4: Bind Sharing to the Exact Preview
+    //            Concurrent review edits after preview, mentor assignment changes,
+    //            privacy selection changes, and lost post-commit response followed by reload/retry
+    // ------------------------------------------------------------------
+    $f4Prev = $reviewService->getSharePreview($studentF, [
+        'week_key'                  => $fWeek2,
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Initial question for preview binding test',
+    ]);
+
+    // 4A: Privacy selection or question changed without refreshing preview -> 409 share_preview_stale
+    $resSharePrivacyMismatch = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
+        'week_key'                  => $fWeek2,
+        'action_id'                 => 'act_f4_priv_mismatch_' . $ts,
+        'expected_version'          => $f4Prev['review_version'],
+        'expected_mentor_id'        => $f4Prev['recipient_mentor_id'],
+        'expected_snapshot_hash'    => $f4Prev['snapshot_hash'],
+        'include_reflections'       => false, // changed from true without refreshing preview!
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Initial question for preview binding test',
+    ]));
+
+    // 4B: Mentor assignment changed after preview -> 409 share_preview_stale
+    $mentorRepo->assignMentor($studentF, $mentorM2, $studentF, 'Reassigned after preview');
+    $resShareMentorChanged = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
+        'week_key'                  => $fWeek2,
+        'action_id'                 => 'act_f4_mentor_changed_' . $ts,
+        'expected_version'          => $f4Prev['review_version'],
+        'expected_mentor_id'        => $f4Prev['recipient_mentor_id'], // M1, but now M2 is assigned!
+        'expected_snapshot_hash'    => $f4Prev['snapshot_hash'],
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Initial question for preview binding test',
+    ]));
+
+    // 4C: Concurrent review edit (dated amendment) after preview -> 409 share_preview_stale
+    $f4PrevM2 = $reviewService->getSharePreview($studentF, [
+        'week_key'                  => $fWeek2,
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Question for M2',
+    ]);
+    $controller->amendReview(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/amend', [
+        'week_key'         => $fWeek2,
+        'expected_version' => $f4PrevM2['review_version'],
+        'action_id'        => 'act_f4_concurrent_amend_' . $ts,
+        'amendment_note'   => 'Concurrent amendment added after preview was generated.',
+    ]));
+    $resShareAfterConcurrentEdit = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
+        'week_key'                  => $fWeek2,
+        'action_id'                 => 'act_f4_stale_ver_' . $ts,
+        'expected_version'          => $f4PrevM2['review_version'], // stale version!
+        'expected_mentor_id'        => $f4PrevM2['recipient_mentor_id'],
+        'expected_snapshot_hash'    => $f4PrevM2['snapshot_hash'],
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Question for M2',
+    ]));
+
+    wrOk(
+        $resSharePrivacyMismatch->get_status() === 409
+        && (($resSharePrivacyMismatch->get_data()['error_code'] ?? '') === 'share_preview_stale')
+        && $resShareMentorChanged->get_status() === 409
+        && (($resShareMentorChanged->get_data()['error_code'] ?? '') === 'share_preview_stale')
+        && $resShareAfterConcurrentEdit->get_status() === 409
+        && (($resShareAfterConcurrentEdit->get_data()['error_code'] ?? '') === 'share_preview_stale'),
+        'Finding 4: Sharing enforces server-side bindings to privacy selections/snapshot_hash, recipient mentor, and review version, rejecting stale previews with 409 share_preview_stale'
+    );
+
+    // 4D: Lost post-commit response (`after_share_committed`) followed by reload and identical retry with stable action_id
+    $f4FreshPrev = $resShareAfterConcurrentEdit->get_data()['share_preview'] ?? $reviewService->getSharePreview($studentF, [
+        'week_key'                  => $fWeek2,
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Question for M2',
+    ]);
+    $stableShareActionId = 'act_f4_stable_share_' . $ts;
+    $reviewService->setSimulatedFailure('after_share_committed', 'Simulated lost response after share row committed.');
+    $resLostShare = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
+        'week_key'                  => $fWeek2,
+        'action_id'                 => $stableShareActionId,
+        'expected_version'          => $f4FreshPrev['review_version'],
+        'expected_mentor_id'        => $f4FreshPrev['recipient_mentor_id'],
+        'expected_snapshot_hash'    => $f4FreshPrev['snapshot_hash'],
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Question for M2',
+    ]));
+
+    // Reload workspace and retry with the SAME stable action_id -> confirms original share without creating another!
+    $reviewService->getWorkspace($studentF, ['week_key' => $fWeek2]);
+    $resRetryShareSame = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
+        'week_key'                  => $fWeek2,
+        'action_id'                 => $stableShareActionId,
+        'expected_version'          => $f4FreshPrev['review_version'],
+        'expected_mentor_id'        => $f4FreshPrev['recipient_mentor_id'],
+        'expected_snapshot_hash'    => $f4FreshPrev['snapshot_hash'],
+        'include_reflections'       => true,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Question for M2',
+    ]));
+    $shareCountForFWeek2 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$p}cnm_mentor_shared_reviews WHERE student_id = %d AND week_key = %s",
+        $studentF,
+        $fWeek2
+    ));
+
+    // Attempt retry with same action_id but modified content -> 409 action_already_committed_modified_draft
+    $resRetryShareModified = $controller->shareWithMentor(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/share', [
+        'week_key'                  => $fWeek2,
+        'action_id'                 => $stableShareActionId,
+        'expected_version'          => $f4FreshPrev['review_version'],
+        'expected_mentor_id'        => $f4FreshPrev['recipient_mentor_id'],
+        'expected_snapshot_hash'    => $f4FreshPrev['snapshot_hash'],
+        'include_reflections'       => false,
+        'include_distraction_notes' => false,
+        'mentor_question'           => 'Modified question with old action_id',
+    ]));
+
+    wrOk(
+        $resLostShare->get_status() === 503
+        && $resRetryShareSame->get_status() === 200
+        && !empty($resRetryShareSame->get_data()['idempotent_replay'])
+        && $shareCountForFWeek2 === 1
+        && $resRetryShareModified->get_status() === 409
+        && (($resRetryShareModified->get_data()['error_code'] ?? '') === 'action_already_committed_modified_draft'),
+        'Finding 4: Lost post-commit share response followed by reload and identical retry confirms the original share (1 share row), while changed content requires a fresh share action'
+    );
+
+    // ------------------------------------------------------------------
+    // Finding 5: Enforce Completed-Review History
+    //            Test direct API mutation attempts against completed historical reviews
+    //            (saveReflection, saveProposalsDraft, applyAdjustments), authorised amendments,
+    //            and unchanged original/shared records
+    // ------------------------------------------------------------------
+    $wsF5Before = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek2]);
+    $verF5 = (int) $wsF5Before['review']['version'];
+
+    $resMutRefl = $controller->saveReflection(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/reflect', [
+        'week_key'         => $fWeek2,
+        'expected_version' => $verF5,
+        'action_id'        => 'act_f5_mut_refl_' . $ts,
+        'what_worked'      => 'Illegal overwrite of completed reflection',
+    ]));
+    $resMutDraft = $controller->saveProposalsDraft(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/proposals-draft', [
+        'week_key'         => $fWeek2,
+        'expected_version' => $verF5,
+        'action_id'        => 'act_f5_mut_draft_' . $ts,
+        'proposals'        => [],
+    ]));
+    $resMutApply = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                 => $fWeek2,
+        'expected_version'         => $verF5,
+        'action_id'                => 'act_f5_mut_apply_' . $ts,
+        'complete_without_changes' => true,
+        'proposals'                => [],
+    ]));
+
+    wrOk(
+        $resMutRefl->get_status() === 409
+        && (($resMutRefl->get_data()['error_code'] ?? '') === 'completed_review_immutable')
+        && $resMutDraft->get_status() === 409
+        && (($resMutDraft->get_data()['error_code'] ?? '') === 'completed_review_immutable')
+        && $resMutApply->get_status() === 409
+        && (($resMutApply->get_data()['error_code'] ?? '') === 'completed_review_immutable'),
+        'Finding 5: Ordinary reflection, proposal-draft, and apply routes reject direct mutation attempts against completed historical reviews with 409 completed_review_immutable'
+    );
+
 } finally {
+    foreach ($createdLessons as $lid) {
+        $wpdb->delete($p . 'cnm_course_lessons', ['id' => (int) $lid]);
+    }
+    foreach ($createdCourses as $cid) {
+        $wpdb->delete($p . 'cnm_courses', ['id' => (int) $cid]);
+    }
+    foreach ($createdCheckpoints as $cpid) {
+        $wpdb->delete($p . 'cnm_checkpoints', ['id' => (int) $cpid]);
+    }
+    foreach ($createdTopics as $tid) {
+        $wpdb->delete($p . 'cnm_syllabus_topics', ['id' => (int) $tid]);
+    }
     foreach ($createdUsers as $uid) {
         wrCleanupUserFixture($wpdb, $p, $uid);
     }
