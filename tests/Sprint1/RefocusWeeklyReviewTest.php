@@ -2221,11 +2221,25 @@ try {
     // ------------------------------------------------------------------
     // Finding 5: Enforce Completed-Review History
     //            Test direct API mutation attempts against completed historical reviews
-    //            (saveReflection, saveProposalsDraft, applyAdjustments), authorised amendments,
-    //            and unchanged original/shared records
+    //            (saveReflection, saveProposalsDraft, applyAdjustments),
+    //            allow_completed_revision bypass attempts (true, "1", changed proposals + complete_review=false),
+    //            identical committed-action replay, authorised dated amendments,
+    //            and unchanged original/planner/shared records
     // ------------------------------------------------------------------
     $wsF5Before = $reviewService->getWorkspace($studentF, ['week_key' => $fWeek2]);
     $verF5 = (int) $wsF5Before['review']['version'];
+
+    $f5RevRowBefore = $wpdb->get_row($wpdb->prepare(
+        "SELECT review_status, version, reflection_json, proposals_draft_json, applied_adjustments_json, evidence_snapshot_json, amendments_json FROM {$p}cnm_weekly_reviews WHERE student_id = %d AND week_key = %s",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
+    [$f5PlannerBefore, $f5PlanRevBefore] = $planService->getRawPlannerState($studentF);
+    $f5SharedRowsBefore = $wpdb->get_results($wpdb->prepare(
+        "SELECT * FROM {$p}cnm_mentor_shared_reviews WHERE student_id = %d AND week_key = %s ORDER BY id ASC",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
 
     $resMutRefl = $controller->saveReflection(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/reflect', [
         'week_key'         => $fWeek2,
@@ -2255,6 +2269,147 @@ try {
         && $resMutApply->get_status() === 409
         && (($resMutApply->get_data()['error_code'] ?? '') === 'completed_review_immutable'),
         'Finding 5: Ordinary reflection, proposal-draft, and apply routes reject direct mutation attempts against completed historical reviews with 409 completed_review_immutable'
+    );
+
+    // 5B: Explicit allow_completed_revision bypass attempts against completed historical review:
+    //     1. Fresh action_id with allow_completed_revision = true
+    //     2. Fresh action_id with allow_completed_revision = "1"
+    //     3. Same bypass attempt with changed proposals and complete_review = false
+    $f5BypassProposals = [
+        [
+            'proposal_id'       => 'prop_f5_bypass_attempt',
+            'proposal_type'     => 'custom_action',
+            'is_custom'         => true,
+            'title'             => 'Illegal Bypass Task on Completed Review',
+            'subject'           => 'Chemistry',
+            'estimated_minutes' => 45,
+            'is_untimed'        => false,
+            'schedule_choice'   => 'date',
+            'scheduled_date'    => $fWeek2Bounds['next_monday_date'],
+            'selected'          => true,
+        ],
+    ];
+
+    $resBypassBoolTrue = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek2,
+        'expected_version'          => $verF5,
+        'expected_planner_revision' => $f5PlanRevBefore,
+        'action_id'                 => 'act_f5_bypass_bool_true_' . $ts,
+        'allow_completed_revision'  => true,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f5BypassProposals,
+    ]));
+
+    $resBypassStrOne = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek2,
+        'expected_version'          => $verF5,
+        'expected_planner_revision' => $f5PlanRevBefore,
+        'action_id'                 => 'act_f5_bypass_str_one_' . $ts,
+        'allow_completed_revision'  => '1',
+        'complete_without_changes'  => false,
+        'proposals'                 => $f5BypassProposals,
+    ]));
+
+    $resBypassChangedIncomplete = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek2,
+        'expected_version'          => $verF5,
+        'expected_planner_revision' => $f5PlanRevBefore,
+        'action_id'                 => 'act_f5_bypass_changed_incomplete_' . $ts,
+        'allow_completed_revision'  => true,
+        'complete_review'           => false,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f5BypassProposals,
+    ]));
+
+    $resBypassChangedIncompleteStrOne = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek2,
+        'expected_version'          => $verF5,
+        'expected_planner_revision' => $f5PlanRevBefore,
+        'action_id'                 => 'act_f5_bypass_changed_incomplete_1_' . $ts,
+        'allow_completed_revision'  => '1',
+        'complete_review'           => false,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f5BypassProposals,
+    ]));
+
+    $f5RevRowAfterBypass = $wpdb->get_row($wpdb->prepare(
+        "SELECT review_status, version, reflection_json, proposals_draft_json, applied_adjustments_json, evidence_snapshot_json, amendments_json FROM {$p}cnm_weekly_reviews WHERE student_id = %d AND week_key = %s",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
+    [$f5PlannerAfterBypass, $f5PlanRevAfterBypass] = $planService->getRawPlannerState($studentF);
+    $f5SharedRowsAfterBypass = $wpdb->get_results($wpdb->prepare(
+        "SELECT * FROM {$p}cnm_mentor_shared_reviews WHERE student_id = %d AND week_key = %s ORDER BY id ASC",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
+
+    wrOk(
+        $resBypassBoolTrue->get_status() === 409
+        && (($resBypassBoolTrue->get_data()['error_code'] ?? '') === 'completed_review_immutable')
+        && $resBypassStrOne->get_status() === 409
+        && (($resBypassStrOne->get_data()['error_code'] ?? '') === 'completed_review_immutable')
+        && $resBypassChangedIncomplete->get_status() === 409
+        && (($resBypassChangedIncomplete->get_data()['error_code'] ?? '') === 'completed_review_immutable')
+        && $resBypassChangedIncompleteStrOne->get_status() === 409
+        && (($resBypassChangedIncompleteStrOne->get_data()['error_code'] ?? '') === 'completed_review_immutable')
+        && $f5RevRowAfterBypass === $f5RevRowBefore
+        && $f5PlanRevAfterBypass === $f5PlanRevBefore
+        && $f5PlannerAfterBypass === $f5PlannerBefore
+        && count($f5SharedRowsBefore) === 1
+        && $f5SharedRowsAfterBypass === $f5SharedRowsBefore,
+        'Finding 5: allow_completed_revision=true, allow_completed_revision="1", and changed proposals with complete_review=false all return 409 completed_review_immutable and leave review status/version/content, planner tasks/revision, and shared snapshots unchanged'
+    );
+
+    // 5C: Confirm identical committed-action replay still succeeds without new writes,
+    //     and explicit dated amendment still succeeds while preserving original & shared snapshots
+    $resCommittedReplayF5 = $controller->applyAdjustments(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/apply', [
+        'week_key'                  => $fWeek2,
+        'expected_version'          => $verF5,
+        'expected_planner_revision' => $f5PlanRevBefore,
+        'action_id'                 => $keepActionId,
+        'complete_without_changes'  => false,
+        'proposals'                 => $f2KeepProps,
+    ]));
+    $f5RevRowAfterReplay = $wpdb->get_row($wpdb->prepare(
+        "SELECT review_status, version, reflection_json, proposals_draft_json, applied_adjustments_json, evidence_snapshot_json, amendments_json FROM {$p}cnm_weekly_reviews WHERE student_id = %d AND week_key = %s",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
+    [$f5PlannerAfterReplay, $f5PlanRevAfterReplay] = $planService->getRawPlannerState($studentF);
+
+    $resExplicitAmendF5 = $controller->amendReview(wrReq('POST', '/cnm-dashboard/v1/refocus/weekly-review/amend', [
+        'week_key'         => $fWeek2,
+        'expected_version' => $verF5,
+        'action_id'        => 'act_f5_explicit_amend_' . $ts,
+        'amendment_note'   => 'Authorised post-completion dated amendment note after bypass rejection.',
+    ]));
+    $f5RevRowAfterAmend = $wpdb->get_row($wpdb->prepare(
+        "SELECT review_status, version, reflection_json, proposals_draft_json, applied_adjustments_json, evidence_snapshot_json, amendments_json FROM {$p}cnm_weekly_reviews WHERE student_id = %d AND week_key = %s",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
+    $f5SharedRowsAfterAmend = $wpdb->get_results($wpdb->prepare(
+        "SELECT * FROM {$p}cnm_mentor_shared_reviews WHERE student_id = %d AND week_key = %s ORDER BY id ASC",
+        $studentF,
+        $fWeek2
+    ), ARRAY_A);
+
+    wrOk(
+        $resCommittedReplayF5->get_status() === 200
+        && !empty($resCommittedReplayF5->get_data()['idempotent_replay'])
+        && $f5RevRowAfterReplay === $f5RevRowBefore
+        && $f5PlanRevAfterReplay === $f5PlanRevBefore
+        && $f5PlannerAfterReplay === $f5PlannerBefore
+        && $resExplicitAmendF5->get_status() === 200
+        && (int) ($f5RevRowAfterAmend['version'] ?? 0) === ($verF5 + 1)
+        && ($f5RevRowAfterAmend['reflection_json'] ?? '') === ($f5RevRowBefore['reflection_json'] ?? '')
+        && ($f5RevRowAfterAmend['proposals_draft_json'] ?? '') === ($f5RevRowBefore['proposals_draft_json'] ?? '')
+        && ($f5RevRowAfterAmend['applied_adjustments_json'] ?? '') === ($f5RevRowBefore['applied_adjustments_json'] ?? '')
+        && ($f5RevRowAfterAmend['evidence_snapshot_json'] ?? '') === ($f5RevRowBefore['evidence_snapshot_json'] ?? '')
+        && str_contains((string) ($f5RevRowAfterAmend['amendments_json'] ?? ''), 'Authorised post-completion dated amendment note')
+        && $f5SharedRowsAfterAmend === $f5SharedRowsBefore,
+        'Finding 5: Identical committed-action replay succeeds without new writes, and explicit dated amendment succeeds while preserving historical review fields and shared snapshots unchanged'
     );
 
 } finally {

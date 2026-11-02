@@ -4479,7 +4479,7 @@ class WeeklyReviewService
             $inProgressOp = $this->findInProgressApplyOperation($reviewRecord);
 
             // Protect completed historical reviews when no in-progress recovery operation is active
-            if ($inProgressOp === null && $reviewRecord['review_status'] === 'completed' && empty($payload['allow_completed_revision'])) {
+            if ($inProgressOp === null && $reviewRecord['review_status'] === 'completed') {
                 throw new WeeklyReviewConflictException(
                     'This weekly review is already completed and its historical snapshot is protected. Use an explicit dated amendment to record post-completion notes.',
                     'completed_review_immutable',
