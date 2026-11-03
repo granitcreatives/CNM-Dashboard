@@ -1707,6 +1707,121 @@ try {
         '24.3 Rolling back outer transaction completely rolls back reversal and original transaction remains unreversed'
     );
 
+    // 24.2c Replay inside SAME still-open outer transaction
+    $coordReplayKey = 'coord_replay_' . $suffix;
+    $xpService->awardXP($studentA, 20, 'daily_missions', $coordReplayKey);
+    $xpBeforeReplayTx = $xpService->getTotalXP($studentA);
+
+    \CNM\Dashboard\Services\RuntimeEngine::beginTransaction();
+    $revReplayInitial = $xpService->reverseTransaction($studentA, 'daily_missions', $coordReplayKey, 'Initial reverse in outer tx');
+    // Replay inside SAME still-open outer transaction
+    $revReplayDuplicate = $xpService->reverseTransaction($studentA, 'daily_missions', $coordReplayKey, 'Duplicate reverse in SAME outer tx');
+
+    $xpWhileReplayTxOpen = $xpService->getTotalXP($studentA);
+    \CNM\Dashboard\Services\RuntimeEngine::commit();
+    $xpAfterReplayCommit = $xpService->getTotalXP($studentA);
+
+    assert_pw(
+        !empty($revReplayInitial['reversed'])
+        && !empty($revReplayDuplicate['reversed'])
+        && !empty($revReplayDuplicate['already_reversed'])
+        && !empty($revReplayDuplicate['in_outer_transaction'])
+        && (int) $revReplayDuplicate['reversal_id'] === (int) $revReplayInitial['reversal_id']
+        && (int) $revReplayDuplicate['reversal_id'] > 0
+        && $xpWhileReplayTxOpen === $xpBeforeReplayTx
+        && $xpAfterReplayCommit === ($xpBeforeReplayTx - 20),
+        '24.2c Replay inside SAME still-open outer transaction defers cache rebuild and commits authoritative matching reversal_id'
+    );
+
+    // 24.4 Genuinely overlapping reversal using child worker with barrier sync across separate DB processes
+    $concurrentRevKey = 'concurrent_rev_' . $suffix;
+    $xpService->awardXP($studentA, 25, 'daily_missions', $concurrentRevKey);
+    $xpBeforeConcurrent = $xpService->getTotalXP($studentA);
+
+    $readyFile   = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'xp_rev_ready_' . $suffix . '.tmp';
+    $barrierFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'xp_rev_barrier_' . $suffix . '.tmp';
+    $outputFile  = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'xp_rev_out_' . $suffix . '.json';
+
+    if (file_exists($readyFile)) @unlink($readyFile);
+    if (file_exists($barrierFile)) @unlink($barrierFile);
+    if (file_exists($outputFile)) @unlink($outputFile);
+
+    $phpCli = 'C:\Users\Preoator\AppData\Roaming\Local\lightning-services\php-8.2.29+0\bin\win64\php.exe';
+    $phpIni = 'C:\Users\Preoator\AppData\Roaming\Local\run\uLJpiaxW1\conf\php\php.ini';
+    $workerScript = __DIR__ . DIRECTORY_SEPARATOR . 'xp_reversal_concurrency_worker.php';
+
+    $cmd = sprintf(
+        'start /B "" "%s" -c "%s" "%s" %d "%s" "%s" "%s" "%s" "%s" "%s"',
+        $phpCli,
+        $phpIni,
+        $workerScript,
+        $studentA,
+        'daily_missions',
+        $concurrentRevKey,
+        'Concurrent worker reversal',
+        $readyFile,
+        $barrierFile,
+        $outputFile
+    );
+
+    pclose(popen($cmd, 'r'));
+
+    // Wait for worker to boot and signal readiness
+    $workerReady = false;
+    $waitStart = time();
+    while (time() - $waitStart < 10) {
+        if (file_exists($readyFile)) {
+            $workerReady = true;
+            break;
+        }
+        usleep(5000);
+    }
+
+    // Release barrier and run concurrent reverseTransaction simultaneously
+    touch($barrierFile);
+    $mainConcurrentRes = $xpService->reverseTransaction(
+        $studentA,
+        'daily_missions',
+        $concurrentRevKey,
+        'Concurrent main process reversal'
+    );
+
+    // Wait for worker output
+    $workerOut = null;
+    $waitWorker = time();
+    while (time() - $waitWorker < 10) {
+        if (file_exists($outputFile) && filesize($outputFile) > 0) {
+            $raw = file_get_contents($outputFile);
+            $workerOut = json_decode($raw, true);
+            if (is_array($workerOut)) {
+                break;
+            }
+        }
+        usleep(5000);
+    }
+
+    $negCountConcurrent = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d AND source_id = %s AND xp_amount < 0",
+        $studentA,
+        $concurrentRevKey
+    ));
+    $xpAfterConcurrent = $xpService->getTotalXP($studentA);
+
+    @unlink($readyFile);
+    @unlink($barrierFile);
+    @unlink($outputFile);
+
+    assert_pw(
+        $workerReady
+        && is_array($workerOut)
+        && ($workerOut['status'] ?? '') === 'ok'
+        && !empty($mainConcurrentRes['reversed'])
+        && !empty($workerOut['data']['reversed'])
+        && $negCountConcurrent === 1
+        && $xpAfterConcurrent === ($xpBeforeConcurrent - 25),
+        '24.4 Genuinely overlapping concurrent reversal across separate DB connections commits exactly one negative row with zero duplicate deductions'
+    );
+
     // 25. Source Availability Workspace State & HTTP 503 Propagation
     $mockBrokenCtrl = new RefocusProgressWinsController($mockBadTableService);
     wp_set_current_user($studentA);
@@ -1798,6 +1913,198 @@ try {
         && (int) ($p2Vault['personal_count'] ?? -1) === 0
         && (int) ($p2Vault['total_all_count'] ?? 0) === (int) ($p1Vault['total_all_count'] ?? 0),
         '26.2 Parent Win Vault page 2 displays next page of recorded achievements with identical global total count'
+    );
+
+    // -------------------------------------------------------------------------
+    // SECTION 10: Derived Metrics Availability & Parent View Null Invariants
+    // -------------------------------------------------------------------------
+    // 27.1 Focus unavailable: consistency calendar marks non-qualifying past days as data_unavailable, never no_record
+    $mockFocusUnavailService = new class extends ProgressWinsService {
+        protected function loadFocusBlocksEvidenceReadOnly(int $studentId, array $rangeBounds, \DateTimeZone $tz): array {
+            return [
+                'status'                  => 'unavailable',
+                'eligible_focus_minutes'  => null,
+                'qualifying_dates'        => [],
+                'all_eligible_sessions'   => [],
+                'sessions_in_range'       => [],
+                'other_activity_dates'    => [],
+            ];
+        }
+    };
+    $mockFocusCtrl = new RefocusProgressWinsController($mockFocusUnavailService);
+    $resFocusUnavail = call_pw_endpoint($mockFocusCtrl, 'getWorkspace', ['student_id' => $studentA], 'GET');
+    $calDaysFocus = $resFocusUnavail['data']['workspace']['overview']['consistency']['calendar_days'] ?? [];
+    $consStatusFocus = $resFocusUnavail['data']['workspace']['overview']['consistency']['status'] ?? '';
+    $foundNoRecordFocus = false;
+    $foundDataUnavailFocus = false;
+    foreach ($calDaysFocus as $cd) {
+        if ($cd['state'] === 'no_record') $foundNoRecordFocus = true;
+        if ($cd['state'] === 'data_unavailable') $foundDataUnavailFocus = true;
+    }
+    assert_pw(
+        $resFocusUnavail['status'] === 503
+        && $consStatusFocus === 'partial'
+        && !$foundNoRecordFocus
+        && $foundDataUnavailFocus,
+        '27.1 Focus unavailable marks past missing dates data_unavailable and summary status partial, never publishing no_record'
+    );
+
+    // 27.2 Planner unavailable: consistency calendar marks non-qualifying past days as data_unavailable, never no_record
+    $mockPlannerUnavailService = new class extends ProgressWinsService {
+        protected function loadPlannerAndMissionsReadOnly(int $studentId, array $rangeBounds): array {
+            return [
+                'status'                    => 'unavailable',
+                'completed_count'           => null,
+                'qualifying_mission_dates'  => [],
+                'tasks_by_id'               => [],
+                'completion_evidence_index' => [],
+                'other_activity_dates'      => [],
+            ];
+        }
+    };
+    $mockPlannerCtrl = new RefocusProgressWinsController($mockPlannerUnavailService);
+    $resPlannerUnavail = call_pw_endpoint($mockPlannerCtrl, 'getWorkspace', ['student_id' => $studentA, 'range_preset' => 'last_week'], 'GET');
+    $calDaysPlanner = $resPlannerUnavail['data']['workspace']['overview']['consistency']['calendar_days'] ?? [];
+    $consStatusPlanner = $resPlannerUnavail['data']['workspace']['overview']['consistency']['status'] ?? '';
+    $foundNoRecordPlanner = false;
+    $foundDataUnavailPlanner = false;
+    foreach ($calDaysPlanner as $cd) {
+        if ($cd['state'] === 'no_record') $foundNoRecordPlanner = true;
+        if ($cd['state'] === 'data_unavailable') $foundDataUnavailPlanner = true;
+    }
+    assert_pw(
+        $resPlannerUnavail['status'] === 503
+        && $consStatusPlanner === 'partial'
+        && !$foundNoRecordPlanner
+        && $foundDataUnavailPlanner,
+        '27.2 Planner unavailable marks past missing dates data_unavailable and summary status partial, never publishing no_record'
+    );
+
+    // 27.3 Win Vault unavailable in parent view preserves null totals and pagination (never 0 or 1)
+    $vmWithUnavailableVault = [
+        'win_vault' => [
+            'status'           => 'unavailable',
+            'recorded_count'   => null,
+            'personal_count'   => null,
+            'favourites_count' => null,
+            'total_all_count'  => null,
+            'filtered_count'   => null,
+            'total_pages'      => null,
+            'items'            => [],
+        ],
+    ];
+    $parentSafeVault = $service->projectParentSafeWorkspace($vmWithUnavailableVault);
+    assert_pw(
+        $parentSafeVault['win_vault']['recorded_count'] === null
+        && $parentSafeVault['win_vault']['total_all_count'] === null
+        && $parentSafeVault['win_vault']['filtered_count'] === null
+        && $parentSafeVault['win_vault']['total_pages'] === null,
+        '27.3 Win Vault unavailable in parent view preserves null totals and pagination (never substituted with 0 or 1)'
+    );
+
+    // 27.4 Activity History unavailable in parent view preserves null totals and pagination (never 0)
+    $vmWithUnavailableHistory = [
+        'activity_history' => [
+            'status'          => 'unavailable',
+            'total_all_count' => null,
+            'filtered_count'  => null,
+            'total_pages'     => null,
+            'items'           => [],
+        ],
+    ];
+    $parentSafeHistory = $service->projectParentSafeWorkspace($vmWithUnavailableHistory);
+    assert_pw(
+        $parentSafeHistory['activity_history']['total_all_count'] === null
+        && $parentSafeHistory['activity_history']['filtered_count'] === null
+        && $parentSafeHistory['activity_history']['total_pages'] === null,
+        '27.4 Activity History unavailable in parent view preserves null totals and pagination'
+    );
+
+    // 27.5 Valid empty student returns available status with truthful no_record
+    $cleanCalDays = $wsFirst['overview']['consistency']['calendar_days'] ?? [];
+    $foundCleanNoRecord = false;
+    foreach ($cleanCalDays as $cd) {
+        if ($cd['state'] === 'no_record') $foundCleanNoRecord = true;
+    }
+    assert_pw(
+        $resFirstVisit['status'] === 200
+        && ($wsFirst['overview']['consistency']['status'] ?? '') === 'available'
+        && $foundCleanNoRecord,
+        '27.5 Valid empty student returns consistency status available with truthful no_record calendar days'
+    );
+
+    // -------------------------------------------------------------------------
+    // SECTION 11: Durable Action Status & Cancellation
+    // -------------------------------------------------------------------------
+    // 28.1 checkActionStatus under student lock
+    wp_set_current_user($studentA);
+    $statusLockedRes = $service->checkActionStatus($studentA, 'pw_status_test_' . $suffix);
+    assert_pw(
+        $statusLockedRes['status'] === 'not_found' && empty($statusLockedRes['committed']),
+        '28.1 checkActionStatus executes safely under student mutation lock'
+    );
+
+    // 28.2 checkActionStatus with cancel=true sets durable tombstone and rejects subsequent mutation with 409
+    $cancelActionId = 'pw_cancel_tombstone_' . $suffix;
+    $cancelRes = $service->checkActionStatus($studentA, $cancelActionId, [], true);
+    assert_pw(
+        $cancelRes['status'] === 'cancelled' && empty($cancelRes['committed']),
+        '28.2a checkActionStatus with cancel=true records durable cancellation tombstone in student action ledger'
+    );
+
+    $caughtCancelledMutation = false;
+    $cancelledMutationCode = '';
+    try {
+        $service->createPersonalWin($studentA, [
+            'action_id'       => $cancelActionId,
+            'title'           => 'Win that was cancelled',
+            'occurrence_date' => '2026-11-03',
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\ProgressWinsConflictException $e) {
+        $caughtCancelledMutation = true;
+        $cancelledMutationCode = $e->getErrorCode();
+    } catch (\Throwable $e) {
+        $caughtCancelledMutation = true;
+        $cancelledMutationCode = (string) $e->getCode();
+    }
+    assert_pw(
+        $caughtCancelledMutation && ($cancelledMutationCode === 'action_cancelled' || $cancelledMutationCode === '409'),
+        '28.2b Mutation re-attempting a cancelled action_id is rejected with 409 action_cancelled'
+    );
+
+    // 28.3 Action status for expired ledger receipt (>200 entries) returns status=unknown, receipt_expired=true
+    $padStudentId = $studentB;
+    $paddedLedger = [];
+    for ($k = 1; $k <= 200; $k++) {
+        $paddedLedger['pw_pad_' . $k] = [
+            'op'           => 'save_personal_win',
+            'committed_at' => '2026-10-01 10:00:00',
+            'summary'      => [],
+        ];
+    }
+    $stRow = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}cnm_progress_wins_state WHERE student_id = %d", $padStudentId));
+    if ($stRow) {
+        $wpdb->update(
+            $wpdb->prefix . 'cnm_progress_wins_state',
+            ['action_ledger_json' => wp_json_encode($paddedLedger)],
+            ['student_id' => $padStudentId]
+        );
+    } else {
+        $wpdb->insert(
+            $wpdb->prefix . 'cnm_progress_wins_state',
+            [
+                'student_id'         => $padStudentId,
+                'version'            => 2,
+                'action_ledger_json' => wp_json_encode($paddedLedger),
+                'created_at'         => function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s'),
+                'updated_at'         => function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s'),
+            ]
+        );
+    }
+    $expiredStatusRes = $service->checkActionStatus($padStudentId, 'pw_ancient_unrecorded_action');
+    assert_pw(
+        $expiredStatusRes['status'] === 'unknown' && !empty($expiredStatusRes['receipt_expired']),
+        '28.3 Action status lookup on saturated ledger (>200 entries) honestly returns status=unknown and receipt_expired=true'
     );
 
     // -------------------------------------------------------------------------

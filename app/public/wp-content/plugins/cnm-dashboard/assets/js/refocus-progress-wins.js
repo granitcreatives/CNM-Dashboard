@@ -399,12 +399,14 @@
             return;
         }
 
+        const wasUnresolved = Boolean(state.pendingRecovery && state.pendingRecovery.unresolved);
         const savedLocally = savePendingRecovery({
             action_id: fullPayload.action_id,
             endpoint: endpoint,
             payload: fullPayload,
             description: description,
             failed: false,
+            unresolved: true,
             saved_local: true
         });
 
@@ -433,7 +435,7 @@
                     description: description,
                     failed: true,
                     auth_expired: true,
-                    unresolved: false,
+                    unresolved: wasUnresolved,
                     error_message: 'Your WordPress session has expired. Please sign in in another tab, then retry saving.',
                     saved_local: savedLocally
                 });
@@ -457,7 +459,7 @@
                     description: description,
                     failed: true,
                     auth_expired: true,
-                    unresolved: false,
+                    unresolved: wasUnresolved,
                     error_message: 'Your WordPress session or security token has expired. Please sign in in another tab, then retry saving.',
                     saved_local: savedLocally
                 });
@@ -487,8 +489,22 @@
             }
 
             if (res.status === 400 || res.status === 403 || res.status === 404) {
-                clearPendingRecovery();
                 const errMsg = (json && json.message) ? json.message : 'Could not complete that request.';
+                if (wasUnresolved) {
+                    // Never discard a previously ambiguous envelope simply because a later retry returned 401/403/404
+                    savePendingRecovery({
+                        action_id: fullPayload.action_id,
+                        endpoint: endpoint,
+                        payload: fullPayload,
+                        description: description,
+                        failed: true,
+                        unresolved: true,
+                        error_message: errMsg,
+                        saved_local: savedLocally
+                    });
+                } else {
+                    clearPendingRecovery();
+                }
                 if (state.personalWinModal) {
                     state.personalWinModal.error = errMsg;
                 } else {
@@ -2482,12 +2498,12 @@
             }
 
             // Ambiguous Save Disposal: For an unresolved request whose commit status is unknown,
-            // query authoritative action status before allowing disposal so we never allow duplicate submissions.
+            // query authoritative action status and request server-side cancellation before allowing disposal.
             if (pr.unresolved) {
                 state.isMutating = true;
                 renderApp();
                 try {
-                    const statusRes = await fetch(`${restBaseUrl}/action-status?action_id=${encodeURIComponent(pr.action_id)}`, {
+                    const statusRes = await fetch(`${restBaseUrl}/action-status?action_id=${encodeURIComponent(pr.action_id)}&cancel=1`, {
                         method: 'GET',
                         credentials: 'same-origin',
                         headers: {
@@ -2495,9 +2511,75 @@
                             'Accept': 'application/json'
                         }
                     });
-                    const statusJson = await statusRes.json();
-                    if (statusJson && statusJson.status === 'committed') {
-                        // The server already committed this operation! Reconcile workspace and prevent duplicate submission
+
+                    // 1. Session / Nonce expired (401 or 403 rest_cookie_invalid_nonce)
+                    if (statusRes.status === 401) {
+                        pr.failed = true;
+                        pr.auth_expired = true;
+                        pr.unresolved = true;
+                        savePendingRecovery(pr);
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'warning',
+                            text: 'Your WordPress session has expired. Please sign in or refresh your session to reconcile your draft.'
+                        };
+                        renderApp();
+                        return;
+                    }
+
+                    let statusJson = null;
+                    try {
+                        statusJson = await statusRes.json();
+                    } catch (parseErr) {
+                        statusJson = null;
+                    }
+
+                    if (statusRes.status === 403 && statusJson && (statusJson.code === 'rest_cookie_invalid_nonce' || statusJson.code === 'authentication_required')) {
+                        pr.failed = true;
+                        pr.auth_expired = true;
+                        pr.unresolved = true;
+                        savePendingRecovery(pr);
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'warning',
+                            text: 'Your session token has expired. Please refresh your session before discarding.'
+                        };
+                        renderApp();
+                        return;
+                    }
+
+                    // 2. HTTP failure, 503, genuine permission 403, or invalid response: PRESERVE envelope!
+                    if (!statusRes.ok || !statusJson || statusRes.status === 503 || statusRes.status === 403) {
+                        pr.failed = true;
+                        pr.unresolved = true;
+                        savePendingRecovery(pr);
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'error',
+                            text: (statusJson && statusJson.message)
+                                ? statusJson.message
+                                : 'Could not verify whether this update was saved on the server. Your pending draft is preserved.'
+                        };
+                        renderApp();
+                        return;
+                    }
+
+                    // 3. Validate response schema
+                    if (typeof statusJson.status !== 'string' || statusJson.action_id !== pr.action_id) {
+                        pr.failed = true;
+                        pr.unresolved = true;
+                        savePendingRecovery(pr);
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'error',
+                            text: 'Received an invalid status confirmation from the server. Your pending draft is preserved.'
+                        };
+                        renderApp();
+                        return;
+                    }
+
+                    // 4. Committed: Authoritative result already committed! Reconcile workspace and prevent duplicate submission
+                    if (statusJson.status === 'committed') {
                         clearPendingRecovery();
                         if (statusJson.workspace) {
                             state.workspace = statusJson.workspace;
@@ -2512,7 +2594,48 @@
                         renderApp();
                         return;
                     }
+
+                    // 5. Expired/Unknown: Cannot authoritatively verify commit
+                    if (statusJson.status === 'unknown') {
+                        pr.failed = true;
+                        pr.unresolved = true;
+                        savePendingRecovery(pr);
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'warning',
+                            text: 'Server history expired; cannot verify whether this update committed. Please retry to reconcile.'
+                        };
+                        renderApp();
+                        return;
+                    }
+
+                    // 6. Cancelled or Not Found: Safely cancelled on server, safe to discard local copy
+                    if (statusJson.status === 'cancelled' || statusJson.status === 'not_found') {
+                        clearPendingRecovery();
+                        state.personalWinModal = null;
+                        state.deleteConfirmModal = null;
+                        state.isMutating = false;
+                        state.bannerMessage = { type: 'info', text: 'Local draft discarded.' };
+                        renderApp();
+                        return;
+                    }
+
+                    // Unrecognized status: preserve envelope
+                    pr.failed = true;
+                    pr.unresolved = true;
+                    savePendingRecovery(pr);
+                    state.isMutating = false;
+                    state.bannerMessage = {
+                        type: 'error',
+                        text: 'Unrecognized server status. Your pending draft is preserved.'
+                    };
+                    renderApp();
+                    return;
+
                 } catch (statusErr) {
+                    pr.failed = true;
+                    pr.unresolved = true;
+                    savePendingRecovery(pr);
                     state.isMutating = false;
                     state.bannerMessage = {
                         type: 'error',
@@ -2521,11 +2644,11 @@
                     renderApp();
                     return;
                 }
-                state.isMutating = false;
             }
 
             clearPendingRecovery();
             state.personalWinModal = null;
+            state.deleteConfirmModal = null;
             state.bannerMessage = { type: 'info', text: 'Local draft discarded.' };
             renderApp();
             return;

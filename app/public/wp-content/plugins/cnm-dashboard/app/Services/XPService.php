@@ -305,6 +305,16 @@ class XPService {
         try {
             $revSourceType = $sourceType . '_reversal';
 
+            // Coordinate transaction ownership upfront
+            $entDepth = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'getTransactionDepth'))
+                ? \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth()
+                : 0;
+            $rtDepth = (class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && method_exists(\CNM\Dashboard\Services\RuntimeEngine::class, 'getTransactionDepth'))
+                ? \CNM\Dashboard\Services\RuntimeEngine::getTransactionDepth()
+                : 0;
+
+            $hasOuterTx = ($entDepth > 0 || $rtDepth > 0);
+
             // 1. Check if reversal already exists under the lock (authoritative single reversal)
             $this->wpdb->last_error = '';
             $existingReversal = $this->wpdb->get_row($this->wpdb->prepare(
@@ -318,14 +328,54 @@ class XPService {
             }
 
             if ($existingReversal) {
-                $rebuilt = $this->rebuildTotalXP($studentId);
                 $origId = isset($existingReversal['reverses_transaction_id']) ? (int) $existingReversal['reverses_transaction_id'] : null;
                 $revAmount = (int) ($existingReversal['xp_amount'] ?? 0);
+                $revId = (int) $existingReversal['transaction_id'];
+
+                if ($hasOuterTx) {
+                    $lockHeldByOuterCallback = true;
+                    $deferredLockName = $lockName;
+                    $deferredStudentId = $studentId;
+
+                    $postCommitCb = function () use ($deferredStudentId, $deferredLockName): void {
+                        global $wpdb;
+                        $this->rebuildTotalXP($deferredStudentId);
+                        $wpdb->query($wpdb->prepare('DO RELEASE_LOCK(%s)', $deferredLockName));
+                    };
+                    $postRollbackCb = function () use ($deferredStudentId, $deferredLockName): void {
+                        global $wpdb;
+                        $this->reconcileAfterRollback($deferredStudentId);
+                        $wpdb->query($wpdb->prepare('DO RELEASE_LOCK(%s)', $deferredLockName));
+                    };
+
+                    if ($rtDepth > 0 && class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && method_exists(\CNM\Dashboard\Services\RuntimeEngine::class, 'registerPostCommitCallback')) {
+                        \CNM\Dashboard\Services\RuntimeEngine::registerPostCommitCallback($postCommitCb);
+                        \CNM\Dashboard\Services\RuntimeEngine::registerPostRollbackCallback($postRollbackCb);
+                    } elseif (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'registerPostCommitCallback')) {
+                        \CNM\Dashboard\Database\EntitlementRepository::registerPostCommitCallback($postCommitCb);
+                        \CNM\Dashboard\Database\EntitlementRepository::registerPostRollbackCallback($postRollbackCb);
+                    }
+
+                    $currentXp = $this->getTotalXP($studentId);
+
+                    return [
+                        'reversed'             => true,
+                        'already_reversed'     => true,
+                        'original_id'          => $origId,
+                        'reversal_id'          => $revId,
+                        'reversal_amount'      => $revAmount,
+                        'total_xp'             => $currentXp,
+                        'net_xp'               => $currentXp,
+                        'in_outer_transaction' => true,
+                    ];
+                }
+
+                $rebuilt = $this->rebuildTotalXP($studentId);
                 return [
                     'reversed'          => true,
                     'already_reversed'  => true,
                     'original_id'       => $origId,
-                    'reversal_id'       => (int) $existingReversal['transaction_id'],
+                    'reversal_id'       => $revId,
                     'reversal_amount'   => $revAmount,
                     'total_xp'          => $rebuilt,
                     'net_xp'            => $rebuilt,
@@ -360,14 +410,6 @@ class XPService {
             $cleanReason = sanitize_text_field($reason);
 
             // 3. Coordinate transaction ownership
-            $entDepth = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'getTransactionDepth'))
-                ? \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth()
-                : 0;
-            $rtDepth = (class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && method_exists(\CNM\Dashboard\Services\RuntimeEngine::class, 'getTransactionDepth'))
-                ? \CNM\Dashboard\Services\RuntimeEngine::getTransactionDepth()
-                : 0;
-
-            $hasOuterTx = ($entDepth > 0 || $rtDepth > 0);
             $savepoint = null;
 
             if ($hasOuterTx) {

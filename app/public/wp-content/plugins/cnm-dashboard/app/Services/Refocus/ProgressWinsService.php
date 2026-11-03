@@ -1188,8 +1188,8 @@ class ProgressWinsService
     protected function buildConsistencySummaryReadOnly(
         int $studentId,
         array $rangeBounds,
-        array $focusQualifyingDates,
-        array $missionQualifyingDates,
+        ?array $focusQualifyingDates,
+        ?array $missionQualifyingDates,
         array $allOtherActivityDatesMap,
         DateTimeZone $tz
     ): array {
@@ -1219,6 +1219,8 @@ class ProgressWinsService
             $isFrozen = !empty($streakRow['is_frozen']);
         }
 
+        $isPartial = ($focusQualifyingDates === null || $missionQualifyingDates === null);
+
         // Authoritative qualifying dates from StudyActivityService merged with timezone-aware focus/mission qualifying dates
         $engineDates = $this->studyActivityService->getMeaningfulStudyDays($studentId);
         $qualifyingMap = [];
@@ -1227,11 +1229,15 @@ class ProgressWinsService
                 $qualifyingMap[(string) $d] = true;
             }
         }
-        foreach ($focusQualifyingDates as $d) {
-            $qualifyingMap[(string) $d] = true;
+        if ($focusQualifyingDates !== null) {
+            foreach ($focusQualifyingDates as $d) {
+                $qualifyingMap[(string) $d] = true;
+            }
         }
-        foreach ($missionQualifyingDates as $d) {
-            $qualifyingMap[(string) $d] = true;
+        if ($missionQualifyingDates !== null) {
+            foreach ($missionQualifyingDates as $d) {
+                $qualifyingMap[(string) $d] = true;
+            }
         }
 
         $qualifyingDates = array_keys($qualifyingMap);
@@ -1289,7 +1295,10 @@ class ProgressWinsService
         // Explicit endpoint description (Section 4A)
         $yesterdayFmt = $yesterdayDt->format('j M');
         $todayFmt     = $todayDt->format('j M');
-        if ($todayQualified) {
+        if ($isPartial) {
+            $endpointLabel = 'Consistency records partial (some study sources temporarily unavailable)';
+            $streakState   = 'partial_records';
+        } elseif ($todayQualified) {
             $endpointLabel = "Through {$todayFmt} · Qualified today";
             $streakState   = 'qualified_today';
         } elseif ($currentStreak > 0) {
@@ -1326,6 +1335,11 @@ class ProgressWinsService
                     $shortText = 'Qualified';
                     $detailTxt = 'Today meets the qualifying study day criterion.';
                     $qualifyingInRangeCount++;
+                } elseif ($isPartial) {
+                    $dayState  = 'data_unavailable';
+                    $dayLabel  = 'Data unavailable';
+                    $shortText = 'Unavailable';
+                    $detailTxt = 'Today is in progress, but some study activity sources are temporarily unavailable.';
                 } else {
                     $dayState  = 'today_in_progress';
                     $dayLabel  = 'In progress';
@@ -1344,6 +1358,11 @@ class ProgressWinsService
                     $shortText = 'Qualified';
                     $detailTxt = 'Met qualifying study day criterion.';
                     $qualifyingInRangeCount++;
+                } elseif ($isPartial) {
+                    $dayState  = 'data_unavailable';
+                    $dayLabel  = 'Data unavailable';
+                    $shortText = 'Unavailable';
+                    $detailTxt = 'Study activity records are temporarily unavailable for this date.';
                 } elseif ($hasOtherAct) {
                     $dayState  = 'other_activity';
                     $dayLabel  = 'Other activity';
@@ -1376,7 +1395,7 @@ class ProgressWinsService
         }
 
         return [
-            'status'                     => 'available',
+            'status'                     => $isPartial ? 'partial' : 'available',
             'current_streak'             => $currentStreak,
             'best_streak'                => $bestStreak,
             'qualifying_days_total'      => count($validQualifyingDates),
@@ -3083,15 +3102,17 @@ class ProgressWinsService
 
         // 8. Consistency & Streak summary
         try {
-            $consistencyData = $this->buildConsistencySummaryReadOnly(
+            $focusDatesToPass   = ($focusStatus === 'available') ? (array) ($focusData['qualifying_dates'] ?? []) : null;
+            $missionDatesToPass = ($plannerStatus === 'available') ? (array) ($plannerData['qualifying_mission_dates'] ?? []) : null;
+            $consistencyData    = $this->buildConsistencySummaryReadOnly(
                 $studentId,
                 $rangeBounds,
-                (array) ($focusData['qualifying_dates'] ?? []),
-                (array) ($plannerData['qualifying_mission_dates'] ?? []),
+                $focusDatesToPass,
+                $missionDatesToPass,
                 $allOtherActivityDatesMap,
                 $tz
             );
-            $consistencyStatus = ($consistencyData['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+            $consistencyStatus = $consistencyData['status'] ?? 'available';
             $sourceStatus['consistency'] = $consistencyStatus;
             if ($consistencyStatus === 'unavailable') {
                 $failedSources['consistency'] = 'Study streak and consistency records could not be loaded.';
@@ -3374,40 +3395,50 @@ class ProgressWinsService
 
         // 1. Scrub Win Vault
         if (isset($vm['win_vault']) && is_array($vm['win_vault'])) {
-            $cleanItems = [];
-            foreach ((array) ($vm['win_vault']['items'] ?? []) as $item) {
-                if (!is_array($item)) {
-                    continue;
+            if (($vm['win_vault']['status'] ?? '') === 'unavailable') {
+                $vm['win_vault']['items']            = [];
+                $vm['win_vault']['personal_count']   = null;
+                $vm['win_vault']['favourites_count'] = null;
+                $vm['win_vault']['recorded_count']   = null;
+                $vm['win_vault']['total_all_count']  = null;
+                $vm['win_vault']['filtered_count']   = null;
+                $vm['win_vault']['total_pages']      = null;
+            } else {
+                $cleanItems = [];
+                foreach ((array) ($vm['win_vault']['items'] ?? []) as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $isPersonal = !empty($item['is_personal_win'])
+                        || ($item['source_tool'] ?? '') === 'personal'
+                        || ($item['badge_label'] ?? '') === 'Student-reported';
+                    if ($isPersonal) {
+                        continue;
+                    }
+                    $item['why_it_mattered']   = null;
+                    $item['private_note']      = null;
+                    $item['is_favourite']      = false;
+                    $item['can_edit_personal'] = false;
+                    $item['can_annotate']      = false;
+                    $cleanItems[] = $item;
                 }
-                $isPersonal = !empty($item['is_personal_win'])
-                    || ($item['source_tool'] ?? '') === 'personal'
-                    || ($item['badge_label'] ?? '') === 'Student-reported';
-                if ($isPersonal) {
-                    continue;
+                $vm['win_vault']['items']            = $cleanItems;
+                $vm['win_vault']['personal_count']   = 0;
+                $vm['win_vault']['favourites_count'] = 0;
+
+                // Preserve authoritative parent-safe totals and pagination without clobbering with single-page count
+                $parentTotal = isset($vm['win_vault']['recorded_count']) && $vm['win_vault']['recorded_count'] !== null
+                    ? (int) $vm['win_vault']['recorded_count']
+                    : (int) ($vm['win_vault']['total_all_count'] ?? count($cleanItems));
+                $vm['win_vault']['recorded_count']  = $parentTotal;
+                $vm['win_vault']['total_all_count'] = $parentTotal;
+
+                if (!isset($vm['win_vault']['filtered_count']) || $vm['win_vault']['filtered_count'] === null) {
+                    $vm['win_vault']['filtered_count'] = count($cleanItems);
                 }
-                $item['why_it_mattered']   = null;
-                $item['private_note']      = null;
-                $item['is_favourite']      = false;
-                $item['can_edit_personal'] = false;
-                $item['can_annotate']      = false;
-                $cleanItems[] = $item;
+                $perPage = max(1, (int) ($vm['win_vault']['per_page'] ?? 12));
+                $vm['win_vault']['total_pages'] = max(1, (int) ceil(((int) $vm['win_vault']['filtered_count']) / $perPage));
             }
-            $vm['win_vault']['items']            = $cleanItems;
-            $vm['win_vault']['personal_count']   = 0;
-            $vm['win_vault']['favourites_count'] = 0;
-
-            // Preserve authoritative parent-safe totals and pagination without clobbering with single-page count
-            $parentTotal = isset($vm['win_vault']['recorded_count']) && $vm['win_vault']['recorded_count'] !== null
-                ? (int) $vm['win_vault']['recorded_count']
-                : (int) ($vm['win_vault']['total_all_count'] ?? count($cleanItems));
-            $vm['win_vault']['recorded_count']  = $parentTotal;
-            $vm['win_vault']['total_all_count'] = $parentTotal;
-
-            if (!isset($vm['win_vault']['filtered_count']) || $vm['win_vault']['filtered_count'] === null) {
-                $vm['win_vault']['filtered_count'] = count($cleanItems);
-            }
-            $perPage = max(1, (int) ($vm['win_vault']['per_page'] ?? 12));
-            $vm['win_vault']['total_pages'] = max(1, (int) ceil(((int) $vm['win_vault']['filtered_count']) / $perPage));
         }
 
         // 2. Scrub Overview
@@ -3455,39 +3486,46 @@ class ProgressWinsService
 
         // 3. Scrub Activity History
         if (isset($vm['activity_history']) && is_array($vm['activity_history'])) {
-            $cleanHistory = [];
-            foreach ((array) ($vm['activity_history']['items'] ?? []) as $hItem) {
-                if (!is_array($hItem)) {
-                    continue;
+            if (($vm['activity_history']['status'] ?? '') === 'unavailable') {
+                $vm['activity_history']['items']            = [];
+                $vm['activity_history']['total_all_count']  = null;
+                $vm['activity_history']['filtered_count']   = null;
+                $vm['activity_history']['total_pages']      = null;
+            } else {
+                $cleanHistory = [];
+                foreach ((array) ($vm['activity_history']['items'] ?? []) as $hItem) {
+                    if (!is_array($hItem)) {
+                        continue;
+                    }
+                    $isPersonalH = !empty($hItem['is_personal_win'])
+                        || ($hItem['source_tool'] ?? '') === 'personal'
+                        || ($hItem['source'] ?? '') === 'personal'
+                        || ($hItem['evidence_type'] ?? '') === 'student_reported_win';
+                    if ($isPersonalH) {
+                        continue;
+                    }
+                    $hItem['why_it_mattered'] = null;
+                    $hItem['private_note']    = null;
+                    if (isset($hItem['follow_up_change_note'])) {
+                        $hItem['follow_up_change_note'] = null;
+                    }
+                    if (isset($hItem['chosen_action_text'])) {
+                        $hItem['chosen_action_text'] = null;
+                    }
+                    $cleanHistory[] = $hItem;
                 }
-                $isPersonalH = !empty($hItem['is_personal_win'])
-                    || ($hItem['source_tool'] ?? '') === 'personal'
-                    || ($hItem['source'] ?? '') === 'personal'
-                    || ($hItem['evidence_type'] ?? '') === 'student_reported_win';
-                if ($isPersonalH) {
-                    continue;
-                }
-                $hItem['why_it_mattered'] = null;
-                $hItem['private_note']    = null;
-                if (isset($hItem['follow_up_change_note'])) {
-                    $hItem['follow_up_change_note'] = null;
-                }
-                if (isset($hItem['chosen_action_text'])) {
-                    $hItem['chosen_action_text'] = null;
-                }
-                $cleanHistory[] = $hItem;
-            }
-            $vm['activity_history']['items'] = $cleanHistory;
+                $vm['activity_history']['items'] = $cleanHistory;
 
-            // Preserve authoritative parent-safe totals and pagination without clobbering with single-page count
-            if (!isset($vm['activity_history']['total_all_count']) || $vm['activity_history']['total_all_count'] === null) {
-                $vm['activity_history']['total_all_count'] = count($cleanHistory);
+                // Preserve authoritative parent-safe totals and pagination without clobbering with single-page count
+                if (!isset($vm['activity_history']['total_all_count']) || $vm['activity_history']['total_all_count'] === null) {
+                    $vm['activity_history']['total_all_count'] = count($cleanHistory);
+                }
+                if (!isset($vm['activity_history']['filtered_count']) || $vm['activity_history']['filtered_count'] === null) {
+                    $vm['activity_history']['filtered_count'] = count($cleanHistory);
+                }
+                $histPerPage = max(1, (int) ($vm['activity_history']['per_page'] ?? 15));
+                $vm['activity_history']['total_pages'] = max(1, (int) ceil(((int) $vm['activity_history']['filtered_count']) / $histPerPage));
             }
-            if (!isset($vm['activity_history']['filtered_count']) || $vm['activity_history']['filtered_count'] === null) {
-                $vm['activity_history']['filtered_count'] = count($cleanHistory);
-            }
-            $histPerPage = max(1, (int) ($vm['activity_history']['per_page'] ?? 15));
-            $vm['activity_history']['total_pages'] = max(1, (int) ceil(((int) $vm['activity_history']['filtered_count']) / $histPerPage));
         }
 
         // 4. Scrub initial evidence detail if any
@@ -4597,6 +4635,20 @@ class ProgressWinsService
         $committedHash = (string) ($entry['payload_hash'] ?? '');
         $committedOp   = (string) ($entry['op'] ?? '');
 
+        if (($entry['status'] ?? '') === 'cancelled') {
+            throw new ProgressWinsConflictException(
+                'Conflict: This operation was cancelled and cannot be committed.',
+                'action_cancelled',
+                409,
+                [
+                    'action_id'       => $actionId,
+                    'status'          => 'cancelled',
+                    'current_version' => $currentStateVersion,
+                    'workspace'       => $this->getWorkspaceViewModel($studentId, $query, false),
+                ]
+            );
+        }
+
         if ($committedOp !== $expectedOp || !hash_equals($committedHash, $payloadHash)) {
             throw new ProgressWinsConflictException(
                 'Conflict: This action_id was already committed with different request details. Review the current saved state before applying new edits.',
@@ -4630,41 +4682,129 @@ class ProgressWinsService
     }
 
     /**
-     * Authoritative lookup of an action_id's commit status in the student's durable action ledger.
+     * Authoritative lookup and reconciliation of an action_id's commit/cancellation status
+     * in the student's durable action ledger. Serialized with the student mutation lock.
      *
      * @param int $studentId
      * @param string $actionId
      * @param array<string, mixed> $query
+     * @param bool $cancel If true and operation is not already committed, records a durable cancellation tombstone
      * @return array<string, mixed>
      */
-    public function checkActionStatus(int $studentId, string $actionId, array $query = []): array
+    public function checkActionStatus(int $studentId, string $actionId, array $query = [], bool $cancel = false): array
     {
-        $state  = $this->getStudentStateReadOnly($studentId);
-        $ledger = (array) ($state['action_ledger'] ?? []);
+        return $this->withStudentLock($studentId, function () use ($studentId, $actionId, $query, $cancel): array {
+            $state  = $this->getStudentStateReadOnly($studentId);
+            $ledger = (array) ($state['action_ledger'] ?? []);
 
-        if (isset($ledger[$actionId]) && is_array($ledger[$actionId])) {
-            $entry       = $ledger[$actionId];
-            $summaryData = is_array($entry['summary'] ?? null) ? $entry['summary'] : [];
+            // 1. Check in-memory / state action ledger
+            if (isset($ledger[$actionId]) && is_array($ledger[$actionId])) {
+                $entry = $ledger[$actionId];
+                if (($entry['status'] ?? '') === 'cancelled') {
+                    return [
+                        'status'       => 'cancelled',
+                        'action_id'    => $actionId,
+                        'committed'    => false,
+                        'cancelled_at' => (string) ($entry['cancelled_at'] ?? ''),
+                        'version'      => (int) ($state['version'] ?? 1),
+                        'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+                    ];
+                }
+
+                $summaryData = is_array($entry['summary'] ?? null) ? $entry['summary'] : [];
+                return [
+                    'status'       => 'committed',
+                    'action_id'    => $actionId,
+                    'op'           => (string) ($entry['op'] ?? ''),
+                    'committed'    => true,
+                    'summary'      => $summaryData,
+                    'win_id'       => isset($entry['win_id']) ? (int) $entry['win_id'] : null,
+                    'win_version'  => isset($entry['win_version']) ? (int) $entry['win_version'] : null,
+                    'committed_at' => (string) ($entry['committed_at'] ?? ''),
+                    'version'      => (int) ($state['version'] ?? 1),
+                    'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            }
+
+            // 2. Check Win Vault table directly (for receipts rotated beyond 200 entries)
+            $eventKey = 'personal_win_' . $studentId . '_' . substr(hash('sha256', $studentId . ':' . $actionId), 0, 24);
+            $tWins    = $this->wpdb->prefix . 'cnm_win_vault';
+            $this->wpdb->last_error = '';
+            $vaultMatch = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT win_id, version, title, occurrence_date, why_it_mattered, description, created_at, deleted_at 
+                 FROM {$tWins} 
+                 WHERE student_id = %d AND (event_key = %s OR metadata_json LIKE %s) 
+                 LIMIT 1",
+                $studentId,
+                $eventKey,
+                '%"created_by_action_id":"' . $this->wpdb->esc_like($actionId) . '"%'
+            ), ARRAY_A);
+
+            if ($vaultMatch) {
+                return [
+                    'status'       => 'committed',
+                    'action_id'    => $actionId,
+                    'op'           => 'save_personal_win',
+                    'committed'    => true,
+                    'summary'      => [
+                        'win_id'          => (int) $vaultMatch['win_id'],
+                        'title'           => (string) $vaultMatch['title'],
+                        'occurrence_date' => (string) $vaultMatch['occurrence_date'],
+                        'version'         => (int) $vaultMatch['version'],
+                    ],
+                    'win_id'       => (int) $vaultMatch['win_id'],
+                    'win_version'  => (int) $vaultMatch['version'],
+                    'committed_at' => (string) $vaultMatch['created_at'],
+                    'version'      => (int) ($state['version'] ?? 1),
+                    'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            }
+
+            // 3. Not found in ledger or DB
+            if ($cancel) {
+                $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+                $ledger[$actionId] = [
+                    'op'           => 'cancel',
+                    'status'       => 'cancelled',
+                    'action_id'    => $actionId,
+                    'cancelled_at' => $now,
+                    'committed_at' => $now,
+                ];
+                $nextVer = $this->persistStudentStateAndLedger(
+                    $studentId,
+                    (int) ($state['version'] ?? 1),
+                    !empty($state['row_exists']),
+                    $ledger
+                );
+                return [
+                    'status'       => 'cancelled',
+                    'action_id'    => $actionId,
+                    'committed'    => false,
+                    'cancelled_at' => $now,
+                    'version'      => $nextVer,
+                    'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            }
+
+            // If the ledger has reached maximum capacity (200 entries), an unrecorded old action ID is ambiguous/expired
+            if (count($ledger) >= 200) {
+                return [
+                    'status'          => 'unknown',
+                    'receipt_expired' => true,
+                    'action_id'       => $actionId,
+                    'committed'       => false,
+                    'version'         => (int) ($state['version'] ?? 1),
+                    'message'         => 'Action receipt has expired from server history. Cannot authoritatively verify commit.',
+                ];
+            }
+
             return [
-                'status'            => 'committed',
-                'action_id'         => $actionId,
-                'op'                => (string) ($entry['op'] ?? ''),
-                'committed'         => true,
-                'summary'           => $summaryData,
-                'win_id'            => isset($entry['win_id']) ? (int) $entry['win_id'] : null,
-                'win_version'       => isset($entry['win_version']) ? (int) $entry['win_version'] : null,
-                'committed_at'      => (string) ($entry['committed_at'] ?? ''),
-                'version'           => (int) ($state['version'] ?? 1),
-                'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+                'status'    => 'not_found',
+                'action_id' => $actionId,
+                'committed' => false,
+                'version'   => (int) ($state['version'] ?? 1),
             ];
-        }
-
-        return [
-            'status'    => 'not_found',
-            'action_id' => $actionId,
-            'committed' => false,
-            'version'   => (int) ($state['version'] ?? 1),
-        ];
+        });
     }
 
     /**

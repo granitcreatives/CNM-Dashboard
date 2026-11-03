@@ -756,6 +756,259 @@ async function main() {
     assertOk(authWinCardCount === 1, `Authentication recovery refreshed nonce and created personal win with zero duplicates (cardCount=${authWinCardCount})`);
 
     // =========================================================================
+    // 5D. ROBUST PENDING-REQUEST LIFECYCLE, STATUS CHECK ERRORS & MEMORY RECOVERY
+    // =========================================================================
+    // 1. Action-status check while mutation is still in flight -> serialized by student lock
+    const lockTestRes = runPhpHelper([
+        '--helper-action=test_action_status_lock_serialization',
+        `--student-id=${studentId}`
+    ]);
+    assertOk(
+        lockTestRes.success === true && lockTestRes.blocked_while_held === true && lockTestRes.acquired_after_release === true,
+        `Action-status check while student mutation lock is held blocks and serializes (blocked=${lockTestRes.elapsed_blocked}s)`
+    );
+
+    // 2. Real in-flight mutation committed by server with dropped response
+    await tab.evaluate(`document.getElementById('cnmPwTabWinVault').click()`);
+    await tab.waitForCondition(`!!document.getElementById('cnmPwAddPersonalWinBtn')`, 4000, 'Win Vault active for dropped response test');
+
+    await tab.evaluate(`document.getElementById('cnmPwAddPersonalWinBtn').click()`);
+    await tab.waitForCondition(`!!document.getElementById('cnmPwPersonalWinModal')`, 4000, 'Personal Win modal open');
+
+    const inFlightTitle = 'Real In-Flight Dropped Response Electromagnetism Proof';
+
+    // Hook fetch: when /personal-win POST is sent, let server process and commit, then reload page immediately before response handler completes
+    await tab.evaluate(`(() => {
+        const origFetch = window.fetch;
+        window.__origFetchSaved = origFetch;
+        window.__inFlightDroppedFetch = false;
+        window.fetch = async function(...args) {
+            const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+            if (url.includes('/personal-win') && args[1] && args[1].method === 'POST') {
+                window.__inFlightDroppedFetch = true;
+                const res = await origFetch.apply(this, args);
+                // Force page reload immediately so response handler never runs
+                window.location.reload();
+                return new Promise(() => {});
+            }
+            return origFetch.apply(this, args);
+        };
+    })()`);
+
+    await tab.evaluate(`(() => {
+        document.getElementById('cnmPwFieldTitle').value = ${JSON.stringify(inFlightTitle)};
+        document.getElementById('cnmPwFieldWhyItMattered').value = 'Tested genuine in-flight recovery on active Local site.';
+        document.getElementById('cnmPwFieldDescription').value = 'Proof of Gauss Law uniqueness.';
+        document.getElementById('cnmPwFieldOccurrenceDate').value = '2026-11-03';
+        document.getElementById('cnmPwPersonalWinForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    })()`);
+
+    // Wait for the reloaded page to initialize and render the recovery banner
+    await tab.waitForCondition(
+        `document.readyState === 'complete' && !!document.getElementById('cnmPwRecoveryBanner')`,
+        12000,
+        'Page reloaded with pending recovery banner'
+    );
+
+    const reloadedEnv = await tab.evaluate(`(() => {
+        const k = 'cnm_pw_pending_op_v1_u' + ${JSON.stringify(studentId)};
+        const raw = window.localStorage.getItem(k);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return {
+            hasEnv: !!parsed,
+            unresolved: parsed ? parsed.unresolved : null,
+            actionId: parsed ? parsed.action_id : '',
+            savedLocal: parsed ? parsed.saved_local : false
+        };
+    })()`);
+
+    assertOk(
+        reloadedEnv.hasEnv === true && reloadedEnv.unresolved === true && reloadedEnv.savedLocal === true,
+        `Reload before response handler completes retains pending recovery envelope with unresolved=true (actionId=${reloadedEnv.actionId})`
+    );
+
+    // 3. Attempt discard while action-status returns 401, 403, and 503 -> assert envelope is preserved and draft is NOT discarded
+    // A. Mock /action-status returning 401
+    await tab.evaluate(`(() => {
+        const origFetch = window.fetch;
+        window.__origFetchBeforeMocks = origFetch;
+        window.fetch = async function(...args) {
+            const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+            if (url.includes('/action-status')) {
+                return new Response(JSON.stringify({ code: 'rest_not_logged_in', message: 'Authentication required' }), {
+                    status: 401,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            }
+            return origFetch.apply(this, args);
+        };
+    })()`);
+    await tab.evaluate(`document.querySelector('[data-pw-action="discard-pending-recovery"]').click()`);
+    await tab.waitForCondition(`!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating`, 4000, 'Discard on 401 settled');
+
+    const envAfter401 = await tab.evaluate(`(() => {
+        const k = 'cnm_pw_pending_op_v1_u' + ${JSON.stringify(studentId)};
+        const raw = window.localStorage.getItem(k);
+        const parsed = raw ? JSON.parse(raw) : null;
+        const banner = document.getElementById('cnmPwRecoveryBanner');
+        return { preserved: !!parsed && parsed.unresolved === true, bannerVisible: !!banner };
+    })()`);
+    assertOk(
+        envAfter401.preserved && envAfter401.bannerVisible,
+        'Attempted discard when /action-status returns 401 preserves unresolved recovery envelope and banner'
+    );
+
+    // B. Mock /action-status returning 403 (invalid nonce)
+    await tab.evaluate(`(() => {
+        const origFetch = window.__origFetchBeforeMocks || window.fetch;
+        window.fetch = async function(...args) {
+            const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+            if (url.includes('/action-status')) {
+                return new Response(JSON.stringify({ code: 'rest_cookie_invalid_nonce', message: 'Cookie nonce is invalid' }), {
+                    status: 403,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            }
+            return origFetch.apply(this, args);
+        };
+    })()`);
+    await tab.evaluate(`document.querySelector('[data-pw-action="discard-pending-recovery"]').click()`);
+    await tab.waitForCondition(`!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating`, 4000, 'Discard on 403 settled');
+
+    const envAfter403 = await tab.evaluate(`(() => {
+        const k = 'cnm_pw_pending_op_v1_u' + ${JSON.stringify(studentId)};
+        const raw = window.localStorage.getItem(k);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return { preserved: !!parsed && parsed.unresolved === true, authExpired: parsed ? parsed.auth_expired : false };
+    })()`);
+    assertOk(
+        envAfter403.preserved && envAfter403.authExpired === true,
+        'Attempted discard when /action-status returns 403 preserves envelope, sets auth_expired, and offers re-authentication'
+    );
+
+    // C. Mock /action-status returning 503
+    await tab.evaluate(`(() => {
+        const origFetch = window.__origFetchBeforeMocks || window.fetch;
+        window.fetch = async function(...args) {
+            const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+            if (url.includes('/action-status')) {
+                return new Response(JSON.stringify({ code: 'service_unavailable', message: 'Simulated database interruption' }), {
+                    status: 503,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            }
+            return origFetch.apply(this, args);
+        };
+    })()`);
+    await tab.evaluate(`document.querySelector('[data-pw-action="discard-pending-recovery"]').click()`);
+    await tab.waitForCondition(`!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating`, 4000, 'Discard on 503 settled');
+
+    const envAfter503 = await tab.evaluate(`(() => {
+        const k = 'cnm_pw_pending_op_v1_u' + ${JSON.stringify(studentId)};
+        const raw = window.localStorage.getItem(k);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return { preserved: !!parsed && parsed.unresolved === true };
+    })()`);
+    assertOk(
+        envAfter503.preserved,
+        'Attempted discard when /action-status returns 503 preserves unresolved recovery envelope'
+    );
+
+    // 4. Retry after auth recovery with identical action ID -> exactly 1 win in DB
+    // Restore genuine fetch
+    await tab.evaluate(`(() => {
+        if (window.__origFetchBeforeMocks) {
+            window.fetch = window.__origFetchBeforeMocks;
+            delete window.__origFetchBeforeMocks;
+        }
+    })()`);
+
+    // Verify recovery banner is still present
+    await tab.waitForCondition(`!!document.getElementById('cnmPwRecoveryBanner')`, 3000, 'Banner present before replay');
+
+    // Click Retry Save: replay with the identical action ID
+    await tab.evaluate(`document.querySelector('[data-pw-action="retry-pending-recovery"]').click()`);
+    await tab.waitForCondition(
+        `!document.getElementById('cnmPwRecoveryBanner') && (!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating) && document.body.textContent.includes(${JSON.stringify(inFlightTitle)})`,
+        8000,
+        'Retry save replayed and rendered in-flight win'
+    );
+
+    const replayDbCheck = runPhpHelper([
+        '--helper-action=count_wins_by_action_id',
+        `--student-id=${studentId}`,
+        `--action-id=${reloadedEnv.actionId}`,
+        `--title=${inFlightTitle}`
+    ]);
+    assertOk(
+        replayDbCheck.count === 1,
+        `Retry with identical action ID resolved committed operation with exactly 1 row in DB (count=${replayDbCheck.count})`
+    );
+
+    // 5. Memory-only recovery when localStorage throws
+    await tab.evaluate(`(() => {
+        window.__origSetItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function() {
+            throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+        };
+    })()`);
+
+    // Arm 503 failure for next personal win save
+    runPhpHelper(['--helper-action=arm_failure', `--student-id=${studentId}`, '--failure-point=save_personal_win']);
+
+    await tab.evaluate(`document.getElementById('cnmPwAddPersonalWinBtn').click()`);
+    await tab.waitForCondition(`!!document.getElementById('cnmPwPersonalWinModal')`, 4000, 'Personal Win modal open for memory-only test');
+
+    const memWinTitle = 'Memory Only In-Memory Recovery Win Proof';
+    await tab.evaluate(`(() => {
+        document.getElementById('cnmPwFieldTitle').value = ${JSON.stringify(memWinTitle)};
+        document.getElementById('cnmPwFieldWhyItMattered').value = 'Proves memory-only fallback when storage throws.';
+        document.getElementById('cnmPwFieldDescription').value = 'Handled quota and privacy storage restrictions.';
+        document.getElementById('cnmPwFieldOccurrenceDate').value = '2026-11-03';
+        document.getElementById('cnmPwPersonalWinForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    })()`);
+
+    await tab.waitForCondition(`!!document.getElementById('cnmPwRecoveryBanner')`, 6000, 'Memory recovery banner visible');
+
+    // Close modal if open
+    await tab.evaluate(`(() => {
+        const closeBtn = document.querySelector('[data-pw-action="close-personal-win-modal"]');
+        if (closeBtn) closeBtn.click();
+    })()`);
+
+    const memCheck = await tab.evaluate(`(() => {
+        const banner = document.getElementById('cnmPwRecoveryBanner');
+        const st = window.__cnmPwTestGetState ? window.__cnmPwTestGetState() : {};
+        return {
+            bannerText: banner ? banner.textContent.replace(/\\s+/g, ' ').trim() : '',
+            hasPendingRecovery: Boolean(st.hasPendingRecovery)
+        };
+    })()`);
+
+    assertOk(
+        memCheck.hasPendingRecovery === true &&
+        (memCheck.bannerText.includes('Held in memory') || memCheck.bannerText.includes('storage unavailable')),
+        'When localStorage.setItem throws, pending recovery is held safely in memory with honest banner disclosure'
+    );
+
+    // Restore Storage.prototype.setItem
+    await tab.evaluate(`(() => {
+        if (window.__origSetItem) {
+            Storage.prototype.setItem = window.__origSetItem;
+            delete window.__origSetItem;
+        }
+    })()`);
+
+    // Retry Save with localStorage restored succeeds
+    await tab.evaluate(`document.querySelector('[data-pw-action="retry-pending-recovery"]').click()`);
+    await tab.waitForCondition(
+        `!document.getElementById('cnmPwRecoveryBanner') && (!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating) && document.body.textContent.includes(${JSON.stringify(memWinTitle)})`,
+        8000,
+        'Memory-only draft retried and committed successfully'
+    );
+    assertOk(true, 'Memory-only recovery draft committed successfully without losing data');
+
+    // =========================================================================
     // 6. EVIDENCE DETAIL MODAL (ORIGINAL V1 VS EDITED V2 & REWARD REVERSAL)
     // =========================================================================
     await tab.evaluate(`(() => {
@@ -956,6 +1209,8 @@ async function main() {
             leaksPersonalWin: pageText.includes('Derived Rotational Inertia Tensor')
                 || pageText.includes('Ambiguous Committed Electrostatics Derivation')
                 || pageText.includes('Mastered Non-Uniform Electric Flux Calculations')
+                || pageText.includes('Real In-Flight Dropped Response Electromagnetism Proof')
+                || pageText.includes('Memory Only In-Memory Recovery Win Proof')
         };
     })()`);
 

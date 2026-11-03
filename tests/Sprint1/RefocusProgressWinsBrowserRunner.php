@@ -109,6 +109,75 @@ if (!empty($cliOpts['helper-action'])) {
         exit(0);
     }
 
+    if ($act === 'count_wins_by_action_id') {
+        $actionId = (string) ($cliOpts['action-id'] ?? '');
+        $title    = (string) ($cliOpts['title'] ?? '');
+        $eventKey = 'personal_win_' . $sid . '_' . substr(hash('sha256', $sid . ':' . $actionId), 0, 24);
+        if ($title !== '') {
+            $count = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d AND (event_key = %s OR title = %s)",
+                $sid,
+                $eventKey,
+                $title
+            ));
+        } else {
+            $count = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_win_vault WHERE student_id = %d AND event_key = %s",
+                $sid,
+                $eventKey
+            ));
+        }
+        echo PHP_EOL . wp_json_encode([
+            'count'      => $count,
+            'action_id'  => $actionId,
+            'student_id' => $sid,
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
+    if ($act === 'test_action_status_lock_serialization') {
+        $lockName = "cnm_pw_mut_u{$sid}";
+        $acq = (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lockName));
+        if ($acq !== 1) {
+            echo PHP_EOL . wp_json_encode(['success' => false, 'error' => 'Could not acquire lock for test']) . PHP_EOL;
+            exit(1);
+        }
+        $start = microtime(true);
+        $dbHost = defined('DB_HOST') ? DB_HOST : 'localhost';
+        $dbUser = defined('DB_USER') ? DB_USER : 'root';
+        $dbPass = defined('DB_PASSWORD') ? DB_PASSWORD : '';
+        $dbName = defined('DB_NAME') ? DB_NAME : 'local';
+        $conn2 = @new mysqli($dbHost, $dbUser, $dbPass, $dbName);
+        if ($conn2->connect_error) {
+            $wpdb->query($wpdb->prepare('DO RELEASE_LOCK(%s)', $lockName));
+            echo PHP_EOL . wp_json_encode(['success' => false, 'error' => $conn2->connect_error]) . PHP_EOL;
+            exit(1);
+        }
+        $res2 = $conn2->query("SELECT GET_LOCK('{$lockName}', 1)");
+        $row2 = $res2 ? $res2->fetch_row() : [null];
+        $blockedResult = (int) ($row2[0] ?? 0);
+        $elapsedBlocked = microtime(true) - $start;
+
+        $wpdb->query($wpdb->prepare('DO RELEASE_LOCK(%s)', $lockName));
+
+        $start2 = microtime(true);
+        $res3 = $conn2->query("SELECT GET_LOCK('{$lockName}', 5)");
+        $row3 = $res3 ? $res3->fetch_row() : [null];
+        $acquiredAfterRelease = (int) ($row3[0] ?? 0);
+        $elapsedAfterRelease = microtime(true) - $start2;
+        $conn2->query("DO RELEASE_LOCK('{$lockName}')");
+        $conn2->close();
+
+        echo PHP_EOL . wp_json_encode([
+            'success'                => true,
+            'blocked_while_held'     => ($blockedResult === 0 && $elapsedBlocked >= 0.9),
+            'acquired_after_release' => ($acquiredAfterRelease === 1 && $elapsedAfterRelease < 0.5),
+            'elapsed_blocked'        => round($elapsedBlocked, 3),
+            'elapsed_after_release'  => round($elapsedAfterRelease, 3),
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
     fwrite(STDERR, "Unknown helper-action: {$act}\n");
     exit(1);
 }

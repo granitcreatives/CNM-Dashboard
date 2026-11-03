@@ -532,7 +532,8 @@ class RefocusProgressWinsController
         }
 
         try {
-            $statusInfo = $this->progressWinsService->checkActionStatus($studentId, $actionId, $params);
+            $cancel = !empty($params['cancel']);
+            $statusInfo = $this->progressWinsService->checkActionStatus($studentId, $actionId, $params, $cancel);
             return new WP_REST_Response($statusInfo, 200);
         } catch (Throwable $e) {
             return new WP_REST_Response([
