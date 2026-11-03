@@ -407,8 +407,10 @@ $router->post('/refocus/strategy-sessions/application/stop', \CNM\Dashboard\App\
 $router->web('/dashboard/refocus/progress-wins', 'CNM\\Dashboard\\App\\Controllers\\RefocusProgressWinsController@showPage', [
     LoginMiddleware::class,
 ]);
+$router->web('/dashboard/refocus/progress-wins/auth-session', 'CNM\\Dashboard\\App\\Controllers\\RefocusProgressWinsController@checkAuthSession');
 $router->get('/refocus/progress-wins', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@getWorkspace');
 $router->get('/refocus/progress-wins/evidence', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@getEvidence');
+$router->get('/refocus/progress-wins/action-status', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@getActionStatus');
 $router->post('/refocus/progress-wins/personal-win/create', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@createPersonalWin');
 $router->post('/refocus/progress-wins/personal-win/update', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@updatePersonalWin');
 $router->post('/refocus/progress-wins/personal-win/delete', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@deletePersonalWin');

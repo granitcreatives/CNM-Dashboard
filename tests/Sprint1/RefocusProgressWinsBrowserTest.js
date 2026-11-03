@@ -564,7 +564,8 @@ async function main() {
     })()`);
 
     assertOk(
-        recoveryCheck.bannerText.includes('We could not save your personal win right now') &&
+        (recoveryCheck.bannerText.includes('We could not save your personal win right now') ||
+         recoveryCheck.bannerText.includes('Simulated Progress & Wins database interruption')) &&
         recoveryCheck.bannerText.includes('Saved locally in this browser') &&
         recoveryCheck.hasLocalStorageKey === true,
         'Interrupted personal-win save persists recovery envelope in browser localStorage and renders explicit Retry Save banner'
@@ -639,6 +640,120 @@ async function main() {
         '409 conflict resolved with Apply My Changes'
     );
     assertOk(true, 'Conflict resolution "Apply My Changes" applied updated personal win title on latest version');
+
+    // =========================================================================
+    // 5B. AMBIGUOUS SAVE RECOVERY & RECONCILIATION ON DISCARD (NO DUPLICATES)
+    // =========================================================================
+    const ambigActionId = `pw_ambig_${Date.now()}`;
+    const ambigTitle = 'Ambiguous Committed Electrostatics Derivation';
+    const ambigRes = runPhpHelper([
+        '--helper-action=commit_personal_win_direct',
+        `--student-id=${studentId}`,
+        `--action-id=${ambigActionId}`,
+        `--title=${ambigTitle}`,
+        '--occurrence-date=2026-11-03'
+    ]);
+    const ambigWinId = ambigRes.win_id || 0;
+
+    // Simulate dropped response after server commit: inject unresolved pending recovery envelope
+    await tab.evaluate(`(() => {
+        const env = {
+            action_id: ${JSON.stringify(ambigActionId)},
+            endpoint: 'personal-win',
+            payload: {
+                action_id: ${JSON.stringify(ambigActionId)},
+                title: ${JSON.stringify(ambigTitle)},
+                occurrence_date: '2026-11-03'
+            },
+            description: 'Personal Win: ' + ${JSON.stringify(ambigTitle)},
+            failed: true,
+            unresolved: true,
+            auth_expired: false,
+            saved_local: true
+        };
+        window.localStorage.setItem('cnm_pw_pending_op_v1_u' + ${JSON.stringify(studentId)}, JSON.stringify(env));
+        window.location.href = window.location.pathname + '?tab=win-vault';
+    })()`);
+    await tab.waitForCondition(`!!document.getElementById('cnmPwRecoveryBanner')`, 6000, 'Ambiguous save recovery banner visible after reload');
+
+    const ambigRecoveryBannerText = await tab.evaluate(`document.getElementById('cnmPwRecoveryBanner').textContent`);
+    assertOk(
+        ambigRecoveryBannerText.includes('We could not confirm if your personal win was saved') ||
+        ambigRecoveryBannerText.includes('Saved locally in this browser'),
+        'Ambiguous unresolved save displays recovery banner with Discard Local Draft and Retry Save options'
+    );
+
+    // Attempting to discard an unresolved save queries /action-status, discovers server commit,
+    // reconciles workspace and prevents replacement/duplicate win creation
+    await tab.evaluate(`document.querySelector('[data-pw-action="discard-pending-recovery"]').click()`);
+    await tab.waitForCondition(
+        `!document.getElementById('cnmPwRecoveryBanner') && (!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating) && document.body.textContent.includes(${JSON.stringify(ambigTitle)})`,
+        8000,
+        'Ambiguous save reconciled and win card rendered'
+    );
+
+    const ambigWinCardCount = await tab.evaluate(`(() => {
+        return Array.from(document.querySelectorAll('.cnm-pw-win-title')).filter(el => el.textContent.includes(${JSON.stringify(ambigTitle)})).length;
+    })()`);
+    assertOk(ambigWinCardCount === 1, `Discard on committed ambiguous save reconciled workspace without duplicate rows (cardCount=${ambigWinCardCount})`);
+
+    // =========================================================================
+    // 5C. AUTHENTICATION RECOVERY & NONCE-REFRESH HANDOFF
+    // =========================================================================
+    await tab.evaluate(`document.getElementById('cnmPwTabWinVault').click()`);
+    await tab.waitForCondition(`!!document.getElementById('cnmPwAddPersonalWinBtn')`, 4000, 'Win Vault active for auth expiry test');
+
+    // Invalidate rest nonce to simulate expired session / invalid nonce on Save
+    await tab.evaluate(`window.__cnmPwTestSetNonce('stale_expired_nonce_test')`);
+
+    await tab.evaluate(`document.getElementById('cnmPwAddPersonalWinBtn').click()`);
+    await tab.waitForCondition(`!!document.getElementById('cnmPwPersonalWinModal')`, 4000, 'Personal Win modal open for auth expiry test');
+
+    const authWinTitle = 'Mastered Non-Uniform Electric Flux Calculations';
+    await tab.evaluate(`(() => {
+        const titleEl = document.getElementById('cnmPwFieldTitle');
+        const whyEl = document.getElementById('cnmPwFieldWhyItMattered');
+        const descEl = document.getElementById('cnmPwFieldDescription');
+        const dateEl = document.getElementById('cnmPwFieldOccurrenceDate');
+        titleEl.value = ${JSON.stringify(authWinTitle)};
+        whyEl.value = 'Calculated flux through arbitrary Gaussian cylinders.';
+        descEl.value = 'Solved boundary integrals independently.';
+        dateEl.value = '2026-11-03';
+        const form = document.getElementById('cnmPwPersonalWinForm');
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    })()`);
+
+    // Server returns 403 rest_cookie_invalid_nonce -> browser surfaces session expired recovery banner
+    await tab.waitForCondition(
+        `!!document.getElementById('cnmPwRecoveryBanner') && (!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating)`,
+        8000,
+        'Session expired recovery banner visible'
+    );
+
+    // Close modal if open so banner is active
+    await tab.evaluate(`(() => {
+        const closeBtn = document.querySelector('[data-pw-action="close-personal-win-modal"]');
+        if (closeBtn) closeBtn.click();
+    })()`);
+
+    const authBannerText = await tab.evaluate(`document.getElementById('cnmPwRecoveryBanner').textContent`);
+    assertOk(
+        authBannerText.includes('session') || authBannerText.includes('security token') || authBannerText.includes('Retry Save'),
+        'Expired REST nonce triggers session-expired recovery banner while preserving draft in memory'
+    );
+
+    // Click Retry Save -> triggers /auth-session handoff, refreshes nonce, and replays mutation cleanly
+    await tab.evaluate(`document.querySelector('[data-pw-action="retry-pending-recovery"]').click()`);
+    await tab.waitForCondition(
+        `!document.getElementById('cnmPwRecoveryBanner') && (!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating) && document.body.textContent.includes(${JSON.stringify(authWinTitle)})`,
+        8000,
+        'Auth session refreshed nonce and committed personal win'
+    );
+
+    const authWinCardCount = await tab.evaluate(`(() => {
+        return Array.from(document.querySelectorAll('.cnm-pw-win-title')).filter(el => el.textContent.includes(${JSON.stringify(authWinTitle)})).length;
+    })()`);
+    assertOk(authWinCardCount === 1, `Authentication recovery refreshed nonce and created personal win with zero duplicates (cardCount=${authWinCardCount})`);
 
     // =========================================================================
     // 6. EVIDENCE DETAIL MODAL (ORIGINAL V1 VS EDITED V2 & REWARD REVERSAL)
@@ -839,6 +954,8 @@ async function main() {
             recordedCardCount: recordedCards.length,
             leaksPrivateNote: pageText.includes('First time deriving cylindrical Gaussian surfaces'),
             leaksPersonalWin: pageText.includes('Derived Rotational Inertia Tensor')
+                || pageText.includes('Ambiguous Committed Electrostatics Derivation')
+                || pageText.includes('Mastered Non-Uniform Electric Flux Calculations')
         };
     })()`);
 

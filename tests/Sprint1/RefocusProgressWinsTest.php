@@ -1422,9 +1422,12 @@ try {
     ));
     assert_pw(
         !empty($repeatXpRev['already_reversed'])
-        && (int) ($repeatXpRev['reversal_txn_id'] ?? 0) === (int) ($retryXpRev['reversal_txn_id'] ?? 0)
+        && !empty($repeatXpRev['reversal_id'])
+        && !empty($retryXpRev['reversal_id'])
+        && (int) $repeatXpRev['reversal_id'] > 0
+        && (int) $repeatXpRev['reversal_id'] === (int) $retryXpRev['reversal_id']
         && $negCountAfterRepeat === 1,
-        '18.3 Concurrent identical reversal returns authoritative reversal record with zero duplicate negative rows'
+        '18.3 Sequential replay of identical reversal returns authoritative reversal record with identical reversal_id and zero duplicate negative rows'
     );
 
     // 19. Parent Privacy with Distinct Private Sentinel Strings
@@ -1590,6 +1593,211 @@ try {
         && ($unavailXp['status'] ?? '') === 'unavailable'
         && $unavailXp['lifetime_net_xp'] === null,
         '21.1 Missing/failed required database sources return status = unavailable with null metrics, never available + 0'
+    );
+
+    // 22. Authentication Recovery & Nonce Refresh Handoff
+    wp_set_current_user(0);
+    $authSessionUnauth = $ctrl->checkAuthSession([], false);
+    assert_pw(
+        ($authSessionUnauth['status'] ?? '') === 'ok'
+        && ($authSessionUnauth['authenticated'] ?? true) === false
+        && (int) ($authSessionUnauth['user_id'] ?? -1) === 0
+        && empty($authSessionUnauth['nonce']),
+        '22.1 checkAuthSession when logged out returns authenticated = false and empty nonce'
+    );
+
+    wp_set_current_user($studentA);
+    $authSessionStudent = $ctrl->checkAuthSession([], false);
+    $verifiedNonce = !empty($authSessionStudent['nonce']) ? wp_verify_nonce($authSessionStudent['nonce'], 'wp_rest') : false;
+    assert_pw(
+        ($authSessionStudent['status'] ?? '') === 'ok'
+        && ($authSessionStudent['authenticated'] ?? false) === true
+        && (int) ($authSessionStudent['user_id'] ?? 0) === $studentA
+        && $verifiedNonce !== false,
+        '22.2 checkAuthSession when logged in returns authenticated = true, valid user_id, and fresh verifiable REST nonce'
+    );
+
+    wp_set_current_user($studentB);
+    $crossStudentWriteRes = call_pw_endpoint($ctrl, 'createPersonalWin', [
+        'student_id'      => $studentA,
+        'action_id'       => 'pw_cross_student_write_' . $suffix,
+        'title'           => 'Cross student win',
+        'occurrence_date' => '2026-11-04',
+    ], 'POST');
+    assert_pw(
+        $crossStudentWriteRes['status'] === 403
+        && in_array($crossStudentWriteRes['data']['code'] ?? '', ['write_forbidden', 'forbidden_student_scope', 'forbidden_ownership'], true),
+        '22.3 Cross-account mutation returns genuine permission 403 distinct from expired session nonce'
+    );
+
+    // 23. Ambiguous Save Disposal & Action Status Lookup
+    wp_set_current_user($studentA);
+    $uncommittedActionId = 'pw_uncommitted_action_' . $suffix;
+    $resStatusUncommitted = call_pw_endpoint($ctrl, 'getActionStatus', ['action_id' => $uncommittedActionId], 'GET');
+    assert_pw(
+        $resStatusUncommitted['status'] === 200
+        && ($resStatusUncommitted['data']['status'] ?? '') === 'not_found'
+        && ($resStatusUncommitted['data']['committed'] ?? true) === false,
+        '23.1 getActionStatus for uncommitted action returns status = not_found and committed = false'
+    );
+
+    $resStatusCommitted = call_pw_endpoint($ctrl, 'getActionStatus', ['action_id' => $actionIdFault1], 'GET');
+    assert_pw(
+        $resStatusCommitted['status'] === 200
+        && ($resStatusCommitted['data']['status'] ?? '') === 'committed'
+        && ($resStatusCommitted['data']['committed'] ?? false) === true
+        && ($resStatusCommitted['data']['action_id'] ?? '') === $actionIdFault1
+        && !empty($resStatusCommitted['data']['committed_at'])
+        && !empty($resStatusCommitted['data']['workspace']),
+        '23.2 getActionStatus for committed action returns authoritative status = committed with receipt and workspace'
+    );
+
+    // 24. XP Reversal Transaction Ownership Coordination
+    // 24.1 Raw external transaction rejection
+    $wpdb->query('START TRANSACTION');
+    $caughtRawTxEx = false;
+    try {
+        $xpService->reverseTransaction($studentA, 'daily_missions', 'test_xp_fault_' . $suffix, 'Raw external transaction test');
+    } catch (\Throwable $e) {
+        $caughtRawTxEx = true;
+    }
+    $wpdb->query('ROLLBACK');
+    assert_pw(
+        $caughtRawTxEx,
+        '24.1 XPService::reverseTransaction rejects raw uncoordinated external transaction with 503 before mutation'
+    );
+
+    // 24.2 Coordinated outer transaction with outer commit
+    $coordTxnSourceKey = 'coord_commit_' . $suffix;
+    $xpService->awardXP($studentA, 50, 'daily_missions', $coordTxnSourceKey);
+    $xpBeforeCoord = $xpService->getTotalXP($studentA);
+
+    \CNM\Dashboard\Services\RuntimeEngine::beginTransaction();
+    $revOuterCommit = $xpService->reverseTransaction($studentA, 'daily_missions', $coordTxnSourceKey, 'Coordinated outer commit test');
+    assert_pw(
+        !empty($revOuterCommit['reversed']) && !empty($revOuterCommit['in_outer_transaction']),
+        '24.2a reverseTransaction inside RuntimeEngine outer transaction succeeds with in_outer_transaction = true'
+    );
+    \CNM\Dashboard\Services\RuntimeEngine::commit();
+
+    $xpAfterCoordCommit = $xpService->getTotalXP($studentA);
+    assert_pw(
+        $xpAfterCoordCommit === ($xpBeforeCoord - 50),
+        '24.2b Committing outer transaction executes deferred total XP rebuild and locks are released cleanly'
+    );
+
+    // 24.3 Coordinated outer transaction with outer rollback
+    $coordRollbackSourceKey = 'coord_rollback_' . $suffix;
+    $xpService->awardXP($studentA, 30, 'daily_missions', $coordRollbackSourceKey);
+    $xpBeforeCoordRollback = $xpService->getTotalXP($studentA);
+
+    \CNM\Dashboard\Services\RuntimeEngine::beginTransaction();
+    $revOuterRollback = $xpService->reverseTransaction($studentA, 'daily_missions', $coordRollbackSourceKey, 'Coordinated outer rollback test');
+    \CNM\Dashboard\Services\RuntimeEngine::rollback();
+
+    $xpAfterCoordRollback = $xpService->getTotalXP($studentA);
+    $sourceTxnAfterRollback = $wpdb->get_row($wpdb->prepare(
+        "SELECT is_reversed FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d AND source_id = %s LIMIT 1",
+        $studentA,
+        $coordRollbackSourceKey
+    ), ARRAY_A);
+    assert_pw(
+        $xpAfterCoordRollback === $xpBeforeCoordRollback
+        && (int) ($sourceTxnAfterRollback['is_reversed'] ?? -1) === 0,
+        '24.3 Rolling back outer transaction completely rolls back reversal and original transaction remains unreversed'
+    );
+
+    // 25. Source Availability Workspace State & HTTP 503 Propagation
+    $mockBrokenCtrl = new RefocusProgressWinsController($mockBadTableService);
+    wp_set_current_user($studentA);
+    $resBrokenWs = call_pw_endpoint($mockBrokenCtrl, 'getWorkspace', [], 'GET');
+    assert_pw(
+        $resBrokenWs['status'] === 503
+        && ($resBrokenWs['data']['status'] ?? '') === 'unavailable'
+        && ($resBrokenWs['data']['workspace']['workspace_state'] ?? '') === 'unavailable',
+        '25.1 Unavailable core sources propagate HTTP 503 and workspace_state = unavailable, never first_visit'
+    );
+
+    // 26. Parent Multi-Page Pagination with Mixed Personal & Recorded Achievements
+    // Insert 10 recorded achievements and 5 personal wins for studentA
+    $multiPageSuffix = 'mp_' . $suffix;
+    for ($i = 1; $i <= 10; $i++) {
+        $wpdb->insert($wpdb->prefix . 'cnm_win_vault', [
+            'student_id'      => $studentA,
+            'source_tool'     => 'daily_missions',
+            'event_key'       => "mp_recorded_{$multiPageSuffix}_{$i}",
+            'title'           => "Recorded Achievement {$i} {$multiPageSuffix}",
+            'description'     => "Mission completion {$i}",
+            'occurrence_date' => '2026-11-04',
+            'validity_status' => 'valid',
+            'created_at'      => sprintf('2026-11-04 10:00:%02d', $i),
+        ]);
+    }
+    for ($j = 1; $j <= 5; $j++) {
+        $wpdb->insert($wpdb->prefix . 'cnm_win_vault', [
+            'student_id'      => $studentA,
+            'source_tool'     => 'personal',
+            'event_key'       => "mp_personal_{$multiPageSuffix}_{$j}",
+            'title'           => "Personal Win {$j} {$multiPageSuffix}",
+            'description'     => "Student reported notes {$j}",
+            'occurrence_date' => '2026-11-04',
+            'validity_status' => 'valid',
+            'created_at'      => sprintf('2026-11-04 11:00:%02d', $j),
+        ]);
+    }
+
+    wp_set_current_user($parentA);
+    // Request page 1 with win_per_page = 5
+    $resParentP1 = call_pw_endpoint($ctrl, 'getWorkspace', [
+        'student_id'   => $studentA,
+        'win_per_page' => 5,
+        'win_page'     => 1,
+    ], 'GET');
+    $p1Vault = $resParentP1['data']['workspace']['win_vault'] ?? [];
+    $p1Items = (array) ($p1Vault['items'] ?? []);
+
+    // Request page 2 with win_per_page = 5
+    $resParentP2 = call_pw_endpoint($ctrl, 'getWorkspace', [
+        'student_id'   => $studentA,
+        'win_per_page' => 5,
+        'win_page'     => 2,
+    ], 'GET');
+    $p2Vault = $resParentP2['data']['workspace']['win_vault'] ?? [];
+    $p2Items = (array) ($p2Vault['items'] ?? []);
+
+    // Verify parent counts and pagination
+    $parentP1HasPersonal = false;
+    foreach ($p1Items as $item) {
+        if (!empty($item['is_personal_win']) || ($item['source_tool'] ?? '') === 'personal') {
+            $parentP1HasPersonal = true;
+        }
+    }
+    $parentP2HasPersonal = false;
+    foreach ($p2Items as $item) {
+        if (!empty($item['is_personal_win']) || ($item['source_tool'] ?? '') === 'personal') {
+            $parentP2HasPersonal = true;
+        }
+    }
+
+    assert_pw(
+        $resParentP1['status'] === 200
+        && count($p1Items) === 5
+        && !$parentP1HasPersonal
+        && (int) ($p1Vault['page'] ?? 0) === 1
+        && (int) ($p1Vault['total_pages'] ?? 0) >= 2
+        && (int) ($p1Vault['personal_count'] ?? -1) === 0
+        && (int) ($p1Vault['total_all_count'] ?? 0) >= 10,
+        '26.1 Parent Win Vault page 1 has 5 items, excludes personal wins, and maintains global total count (never single-page count)'
+    );
+
+    assert_pw(
+        $resParentP2['status'] === 200
+        && count($p2Items) === 5
+        && !$parentP2HasPersonal
+        && (int) ($p2Vault['page'] ?? 0) === 2
+        && (int) ($p2Vault['personal_count'] ?? -1) === 0
+        && (int) ($p2Vault['total_all_count'] ?? 0) === (int) ($p1Vault['total_all_count'] ?? 0),
+        '26.2 Parent Win Vault page 2 displays next page of recorded achievements with identical global total count'
     );
 
     // -------------------------------------------------------------------------

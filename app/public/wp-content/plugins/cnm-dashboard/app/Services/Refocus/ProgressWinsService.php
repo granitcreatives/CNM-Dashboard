@@ -1194,19 +1194,29 @@ class ProgressWinsService
         DateTimeZone $tz
     ): array {
         $tStreaks = $this->wpdb->prefix . 'cnm_streaks';
+        if (!$this->tableExistsChecked($tStreaks)) {
+            return [
+                'status'                => 'unavailable',
+                'current_streak'        => null,
+                'best_streak'           => null,
+                'qualifying_days_total' => null,
+                'endpoint_label'        => 'Consistency data temporarily unavailable',
+                'no_record_disclaimer'  => 'No recorded activity is not proof of no study.',
+                'calendar_days'         => [],
+            ];
+        }
+
         $isFrozen = false;
-        if ($this->tableExistsChecked($tStreaks)) {
-            $this->wpdb->last_error = '';
-            $streakRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$tStreaks} WHERE student_id = %d LIMIT 1",
-                $studentId
-            ), ARRAY_A);
-            if (!empty($this->wpdb->last_error)) {
-                throw new RuntimeException('Failed to read streak status: ' . $this->wpdb->last_error, 503);
-            }
-            if (is_array($streakRow)) {
-                $isFrozen = !empty($streakRow['is_frozen']);
-            }
+        $this->wpdb->last_error = '';
+        $streakRow = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT * FROM {$tStreaks} WHERE student_id = %d LIMIT 1",
+            $studentId
+        ), ARRAY_A);
+        if (!empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Failed to read streak status: ' . $this->wpdb->last_error, 503);
+        }
+        if (is_array($streakRow)) {
+            $isFrozen = !empty($streakRow['is_frozen']);
         }
 
         // Authoritative qualifying dates from StudyActivityService merged with timezone-aware focus/mission qualifying dates
@@ -1421,6 +1431,29 @@ class ProgressWinsService
         $tReassess   = $this->wpdb->prefix . 'cnm_practice_reassessments';
         $tReassAtt   = $this->wpdb->prefix . 'cnm_practice_reassessment_attempts';
         $tAutopsies  = $this->wpdb->prefix . 'cnm_mock_autopsies';
+
+        if (!$this->tableExistsChecked($tAttempts) || !$this->tableExistsChecked($tAutopsies)) {
+            return [
+                'status'                       => 'unavailable',
+                'error_message'                => 'Practice and assessment records are temporarily unavailable.',
+                'independent_correct'          => null,
+                'independent_denominator'      => null,
+                'independent_summary_label'    => 'Practice records temporarily unavailable',
+                'assisted_attempts_count'      => null,
+                'assisted_summary_label'       => null,
+                'solution_viewed_count'        => null,
+                'solution_summary_label'       => null,
+                'overlap_hint_and_solution'    => 0,
+                'denominator_policy_note'      => '',
+                'autopsies_completed_in_range' => null,
+                'autopsies_in_progress_count'  => null,
+                'reassessments_passed_in_rng'  => null,
+                'reassessments_pending_count'  => null,
+                'other_activity_dates'         => [],
+                'attempt_summaries'            => [],
+                'autopsy_summaries'            => [],
+            ];
+        }
 
         $independentCorrect   = 0;
         $independentIncorrect = 0;
@@ -2528,6 +2561,30 @@ class ProgressWinsService
         array $winVaultData,
         array $rewardsData
     ): array {
+        $coreUnavailable = (($focusData['status'] ?? 'available') === 'unavailable'
+            || ($plannerData['status'] ?? 'available') === 'unavailable'
+            || ($winVaultData['status'] ?? 'available') === 'unavailable'
+            || ($rewardsData['status'] ?? 'available') === 'unavailable'
+            || ($practiceData['status'] ?? 'available') === 'unavailable');
+        if ($coreUnavailable) {
+            return [
+                'status'               => 'unavailable',
+                'ordering_explanation' => 'Ordered by study/activity date (newest first), then recorded timestamp. When the recorded timestamp falls on a different date from the study date, both dates are shown.',
+                'exclusion_note'       => 'Includes meaningful committed study, review, and assessment actions only. Incidental page views, clicks, and routine draft autosaves are excluded.',
+                'total_all_count'      => null,
+                'filtered_count'       => null,
+                'page'                 => 1,
+                'per_page'             => 15,
+                'total_pages'          => 1,
+                'items'                => [],
+                'filters'              => [
+                    'source'     => 'all',
+                    'search'     => '',
+                    'range_only' => false,
+                ],
+            ];
+        }
+
         $rows = [];
 
         // 1. Focus Blocks sessions (eligible completed / finished_early)
@@ -2896,17 +2953,27 @@ class ProgressWinsService
         // 2. Focus Blocks
         try {
             $focusData = $this->loadFocusBlocksEvidenceReadOnly($studentId, $rangeBounds, $tz);
-            $sourceStatus['focus_blocks'] = 'available';
+            $focusStatus = ($focusData['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+            $sourceStatus['focus_blocks'] = $focusStatus;
+            $sourceStatus['focus_time']   = $focusStatus;
+            if ($focusStatus === 'unavailable') {
+                $failedSources['focus_blocks'] = 'Focus Block timer records could not be loaded.';
+            }
         } catch (Throwable $e) {
             $focusData = ['status' => 'unavailable', 'qualifying_dates' => [], 'other_activity_dates' => [], 'all_eligible_sessions' => [], 'sessions_in_range' => []];
             $sourceStatus['focus_blocks'] = 'unavailable';
+            $sourceStatus['focus_time']   = 'unavailable';
             $failedSources['focus_blocks'] = 'Focus Block timer records could not be loaded.';
         }
 
         // 3. Planner & Daily Missions
         try {
             $plannerData = $this->loadPlannerAndMissionsReadOnly($studentId, $rangeBounds);
-            $sourceStatus['daily_missions'] = 'available';
+            $plannerStatus = ($plannerData['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+            $sourceStatus['daily_missions'] = $plannerStatus;
+            if ($plannerStatus === 'unavailable') {
+                $failedSources['daily_missions'] = 'Daily Missions & study plan records could not be loaded.';
+            }
         } catch (Throwable $e) {
             $plannerData = ['status' => 'unavailable', 'qualifying_mission_dates' => [], 'other_activity_dates' => [], 'tasks_by_id' => [], 'completion_evidence_index' => [], 'history_events' => []];
             $sourceStatus['daily_missions'] = 'unavailable';
@@ -2916,10 +2983,16 @@ class ProgressWinsService
         // 4. Practice & Assessments
         try {
             $practiceData = $this->loadPracticeAndAssessmentEvidenceReadOnly($studentId, $rangeBounds);
-            $sourceStatus['practice_assessments'] = 'available';
+            $practiceStatus = ($practiceData['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+            $sourceStatus['practice_assessments'] = $practiceStatus;
+            $sourceStatus['practice']             = $practiceStatus;
+            if ($practiceStatus === 'unavailable') {
+                $failedSources['practice_assessments'] = 'Practice checkpoint & Mock Autopsy evidence could not be loaded.';
+            }
         } catch (Throwable $e) {
             $practiceData = ['status' => 'unavailable', 'other_activity_dates' => [], 'attempt_summaries' => [], 'autopsy_summaries' => []];
             $sourceStatus['practice_assessments'] = 'unavailable';
+            $sourceStatus['practice']             = 'unavailable';
             $failedSources['practice_assessments'] = 'Practice checkpoint & Mock Autopsy evidence could not be loaded.';
         }
 
@@ -2936,10 +3009,16 @@ class ProgressWinsService
         // 6. Rewards Ledger
         try {
             $rewardsData = $this->loadRewardsLedgerReadOnly($studentId, $rangeBounds);
-            $sourceStatus['rewards_ledger'] = 'available';
+            $rewardsStatus = ($rewardsData['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+            $sourceStatus['rewards_ledger'] = $rewardsStatus;
+            $sourceStatus['xp']             = $rewardsStatus;
+            if ($rewardsStatus === 'unavailable') {
+                $failedSources['rewards_ledger'] = 'XP rewards ledger is temporarily unavailable.';
+            }
         } catch (Throwable $e) {
             $rewardsData = ['status' => 'unavailable', 'by_source_key' => [], 'all_transactions' => [], 'transactions' => []];
             $sourceStatus['rewards_ledger'] = 'unavailable';
+            $sourceStatus['xp']             = 'unavailable';
             $failedSources['rewards_ledger'] = 'XP rewards ledger is temporarily unavailable.';
         }
 
@@ -2953,7 +3032,11 @@ class ProgressWinsService
                 $focusData,
                 $rewardsData
             );
-            $sourceStatus['win_vault'] = 'available';
+            $winVaultStatus = ($winVaultData['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+            $sourceStatus['win_vault'] = $winVaultStatus;
+            if ($winVaultStatus === 'unavailable') {
+                $failedSources['win_vault'] = 'Win Vault achievements could not be loaded.';
+            }
         } catch (Throwable $e) {
             $winVaultData = [
                 'status'               => 'unavailable',
@@ -3008,7 +3091,11 @@ class ProgressWinsService
                 $allOtherActivityDatesMap,
                 $tz
             );
-            $sourceStatus['consistency'] = 'available';
+            $consistencyStatus = ($consistencyData['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+            $sourceStatus['consistency'] = $consistencyStatus;
+            if ($consistencyStatus === 'unavailable') {
+                $failedSources['consistency'] = 'Study streak and consistency records could not be loaded.';
+            }
         } catch (Throwable $e) {
             $consistencyData = [
                 'status'               => 'unavailable',
@@ -3035,6 +3122,11 @@ class ProgressWinsService
             $winVaultData,
             $rewardsData
         );
+        $activityStatus = ($activityHistory['status'] ?? 'available') === 'available' ? 'available' : 'unavailable';
+        $sourceStatus['activity_history'] = $activityStatus;
+        if ($activityStatus === 'unavailable') {
+            $failedSources['activity_history'] = 'Activity history records could not be loaded.';
+        }
 
         // 10. Optional requested evidence detail (deep link `?evidence=...`)
         $requestedEvidenceKey = trim((string) ($query['evidence'] ?? ($query['evidence_key'] ?? '')));
@@ -3058,11 +3150,14 @@ class ProgressWinsService
             || ((int) ($plannerData['completed_count'] ?? 0) > 0);
         $hasAnyWins = ((int) ($winVaultData['total_all_count'] ?? 0) > 0);
 
-        $allCoreFailed = ($sourceStatus['focus_blocks'] === 'unavailable'
-            && $sourceStatus['daily_missions'] === 'unavailable'
-            && $sourceStatus['win_vault'] === 'unavailable');
+        $hasRequiredSourceFailure = ($sourceStatus['focus_blocks'] === 'unavailable'
+            || $sourceStatus['daily_missions'] === 'unavailable'
+            || $sourceStatus['win_vault'] === 'unavailable'
+            || $sourceStatus['consistency'] === 'unavailable'
+            || $sourceStatus['rewards_ledger'] === 'unavailable'
+            || $sourceStatus['practice_assessments'] === 'unavailable');
 
-        if ($allCoreFailed) {
+        if ($hasRequiredSourceFailure) {
             $workspaceState = self::STATE_UNAVAILABLE;
         } elseif (!empty($failedSources)) {
             $workspaceState = self::STATE_PARTIAL_UNAVAILABLE;
@@ -3290,17 +3385,29 @@ class ProgressWinsService
                 if ($isPersonal) {
                     continue;
                 }
-                $item['why_it_mattered'] = null;
-                $item['private_note']    = null;
-                $item['is_favourite']    = false;
+                $item['why_it_mattered']   = null;
+                $item['private_note']      = null;
+                $item['is_favourite']      = false;
+                $item['can_edit_personal'] = false;
+                $item['can_annotate']      = false;
                 $cleanItems[] = $item;
             }
             $vm['win_vault']['items']            = $cleanItems;
             $vm['win_vault']['personal_count']   = 0;
             $vm['win_vault']['favourites_count'] = 0;
-            $vm['win_vault']['recorded_count']   = count($cleanItems);
-            $vm['win_vault']['total_all_count']  = count($cleanItems);
-            $vm['win_vault']['filtered_count']   = count($cleanItems);
+
+            // Preserve authoritative parent-safe totals and pagination without clobbering with single-page count
+            $parentTotal = isset($vm['win_vault']['recorded_count']) && $vm['win_vault']['recorded_count'] !== null
+                ? (int) $vm['win_vault']['recorded_count']
+                : (int) ($vm['win_vault']['total_all_count'] ?? count($cleanItems));
+            $vm['win_vault']['recorded_count']  = $parentTotal;
+            $vm['win_vault']['total_all_count'] = $parentTotal;
+
+            if (!isset($vm['win_vault']['filtered_count']) || $vm['win_vault']['filtered_count'] === null) {
+                $vm['win_vault']['filtered_count'] = count($cleanItems);
+            }
+            $perPage = max(1, (int) ($vm['win_vault']['per_page'] ?? 12));
+            $vm['win_vault']['total_pages'] = max(1, (int) ceil(((int) $vm['win_vault']['filtered_count']) / $perPage));
         }
 
         // 2. Scrub Overview
@@ -3370,9 +3477,17 @@ class ProgressWinsService
                 }
                 $cleanHistory[] = $hItem;
             }
-            $vm['activity_history']['items']          = $cleanHistory;
-            $vm['activity_history']['filtered_count'] = count($cleanHistory);
-            $vm['activity_history']['total_all_count']= count($cleanHistory);
+            $vm['activity_history']['items'] = $cleanHistory;
+
+            // Preserve authoritative parent-safe totals and pagination without clobbering with single-page count
+            if (!isset($vm['activity_history']['total_all_count']) || $vm['activity_history']['total_all_count'] === null) {
+                $vm['activity_history']['total_all_count'] = count($cleanHistory);
+            }
+            if (!isset($vm['activity_history']['filtered_count']) || $vm['activity_history']['filtered_count'] === null) {
+                $vm['activity_history']['filtered_count'] = count($cleanHistory);
+            }
+            $histPerPage = max(1, (int) ($vm['activity_history']['per_page'] ?? 15));
+            $vm['activity_history']['total_pages'] = max(1, (int) ceil(((int) $vm['activity_history']['filtered_count']) / $histPerPage));
         }
 
         // 4. Scrub initial evidence detail if any
@@ -4511,6 +4626,44 @@ class ProgressWinsService
             'win'               => $summaryData,
             'message'           => (string) ($entry['message'] ?? 'Operation already recorded (idempotent retry).'),
             'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+        ];
+    }
+
+    /**
+     * Authoritative lookup of an action_id's commit status in the student's durable action ledger.
+     *
+     * @param int $studentId
+     * @param string $actionId
+     * @param array<string, mixed> $query
+     * @return array<string, mixed>
+     */
+    public function checkActionStatus(int $studentId, string $actionId, array $query = []): array
+    {
+        $state  = $this->getStudentStateReadOnly($studentId);
+        $ledger = (array) ($state['action_ledger'] ?? []);
+
+        if (isset($ledger[$actionId]) && is_array($ledger[$actionId])) {
+            $entry       = $ledger[$actionId];
+            $summaryData = is_array($entry['summary'] ?? null) ? $entry['summary'] : [];
+            return [
+                'status'            => 'committed',
+                'action_id'         => $actionId,
+                'op'                => (string) ($entry['op'] ?? ''),
+                'committed'         => true,
+                'summary'           => $summaryData,
+                'win_id'            => isset($entry['win_id']) ? (int) $entry['win_id'] : null,
+                'win_version'       => isset($entry['win_version']) ? (int) $entry['win_version'] : null,
+                'committed_at'      => (string) ($entry['committed_at'] ?? ''),
+                'version'           => (int) ($state['version'] ?? 1),
+                'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+            ];
+        }
+
+        return [
+            'status'    => 'not_found',
+            'action_id' => $actionId,
+            'committed' => false,
+            'version'   => (int) ($state['version'] ?? 1),
         ];
     }
 

@@ -250,11 +250,13 @@ class RefocusProgressWinsController
      */
     protected function extractParams(WP_REST_Request $request): array
     {
+        $all   = $request->get_params();
         $json  = $request->get_json_params();
         $body  = $request->get_body_params();
         $query = $request->get_query_params();
 
         return array_merge(
+            is_array($all) ? $all : [],
             is_array($query) ? $query : [],
             is_array($body) ? $body : [],
             is_array($json) ? $json : []
@@ -372,6 +374,46 @@ class RefocusProgressWinsController
     }
 
     /**
+     * Web endpoint for re-authentication / nonce-refresh handoff (`GET /dashboard/refocus/progress-wins/auth-session`).
+     *
+     * Evaluates live WordPress cookie session on template_redirect without requiring an active REST nonce.
+     * Returns authenticated user ID and fresh REST nonce to support in-flight recovery after re-login.
+     *
+     * @param array<string, mixed>|null $params
+     */
+    /**
+     * Authenticated session check & nonce refresh web endpoint (`/dashboard/refocus/progress-wins/auth-session`).
+     *
+     * Directly evaluates the active WordPress auth cookie session without requiring a valid REST nonce,
+     * allowing the browser to refresh its restNonce after session expiration or cross-tab login
+     * while preserving the pending in-memory action ID and mutation payload.
+     *
+     * @return array{status:string,authenticated:bool,user_id:int,nonce:string}
+     */
+    public function checkAuthSession(?array $params = [], bool $doExit = true): array
+    {
+        $currentUserId = get_current_user_id();
+        $isLoggedIn    = ($currentUserId > 0);
+        $nonce         = $isLoggedIn ? wp_create_nonce('wp_rest') : '';
+
+        $data = [
+            'status'        => 'ok',
+            'authenticated' => $isLoggedIn,
+            'user_id'       => $currentUserId,
+            'nonce'         => $nonce,
+        ];
+
+        if ($doExit) {
+            status_header(200);
+            header('Content-Type: application/json; charset=utf-8');
+            echo wp_json_encode($data);
+            exit;
+        }
+
+        return $data;
+    }
+
+    /**
      * REST `GET /cnm-dashboard/v1/refocus/progress-wins` (strictly read-only, zero DB writes).
      */
     public function getWorkspace(WP_REST_Request $request): WP_REST_Response
@@ -460,6 +502,46 @@ class RefocusProgressWinsController
                 'retryable'  => true,
                 'error'      => 'Source evidence could not be loaded right now. Please retry.',
                 'message'    => 'Source evidence could not be loaded right now. Please retry.',
+            ], 503);
+        }
+    }
+
+    /**
+     * Authoritative REST lookup for unresolved action commit status (`GET /cnm-dashboard/v1/refocus/progress-wins/action-status`).
+     *
+     * Enables client recovery to verify whether an interrupted request was committed to the action ledger
+     * before allowing disposal or replacement.
+     */
+    public function getActionStatus(WP_REST_Request $request): WP_REST_Response
+    {
+        [$studentId, $errResp] = $this->authorizeAccess($request, false);
+        if ($errResp !== null) {
+            return $errResp;
+        }
+
+        $params   = $this->extractParams($request);
+        $actionId = trim((string) ($params['action_id'] ?? ''));
+        if ($actionId === '') {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'missing_action_id',
+                'code'       => 'missing_action_id',
+                'error'      => 'Action ID is required.',
+                'message'    => 'Action ID is required.',
+            ], 400);
+        }
+
+        try {
+            $statusInfo = $this->progressWinsService->checkActionStatus($studentId, $actionId, $params);
+            return new WP_REST_Response($statusInfo, 200);
+        } catch (Throwable $e) {
+            return new WP_REST_Response([
+                'status'     => 'unavailable',
+                'error_code' => 'service_unavailable',
+                'code'       => 'service_unavailable',
+                'retryable'  => true,
+                'error'      => 'Could not check action status right now. Please retry.',
+                'message'    => 'Could not check action status right now. Please retry.',
             ], 503);
         }
     }

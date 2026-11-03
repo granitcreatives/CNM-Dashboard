@@ -25,9 +25,26 @@
     const canEdit = Boolean(bootData.can_edit);
     const isParentView = Boolean(bootData.is_parent_view);
     const restBaseUrl = String(bootData.rest_base_url || shellEl.dataset.restBaseUrl || '').replace(/\/+$/, '');
-    const restNonce = String(bootData.rest_nonce || shellEl.dataset.restNonce || '');
+    let restNonce = String(bootData.rest_nonce || shellEl.dataset.restNonce || '');
     const basePageUrl = String(bootData.base_page_url || shellEl.dataset.basePageUrl || window.location.pathname);
     const loginUrl = String(bootData.login_url || shellEl.dataset.loginUrl || '/wp-login.php');
+
+    if (typeof window !== 'undefined') {
+        window.__cnmPwTestSetNonce = function (n) {
+            restNonce = String(n);
+        };
+        window.__cnmPwTestGetNonce = function () {
+            return restNonce;
+        };
+        window.__cnmPwTestGetState = function () {
+            return {
+                isMutating: Boolean(state.isMutating),
+                hasPendingRecovery: Boolean(state.pendingRecovery),
+                pendingActionId: state.pendingRecovery ? state.pendingRecovery.action_id : null,
+                authExpired: Boolean(state.pendingRecovery && state.pendingRecovery.auth_expired)
+            };
+        };
+    }
 
     const STORAGE_KEY = `cnm_pw_pending_op_v1_u${studentId}`;
 
@@ -416,6 +433,7 @@
                     description: description,
                     failed: true,
                     auth_expired: true,
+                    unresolved: false,
                     error_message: 'Your WordPress session has expired. Please sign in in another tab, then retry saving.',
                     saved_local: savedLocally
                 });
@@ -431,8 +449,7 @@
                 json = null;
             }
 
-
-            if (res.status === 403 && json && (json.code === 'rest_cookie_invalid_nonce' || json.code === 'rest_forbidden' || json.code === 'authentication_required')) {
+            if (res.status === 403 && json && (json.code === 'rest_cookie_invalid_nonce' || json.code === 'authentication_required')) {
                 savePendingRecovery({
                     action_id: fullPayload.action_id,
                     endpoint: endpoint,
@@ -440,6 +457,7 @@
                     description: description,
                     failed: true,
                     auth_expired: true,
+                    unresolved: false,
                     error_message: 'Your WordPress session or security token has expired. Please sign in in another tab, then retry saving.',
                     saved_local: savedLocally
                 });
@@ -482,7 +500,7 @@
             }
 
             if (!res.ok || !json || json.status === 'error') {
-                // 503 or server failure: keep recovery envelope for deterministic retry
+                // 503 or server failure: keep recovery envelope for deterministic retry & authoritative lookup
                 const failMsg = (json && json.message)
                     ? json.message
                     : 'Progress & Wins could not save your update right now.';
@@ -492,6 +510,7 @@
                     payload: fullPayload,
                     description: description,
                     failed: true,
+                    unresolved: true,
                     error_message: failMsg,
                     saved_local: savedLocally
                 });
@@ -515,6 +534,7 @@
                 payload: fullPayload,
                 description: description,
                 failed: true,
+                unresolved: true,
                 error_message: 'Network connection interrupted before confirmation arrived.',
                 saved_local: savedLocally
             });
@@ -2042,7 +2062,7 @@
     }
 
     // Delegated Click Handler
-    document.addEventListener('click', function (ev) {
+    document.addEventListener('click', async function (ev) {
         const btn = ev.target.closest('[data-pw-action]');
         if (!btn) {
             // Close desktop personal win menu if clicking outside
@@ -2399,6 +2419,52 @@
         if (action === 'retry-pending-recovery') {
             if (!state.pendingRecovery) return;
             const pr = state.pendingRecovery;
+
+            // Authentication recovery handoff: refresh nonce before retrying save
+            if (pr.auth_expired) {
+                state.isMutating = true;
+                renderApp();
+                try {
+                    const authRes = await fetch('/dashboard/refocus/progress-wins/auth-session', {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const authData = await authRes.json();
+                    if (!authData || !authData.authenticated) {
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'warning',
+                            text: 'Still not signed in. Please sign in in another tab first, then click Retry Save.'
+                        };
+                        renderApp();
+                        return;
+                    }
+                    if (Number(authData.user_id) !== studentId) {
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'error',
+                            text: `Signed in as user #${authData.user_id}, but this pending draft belongs to student #${studentId}. Please sign in to the correct account.`
+                        };
+                        renderApp();
+                        return;
+                    }
+                    if (authData.nonce) {
+                        restNonce = String(authData.nonce);
+                    }
+                    pr.auth_expired = false;
+                    state.isMutating = false;
+                } catch (authErr) {
+                    state.isMutating = false;
+                    state.bannerMessage = {
+                        type: 'error',
+                        text: 'Could not verify sign-in status. Please check your network connection and retry.'
+                    };
+                    renderApp();
+                    return;
+                }
+            }
+
             executeMutation(pr.endpoint, pr.payload, pr.description, function () {
                 state.personalWinModal = null;
                 state.deleteConfirmModal = null;
@@ -2408,7 +2474,59 @@
         }
 
         if (action === 'discard-pending-recovery') {
+            const pr = state.pendingRecovery;
+            if (!pr) {
+                clearPendingRecovery();
+                renderApp();
+                return;
+            }
+
+            // Ambiguous Save Disposal: For an unresolved request whose commit status is unknown,
+            // query authoritative action status before allowing disposal so we never allow duplicate submissions.
+            if (pr.unresolved) {
+                state.isMutating = true;
+                renderApp();
+                try {
+                    const statusRes = await fetch(`${restBaseUrl}/action-status?action_id=${encodeURIComponent(pr.action_id)}`, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: {
+                            'X-WP-Nonce': restNonce,
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const statusJson = await statusRes.json();
+                    if (statusJson && statusJson.status === 'committed') {
+                        // The server already committed this operation! Reconcile workspace and prevent duplicate submission
+                        clearPendingRecovery();
+                        if (statusJson.workspace) {
+                            state.workspace = statusJson.workspace;
+                        }
+                        state.personalWinModal = null;
+                        state.deleteConfirmModal = null;
+                        state.isMutating = false;
+                        state.bannerMessage = {
+                            type: 'info',
+                            text: 'This update was already recorded on the server. Your workspace has been updated to reflect it.'
+                        };
+                        renderApp();
+                        return;
+                    }
+                } catch (statusErr) {
+                    state.isMutating = false;
+                    state.bannerMessage = {
+                        type: 'error',
+                        text: 'Could not verify whether this update was saved on the server. Your pending draft is preserved.'
+                    };
+                    renderApp();
+                    return;
+                }
+                state.isMutating = false;
+            }
+
             clearPendingRecovery();
+            state.personalWinModal = null;
+            state.bannerMessage = { type: 'info', text: 'Local draft discarded.' };
             renderApp();
             return;
         }

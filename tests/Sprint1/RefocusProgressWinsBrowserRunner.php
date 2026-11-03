@@ -33,6 +33,9 @@ $cliOpts = getopt('', [
     'student-id::',
     'failure-point::',
     'win-id::',
+    'action-id::',
+    'title::',
+    'occurrence-date::',
     'artifact-dir::',
 ]);
 
@@ -79,6 +82,29 @@ if (!empty($cliOpts['helper-action'])) {
             'bumped'      => true,
             'win_id'      => $wid,
             'new_version' => $nextVer,
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
+    if ($act === 'commit_personal_win_direct') {
+        $actionId = (string) ($cliOpts['action-id'] ?? ('pw_direct_' . substr(md5(uniqid('pw', true)), 0, 8)));
+        $title    = (string) ($cliOpts['title'] ?? 'Ambiguous Committed Personal Win');
+        $occDate  = (string) ($cliOpts['occurrence-date'] ?? '2026-11-04');
+
+        $pwService = new \CNM\Dashboard\App\Services\Refocus\ProgressWinsService();
+        $res = $pwService->createPersonalWin($sid, [
+            'action_id'       => $actionId,
+            'title'           => $title,
+            'description'     => 'Direct committed win for ambiguous recovery test.',
+            'why_it_mattered' => 'Built resilient recovery mechanism.',
+            'occurrence_date' => $occDate,
+        ]);
+
+        echo PHP_EOL . wp_json_encode([
+            'committed'   => true,
+            'action_id'   => $actionId,
+            'win_id'      => (int) ($res['personal_win']['win_id'] ?? 0),
+            'win_version' => (int) ($res['personal_win']['version'] ?? 1),
         ]) . PHP_EOL;
         exit(0);
     }

@@ -282,6 +282,14 @@ class XPService {
             ];
         }
 
+        // Reject raw uncoordinated external transaction before any mutation
+        $isRawExternal = (class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && method_exists(\CNM\Dashboard\Services\RuntimeEngine::class, 'isRawExternalTransactionActive'))
+            ? \CNM\Dashboard\Services\RuntimeEngine::isRawExternalTransactionActive()
+            : false;
+        if ($isRawExternal) {
+            throw new \RuntimeException('Raw external database transaction detected. Mutations must use a supported transaction coordinator (RuntimeEngine or EntitlementRepository).', 503);
+        }
+
         $table = $this->wpdb->prefix . 'cnm_xp_transactions';
         $lockKey = $sourceType . ':' . $sourceId;
         $lockName = "cnm_xp_rev_{$studentId}_" . substr(hash('sha256', $lockKey), 0, 24);
@@ -292,16 +300,22 @@ class XPService {
             throw new \RuntimeException('Could not acquire XP reversal lock. Please retry.', 503);
         }
 
+        $lockHeldByOuterCallback = false;
+
         try {
             $revSourceType = $sourceType . '_reversal';
 
             // 1. Check if reversal already exists under the lock (authoritative single reversal)
+            $this->wpdb->last_error = '';
             $existingReversal = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
                 $studentId,
                 $revSourceType,
                 $sourceId
             ), ARRAY_A);
+            if (!empty($this->wpdb->last_error)) {
+                throw new \RuntimeException('Failed to query existing XP reversal: ' . $this->wpdb->last_error, 503);
+            }
 
             if ($existingReversal) {
                 $rebuilt = $this->rebuildTotalXP($studentId);
@@ -319,12 +333,16 @@ class XPService {
             }
 
             // 2. Fetch original transaction
+            $this->wpdb->last_error = '';
             $original = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
                 $studentId,
                 $sourceType,
                 $sourceId
             ), ARRAY_A);
+            if (!empty($this->wpdb->last_error)) {
+                throw new \RuntimeException('Failed to query original XP transaction: ' . $this->wpdb->last_error, 503);
+            }
 
             if (!$original || (int) ($original['xp_amount'] ?? 0) <= 0) {
                 return [
@@ -345,18 +363,26 @@ class XPService {
             $entDepth = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'getTransactionDepth'))
                 ? \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth()
                 : 0;
-            $isExternal = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'isExternalTransactionActive'))
-                ? \CNM\Dashboard\Database\EntitlementRepository::isExternalTransactionActive()
-                : false;
+            $rtDepth = (class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && method_exists(\CNM\Dashboard\Services\RuntimeEngine::class, 'getTransactionDepth'))
+                ? \CNM\Dashboard\Services\RuntimeEngine::getTransactionDepth()
+                : 0;
 
-            $hasOuterTx = ($entDepth > 0 || $isExternal);
+            $hasOuterTx = ($entDepth > 0 || $rtDepth > 0);
             $savepoint = null;
 
             if ($hasOuterTx) {
                 $savepoint = 'cnm_xp_sp_' . wp_rand(10000, 99999);
-                $this->wpdb->query("SAVEPOINT {$savepoint}");
+                $this->wpdb->last_error = '';
+                $spRes = $this->wpdb->query("SAVEPOINT {$savepoint}");
+                if ($spRes === false || !empty($this->wpdb->last_error)) {
+                    throw new \RuntimeException('Failed to create savepoint for XP reversal: ' . ($this->wpdb->last_error ?: 'Unknown DB error'), 503);
+                }
             } else {
-                $this->wpdb->query('START TRANSACTION');
+                $this->wpdb->last_error = '';
+                $stRes = $this->wpdb->query('START TRANSACTION');
+                if ($stRes === false || !empty($this->wpdb->last_error)) {
+                    throw new \RuntimeException('Failed to start transaction for XP reversal: ' . ($this->wpdb->last_error ?: 'Unknown DB error'), 503);
+                }
             }
 
             try {
@@ -403,9 +429,55 @@ class XPService {
                 $revId = (int) $this->wpdb->insert_id;
 
                 if ($hasOuterTx) {
-                    $this->wpdb->query("RELEASE SAVEPOINT {$savepoint}");
-                } else {
-                    $this->wpdb->query('COMMIT');
+                    $this->wpdb->last_error = '';
+                    $relRes = $this->wpdb->query("RELEASE SAVEPOINT {$savepoint}");
+                    if ($relRes === false || !empty($this->wpdb->last_error)) {
+                        throw new \RuntimeException('Failed to release savepoint for XP reversal: ' . ($this->wpdb->last_error ?: 'Unknown DB error'), 503);
+                    }
+
+                    // Under outer transaction: DEFER total XP rebuild and advisory lock release until outer commit
+                    $lockHeldByOuterCallback = true;
+                    $deferredLockName = $lockName;
+                    $deferredStudentId = $studentId;
+
+                    $postCommitCb = function () use ($deferredStudentId, $deferredLockName): void {
+                        global $wpdb;
+                        $this->rebuildTotalXP($deferredStudentId);
+                        $wpdb->query($wpdb->prepare('DO RELEASE_LOCK(%s)', $deferredLockName));
+                    };
+                    $postRollbackCb = function () use ($deferredStudentId, $deferredLockName): void {
+                        global $wpdb;
+                        $this->reconcileAfterRollback($deferredStudentId);
+                        $wpdb->query($wpdb->prepare('DO RELEASE_LOCK(%s)', $deferredLockName));
+                    };
+
+                    if ($rtDepth > 0 && class_exists(\CNM\Dashboard\Services\RuntimeEngine::class) && method_exists(\CNM\Dashboard\Services\RuntimeEngine::class, 'registerPostCommitCallback')) {
+                        \CNM\Dashboard\Services\RuntimeEngine::registerPostCommitCallback($postCommitCb);
+                        \CNM\Dashboard\Services\RuntimeEngine::registerPostRollbackCallback($postRollbackCb);
+                    } elseif (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'registerPostCommitCallback')) {
+                        \CNM\Dashboard\Database\EntitlementRepository::registerPostCommitCallback($postCommitCb);
+                        \CNM\Dashboard\Database\EntitlementRepository::registerPostRollbackCallback($postRollbackCb);
+                    }
+
+                    $currentXp = $this->getTotalXP($studentId);
+                    $projectedXp = max(0, $currentXp - $origAmount);
+
+                    return [
+                        'reversed'             => true,
+                        'already_reversed'     => false,
+                        'original_id'          => $origId,
+                        'reversal_id'          => $revId,
+                        'reversal_amount'      => -$origAmount,
+                        'total_xp'             => $projectedXp,
+                        'net_xp'               => $projectedXp,
+                        'in_outer_transaction' => true,
+                    ];
+                }
+
+                $this->wpdb->last_error = '';
+                $comRes = $this->wpdb->query('COMMIT');
+                if ($comRes === false || !empty($this->wpdb->last_error)) {
+                    throw new \RuntimeException('Failed to commit XP reversal transaction: ' . ($this->wpdb->last_error ?: 'Unknown DB error'), 503);
                 }
             } catch (\Throwable $e) {
                 if ($hasOuterTx) {
@@ -413,6 +485,7 @@ class XPService {
                 } else {
                     $this->wpdb->query('ROLLBACK');
                 }
+                $lockHeldByOuterCallback = false;
                 if ($this->consumedReversalCheckpointKey !== null && function_exists('delete_option')) {
                     delete_option($this->consumedReversalCheckpointKey);
                     $this->consumedReversalCheckpointKey = null;
@@ -420,7 +493,7 @@ class XPService {
                 throw $e;
             }
 
-            // Update/reconcile cached XP strictly AFTER commit
+            // Update/reconcile cached XP strictly AFTER standalone commit
             $rebuilt = $this->rebuildTotalXP($studentId);
 
             return [
@@ -433,7 +506,9 @@ class XPService {
                 'net_xp'            => $rebuilt,
             ];
         } finally {
-            $this->wpdb->query($this->wpdb->prepare('DO RELEASE_LOCK(%s)', $lockName));
+            if (!$lockHeldByOuterCallback) {
+                $this->wpdb->query($this->wpdb->prepare('DO RELEASE_LOCK(%s)', $lockName));
+            }
             if ($this->consumedReversalCheckpointKey !== null && function_exists('delete_option')) {
                 delete_option($this->consumedReversalCheckpointKey);
                 $this->consumedReversalCheckpointKey = null;
