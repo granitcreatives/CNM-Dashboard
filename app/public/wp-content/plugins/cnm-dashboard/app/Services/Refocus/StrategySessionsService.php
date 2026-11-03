@@ -4522,19 +4522,33 @@ class StrategySessionsService
                 );
             }
 
+            $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
+            if (!is_array($ledger)) {
+                $ledger = [];
+            }
+            $entry = isset($ledger[$actionId]) && is_array($ledger[$actionId]) ? $ledger[$actionId] : null;
+            $originalSavedPayload = is_array($entry['original_payload'] ?? null) ? $entry['original_payload'] : [];
+
             $linkedTaskId = array_key_exists('linked_task_id', $payload)
                 ? (trim((string) $payload['linked_task_id']) !== '' ? trim(sanitize_text_field((string) $payload['linked_task_id'])) : null)
-                : (!empty($appRow['linked_task_id']) ? (string) $appRow['linked_task_id'] : null);
+                : (array_key_exists('linked_task_id', $originalSavedPayload)
+                    ? ($originalSavedPayload['linked_task_id'] !== null && (string) $originalSavedPayload['linked_task_id'] !== '' ? (string) $originalSavedPayload['linked_task_id'] : null)
+                    : (!empty($appRow['linked_task_id']) ? (string) $appRow['linked_task_id'] : null));
 
             $chosenActionText = array_key_exists('chosen_action_text', $payload) || array_key_exists('proposed_action', $payload)
                 ? trim(sanitize_textarea_field((string) ($payload['chosen_action_text'] ?? ($payload['proposed_action'] ?? ''))))
-                : (string) ($appRow['chosen_action_text'] ?? '');
+                : (array_key_exists('chosen_action_text', $originalSavedPayload)
+                    ? (string) $originalSavedPayload['chosen_action_text']
+                    : (string) ($appRow['chosen_action_text'] ?? ''));
 
             $storedProposed = !empty($appRow['proposed_task_change_json'])
                 ? (json_decode((string) $appRow['proposed_task_change_json'], true) ?: [])
                 : [];
+            $baseProposed = is_array($originalSavedPayload['proposed_task_change'] ?? null)
+                ? $originalSavedPayload['proposed_task_change']
+                : $storedProposed;
             $incomingProposed = is_array($payload['proposed_task_change'] ?? null) ? $payload['proposed_task_change'] : [];
-            $rawProposedMerged = array_merge($storedProposed, $incomingProposed);
+            $rawProposedMerged = array_merge($baseProposed, $incomingProposed);
             if (!empty($incomingProposed['mode'])) {
                 $rawProposedMerged['mode'] = $incomingProposed['mode'];
             } elseif ($linkedTaskId !== null && $linkedTaskId !== '' && !empty($payload['linked_task_id']) && empty($incomingProposed['create_new_task'])) {
@@ -4544,7 +4558,9 @@ class StrategySessionsService
 
             $explicitTargetDate = isset($payload['explicit_target_date']) && trim((string) $payload['explicit_target_date']) !== ''
                 ? trim(sanitize_text_field((string) $payload['explicit_target_date']))
-                : (!empty($appRow['explicit_target_date']) ? (string) $appRow['explicit_target_date'] : null);
+                : (array_key_exists('explicit_target_date', $originalSavedPayload)
+                    ? ($originalSavedPayload['explicit_target_date'] !== null && (string) $originalSavedPayload['explicit_target_date'] !== '' ? (string) $originalSavedPayload['explicit_target_date'] : null)
+                    : (!empty($appRow['explicit_target_date']) ? (string) $appRow['explicit_target_date'] : null));
 
             // Validate tool/mode contract before any mutation (Finding 5)
             $mode = $this->resolveAndValidateTaskChangeMode(
@@ -4585,9 +4601,22 @@ class StrategySessionsService
             ]));
 
             $plannerActionId = 'ss_plan_' . $appUid . '_' . $actionId;
-            $reconcileDecision = isset($payload['reconcile_decision'])
-                ? strtolower(trim(sanitize_key((string) $payload['reconcile_decision'])))
+            $reconcileDecision = '';
+            if (array_key_exists('reconcile_decision', $payload) && $payload['reconcile_decision'] !== null && $payload['reconcile_decision'] !== '') {
+                $rawDecision = strtolower(trim((string) $payload['reconcile_decision']));
+                if (!in_array($rawDecision, ['keep_committed', 'apply_edits'], true)) {
+                    throw new InvalidArgumentException("Unsupported reconcile_decision '{$rawDecision}'. Allowed values: keep_committed, apply_edits.");
+                }
+                $reconcileDecision = $rawDecision;
+            }
+
+            $requestedReconcileId = isset($payload['reconcile_action_id']) && trim((string) $payload['reconcile_action_id']) !== ''
+                ? trim(sanitize_text_field((string) $payload['reconcile_action_id']))
                 : '';
+            $reconcileOpId = $requestedReconcileId !== ''
+                ? $requestedReconcileId
+                : ($actionId . '_reconcile_' . substr($fingerprint, 0, 12));
+            $reconcilePlanActionId = 'ss_plan_' . $appUid . '_' . $reconcileOpId;
 
             [$rawPlannerData, $currentPlannerRevision] = $this->planService->getRawPlannerState($studentId);
             $this->assertNoDbError('Database error while reading planner state.');
@@ -4603,100 +4632,409 @@ class StrategySessionsService
             $entry = isset($ledger[$actionId]) && is_array($ledger[$actionId]) ? $ledger[$actionId] : null;
 
             $hasCommittedPlannerOp = ($plannerLedgerEntry !== null && !empty($plannerLedgerEntry['task_id']))
-                || ($entry !== null && !empty($entry['planner_committed']) && !empty($entry['target_task_id']));
+                || ($entry !== null && !empty($entry['planner_committed']) && !empty($entry['target_task_id']))
+                || ($entry !== null && ($entry['status'] ?? '') === 'committed');
 
-            // 1. Already fully committed receipt in `wp_cnm_strategy_applications`
-            if ($entry !== null && ($entry['status'] ?? '') === 'committed') {
-                $committedFp = (string) ($entry['fingerprint'] ?? '');
-                if ($committedFp !== '' && !hash_equals($committedFp, $fingerprint) && $reconcileDecision !== 'keep_committed') {
-                    throw new StrategySessionsConflictException(
-                        "Action identity '{$actionId}' was already committed with different task change parameters. Reconcile your edited changes before applying.",
-                        'action_payload_conflict',
-                        409,
-                        [
-                            'action_id'               => $actionId,
-                            'planner_action_id'       => $plannerActionId,
-                            'reconciliation_required' => true,
-                            'committed_task_id'       => $entry['target_task_id'] ?? ($appRow['linked_task_id'] ?? null),
-                            'application'             => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                        ]
-                    );
+            // 1 & 2. Handle already-committed planner operation or already-committed application receipt
+            //        Distinguishes:
+            //        (A) Identical committed-operation recovery (or lost reconciliation response replay)
+            //        (B) Keep committed (`reconcile_decision = 'keep_committed'`)
+            //        (C) Apply edits (`reconcile_decision = 'apply_edits'`) — guarded by current application & planner preconditions
+            if ($hasCommittedPlannerOp) {
+                $committedTaskId = (string) ($plannerLedgerEntry['task_id'] ?? ($entry['target_task_id'] ?? ($appRow['linked_task_id'] ?? '')));
+                $committedFp = (string) ($entry['original_fingerprint'] ?? ($entry['fingerprint'] ?? ($plannerLedgerEntry['custom_payload_hash'] ?? '')));
+                $origPayload = is_array($entry['original_payload'] ?? null) ? $entry['original_payload'] : null;
+                $origActionText = $origPayload !== null && isset($origPayload['chosen_action_text'])
+                    ? (string) $origPayload['chosen_action_text']
+                    : (string) ($appRow['chosen_action_text'] ?? '');
+                $origProposed = $origPayload !== null && is_array($origPayload['proposed_task_change'] ?? null)
+                    ? $origPayload['proposed_task_change']
+                    : $storedProposed;
+
+                // Check if a reconciliation (`apply_edits`) under `$reconcileOpId` ALREADY committed in the application ledger
+                // (safe replay after a lost reconciliation response!)
+                $existingReconcileEntry = isset($ledger[$reconcileOpId]) && is_array($ledger[$reconcileOpId])
+                    ? $ledger[$reconcileOpId]
+                    : null;
+                if ($existingReconcileEntry !== null && ($existingReconcileEntry['status'] ?? '') === 'committed') {
+                    $recFp = (string) ($existingReconcileEntry['fingerprint'] ?? '');
+                    if ($recFp !== '' && !hash_equals($recFp, $fingerprint)) {
+                        throw new StrategySessionsConflictException(
+                            "Reconciliation identity '{$reconcileOpId}' was already committed with different parameters.",
+                            'action_payload_conflict',
+                            409,
+                            [
+                                'action_id'               => $actionId,
+                                'reconcile_action_id'     => $reconcileOpId,
+                                'reconciliation_required' => true,
+                                'committed_task_id'       => $committedTaskId,
+                                'application'             => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                            ]
+                        );
+                    }
+                    $hydratedRecReplay = $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false);
+                    return [
+                        'application'         => $hydratedRecReplay,
+                        'planner_revision'    => $currentPlannerRevision,
+                        'capacity_summary'    => $this->computePlannerCapacitySummary($studentId, $rawPlannerData),
+                        'is_replay'           => true,
+                        'recovered'           => true,
+                        'reconciled'          => true,
+                        'reconcile_action_id' => $reconcileOpId,
+                    ];
                 }
 
-                $hydratedReplay = $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false);
-                return [
-                    'application'      => $hydratedReplay,
-                    'planner_revision' => $currentPlannerRevision,
-                    'capacity_summary' => $this->computePlannerCapacitySummary($studentId, $rawPlannerData),
-                    'is_replay'        => true,
-                ];
-            }
+                // Also check if the reconciliation's planner update (`$reconcilePlanActionId`) already committed in `power_planner/default`
+                // before the application receipt was finalized (lost reconciliation response at the planner-commit gap!)
+                $reconcilePlannerLedgerEntry = $this->planService->getPlannerActionLedgerEntry($studentId, $reconcilePlanActionId);
+                $hasCommittedReconcilePlannerOp = ($reconcilePlannerLedgerEntry !== null && !empty($reconcilePlannerLedgerEntry['task_id']))
+                    || ($existingReconcileEntry !== null && !empty($existingReconcileEntry['planner_committed']));
 
-            // 2. Planner operation ALREADY committed, but application receipt is still `in_progress` / unfinalized
-            //    (covers both `after_planner_commit_before_receipt` and `after_planner_commit_before_app_finalize` / `before_final_receipt_db_write`)
-            if ($hasCommittedPlannerOp) {
-                $committedTaskId = (string) ($plannerLedgerEntry['task_id'] ?? ($entry['target_task_id'] ?? ''));
-                $committedFp = (string) ($entry['fingerprint'] ?? ($plannerLedgerEntry['custom_payload_hash'] ?? ''));
+                // Helper to build a refreshed comparison against `$committedTaskId` at `$currentPlannerRevision`
+                $buildCommittedTaskRefreshedComparison = function (?array $baselineForComp = null) use (
+                    $studentId,
+                    $matchedSession,
+                    &$rawPlannerData,
+                    &$currentPlannerRevision,
+                    $committedTaskId,
+                    $rawProposedMerged,
+                    $chosenActionText,
+                    $explicitTargetDate
+                ): ?array {
+                    if ($committedTaskId === '') {
+                        return null;
+                    }
+                    return $this->buildValidatedTaskChangeSpec(
+                        $studentId,
+                        null,
+                        $rawPlannerData,
+                        $currentPlannerRevision,
+                        $committedTaskId,
+                        array_merge($rawProposedMerged, [
+                            'mode'            => 'edit_task',
+                            'create_new_task' => false,
+                            'session_title'   => (string) ($matchedSession['title'] ?? 'Strategy Session'),
+                        ]),
+                        $chosenActionText,
+                        $explicitTargetDate,
+                        $baselineForComp,
+                        false,
+                        false
+                    );
+                };
 
-                // If the retry request was edited while pending, reject until explicitly reconciled!
-                if ($committedFp !== '' && !hash_equals($committedFp, $fingerprint) && !in_array($reconcileDecision, ['keep_committed', 'apply_edits'], true)) {
+                // Helper to snapshot the live state of `$committedTaskId` in `wp_cnm_strategy_applications` when showing a refreshed comparison
+                $refreshStoredTaskBaselineSnapshot = function () use (
+                    $studentId,
+                    $appsTable,
+                    $appRow,
+                    &$rawPlannerData,
+                    &$currentPlannerRevision,
+                    $committedTaskId
+                ): ?array {
+                    if ($committedTaskId === '') {
+                        return null;
+                    }
+                    $liveTaskInfo = $this->resolveLinkedPlannerTaskStatus($studentId, $committedTaskId, $rawPlannerData, null, false);
+                    if ($liveTaskInfo === null || ($liveTaskInfo['availability'] ?? '') !== 'available') {
+                        return null;
+                    }
+                    $newSnap = [
+                        'task_id'          => $committedTaskId,
+                        'title'            => $liveTaskInfo['title'],
+                        'subject'          => $liveTaskInfo['subject'],
+                        'duration_minutes' => $liveTaskInfo['duration_minutes'],
+                        'date'             => $liveTaskInfo['date'],
+                        'start_time'       => $liveTaskInfo['start_time'],
+                        'planner_revision' => $currentPlannerRevision,
+                    ];
+                    $updRes = $this->wpdb->update(
+                        $appsTable,
+                        ['linked_task_snapshot_json' => wp_json_encode($newSnap)],
+                        ['id' => (int) $appRow['id'], 'student_id' => $studentId]
+                    );
+                    if ($updRes === false || $this->wpdb->last_error !== '') {
+                        $this->assertNoDbError('Failed to refresh task baseline snapshot.');
+                    }
+                    return $newSnap;
+                };
+
+                // Check if this is an edited retry without an explicit reconciliation decision
+                // (Unless it is an identical retry of an already-committed reconciliation `$reconcilePlanActionId`)
+                $isIdenticalOriginalRetry = ($committedFp !== '' && hash_equals($committedFp, $fingerprint) && $reconcileDecision === '');
+                $isIdenticalReconcileRecovery = $hasCommittedReconcilePlannerOp
+                    && hash_equals((string) ($reconcilePlannerLedgerEntry['custom_payload_hash'] ?? ($existingReconcileEntry['fingerprint'] ?? '')), $fingerprint);
+
+                if (!$isIdenticalOriginalRetry && !$isIdenticalReconcileRecovery && !in_array($reconcileDecision, ['keep_committed', 'apply_edits'], true)) {
+                    $newSnap = $refreshStoredTaskBaselineSnapshot();
+                    if ($newSnap !== null) {
+                        $appRow['linked_task_snapshot_json'] = wp_json_encode($newSnap);
+                    }
+                    $refreshedComp = $buildCommittedTaskRefreshedComparison($newSnap);
                     throw new StrategySessionsConflictException(
                         "Your original planner update already committed before the connection was interrupted, and your retry contains edited fields. Choose whether to keep the committed planner task or apply your new edits.",
                         'action_payload_conflict',
                         409,
                         [
-                            'action_id'               => $actionId,
-                            'planner_action_id'       => $plannerActionId,
-                            'reconciliation_required' => true,
-                            'committed_task_id'       => $committedTaskId,
-                            'committed_task'          => $plannerLedgerEntry['current_task'] ?? ($plannerLedgerEntry['snapshot_after'] ?? null),
-                            'application'             => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                            'action_id'                => $actionId,
+                            'planner_action_id'        => $plannerActionId,
+                            'reconciliation_required'  => true,
+                            'committed_task_id'        => $committedTaskId,
+                            'committed_task'           => $plannerLedgerEntry['current_task'] ?? ($plannerLedgerEntry['snapshot_after'] ?? null),
+                            'current_version'          => (int) ($appRow['version'] ?? 1),
+                            'current_planner_revision' => $currentPlannerRevision,
+                            'refreshed_comparison'     => $refreshedComp,
+                            'application'              => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
                         ]
                     );
                 }
 
-                // If student explicitly chose `reconcile_decision = 'apply_edits'`, apply the edited specification to the original `$committedTaskId`
-                // (never creating a duplicate task!)
-                if ($reconcileDecision === 'apply_edits' && $committedTaskId !== '') {
-                    $editSpec = $this->buildValidatedTaskChangeSpec(
-                        $studentId,
-                        $matchedSession,
-                        $rawPlannerData,
-                        $currentPlannerRevision,
-                        $committedTaskId,
-                        array_merge($rawProposedMerged, ['mode' => 'edit_task']),
-                        $chosenActionText,
-                        $explicitTargetDate,
-                        null,
-                        true,
-                        true
-                    );
-                    if ($editSpec !== null && !empty($editSpec['task_available'])) {
-                        $reconcilePlanActionId = $plannerActionId . '_reconciled_' . substr($fingerprint, 0, 8);
+                // PATH A: Identical committed-operation recovery (no reconciliation needed, no repeated planner writes)
+                if ($isIdenticalOriginalRetry) {
+                    if ($entry !== null && ($entry['status'] ?? '') === 'committed') {
+                        $hydratedReplay = $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false);
+                        return [
+                            'application'      => $hydratedReplay,
+                            'planner_revision' => $currentPlannerRevision,
+                            'capacity_summary' => $this->computePlannerCapacitySummary($studentId, $rawPlannerData),
+                            'is_replay'        => true,
+                        ];
+                    }
+                }
+
+                // PATH B: Keep committed (`reconcile_decision = 'keep_committed'`)
+                //         Preserves committed work and subsequent external planner changes with zero planner writes.
+                if ($reconcileDecision === 'keep_committed') {
+                    if ($entry !== null && ($entry['status'] ?? '') === 'committed' && !empty($entry['reconciled_keep_committed_at'])) {
+                        $hydratedReplay = $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false);
+                        return [
+                            'application'        => $hydratedReplay,
+                            'planner_revision'   => $currentPlannerRevision,
+                            'capacity_summary'   => $this->computePlannerCapacitySummary($studentId, $rawPlannerData),
+                            'is_replay'          => true,
+                            'recovered'          => true,
+                            'reconciled'         => true,
+                            'reconcile_decision' => 'keep_committed',
+                        ];
+                    }
+                }
+
+                // PATH C: Apply edits (`reconcile_decision = 'apply_edits'` or recovery of `$hasCommittedReconcilePlannerOp`)
+                //         A new mutation on the original `$committedTaskId` requiring current application & planner preconditions
+                //         from a refreshed comparison explicitly confirmed by the student.
+                if ($reconcileDecision === 'apply_edits' || $isIdenticalReconcileRecovery) {
+                    if ($committedTaskId === '') {
+                        throw new StrategySessionsConflictException(
+                            'Cannot apply edited task change because the original committed task ID could not be resolved.',
+                            'linked_task_unavailable',
+                            409
+                        );
+                    }
+
+                    // Only run precondition checks and `updateTask()` if this reconciliation has NOT already committed in the planner
+                    if (!$isIdenticalReconcileRecovery) {
+                        // C1. Validate submitted application version (`expected_version`)
+                        $currentAppVerForRec = (int) ($appRow['version'] ?? 1);
+                        if (!array_key_exists('expected_version', $payload) || $payload['expected_version'] === null || $payload['expected_version'] === '' || (int) $payload['expected_version'] !== $currentAppVerForRec) {
+                            $newSnap = $refreshStoredTaskBaselineSnapshot();
+                            if ($newSnap !== null) {
+                                $appRow['linked_task_snapshot_json'] = wp_json_encode($newSnap);
+                            }
+                            $refreshedComp = $buildCommittedTaskRefreshedComparison($newSnap);
+                            throw new StrategySessionsConflictException(
+                                'This exercise application was updated since your comparison was generated. Review the latest version before applying your edited changes.',
+                                'stale_application_version',
+                                409,
+                                [
+                                    'expected_version'         => $payload['expected_version'] ?? null,
+                                    'current_version'          => $currentAppVerForRec,
+                                    'current_planner_revision' => $currentPlannerRevision,
+                                    'reconciliation_required'  => true,
+                                    'committed_task_id'        => $committedTaskId,
+                                    'refreshed_comparison'     => $refreshedComp,
+                                    'application'              => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                                ]
+                            );
+                        }
+
+                        // C2. Determine comparison baseline snapshot to detect external task changes since the comparison was shown
+                        $storedSnap = !empty($appRow['linked_task_snapshot_json'])
+                            ? (json_decode((string) $appRow['linked_task_snapshot_json'], true) ?: null)
+                            : null;
+                        $committedSnapRaw = is_array($plannerLedgerEntry['snapshot_after'] ?? null) ? $plannerLedgerEntry['snapshot_after'] : null;
+                        $committedRev = (int) ($plannerLedgerEntry['revision'] ?? ($entry['planner_revision'] ?? 0));
+                        $committedSnapNormalized = $committedSnapRaw !== null ? [
+                            'task_id'          => $committedTaskId,
+                            'title'            => (string) ($committedSnapRaw['title'] ?? ''),
+                            'subject'          => (string) ($committedSnapRaw['subject'] ?? 'General'),
+                            'duration_minutes' => isset($committedSnapRaw['duration']) ? (int) $committedSnapRaw['duration'] : null,
+                            'date'             => $committedSnapRaw['scheduled_date'] ?? ($committedSnapRaw['date'] ?? null),
+                            'start_time'       => $committedSnapRaw['start_time'] ?? null,
+                            'planner_revision' => $committedRev,
+                        ] : null;
+
+                        $reconcileBaselineSnap = (is_array($storedSnap) && (($storedSnap['task_id'] ?? '') === $committedTaskId) && (int) ($storedSnap['planner_revision'] ?? 0) >= $committedRev)
+                            ? $storedSnap
+                            : ($committedSnapNormalized ?? $storedSnap);
+
+                        // C3. Build validated change specification for `$committedTaskId`
+                        $editSpec = $this->buildValidatedTaskChangeSpec(
+                            $studentId,
+                            null,
+                            $rawPlannerData,
+                            $currentPlannerRevision,
+                            $committedTaskId,
+                            array_merge($rawProposedMerged, [
+                                'mode'            => 'edit_task',
+                                'create_new_task' => false,
+                                'session_title'   => (string) ($matchedSession['title'] ?? 'Strategy Session'),
+                            ]),
+                            $chosenActionText,
+                            $explicitTargetDate,
+                            $reconcileBaselineSnap,
+                            true,
+                            false
+                        );
+
+                        if ($editSpec === null || empty($editSpec['task_available'])) {
+                            throw new StrategySessionsConflictException(
+                                'The committed planner task was removed or cancelled in your study plan. Review the updated state before continuing.',
+                                'linked_task_unavailable',
+                                409,
+                                [
+                                    'linked_task_id'           => $committedTaskId,
+                                    'committed_task_id'        => $committedTaskId,
+                                    'reconciliation_required'  => true,
+                                    'current_planner_revision' => $currentPlannerRevision,
+                                    'refreshed_comparison'     => $editSpec,
+                                    'available_tasks'          => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
+                                    'application'              => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                                ]
+                            );
+                        }
+
+                        // C4. Validate submitted planner revision (`expected_planner_revision`) — never substitute `$currentPlannerRevision`!
+                        if (!array_key_exists('expected_planner_revision', $payload) || $payload['expected_planner_revision'] === null || $payload['expected_planner_revision'] === '' || (int) $payload['expected_planner_revision'] !== $currentPlannerRevision) {
+                            $newSnap = $refreshStoredTaskBaselineSnapshot();
+                            if ($newSnap !== null) {
+                                $appRow['linked_task_snapshot_json'] = wp_json_encode($newSnap);
+                            }
+                            $refreshedComp = $buildCommittedTaskRefreshedComparison($newSnap);
+                            throw new StrategySessionsConflictException(
+                                'Your study plan changed since this comparison was shown. Please review the refreshed comparison before confirming your edited task change.',
+                                'stale_planner_revision',
+                                409,
+                                [
+                                    'expected_planner_revision' => $payload['expected_planner_revision'] ?? null,
+                                    'current_planner_revision'  => $currentPlannerRevision,
+                                    'reconciliation_required'   => true,
+                                    'committed_task_id'         => $committedTaskId,
+                                    'refreshed_comparison'      => $refreshedComp,
+                                    'available_tasks'           => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
+                                    'application'               => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                                ]
+                            );
+                        }
+
+                        // C5. Detect changes to `$committedTaskId` since the comparison baseline was shown unless explicitly acknowledged
+                        if (!empty($editSpec['changed_since_baseline']) && empty($payload['acknowledge_refreshed_task'])) {
+                            $newSnap = $refreshStoredTaskBaselineSnapshot();
+                            if ($newSnap !== null) {
+                                $appRow['linked_task_snapshot_json'] = wp_json_encode($newSnap);
+                            }
+                            $refreshedComp = $buildCommittedTaskRefreshedComparison($newSnap);
+                            throw new StrategySessionsConflictException(
+                                'The committed task changed in your planner since you last reviewed it. Please review the refreshed comparison before applying your edits.',
+                                'linked_task_modified_externally',
+                                409,
+                                [
+                                    'linked_task_id'            => $committedTaskId,
+                                    'committed_task_id'         => $committedTaskId,
+                                    'reconciliation_required'   => true,
+                                    'current_planner_revision'  => $currentPlannerRevision,
+                                    'refreshed_comparison'      => $refreshedComp,
+                                    'application'               => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                                ]
+                            );
+                        }
+
+                        // C6. Persist durable `in_progress` reconciliation entry under its own stable identity `$reconcileOpId`
+                        //     while keeping `$ledger[$actionId]`'s original fingerprint & payload intact!
+                        $nowPreRec = current_time('mysql');
+                        $ledger[$reconcileOpId] = [
+                            'op'                   => 'reconcile_apply_edits',
+                            'reconciles_action_id' => $actionId,
+                            'planner_action_id'    => $reconcilePlanActionId,
+                            'fingerprint'          => $fingerprint,
+                            'payload'              => [
+                                'linked_task_id'       => $committedTaskId,
+                                'chosen_action_text'   => $chosenActionText,
+                                'proposed_task_change' => $rawProposedMerged,
+                                'explicit_target_date' => $explicitTargetDate,
+                            ],
+                            'status'               => 'in_progress',
+                            'started_at'           => $nowPreRec,
+                            'target_task_id'       => $committedTaskId,
+                            'planner_committed'    => false,
+                        ];
+                        $preRecWritten = $this->wpdb->update(
+                            $appsTable,
+                            ['action_ledger_json' => wp_json_encode($ledger)],
+                            [
+                                'id'         => (int) $appRow['id'],
+                                'student_id' => $studentId,
+                                'version'    => $currentAppVerForRec,
+                            ]
+                        );
+                        if ($preRecWritten === false || $this->wpdb->last_error !== '') {
+                            $this->assertNoDbError('Failed to persist pre-commit reconciliation receipt.');
+                            throw new StrategySessionsConflictException(
+                                'Failed to persist pre-commit reconciliation receipt. Please retry.',
+                                'database_persistence_error',
+                                503,
+                                ['retryable' => true]
+                            );
+                        }
+
+                        // C7. Execute planner update on the original `$committedTaskId` using the student-confirmed `expected_planner_revision`
+                        $confirmedPlanRev = (int) $payload['expected_planner_revision'];
                         $reconcileUpdatePayload = [
                             'task_id'             => $committedTaskId,
                             'action_id'           => $reconcilePlanActionId,
                             'action_payload_hash' => $fingerprint,
-                            'expected_revision'   => $currentPlannerRevision,
+                            'expected_revision'   => $confirmedPlanRev,
                             'notes'               => $editSpec['merged_notes'],
-                            'duration'            => $editSpec['proposed']['duration_minutes'],
                         ];
-                        if (!empty($editSpec['proposed']['date'])) {
-                            $reconcileUpdatePayload['new_date'] = $editSpec['proposed']['date'];
+                        if ($editSpec['proposed']['duration_minutes'] !== null) {
+                            $reconcileUpdatePayload['duration'] = (int) $editSpec['proposed']['duration_minutes'];
                         }
-                        if ($editSpec['proposed']['start_time'] !== null) {
+                        if (!empty($editSpec['proposed']['date'])) {
+                            $reconcileUpdatePayload['new_date'] = (string) $editSpec['proposed']['date'];
+                        }
+                        if (array_key_exists('proposed_start_time', $rawProposedMerged) || $editSpec['proposed']['start_time'] !== null) {
                             $reconcileUpdatePayload['start_time'] = $editSpec['proposed']['start_time'];
                         }
-                        if (empty($editSpec['current']['is_completed']) && !empty($editSpec['proposed']['title'])) {
-                            $reconcileUpdatePayload['title'] = $editSpec['proposed']['title'];
+                        if (
+                            empty($editSpec['current']['is_completed'])
+                            && isset($rawProposedMerged['proposed_title'])
+                            && trim((string) $rawProposedMerged['proposed_title']) !== ''
+                            && !empty($editSpec['proposed']['title'])
+                        ) {
+                            $reconcileUpdatePayload['title'] = (string) $editSpec['proposed']['title'];
                         }
+
                         $this->planService->updateTask($studentId, $reconcileUpdatePayload);
+
+                        // Support failure injection immediately after reconciliation planner commit before receipt write
+                        $this->triggerFailureCheckpointIfArmed($studentId, 'after_reconcile_planner_commit_before_receipt', $payload);
+                        $this->triggerFailureCheckpointIfArmed($studentId, 'after_planner_commit_before_receipt', $payload);
+
                         [$rawPlannerData, $currentPlannerRevision] = $this->planService->getRawPlannerState($studentId);
+                        $this->assertNoDbError('Database error while reloading planner state after reconciliation.');
                     }
                 }
 
-                // Finalize the application receipt without re-running the original planner mutation
-                // (preserving any external planner edits made after the commit!)
+                // Finalize the application receipt (for Path A, Path B, or Path C)
                 $liveRecoveredTask = $committedTaskId !== ''
                     ? $this->resolveLinkedPlannerTaskStatus($studentId, $committedTaskId, $rawPlannerData, null, false)
                     : null;
@@ -4726,28 +5064,55 @@ class StrategySessionsService
                 $currentVerRec = (int) ($appRow['version'] ?? 1);
                 $newVerRec = $currentVerRec + 1;
 
-                $effectiveActionTextRec = ($reconcileDecision === 'keep_committed' && !empty($appRow['chosen_action_text']))
-                    ? (string) $appRow['chosen_action_text']
-                    : $chosenActionText;
-                $effectiveProposedRec = ($reconcileDecision === 'keep_committed' && !empty($storedProposed))
-                    ? $storedProposed
-                    : $rawProposedMerged;
-                $effectiveFpRec = ($reconcileDecision === 'keep_committed' && $committedFp !== '')
-                    ? $committedFp
-                    : $fingerprint;
+                $isApplyEditsPath = ($reconcileDecision === 'apply_edits' || $isIdenticalReconcileRecovery);
+                $effectiveActionTextRec = $isApplyEditsPath ? $chosenActionText : $origActionText;
+                $effectiveProposedRec = $isApplyEditsPath ? $rawProposedMerged : $origProposed;
+                $effectiveLastActionId = $isApplyEditsPath ? $reconcileOpId : $actionId;
+                $effectiveLastActionHash = $isApplyEditsPath ? $fingerprint : $committedFp;
 
+                // Always keep the original operation's fingerprint & payload intact in `$ledger[$actionId]`!
                 $ledger[$actionId] = array_merge($entry ?? [], [
-                    'op'                => 'apply_task_change',
-                    'planner_action_id' => $plannerActionId,
-                    'fingerprint'       => $effectiveFpRec,
-                    'status'            => 'committed',
-                    'target_task_id'    => $committedTaskId,
-                    'planner_committed' => true,
-                    'planner_revision'  => $currentPlannerRevision,
-                    'recovered_at'      => $nowRec,
-                    'committed_at'      => $nowRec,
-                    'version'           => $newVerRec,
+                    'op'                   => 'apply_task_change',
+                    'planner_action_id'    => $plannerActionId,
+                    'fingerprint'          => $committedFp !== '' ? $committedFp : $fingerprint,
+                    'original_fingerprint' => $committedFp !== '' ? $committedFp : $fingerprint,
+                    'original_payload'     => $origPayload ?? [
+                        'linked_task_id'       => $committedTaskId,
+                        'chosen_action_text'   => $origActionText,
+                        'proposed_task_change' => $origProposed,
+                    ],
+                    'status'               => 'committed',
+                    'target_task_id'       => $committedTaskId,
+                    'planner_committed'    => true,
+                    'planner_revision'     => (int) ($plannerLedgerEntry['revision'] ?? ($entry['planner_revision'] ?? $currentPlannerRevision)),
+                    'recovered_at'         => $entry['recovered_at'] ?? $nowRec,
+                    'committed_at'         => $entry['committed_at'] ?? $nowRec,
+                    'version'              => $entry['version'] ?? $newVerRec,
                 ]);
+                if ($reconcileDecision === 'keep_committed') {
+                    $ledger[$actionId]['reconciled_keep_committed_at'] = $nowRec;
+                }
+                if ($isApplyEditsPath) {
+                    $ledger[$actionId]['reconciled_by_action_id'] = $reconcileOpId;
+                    $ledger[$reconcileOpId] = array_merge($existingReconcileEntry ?? [], [
+                        'op'                   => 'reconcile_apply_edits',
+                        'reconciles_action_id' => $actionId,
+                        'planner_action_id'    => $reconcilePlanActionId,
+                        'fingerprint'          => $fingerprint,
+                        'payload'              => [
+                            'linked_task_id'       => $committedTaskId,
+                            'chosen_action_text'   => $chosenActionText,
+                            'proposed_task_change' => $rawProposedMerged,
+                            'explicit_target_date' => $explicitTargetDate,
+                        ],
+                        'status'               => 'committed',
+                        'target_task_id'       => $committedTaskId,
+                        'planner_committed'    => true,
+                        'planner_revision'     => $currentPlannerRevision,
+                        'committed_at'         => $nowRec,
+                        'version'              => $newVerRec,
+                    ]);
+                }
 
                 $this->triggerFailureCheckpointIfArmed($studentId, 'before_final_receipt_db_write', $payload);
 
@@ -4767,8 +5132,8 @@ class StrategySessionsService
                         'planner_handoff_status'    => 'confirmed_applied',
                         'applied_planner_revision'  => $currentPlannerRevision,
                         'explicit_target_date'      => ($snapAfterRec['date'] ?? null) ?? ($appRow['explicit_target_date'] ?? null),
-                        'last_action_id'            => $actionId,
-                        'last_action_hash'          => $effectiveFpRec,
+                        'last_action_id'            => $effectiveLastActionId,
+                        'last_action_hash'          => $effectiveLastActionHash,
                         'action_ledger_json'        => wp_json_encode($ledger),
                         'version'                   => $newVerRec,
                         'updated_at'                => $nowRec,
@@ -4778,13 +5143,19 @@ class StrategySessionsService
                     'Failed to finalize recovered strategy application receipt.'
                 );
 
+                $this->triggerFailureCheckpointIfArmed($studentId, 'after_apply_task_change_commit', $payload);
+                $this->triggerFailureCheckpointIfArmed($studentId, 'after_reconcile_apply_edits_commit', $payload);
+
                 $hydratedRec = $this->hydrateApplicationForClient($studentId, $recoveredRow, $matchedSession, $rawPlannerData, false);
                 return [
-                    'application'      => $hydratedRec,
-                    'planner_revision' => $currentPlannerRevision,
-                    'capacity_summary' => $this->computePlannerCapacitySummary($studentId, $rawPlannerData, $snapAfterRec['date'] ?? null),
-                    'is_replay'        => true,
-                    'recovered'        => true,
+                    'application'         => $hydratedRec,
+                    'planner_revision'    => $currentPlannerRevision,
+                    'capacity_summary'    => $this->computePlannerCapacitySummary($studentId, $rawPlannerData, $snapAfterRec['date'] ?? null),
+                    'is_replay'           => !$isApplyEditsPath || $isIdenticalReconcileRecovery,
+                    'recovered'           => true,
+                    'reconciled'          => ($reconcileDecision !== '' || $isIdenticalReconcileRecovery),
+                    'reconcile_decision'  => $isApplyEditsPath ? 'apply_edits' : ($reconcileDecision !== '' ? $reconcileDecision : null),
+                    'reconcile_action_id' => $isApplyEditsPath ? $reconcileOpId : null,
                 ];
             }
 
@@ -4953,13 +5324,21 @@ class StrategySessionsService
             // 6. Write durable `in_progress` receipt with `$plannerActionId` BEFORE mutating the planner
             $now = current_time('mysql');
             $ledger[$actionId] = [
-                'op'                => 'apply_task_change',
-                'planner_action_id' => $plannerActionId,
-                'fingerprint'       => $fingerprint,
-                'status'            => 'in_progress',
-                'started_at'        => $now,
-                'target_task_id'    => $linkedTaskId,
-                'planner_committed' => false,
+                'op'                   => 'apply_task_change',
+                'planner_action_id'    => $plannerActionId,
+                'fingerprint'          => $fingerprint,
+                'original_fingerprint' => $fingerprint,
+                'original_payload'     => [
+                    'mode'                 => $mode,
+                    'linked_task_id'       => $linkedTaskId,
+                    'chosen_action_text'   => $chosenActionText,
+                    'proposed_task_change' => $proposedChangeNormalized,
+                    'explicit_target_date' => $explicitTargetDate,
+                ],
+                'status'               => 'in_progress',
+                'started_at'           => $now,
+                'target_task_id'       => $linkedTaskId,
+                'planner_committed'    => false,
             ];
 
             $inProgWritten = $this->wpdb->update(

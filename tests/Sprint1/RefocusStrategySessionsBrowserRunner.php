@@ -32,6 +32,7 @@ $cliOpts = getopt('', [
     'helper-action::',
     'student-id::',
     'failure-point::',
+    'task-id::',
     'artifact-dir::',
 ]);
 
@@ -56,21 +57,51 @@ if (!empty($cliOpts['helper-action'])) {
         exit(0);
     }
 
+    if ($act === 'external_planner_edit') {
+        $tid = (string) ($cliOpts['task-id'] ?? '');
+        $planSvc = new PlanJourneyService();
+        [, $curRev] = $planSvc->getRawPlannerState($sid);
+        $updRes = $planSvc->updateTask($sid, [
+            'task_id'           => $tid,
+            'action_id'         => 'browser_ext_edit_' . uniqid(),
+            'expected_revision' => $curRev,
+            'title'             => 'Rotational Motion (Externally Updated Before Reconcile)',
+        ]);
+        echo PHP_EOL . wp_json_encode([
+            'updated'      => true,
+            'new_revision' => (int) ($updRes['revision'] ?? ($curRev + 1)),
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
     if ($act === 'verify_state') {
         $appsTable = $p . 'cnm_strategy_applications';
         $appRows = $wpdb->get_results($wpdb->prepare(
             "SELECT application_uid, session_id, exercise_status, application_status, planner_handoff_status,
                     linked_task_id, chosen_action_text, is_student_reported_trial, feedback_outcome,
-                    follow_up_change_note, linked_evidence_json, version
+                    follow_up_change_note, linked_evidence_json, last_action_id, action_ledger_json, version
                FROM {$appsTable}
               WHERE student_id = %d
               ORDER BY id ASC",
             $sid
         ), ARRAY_A) ?: [];
 
-        $toolRepo = new UniversalToolRepository();
-        $planRow = $toolRepo->getCurrentState($sid, 'power_planner', 'default');
-        $planData = is_object($planRow) && is_array($planRow->data_decoded ?? null) ? $planRow->data_decoded : [];
+        $planSvc = new PlanJourneyService();
+        [$planData, $planRev] = $planSvc->getRawPlannerState($sid);
+        $allTasks = [];
+        foreach (($planData['planner'] ?? []) as $dateKey => $dayObj) {
+            foreach (($dayObj['blocks'] ?? []) as $blk) {
+                if (is_array($blk)) {
+                    $allTasks[] = [
+                        'id'       => $blk['id'] ?? '',
+                        'title'    => $blk['title'] ?? '',
+                        'duration' => (int) ($blk['duration'] ?? 0),
+                        'date'     => $dateKey,
+                        'notes'    => $blk['notes'] ?? '',
+                    ];
+                }
+            }
+        }
 
         $sharedCount = (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM {$p}cnm_mentor_shared_reviews WHERE student_id = %d",
@@ -84,7 +115,8 @@ if (!empty($cliOpts['helper-action'])) {
         echo PHP_EOL . wp_json_encode([
             'application_count' => count($appRows),
             'applications'      => $appRows,
-            'planner_revision'  => (int) ($planData['revision'] ?? 1),
+            'planner_revision'  => $planRev,
+            'planner_tasks'     => $allTasks,
             'shared_count'      => $sharedCount,
             'xp_count'          => $xpCount,
         ]) . PHP_EOL;

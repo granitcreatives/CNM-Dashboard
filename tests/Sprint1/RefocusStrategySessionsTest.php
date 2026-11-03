@@ -1691,7 +1691,7 @@ PHP);
         'Finding 3: Create recovery at planner-commit gap reuses original task_id via planner_action_id, avoids duplicate creation, and preserves external planner edits'
     );
 
-    // 3b. Edit task recovery at `after_planner_commit_before_receipt` + explicit reconciliation (`reconcile_decision = 'apply_edits'`)
+    // 3b. Edit task recovery at `after_planner_commit_before_receipt` + guarded `apply_edits` & `keep_committed` reconciliation
     $editGapSave = $strategyService->saveExercise($studentB, [
         'session_id'         => $sessionEditOnlyId,
         'action_id'          => 'edit_gap_save_' . $suffix,
@@ -1722,29 +1722,264 @@ PHP);
         $editGapCaught = ($ce->getHttpStatus() === 503);
     }
 
-    // Reconcile with `reconcile_decision = 'apply_edits'` to update duration to 45 min on the same task_id
+    // Trigger initial reconciliation comparison (edited retry without reconcile_decision -> 409 action_payload_conflict)
+    $initialConflictComp = null;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'            => true,
+            'session_id'           => $sessionEditOnlyId,
+            'application_uid'      => $editGapUid,
+            'action_id'            => $editGapActId,
+            'linked_task_id'       => $gapCommittedTaskId,
+            'chosen_action_text'   => '45 min · Reconciled edit after crash',
+            'expected_version'     => 1,
+            'proposed_task_change' => [
+                'mode'                      => 'edit_task',
+                'proposed_duration_minutes' => 45,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $ctx = $ce->getContextData();
+        $initialConflictComp = $ctx['refreshed_comparison'] ?? null;
+    }
+    $staleReviewedPlannerRev = (int) ($initialConflictComp['planner_revision'] ?? 0);
+    assert_ss(
+        $editGapCaught && is_array($initialConflictComp) && $staleReviewedPlannerRev > 0,
+        'Defect 2: Edited retry after interrupted commit returns 409 action_payload_conflict with refreshed_comparison and planner_revision'
+    );
+
+    // Perform an external planner edit on `$gapCommittedTaskId` AND create an unrelated planner task BEFORE student confirms `apply_edits`
+    $unrelatedCreate = $planService->createTask($studentB, [
+        'action_id'         => 'unrelated_plan_op_' . $suffix,
+        'title'             => 'Unrelated Physics Task Preserved During Reconcile',
+        'chapter'           => 'Unrelated Physics Task Preserved During Reconcile',
+        'subject'           => 'Physics',
+        'duration'          => 20,
+        'date'              => '2026-11-06',
+        'expected_revision' => $staleReviewedPlannerRev,
+    ]);
+    $unrelatedTaskId = (string) ($unrelatedCreate['task']['id'] ?? '');
+    $revAfterUnrelated = (int) ($unrelatedCreate['revision'] ?? ($staleReviewedPlannerRev + 1));
+
+    $extUpdateOnTarget = $planService->updateTask($studentB, [
+        'task_id'           => $gapCommittedTaskId,
+        'action_id'         => 'ext_target_edit_' . $suffix,
+        'expected_revision' => $revAfterUnrelated,
+        'title'             => 'Externally Edited Title Before Apply Edits Confirmation',
+    ]);
+    $revBeforeStaleConfirm = (int) ($extUpdateOnTarget['revision'] ?? ($revAfterUnrelated + 1));
+
+    // Attempt `apply_edits` using the stale `expected_planner_revision` (`$staleReviewedPlannerRev`) -> MUST return 409 with 0 planner writes!
+    $stalePlanConfirmCaught = false;
+    $refreshedCompAfterExtPlan = null;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'                 => true,
+            'session_id'                => $sessionEditOnlyId,
+            'application_uid'           => $editGapUid,
+            'action_id'                 => $editGapActId,
+            'linked_task_id'            => $gapCommittedTaskId,
+            'chosen_action_text'        => '45 min · Reconciled edit after crash',
+            'expected_version'          => 1,
+            'expected_planner_revision' => $staleReviewedPlannerRev,
+            'reconcile_decision'        => 'apply_edits',
+            'proposed_task_change'      => [
+                'mode'                      => 'edit_task',
+                'proposed_duration_minutes' => 45,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $ctx = $ce->getContextData();
+        $stalePlanConfirmCaught = ($ce->getHttpStatus() === 409 && $ce->getErrorCode() === 'stale_planner_revision');
+        $refreshedCompAfterExtPlan = $ctx['refreshed_comparison'] ?? null;
+    }
+    [, $revAfterStalePlanAttempt] = $planService->getRawPlannerState($studentB);
+    assert_ss(
+        $stalePlanConfirmCaught
+        && is_array($refreshedCompAfterExtPlan)
+        && $revAfterStalePlanAttempt === $revBeforeStaleConfirm
+        && (int) ($refreshedCompAfterExtPlan['planner_revision'] ?? 0) === $revBeforeStaleConfirm,
+        'Defect 2: Stale planner revision on apply_edits returns 409 stale_planner_revision with refreshed_comparison and zero additional planner writes'
+    );
+
+    // Concurrent application edit (`saveExercise`) before `apply_edits` confirmation bumps application version from 1 -> 2
+    $concAppSaveBeforeReconcile = $strategyService->saveExercise($studentB, [
+        'session_id'         => $sessionEditOnlyId,
+        'application_uid'    => $editGapUid,
+        'action_id'          => 'conc_app_save_before_rec_' . $suffix,
+        'save_mode'          => 'saved',
+        'expected_version'   => 1,
+        'linked_task_id'     => $gapCommittedTaskId,
+        'chosen_action_text' => '45 min · Reconciled edit after crash',
+    ]);
+    $bumpedAppVer = (int) ($concAppSaveBeforeReconcile['application']['version'] ?? 0);
+
+    // Attempt `apply_edits` with stale `expected_version = 1` -> MUST return 409 stale_application_version with 0 planner writes!
+    $staleAppConfirmCaught = false;
+    $refreshedCompAfterStaleApp = null;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'                  => true,
+            'session_id'                 => $sessionEditOnlyId,
+            'application_uid'            => $editGapUid,
+            'action_id'                  => $editGapActId,
+            'linked_task_id'             => $gapCommittedTaskId,
+            'chosen_action_text'         => '45 min · Reconciled edit after crash',
+            'expected_version'           => 1,
+            'expected_planner_revision'  => $revBeforeStaleConfirm,
+            'acknowledge_refreshed_task' => true,
+            'reconcile_decision'         => 'apply_edits',
+            'proposed_task_change'       => [
+                'mode'                      => 'edit_task',
+                'proposed_duration_minutes' => 45,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $ctx = $ce->getContextData();
+        $staleAppConfirmCaught = ($ce->getHttpStatus() === 409 && $ce->getErrorCode() === 'stale_application_version');
+        $refreshedCompAfterStaleApp = $ctx['refreshed_comparison'] ?? null;
+    }
+    [, $revAfterStaleAppAttempt] = $planService->getRawPlannerState($studentB);
+    assert_ss(
+        $staleAppConfirmCaught
+        && $bumpedAppVer === 2
+        && is_array($refreshedCompAfterStaleApp)
+        && $revAfterStaleAppAttempt === $revBeforeStaleConfirm,
+        'Defect 2: Concurrent application edit before apply_edits confirmation returns 409 stale_application_version with refreshed_comparison and zero additional planner writes'
+    );
+
+    // Confirm `apply_edits` with refreshed preconditions (`expected_version = 2`, `expected_planner_revision = $revBeforeStaleConfirm`, `acknowledge_refreshed_task = true`),
+    // injecting a lost reconciliation response (`after_reconcile_apply_edits_commit`) followed by identical retry!
+    $reconcileOpId = 'reconcile_op_' . $suffix;
+    $strategyService->setSimulatedFailure('after_reconcile_apply_edits_commit', 'Simulated lost reconciliation response after commit');
+    $lostReconcileRespCaught = false;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'                  => true,
+            'session_id'                 => $sessionEditOnlyId,
+            'application_uid'            => $editGapUid,
+            'action_id'                  => $editGapActId,
+            'reconcile_action_id'        => $reconcileOpId,
+            'linked_task_id'             => $gapCommittedTaskId,
+            'chosen_action_text'         => '45 min · Reconciled edit after crash',
+            'expected_version'           => $bumpedAppVer,
+            'expected_planner_revision'  => $revBeforeStaleConfirm,
+            'acknowledge_refreshed_task' => true,
+            'reconcile_decision'         => 'apply_edits',
+            'proposed_task_change'       => [
+                'mode'                      => 'edit_task',
+                'proposed_duration_minutes' => 45,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $lostReconcileRespCaught = ($ce->getHttpStatus() === 503);
+    }
+    [, $revAfterFirstReconcileCommit] = $planService->getRawPlannerState($studentB);
+
+    // Retry the identical reconciliation request after the lost response -> must succeed with 0 additional planner writes, 0 duplicate tasks, and original receipt intact!
     $reconciledEditRes = $strategyService->applyTaskChange($studentB, [
-        'confirmed'            => true,
-        'session_id'           => $sessionEditOnlyId,
-        'application_uid'      => $editGapUid,
-        'action_id'            => $editGapActId,
-        'linked_task_id'       => $gapCommittedTaskId,
-        'chosen_action_text'   => '45 min · Reconciled edit after crash',
-        'expected_version'     => 1,
-        'reconcile_decision'   => 'apply_edits',
-        'proposed_task_change' => [
+        'confirmed'                  => true,
+        'session_id'                 => $sessionEditOnlyId,
+        'application_uid'            => $editGapUid,
+        'action_id'                  => $editGapActId,
+        'reconcile_action_id'        => $reconcileOpId,
+        'linked_task_id'             => $gapCommittedTaskId,
+        'chosen_action_text'         => '45 min · Reconciled edit after crash',
+        'expected_version'           => $bumpedAppVer,
+        'expected_planner_revision'  => $revBeforeStaleConfirm,
+        'acknowledge_refreshed_task' => true,
+        'reconcile_decision'         => 'apply_edits',
+        'proposed_task_change'       => [
             'mode'                      => 'edit_task',
             'proposed_duration_minutes' => 45,
         ],
     ]);
-    [$planAfterEditRec] = $planService->getRawPlannerState($studentB);
+    [$planAfterEditRec, $revAfterReconcileRetry] = $planService->getRawPlannerState($studentB);
     $blocksNov05AfterEdit = $planAfterEditRec['planner']['2026-11-05']['blocks'] ?? [];
+    $blocksNov06Unrelated = $planAfterEditRec['planner']['2026-11-06']['blocks'] ?? [];
+
+    $rawAppAfterRec = $wpdb->get_row($wpdb->prepare(
+        "SELECT * FROM {$wpdb->prefix}cnm_strategy_applications WHERE application_uid = %s",
+        $editGapUid
+    ), ARRAY_A);
+    $ledgerAfterRec = json_decode((string) ($rawAppAfterRec['action_ledger_json'] ?? '{}'), true) ?: [];
+    $origLedgerEntry = $ledgerAfterRec[$editGapActId] ?? [];
+    $reconcileLedgerEntry = $ledgerAfterRec[$reconcileOpId] ?? [];
+
     assert_ss(
-        $editGapCaught
+        $lostReconcileRespCaught
         && !empty($reconciledEditRes['recovered'])
+        && !empty($reconciledEditRes['is_replay'])
+        && $revAfterFirstReconcileCommit === ($revBeforeStaleConfirm + 1)
+        && $revAfterReconcileRetry === $revAfterFirstReconcileCommit
         && count($blocksNov05AfterEdit) === 1
-        && (int) ($blocksNov05AfterEdit[0]['duration'] ?? 0) === 45,
-        'Finding 3: Edit task recovery at planner-commit gap supports explicit reconciliation (apply_edits) on the original task_id without duplication'
+        && ($blocksNov05AfterEdit[0]['id'] ?? '') === $gapCommittedTaskId
+        && (int) ($blocksNov05AfterEdit[0]['duration'] ?? 0) === 45
+        && ($blocksNov05AfterEdit[0]['title'] ?? '') === 'Externally Edited Title Before Apply Edits Confirmation'
+        && count($blocksNov06Unrelated) === 1
+        && ($blocksNov06Unrelated[0]['id'] ?? '') === $unrelatedTaskId
+        && ($origLedgerEntry['original_payload']['chosen_action_text'] ?? '') === '30 min · First edit before crash'
+        && ($origLedgerEntry['fingerprint'] ?? '') === ($origLedgerEntry['original_fingerprint'] ?? 'mismatch')
+        && ($origLedgerEntry['reconciled_by_action_id'] ?? '') === $reconcileOpId
+        && ($reconcileLedgerEntry['op'] ?? '') === 'reconcile_apply_edits'
+        && ($reconcileLedgerEntry['reconciles_action_id'] ?? '') === $editGapActId
+        && ($reconcileLedgerEntry['fingerprint'] ?? '') !== ($origLedgerEntry['fingerprint'] ?? ''),
+        'Defect 2: Refreshed & confirmed apply_edits updates original task_id, preserves unrelated changes, keeps original receipt intact, records separate reconcile identity, and safely replays after lost reconciliation response'
+    );
+
+    // 3c. Verify `keep_committed` preserves committed work and subsequent external changes with 0 planner writes
+    $keepGapActId = 'keep_gap_apply_' . $suffix;
+    $strategyService->setSimulatedFailure('after_planner_commit_before_receipt', 'Crash after edit_task commit before keep_committed');
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'                 => true,
+            'session_id'                => $sessionEditOnlyId,
+            'application_uid'           => $editGapUid,
+            'action_id'                 => $keepGapActId,
+            'linked_task_id'            => $gapCommittedTaskId,
+            'chosen_action_text'        => '35 min · Committed before keep_committed',
+            'expected_version'          => (int) $reconciledEditRes['application']['version'],
+            'expected_planner_revision' => $revAfterReconcileRetry,
+            'proposed_task_change'      => [
+                'mode'                      => 'edit_task',
+                'proposed_duration_minutes' => 35,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        // expected simulated interruption
+    }
+    [, $revAfterKeepGapCommit] = $planService->getRawPlannerState($studentB);
+    $extEditBeforeKeep = $planService->updateTask($studentB, [
+        'task_id'           => $gapCommittedTaskId,
+        'action_id'         => 'ext_before_keep_' . $suffix,
+        'expected_revision' => $revAfterKeepGapCommit,
+        'title'             => 'External Title Preserved By Keep Committed',
+    ]);
+    $revBeforeKeepDecision = (int) ($extEditBeforeKeep['revision'] ?? ($revAfterKeepGapCommit + 1));
+
+    $keepCommittedRes = $strategyService->applyTaskChange($studentB, [
+        'confirmed'            => true,
+        'session_id'           => $sessionEditOnlyId,
+        'application_uid'      => $editGapUid,
+        'action_id'            => $keepGapActId,
+        'linked_task_id'       => $gapCommittedTaskId,
+        'chosen_action_text'   => '60 min · Unapplied edit discarded by keep_committed',
+        'reconcile_decision'   => 'keep_committed',
+        'proposed_task_change' => [
+            'mode'                      => 'edit_task',
+            'proposed_duration_minutes' => 60,
+        ],
+    ]);
+    [$planAfterKeep, $revAfterKeepDecision] = $planService->getRawPlannerState($studentB);
+    $blockAfterKeep = $planAfterKeep['planner']['2026-11-05']['blocks'][0] ?? [];
+    assert_ss(
+        !empty($keepCommittedRes['reconciled'])
+        && ($keepCommittedRes['reconcile_decision'] ?? '') === 'keep_committed'
+        && $revAfterKeepDecision === $revBeforeKeepDecision
+        && (int) ($blockAfterKeep['duration'] ?? 0) === 35
+        && ($blockAfterKeep['title'] ?? '') === 'External Title Preserved By Keep Committed'
+        && ($keepCommittedRes['application']['chosen_action_text'] ?? '') === '35 min · Committed before keep_committed',
+        'Defect 2: keep_committed preserves committed work and subsequent external planner changes with zero additional planner writes'
     );
 
     // --- Finding 5: Authored Mode Restrictions, Session Provenance Binding & Duration Validation ---

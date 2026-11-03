@@ -190,7 +190,7 @@ async function main() {
             }
             let debugInfo = '';
             try {
-                debugInfo = await evalScript('JSON.stringify({ href: window.location.href, title: document.title, text: (document.body ? document.body.innerText : "").slice(0, 500) })');
+                debugInfo = await evalScript('JSON.stringify({ href: window.location.href, title: document.title, modal: document.getElementById("cnmSsReviewTaskModal")?.innerText || null, pill: document.getElementById("cnmSsSaveStatusPill")?.innerText || null, text: (document.body ? document.body.innerText : "").slice(0, 400) })');
             } catch (e) {}
             throw new Error(`Timed out (${timeoutMs}ms) waiting for: ${desc} | Debug: ${debugInfo}`);
         }
@@ -514,9 +514,10 @@ async function main() {
         await tab.waitForCondition(`Math.abs(document.getElementById('cnmSsVideoElement').currentTime - 42) < 1.5`, 5000, 'Scrubber seeked video to 42s');
         await new Promise(r => setTimeout(r, 600));
 
+        await tab.evalScript('window.__ssReloading = true');
         await tab.send('Page.reload', { ignoreCache: false });
         await tab.waitForCondition(
-            `document.readyState === 'complete' && !!document.getElementById('cnmSsVideoElement') && document.getElementById('cnmSsVideoElement').readyState >= 1`,
+            `!window.__ssReloading && document.readyState === 'complete' && !!document.getElementById('cnmSsVideoElement') && document.getElementById('cnmSsVideoElement').readyState >= 1`,
             15000,
             'Workspace reloaded after seek to 42s'
         );
@@ -598,9 +599,10 @@ async function main() {
         await captureShot(tab, '07_desktop_save_failure_and_retry.png');
 
         // Reload the page BEFORE retrying to verify lost-response -> reload -> identical retry recovery
+        await tab.evalScript('window.__ssReloading = true');
         await tab.send('Page.reload', { ignoreCache: false });
         await tab.waitForCondition(
-            `document.readyState === 'complete' && !!document.getElementById('cnmSsRetrySaveExerciseBtn')`,
+            `!window.__ssReloading && document.readyState === 'complete' && !!document.getElementById('cnmSsRetrySaveExerciseBtn')`,
             12000,
             'Pending exercise save recovery state restored across page reload'
         );
@@ -688,9 +690,10 @@ async function main() {
         assert(!!applyPendingBeforeReload, `Pending planner apply envelope persisted in localStorage (action_id=${applyPendingBeforeReload})`);
 
         // Reload the page while the planner commit receipt is still uncommitted
+        await tab.evalScript('window.__ssReloading = true');
         await tab.send('Page.reload', { ignoreCache: false });
         await tab.waitForCondition(
-            `document.readyState === 'complete' && !!document.getElementById('cnmSsReviewTaskModal') && !!document.getElementById('cnmSsConfirmTaskChangeBtn')`,
+            `!window.__ssReloading && document.readyState === 'complete' && !!document.getElementById('cnmSsReviewTaskModal') && !!document.getElementById('cnmSsConfirmTaskChangeBtn')`,
             12000,
             'Pending planner apply modal and envelope restored after reload'
         );
@@ -710,6 +713,236 @@ async function main() {
             `!document.getElementById('cnmSsReviewTaskModal') && document.getElementById('cnmSsSaveStatusPill')?.textContent.includes('Task change applied')`,
             10000,
             'Retried task change after reload recovered committed planner mutation and finalized receipt'
+        );
+
+        // =========================================================================
+        // STEP 4B: Reconciliation Buttons (`keep_committed` & `apply_edits`), Precondition Guards, and Lost Reconciliation Response -> Reload -> Retry
+        // =========================================================================
+        logStep('4B. Reconciliation UI buttons (#cnmSsKeepCommittedPlanBtn & #cnmSsApplyEditedPlanBtn), precondition guards, and lost reconciliation response reload recovery');
+
+        // Install fetch payload spy on apply-task-change requests
+        const installApplySpyScript = `(() => {
+            if (!window.__ssApplySpyInstalled) {
+                window.__ssApplySpyInstalled = true;
+                window.__ssApplyPayloads = [];
+                const origFetch = window.fetch.bind(window);
+                window.fetch = async function (url, opts) {
+                    if (typeof url === 'string' && url.includes('/exercise/apply-task-change') && opts && opts.body) {
+                        try {
+                            window.__ssApplyPayloads.push(JSON.parse(opts.body));
+                        } catch (e) {}
+                    }
+                    return origFetch(url, opts);
+                };
+            }
+        })()`;
+        await tab.evalScript(installApplySpyScript);
+
+        // 1) Test #cnmSsKeepCommittedPlanBtn (`data-reconcile-decision="keep_committed"`):
+        //    Commit 30-min change at planner-commit gap -> edit UI to 40-min -> trigger reconciliation banner -> verify attribute & missing-attribute guard -> click Keep Committed
+        await tab.evalScript(`(() => {
+            const dur = document.getElementById('cnmSsProposedDurationInput');
+            if (dur) { dur.value = '30'; dur.dispatchEvent(new Event('input', { bubbles: true })); }
+            const ta = document.getElementById('cnmSsActionText');
+            ta.value = '30 min · Committed before keep_committed button check';
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('cnmSsReviewTaskChangeBtn').click();
+        })()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmSsReviewTaskModal')`, 8000, 'Modal opened for 30-min commit');
+
+        runPhpHelper(['--helper-action=arm_failure', `--student-id=${studentId}`, '--failure-point=after_planner_commit_before_receipt']);
+        await tab.evalScript(`document.getElementById('cnmSsConfirmTaskChangeBtn').click()`);
+        await tab.waitForCondition(
+            `document.getElementById('cnmSsReviewTaskModal')?.textContent.includes('after_planner_commit_before_receipt')`,
+            8000,
+            '30-min commit interrupted at planner-commit gap'
+        );
+
+        // Close modal, edit form to 40 min, re-open modal, and click Confirm to trigger 409 reconciliation banner
+        await tab.evalScript(`(() => {
+            document.getElementById('cnmSsCancelTaskChangeBtn').click();
+            const dur = document.getElementById('cnmSsProposedDurationInput');
+            if (dur) { dur.value = '40'; dur.dispatchEvent(new Event('input', { bubbles: true })); }
+            const ta = document.getElementById('cnmSsActionText');
+            ta.value = '40 min · Unapplied edit discarded when clicking keep_committed';
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('cnmSsReviewTaskChangeBtn').click();
+        })()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmSsReviewTaskModal') && !!document.getElementById('cnmSsConfirmTaskChangeBtn')`, 8000, 'Modal re-opened with edited 40-min proposal');
+        await tab.evalScript(`document.getElementById('cnmSsConfirmTaskChangeBtn').click()`);
+        await tab.waitForCondition(
+            `!!document.getElementById('cnmSsReconcileApplyBanner') && !!document.getElementById('cnmSsKeepCommittedPlanBtn') && !!document.getElementById('cnmSsApplyEditedPlanBtn')`,
+            8000,
+            'Reconciliation banner rendered with both Keep Committed and Apply Edits buttons'
+        );
+
+        // Verify button attributes (`data-reconcile-decision`) and verify missing attribute is rejected without silent fallback
+        const btnWiringAudit = await tab.evalScript(`(() => {
+            const keepBtn = document.getElementById('cnmSsKeepCommittedPlanBtn');
+            const applyBtn = document.getElementById('cnmSsApplyEditedPlanBtn');
+            const keepAttr = keepBtn ? keepBtn.getAttribute('data-reconcile-decision') : null;
+            const applyAttr = applyBtn ? applyBtn.getAttribute('data-reconcile-decision') : null;
+            const legacyKeepAttr = keepBtn ? keepBtn.getAttribute('data-reconcile') : null;
+            const legacyApplyAttr = applyBtn ? applyBtn.getAttribute('data-reconcile') : null;
+
+            const countBeforeMissingClick = window.__ssApplyPayloads.length;
+            applyBtn.removeAttribute('data-reconcile-decision');
+            applyBtn.click();
+            const countAfterMissingClick = window.__ssApplyPayloads.length;
+            const errText = document.getElementById('cnmSsReviewApplyError')?.textContent.trim() || '';
+            const applyBtnAfterRender = document.getElementById('cnmSsApplyEditedPlanBtn');
+            if (applyBtnAfterRender) {
+                applyBtnAfterRender.setAttribute('data-reconcile-decision', 'apply_edits');
+            }
+            return {
+                keepAttr,
+                applyAttr,
+                legacyKeepAttr,
+                legacyApplyAttr,
+                noSilentNetworkCallOnMissing: countAfterMissingClick === countBeforeMissingClick,
+                errText
+            };
+        })()`);
+        assert(
+            btnWiringAudit.keepAttr === 'keep_committed' &&
+            btnWiringAudit.applyAttr === 'apply_edits' &&
+            btnWiringAudit.legacyKeepAttr === null &&
+            btnWiringAudit.legacyApplyAttr === null,
+            'Defect 1: Both reconciliation buttons render consistent data-reconcile-decision attributes ("keep_committed" and "apply_edits")'
+        );
+        assert(
+            btnWiringAudit.noSilentNetworkCallOnMissing &&
+            btnWiringAudit.errText.includes('Invalid or missing reconciliation decision attribute'),
+            'Defect 1: Missing data-reconcile-decision attribute is rejected explicitly and never silently substitutes keep_committed'
+        );
+
+        // Click the actual rendered #cnmSsKeepCommittedPlanBtn and verify keep_committed is sent and 30-min committed details are preserved
+        await tab.evalScript(`document.getElementById('cnmSsKeepCommittedPlanBtn').click()`);
+        await tab.waitForCondition(
+            `!document.getElementById('cnmSsReviewTaskModal') && document.getElementById('cnmSsSaveStatusPill')?.textContent.includes('Task change applied')`,
+            8000,
+            'Keep committed plan change button resolved reconciliation'
+        );
+        const keepResultAudit = await tab.evalScript(`(() => {
+            const lastPayload = window.__ssApplyPayloads[window.__ssApplyPayloads.length - 1] || {};
+            return {
+                sentDecision: lastPayload.reconcile_decision || null,
+                actionVal: document.getElementById('cnmSsActionText')?.value || '',
+                durVal: document.getElementById('cnmSsProposedDurationInput')?.value || ''
+            };
+        })()`);
+        const stateAfterKeep = runPhpHelper(['--helper-action=verify_state', `--student-id=${studentId}`]);
+        const targetTaskAfterKeep = (stateAfterKeep.planner_tasks || []).find(t => t.id === targetTaskId);
+        assert(
+            keepResultAudit.sentDecision === 'keep_committed' &&
+            keepResultAudit.actionVal === '30 min · Committed before keep_committed button check' &&
+            targetTaskAfterKeep &&
+            targetTaskAfterKeep.duration === 30,
+            'Defect 1 & 2: Clicking #cnmSsKeepCommittedPlanBtn sends reconcile_decision="keep_committed" and preserves committed 30-min task details'
+        );
+
+        // 2) Test #cnmSsApplyEditedPlanBtn (`data-reconcile-decision="apply_edits"`):
+        //    Commit 35-min change at planner-commit gap -> edit UI to 20-min -> trigger reconciliation banner ->
+        //    external planner edit before clicking #cnmSsApplyEditedPlanBtn -> verify 409 refreshes comparison with 0 planner writes ->
+        //    arm lost reconciliation response (`after_reconcile_apply_edits_commit`) -> click #cnmSsApplyEditedPlanBtn ->
+        //    reload page -> click #cnmSsApplyEditedPlanBtn to retry -> verify original task_id updated to 20 min without duplication!
+        await tab.evalScript(`(() => {
+            const dur = document.getElementById('cnmSsProposedDurationInput');
+            if (dur) { dur.value = '35'; dur.dispatchEvent(new Event('input', { bubbles: true })); }
+            const ta = document.getElementById('cnmSsActionText');
+            ta.value = '35 min · Original commit before apply_edits reconciliation';
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('cnmSsReviewTaskChangeBtn').click();
+        })()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmSsReviewTaskModal')`, 8000, 'Modal opened for 35-min commit');
+
+        runPhpHelper(['--helper-action=arm_failure', `--student-id=${studentId}`, '--failure-point=after_planner_commit_before_receipt']);
+        await tab.evalScript(`document.getElementById('cnmSsConfirmTaskChangeBtn').click()`);
+        await tab.waitForCondition(
+            `document.getElementById('cnmSsReviewTaskModal')?.textContent.includes('after_planner_commit_before_receipt')`,
+            8000,
+            '35-min commit interrupted at planner-commit gap'
+        );
+        const origApplyActIdForEdits = await tab.evalScript(`(() => {
+            const raw = window.localStorage.getItem('cnm_ss_pending_op_v1_u${studentId}_apply_${sessionId}');
+            return raw ? JSON.parse(raw).action_id : null;
+        })()`);
+
+        // Close modal, edit form to 20 min, re-open modal, and click Confirm to trigger reconciliation banner
+        await tab.evalScript(`(() => {
+            document.getElementById('cnmSsCancelTaskChangeBtn').click();
+            const dur = document.getElementById('cnmSsProposedDurationInput');
+            if (dur) { dur.value = '20'; dur.dispatchEvent(new Event('input', { bubbles: true })); }
+            const ta = document.getElementById('cnmSsActionText');
+            ta.value = '20 min · Edited sprint applied via apply_edits button';
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('cnmSsReviewTaskChangeBtn').click();
+        })()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmSsReviewTaskModal') && !!document.getElementById('cnmSsConfirmTaskChangeBtn')`, 8000, 'Modal re-opened with edited 20-min proposal');
+        await tab.evalScript(`document.getElementById('cnmSsConfirmTaskChangeBtn').click()`);
+        await tab.waitForCondition(`!!document.getElementById('cnmSsReconcileApplyBanner') && !!document.getElementById('cnmSsApplyEditedPlanBtn')`, 8000, 'Reconciliation banner opened for apply_edits');
+
+        // Perform external planner edit on targetTaskId BEFORE clicking #cnmSsApplyEditedPlanBtn
+        const extEditRes = runPhpHelper(['--helper-action=external_planner_edit', `--student-id=${studentId}`, `--task-id=${targetTaskId}`]);
+        await tab.evalScript(`document.getElementById('cnmSsApplyEditedPlanBtn').click()`);
+        await tab.waitForCondition(
+            `document.getElementById('cnmSsReviewTaskModal')?.textContent.includes('Rotational Motion (Externally Updated Before Reconcile)')`,
+            8000,
+            'Stale apply_edits returned 409 and refreshed comparison with external task title in modal'
+        );
+        const stateAfterStaleApplyEdits = runPhpHelper(['--helper-action=verify_state', `--student-id=${studentId}`]);
+        assert(
+            stateAfterStaleApplyEdits.planner_revision === extEditRes.new_revision,
+            'Defect 2: Stale apply_edits confirmation returned 409 with refreshed comparison and zero additional planner writes'
+        );
+
+        // Now arm lost reconciliation response (`after_reconcile_apply_edits_commit`) and click #cnmSsApplyEditedPlanBtn to confirm the refreshed comparison
+        runPhpHelper(['--helper-action=arm_failure', `--student-id=${studentId}`, '--failure-point=after_reconcile_apply_edits_commit']);
+        await tab.evalScript(`document.getElementById('cnmSsApplyEditedPlanBtn').click()`);
+        await tab.waitForCondition(
+            `document.getElementById('cnmSsReviewTaskModal')?.textContent.includes('after_reconcile_apply_edits_commit')`,
+            8000,
+            'Lost reconciliation response simulated after apply_edits commit'
+        );
+        const stateAfterFirstReconcileCommit = runPhpHelper(['--helper-action=verify_state', `--student-id=${studentId}`]);
+
+        // Reload page (`Page.reload`) after lost reconciliation response, reinstall spy, and click #cnmSsApplyEditedPlanBtn to retry
+        await tab.evalScript('window.__ssReloading = true');
+        await tab.send('Page.reload', { ignoreCache: false });
+        await tab.waitForCondition(
+            `!window.__ssReloading && document.readyState === 'complete' && !!document.getElementById('cnmSsReviewTaskModal') && !!document.getElementById('cnmSsApplyEditedPlanBtn')`,
+            12000,
+            'Reconciliation modal and #cnmSsApplyEditedPlanBtn restored after page reload'
+        );
+        await tab.evalScript(installApplySpyScript);
+        await tab.evalScript(`document.getElementById('cnmSsApplyEditedPlanBtn').click()`);
+        await tab.waitForCondition(
+            `!document.getElementById('cnmSsReviewTaskModal') && document.getElementById('cnmSsSaveStatusPill')?.textContent.includes('Task change applied')`,
+            10000,
+            'Post-reload retry of #cnmSsApplyEditedPlanBtn completed cleanly'
+        );
+
+        const applyEditsRetryPayload = await tab.evalScript(`window.__ssApplyPayloads[window.__ssApplyPayloads.length - 1] || {}`);
+        const stateAfterApplyEditsRetry = runPhpHelper(['--helper-action=verify_state', `--student-id=${studentId}`]);
+        const targetTaskAfterApplyEdits = (stateAfterApplyEditsRetry.planner_tasks || []).find(t => t.id === targetTaskId);
+        const appRowAfterApplyEdits = (stateAfterApplyEditsRetry.applications || [])[0] || {};
+        const ledgerAfterApplyEdits = JSON.parse(appRowAfterApplyEdits.action_ledger_json || '{}');
+        const origReceiptAfterApplyEdits = ledgerAfterApplyEdits[origApplyActIdForEdits] || {};
+        const reconcileReceiptId = origReceiptAfterApplyEdits.reconciled_by_action_id || '';
+        const reconcileReceiptEntry = ledgerAfterApplyEdits[reconcileReceiptId] || {};
+
+        assert(
+            applyEditsRetryPayload.reconcile_decision === 'apply_edits' &&
+            stateAfterApplyEditsRetry.planner_tasks.length === 3 &&
+            stateAfterApplyEditsRetry.planner_revision === stateAfterFirstReconcileCommit.planner_revision &&
+            targetTaskAfterApplyEdits &&
+            targetTaskAfterApplyEdits.id === targetTaskId &&
+            targetTaskAfterApplyEdits.duration === 20 &&
+            targetTaskAfterApplyEdits.title === 'Rotational Motion (Externally Updated Before Reconcile)' &&
+            origReceiptAfterApplyEdits.original_payload?.chosen_action_text === '35 min · Original commit before apply_edits reconciliation' &&
+            reconcileReceiptEntry.op === 'reconcile_apply_edits' &&
+            reconcileReceiptEntry.reconciles_action_id === origApplyActIdForEdits,
+            'Defect 1 & 2: Clicking #cnmSsApplyEditedPlanBtn sends apply_edits, updates original task ID to 20 min without duplication, preserves external edits & original receipt, and replays safely after reload'
         );
 
         // =========================================================================

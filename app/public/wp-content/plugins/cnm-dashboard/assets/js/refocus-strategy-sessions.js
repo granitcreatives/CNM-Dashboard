@@ -134,6 +134,7 @@
         reviewApplyState: 'idle', // 'idle' | 'applying' | 'failed' | 'reconcile_required'
         reviewApplyError: '',
         pendingApplyActionId: null,
+        pendingReconcileActionId: null,
         pendingApplyEnvelope: null,
         pendingApplyEditedConflict: false,
 
@@ -490,14 +491,50 @@
         if (pendingApplyEnv && pendingApplyEnv.request_payload) {
             state.pendingApplyEnvelope = pendingApplyEnv;
             state.pendingApplyActionId = pendingApplyEnv.action_id;
+            state.pendingReconcileActionId = pendingApplyEnv.reconcile_action_id
+                || (pendingApplyEnv.request_payload && pendingApplyEnv.request_payload.reconcile_action_id)
+                || null;
+            if (pendingApplyEnv.ui_snapshot) {
+                const snap = pendingApplyEnv.ui_snapshot;
+                if (snap.task_select !== undefined && snap.task_select !== '') {
+                    state.exerciseTaskSelect = String(snap.task_select);
+                }
+                if (snap.action_text !== undefined && snap.action_text !== '') {
+                    state.exerciseActionText = String(snap.action_text);
+                }
+                if (snap.proposed_duration !== undefined) {
+                    state.exerciseProposedDuration = String(snap.proposed_duration);
+                }
+                if (snap.proposed_date !== undefined) {
+                    state.exerciseProposedDate = String(snap.proposed_date);
+                }
+            }
             if (pendingApplyEnv.review_comparison) {
                 state.reviewComparison = pendingApplyEnv.review_comparison;
             } else if (sw.task_comparison) {
                 state.reviewComparison = sw.task_comparison;
             }
+            state.reviewAcknowledgeRefreshed = Boolean(
+                pendingApplyEnv.acknowledge_refreshed_task
+                || (pendingApplyEnv.request_payload && pendingApplyEnv.request_payload.acknowledge_refreshed_task)
+            );
             state.reviewModalOpen = true;
-            state.reviewApplyState = 'failed';
-            state.reviewApplyError = 'Previous task application response was interrupted. Retry to verify or complete without duplicating tasks.';
+            const isReconcilePending = Boolean(
+                pendingApplyEnv.reconcile_required
+                || (pendingApplyEnv.request_payload && (
+                    pendingApplyEnv.request_payload.reconcile_decision === 'apply_edits'
+                    || pendingApplyEnv.request_payload.reconcile_decision === 'keep_committed'
+                ))
+            );
+            if (isReconcilePending) {
+                state.pendingApplyEditedConflict = true;
+                state.reviewApplyState = 'reconcile_required';
+                state.reviewApplyError = 'Previous reconciliation response was interrupted. Retry to complete safely without duplicating tasks.';
+            } else {
+                state.pendingApplyEditedConflict = false;
+                state.reviewApplyState = 'failed';
+                state.reviewApplyError = 'Previous task application response was interrupted. Retry to verify or complete without duplicating tasks.';
+            }
         }
 
         // 4. Check for unresolved pending bookmark or doubt drawer on this session
@@ -1979,7 +2016,7 @@
                         <p class="cnm-ss-card-copy" id="cnmSsReviewApplyError" style="color:#F87171; margin-bottom:12px;" role="alert">${escapeHtml(state.reviewApplyError)}</p>
                     ` : ''}
 
-                    ${state.reviewApplyState === 'reconcile_required' ? `
+                    ${state.reviewApplyState === 'reconcile_required' || state.pendingApplyEditedConflict ? `
                         <div class="cnm-ss-card" id="cnmSsReconcileApplyBanner" role="alert" style="border-color:#F2B84B; margin-bottom:14px; background:rgba(242,184,75,0.08);">
                             <div class="cnm-ss-eyebrow">RECONCILE PENDING TASK CHANGE</div>
                             <p class="cnm-ss-card-copy" style="margin-bottom:10px;">
@@ -1989,15 +2026,17 @@
                                 <button type="button"
                                         class="cnm-ss-btn cnm-ss-btn-secondary"
                                         id="cnmSsKeepCommittedPlanBtn"
+                                        ${state.reviewApplyState === 'applying' ? 'disabled' : ''}
                                         data-ss-action="reconcile-apply-task"
-                                        data-reconcile="keep_committed">
+                                        data-reconcile-decision="keep_committed">
                                     Keep committed plan change
                                 </button>
                                 <button type="button"
                                         class="cnm-ss-btn cnm-ss-btn-primary"
                                         id="cnmSsApplyEditedPlanBtn"
+                                        ${state.reviewApplyState === 'applying' ? 'disabled' : ''}
                                         data-ss-action="reconcile-apply-task"
-                                        data-reconcile="apply_edits">
+                                        data-reconcile-decision="apply_edits">
                                     Reconcile &amp; apply edited change
                                 </button>
                             </div>
@@ -2005,7 +2044,7 @@
                     ` : ''}
 
                     <div class="cnm-ss-exercise-btn-group">
-                        ${comp.task_available && state.reviewApplyState !== 'reconcile_required' ? `
+                        ${comp.task_available && state.reviewApplyState !== 'reconcile_required' && !state.pendingApplyEditedConflict ? `
                             <button type="button"
                                     class="cnm-ss-btn cnm-ss-btn-primary"
                                     id="cnmSsConfirmTaskChangeBtn"
@@ -2800,6 +2839,12 @@
 
         if (res.ok && res.data && res.data.application) {
             if (res.data.workspace) {
+                const prevSw = state.workspace && state.workspace.session_workspace;
+                const nextSw = res.data.workspace.session_workspace;
+                if (prevSw && nextSw && prevSw.playback_session && Number(prevSw.session?.session_id) === Number(nextSw.session?.session_id)) {
+                    nextSw.playback_session = prevSw.playback_session;
+                    nextSw.media_available = prevSw.media_available;
+                }
                 state.workspace = res.data.workspace;
             } else {
                 state.workspace.session_workspace.application = res.data.application;
@@ -2868,9 +2913,15 @@
             return;
         }
 
-        // Persist the exercise/application before reviewing or leaving workspace (Section 6)
-        const savedData = await handleSaveExercise('saved', false);
-        if (!savedData) return;
+        let appUid = sw.application ? sw.application.application_uid : null;
+        if (!state.pendingApplyEnvelope || !state.pendingApplyEnvelope.action_id) {
+            // Persist the exercise/application before reviewing when no unresolved apply operation is pending
+            const savedData = await handleSaveExercise('saved', false);
+            if (!savedData) return;
+            appUid = savedData.application ? savedData.application.application_uid : appUid;
+        } else {
+            state.pendingApplyActionId = state.pendingApplyEnvelope.action_id;
+        }
 
         const linkedTaskId = (state.exerciseTaskSelect && state.exerciseTaskSelect !== '__none__' && state.exerciseTaskSelect !== '__create_new__')
             ? state.exerciseTaskSelect
@@ -2879,7 +2930,7 @@
 
         const prevRes = await apiRequest('/exercise/preview-task-change', 'POST', {
             session_id: Number(sw.session.session_id),
-            application_uid: savedData.application ? savedData.application.application_uid : null,
+            application_uid: appUid,
             linked_task_id: linkedTaskId,
             chosen_action_text: state.exerciseActionText,
             proposed_task_change: proposedTaskChange,
@@ -2890,10 +2941,15 @@
             state.reviewModalOpen = true;
             state.reviewConflictBanner = '';
             state.reviewAcknowledgeRefreshed = false;
-            state.reviewApplyState = 'idle';
             state.reviewApplyError = '';
             if (!state.pendingApplyEnvelope) {
                 state.pendingApplyActionId = null;
+                state.pendingReconcileActionId = null;
+                state.pendingApplyEditedConflict = false;
+                state.reviewApplyState = 'idle';
+            } else {
+                state.pendingApplyActionId = state.pendingApplyEnvelope.action_id;
+                state.reviewApplyState = state.pendingApplyEditedConflict ? 'reconcile_required' : 'idle';
             }
             render();
         } else {
@@ -2906,6 +2962,17 @@
     async function handleConfirmTaskChange(reconcileDecision) {
         const sw = state.workspace && state.workspace.session_workspace;
         if (!sw || !sw.session || !state.reviewComparison) return;
+        if (
+            reconcileDecision !== null
+            && reconcileDecision !== undefined
+            && reconcileDecision !== 'keep_committed'
+            && reconcileDecision !== 'apply_edits'
+        ) {
+            state.reviewApplyError = 'Invalid reconciliation decision. Choose Keep committed plan change or Reconcile & apply edited change.';
+            render();
+            return;
+        }
+
         const app = sw.application || null;
         const scopeKey = 'apply_' + sw.session.session_id;
 
@@ -2913,15 +2980,55 @@
             ? state.exerciseTaskSelect
             : null;
         const proposedTaskChange = buildProposedTaskChangePayload();
+        const currentUiSnapshot = {
+            task_select: String(state.exerciseTaskSelect || ''),
+            action_text: String(state.exerciseActionText || '').trim(),
+            proposed_duration: String(state.exerciseProposedDuration || '').trim(),
+            proposed_date: String(state.exerciseProposedDate || '').trim(),
+        };
+        const prevSnap = (state.pendingApplyEnvelope && state.pendingApplyEnvelope.ui_snapshot)
+            ? state.pendingApplyEnvelope.ui_snapshot
+            : null;
+        const isUiUnchangedFromEnvelope = Boolean(
+            prevSnap
+            && prevSnap.task_select === currentUiSnapshot.task_select
+            && prevSnap.action_text === currentUiSnapshot.action_text
+            && prevSnap.proposed_duration === currentUiSnapshot.proposed_duration
+            && prevSnap.proposed_date === currentUiSnapshot.proposed_date
+        );
 
         let requestPayload = null;
-        if (state.pendingApplyEnvelope && state.pendingApplyEnvelope.request_payload && !reconcileDecision) {
+        if (
+            state.pendingApplyEnvelope
+            && state.pendingApplyEnvelope.request_payload
+            && !reconcileDecision
+            && isUiUnchangedFromEnvelope
+        ) {
             // Authoritative retry using exact persisted envelope from before reload/interruption
             requestPayload = Object.assign({}, state.pendingApplyEnvelope.request_payload);
             state.pendingApplyActionId = requestPayload.action_id;
+            if (requestPayload.reconcile_action_id) {
+                state.pendingReconcileActionId = requestPayload.reconcile_action_id;
+            }
+        } else if (
+            state.pendingApplyEnvelope
+            && state.pendingApplyEnvelope.request_payload
+            && reconcileDecision
+            && state.pendingApplyEnvelope.request_payload.reconcile_decision === reconcileDecision
+            && isUiUnchangedFromEnvelope
+            && Number(state.pendingApplyEnvelope.request_payload.expected_planner_revision) === Number(state.reviewComparison.planner_revision)
+        ) {
+            // Identical retry of an interrupted reconciliation request (`keep_committed` or `apply_edits`) across reload
+            requestPayload = Object.assign({}, state.pendingApplyEnvelope.request_payload);
+            state.pendingApplyActionId = requestPayload.action_id;
+            if (requestPayload.reconcile_action_id) {
+                state.pendingReconcileActionId = requestPayload.reconcile_action_id;
+            }
         } else {
             if (!state.pendingApplyActionId) {
-                state.pendingApplyActionId = generateActionId('ss_apply');
+                state.pendingApplyActionId = (state.pendingApplyEnvelope && state.pendingApplyEnvelope.action_id)
+                    ? state.pendingApplyEnvelope.action_id
+                    : generateActionId('ss_apply');
             }
             requestPayload = {
                 confirmed: true,
@@ -2935,13 +3042,23 @@
                 acknowledge_refreshed_task: state.reviewAcknowledgeRefreshed,
                 proposed_task_change: proposedTaskChange,
             };
-            if (reconcileDecision) {
+            if (reconcileDecision === 'keep_committed' || reconcileDecision === 'apply_edits') {
                 requestPayload.reconcile_decision = reconcileDecision;
+                if (reconcileDecision === 'apply_edits') {
+                    if (!state.pendingReconcileActionId) {
+                        state.pendingReconcileActionId = generateActionId('ss_reconcile');
+                    }
+                    requestPayload.reconcile_action_id = state.pendingReconcileActionId;
+                }
             }
         }
 
         const envelope = {
             action_id: requestPayload.action_id,
+            reconcile_action_id: state.pendingReconcileActionId || requestPayload.reconcile_action_id || null,
+            reconcile_required: Boolean(state.pendingApplyEditedConflict || reconcileDecision),
+            acknowledge_refreshed_task: Boolean(state.reviewAcknowledgeRefreshed),
+            ui_snapshot: currentUiSnapshot,
             request_payload: requestPayload,
             review_comparison: state.reviewComparison,
             saved_at: new Date().toISOString(),
@@ -2956,18 +3073,40 @@
         const res = await apiRequest('/exercise/apply-task-change', 'POST', requestPayload);
 
         if (res.ok && res.data && res.data.application) {
+            const updatedApp = res.data.application;
             if (res.data.workspace) {
+                const prevSw = state.workspace && state.workspace.session_workspace;
+                const nextSw = res.data.workspace.session_workspace;
+                if (prevSw && nextSw && prevSw.playback_session && Number(prevSw.session?.session_id) === Number(nextSw.session?.session_id)) {
+                    nextSw.playback_session = prevSw.playback_session;
+                    nextSw.media_available = prevSw.media_available;
+                }
                 state.workspace = res.data.workspace;
             } else {
-                state.workspace.session_workspace.application = res.data.application;
+                state.workspace.session_workspace.application = updatedApp;
             }
+            const updatedProp = updatedApp.proposed_task_change || {};
+            state.exerciseTaskSelect = updatedApp.linked_task_id
+                ? String(updatedApp.linked_task_id)
+                : (updatedProp.create_new_task ? '__create_new__' : '__none__');
+            state.exerciseActionText = String(updatedApp.chosen_action_text || '');
+            state.exerciseProposedDuration = updatedProp.proposed_duration_minutes !== undefined && updatedProp.proposed_duration_minutes !== null
+                ? String(updatedProp.proposed_duration_minutes)
+                : '';
+            state.exerciseProposedDate = updatedProp.proposed_date
+                ? String(updatedProp.proposed_date)
+                : String(updatedApp.explicit_target_date || '');
+
             clearPendingEnvelope(scopeKey);
             clearLocalRecovery(sw.session.session_id);
             state.pendingApplyEnvelope = null;
             state.pendingApplyActionId = null;
+            state.pendingReconcileActionId = null;
             state.pendingApplyEditedConflict = false;
             state.reviewModalOpen = false;
             state.reviewComparison = null;
+            state.reviewConflictBanner = '';
+            state.reviewAcknowledgeRefreshed = false;
             state.reviewApplyState = 'idle';
             state.exerciseSaveState = 'saved';
             state.exerciseStatusMessage = 'Task change applied to your plan';
@@ -2976,20 +3115,45 @@
         }
 
         if (res.httpStatus === 409 && res.data) {
-            if (res.data.code === 'action_payload_conflict' || res.data.reconciliation_required) {
+            if (res.data.application && state.workspace && state.workspace.session_workspace) {
+                state.workspace.session_workspace.application = res.data.application;
+            }
+            if (res.data.refreshed_comparison) {
+                state.reviewComparison = res.data.refreshed_comparison;
+                state.reviewAcknowledgeRefreshed = true;
+            }
+            const isReconcileConflict = Boolean(
+                res.data.code === 'action_payload_conflict'
+                || res.data.reconciliation_required
+                || state.pendingApplyEditedConflict
+                || reconcileDecision === 'apply_edits'
+            );
+            if (isReconcileConflict) {
                 state.pendingApplyEditedConflict = true;
-                state.reviewApplyState = 'idle';
+                state.pendingReconcileActionId = null;
+                state.reviewApplyState = 'reconcile_required';
+                state.reviewConflictBanner = res.data.error || '';
                 state.reviewApplyError = res.data.error || 'A previous task change with this identity already committed with different details.';
+                if (state.pendingApplyEnvelope) {
+                    if (state.pendingApplyEnvelope.request_payload) {
+                        delete state.pendingApplyEnvelope.request_payload.reconcile_decision;
+                        delete state.pendingApplyEnvelope.request_payload.reconcile_action_id;
+                    }
+                    state.pendingApplyEnvelope.reconcile_action_id = null;
+                    state.pendingApplyEnvelope.review_comparison = state.reviewComparison;
+                    state.pendingApplyEnvelope.reconcile_required = true;
+                    state.pendingApplyEnvelope.acknowledge_refreshed_task = state.reviewAcknowledgeRefreshed;
+                    tryWritePendingEnvelope(scopeKey, state.pendingApplyEnvelope);
+                }
                 render();
                 return;
             }
             if (res.data.refreshed_comparison) {
                 clearPendingEnvelope(scopeKey);
                 state.pendingApplyEnvelope = null;
-                state.reviewComparison = res.data.refreshed_comparison;
                 state.reviewConflictBanner = res.data.error || 'Your planner changed since this preview was generated. Review the refreshed details below.';
-                state.reviewAcknowledgeRefreshed = true;
                 state.pendingApplyActionId = null;
+                state.pendingReconcileActionId = null;
             } else {
                 state.reviewApplyError = res.data.error || 'Conflict while applying task change.';
             }
@@ -3002,9 +3166,11 @@
             clearPendingEnvelope(scopeKey);
             state.pendingApplyEnvelope = null;
             state.pendingApplyActionId = null;
+            state.pendingReconcileActionId = null;
+            state.pendingApplyEditedConflict = false;
         }
 
-        state.reviewApplyState = 'failed';
+        state.reviewApplyState = state.pendingApplyEditedConflict ? 'reconcile_required' : 'failed';
         state.reviewApplyError = (res.data && res.data.error) || 'Could not apply task change right now. You can retry safely.';
         render();
     }
@@ -3489,7 +3655,13 @@
 
         if (action === 'reconcile-apply-task') {
             e.preventDefault();
-            const decision = target.getAttribute('data-reconcile-decision') || 'keep_committed';
+            const rawDecision = target.getAttribute('data-reconcile-decision');
+            const decision = typeof rawDecision === 'string' ? rawDecision.trim() : '';
+            if (decision !== 'keep_committed' && decision !== 'apply_edits') {
+                state.reviewApplyError = 'Invalid or missing reconciliation decision attribute.';
+                render();
+                return;
+            }
             await handleConfirmTaskChange(decision);
             return;
         }
