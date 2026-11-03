@@ -1009,6 +1009,55 @@ async function main() {
     assertOk(true, 'Memory-only recovery draft committed successfully without losing data');
 
     // =========================================================================
+    // 5F. DISCARD UNCOMMITTED SAVE TRIGGERS POST /ACTION-CANCEL AND CLEARS DRAFT
+    // =========================================================================
+    const uncommittedActId = `pw_uncommitted_${Date.now()}_test`;
+    await tab.evaluate(`(() => {
+        const pr = {
+            action_id: ${JSON.stringify(uncommittedActId)},
+            endpoint: 'personal-win',
+            payload: {
+                action_id: ${JSON.stringify(uncommittedActId)},
+                title: 'Never committed draft',
+                occurrence_date: '2026-11-03'
+            },
+            description: 'Personal Win: Never committed draft',
+            failed: true,
+            unresolved: true,
+            auth_expired: false,
+            saved_local: true
+        };
+        window.localStorage.setItem('cnm_pw_pending_op_v1_u' + ${JSON.stringify(studentId)}, JSON.stringify(pr));
+        window.location.href = window.location.pathname + '?tab=win-vault';
+    })()`);
+
+    await tab.waitForCondition(`!!document.getElementById('cnmPwRecoveryBanner')`, 6000, 'Uncommitted recovery banner loaded after reload');
+
+    // Click Discard Local Draft: invokes GET /action-status (not_found), then POST /action-cancel (cancelled)
+    await tab.evaluate(`document.querySelector('[data-pw-action="discard-pending-recovery"]').click()`);
+
+    await tab.waitForCondition(
+        `!document.getElementById('cnmPwRecoveryBanner') && (!window.__cnmPwTestGetState || !window.__cnmPwTestGetState().isMutating)`,
+        8000,
+        'Recovery banner cleared after authoritative cancellation'
+    );
+
+    const postDiscardStorage = await tab.evaluate(`(() => {
+        return window.localStorage.getItem('cnm_pw_pending_op_v1_u' + ${JSON.stringify(studentId)});
+    })()`);
+
+    const checkServerCancelled = runPhpHelper([
+        '--helper-action=check_action_tombstone',
+        `--student-id=${studentId}`,
+        `--action-id=${uncommittedActId}`
+    ]);
+
+    assertOk(
+        postDiscardStorage === null && checkServerCancelled.is_cancelled === true,
+        'Discarding uncommitted draft queries status, issues POST /action-cancel, clears local envelope, and establishes server tombstone'
+    );
+
+    // =========================================================================
     // 6. EVIDENCE DETAIL MODAL (ORIGINAL V1 VS EDITED V2 & REWARD REVERSAL)
     // =========================================================================
     await tab.evaluate(`(() => {

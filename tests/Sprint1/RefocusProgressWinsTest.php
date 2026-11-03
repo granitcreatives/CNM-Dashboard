@@ -2108,6 +2108,179 @@ try {
     );
 
     // -------------------------------------------------------------------------
+    // SECTION 12: Recovery Security, Parent Hardening & Survivor Tombstones
+    // -------------------------------------------------------------------------
+    // 29.1 Linked parent GET action-status is denied with 403 parent_access_forbidden and zero sentinels leak
+    wp_set_current_user($parentA);
+    $parentStatusRes = call_pw_endpoint($ctrl, 'getActionStatus', [
+        'student_id' => $studentA,
+        'action_id'  => 'pw_parent_probe_' . $suffix,
+    ], 'GET');
+    $parentStatusJson = wp_json_encode($parentStatusRes);
+    $parentStatusHasSentinel = str_contains($parentStatusJson, $sentinelStrategyFollowup)
+        || str_contains($parentStatusJson, $sentinelPersonalWin)
+        || str_contains($parentStatusJson, $sentinelPrivateNote);
+    assert_pw(
+        $parentStatusRes['status'] === 403
+        && ($parentStatusRes['data']['code'] ?? '') === 'parent_access_forbidden'
+        && !$parentStatusHasSentinel,
+        '29.1 Linked parent GET action-status is refused with 403 parent_access_forbidden and leaks zero student sentinels'
+    );
+
+    // 29.2 Linked parent POST action-cancel is denied with 403 parent_write_forbidden
+    wp_set_current_user($parentA);
+    $parentCancelRes = call_pw_endpoint($ctrl, 'cancelAction', [
+        'student_id' => $studentA,
+        'action_id'  => 'pw_parent_cancel_' . $suffix,
+    ], 'POST');
+    assert_pw(
+        $parentCancelRes['status'] === 403
+        && ($parentCancelRes['data']['code'] ?? '') === 'parent_write_forbidden',
+        '29.2 Linked parent POST action-cancel is refused with 403 parent_write_forbidden'
+    );
+
+    // 29.3 Unrelated student GET status and POST cancel are denied with 403 forbidden_student_scope
+    wp_set_current_user($studentB);
+    $foreignStatusRes = call_pw_endpoint($ctrl, 'getActionStatus', [
+        'student_id' => $studentA,
+        'action_id'  => 'pw_foreign_status_' . $suffix,
+    ], 'GET');
+    $foreignCancelRes = call_pw_endpoint($ctrl, 'cancelAction', [
+        'student_id' => $studentA,
+        'action_id'  => 'pw_foreign_cancel_' . $suffix,
+    ], 'POST');
+    assert_pw(
+        $foreignStatusRes['status'] === 403
+        && in_array($foreignStatusRes['data']['code'] ?? '', ['forbidden_student_scope', 'write_forbidden'], true)
+        && $foreignCancelRes['status'] === 403
+        && in_array($foreignCancelRes['data']['code'] ?? '', ['forbidden_student_scope', 'write_forbidden'], true),
+        '29.3 Unrelated student is denied from reading action status or cancelling actions for another student (403 forbidden_student_scope / write_forbidden)'
+    );
+
+    // 29.4 GET action-status with cancel=1 causes ZERO DB writes (strictly read-only invariant)
+    wp_set_current_user($studentA);
+    $stateRowBefore = $wpdb->get_row($wpdb->prepare(
+        "SELECT version, updated_at, action_ledger_json FROM {$wpdb->prefix}cnm_progress_wins_state WHERE student_id = %d",
+        $studentA
+    ), ARRAY_A);
+    $getCancelActId = 'pw_get_cancel_noop_' . $suffix;
+    $resGetCancelNoop = call_pw_endpoint($ctrl, 'getActionStatus', [
+        'action_id' => $getCancelActId,
+        'cancel'    => 1,
+    ], 'GET');
+    $stateRowAfter = $wpdb->get_row($wpdb->prepare(
+        "SELECT version, updated_at, action_ledger_json FROM {$wpdb->prefix}cnm_progress_wins_state WHERE student_id = %d",
+        $studentA
+    ), ARRAY_A);
+    assert_pw(
+        $resGetCancelNoop['status'] === 200
+        && ($resGetCancelNoop['data']['status'] ?? '') === 'not_found'
+        && ($resGetCancelNoop['data']['committed'] ?? true) === false
+        && (int) ($stateRowBefore['version'] ?? 0) === (int) ($stateRowAfter['version'] ?? 0)
+        && ($stateRowBefore['updated_at'] ?? '') === ($stateRowAfter['updated_at'] ?? '')
+        && ($stateRowBefore['action_ledger_json'] ?? '') === ($stateRowAfter['action_ledger_json'] ?? '')
+        && !str_contains($stateRowAfter['action_ledger_json'] ?? '', $getCancelActId),
+        '29.4 GET action-status with cancel=1 is strictly read-only, returning not_found and performing zero database writes'
+    );
+
+    // 29.5 Action ID format validation (missing, oversized, special chars)
+    wp_set_current_user($studentA);
+    $resEmptyActId   = call_pw_endpoint($ctrl, 'getActionStatus', ['action_id' => ''], 'GET');
+    $resLongActId    = call_pw_endpoint($ctrl, 'getActionStatus', ['action_id' => str_repeat('a', 129)], 'GET');
+    $resBadCharId    = call_pw_endpoint($ctrl, 'getActionStatus', ['action_id' => 'bad action id with spaces!'], 'GET');
+    $resEmptyCancel  = call_pw_endpoint($ctrl, 'cancelAction', ['action_id' => ''], 'POST');
+    $resLongCancel   = call_pw_endpoint($ctrl, 'cancelAction', ['action_id' => str_repeat('b', 129)], 'POST');
+    $resBadCharCancel = call_pw_endpoint($ctrl, 'cancelAction', ['action_id' => 'bad!action<cancel>'], 'POST');
+
+    assert_pw(
+        $resEmptyActId['status'] === 400 && ($resEmptyActId['data']['code'] ?? '') === 'missing_action_id'
+        && $resLongActId['status'] === 400 && ($resLongActId['data']['code'] ?? '') === 'invalid_action_id'
+        && $resBadCharId['status'] === 400 && ($resBadCharId['data']['code'] ?? '') === 'invalid_action_id'
+        && $resEmptyCancel['status'] === 400 && ($resEmptyCancel['data']['code'] ?? '') === 'missing_action_id'
+        && $resLongCancel['status'] === 400 && ($resLongCancel['data']['code'] ?? '') === 'invalid_action_id'
+        && $resBadCharCancel['status'] === 400 && ($resBadCharCancel['data']['code'] ?? '') === 'invalid_action_id',
+        '29.5 Status and cancellation endpoints reject missing, oversized (>128 chars), and invalid format action IDs with 400'
+    );
+
+    // 29.6 Cancellation on saturated ledger (>200 entries) refused
+    wp_set_current_user($padStudentId);
+    $cancelSaturatedRes = call_pw_endpoint($ctrl, 'cancelAction', [
+        'action_id' => 'pw_cancel_on_saturated_' . $suffix,
+    ], 'POST');
+    assert_pw(
+        $cancelSaturatedRes['status'] === 200
+        && ($cancelSaturatedRes['data']['status'] ?? '') === 'unknown'
+        && !empty($cancelSaturatedRes['data']['receipt_expired']),
+        '29.6 Cancellation on saturated ledger (>200 entries) is refused with status=unknown and receipt_expired=true'
+    );
+
+    // 29.7 Fallback DB failure yields 503 RuntimeException without writing cancellation tombstone
+    $mockDbErrorService = new class extends ProgressWinsService {
+        protected function queryWinVaultForActionStatus(int $studentId, string $actionId, string $eventKey): ?array {
+            throw new \RuntimeException('Simulated deadlock during win vault query');
+        }
+    };
+    $mockDbErrorCtrl = new RefocusProgressWinsController($mockDbErrorService);
+    wp_set_current_user($studentA);
+    $resDbError = call_pw_endpoint($mockDbErrorCtrl, 'getActionStatus', [
+        'action_id' => 'pw_db_error_test_' . $suffix,
+    ], 'GET');
+    $resDbErrorCancel = call_pw_endpoint($mockDbErrorCtrl, 'cancelAction', [
+        'action_id' => 'pw_db_error_cancel_' . $suffix,
+    ], 'POST');
+    assert_pw(
+        $resDbError['status'] === 503
+        && ($resDbError['data']['code'] ?? '') === 'service_unavailable'
+        && $resDbErrorCancel['status'] === 503
+        && ($resDbErrorCancel['data']['code'] ?? '') === 'service_unavailable',
+        '29.7 Win Vault fallback query failure yields 503 service_unavailable and never declares not_found or records cancellation'
+    );
+
+    // 29.8 Survivor tombstones survive 205 subsequent operations and reject late replay with 409 action_cancelled
+    wp_set_current_user($studentA);
+    $survivorActionId = 'pw_survivor_tombstone_' . $suffix;
+    $resCancelSurvivor = call_pw_endpoint($ctrl, 'cancelAction', [
+        'action_id' => $survivorActionId,
+    ], 'POST');
+    assert_pw(
+        $resCancelSurvivor['status'] === 200
+        && ($resCancelSurvivor['data']['status'] ?? '') === 'cancelled',
+        '29.8a Student POST action-cancel creates authoritative cancellation tombstone'
+    );
+
+    // Now perform 205 operations for studentA into ledger
+    $stateSurvivor = $wpdb->get_row($wpdb->prepare("SELECT version, action_ledger_json FROM {$wpdb->prefix}cnm_progress_wins_state WHERE student_id = %d", $studentA), ARRAY_A);
+    $survivorLedger = json_decode((string) ($stateSurvivor['action_ledger_json'] ?? '{}'), true);
+    if (!is_array($survivorLedger)) $survivorLedger = [];
+    for ($rot = 1; $rot <= 205; $rot++) {
+        $survivorLedger['pw_rot_' . $rot] = [
+            'op'           => 'save_personal_win',
+            'committed_at' => sprintf('2026-10-02 12:00:%02d', $rot % 60),
+            'summary'      => ['rot' => $rot],
+        ];
+    }
+    // Persist rotated ledger through service
+    $survivorNextVer = $service->testPersistLedger($studentA, (int) $stateSurvivor['version'], true, $survivorLedger);
+    // Check DB directly: tombstone is STILL in ledger
+    $stateAfterRotation = $wpdb->get_row($wpdb->prepare("SELECT action_ledger_json FROM {$wpdb->prefix}cnm_progress_wins_state WHERE student_id = %d", $studentA), ARRAY_A);
+    $ledgerAfterRotation = json_decode((string) ($stateAfterRotation['action_ledger_json'] ?? '{}'), true);
+    $tombstoneSurvived = isset($ledgerAfterRotation[$survivorActionId]) && ($ledgerAfterRotation[$survivorActionId]['status'] ?? '') === 'cancelled';
+
+    // Now attempt late replay of cancelled action
+    $resLateReplay = call_pw_endpoint($ctrl, 'createPersonalWin', [
+        'action_id'       => $survivorActionId,
+        'title'           => 'Attempting late replay of cancelled action',
+        'occurrence_date' => '2026-11-04',
+    ], 'POST');
+
+    assert_pw(
+        $tombstoneSurvived
+        && $resLateReplay['status'] === 409
+        && ($resLateReplay['data']['code'] ?? '') === 'action_cancelled',
+        '29.8b Cancelled action tombstone survives 205 subsequent operations and late replay is authoritatively rejected with 409 action_cancelled'
+    );
+
+    // -------------------------------------------------------------------------
     // SECTION 9: Protected Baseline Records Invariant Check
     // -------------------------------------------------------------------------
     $scoreRow167After  = (string) $wpdb->get_var("SELECT score_obtained FROM {$wpdb->prefix}cnm_test_scores WHERE student_id = 96 AND score_id = 167");

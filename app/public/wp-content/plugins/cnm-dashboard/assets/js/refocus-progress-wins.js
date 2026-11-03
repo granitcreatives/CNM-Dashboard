@@ -2503,7 +2503,7 @@
                 state.isMutating = true;
                 renderApp();
                 try {
-                    const statusRes = await fetch(`${restBaseUrl}/action-status?action_id=${encodeURIComponent(pr.action_id)}&cancel=1`, {
+                    const statusRes = await fetch(`${restBaseUrl}/action-status?action_id=${encodeURIComponent(pr.action_id)}`, {
                         method: 'GET',
                         credentials: 'same-origin',
                         headers: {
@@ -2595,7 +2595,18 @@
                         return;
                     }
 
-                    // 5. Expired/Unknown: Cannot authoritatively verify commit
+                    // 5. Already Cancelled on server: safe to discard local copy
+                    if (statusJson.status === 'cancelled') {
+                        clearPendingRecovery();
+                        state.personalWinModal = null;
+                        state.deleteConfirmModal = null;
+                        state.isMutating = false;
+                        state.bannerMessage = { type: 'info', text: 'Local draft discarded.' };
+                        renderApp();
+                        return;
+                    }
+
+                    // 6. Expired/Unknown: Cannot authoritatively verify commit
                     if (statusJson.status === 'unknown') {
                         pr.failed = true;
                         pr.unresolved = true;
@@ -2603,19 +2614,110 @@
                         state.isMutating = false;
                         state.bannerMessage = {
                             type: 'warning',
-                            text: 'Server history expired; cannot verify whether this update committed. Please retry to reconcile.'
+                            text: 'Server history expired; cannot verify whether this update committed. Your pending draft is preserved.'
                         };
                         renderApp();
                         return;
                     }
 
-                    // 6. Cancelled or Not Found: Safely cancelled on server, safe to discard local copy
-                    if (statusJson.status === 'cancelled' || statusJson.status === 'not_found') {
-                        clearPendingRecovery();
-                        state.personalWinModal = null;
-                        state.deleteConfirmModal = null;
+                    // 7. Not Found on server: Invoke dedicated cancellation endpoint POST /action-cancel
+                    if (statusJson.status === 'not_found') {
+                        const cancelRes = await fetch(`${restBaseUrl}/action-cancel`, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'X-WP-Nonce': restNonce,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ action_id: pr.action_id })
+                        });
+
+                        if (cancelRes.status === 401) {
+                            pr.failed = true;
+                            pr.auth_expired = true;
+                            pr.unresolved = true;
+                            savePendingRecovery(pr);
+                            state.isMutating = false;
+                            state.bannerMessage = {
+                                type: 'warning',
+                                text: 'Your WordPress session has expired. Please sign in or refresh your session to reconcile your draft.'
+                            };
+                            renderApp();
+                            return;
+                        }
+
+                        let cancelJson = null;
+                        try {
+                            cancelJson = await cancelRes.json();
+                        } catch (parseCancelErr) {
+                            cancelJson = null;
+                        }
+
+                        if (cancelRes.status === 403 && cancelJson && (cancelJson.code === 'rest_cookie_invalid_nonce' || cancelJson.code === 'authentication_required')) {
+                            pr.failed = true;
+                            pr.auth_expired = true;
+                            pr.unresolved = true;
+                            savePendingRecovery(pr);
+                            state.isMutating = false;
+                            state.bannerMessage = {
+                                type: 'warning',
+                                text: 'Your session token has expired. Please refresh your session before discarding.'
+                            };
+                            renderApp();
+                            return;
+                        }
+
+                        if (!cancelRes.ok || !cancelJson || cancelRes.status === 503 || cancelRes.status === 403) {
+                            pr.failed = true;
+                            pr.unresolved = true;
+                            savePendingRecovery(pr);
+                            state.isMutating = false;
+                            state.bannerMessage = {
+                                type: 'error',
+                                text: (cancelJson && cancelJson.message)
+                                    ? cancelJson.message
+                                    : 'Could not safely cancel this operation on the server. Your pending draft is preserved.'
+                            };
+                            renderApp();
+                            return;
+                        }
+
+                        if (cancelJson.status === 'committed') {
+                            clearPendingRecovery();
+                            if (cancelJson.workspace) {
+                                state.workspace = cancelJson.workspace;
+                            }
+                            state.personalWinModal = null;
+                            state.deleteConfirmModal = null;
+                            state.isMutating = false;
+                            state.bannerMessage = {
+                                type: 'info',
+                                text: 'This update was already recorded on the server. Your workspace has been updated to reflect it.'
+                            };
+                            renderApp();
+                            return;
+                        }
+
+                        if (cancelJson.status === 'cancelled') {
+                            clearPendingRecovery();
+                            state.personalWinModal = null;
+                            state.deleteConfirmModal = null;
+                            state.isMutating = false;
+                            state.bannerMessage = { type: 'info', text: 'Local draft discarded.' };
+                            renderApp();
+                            return;
+                        }
+
+                        // Unknown or unexpected cancellation response: preserve envelope!
+                        pr.failed = true;
+                        pr.unresolved = true;
+                        savePendingRecovery(pr);
                         state.isMutating = false;
-                        state.bannerMessage = { type: 'info', text: 'Local draft discarded.' };
+                        state.bannerMessage = {
+                            type: 'warning',
+                            text: (cancelJson && cancelJson.message) ? cancelJson.message : 'Server could not confirm cancellation. Your pending draft is preserved.'
+                        };
                         renderApp();
                         return;
                     }

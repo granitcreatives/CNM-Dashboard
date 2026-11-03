@@ -4566,7 +4566,19 @@ class ProgressWinsService
 
         $tState = $this->wpdb->prefix . 'cnm_progress_wins_state';
         if (count($ledger) > 200) {
-            $ledger = array_slice($ledger, -200, 200, true);
+            $cancelledEntries = [];
+            $committedEntries = [];
+            foreach ($ledger as $actId => $entry) {
+                if (is_array($entry) && ($entry['status'] ?? '') === 'cancelled') {
+                    $cancelledEntries[$actId] = $entry;
+                } else {
+                    $committedEntries[$actId] = $entry;
+                }
+            }
+            if (count($committedEntries) > 200) {
+                $committedEntries = array_slice($committedEntries, -200, 200, true);
+            }
+            $ledger = $committedEntries + $cancelledEntries;
         }
         $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
         $isFixture = ($studentId > 0 && (int) get_user_meta($studentId, 'cnm_is_test_fixture', true) === 1) ? 1 : 0;
@@ -4693,7 +4705,11 @@ class ProgressWinsService
      */
     public function checkActionStatus(int $studentId, string $actionId, array $query = [], bool $cancel = false): array
     {
-        return $this->withStudentLock($studentId, function () use ($studentId, $actionId, $query, $cancel): array {
+        if ($cancel) {
+            return $this->cancelAction($studentId, $actionId, $query);
+        }
+
+        return $this->withStudentLock($studentId, function () use ($studentId, $actionId, $query): array {
             $state  = $this->getStudentStateReadOnly($studentId);
             $ledger = (array) ($state['action_ledger'] ?? []);
 
@@ -4727,18 +4743,8 @@ class ProgressWinsService
             }
 
             // 2. Check Win Vault table directly (for receipts rotated beyond 200 entries)
-            $eventKey = 'personal_win_' . $studentId . '_' . substr(hash('sha256', $studentId . ':' . $actionId), 0, 24);
-            $tWins    = $this->wpdb->prefix . 'cnm_win_vault';
-            $this->wpdb->last_error = '';
-            $vaultMatch = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT win_id, version, title, occurrence_date, why_it_mattered, description, created_at, deleted_at 
-                 FROM {$tWins} 
-                 WHERE student_id = %d AND (event_key = %s OR metadata_json LIKE %s) 
-                 LIMIT 1",
-                $studentId,
-                $eventKey,
-                '%"created_by_action_id":"' . $this->wpdb->esc_like($actionId) . '"%'
-            ), ARRAY_A);
+            $eventKey   = 'personal_win_' . $studentId . '_' . substr(hash('sha256', $studentId . ':' . $actionId), 0, 24);
+            $vaultMatch = $this->queryWinVaultForActionStatus($studentId, $actionId, $eventKey);
 
             if ($vaultMatch) {
                 return [
@@ -4760,34 +4766,14 @@ class ProgressWinsService
                 ];
             }
 
-            // 3. Not found in ledger or DB
-            if ($cancel) {
-                $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
-                $ledger[$actionId] = [
-                    'op'           => 'cancel',
-                    'status'       => 'cancelled',
-                    'action_id'    => $actionId,
-                    'cancelled_at' => $now,
-                    'committed_at' => $now,
-                ];
-                $nextVer = $this->persistStudentStateAndLedger(
-                    $studentId,
-                    (int) ($state['version'] ?? 1),
-                    !empty($state['row_exists']),
-                    $ledger
-                );
-                return [
-                    'status'       => 'cancelled',
-                    'action_id'    => $actionId,
-                    'committed'    => false,
-                    'cancelled_at' => $now,
-                    'version'      => $nextVer,
-                    'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
-                ];
+            // 3. Not found in ledger or DB: check if ledger has reached maximum capacity
+            $committedCount = 0;
+            foreach ($ledger as $entry) {
+                if (!is_array($entry) || ($entry['status'] ?? '') !== 'cancelled') {
+                    $committedCount++;
+                }
             }
-
-            // If the ledger has reached maximum capacity (200 entries), an unrecorded old action ID is ambiguous/expired
-            if (count($ledger) >= 200) {
+            if ($committedCount >= 200 || count($ledger) >= 200) {
                 return [
                     'status'          => 'unknown',
                     'receipt_expired' => true,
@@ -4805,6 +4791,171 @@ class ProgressWinsService
                 'version'   => (int) ($state['version'] ?? 1),
             ];
         });
+    }
+
+    /**
+     * Authoritative cancellation of an uncommitted action (`POST /refocus/progress-wins/action-cancel`).
+     *
+     * Cancellation is safe only when:
+     * - The action is definitely not committed.
+     * - The action is not already cancelled (if cancelled, returns existing tombstone).
+     * - The action receipt has not expired (<= 200 committed entries, or tombstone present).
+     * Never relabels an expired or ambiguous action as cancelled.
+     *
+     * @param int $studentId
+     * @param string $actionId
+     * @param array<string, mixed> $query
+     * @return array<string, mixed>
+     */
+    public function cancelAction(int $studentId, string $actionId, array $query = []): array
+    {
+        return $this->withStudentLock($studentId, function () use ($studentId, $actionId, $query): array {
+            $state  = $this->getStudentStateReadOnly($studentId);
+            $ledger = (array) ($state['action_ledger'] ?? []);
+
+            // 1. Check in-memory / state action ledger
+            if (isset($ledger[$actionId]) && is_array($ledger[$actionId])) {
+                $entry = $ledger[$actionId];
+                if (($entry['status'] ?? '') === 'cancelled') {
+                    return [
+                        'status'       => 'cancelled',
+                        'action_id'    => $actionId,
+                        'committed'    => false,
+                        'cancelled_at' => (string) ($entry['cancelled_at'] ?? ''),
+                        'version'      => (int) ($state['version'] ?? 1),
+                        'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+                    ];
+                }
+
+                $summaryData = is_array($entry['summary'] ?? null) ? $entry['summary'] : [];
+                return [
+                    'status'       => 'committed',
+                    'action_id'    => $actionId,
+                    'op'           => (string) ($entry['op'] ?? ''),
+                    'committed'    => true,
+                    'summary'      => $summaryData,
+                    'win_id'       => isset($entry['win_id']) ? (int) $entry['win_id'] : null,
+                    'win_version'  => isset($entry['win_version']) ? (int) $entry['win_version'] : null,
+                    'committed_at' => (string) ($entry['committed_at'] ?? ''),
+                    'version'      => (int) ($state['version'] ?? 1),
+                    'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+                    'message'      => 'Action was already committed and cannot be cancelled.',
+                ];
+            }
+
+            // 2. Check Win Vault table directly
+            $eventKey   = 'personal_win_' . $studentId . '_' . substr(hash('sha256', $studentId . ':' . $actionId), 0, 24);
+            $vaultMatch = $this->queryWinVaultForActionStatus($studentId, $actionId, $eventKey);
+
+            if ($vaultMatch) {
+                return [
+                    'status'       => 'committed',
+                    'action_id'    => $actionId,
+                    'op'           => 'save_personal_win',
+                    'committed'    => true,
+                    'summary'      => [
+                        'win_id'          => (int) $vaultMatch['win_id'],
+                        'title'           => (string) $vaultMatch['title'],
+                        'occurrence_date' => (string) $vaultMatch['occurrence_date'],
+                        'version'         => (int) $vaultMatch['version'],
+                    ],
+                    'win_id'       => (int) $vaultMatch['win_id'],
+                    'win_version'  => (int) $vaultMatch['version'],
+                    'committed_at' => (string) $vaultMatch['created_at'],
+                    'version'      => (int) ($state['version'] ?? 1),
+                    'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+                    'message'      => 'Action was already committed and cannot be cancelled.',
+                ];
+            }
+
+            // 3. Check saturation / expiration
+            $committedCount = 0;
+            foreach ($ledger as $entry) {
+                if (!is_array($entry) || ($entry['status'] ?? '') !== 'cancelled') {
+                    $committedCount++;
+                }
+            }
+            if ($committedCount >= 200 || count($ledger) >= 200) {
+                return [
+                    'status'          => 'unknown',
+                    'receipt_expired' => true,
+                    'action_id'       => $actionId,
+                    'committed'       => false,
+                    'version'         => (int) ($state['version'] ?? 1),
+                    'message'         => 'Action receipt has expired from server history. Cannot cancel ambiguous action.',
+                ];
+            }
+
+            // 4. Definitely not committed, not cancelled, and not expired: write durable cancellation tombstone
+            $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+            $ledger[$actionId] = [
+                'op'           => 'cancel',
+                'status'       => 'cancelled',
+                'action_id'    => $actionId,
+                'cancelled_at' => $now,
+                'committed_at' => $now,
+            ];
+            $nextVer = $this->persistStudentStateAndLedger(
+                $studentId,
+                (int) ($state['version'] ?? 1),
+                !empty($state['row_exists']),
+                $ledger
+            );
+
+            return [
+                'status'       => 'cancelled',
+                'action_id'    => $actionId,
+                'committed'    => false,
+                'cancelled_at' => $now,
+                'version'      => $nextVer,
+                'workspace'    => $this->getWorkspaceViewModel($studentId, $query, false),
+            ];
+        });
+    }
+
+    /**
+     * Authoritative lookup of a personal win in the win vault table by action ID / event key.
+     * Audits $this->wpdb->last_error and throws RuntimeException on failure to prevent premature cancellation.
+     *
+     * @param int $studentId
+     * @param string $actionId
+     * @param string $eventKey
+     * @return array<string, mixed>|null
+     */
+    protected function queryWinVaultForActionStatus(int $studentId, string $actionId, string $eventKey): ?array
+    {
+        $this->triggerFailureCheckpointIfArmed($studentId, 'win_vault_status_fallback');
+        $tWins = $this->wpdb->prefix . 'cnm_win_vault';
+        $this->wpdb->last_error = '';
+        $vaultMatch = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT win_id, version, title, occurrence_date, why_it_mattered, description, created_at, deleted_at 
+             FROM {$tWins} 
+             WHERE student_id = %d AND (event_key = %s OR metadata_json LIKE %s) 
+             LIMIT 1",
+            $studentId,
+            $eventKey,
+            '%"created_by_action_id":"' . $this->wpdb->esc_like($actionId) . '"%'
+        ), ARRAY_A);
+
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database query failed during win vault status check: ' . $this->wpdb->last_error);
+        }
+
+        return $vaultMatch ?: null;
+    }
+
+    /**
+     * Test helper to persist ledger state directly.
+     *
+     * @param int $studentId
+     * @param int $currentVersion
+     * @param bool $rowExists
+     * @param array<string, mixed> $ledger
+     * @return int
+     */
+    public function testPersistLedger(int $studentId, int $currentVersion, bool $rowExists, array $ledger): int
+    {
+        return $this->persistStudentStateAndLedger($studentId, $currentVersion, $rowExists, $ledger);
     }
 
     /**

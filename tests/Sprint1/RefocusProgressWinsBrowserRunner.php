@@ -178,6 +178,22 @@ if (!empty($cliOpts['helper-action'])) {
         exit(0);
     }
 
+    if ($act === 'check_action_tombstone') {
+        $actionId = (string) ($cliOpts['action-id'] ?? '');
+        $stateRow = $wpdb->get_row($wpdb->prepare(
+            "SELECT action_ledger_json FROM {$wpdb->prefix}cnm_progress_wins_state WHERE student_id = %d",
+            $sid
+        ), ARRAY_A);
+        $ledger = json_decode((string) ($stateRow['action_ledger_json'] ?? '{}'), true);
+        $isCancelled = is_array($ledger) && isset($ledger[$actionId]) && (($ledger[$actionId]['status'] ?? '') === 'cancelled');
+        echo PHP_EOL . wp_json_encode([
+            'success'      => true,
+            'is_cancelled' => $isCancelled,
+            'action_id'    => $actionId,
+        ]) . PHP_EOL;
+        exit(0);
+    }
+
     fwrite(STDERR, "Unknown helper-action: {$act}\n");
     exit(1);
 }

@@ -512,11 +512,48 @@ class RefocusProgressWinsController
      * Enables client recovery to verify whether an interrupted request was committed to the action ledger
      * before allowing disposal or replacement.
      */
+    /**
+     * Authoritative REST lookup for unresolved action commit status (`GET /cnm-dashboard/v1/refocus/progress-wins/action-status`).
+     *
+     * Student-owner-only read endpoint. Enables client recovery to verify whether an interrupted request was committed
+     * to the action ledger before allowing disposal or replacement.
+     *
+     * Denies linked parents (403 parent_access_forbidden) and unrelated students (403 forbidden_student_scope).
+     * Strictly read-only: query parameter `cancel=1` causes zero database changes.
+     */
     public function getActionStatus(WP_REST_Request $request): WP_REST_Response
     {
-        [$studentId, $errResp] = $this->authorizeAccess($request, false);
+        [$studentId, $errResp, $isParentViewer, $isAdmin] = $this->authorizeAccess($request, false);
         if ($errResp !== null) {
             return $errResp;
+        }
+
+        $currentUserId = get_current_user_id();
+        $isSelf        = ($studentId === $currentUserId);
+        $user          = wp_get_current_user();
+        $roles         = $user ? (array) $user->roles : [];
+        $isParentRole  = in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true);
+
+        // Deny linked parents explicitly: parents do not need access to private operation receipts or recovery state
+        if ($isParentViewer || ($isParentRole && !$isAdmin)) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'parent_access_forbidden',
+                'code'       => 'parent_access_forbidden',
+                'error'      => 'Parents cannot access student recovery receipts or operation status.',
+                'message'    => 'Parents cannot access student recovery receipts or operation status.',
+            ], 403);
+        }
+
+        // Deny unrelated students: cannot inspect another student's action status
+        if (!$isAdmin && !$isSelf) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'forbidden_student_scope',
+                'code'       => 'forbidden_student_scope',
+                'error'      => 'Forbidden: you cannot access another student\'s action status.',
+                'message'    => 'Forbidden: you cannot access another student\'s action status.',
+            ], 403);
         }
 
         $params   = $this->extractParams($request);
@@ -530,10 +567,19 @@ class RefocusProgressWinsController
                 'message'    => 'Action ID is required.',
             ], 400);
         }
+        if (strlen($actionId) > 128 || !preg_match('/^[a-zA-Z0-9_-]{1,128}$/', $actionId)) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'invalid_action_id',
+                'code'       => 'invalid_action_id',
+                'error'      => 'A valid action_id (1-128 alphanumeric, underscore, or hyphen chars) is required.',
+                'message'    => 'A valid action_id (1-128 alphanumeric, underscore, or hyphen chars) is required.',
+            ], 400);
+        }
 
         try {
-            $cancel = !empty($params['cancel']);
-            $statusInfo = $this->progressWinsService->checkActionStatus($studentId, $actionId, $params, $cancel);
+            // Strictly read-only: cancel=1 is ignored on GET
+            $statusInfo = $this->progressWinsService->checkActionStatus($studentId, $actionId, $params);
             return new WP_REST_Response($statusInfo, 200);
         } catch (Throwable $e) {
             return new WP_REST_Response([
@@ -543,6 +589,84 @@ class RefocusProgressWinsController
                 'retryable'  => true,
                 'error'      => 'Could not check action status right now. Please retry.',
                 'message'    => 'Could not check action status right now. Please retry.',
+            ], 503);
+        }
+    }
+
+    /**
+     * Authoritative REST cancellation for uncommitted pending action (`POST /cnm-dashboard/v1/refocus/progress-wins/action-cancel`).
+     *
+     * Student-owner-only write endpoint. Enables client recovery to explicitly cancel an uncommitted in-flight operation
+     * and record a durable tombstone, preventing delayed mutation packets from committing subsequently.
+     *
+     * Enforces write authorization, nonce validation, and denies linked parents (403 parent_write_forbidden)
+     * and foreign students (403 forbidden_student_scope).
+     */
+    public function cancelAction(WP_REST_Request $request): WP_REST_Response
+    {
+        [$studentId, $errResp, $isParentViewer, $isAdmin] = $this->authorizeAccess($request, true);
+        if ($errResp !== null) {
+            return $errResp;
+        }
+
+        $currentUserId = get_current_user_id();
+        $isSelf        = ($studentId === $currentUserId);
+        $user          = wp_get_current_user();
+        $roles         = $user ? (array) $user->roles : [];
+        $isParentRole  = in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true);
+
+        if ($isParentViewer || ($isParentRole && !$isAdmin)) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'parent_write_forbidden',
+                'code'       => 'parent_write_forbidden',
+                'error'      => 'Parents cannot cancel student operations.',
+                'message'    => 'Parents cannot cancel student operations.',
+            ], 403);
+        }
+
+        if (!$isAdmin && !$isSelf) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'forbidden_student_scope',
+                'code'       => 'forbidden_student_scope',
+                'error'      => 'Forbidden: you cannot cancel another student\'s action.',
+                'message'    => 'Forbidden: you cannot cancel another student\'s action.',
+            ], 403);
+        }
+
+        $params   = $this->extractParams($request);
+        $actionId = trim((string) ($params['action_id'] ?? ''));
+        if ($actionId === '') {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'missing_action_id',
+                'code'       => 'missing_action_id',
+                'error'      => 'Action ID is required.',
+                'message'    => 'Action ID is required.',
+            ], 400);
+        }
+        if (strlen($actionId) > 128 || !preg_match('/^[a-zA-Z0-9_-]{1,128}$/', $actionId)) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'invalid_action_id',
+                'code'       => 'invalid_action_id',
+                'error'      => 'A valid action_id (1-128 alphanumeric, underscore, or hyphen chars) is required.',
+                'message'    => 'A valid action_id (1-128 alphanumeric, underscore, or hyphen chars) is required.',
+            ], 400);
+        }
+
+        try {
+            $cancelInfo = $this->progressWinsService->cancelAction($studentId, $actionId, $params);
+            return new WP_REST_Response($cancelInfo, 200);
+        } catch (Throwable $e) {
+            return new WP_REST_Response([
+                'status'     => 'unavailable',
+                'error_code' => 'service_unavailable',
+                'code'       => 'service_unavailable',
+                'retryable'  => true,
+                'error'      => 'Could not cancel action right now. Please retry.',
+                'message'    => 'Could not cancel action right now. Please retry.',
             ], 503);
         }
     }
