@@ -5660,9 +5660,9 @@ class DashboardController {
         $metricValue       = isset($data['metric_value']) ? sanitize_text_field($data['metric_value']) : null;
         $previousValue     = isset($data['previous_value']) ? sanitize_text_field($data['previous_value']) : null;
         $improvementValue  = isset($data['improvement_value']) ? sanitize_text_field($data['improvement_value']) : null;
-        $xpEarned          = isset($data['xp_earned']) ? max(10, (int)$data['xp_earned']) : 50;
-        if ($sourceTool === 'personal') {
-            $xpEarned = min(50, $xpEarned);
+        $xpEarned          = array_key_exists('xp_earned', $data) ? max(0, (int)$data['xp_earned']) : 50;
+        if ($sourceTool === 'personal' || !empty($data['is_personal_win'])) {
+            $xpEarned = 0;
         }
         $badgeId           = isset($data['badge_id']) ? sanitize_text_field($data['badge_id']) : null;
         $evidenceReference = isset($data['evidence_reference']) ? sanitize_textarea_field($data['evidence_reference']) : null;

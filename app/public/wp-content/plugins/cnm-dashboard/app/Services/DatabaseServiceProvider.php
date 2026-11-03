@@ -265,6 +265,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddMockAutopsyV1FieldsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWeeklyReviewMentorshipV1Migration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddStrategySessionsV1Migration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddProgressWinsV1Migration());
             return $migrator;
         });
 
@@ -579,6 +580,23 @@ class DatabaseServiceProvider extends ServiceProvider {
         $this->container->singleton(\CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class, function($container) {
             return new \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController(
                 $container->make(\CNM\Dashboard\App\Services\Refocus\StrategySessionsService::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
+
+        // REFOCUS Progress & Wins v1
+        $this->container->singleton(\CNM\Dashboard\App\Services\Refocus\ProgressWinsService::class, function($container) {
+            return new \CNM\Dashboard\App\Services\Refocus\ProgressWinsService(
+                null,
+                $container->make(\CNM\Dashboard\Database\UniversalToolRepository::class),
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\RefocusProgressWinsController(
+                $container->make(\CNM\Dashboard\App\Services\Refocus\ProgressWinsService::class),
                 $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
                 $container->make(\CNM\Dashboard\App\View::class)
             );

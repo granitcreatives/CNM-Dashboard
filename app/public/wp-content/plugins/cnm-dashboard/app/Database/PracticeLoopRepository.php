@@ -659,6 +659,33 @@ class PracticeLoopRepository {
                 }
 
                 RuntimeEngine::commit();
+                if ($isCorrect && class_exists(\CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::class)) {
+                    try {
+                        $qVer = max(1, (int) ($freshItem['question_version'] ?? 1));
+                        \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                            'source_tool'        => 'reinforce',
+                            'source_event'       => 'reassessment_passed',
+                            'event_key'          => "reassessment_passed_{$studentId}_{$reassessmentId}_v{$qVer}",
+                            'win_type'           => 'verification',
+                            'category'           => 'ACCURACY',
+                            'title'              => 'Passed Independent Reassessment (Question #' . (int) ($freshItem['question_id'] ?? $reassessmentId) . ')',
+                            'description'        => 'Independently solved a previously missed checkpoint question on reassessment.',
+                            'xp_earned'          => 0,
+                            'created_at'         => (string) ($freshItem['passed_at'] ?? current_time('mysql')),
+                            'evidence_reference' => 'Reassessment #' . $reassessmentId,
+                            'metadata'           => [
+                                'reassessment_id'   => $reassessmentId,
+                                'checkpoint_id'     => (int) ($freshItem['checkpoint_id'] ?? 0),
+                                'question_id'       => (int) ($freshItem['question_id'] ?? 0),
+                                'question_version'  => $qVer,
+                                'source_attempt_id' => (int) ($freshItem['source_attempt_id'] ?? 0),
+                                'study_date'        => $today,
+                            ],
+                        ]);
+                    } catch (\Throwable $winEx) {
+                        // Non-fatal
+                    }
+                }
                 return $this->formatReassessmentResult($freshItem, $isCorrect, $choiceId, false, $today);
             } catch (Throwable $e) {
                 RuntimeEngine::rollback();

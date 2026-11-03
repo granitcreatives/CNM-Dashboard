@@ -572,7 +572,9 @@ class DailyMissionsService
             'focus_blocks_url'   => $isParentViewer
                 ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/focus-blocks'))
                 : site_url('/dashboard/refocus/focus-blocks'),
-            'win_vault_url'      => site_url('/dashboard#refocus-win-vault'),
+            'win_vault_url'      => $isParentViewer
+                ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/progress-wins?tab=win-vault'))
+                : site_url('/dashboard/refocus/progress-wins?tab=win-vault'),
         ];
 
         // 9. Determine Section 9 Empty / Incomplete / All-Completed / Active State honestly

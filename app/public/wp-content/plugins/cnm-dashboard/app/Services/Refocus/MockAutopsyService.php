@@ -3383,13 +3383,45 @@ class MockAutopsyService
                 }
             }
 
+            $workspaceOut = $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]);
+
+            if ($effectiveComplete && class_exists(\CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::class)) {
+                try {
+                    $autopsyUidStr = (string) ($autopsy['autopsy_uid'] ?? $selector['attempt_key']);
+                    \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                        'source_tool'        => 'mock_autopsy',
+                        'source_event'       => 'mock_autopsy_completed',
+                        'event_key'          => "mock_autopsy_completed_{$studentId}_{$autopsyUidStr}",
+                        'win_type'           => 'analysis',
+                        'category'           => 'ACCURACY',
+                        'title'              => 'Completed Mock Autopsy Analysis',
+                        'description'        => sprintf(
+                            'Classified assessment mistakes and scheduled %d corrective action%s.',
+                            count($createdTasks) + count($updatedTasks),
+                            (count($createdTasks) + count($updatedTasks)) === 1 ? '' : 's'
+                        ),
+                        'xp_earned'          => 0,
+                        'created_at'         => $reviewedAt ?: $finalNow,
+                        'evidence_reference' => 'Mock Autopsy ' . $selector['attempt_key'],
+                        'metadata'           => [
+                            'autopsy_uid'     => $autopsyUidStr,
+                            'attempt_key'     => $selector['attempt_key'],
+                            'autopsy_version' => $nextVersion,
+                            'study_date'      => substr((string) ($reviewedAt ?: $finalNow), 0, 10),
+                        ],
+                    ]);
+                } catch (\Throwable $winEx) {
+                    // Non-fatal
+                }
+            }
+
             return [
                 'status'            => 'ok',
                 'idempotent_replay' => false,
                 'action_id'         => $actionId,
                 'version'           => $nextVersion,
                 'summary'           => $committedSummary,
-                'workspace'         => $this->getAttemptWorkspace($studentId, ['attempt_key' => $selector['attempt_key'], 'is_admin' => $isAdmin]),
+                'workspace'         => $workspaceOut,
             ];
         });
     }

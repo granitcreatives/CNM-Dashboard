@@ -97,6 +97,7 @@ class AccessPolicy {
         'weekly_review'        => self::PRODUCT_REFOCUS,
         'strategy_sessions'    => self::PRODUCT_REFOCUS,
         'strategy_session'     => self::PRODUCT_REFOCUS,
+        'progress_wins'        => self::PRODUCT_REFOCUS,
         'review_queue'         => self::PRODUCT_REFOCUS,
         'streak_engine'        => self::PRODUCT_REFOCUS,
         'confidence_dashboard' => self::PRODUCT_REFOCUS,
@@ -138,6 +139,7 @@ class AccessPolicy {
         'focus_blocks',
         'weekly_review',
         'strategy_sessions',
+        'progress_wins',
     ];
 
     /**

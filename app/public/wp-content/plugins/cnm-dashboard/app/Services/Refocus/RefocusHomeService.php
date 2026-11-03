@@ -510,10 +510,14 @@ class RefocusHomeService
         foreach ($strategyNavItems as $sNav) {
             $reviewImproveItems[] = $sNav;
         }
+        $progressWinsUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/progress-wins'))
+            : site_url('/dashboard/refocus/progress-wins');
         $reviewImproveItems[] = [
             'key'        => 'progress_wins',
             'label'      => 'Progress & Wins',
-            'url'        => site_url('/dashboard#refocus-win-vault'),
+            'url'        => $progressWinsUrl,
+            'active'     => ($activeKey === 'progress_wins'),
             'accessible' => $hasRefocus,
         ];
 
@@ -2477,7 +2481,7 @@ class RefocusHomeService
             'empty_copy'            => $hasEvidence ? null : 'Your wins and consistency will appear as you begin.',
             'wins_link'             => $hasEvidence ? [
                 'label' => 'View wins',
-                'url'   => site_url('/dashboard#refocus-win-vault'),
+                'url'   => site_url('/dashboard/refocus/progress-wins?tab=win-vault'),
             ] : null,
         ];
     }

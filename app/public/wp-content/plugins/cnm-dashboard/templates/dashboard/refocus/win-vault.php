@@ -94,6 +94,7 @@ $jsPayload = json_encode([
                     <div class="cnm-wv-student-exam"><?php echo $targetExam; ?></div>
                 </div>
             </div>
+            <a class="cnm-wv-add-personal-btn" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>" style="display:inline-flex;align-items:center;text-decoration:none;">Open Progress &amp; Wins &rarr;</a>
             <button class="cnm-wv-add-personal-btn" id="wvOpenPersonalModalBtn">+ Add Personal Win</button>
         </div>
     </div>

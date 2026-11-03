@@ -311,7 +311,9 @@ class FocusBlocksService
                     : site_url('/dashboard/refocus/focus-blocks'),
                 'daily_missions_url' => $dailyMissionsUrl,
                 'weekly_planner_url' => $weeklyPlannerUrl,
-                'win_vault_url'      => site_url('/dashboard#refocus-win-vault'),
+                'win_vault_url'      => $isParentViewer
+                    ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/progress-wins?tab=win-vault'))
+                    : site_url('/dashboard/refocus/progress-wins?tab=win-vault'),
             ],
         ];
 

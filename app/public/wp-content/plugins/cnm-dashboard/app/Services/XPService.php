@@ -230,5 +230,116 @@ class XPService {
     public function reconcileAfterRollback(int $studentId): int {
         return $this->rebuildTotalXP($studentId);
     }
+
+    /**
+     * Idempotently reverse an existing XP transaction in the authoritative ledger while keeping
+     * the original award row and the linked reversal row explicitly distinguishable.
+     *
+     * @param int    $studentId
+     * @param string $sourceType
+     * @param string $sourceId
+     * @param string $reason
+     * @return array<string, mixed>
+     */
+    public function reverseTransaction(int $studentId, string $sourceType, string $sourceId, string $reason = 'Reward reversed after source correction'): array {
+        if ($studentId <= 0 || trim($sourceType) === '' || trim($sourceId) === '') {
+            return [
+                'reversed'          => false,
+                'already_reversed'  => false,
+                'original_id'       => null,
+                'reversal_id'       => null,
+                'total_xp'          => $this->getTotalXP($studentId),
+            ];
+        }
+
+        $table = $this->wpdb->prefix . 'cnm_xp_transactions';
+        $original = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
+            $studentId,
+            $sourceType,
+            $sourceId
+        ), ARRAY_A);
+
+        if (!$original || (int) ($original['xp_amount'] ?? 0) <= 0) {
+            return [
+                'reversed'          => false,
+                'already_reversed'  => false,
+                'original_id'       => null,
+                'reversal_id'       => null,
+                'total_xp'          => $this->getTotalXP($studentId),
+            ];
+        }
+
+        $origId = (int) $original['transaction_id'];
+        $origAmount = (int) $original['xp_amount'];
+        $revSourceType = $sourceType . '_reversal';
+
+        $existingReversal = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
+            $studentId,
+            $revSourceType,
+            $sourceId
+        ), ARRAY_A);
+
+        if ($existingReversal) {
+            $rebuilt = $this->rebuildTotalXP($studentId);
+            return [
+                'reversed'          => true,
+                'already_reversed'  => true,
+                'original_id'       => $origId,
+                'reversal_id'       => (int) $existingReversal['transaction_id'],
+                'reversal_amount'   => -$origAmount,
+                'total_xp'          => $rebuilt,
+                'net_xp'            => $rebuilt,
+            ];
+        }
+
+        $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+        $cleanReason = sanitize_text_field($reason);
+
+        $cols = $this->wpdb->get_col("DESCRIBE {$table}") ?: [];
+        if (in_array('is_reversed', $cols, true)) {
+            $this->wpdb->update(
+                $table,
+                [
+                    'is_reversed'     => 1,
+                    'reversed_at'     => $now,
+                    'reversal_reason' => $cleanReason,
+                ],
+                ['transaction_id' => $origId]
+            );
+        }
+
+        $insertData = [
+            'student_id'  => $studentId,
+            'source_type' => $revSourceType,
+            'source_id'   => $sourceId,
+            'xp_amount'   => -$origAmount,
+            'earned_at'   => $now,
+        ];
+        if (in_array('reverses_transaction_id', $cols, true)) {
+            $insertData['reverses_transaction_id'] = $origId;
+        }
+        if (in_array('reversal_reason', $cols, true)) {
+            $insertData['reversal_reason'] = $cleanReason;
+        }
+
+        $ins = $this->wpdb->insert($table, $insertData);
+        if ($ins === false || !empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Failed to persist XP reversal transaction: ' . ($this->wpdb->last_error ?: 'Unknown DB error'));
+        }
+        $revId = (int) $this->wpdb->insert_id;
+        $rebuilt = $this->rebuildTotalXP($studentId);
+
+        return [
+            'reversed'          => true,
+            'already_reversed'  => false,
+            'original_id'       => $origId,
+            'reversal_id'       => $revId,
+            'reversal_amount'   => -$origAmount,
+            'total_xp'          => $rebuilt,
+            'net_xp'            => $rebuilt,
+        ];
+    }
 }
 

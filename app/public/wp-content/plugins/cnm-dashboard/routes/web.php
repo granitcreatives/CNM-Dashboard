@@ -403,4 +403,17 @@ $router->post('/refocus/strategy-sessions/application/mark-tried', \CNM\Dashboar
 $router->post('/refocus/strategy-sessions/application/follow-up', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@saveFollowUp');
 $router->post('/refocus/strategy-sessions/application/stop', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@stopApplication');
 
+// 27. REFOCUS Progress & Wins v1 Web & REST Routes (Overview + Win Vault + Activity History + Evidence Detail + Personal Wins/Annotations)
+$router->web('/dashboard/refocus/progress-wins', 'CNM\\Dashboard\\App\\Controllers\\RefocusProgressWinsController@showPage', [
+    LoginMiddleware::class,
+]);
+$router->get('/refocus/progress-wins', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@getWorkspace');
+$router->get('/refocus/progress-wins/evidence', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@getEvidence');
+$router->post('/refocus/progress-wins/personal-win/create', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@createPersonalWin');
+$router->post('/refocus/progress-wins/personal-win/update', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@updatePersonalWin');
+$router->post('/refocus/progress-wins/personal-win/delete', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@deletePersonalWin');
+$router->post('/refocus/progress-wins/favourite', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@setFavourite');
+$router->post('/refocus/progress-wins/private-note', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@savePrivateNote');
+
+
 

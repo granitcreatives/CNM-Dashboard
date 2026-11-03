@@ -651,7 +651,7 @@ class StrategySessionsService
                         [
                             'key'        => 'progress_wins',
                             'label'      => 'Progress & Wins',
-                            'url'        => site_url('/dashboard#refocus-win-vault'),
+                            'url'        => $urlFor('/dashboard/refocus/progress-wins'),
                             'active'     => false,
                             'accessible' => true,
                         ],

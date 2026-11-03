@@ -5116,6 +5116,40 @@ class WeeklyReviewService
                 ]
             );
 
+            $workspaceOut = $this->getWorkspaceEnvelope($studentId, [
+                'week_key' => $weekKey,
+                'view'     => $targetReviewStatus === 'completed' ? 'detail' : 'workspace',
+                'step'     => 3,
+                'can_edit' => true,
+            ]);
+
+            if ($targetReviewStatus === 'completed' && class_exists(\CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::class)) {
+                try {
+                    \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::recordWinEvent($studentId, [
+                        'source_tool'        => 'weekly_review',
+                        'source_event'       => 'weekly_review_completed',
+                        'event_key'          => "weekly_review_completed_{$studentId}_{$weekKey}",
+                        'win_type'           => 'reflection',
+                        'category'           => 'REVIEW',
+                        'title'              => 'Completed Weekly Review (' . ($weekBounds['label'] ?? $weekKey) . ')',
+                        'description'        => count($allAppliedList) > 0
+                            ? sprintf('Reviewed weekly evidence and applied %d plan adjustment%s.', count($allAppliedList), count($allAppliedList) === 1 ? '' : 's')
+                            : 'Reviewed weekly evidence and completed reflection.',
+                        'xp_earned'          => 0,
+                        'created_at'         => $completedAt ?: $now,
+                        'evidence_reference' => 'Weekly Review ' . $weekKey,
+                        'metadata'           => [
+                            'week_key'       => $weekKey,
+                            'review_version' => $nextVersion,
+                            'applied_count'  => count($allAppliedList),
+                            'study_date'     => substr((string) ($completedAt ?: $now), 0, 10),
+                        ],
+                    ]);
+                } catch (\Throwable $winEx) {
+                    // Non-fatal
+                }
+            }
+
             return [
                 'status'            => 'ok',
                 'idempotent_replay' => false,
@@ -5123,12 +5157,7 @@ class WeeklyReviewService
                 'version'           => $nextVersion,
                 'summary'           => $committedSummary,
                 'apply_summary'     => $committedSummary,
-                'workspace'         => $this->getWorkspaceEnvelope($studentId, [
-                    'week_key' => $weekKey,
-                    'view'     => $targetReviewStatus === 'completed' ? 'detail' : 'workspace',
-                    'step'     => 3,
-                    'can_edit' => true,
-                ]),
+                'workspace'         => $workspaceOut,
             ];
         });
     }
