@@ -118,6 +118,8 @@ class ProgressWinsService
         return $found === $fullTable;
     }
 
+    protected ?string $consumedCheckpointOptionKey = null;
+
     /**
      * Trigger deterministic failure checkpoint when armed for testing (`503` write/read failure).
      *
@@ -141,6 +143,7 @@ class ProgressWinsService
         }
         $consume = !array_key_exists('consume', $armed) || !empty($armed['consume']);
         if ($consume && function_exists('delete_option')) {
+            $this->consumedCheckpointOptionKey = $optKey;
             delete_option($optKey);
         }
         throw new RuntimeException(
@@ -168,6 +171,93 @@ class ProgressWinsService
             return $callback();
         } finally {
             $this->wpdb->query($this->wpdb->prepare('DO RELEASE_LOCK(%s)', $lockName));
+            if ($this->consumedCheckpointOptionKey !== null && function_exists('delete_option')) {
+                delete_option($this->consumedCheckpointOptionKey);
+                $this->consumedCheckpointOptionKey = null;
+            }
+        }
+    }
+
+    /**
+     * Execute a callback inside an atomic database transaction, coordinating with existing transaction ownership.
+     *
+     * - Coordinates with EntitlementRepository when active.
+     * - Uses SAVEPOINT when inside an external raw transaction.
+     * - Uses START TRANSACTION / COMMIT / ROLLBACK when outermost.
+     *
+     * @template T
+     * @param callable():T $callback
+     * @return T
+     */
+    protected function withTransaction(callable $callback)
+    {
+        $entDepth = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'getTransactionDepth'))
+            ? \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth()
+            : 0;
+        $isExternal = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'isExternalTransactionActive'))
+            ? \CNM\Dashboard\Database\EntitlementRepository::isExternalTransactionActive()
+            : false;
+
+        if ($entDepth > 0) {
+            $entRepo = (function_exists('cnm_app') && cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class))
+                ? cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class)
+                : new \CNM\Dashboard\Database\EntitlementRepository();
+            $entRepo->beginTransaction();
+            try {
+                $res = $callback();
+                $entRepo->commitTransaction();
+                return $res;
+            } catch (\Throwable $e) {
+                $entRepo->rollbackTransaction();
+                if ($this->consumedCheckpointOptionKey !== null && function_exists('delete_option')) {
+                    delete_option($this->consumedCheckpointOptionKey);
+                    $this->consumedCheckpointOptionKey = null;
+                }
+                throw $e;
+            }
+        }
+
+        if ($isExternal) {
+            $spName = 'cnm_pw_sp_' . wp_rand(10000, 99999);
+            $this->wpdb->last_error = '';
+            $spStart = $this->wpdb->query("SAVEPOINT {$spName}");
+            if ($spStart === false || !empty($this->wpdb->last_error)) {
+                throw new RuntimeException('Failed to establish savepoint: ' . ($this->wpdb->last_error ?: 'Unknown DB error'), 503);
+            }
+            try {
+                $res = $callback();
+                $this->wpdb->query("RELEASE SAVEPOINT {$spName}");
+                return $res;
+            } catch (\Throwable $e) {
+                $this->wpdb->query("ROLLBACK TO SAVEPOINT {$spName}");
+                if ($this->consumedCheckpointOptionKey !== null && function_exists('delete_option')) {
+                    delete_option($this->consumedCheckpointOptionKey);
+                    $this->consumedCheckpointOptionKey = null;
+                }
+                throw $e;
+            }
+        }
+
+        $this->wpdb->last_error = '';
+        $start = $this->wpdb->query('START TRANSACTION');
+        if ($start === false || !empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Failed to start transaction: ' . ($this->wpdb->last_error ?: 'Unknown DB error'), 503);
+        }
+        try {
+            $res = $callback();
+            $this->wpdb->last_error = '';
+            $commit = $this->wpdb->query('COMMIT');
+            if ($commit === false || !empty($this->wpdb->last_error)) {
+                throw new RuntimeException('Failed to commit transaction: ' . ($this->wpdb->last_error ?: 'Unknown DB error'), 503);
+            }
+            return $res;
+        } catch (\Throwable $e) {
+            $this->wpdb->query('ROLLBACK');
+            if ($this->consumedCheckpointOptionKey !== null && function_exists('delete_option')) {
+                delete_option($this->consumedCheckpointOptionKey);
+                $this->consumedCheckpointOptionKey = null;
+            }
+            throw $e;
         }
     }
 
@@ -515,18 +605,19 @@ class ProgressWinsService
         $tFocus = $this->wpdb->prefix . 'cnm_focus_sessions';
         if (!$this->tableExistsChecked($tFocus)) {
             return [
-                'status'                      => 'available',
-                'eligible_focus_seconds'      => 0,
-                'eligible_focus_minutes'      => 0,
-                'eligible_focus_formatted'    => '0m',
-                'eligible_session_count'      => 0,
-                'qualifying_25m_count'        => 0,
-                'finished_early_count'        => 0,
-                'abandoned_or_invalid_count'  => 0,
+                'status'                      => 'unavailable',
+                'error_message'               => 'Focus Blocks records are temporarily unavailable.',
+                'eligible_focus_seconds'      => null,
+                'eligible_focus_minutes'      => null,
+                'eligible_focus_formatted'    => null,
+                'eligible_session_count'      => null,
+                'qualifying_25m_count'        => null,
+                'finished_early_count'        => null,
+                'abandoned_or_invalid_count'  => null,
                 'average_block_seconds'       => null,
                 'average_block_minutes'       => null,
                 'average_block_formatted'     => null,
-                'daily_average_focus_minutes' => 0,
+                'daily_average_focus_minutes' => null,
                 'daily_average_denominator'   => max(1, (int) ($rangeBounds['elapsed_days_count'] ?? 1)),
                 'seconds_by_date'             => [],
                 'qualifying_dates'            => [],
@@ -1589,7 +1680,7 @@ class ProgressWinsService
      * @param array<string, mixed> $rangeBounds
      * @return array<string, mixed>
      */
-    protected function loadStudentReportedAndReviewEvidenceReadOnly(int $studentId, array $rangeBounds): array
+    protected function loadStudentReportedAndReviewEvidenceReadOnly(int $studentId, array $rangeBounds, bool $isParentViewer = false): array
     {
         $startStr = (string) $rangeBounds['start_date'];
         $endStr   = (string) $rangeBounds['end_date'];
@@ -1705,8 +1796,8 @@ class ProgressWinsService
                         'is_student_reported_trial'=> !empty($sRow['is_student_reported_trial']),
                         'tried_reported_at'        => $sRow['tried_reported_at'] ?? null,
                         'follow_up_recorded_at'    => $sRow['follow_up_recorded_at'] ?? null,
-                        'follow_up_change_note'    => (string) ($sRow['follow_up_change_note'] ?? ''),
-                        'chosen_action_text'       => (string) ($sRow['chosen_action_text'] ?? ''),
+                        'follow_up_change_note'    => $isParentViewer ? null : (string) ($sRow['follow_up_change_note'] ?? ''),
+                        'chosen_action_text'       => $isParentViewer ? null : (string) ($sRow['chosen_action_text'] ?? ''),
                         'linked_task_id'           => $sRow['linked_task_id'] ?? null,
                         'study_date'               => $actDate,
                         'recorded_at'              => $recAt,
@@ -1720,6 +1811,8 @@ class ProgressWinsService
                         $strategyInRange[] = $sItem;
                     }
                 }
+            } else {
+                $strategyStatus = 'not_configured';
             }
         } catch (Throwable $e) {
             $strategyStatus = 'unavailable';
@@ -1779,6 +1872,8 @@ class ProgressWinsService
                         $reviewsInRange[] = $wItem;
                     }
                 }
+            } else {
+                $reviewsStatus = 'not_configured';
             }
         } catch (Throwable $e) {
             $reviewsStatus = 'unavailable';
@@ -1829,12 +1924,13 @@ class ProgressWinsService
         $tXp = $this->wpdb->prefix . 'cnm_xp_transactions';
         if (!$this->tableExistsChecked($tXp)) {
             return [
-                'status'                => 'available',
-                'lifetime_net_xp'       => 0,
-                'range_earned_xp'       => 0,
-                'range_reversed_xp'     => 0,
-                'range_net_xp'          => 0,
-                'reversed_count'        => 0,
+                'status'                => 'unavailable',
+                'error_message'         => 'XP ledger is temporarily unavailable.',
+                'lifetime_net_xp'       => null,
+                'range_earned_xp'       => null,
+                'range_reversed_xp'     => null,
+                'range_net_xp'          => null,
+                'reversed_count'        => null,
                 'transactions'          => [],
                 'by_source_key'         => [],
             ];
@@ -1990,12 +2086,13 @@ class ProgressWinsService
         $tWins = $this->wpdb->prefix . 'cnm_win_vault';
         if (!$this->tableExistsChecked($tWins)) {
             return [
-                'status'              => 'available',
-                'total_all_count'     => 0,
-                'recorded_count'      => 0,
-                'personal_count'      => 0,
-                'favourites_count'    => 0,
-                'filtered_count'      => 0,
+                'status'              => 'unavailable',
+                'error_message'       => 'Win Vault records are temporarily unavailable.',
+                'total_all_count'     => null,
+                'recorded_count'      => null,
+                'personal_count'      => null,
+                'favourites_count'    => null,
+                'filtered_count'      => null,
                 'page'                => 1,
                 'per_page'            => 12,
                 'total_pages'         => 1,
@@ -2827,7 +2924,7 @@ class ProgressWinsService
         }
 
         // 5. Student-reported & Review sources
-        $studentReportedData = $this->loadStudentReportedAndReviewEvidenceReadOnly($studentId, $rangeBounds);
+        $studentReportedData = $this->loadStudentReportedAndReviewEvidenceReadOnly($studentId, $rangeBounds, $isParentViewer);
         foreach (['topic_rating_changes', 'strategy_applications', 'weekly_reviews'] as $srKey) {
             $st = (string) ($studentReportedData[$srKey]['status'] ?? 'available');
             $sourceStatus[$srKey] = $st;
@@ -3055,7 +3152,7 @@ class ProgressWinsService
             'blueprint_planning' => $studentReportedData['blueprint_planning'],
         ];
 
-        return [
+        $vm = [
             'status'                  => $workspaceState === self::STATE_UNAVAILABLE ? 'unavailable' : 'ok',
             'workspace_state'         => $workspaceState,
             'active_tab'              => $activeTab,
@@ -3149,6 +3246,173 @@ class ProgressWinsService
             'activity_history'        => $activityHistory,
             'initial_evidence_detail' => $initialEvidenceDetail,
         ];
+
+        if ($isParentViewer) {
+            $vm = $this->projectParentSafeWorkspace($vm);
+        }
+
+        return $vm;
+    }
+
+    /**
+     * Create an explicit parent-safe projection of the workspace view model.
+     *
+     * Invariants enforced:
+     * - Strips ALL student-reported personal wins from win_vault items, recent_wins, suggested_win, and activity history.
+     * - Counts (personal_count, favourites_count) reset to 0 / excluded; total_all_count and filtered_count adjusted.
+     * - Strips all private notes (`private_note`) and private reflections (`why_it_mattered`) from recorded achievements.
+     * - Strips private strategy fields: `follow_up_change_note`, `chosen_action_text`, `trial_note`, `reflection`.
+     * - Strips Daily Mission private notes: `blocked_reason`, `reflection`, `next_step`.
+     * - Strips Focus Block private distraction notes.
+     * - Enforces can_edit = false, is_parent_view = true.
+     *
+     * @param array<string, mixed> $vm
+     * @return array<string, mixed>
+     */
+    public function projectParentSafeWorkspace(array $vm): array
+    {
+        $vm['can_edit'] = false;
+        $vm['is_parent_view'] = true;
+        if (isset($vm['student']) && is_array($vm['student'])) {
+            $vm['student']['is_parent_view'] = true;
+        }
+
+        // 1. Scrub Win Vault
+        if (isset($vm['win_vault']) && is_array($vm['win_vault'])) {
+            $cleanItems = [];
+            foreach ((array) ($vm['win_vault']['items'] ?? []) as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $isPersonal = !empty($item['is_personal_win'])
+                    || ($item['source_tool'] ?? '') === 'personal'
+                    || ($item['badge_label'] ?? '') === 'Student-reported';
+                if ($isPersonal) {
+                    continue;
+                }
+                $item['why_it_mattered'] = null;
+                $item['private_note']    = null;
+                $item['is_favourite']    = false;
+                $cleanItems[] = $item;
+            }
+            $vm['win_vault']['items']            = $cleanItems;
+            $vm['win_vault']['personal_count']   = 0;
+            $vm['win_vault']['favourites_count'] = 0;
+            $vm['win_vault']['recorded_count']   = count($cleanItems);
+            $vm['win_vault']['total_all_count']  = count($cleanItems);
+            $vm['win_vault']['filtered_count']   = count($cleanItems);
+        }
+
+        // 2. Scrub Overview
+        if (isset($vm['overview']) && is_array($vm['overview'])) {
+            if (isset($vm['overview']['suggested_win']) && is_array($vm['overview']['suggested_win'])) {
+                $sw = $vm['overview']['suggested_win'];
+                $isPersonalSw = !empty($sw['is_personal_win'])
+                    || ($sw['source_tool'] ?? '') === 'personal'
+                    || ($sw['badge_label'] ?? '') === 'Student-reported';
+                if ($isPersonalSw) {
+                    $vm['overview']['suggested_win'] = null;
+                } else {
+                    $vm['overview']['suggested_win']['why_it_mattered'] = null;
+                    $vm['overview']['suggested_win']['private_note']    = null;
+                    $vm['overview']['suggested_win']['is_favourite']    = false;
+                }
+            }
+
+            if (isset($vm['overview']['work_learning_evidence']['strategy_applications']['items']) && is_array($vm['overview']['work_learning_evidence']['strategy_applications']['items'])) {
+                foreach ($vm['overview']['work_learning_evidence']['strategy_applications']['items'] as &$sItem) {
+                    if (is_array($sItem)) {
+                        $sItem['follow_up_change_note'] = null;
+                        $sItem['chosen_action_text']    = null;
+                    }
+                }
+                unset($sItem);
+            }
+
+            if (isset($vm['overview']['daily_missions']['blocked_items']) && is_array($vm['overview']['daily_missions']['blocked_items'])) {
+                foreach ($vm['overview']['daily_missions']['blocked_items'] as &$bItem) {
+                    if (is_array($bItem)) {
+                        $bItem['blocked_reason'] = '';
+                        $bItem['next_step']      = '';
+                        $bItem['notes']          = '';
+                        $bItem['reflection']     = '';
+                    }
+                }
+                unset($bItem);
+            }
+
+            if (isset($vm['overview']['recorded_focus_time']['distraction_notes'])) {
+                $vm['overview']['recorded_focus_time']['distraction_notes'] = [];
+            }
+        }
+
+        // 3. Scrub Activity History
+        if (isset($vm['activity_history']) && is_array($vm['activity_history'])) {
+            $cleanHistory = [];
+            foreach ((array) ($vm['activity_history']['items'] ?? []) as $hItem) {
+                if (!is_array($hItem)) {
+                    continue;
+                }
+                $isPersonalH = !empty($hItem['is_personal_win'])
+                    || ($hItem['source_tool'] ?? '') === 'personal'
+                    || ($hItem['source'] ?? '') === 'personal'
+                    || ($hItem['evidence_type'] ?? '') === 'student_reported_win';
+                if ($isPersonalH) {
+                    continue;
+                }
+                $hItem['why_it_mattered'] = null;
+                $hItem['private_note']    = null;
+                if (isset($hItem['follow_up_change_note'])) {
+                    $hItem['follow_up_change_note'] = null;
+                }
+                if (isset($hItem['chosen_action_text'])) {
+                    $hItem['chosen_action_text'] = null;
+                }
+                $cleanHistory[] = $hItem;
+            }
+            $vm['activity_history']['items']          = $cleanHistory;
+            $vm['activity_history']['filtered_count'] = count($cleanHistory);
+            $vm['activity_history']['total_all_count']= count($cleanHistory);
+        }
+
+        // 4. Scrub initial evidence detail if any
+        if (isset($vm['initial_evidence_detail']) && is_array($vm['initial_evidence_detail'])) {
+            try {
+                $vm['initial_evidence_detail'] = $this->projectParentSafeEvidenceDetail($vm['initial_evidence_detail']);
+            } catch (Throwable $e) {
+                $vm['initial_evidence_detail'] = null;
+            }
+        }
+
+        return $vm;
+    }
+
+    /**
+     * Project parent-safe Evidence Detail.
+     *
+     * @param array<string, mixed> $detail
+     * @return array<string, mixed>
+     */
+    public function projectParentSafeEvidenceDetail(array $detail): array
+    {
+        $sourceTool = strtolower(trim((string) ($detail['source_tool'] ?? '')));
+        $isPersonal = !empty($detail['is_personal_win']) || in_array($sourceTool, ['personal', 'manual', 'personal_win'], true);
+        if ($isPersonal) {
+            throw new ProgressWinsConflictException('Personal wins are private to the student.', 'parent_private_restricted', 403);
+        }
+        $detail['private_note'] = null;
+        $detail['is_favourite'] = false;
+        if (isset($detail['original_evidence']) && is_array($detail['original_evidence'])) {
+            $detail['original_evidence']['why_it_mattered'] = null;
+            $detail['original_evidence']['private_note'] = null;
+            if (isset($detail['original_evidence']['follow_up_change_note'])) {
+                $detail['original_evidence']['follow_up_change_note'] = null;
+            }
+            if (isset($detail['original_evidence']['chosen_action_text'])) {
+                $detail['original_evidence']['chosen_action_text'] = null;
+            }
+        }
+        return $detail;
     }
 
     /**
@@ -3324,7 +3588,7 @@ class ProgressWinsService
         }
 
         if ($kind === 'strategy') {
-            return $this->resolveStrategyEvidenceDetail($studentId, $rest);
+            return $this->resolveStrategyEvidenceDetail($studentId, $rest, $isParentViewer);
         }
 
         if ($kind === 'rank_snapshot') {
@@ -3920,7 +4184,7 @@ class ProgressWinsService
      *
      * @return array<string, mixed>
      */
-    protected function resolveStrategyEvidenceDetail(int $studentId, string $appUid): array
+    protected function resolveStrategyEvidenceDetail(int $studentId, string $appUid, bool $isParentViewer = false): array
     {
         $tApps = $this->wpdb->prefix . 'cnm_strategy_applications';
         if (!$this->tableExistsChecked($tApps)) {
@@ -3972,10 +4236,12 @@ class ProgressWinsService
             'validity_status'      => 'valid',
             'validity_label'       => 'Student-reported trial',
             'original_evidence'    => [
-                'title'              => (string) ($row['method_title'] ?: $row['session_title_snapshot']),
-                'study_date'         => (string) ($row['explicit_target_date'] ?: ($row['target_date'] ?: substr((string) ($row['created_at'] ?? ''), 0, 10))),
-                'recorded_at'        => (string) ($row['tried_reported_at'] ?: ($row['created_at'] ?? '')),
-                'evidence_reference' => "Application {$appUid} · Session v" . max(1, (int) ($row['session_version'] ?? 1)),
+                'title'                 => (string) ($row['method_title'] ?: $row['session_title_snapshot']),
+                'study_date'            => (string) ($row['explicit_target_date'] ?: ($row['target_date'] ?: substr((string) ($row['created_at'] ?? ''), 0, 10))),
+                'recorded_at'           => (string) ($row['tried_reported_at'] ?: ($row['created_at'] ?? '')),
+                'evidence_reference'    => "Application {$appUid} · Session v" . max(1, (int) ($row['session_version'] ?? 1)),
+                'chosen_action_text'    => $isParentViewer ? null : (string) ($row['chosen_action_text'] ?? ''),
+                'follow_up_change_note' => $isParentViewer ? null : (string) ($row['follow_up_change_note'] ?? ''),
             ],
             'current_source_state' => [
                 'status'  => 'available',
@@ -4143,6 +4409,8 @@ class ProgressWinsService
         bool $rowExists,
         array $ledger
     ): int {
+        $this->triggerFailureCheckpointIfArmed($studentId, 'save_personal_win_receipt_failure');
+
         $tState = $this->wpdb->prefix . 'cnm_progress_wins_state';
         if (count($ledger) > 200) {
             $ledger = array_slice($ledger, -200, 200, true);
@@ -4247,13 +4515,14 @@ class ProgressWinsService
     }
 
     /**
-     * Validate and normalize personal-win input fields (Section 8):
-     * - `what_did_you_do` (`title`): required, non-empty
-     * - `why_it_mattered`: optional
+     * Validate and normalize personal-win input fields:
+     * - `what_did_you_do` (`title`): required, non-empty, <= 250 chars
+     * - `why_it_mattered`: optional, private, <= 2000 chars
+     * - `description`: optional additional context/notes, private, <= 2000 chars
      * - `occurrence_date`: valid student-local calendar date, rejecting invalid/future dates
      *
      * @param array<string, mixed> $payload
-     * @return array{what_did_you_do:string,why_it_mattered:string,occurrence_date:string}
+     * @return array{what_did_you_do:string,why_it_mattered:string,description:string,occurrence_date:string}
      */
     protected function validatePersonalWinFields(int $studentId, array $payload): array
     {
@@ -4265,9 +4534,14 @@ class ProgressWinsService
             $what = mb_substr($what, 0, 250);
         }
 
-        $why = trim(sanitize_textarea_field((string) ($payload['why_it_mattered'] ?? ($payload['description'] ?? ''))));
+        $why = trim(sanitize_textarea_field((string) ($payload['why_it_mattered'] ?? '')));
         if (mb_strlen($why) > 2000) {
             $why = mb_substr($why, 0, 2000);
+        }
+
+        $desc = trim(sanitize_textarea_field((string) ($payload['description'] ?? ($payload['context'] ?? ''))));
+        if (mb_strlen($desc) > 2000) {
+            $desc = mb_substr($desc, 0, 2000);
         }
 
         $rawDate = trim(sanitize_text_field((string) ($payload['occurrence_date'] ?? ($payload['when_did_it_happen'] ?? ''))));
@@ -4287,6 +4561,7 @@ class ProgressWinsService
         return [
             'what_did_you_do' => $what,
             'why_it_mattered' => $why,
+            'description'     => $desc,
             'occurrence_date' => $occStr,
         ];
     }
@@ -4296,7 +4571,9 @@ class ProgressWinsService
      *
      * - Explicit `Student-reported` label (`is_personal_win = 1`, `source_tool = 'personal'`)
      * - Separates `occurrence_date` from server `created_at` (`recorded_at`)
+     * - Preserves both `description` (additional context) and `why_it_mattered` without silent discard
      * - Awards 0 XP, never modifies streaks or academic records
+     * - Wrapped in atomic database transaction with durable idempotency receipt
      * - Resolves committed retries before stale-version rejection
      *
      * @param array<string, mixed> $payload
@@ -4312,129 +4589,138 @@ class ProgressWinsService
             'op'              => 'create_personal_win',
             'what_did_you_do' => $fields['what_did_you_do'],
             'why_it_mattered' => $fields['why_it_mattered'],
+            'description'     => $fields['description'],
             'occurrence_date' => $fields['occurrence_date'],
         ]);
 
         return $this->withStudentLock($studentId, function () use ($studentId, $actionId, $fields, $payloadHash, $payload, $query) {
-            $state   = $this->getStudentStateReadOnly($studentId);
-            $curVer  = (int) $state['version'];
-            $ledger  = $state['action_ledger'];
+            return $this->withTransaction(function () use ($studentId, $actionId, $fields, $payloadHash, $payload, $query) {
+                $state   = $this->getStudentStateReadOnly($studentId);
+                $curVer  = (int) $state['version'];
+                $ledger  = $state['action_ledger'];
 
-            // 1. Check committed action ledger BEFORE stale-version check
-            $replayed = $this->resolveCommittedActionOrThrowConflict(
-                $studentId,
-                $ledger,
-                $actionId,
-                'create_personal_win',
-                $payloadHash,
-                $curVer,
-                $query
-            );
-            if ($replayed !== null) {
-                return $replayed;
-            }
-
-            // 2. Check optional expected_version if supplied
-            if (isset($payload['expected_version']) && $payload['expected_version'] !== '' && $payload['expected_version'] !== null) {
-                $expVer = (int) $payload['expected_version'];
-                if ($expVer !== $curVer) {
-                    throw new ProgressWinsConflictException(
-                        'Your Progress & Wins workspace was updated in another tab. Review the latest state before saving.',
-                        'version_conflict',
-                        409,
-                        [
-                            'expected_version' => $expVer,
-                            'current_version'  => $curVer,
-                            'workspace'        => $this->getWorkspaceViewModel($studentId, $query, false),
-                        ]
-                    );
+                // 1. Check committed action ledger BEFORE stale-version check
+                $replayed = $this->resolveCommittedActionOrThrowConflict(
+                    $studentId,
+                    $ledger,
+                    $actionId,
+                    'create_personal_win',
+                    $payloadHash,
+                    $curVer,
+                    $query
+                );
+                if ($replayed !== null) {
+                    return $replayed;
                 }
-            }
 
-            // 3. Failure checkpoint before DB write
-            $this->triggerFailureCheckpointIfArmed($studentId, 'save_personal_win');
+                // 2. Check optional expected_version if supplied
+                if (isset($payload['expected_version']) && $payload['expected_version'] !== '' && $payload['expected_version'] !== null) {
+                    $expVer = (int) $payload['expected_version'];
+                    if ($expVer !== $curVer) {
+                        throw new ProgressWinsConflictException(
+                            'Your Progress & Wins workspace was updated in another tab. Review the latest state before saving.',
+                            'version_conflict',
+                            409,
+                            [
+                                'expected_version' => $expVer,
+                                'current_version'  => $curVer,
+                                'workspace'        => $this->getWorkspaceViewModel($studentId, $query, false),
+                            ]
+                        );
+                    }
+                }
 
-            $tWins      = $this->wpdb->prefix . 'cnm_win_vault';
-            $recordedAt = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
-            $eventKey   = 'personal_win_' . $studentId . '_' . substr(hash('sha256', $studentId . ':' . $actionId), 0, 24);
-            $isFixture  = ($studentId > 0 && (int) get_user_meta($studentId, 'cnm_is_test_fixture', true) === 1) ? 1 : 0;
+                // 3. Failure checkpoint before DB write
+                $this->triggerFailureCheckpointIfArmed($studentId, 'save_personal_win');
 
-            $meta = [
-                'study_date'          => $fields['occurrence_date'],
-                'occurrence_date'     => $fields['occurrence_date'],
-                'recorded_at'         => $recordedAt,
-                'evidence_type'       => 'student_reported',
-                'created_by_action_id'=> $actionId,
-            ];
+                $tWins      = $this->wpdb->prefix . 'cnm_win_vault';
+                $recordedAt = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+                $eventKey   = 'personal_win_' . $studentId . '_' . substr(hash('sha256', $studentId . ':' . $actionId), 0, 24);
+                $isFixture  = ($studentId > 0 && (int) get_user_meta($studentId, 'cnm_is_test_fixture', true) === 1) ? 1 : 0;
 
-            $this->wpdb->last_error = '';
-            $ins = $this->wpdb->insert($tWins, [
-                'student_id'         => $studentId,
-                'source_tool'        => 'personal',
-                'source_event'       => 'personal_win_logged',
-                'event_key'          => $eventKey,
-                'win_type'           => 'personal_win',
-                'title'              => $fields['what_did_you_do'],
-                'description'        => $fields['why_it_mattered'],
-                'category'           => 'PERSONAL',
-                'xp_earned'          => 0,
-                'evidence_reference' => 'Student-reported personal win',
-                'metadata_json'      => wp_json_encode($meta),
-                'is_personal_win'    => 1,
-                'occurrence_date'    => $fields['occurrence_date'],
-                'why_it_mattered'    => $fields['why_it_mattered'],
-                'private_note'       => null,
-                'is_favourite'       => 0,
-                'validity_status'    => 'valid',
-                'version'            => 1,
-                'is_test_fixture'    => $isFixture,
-                'created_at'         => $recordedAt,
-                'updated_at'         => $recordedAt,
-            ]);
-            if ($ins === false || !empty($this->wpdb->last_error) || (int) $this->wpdb->insert_id <= 0) {
-                throw new RuntimeException('Failed to save personal win to database: ' . $this->wpdb->last_error, 503);
-            }
+                $meta = [
+                    'study_date'          => $fields['occurrence_date'],
+                    'occurrence_date'     => $fields['occurrence_date'],
+                    'recorded_at'         => $recordedAt,
+                    'evidence_type'       => 'student_reported',
+                    'created_by_action_id'=> $actionId,
+                    'context'             => $fields['description'],
+                ];
 
-            $winId = (int) $this->wpdb->insert_id;
-            $summary = [
-                'win_id'          => $winId,
-                'is_personal_win' => true,
-                'title'           => $fields['what_did_you_do'],
-                'why_it_mattered' => $fields['why_it_mattered'],
-                'occurrence_date' => $fields['occurrence_date'],
-                'recorded_at'     => $recordedAt,
-                'xp_awarded'      => 0,
-                'badge_label'     => 'Student-reported',
-                'version'         => 1,
-                'win_version'     => 1,
-            ];
+                $this->wpdb->last_error = '';
+                $ins = $this->wpdb->insert($tWins, [
+                    'student_id'         => $studentId,
+                    'source_tool'        => 'personal',
+                    'source_event'       => 'personal_win_logged',
+                    'event_key'          => $eventKey,
+                    'win_type'           => 'personal_win',
+                    'title'              => $fields['what_did_you_do'],
+                    'description'        => $fields['description'],
+                    'category'           => 'PERSONAL',
+                    'xp_earned'          => 0,
+                    'evidence_reference' => 'Student-reported personal win',
+                    'metadata_json'      => wp_json_encode($meta),
+                    'is_personal_win'    => 1,
+                    'occurrence_date'    => $fields['occurrence_date'],
+                    'why_it_mattered'    => $fields['why_it_mattered'],
+                    'private_note'       => null,
+                    'is_favourite'       => 0,
+                    'validity_status'    => 'valid',
+                    'version'            => 1,
+                    'is_test_fixture'    => $isFixture,
+                    'created_at'         => $recordedAt,
+                    'updated_at'         => $recordedAt,
+                ]);
+                if ($ins === false || !empty($this->wpdb->last_error) || (int) $this->wpdb->insert_id <= 0) {
+                    throw new RuntimeException('Failed to save personal win to database: ' . $this->wpdb->last_error, 503);
+                }
 
-            $ledger[$actionId] = [
-                'op'           => 'create_personal_win',
-                'payload_hash' => $payloadHash,
-                'win_id'       => $winId,
-                'win_version'  => 1,
-                'summary'      => $summary,
-                'message'      => 'Personal win saved.',
-                'committed_at' => $recordedAt,
-            ];
+                $winId = (int) $this->wpdb->insert_id;
 
-            $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
+                // 4. Fault checkpoint AFTER win insert but BEFORE receipt persistence
+                $this->triggerFailureCheckpointIfArmed($studentId, 'save_personal_win_after_win_mutation');
 
-            return [
-                'status'            => 'ok',
-                'idempotent_replay' => false,
-                'replayed'          => false,
-                'action_id'         => $actionId,
-                'version'           => $nextStateVer,
-                'win_id'            => $winId,
-                'win_version'       => 1,
-                'summary'           => $summary,
-                'personal_win'      => $summary,
-                'win'               => $summary,
-                'message'           => 'Personal win saved.',
-                'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
-            ];
+                $summary = [
+                    'win_id'          => $winId,
+                    'is_personal_win' => true,
+                    'title'           => $fields['what_did_you_do'],
+                    'why_it_mattered' => $fields['why_it_mattered'],
+                    'description'     => $fields['description'],
+                    'occurrence_date' => $fields['occurrence_date'],
+                    'recorded_at'     => $recordedAt,
+                    'xp_awarded'      => 0,
+                    'badge_label'     => 'Student-reported',
+                    'version'         => 1,
+                    'win_version'     => 1,
+                ];
+
+                $ledger[$actionId] = [
+                    'op'           => 'create_personal_win',
+                    'payload_hash' => $payloadHash,
+                    'win_id'       => $winId,
+                    'win_version'  => 1,
+                    'summary'      => $summary,
+                    'message'      => 'Personal win saved.',
+                    'committed_at' => $recordedAt,
+                ];
+
+                $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
+
+                return [
+                    'status'            => 'ok',
+                    'idempotent_replay' => false,
+                    'replayed'          => false,
+                    'action_id'         => $actionId,
+                    'version'           => $nextStateVer,
+                    'win_id'            => $winId,
+                    'win_version'       => 1,
+                    'summary'           => $summary,
+                    'personal_win'      => $summary,
+                    'win'               => $summary,
+                    'message'           => 'Personal win saved.',
+                    'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            });
         });
     }
 
@@ -4463,155 +4749,164 @@ class ProgressWinsService
             'win_id'          => $winId,
             'what_did_you_do' => $fields['what_did_you_do'],
             'why_it_mattered' => $fields['why_it_mattered'],
+            'description'     => $fields['description'],
             'occurrence_date' => $fields['occurrence_date'],
         ]);
 
         return $this->withStudentLock($studentId, function () use ($studentId, $actionId, $winId, $fields, $payloadHash, $payload, $query) {
-            $state  = $this->getStudentStateReadOnly($studentId);
-            $curVer = (int) $state['version'];
-            $ledger = $state['action_ledger'];
+            return $this->withTransaction(function () use ($studentId, $actionId, $winId, $fields, $payloadHash, $payload, $query) {
+                $state  = $this->getStudentStateReadOnly($studentId);
+                $curVer = (int) $state['version'];
+                $ledger = $state['action_ledger'];
 
-            // 1. Resolve committed retry BEFORE stale-version check
-            $replayed = $this->resolveCommittedActionOrThrowConflict(
-                $studentId,
-                $ledger,
-                $actionId,
-                'update_personal_win',
-                $payloadHash,
-                $curVer,
-                $query
-            );
-            if ($replayed !== null) {
-                return $replayed;
-            }
-
-            $tWins = $this->wpdb->prefix . 'cnm_win_vault';
-            $this->wpdb->last_error = '';
-            $winRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
-                $winId
-            ), ARRAY_A);
-            if (!empty($this->wpdb->last_error)) {
-                throw new RuntimeException('Failed to read personal win: ' . $this->wpdb->last_error, 503);
-            }
-            if (!$winRow || !empty($winRow['deleted_at'])) {
-                throw new ProgressWinsConflictException('This personal win no longer exists.', 'win_not_found', 404);
-            }
-            if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
-                throw new ProgressWinsConflictException('You can only edit your own personal wins.', 'forbidden_ownership', 403);
-            }
-
-            $sourceTool = strtolower(trim((string) ($winRow['source_tool'] ?? '')));
-            $isPersonal = !empty($winRow['is_personal_win']) || in_array($sourceTool, ['personal', 'manual', 'personal_win'], true);
-            if (!$isPersonal) {
-                throw new ProgressWinsConflictException(
-                    'Recorded achievements cannot be edited through personal-win APIs. Make corrections in the source tool instead.',
-                    'recorded_achievement_immutable',
-                    403
+                // 1. Resolve committed retry BEFORE stale-version check
+                $replayed = $this->resolveCommittedActionOrThrowConflict(
+                    $studentId,
+                    $ledger,
+                    $actionId,
+                    'update_personal_win',
+                    $payloadHash,
+                    $curVer,
+                    $query
                 );
-            }
+                if ($replayed !== null) {
+                    return $replayed;
+                }
 
-            $curWinVer = max(1, (int) ($winRow['version'] ?? 1));
-            $expWinVer = isset($payload['expected_win_version']) && $payload['expected_win_version'] !== '' && $payload['expected_win_version'] !== null
-                ? (int) $payload['expected_win_version']
-                : (isset($payload['expected_version']) && $payload['expected_version'] !== '' && $payload['expected_version'] !== null
-                    ? (int) $payload['expected_version']
-                    : null);
+                $tWins = $this->wpdb->prefix . 'cnm_win_vault';
+                $this->wpdb->last_error = '';
+                $winRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
+                    $winId
+                ), ARRAY_A);
+                if (!empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to read personal win: ' . $this->wpdb->last_error, 503);
+                }
+                if (!$winRow || !empty($winRow['deleted_at'])) {
+                    throw new ProgressWinsConflictException('This personal win no longer exists.', 'win_not_found', 404);
+                }
+                if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
+                    throw new ProgressWinsConflictException('You can only edit your own personal wins.', 'forbidden_ownership', 403);
+                }
 
-            if ($expWinVer === null) {
-                throw new InvalidArgumentException('expected_win_version is required when updating a personal win.');
-            }
-            if ($expWinVer !== $curWinVer) {
-                throw new ProgressWinsConflictException(
-                    'This personal win was updated in another tab or session. Choose whether to keep the server version or apply your changes.',
-                    'version_conflict',
-                    409,
+                $sourceTool = strtolower(trim((string) ($winRow['source_tool'] ?? '')));
+                $isPersonal = !empty($winRow['is_personal_win']) || in_array($sourceTool, ['personal', 'manual', 'personal_win'], true);
+                if (!$isPersonal) {
+                    throw new ProgressWinsConflictException(
+                        'Recorded achievements cannot be edited through personal-win APIs. Make corrections in the source tool instead.',
+                        'recorded_achievement_immutable',
+                        403
+                    );
+                }
+
+                $curWinVer = max(1, (int) ($winRow['version'] ?? 1));
+                $expWinVer = isset($payload['expected_win_version']) && $payload['expected_win_version'] !== '' && $payload['expected_win_version'] !== null
+                    ? (int) $payload['expected_win_version']
+                    : (isset($payload['expected_version']) && $payload['expected_version'] !== '' && $payload['expected_version'] !== null
+                        ? (int) $payload['expected_version']
+                        : null);
+
+                if ($expWinVer === null) {
+                    throw new InvalidArgumentException('expected_win_version is required when updating a personal win.');
+                }
+                if ($expWinVer !== $curWinVer) {
+                    throw new ProgressWinsConflictException(
+                        'This personal win was updated in another tab or session. Choose whether to keep the server version or apply your changes.',
+                        'version_conflict',
+                        409,
+                        [
+                            'win_id'               => $winId,
+                            'expected_win_version' => $expWinVer,
+                            'current_win_version'  => $curWinVer,
+                            'server_win'           => [
+                                'win_id'          => $winId,
+                                'title'           => (string) ($winRow['title'] ?? ''),
+                                'why_it_mattered' => (string) ($winRow['why_it_mattered'] ?? ($winRow['description'] ?? '')),
+                                'description'     => (string) ($winRow['description'] ?? ''),
+                                'occurrence_date' => (string) ($winRow['occurrence_date'] ?? substr((string) ($winRow['created_at'] ?? ''), 0, 10)),
+                                'version'         => $curWinVer,
+                                'updated_at'      => (string) ($winRow['updated_at'] ?? ($winRow['created_at'] ?? '')),
+                            ],
+                            'client_draft'         => $fields,
+                            'workspace'            => $this->getWorkspaceViewModel($studentId, $query, false),
+                        ]
+                    );
+                }
+
+                $this->triggerFailureCheckpointIfArmed($studentId, 'update_personal_win');
+
+                $now        = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+                $nextWinVer = $curWinVer + 1;
+                $meta       = json_decode((string) ($winRow['metadata_json'] ?? '{}'), true) ?: [];
+                $meta['study_date']      = $fields['occurrence_date'];
+                $meta['occurrence_date'] = $fields['occurrence_date'];
+                $meta['last_updated_at'] = $now;
+                $meta['context']         = $fields['description'];
+
+                $this->wpdb->last_error = '';
+                $upd = $this->wpdb->update(
+                    $tWins,
                     [
-                        'win_id'               => $winId,
-                        'expected_win_version' => $expWinVer,
-                        'current_win_version'  => $curWinVer,
-                        'server_win'           => [
-                            'win_id'          => $winId,
-                            'title'           => (string) ($winRow['title'] ?? ''),
-                            'why_it_mattered' => (string) ($winRow['why_it_mattered'] ?? ($winRow['description'] ?? '')),
-                            'occurrence_date' => (string) ($winRow['occurrence_date'] ?? substr((string) ($winRow['created_at'] ?? ''), 0, 10)),
-                            'version'         => $curWinVer,
-                            'updated_at'      => (string) ($winRow['updated_at'] ?? ($winRow['created_at'] ?? '')),
-                        ],
-                        'client_draft'         => $fields,
-                        'workspace'            => $this->getWorkspaceViewModel($studentId, $query, false),
+                        'title'           => $fields['what_did_you_do'],
+                        'description'     => $fields['description'],
+                        'why_it_mattered' => $fields['why_it_mattered'],
+                        'occurrence_date' => $fields['occurrence_date'],
+                        'metadata_json'   => wp_json_encode($meta),
+                        'version'         => $nextWinVer,
+                        'updated_at'      => $now,
+                    ],
+                    [
+                        'win_id'  => $winId,
+                        'version' => $curWinVer,
                     ]
                 );
-            }
+                if ($upd === false || !empty($this->wpdb->last_error) || (int) $upd === 0) {
+                    throw new RuntimeException('Failed to update personal win in database: ' . $this->wpdb->last_error, 503);
+                }
 
-            $this->triggerFailureCheckpointIfArmed($studentId, 'update_personal_win');
+                // Fault checkpoint AFTER win update but BEFORE receipt persistence
+                $this->triggerFailureCheckpointIfArmed($studentId, 'update_personal_win_after_win_mutation');
 
-            $now        = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
-            $nextWinVer = $curWinVer + 1;
-            $meta       = json_decode((string) ($winRow['metadata_json'] ?? '{}'), true) ?: [];
-            $meta['study_date']      = $fields['occurrence_date'];
-            $meta['occurrence_date'] = $fields['occurrence_date'];
-            $meta['last_updated_at'] = $now;
-
-            $this->wpdb->last_error = '';
-            $upd = $this->wpdb->update(
-                $tWins,
-                [
+                $summary = [
+                    'win_id'          => $winId,
+                    'is_personal_win' => true,
                     'title'           => $fields['what_did_you_do'],
-                    'description'     => $fields['why_it_mattered'],
                     'why_it_mattered' => $fields['why_it_mattered'],
+                    'description'     => $fields['description'],
                     'occurrence_date' => $fields['occurrence_date'],
-                    'metadata_json'   => wp_json_encode($meta),
-                    'version'         => $nextWinVer,
+                    'recorded_at'     => (string) ($winRow['created_at'] ?? $now),
                     'updated_at'      => $now,
-                ],
-                [
-                    'win_id'  => $winId,
-                    'version' => $curWinVer,
-                ]
-            );
-            if ($upd === false || !empty($this->wpdb->last_error) || (int) $upd === 0) {
-                throw new RuntimeException('Failed to update personal win in database: ' . $this->wpdb->last_error, 503);
-            }
+                    'version'         => $nextWinVer,
+                    'win_version'     => $nextWinVer,
+                ];
 
-            $summary = [
-                'win_id'          => $winId,
-                'is_personal_win' => true,
-                'title'           => $fields['what_did_you_do'],
-                'why_it_mattered' => $fields['why_it_mattered'],
-                'occurrence_date' => $fields['occurrence_date'],
-                'recorded_at'     => (string) ($winRow['created_at'] ?? $now),
-                'updated_at'      => $now,
-                'version'         => $nextWinVer,
-                'win_version'     => $nextWinVer,
-            ];
+                $ledger[$actionId] = [
+                    'op'           => 'update_personal_win',
+                    'payload_hash' => $payloadHash,
+                    'win_id'       => $winId,
+                    'win_version'  => $nextWinVer,
+                    'summary'      => $summary,
+                    'message'      => 'Personal win updated.',
+                    'committed_at' => $now,
+                ];
 
-            $ledger[$actionId] = [
-                'op'           => 'update_personal_win',
-                'payload_hash' => $payloadHash,
-                'win_id'       => $winId,
-                'win_version'  => $nextWinVer,
-                'summary'      => $summary,
-                'message'      => 'Personal win updated.',
-                'committed_at' => $now,
-            ];
+                $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
 
-            $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
-
-            return [
-                'status'            => 'ok',
-                'idempotent_replay' => false,
-                'replayed'          => false,
-                'action_id'         => $actionId,
-                'version'           => $nextStateVer,
-                'win_id'            => $winId,
-                'win_version'       => $nextWinVer,
-                'summary'           => $summary,
-                'personal_win'      => $summary,
-                'win'               => $summary,
-                'message'           => 'Personal win updated.',
-                'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
-            ];
+                return [
+                    'status'            => 'ok',
+                    'idempotent_replay' => false,
+                    'replayed'          => false,
+                    'action_id'         => $actionId,
+                    'version'           => $nextStateVer,
+                    'win_id'            => $winId,
+                    'win_version'       => $nextWinVer,
+                    'summary'           => $summary,
+                    'personal_win'      => $summary,
+                    'win'               => $summary,
+                    'message'           => 'Personal win updated.',
+                    'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            });
         });
     }
 
@@ -4641,100 +4936,105 @@ class ProgressWinsService
         ]);
 
         return $this->withStudentLock($studentId, function () use ($studentId, $actionId, $winId, $payloadHash, $query) {
-            $state  = $this->getStudentStateReadOnly($studentId);
-            $curVer = (int) $state['version'];
-            $ledger = $state['action_ledger'];
+            return $this->withTransaction(function () use ($studentId, $actionId, $winId, $payloadHash, $query) {
+                $state  = $this->getStudentStateReadOnly($studentId);
+                $curVer = (int) $state['version'];
+                $ledger = $state['action_ledger'];
 
-            // 1. Resolve committed retry BEFORE checking if win is already deleted
-            $replayed = $this->resolveCommittedActionOrThrowConflict(
-                $studentId,
-                $ledger,
-                $actionId,
-                'delete_personal_win',
-                $payloadHash,
-                $curVer,
-                $query
-            );
-            if ($replayed !== null) {
-                return $replayed;
-            }
-
-            $tWins = $this->wpdb->prefix . 'cnm_win_vault';
-            $this->wpdb->last_error = '';
-            $winRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
-                $winId
-            ), ARRAY_A);
-            if (!empty($this->wpdb->last_error)) {
-                throw new RuntimeException('Failed to read personal win: ' . $this->wpdb->last_error, 503);
-            }
-            if (!$winRow) {
-                throw new ProgressWinsConflictException('Personal win not found.', 'win_not_found', 404);
-            }
-            if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
-                throw new ProgressWinsConflictException('You can only delete your own personal wins.', 'forbidden_ownership', 403);
-            }
-
-            $sourceTool = strtolower(trim((string) ($winRow['source_tool'] ?? '')));
-            $isPersonal = !empty($winRow['is_personal_win']) || in_array($sourceTool, ['personal', 'manual', 'personal_win'], true);
-            if (!$isPersonal) {
-                throw new ProgressWinsConflictException(
-                    'Recorded achievements cannot be deleted through personal-win APIs.',
-                    'recorded_achievement_immutable',
-                    403
+                // 1. Resolve committed retry BEFORE checking if win is already deleted
+                $replayed = $this->resolveCommittedActionOrThrowConflict(
+                    $studentId,
+                    $ledger,
+                    $actionId,
+                    'delete_personal_win',
+                    $payloadHash,
+                    $curVer,
+                    $query
                 );
-            }
-
-            $this->triggerFailureCheckpointIfArmed($studentId, 'delete_personal_win');
-
-            $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
-            if (empty($winRow['deleted_at'])) {
-                $this->wpdb->last_error = '';
-                $upd = $this->wpdb->update(
-                    $tWins,
-                    [
-                        'deleted_at'      => $now,
-                        'validity_status' => 'deleted',
-                        'updated_at'      => $now,
-                        'version'         => max(1, (int) ($winRow['version'] ?? 1)) + 1,
-                    ],
-                    ['win_id' => $winId]
-                );
-                if ($upd === false || !empty($this->wpdb->last_error)) {
-                    throw new RuntimeException('Failed to delete personal win: ' . $this->wpdb->last_error, 503);
+                if ($replayed !== null) {
+                    return $replayed;
                 }
-            }
 
-            $summary = [
-                'win_id'  => $winId,
-                'deleted' => true,
-            ];
+                $tWins = $this->wpdb->prefix . 'cnm_win_vault';
+                $this->wpdb->last_error = '';
+                $winRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
+                    $winId
+                ), ARRAY_A);
+                if (!empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to read personal win: ' . $this->wpdb->last_error, 503);
+                }
+                if (!$winRow) {
+                    throw new ProgressWinsConflictException('Personal win not found.', 'win_not_found', 404);
+                }
+                if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
+                    throw new ProgressWinsConflictException('You can only delete your own personal wins.', 'forbidden_ownership', 403);
+                }
 
-            $ledger[$actionId] = [
-                'op'           => 'delete_personal_win',
-                'payload_hash' => $payloadHash,
-                'win_id'       => $winId,
-                'win_version'  => max(1, (int) ($winRow['version'] ?? 1)) + 1,
-                'summary'      => $summary,
-                'message'      => 'Personal win deleted.',
-                'committed_at' => $now,
-            ];
+                $sourceTool = strtolower(trim((string) ($winRow['source_tool'] ?? '')));
+                $isPersonal = !empty($winRow['is_personal_win']) || in_array($sourceTool, ['personal', 'manual', 'personal_win'], true);
+                if (!$isPersonal) {
+                    throw new ProgressWinsConflictException(
+                        'Recorded achievements cannot be deleted through personal-win APIs.',
+                        'recorded_achievement_immutable',
+                        403
+                    );
+                }
 
-            $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
+                $this->triggerFailureCheckpointIfArmed($studentId, 'delete_personal_win');
 
-            return [
-                'status'            => 'ok',
-                'idempotent_replay' => false,
-                'replayed'          => false,
-                'action_id'         => $actionId,
-                'version'           => $nextStateVer,
-                'win_id'            => $winId,
-                'summary'           => $summary,
-                'personal_win'      => $summary,
-                'win'               => $summary,
-                'message'           => 'Personal win deleted.',
-                'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
-            ];
+                $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+                if (empty($winRow['deleted_at'])) {
+                    $this->wpdb->last_error = '';
+                    $upd = $this->wpdb->update(
+                        $tWins,
+                        [
+                            'deleted_at'      => $now,
+                            'validity_status' => 'deleted',
+                            'updated_at'      => $now,
+                            'version'         => max(1, (int) ($winRow['version'] ?? 1)) + 1,
+                        ],
+                        ['win_id' => $winId]
+                    );
+                    if ($upd === false || !empty($this->wpdb->last_error)) {
+                        throw new RuntimeException('Failed to delete personal win: ' . $this->wpdb->last_error, 503);
+                    }
+                }
+
+                // Fault checkpoint AFTER soft delete but BEFORE receipt persistence
+                $this->triggerFailureCheckpointIfArmed($studentId, 'delete_personal_win_after_win_mutation');
+
+                $summary = [
+                    'win_id'  => $winId,
+                    'deleted' => true,
+                ];
+
+                $ledger[$actionId] = [
+                    'op'           => 'delete_personal_win',
+                    'payload_hash' => $payloadHash,
+                    'win_id'       => $winId,
+                    'win_version'  => max(1, (int) ($winRow['version'] ?? 1)) + 1,
+                    'summary'      => $summary,
+                    'message'      => 'Personal win deleted.',
+                    'committed_at' => $now,
+                ];
+
+                $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
+
+                return [
+                    'status'            => 'ok',
+                    'idempotent_replay' => false,
+                    'replayed'          => false,
+                    'action_id'         => $actionId,
+                    'version'           => $nextStateVer,
+                    'win_id'            => $winId,
+                    'summary'           => $summary,
+                    'personal_win'      => $summary,
+                    'win'               => $summary,
+                    'message'           => 'Personal win deleted.',
+                    'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            });
         });
     }
 
@@ -4788,77 +5088,82 @@ class ProgressWinsService
                 return $replayed;
             }
 
-            $tWins = $this->wpdb->prefix . 'cnm_win_vault';
-            $this->wpdb->last_error = '';
-            $winRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
-                $winId
-            ), ARRAY_A);
-            if (!empty($this->wpdb->last_error)) {
-                throw new RuntimeException('Failed to read Win Vault record: ' . $this->wpdb->last_error, 503);
-            }
-            if (!$winRow || !empty($winRow['deleted_at'])) {
-                throw new ProgressWinsConflictException('Win Vault record not found.', 'win_not_found', 404);
-            }
-            if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
-                throw new ProgressWinsConflictException('You can only favourite your own wins.', 'forbidden_ownership', 403);
-            }
-
-            $this->triggerFailureCheckpointIfArmed($studentId, 'set_favourite');
-
-            $now        = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
-            $curWinVer  = max(1, (int) ($winRow['version'] ?? 1));
-            $curFavBool = !empty($winRow['is_favourite']);
-            $nextWinVer = $curWinVer;
-
-            if ($curFavBool !== $desiredFav) {
-                $nextWinVer = $curWinVer + 1;
+            return $this->withTransaction(function () use ($studentId, $actionId, $winId, $desiredFav, $payloadHash, $query, $state, $curVer, &$ledger) {
+                $tWins = $this->wpdb->prefix . 'cnm_win_vault';
                 $this->wpdb->last_error = '';
-                $upd = $this->wpdb->update(
-                    $tWins,
-                    [
-                        'is_favourite' => $desiredFav ? 1 : 0,
-                        'version'      => $nextWinVer,
-                        'updated_at'   => $now,
-                    ],
-                    ['win_id' => $winId]
-                );
-                if ($upd === false || !empty($this->wpdb->last_error)) {
-                    throw new RuntimeException('Failed to save favourite state: ' . $this->wpdb->last_error, 503);
+                $winRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
+                    $winId
+                ), ARRAY_A);
+                if (!empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to read Win Vault record: ' . $this->wpdb->last_error, 503);
                 }
-            }
+                if (!$winRow || !empty($winRow['deleted_at'])) {
+                    throw new ProgressWinsConflictException('Win Vault record not found.', 'win_not_found', 404);
+                }
+                if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
+                    throw new ProgressWinsConflictException('You can only favourite your own wins.', 'forbidden_ownership', 403);
+                }
 
-            $summary = [
-                'win_id'       => $winId,
-                'is_favourite' => $desiredFav,
-                'win_version'  => $nextWinVer,
-            ];
+                $this->triggerFailureCheckpointIfArmed($studentId, 'set_favourite');
 
-            $ledger[$actionId] = [
-                'op'           => 'set_favourite',
-                'payload_hash' => $payloadHash,
-                'win_id'       => $winId,
-                'win_version'  => $nextWinVer,
-                'summary'      => $summary,
-                'message'      => $desiredFav ? 'Added to favourites.' : 'Removed from favourites.',
-                'committed_at' => $now,
-            ];
+                $now        = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+                $curWinVer  = max(1, (int) ($winRow['version'] ?? 1));
+                $curFavBool = !empty($winRow['is_favourite']);
+                $nextWinVer = $curWinVer;
 
-            $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
+                if ($curFavBool !== $desiredFav) {
+                    $nextWinVer = $curWinVer + 1;
+                    $this->wpdb->last_error = '';
+                    $upd = $this->wpdb->update(
+                        $tWins,
+                        [
+                            'is_favourite' => $desiredFav ? 1 : 0,
+                            'version'      => $nextWinVer,
+                            'updated_at'   => $now,
+                        ],
+                        ['win_id' => $winId]
+                    );
+                    if ($upd === false || !empty($this->wpdb->last_error)) {
+                        throw new RuntimeException('Failed to save favourite state: ' . $this->wpdb->last_error, 503);
+                    }
+                }
 
-            return [
-                'status'            => 'ok',
-                'idempotent_replay' => false,
-                'replayed'          => false,
-                'action_id'         => $actionId,
-                'version'           => $nextStateVer,
-                'win_id'            => $winId,
-                'win_version'       => $nextWinVer,
-                'summary'           => $summary,
-                'win'               => $summary,
-                'message'           => $desiredFav ? 'Added to favourites.' : 'Removed from favourites.',
-                'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
-            ];
+                // Fault checkpoint AFTER win favourite mutation but BEFORE receipt persistence
+                $this->triggerFailureCheckpointIfArmed($studentId, 'set_favourite_after_win_mutation');
+
+                $summary = [
+                    'win_id'       => $winId,
+                    'is_favourite' => $desiredFav,
+                    'win_version'  => $nextWinVer,
+                ];
+
+                $ledger[$actionId] = [
+                    'op'           => 'set_favourite',
+                    'payload_hash' => $payloadHash,
+                    'win_id'       => $winId,
+                    'win_version'  => $nextWinVer,
+                    'summary'      => $summary,
+                    'message'      => $desiredFav ? 'Added to favourites.' : 'Removed from favourites.',
+                    'committed_at' => $now,
+                ];
+
+                $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
+
+                return [
+                    'status'            => 'ok',
+                    'idempotent_replay' => false,
+                    'replayed'          => false,
+                    'action_id'         => $actionId,
+                    'version'           => $nextStateVer,
+                    'win_id'            => $winId,
+                    'win_version'       => $nextWinVer,
+                    'summary'           => $summary,
+                    'win'               => $summary,
+                    'message'           => $desiredFav ? 'Added to favourites.' : 'Removed from favourites.',
+                    'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            });
         });
     }
 
@@ -4912,105 +5217,110 @@ class ProgressWinsService
                 return $replayed;
             }
 
-            $tWins = $this->wpdb->prefix . 'cnm_win_vault';
-            $this->wpdb->last_error = '';
-            $winRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
-                $winId
-            ), ARRAY_A);
-            if (!empty($this->wpdb->last_error)) {
-                throw new RuntimeException('Failed to read Win Vault record: ' . $this->wpdb->last_error, 503);
-            }
-            if (!$winRow || !empty($winRow['deleted_at'])) {
-                throw new ProgressWinsConflictException('Win Vault record not found.', 'win_not_found', 404);
-            }
-            if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
-                throw new ProgressWinsConflictException('You can only annotate your own wins.', 'forbidden_ownership', 403);
-            }
+            return $this->withTransaction(function () use ($studentId, $actionId, $winId, $note, $payloadHash, $payload, $query, $state, $curVer, &$ledger) {
+                $tWins = $this->wpdb->prefix . 'cnm_win_vault';
+                $this->wpdb->last_error = '';
+                $winRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$tWins} WHERE win_id = %d LIMIT 1",
+                    $winId
+                ), ARRAY_A);
+                if (!empty($this->wpdb->last_error)) {
+                    throw new RuntimeException('Failed to read Win Vault record: ' . $this->wpdb->last_error, 503);
+                }
+                if (!$winRow || !empty($winRow['deleted_at'])) {
+                    throw new ProgressWinsConflictException('Win Vault record not found.', 'win_not_found', 404);
+                }
+                if ((int) ($winRow['student_id'] ?? 0) !== $studentId) {
+                    throw new ProgressWinsConflictException('You can only annotate your own wins.', 'forbidden_ownership', 403);
+                }
 
-            $curWinVer = max(1, (int) ($winRow['version'] ?? 1));
-            $expWinVer = isset($payload['expected_win_version']) && $payload['expected_win_version'] !== '' && $payload['expected_win_version'] !== null
-                ? (int) $payload['expected_win_version']
-                : (isset($payload['expected_version']) && $payload['expected_version'] !== '' && $payload['expected_version'] !== null
-                    ? (int) $payload['expected_version']
-                    : null);
+                $curWinVer = max(1, (int) ($winRow['version'] ?? 1));
+                $expWinVer = isset($payload['expected_win_version']) && $payload['expected_win_version'] !== '' && $payload['expected_win_version'] !== null
+                    ? (int) $payload['expected_win_version']
+                    : (isset($payload['expected_version']) && $payload['expected_version'] !== '' && $payload['expected_version'] !== null
+                        ? (int) $payload['expected_version']
+                        : null);
 
-            if ($expWinVer !== null && $expWinVer !== $curWinVer) {
-                throw new ProgressWinsConflictException(
-                    'This win note was updated in another tab or session. Choose whether to keep the server version or apply your changes.',
-                    'version_conflict',
-                    409,
+                if ($expWinVer !== null && $expWinVer !== $curWinVer) {
+                    throw new ProgressWinsConflictException(
+                        'This win note was updated in another tab or session. Choose whether to keep the server version or apply your changes.',
+                        'version_conflict',
+                        409,
+                        [
+                            'win_id'               => $winId,
+                            'expected_win_version' => $expWinVer,
+                            'current_win_version'  => $curWinVer,
+                            'server_win'           => [
+                                'win_id'       => $winId,
+                                'title'        => (string) ($winRow['title'] ?? ''),
+                                'private_note' => (string) ($winRow['private_note'] ?? ''),
+                                'version'      => $curWinVer,
+                                'updated_at'   => (string) ($winRow['updated_at'] ?? ($winRow['created_at'] ?? '')),
+                            ],
+                            'client_draft'         => ['private_note' => $note],
+                            'workspace'            => $this->getWorkspaceViewModel($studentId, $query, false),
+                        ]
+                    );
+                }
+
+                $this->triggerFailureCheckpointIfArmed($studentId, 'save_private_note');
+
+                $now        = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+                $nextWinVer = $curWinVer + 1;
+
+                $this->wpdb->last_error = '';
+                $upd = $this->wpdb->update(
+                    $tWins,
                     [
-                        'win_id'               => $winId,
-                        'expected_win_version' => $expWinVer,
-                        'current_win_version'  => $curWinVer,
-                        'server_win'           => [
-                            'win_id'       => $winId,
-                            'title'        => (string) ($winRow['title'] ?? ''),
-                            'private_note' => (string) ($winRow['private_note'] ?? ''),
-                            'version'      => $curWinVer,
-                            'updated_at'   => (string) ($winRow['updated_at'] ?? ($winRow['created_at'] ?? '')),
-                        ],
-                        'client_draft'         => ['private_note' => $note],
-                        'workspace'            => $this->getWorkspaceViewModel($studentId, $query, false),
+                        'private_note' => $note,
+                        'version'      => $nextWinVer,
+                        'updated_at'   => $now,
+                    ],
+                    [
+                        'win_id'  => $winId,
+                        'version' => $curWinVer,
                     ]
                 );
-            }
+                if ($upd === false || !empty($this->wpdb->last_error) || (int) $upd === 0) {
+                    throw new RuntimeException('Failed to save private note: ' . $this->wpdb->last_error, 503);
+                }
 
-            $this->triggerFailureCheckpointIfArmed($studentId, 'save_private_note');
+                // Fault checkpoint AFTER note mutation but BEFORE receipt persistence
+                $this->triggerFailureCheckpointIfArmed($studentId, 'save_private_note_after_win_mutation');
 
-            $now        = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
-            $nextWinVer = $curWinVer + 1;
-
-            $this->wpdb->last_error = '';
-            $upd = $this->wpdb->update(
-                $tWins,
-                [
+                $summary = [
+                    'win_id'       => $winId,
                     'private_note' => $note,
-                    'version'      => $nextWinVer,
+                    'win_version'  => $nextWinVer,
                     'updated_at'   => $now,
-                ],
-                [
-                    'win_id'  => $winId,
-                    'version' => $curWinVer,
-                ]
-            );
-            if ($upd === false || !empty($this->wpdb->last_error) || (int) $upd === 0) {
-                throw new RuntimeException('Failed to save private note: ' . $this->wpdb->last_error, 503);
-            }
+                ];
 
-            $summary = [
-                'win_id'       => $winId,
-                'private_note' => $note,
-                'win_version'  => $nextWinVer,
-                'updated_at'   => $now,
-            ];
+                $ledger[$actionId] = [
+                    'op'           => 'save_private_note',
+                    'payload_hash' => $payloadHash,
+                    'win_id'       => $winId,
+                    'win_version'  => $nextWinVer,
+                    'summary'      => $summary,
+                    'message'      => 'Private note saved.',
+                    'committed_at' => $now,
+                ];
 
-            $ledger[$actionId] = [
-                'op'           => 'save_private_note',
-                'payload_hash' => $payloadHash,
-                'win_id'       => $winId,
-                'win_version'  => $nextWinVer,
-                'summary'      => $summary,
-                'message'      => 'Private note saved.',
-                'committed_at' => $now,
-            ];
+                $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
 
-            $nextStateVer = $this->persistStudentStateAndLedger($studentId, $curVer, $state['row_exists'], $ledger);
-
-            return [
-                'status'            => 'ok',
-                'idempotent_replay' => false,
-                'replayed'          => false,
-                'action_id'         => $actionId,
-                'version'           => $nextStateVer,
-                'win_id'            => $winId,
-                'win_version'       => $nextWinVer,
-                'summary'           => $summary,
-                'win'               => $summary,
-                'message'           => 'Private note saved.',
-                'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
-            ];
+                return [
+                    'status'            => 'ok',
+                    'idempotent_replay' => false,
+                    'replayed'          => false,
+                    'action_id'         => $actionId,
+                    'version'           => $nextStateVer,
+                    'win_id'            => $winId,
+                    'win_version'       => $nextWinVer,
+                    'summary'           => $summary,
+                    'win'               => $summary,
+                    'message'           => 'Private note saved.',
+                    'workspace'         => $this->getWorkspaceViewModel($studentId, $query, false),
+                ];
+            });
         });
     }
 }

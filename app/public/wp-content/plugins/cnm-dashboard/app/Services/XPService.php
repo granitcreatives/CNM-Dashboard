@@ -231,11 +231,41 @@ class XPService {
         return $this->rebuildTotalXP($studentId);
     }
 
+    protected ?string $consumedReversalCheckpointKey = null;
+
     /**
-     * Idempotently reverse an existing XP transaction in the authoritative ledger while keeping
-     * the original award row and the linked reversal row explicitly distinguishable.
+     * Trigger simulated XP failure checkpoint if armed via WordPress option.
+     */
+    protected function triggerReversalFaultCheckpointIfArmed(int $studentId, string $checkpoint): void
+    {
+        $optKey = 'cnm_xp_fail_checkpoint_' . $studentId;
+        $armed = function_exists('get_option') ? get_option($optKey) : null;
+        if (!is_array($armed) || empty($armed['checkpoint']) || (string) $armed['checkpoint'] !== $checkpoint) {
+            return;
+        }
+        $consume = !array_key_exists('consume', $armed) || !empty($armed['consume']);
+        if ($consume && function_exists('delete_option')) {
+            $this->consumedReversalCheckpointKey = $optKey;
+            delete_option($optKey);
+        }
+        throw new \RuntimeException(
+            (string) ($armed['message'] ?? "Simulated XP database failure at checkpoint '{$checkpoint}'."),
+            503
+        );
+    }
+
+    /**
+     * Atomically and idempotently reverse a previously awarded XP transaction.
      *
-     * @param int    $studentId
+     * Invariants enforced:
+     * - Serialized under per-student/action advisory lock `cnm_xp_rev_{studentId}_{sourceHash}`.
+     * - Returns existing reversal idempotently if already reversed (zero duplicate rows or double deductions).
+     * - Coordinates with active transactions (EntitlementRepository or SAVEPOINT), or manages atomic transaction.
+     * - Updates original award `is_reversed = 1` and inserts linked negative ledger row together atomically.
+     * - Rebuilds/reconciles cached total XP strictly AFTER successful commit.
+     * - Rolls back completely on intermediate failure or connection drop, keeping metadata and ledger in agreement.
+     *
+     * @param int $studentId
      * @param string $sourceType
      * @param string $sourceId
      * @param string $reason
@@ -253,93 +283,162 @@ class XPService {
         }
 
         $table = $this->wpdb->prefix . 'cnm_xp_transactions';
-        $original = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
-            $studentId,
-            $sourceType,
-            $sourceId
-        ), ARRAY_A);
+        $lockKey = $sourceType . ':' . $sourceId;
+        $lockName = "cnm_xp_rev_{$studentId}_" . substr(hash('sha256', $lockKey), 0, 24);
 
-        if (!$original || (int) ($original['xp_amount'] ?? 0) <= 0) {
-            return [
-                'reversed'          => false,
-                'already_reversed'  => false,
-                'original_id'       => null,
-                'reversal_id'       => null,
-                'total_xp'          => $this->getTotalXP($studentId),
-            ];
+        $this->wpdb->last_error = '';
+        $acquired = $this->wpdb->get_var($this->wpdb->prepare('SELECT GET_LOCK(%s, 10)', $lockName));
+        if (!empty($this->wpdb->last_error) || (int) $acquired !== 1) {
+            throw new \RuntimeException('Could not acquire XP reversal lock. Please retry.', 503);
         }
 
-        $origId = (int) $original['transaction_id'];
-        $origAmount = (int) $original['xp_amount'];
-        $revSourceType = $sourceType . '_reversal';
+        try {
+            $revSourceType = $sourceType . '_reversal';
 
-        $existingReversal = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
-            $studentId,
-            $revSourceType,
-            $sourceId
-        ), ARRAY_A);
+            // 1. Check if reversal already exists under the lock (authoritative single reversal)
+            $existingReversal = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
+                $studentId,
+                $revSourceType,
+                $sourceId
+            ), ARRAY_A);
 
-        if ($existingReversal) {
+            if ($existingReversal) {
+                $rebuilt = $this->rebuildTotalXP($studentId);
+                $origId = isset($existingReversal['reverses_transaction_id']) ? (int) $existingReversal['reverses_transaction_id'] : null;
+                $revAmount = (int) ($existingReversal['xp_amount'] ?? 0);
+                return [
+                    'reversed'          => true,
+                    'already_reversed'  => true,
+                    'original_id'       => $origId,
+                    'reversal_id'       => (int) $existingReversal['transaction_id'],
+                    'reversal_amount'   => $revAmount,
+                    'total_xp'          => $rebuilt,
+                    'net_xp'            => $rebuilt,
+                ];
+            }
+
+            // 2. Fetch original transaction
+            $original = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$table} WHERE student_id = %d AND source_type = %s AND source_id = %s LIMIT 1",
+                $studentId,
+                $sourceType,
+                $sourceId
+            ), ARRAY_A);
+
+            if (!$original || (int) ($original['xp_amount'] ?? 0) <= 0) {
+                return [
+                    'reversed'          => false,
+                    'already_reversed'  => false,
+                    'original_id'       => null,
+                    'reversal_id'       => null,
+                    'total_xp'          => $this->getTotalXP($studentId),
+                ];
+            }
+
+            $origId = (int) $original['transaction_id'];
+            $origAmount = (int) $original['xp_amount'];
+            $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
+            $cleanReason = sanitize_text_field($reason);
+
+            // 3. Coordinate transaction ownership
+            $entDepth = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'getTransactionDepth'))
+                ? \CNM\Dashboard\Database\EntitlementRepository::getTransactionDepth()
+                : 0;
+            $isExternal = (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class) && method_exists(\CNM\Dashboard\Database\EntitlementRepository::class, 'isExternalTransactionActive'))
+                ? \CNM\Dashboard\Database\EntitlementRepository::isExternalTransactionActive()
+                : false;
+
+            $hasOuterTx = ($entDepth > 0 || $isExternal);
+            $savepoint = null;
+
+            if ($hasOuterTx) {
+                $savepoint = 'cnm_xp_sp_' . wp_rand(10000, 99999);
+                $this->wpdb->query("SAVEPOINT {$savepoint}");
+            } else {
+                $this->wpdb->query('START TRANSACTION');
+            }
+
+            try {
+                $this->triggerReversalFaultCheckpointIfArmed($studentId, 'xp_reversal_before_update');
+
+                $cols = $this->wpdb->get_col("DESCRIBE {$table}") ?: [];
+                if (in_array('is_reversed', $cols, true)) {
+                    $this->wpdb->last_error = '';
+                    $upd = $this->wpdb->update(
+                        $table,
+                        [
+                            'is_reversed'     => 1,
+                            'reversed_at'     => $now,
+                            'reversal_reason' => $cleanReason,
+                        ],
+                        ['transaction_id' => $origId]
+                    );
+                    if ($upd === false || !empty($this->wpdb->last_error)) {
+                        throw new \RuntimeException('Failed to mark original XP transaction as reversed: ' . ($this->wpdb->last_error ?: 'Unknown DB error'));
+                    }
+                }
+
+                $this->triggerReversalFaultCheckpointIfArmed($studentId, 'xp_reversal_between_writes');
+
+                $insertData = [
+                    'student_id'  => $studentId,
+                    'source_type' => $revSourceType,
+                    'source_id'   => $sourceId,
+                    'xp_amount'   => -$origAmount,
+                    'earned_at'   => $now,
+                ];
+                if (in_array('reverses_transaction_id', $cols, true)) {
+                    $insertData['reverses_transaction_id'] = $origId;
+                }
+                if (in_array('reversal_reason', $cols, true)) {
+                    $insertData['reversal_reason'] = $cleanReason;
+                }
+
+                $this->wpdb->last_error = '';
+                $ins = $this->wpdb->insert($table, $insertData);
+                if ($ins === false || !empty($this->wpdb->last_error) || (int) $this->wpdb->insert_id <= 0) {
+                    throw new \RuntimeException('Failed to persist XP reversal transaction: ' . ($this->wpdb->last_error ?: 'Unknown DB error'));
+                }
+                $revId = (int) $this->wpdb->insert_id;
+
+                if ($hasOuterTx) {
+                    $this->wpdb->query("RELEASE SAVEPOINT {$savepoint}");
+                } else {
+                    $this->wpdb->query('COMMIT');
+                }
+            } catch (\Throwable $e) {
+                if ($hasOuterTx) {
+                    $this->wpdb->query("ROLLBACK TO SAVEPOINT {$savepoint}");
+                } else {
+                    $this->wpdb->query('ROLLBACK');
+                }
+                if ($this->consumedReversalCheckpointKey !== null && function_exists('delete_option')) {
+                    delete_option($this->consumedReversalCheckpointKey);
+                    $this->consumedReversalCheckpointKey = null;
+                }
+                throw $e;
+            }
+
+            // Update/reconcile cached XP strictly AFTER commit
             $rebuilt = $this->rebuildTotalXP($studentId);
+
             return [
                 'reversed'          => true,
-                'already_reversed'  => true,
+                'already_reversed'  => false,
                 'original_id'       => $origId,
-                'reversal_id'       => (int) $existingReversal['transaction_id'],
+                'reversal_id'       => $revId,
                 'reversal_amount'   => -$origAmount,
                 'total_xp'          => $rebuilt,
                 'net_xp'            => $rebuilt,
             ];
+        } finally {
+            $this->wpdb->query($this->wpdb->prepare('DO RELEASE_LOCK(%s)', $lockName));
+            if ($this->consumedReversalCheckpointKey !== null && function_exists('delete_option')) {
+                delete_option($this->consumedReversalCheckpointKey);
+                $this->consumedReversalCheckpointKey = null;
+            }
         }
-
-        $now = function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s');
-        $cleanReason = sanitize_text_field($reason);
-
-        $cols = $this->wpdb->get_col("DESCRIBE {$table}") ?: [];
-        if (in_array('is_reversed', $cols, true)) {
-            $this->wpdb->update(
-                $table,
-                [
-                    'is_reversed'     => 1,
-                    'reversed_at'     => $now,
-                    'reversal_reason' => $cleanReason,
-                ],
-                ['transaction_id' => $origId]
-            );
-        }
-
-        $insertData = [
-            'student_id'  => $studentId,
-            'source_type' => $revSourceType,
-            'source_id'   => $sourceId,
-            'xp_amount'   => -$origAmount,
-            'earned_at'   => $now,
-        ];
-        if (in_array('reverses_transaction_id', $cols, true)) {
-            $insertData['reverses_transaction_id'] = $origId;
-        }
-        if (in_array('reversal_reason', $cols, true)) {
-            $insertData['reversal_reason'] = $cleanReason;
-        }
-
-        $ins = $this->wpdb->insert($table, $insertData);
-        if ($ins === false || !empty($this->wpdb->last_error)) {
-            throw new \RuntimeException('Failed to persist XP reversal transaction: ' . ($this->wpdb->last_error ?: 'Unknown DB error'));
-        }
-        $revId = (int) $this->wpdb->insert_id;
-        $rebuilt = $this->rebuildTotalXP($studentId);
-
-        return [
-            'reversed'          => true,
-            'already_reversed'  => false,
-            'original_id'       => $origId,
-            'reversal_id'       => $revId,
-            'reversal_amount'   => -$origAmount,
-            'total_xp'          => $rebuilt,
-            'net_xp'            => $rebuilt,
-        ];
     }
 }
 

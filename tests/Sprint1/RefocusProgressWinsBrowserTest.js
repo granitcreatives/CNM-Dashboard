@@ -135,6 +135,9 @@ async function main() {
                 jsErrors.push(msg.params.exceptionDetails);
                 console.error('  [BROWSER_JS_EXCEPTION]', JSON.stringify(msg.params.exceptionDetails));
             }
+            if (msg.method === 'Runtime.consoleAPICalled') {
+                console.log('  [BROWSER_CONSOLE]', msg.params.args.map(a => a.value || a.description || JSON.stringify(a)).join(' '));
+            }
         };
 
         function send(method, params = {}, timeoutMs = 15000) {

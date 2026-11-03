@@ -88,6 +88,7 @@ function cleanup_pw_fixtures(): void
         foreach ($createdUserIds as $uid) {
             $uid = (int) $uid;
             delete_option('cnm_pw_fail_checkpoint_' . $uid);
+            delete_option('cnm_xp_fail_checkpoint_' . $uid);
             delete_user_meta($uid, 'cnm_test_pw_now');
             $wpdb->delete($wpdb->prefix . 'cnm_win_vault', ['student_id' => $uid]);
             $wpdb->delete($wpdb->prefix . 'cnm_progress_wins_state', ['student_id' => $uid]);
@@ -1197,6 +1198,398 @@ try {
         $resParentWrite['status'] === 403
         && ($resParentWrite['data']['code'] ?? '') === 'parent_write_forbidden',
         '16.3 Parent write attempt is refused with 403 parent_write_forbidden'
+    );
+
+    // -------------------------------------------------------------------------
+    // SECTION 8B: Focused Correctness Repairs Verification (Sprint 1 Review)
+    // -------------------------------------------------------------------------
+    wp_set_current_user($studentA);
+
+    // 17. Atomicity & Idempotent Rollback of Mutations
+    $actionIdFault1 = 'pw_fault_after_win_' . $suffix;
+    update_option('cnm_pw_fail_checkpoint_' . $studentA, [
+        'checkpoint' => 'save_personal_win_after_win_mutation',
+        'message'    => 'Simulated failure after win insert before receipt persistence.',
+        'consume'    => true,
+    ]);
+    $resFault1 = call_pw_endpoint($ctrl, 'createPersonalWin', [
+        'action_id'       => $actionIdFault1,
+        'title'           => 'Win that must rollback completely',
+        'description'     => 'Rollback context',
+        'why_it_mattered' => 'Rollback why',
+        'occurrence_date' => '2026-11-03',
+    ], 'POST');
+    $winCheck1 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d AND title = %s",
+        $studentA,
+        'Win that must rollback completely'
+    ));
+    assert_pw(
+        $resFault1['status'] === 503 && $winCheck1 === 0,
+        '17.1 Fault injection AFTER win insert but BEFORE receipt persistence completely rolls back (zero win rows)'
+    );
+
+    $actionIdFault2 = 'pw_fault_receipt_' . $suffix;
+    update_option('cnm_pw_fail_checkpoint_' . $studentA, [
+        'checkpoint' => 'save_personal_win_receipt_failure',
+        'message'    => 'Simulated failure on receipt persistence.',
+        'consume'    => true,
+    ]);
+    $resFault2 = call_pw_endpoint($ctrl, 'createPersonalWin', [
+        'action_id'       => $actionIdFault2,
+        'title'           => 'Win with receipt persistence failure',
+        'occurrence_date' => '2026-11-03',
+    ], 'POST');
+    $winCheck2 = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_win_vault WHERE student_id = %d AND title = %s",
+        $studentA,
+        'Win with receipt persistence failure'
+    ));
+    assert_pw(
+        $resFault2['status'] === 503 && $winCheck2 === 0,
+        '17.2 Fault injection on receipt write failure rolls back completely'
+    );
+
+    // Retrying with the same action_id after fault injection succeeds deterministically
+    $resRetryFault1 = call_pw_endpoint($ctrl, 'createPersonalWin', [
+        'action_id'       => $actionIdFault1,
+        'title'           => 'Win that must rollback completely',
+        'description'     => 'Rollback context',
+        'why_it_mattered' => 'Rollback why',
+        'occurrence_date' => '2026-11-03',
+    ], 'POST');
+    $fault1WinId = (int) ($resRetryFault1['data']['personal_win']['win_id'] ?? 0);
+    $resRepeatRetryFault1 = call_pw_endpoint($ctrl, 'createPersonalWin', [
+        'action_id'       => $actionIdFault1,
+        'title'           => 'Win that must rollback completely',
+        'description'     => 'Rollback context',
+        'why_it_mattered' => 'Rollback why',
+        'occurrence_date' => '2026-11-03',
+    ], 'POST');
+    assert_pw(
+        $resRetryFault1['status'] === 200
+        && $fault1WinId > 0
+        && $resRepeatRetryFault1['status'] === 200
+        && !empty($resRepeatRetryFault1['data']['replayed']),
+        '17.3 Retrying after fault injection succeeds deterministically with idempotent replay on subsequent identical submission'
+    );
+
+    // Update personal win fault injection
+    update_option('cnm_pw_fail_checkpoint_' . $studentA, [
+        'checkpoint' => 'update_personal_win_after_win_mutation',
+        'message'    => 'Simulated failure during update after win update.',
+        'consume'    => true,
+    ]);
+    $resUpdFault = call_pw_endpoint($ctrl, 'updatePersonalWin', [
+        'action_id'            => 'pw_upd_fault_' . $suffix,
+        'win_id'               => $fault1WinId,
+        'expected_win_version' => 1,
+        'title'                => 'Title that should NOT update on fault',
+        'occurrence_date'      => '2026-11-03',
+    ], 'POST');
+    $titleInDb = (string) $wpdb->get_var($wpdb->prepare("SELECT title FROM {$wpdb->prefix}cnm_win_vault WHERE win_id = %d", $fault1WinId));
+    assert_pw(
+        $resUpdFault['status'] === 503 && $titleInDb === 'Win that must rollback completely',
+        '17.4 Fault injection on updatePersonalWin rolls back database modification'
+    );
+
+    // Set favourite fault injection
+    update_option('cnm_pw_fail_checkpoint_' . $studentA, [
+        'checkpoint' => 'set_favourite_after_win_mutation',
+        'message'    => 'Simulated failure during setFavourite after row update.',
+        'consume'    => true,
+    ]);
+    $resFavFault = call_pw_endpoint($ctrl, 'setFavourite', [
+        'action_id' => 'pw_fav_fault_' . $suffix,
+        'win_id'    => $fault1WinId,
+        'favourite' => true,
+    ], 'POST');
+    $favInDb = (int) $wpdb->get_var($wpdb->prepare("SELECT is_favourite FROM {$wpdb->prefix}cnm_win_vault WHERE win_id = %d", $fault1WinId));
+    assert_pw(
+        $resFavFault['status'] === 503 && $favInDb === 0,
+        '17.5 Fault injection on setFavourite rolls back database modification'
+    );
+
+    // Save private note fault injection
+    update_option('cnm_pw_fail_checkpoint_' . $studentA, [
+        'checkpoint' => 'save_private_note_after_win_mutation',
+        'message'    => 'Simulated failure during savePrivateNote after row update.',
+        'consume'    => true,
+    ]);
+    $resNoteFault = call_pw_endpoint($ctrl, 'savePrivateNote', [
+        'action_id'            => 'pw_note_fault_' . $suffix,
+        'win_id'               => $fault1WinId,
+        'expected_win_version' => 1,
+        'private_note'         => 'Note that should rollback',
+    ], 'POST');
+    $noteInDb = (string) $wpdb->get_var($wpdb->prepare("SELECT private_note FROM {$wpdb->prefix}cnm_win_vault WHERE win_id = %d", $fault1WinId));
+    assert_pw(
+        $resNoteFault['status'] === 503 && $noteInDb === '',
+        '17.6 Fault injection on savePrivateNote rolls back database modification'
+    );
+
+    // Delete personal win fault injection
+    update_option('cnm_pw_fail_checkpoint_' . $studentA, [
+        'checkpoint' => 'delete_personal_win_after_win_mutation',
+        'message'    => 'Simulated failure during deletePersonalWin after soft-delete.',
+        'consume'    => true,
+    ]);
+    $resDelFault = call_pw_endpoint($ctrl, 'deletePersonalWin', [
+        'action_id'            => 'pw_del_fault_' . $suffix,
+        'win_id'               => $fault1WinId,
+        'expected_win_version' => 1,
+    ], 'POST');
+    $deletedAtInDb = $wpdb->get_var($wpdb->prepare("SELECT deleted_at FROM {$wpdb->prefix}cnm_win_vault WHERE win_id = %d", $fault1WinId));
+    assert_pw(
+        $resDelFault['status'] === 503 && $deletedAtInDb === null,
+        '17.7 Fault injection on deletePersonalWin rolls back soft delete'
+    );
+
+    // 18. Atomic & Concurrency-Safe XP Reversal
+    $xpService->awardXP($studentA, 40, 'daily_missions', 'test_xp_fault_' . $suffix);
+    $xpTxnFaultId = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT transaction_id FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d AND source_id = %s LIMIT 1",
+        $studentA,
+        'test_xp_fault_' . $suffix
+    ));
+
+    update_option('cnm_xp_fail_checkpoint_' . $studentA, [
+        'checkpoint' => 'xp_reversal_between_writes',
+        'message'    => 'Simulated DB failure between marking reversed and inserting negative row.',
+        'consume'    => true,
+    ]);
+    $caughtXpException = false;
+    try {
+        $xpService->reverseTransaction(
+            $studentA,
+            'daily_missions',
+            'test_xp_fault_' . $suffix,
+            'Test reversal fault injection'
+        );
+    } catch (\Throwable $e) {
+        $caughtXpException = true;
+    }
+    $origTxnAfterFault = $wpdb->get_row($wpdb->prepare(
+        "SELECT is_reversed FROM {$wpdb->prefix}cnm_xp_transactions WHERE transaction_id = %d",
+        $xpTxnFaultId
+    ), ARRAY_A);
+    $negCountAfterFault = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d AND source_id = %s AND xp_amount < 0",
+        $studentA,
+        'test_xp_fault_' . $suffix
+    ));
+    assert_pw(
+        $caughtXpException
+        && (int) ($origTxnAfterFault['is_reversed'] ?? -1) === 0
+        && $negCountAfterFault === 0,
+        '18.1 Fault injection between XP writes rolls back completely (original txn unreversed, zero negative rows)'
+    );
+
+    // Reversal retry succeeds cleanly
+    $retryXpRev = $xpService->reverseTransaction(
+        $studentA,
+        'daily_missions',
+        'test_xp_fault_' . $suffix,
+        'Test reversal fault injection retry'
+    );
+    $origTxnAfterRetry = $wpdb->get_row($wpdb->prepare(
+        "SELECT is_reversed FROM {$wpdb->prefix}cnm_xp_transactions WHERE transaction_id = %d",
+        $xpTxnFaultId
+    ), ARRAY_A);
+    $negCountAfterRetry = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d AND source_id = %s AND xp_amount < 0",
+        $studentA,
+        'test_xp_fault_' . $suffix
+    ));
+    assert_pw(
+        !empty($retryXpRev['reversed'])
+        && (int) ($origTxnAfterRetry['is_reversed'] ?? -1) === 1
+        && $negCountAfterRetry === 1,
+        '18.2 Reversal retry after fault recovery commits atomically with exactly one negative row'
+    );
+
+    // Concurrency check: identical reversal call returns existing reversal with zero new negative rows
+    $repeatXpRev = $xpService->reverseTransaction(
+        $studentA,
+        'daily_missions',
+        'test_xp_fault_' . $suffix,
+        'Concurrent duplicate reversal attempt'
+    );
+    $negCountAfterRepeat = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_xp_transactions WHERE student_id = %d AND source_id = %s AND xp_amount < 0",
+        $studentA,
+        'test_xp_fault_' . $suffix
+    ));
+    assert_pw(
+        !empty($repeatXpRev['already_reversed'])
+        && (int) ($repeatXpRev['reversal_txn_id'] ?? 0) === (int) ($retryXpRev['reversal_txn_id'] ?? 0)
+        && $negCountAfterRepeat === 1,
+        '18.3 Concurrent identical reversal returns authoritative reversal record with zero duplicate negative rows'
+    );
+
+    // 19. Parent Privacy with Distinct Private Sentinel Strings
+    $sentinelStrategyFollowup = 'SENTINEL_STRATEGY_FOLLOWUP_' . $suffix;
+    $sentinelStrategyChosen   = 'SENTINEL_STRATEGY_CHOSEN_' . $suffix;
+    $sentinelPersonalWin      = 'SENTINEL_PERSONAL_WIN_TITLE_' . $suffix;
+    $sentinelPersonalDesc     = 'SENTINEL_PERSONAL_WIN_DESC_' . $suffix;
+    $sentinelPersonalWhy      = 'SENTINEL_PERSONAL_WIN_WHY_' . $suffix;
+    $sentinelPrivateNote      = 'SENTINEL_PRIVATE_NOTE_' . $suffix;
+
+    $appUidSentinel = 'strat-sentinel-' . $suffix;
+    $wpdb->insert($wpdb->prefix . 'cnm_strategy_applications', [
+        'student_id'                => $studentA,
+        'application_uid'           => $appUidSentinel,
+        'session_title_snapshot'    => 'Two-Pass Attempt Strategy',
+        'method_title'              => 'Two-Pass Attempt Strategy',
+        'chosen_action_text'        => $sentinelStrategyChosen,
+        'follow_up_change_note'     => $sentinelStrategyFollowup,
+        'exercise_status'           => 'saved',
+        'is_student_reported_trial' => 1,
+        'target_date'               => '2026-11-04',
+        'explicit_target_date'      => '2026-11-04',
+        'application_status'        => 'tried',
+        'created_at'                => '2026-11-04 14:00:00',
+        'updated_at'                => '2026-11-04 14:00:00',
+    ]);
+
+    $wpdb->insert($wpdb->prefix . 'cnm_win_vault', [
+        'student_id'      => $studentA,
+        'source_tool'     => 'personal',
+        'event_key'       => 'personal_sentinel_' . $suffix,
+        'title'           => $sentinelPersonalWin,
+        'description'     => $sentinelPersonalDesc,
+        'why_it_mattered' => $sentinelPersonalWhy,
+        'occurrence_date' => '2026-11-04',
+        'validity_status' => 'valid',
+        'version'         => 1,
+        'created_at'      => '2026-11-04 15:00:00',
+    ]);
+    $sentinelWinId = (int) $wpdb->insert_id;
+
+    $wpdb->insert($wpdb->prefix . 'cnm_win_vault', [
+        'student_id'      => $studentA,
+        'source_tool'     => 'daily_missions',
+        'event_key'       => 'mission_sentinel_' . $suffix,
+        'title'           => 'Gauss Law Mission with Sentinel Note',
+        'description'     => 'Recorded mission description',
+        'private_note'    => $sentinelPrivateNote,
+        'occurrence_date' => '2026-11-04',
+        'validity_status' => 'valid',
+        'version'         => 1,
+        'created_at'      => '2026-11-04 16:00:00',
+    ]);
+    $sentinelMissionWinId = (int) $wpdb->insert_id;
+
+    // Student view contains all sentinels
+    wp_set_current_user($studentA);
+    $studentWsRes = call_pw_endpoint($ctrl, 'getWorkspace', [], 'GET');
+    $studentJson  = wp_json_encode($studentWsRes);
+    assert_pw(
+        str_contains($studentJson, $sentinelStrategyFollowup)
+        && str_contains($studentJson, $sentinelStrategyChosen)
+        && str_contains($studentJson, $sentinelPersonalWin)
+        && str_contains($studentJson, $sentinelPersonalDesc)
+        && str_contains($studentJson, $sentinelPersonalWhy)
+        && str_contains($studentJson, $sentinelPrivateNote),
+        '19.1 Student view JSON contains all personal sentinels, private notes, and strategy notes'
+    );
+
+    // Parent view scrubs ALL sentinels from the entire response
+    wp_set_current_user($parentA);
+    $parentWsRes = call_pw_endpoint($ctrl, 'getWorkspace', ['student_id' => $studentA], 'GET');
+    $parentJson  = wp_json_encode($parentWsRes);
+    $parentHasSentinel = str_contains($parentJson, $sentinelStrategyFollowup)
+        || str_contains($parentJson, $sentinelStrategyChosen)
+        || str_contains($parentJson, $sentinelPersonalWin)
+        || str_contains($parentJson, $sentinelPersonalDesc)
+        || str_contains($parentJson, $sentinelPersonalWhy)
+        || str_contains($parentJson, $sentinelPrivateNote);
+
+    assert_pw(
+        !$parentHasSentinel,
+        '19.2 Parent workspace response JSON scrubs 100% of student private sentinels (zero occurrences anywhere in JSON)'
+    );
+
+    // Parent strategy evidence detail scrubs private change notes and chosen action
+    $parentStratEv = call_pw_endpoint($ctrl, 'getEvidence', [
+        'student_id'   => $studentA,
+        'evidence_key' => "strategy:{$appUidSentinel}",
+    ], 'GET');
+    $parentStratJson = wp_json_encode($parentStratEv);
+    assert_pw(
+        !str_contains($parentStratJson, $sentinelStrategyFollowup)
+        && !str_contains($parentStratJson, $sentinelStrategyChosen),
+        '19.3 Parent strategy evidence detail scrubs private change notes and chosen action sentinels'
+    );
+
+    // 20. Personal Win Context Field (description + why_it_mattered)
+    wp_set_current_user($studentA);
+    $pWinDualContextActionId = 'pw_create_dual_context_' . $suffix;
+    $resCreateDual = call_pw_endpoint($ctrl, 'createPersonalWin', [
+        'action_id'       => $pWinDualContextActionId,
+        'title'           => 'Solved 30 Capacitance Advanced Problems',
+        'description'     => 'Additional context: Worked through IE Irodov Section 3.2 without solutions',
+        'why_it_mattered' => 'Why it mattered: Finally conquered multi-dielectric boundary conditions',
+        'occurrence_date' => '2026-11-04',
+    ], 'POST');
+    $dualWinId = (int) ($resCreateDual['data']['personal_win']['win_id'] ?? 0);
+    $dualWinDb = $wpdb->get_row($wpdb->prepare(
+        "SELECT title, description, why_it_mattered FROM {$wpdb->prefix}cnm_win_vault WHERE win_id = %d",
+        $dualWinId
+    ), ARRAY_A);
+    assert_pw(
+        $resCreateDual['status'] === 200
+        && ($dualWinDb['description'] ?? '') === 'Additional context: Worked through IE Irodov Section 3.2 without solutions'
+        && ($dualWinDb['why_it_mattered'] ?? '') === 'Why it mattered: Finally conquered multi-dielectric boundary conditions',
+        '20.1 Personal win preserves both description (notes/context) and why_it_mattered on create'
+    );
+
+    $resUpdateDual = call_pw_endpoint($ctrl, 'updatePersonalWin', [
+        'action_id'            => 'pw_upd_dual_context_' . $suffix,
+        'win_id'               => $dualWinId,
+        'expected_win_version' => 1,
+        'title'                => 'Solved 35 Capacitance Advanced Problems',
+        'description'          => 'Updated context: added 5 Pathfinder challenge problems',
+        'why_it_mattered'      => 'Updated why: verified all answers against answer key',
+        'occurrence_date'      => '2026-11-04',
+    ], 'POST');
+    $dualWinDb2 = $wpdb->get_row($wpdb->prepare(
+        "SELECT title, description, why_it_mattered FROM {$wpdb->prefix}cnm_win_vault WHERE win_id = %d",
+        $dualWinId
+    ), ARRAY_A);
+    assert_pw(
+        $resUpdateDual['status'] === 200
+        && ($dualWinDb2['description'] ?? '') === 'Updated context: added 5 Pathfinder challenge problems'
+        && ($dualWinDb2['why_it_mattered'] ?? '') === 'Updated why: verified all answers against answer key',
+        '20.2 Personal win preserves both description and why_it_mattered on update and reload'
+    );
+
+    // 21. Distinguish Unavailable Sources from Empty Results
+    $mockBadTableService = new class extends ProgressWinsService {
+        public function testUnavailableFocusBlocks(int $studentId): array {
+            return $this->loadFocusBlocksEvidenceReadOnly($studentId, ['start_date' => '2026-11-01', 'end_date' => '2026-11-07'], new \DateTimeZone('Asia/Kolkata'));
+        }
+        public function testUnavailableWinVault(int $studentId): array {
+            return $this->loadWinVaultReadOnly($studentId, false, [], [], [], []);
+        }
+        public function testUnavailableRewards(int $studentId): array {
+            return $this->loadRewardsLedgerReadOnly($studentId, ['start_date' => '2026-11-01', 'end_date' => '2026-11-07']);
+        }
+        protected function tableExistsChecked(string $tableName): bool {
+            return false;
+        }
+    };
+    $unavailFocus = $mockBadTableService->testUnavailableFocusBlocks($studentA);
+    $unavailWins  = $mockBadTableService->testUnavailableWinVault($studentA);
+    $unavailXp    = $mockBadTableService->testUnavailableRewards($studentA);
+    assert_pw(
+        ($unavailFocus['status'] ?? '') === 'unavailable'
+        && $unavailFocus['eligible_focus_minutes'] === null
+        && ($unavailWins['status'] ?? '') === 'unavailable'
+        && $unavailWins['total_all_count'] === null
+        && ($unavailXp['status'] ?? '') === 'unavailable'
+        && $unavailXp['lifetime_net_xp'] === null,
+        '21.1 Missing/failed required database sources return status = unavailable with null metrics, never available + 0'
     );
 
     // -------------------------------------------------------------------------

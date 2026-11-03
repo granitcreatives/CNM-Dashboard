@@ -123,6 +123,7 @@
             if (!raw) return null;
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object' && parsed.action_id && parsed.endpoint) {
+                parsed.saved_local = true;
                 return parsed;
             }
         } catch (err) {
@@ -133,18 +134,20 @@
 
     function savePendingRecovery(envelope) {
         if (!canEdit || isParentView) return false;
+        const toWrite = Object.assign({}, envelope, { saved_at: new Date().toISOString() });
+        let saved = false;
         try {
-            const toWrite = Object.assign({}, envelope, { saved_at: new Date().toISOString() });
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(toWrite));
             const verify = window.localStorage.getItem(STORAGE_KEY);
             if (verify) {
-                state.pendingRecovery = JSON.parse(verify);
-                return true;
+                saved = true;
             }
         } catch (err) {
-            // Storage quota / disabled
+            saved = false;
         }
-        return false;
+        toWrite.saved_local = saved;
+        state.pendingRecovery = toWrite;
+        return saved;
     }
 
     function clearPendingRecovery() {
@@ -365,6 +368,20 @@
             tab: state.activeTab
         }, payload);
 
+        // Prevent ordinary Save, edited resubmission, or another action from replacing an unresolved pending recovery request
+        if (state.pendingRecovery && state.pendingRecovery.action_id !== fullPayload.action_id) {
+            const pendingMsg = 'An unresolved operation is currently pending. Please retry or discard the pending submission before submitting new changes.';
+            state.bannerMessage = {
+                type: 'warning',
+                text: pendingMsg
+            };
+            if (state.personalWinModal) {
+                state.personalWinModal.error = pendingMsg;
+            }
+            renderApp();
+            return;
+        }
+
         const savedLocally = savePendingRecovery({
             action_id: fullPayload.action_id,
             endpoint: endpoint,
@@ -373,9 +390,6 @@
             failed: false,
             saved_local: true
         });
-        if (state.pendingRecovery) {
-            state.pendingRecovery.saved_local = savedLocally;
-        }
 
         state.isMutating = true;
         state.conflictState = null;
@@ -395,13 +409,47 @@
             });
 
             if (res.status === 401) {
-                window.location.href = loginUrl;
+                savePendingRecovery({
+                    action_id: fullPayload.action_id,
+                    endpoint: endpoint,
+                    payload: fullPayload,
+                    description: description,
+                    failed: true,
+                    auth_expired: true,
+                    error_message: 'Your WordPress session has expired. Please sign in in another tab, then retry saving.',
+                    saved_local: savedLocally
+                });
+                state.isMutating = false;
+                renderApp();
                 return;
             }
 
-            const json = await res.json();
+            let json = null;
+            try {
+                json = await res.json();
+            } catch (parseErr) {
+                json = null;
+            }
+
+
+            if (res.status === 403 && json && (json.code === 'rest_cookie_invalid_nonce' || json.code === 'rest_forbidden' || json.code === 'authentication_required')) {
+                savePendingRecovery({
+                    action_id: fullPayload.action_id,
+                    endpoint: endpoint,
+                    payload: fullPayload,
+                    description: description,
+                    failed: true,
+                    auth_expired: true,
+                    error_message: 'Your WordPress session or security token has expired. Please sign in in another tab, then retry saving.',
+                    saved_local: savedLocally
+                });
+                state.isMutating = false;
+                renderApp();
+                return;
+            }
 
             if (res.status === 409) {
+                clearPendingRecovery();
                 // Version conflict: preserve draft & surface explicit resolution choices
                 state.conflictState = {
                     endpoint: endpoint,
@@ -438,7 +486,7 @@
                 const failMsg = (json && json.message)
                     ? json.message
                     : 'Progress & Wins could not save your update right now.';
-                const localSaved = savePendingRecovery({
+                savePendingRecovery({
                     action_id: fullPayload.action_id,
                     endpoint: endpoint,
                     payload: fullPayload,
@@ -447,9 +495,6 @@
                     error_message: failMsg,
                     saved_local: savedLocally
                 });
-                if (state.pendingRecovery) {
-                    state.pendingRecovery.saved_local = localSaved;
-                }
                 state.isMutating = false;
                 renderApp();
                 return;
@@ -464,7 +509,7 @@
                 onSuccessCallback(json);
             }
         } catch (netErr) {
-            const localSaved = savePendingRecovery({
+            savePendingRecovery({
                 action_id: fullPayload.action_id,
                 endpoint: endpoint,
                 payload: fullPayload,
@@ -473,9 +518,6 @@
                 error_message: 'Network connection interrupted before confirmation arrived.',
                 saved_local: savedLocally
             });
-            if (state.pendingRecovery) {
-                state.pendingRecovery.saved_local = localSaved;
-            }
         } finally {
             state.isMutating = false;
             renderApp();
@@ -534,19 +576,25 @@
             const pr = state.pendingRecovery;
             const localClaim = pr.saved_local
                 ? 'Saved locally in this browser.'
-                : 'Held in memory for this tab (browser local storage unavailable).';
-            const statusText = pr.failed
-                ? `${escapeHtml(pr.error_message || 'Save did not complete.')} ${localClaim}`
-                : `An earlier change (${escapeHtml(pr.description || 'Pending update')}) was interrupted before confirmation arrived. ${localClaim}`;
+                : 'Held in memory for this tab (browser local storage unavailable). Do not close or refresh this tab.';
+            const statusText = pr.auth_expired
+                ? `Your session or security token has expired. ${localClaim}`
+                : (pr.failed
+                    ? `${escapeHtml(pr.error_message || 'Save did not complete.')} ${localClaim}`
+                    : `An earlier change (${escapeHtml(pr.description || 'Pending update')}) was interrupted before confirmation arrived. ${localClaim}`);
             html += `<div class="cnm-pw-banner cnm-pw-banner-warning" id="cnmPwRecoveryBanner" role="alert">
                 <div>
-                    <strong>Unsaved / Interrupted Update:</strong> ${statusText}
+                    <strong>${pr.auth_expired ? 'Session Expired:' : 'Unsaved / Interrupted Update:'}</strong> ${statusText}
                 </div>
-                <div class="cnm-pw-header-actions">
+                <div class="cnm-pw-header-actions" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="cnm-pw-btn cnm-pw-btn-secondary" data-pw-action="copy-draft-text">
+                        Copy Draft Text
+                    </button>
+                    ${pr.auth_expired ? `<a href="${escapeHtml(loginUrl)}" target="_blank" rel="noopener noreferrer" class="cnm-pw-btn cnm-pw-btn-secondary">Sign In in New Tab</a>` : ''}
                     <button type="button" class="cnm-pw-btn cnm-pw-btn-primary" data-pw-action="retry-pending-recovery" ${state.isMutating ? 'disabled' : ''}>
                         Retry Save
                     </button>
-                    <button type="button" class="cnm-pw-btn cnm-pw-btn-secondary" data-pw-action="discard-pending-recovery" ${state.isMutating ? 'disabled' : ''}>
+                    <button type="button" class="cnm-pw-btn cnm-pw-btn-ghost" data-pw-action="discard-pending-recovery" ${state.isMutating ? 'disabled' : ''}>
                         Discard Local Draft
                     </button>
                 </div>
@@ -1914,6 +1962,12 @@
                 ev.preventDefault();
                 if (!state.personalWinModal || state.isMutating) return;
 
+                if (state.pendingRecovery) {
+                    state.personalWinModal.error = 'An unresolved operation is currently pending. Please retry or discard the pending submission before saving.';
+                    renderApp();
+                    return;
+                }
+
                 const titleEl = document.getElementById('cnmPwFieldTitle');
                 const whyEl = document.getElementById('cnmPwFieldWhyItMattered');
                 const descEl = document.getElementById('cnmPwFieldDescription');
@@ -2318,6 +2372,30 @@
             return;
         }
 
+        if (action === 'copy-draft-text') {
+            const pr = state.pendingRecovery;
+            if (!pr || !pr.payload) return;
+            const p = pr.payload;
+            let textToCopy = '';
+            if (p.title) textToCopy += `Title: ${p.title}\n`;
+            if (p.occurrence_date) textToCopy += `Date: ${p.occurrence_date}\n`;
+            if (p.why_it_mattered) textToCopy += `Why it mattered: ${p.why_it_mattered}\n`;
+            if (p.description) textToCopy += `Notes: ${p.description}\n`;
+            if (p.private_note) textToCopy += `Private note: ${p.private_note}\n`;
+            if (!textToCopy) textToCopy = JSON.stringify(p, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(function () {
+                    state.bannerMessage = { type: 'success', text: 'Draft text copied to clipboard.' };
+                    renderApp();
+                }).catch(function () {
+                    window.prompt('Copy your draft text:', textToCopy);
+                });
+            } else {
+                window.prompt('Copy your draft text:', textToCopy);
+            }
+            return;
+        }
+
         if (action === 'retry-pending-recovery') {
             if (!state.pendingRecovery) return;
             const pr = state.pendingRecovery;
@@ -2353,6 +2431,7 @@
                 expected_version: Number(cs.current_version || 1),
                 expected_win_version: Number(cs.current_win_version || 1)
             });
+            clearPendingRecovery();
             state.conflictState = null;
             executeMutation(cs.endpoint, retryPayload, cs.description, function () {
                 state.personalWinModal = null;
