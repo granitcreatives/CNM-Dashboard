@@ -350,6 +350,59 @@ class RefocusStrategySessionsController
     }
 
     /**
+     * GET /wp-json/cnm-dashboard/v1/refocus/strategy-sessions/session/(?P<session_id>\d+)/captions.vtt
+     * Authenticated WebVTT caption track endpoint for HTML5 `<track kind="captions">`.
+     */
+    public function streamCaptionsVtt(WP_REST_Request $request): WP_REST_Response
+    {
+        [$targetStudentId, $errResponse] = $this->authorizeAccess($request, false);
+        if ($errResponse !== null) {
+            return $errResponse;
+        }
+
+        $params = $this->extractParams($request);
+        $sessionId = (int) ($params['session_id'] ?? ($request->get_param('session_id') ?? 0));
+
+        try {
+            $vttContent = $this->strategyService->getSessionCaptionsVtt($targetStudentId, $sessionId);
+            if (php_sapi_name() === 'cli' && (empty($_GET['raw']) || $_GET['raw'] !== '1')) {
+                $response = new WP_REST_Response([
+                    'status'       => 'ok',
+                    'session_id'   => $sessionId,
+                    'content_type' => 'text/vtt; charset=utf-8',
+                    'vtt'          => $vttContent,
+                ], 200);
+                $response->header('Content-Type', 'text/vtt; charset=utf-8');
+                $response->header('Cache-Control', 'private, no-store, must-revalidate');
+                return $response;
+            }
+
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            status_header(200);
+            header('Content-Type: text/vtt; charset=utf-8');
+            header('Cache-Control: private, no-store, must-revalidate');
+            header('X-Content-Type-Options: nosniff');
+            echo $vttContent;
+            exit;
+        } catch (StrategySessionsConflictException $ce) {
+            $httpCode = $ce->getHttpStatus();
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => $ce->getErrorCode(),
+                'error'      => $ce->getMessage(),
+            ], $httpCode);
+        } catch (InvalidArgumentException $ie) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'validation_error',
+                'error'      => $ie->getMessage(),
+            ], 400);
+        }
+    }
+
+    /**
      * POST /wp-json/cnm-dashboard/v1/refocus/strategy-sessions/author
      * Author or update a Strategy Session spec (Administrator / Founder authoring endpoint).
      */

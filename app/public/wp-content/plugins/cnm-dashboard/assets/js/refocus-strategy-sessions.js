@@ -84,14 +84,21 @@
         searchQuery: (boot.workspace && boot.workspace.home_view && boot.workspace.home_view.search_query) || '',
         selectedCategory: (boot.workspace && boot.workspace.home_view && boot.workspace.home_view.selected_category) || 'All',
 
-        // Session workspace interactive state
+        // Session workspace & real media player state (no simulated timers)
+        mountedSessionId: null,
+        mountedStreamUrl: null,
         workspaceBottomTab: 'apply', // 'apply' | 'notes'
         isPlaying: false,
+        isBuffering: false,
+        isEnded: false,
         currentPositionSeconds: 0,
+        mediaDurationSeconds: 0,
+        pendingResumeSeekSeconds: 0,
         playbackRate: 1.0,
         captionsEnabled: false,
-        playTimer: null,
+        activeCaptionCueText: '',
         playbackSeq: 1,
+        lastTelemetrySentAtMs: 0,
 
         // Contextual timestamp drawers ('bookmark' | 'doubt' | null)
         activeContextTool: null,
@@ -103,27 +110,34 @@
         contextSaveState: 'idle', // 'idle' | 'saving' | 'saved' | 'failed'
         contextErrorMsg: '',
 
-        // Exercise draft & save state
+        // Exercise draft, version-aware recovery & pending operation envelopes
         exerciseTaskSelect: '',
         exerciseActionText: '',
         exerciseProposedDuration: '',
         exerciseProposedDate: '',
+        exerciseSaveMode: 'saved',
         exerciseSaveState: 'idle', // 'idle' | 'unsaved' | 'saving' | 'saved' | 'failed'
         exerciseStatusMessage: '',
         exerciseLocalRecoverySaved: false,
         pendingExerciseActionId: null,
         pendingExercisePayloadKey: null,
+        pendingExerciseEnvelope: null,
+        pendingExerciseEditedConflict: false,
+        draftConflictRecoveryChoice: null, // populated when server version/saved_at differs from browser draft
+        storageFailureWarning: false,
 
-        // Task change review modal
+        // Task change review modal & pending apply recovery
         reviewModalOpen: false,
         reviewComparison: null,
         reviewConflictBanner: '',
         reviewAcknowledgeRefreshed: false,
-        reviewApplyState: 'idle', // 'idle' | 'applying' | 'failed'
+        reviewApplyState: 'idle', // 'idle' | 'applying' | 'failed' | 'reconcile_required'
         reviewApplyError: '',
         pendingApplyActionId: null,
+        pendingApplyEnvelope: null,
+        pendingApplyEditedConflict: false,
 
-        // Follow-up modal state
+        // Follow-up modal state & durable recovery
         followUpAppUid: (boot.workspace && boot.workspace.requested_followup_uid) || null,
         followUpOutcome: '', // Never preselect a positive answer!
         followUpChangeNote: '',
@@ -132,13 +146,15 @@
         followUpErrorMsg: '',
         pendingFollowUpActionId: null,
         pendingFollowUpKey: null,
+        pendingFollowUpEnvelope: null,
 
-        // Stop method modal state
+        // Stop method & mark tried recovery state
         stopModalAppUid: null,
         stopReasonInput: '',
         stopSaveState: 'idle',
         stopErrorMsg: '',
         pendingStopActionId: null,
+        pendingTriedEnvelopeByApp: {},
 
         // Session expiry banner
         authExpiredBanner: false,
@@ -166,24 +182,92 @@
         return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
     }
 
+    /* =========================================================================
+     * SCOPED BROWSER RECOVERY & PENDING OPERATION ENVELOPES (Finding 4)
+     * ========================================================================= */
     function getLocalRecoveryKey(sessionId) {
         return 'cnm_ss_recovery_v1_u' + state.studentId + '_s' + sessionId;
     }
 
+    function getPendingEnvelopeKey(scopeKey) {
+        return 'cnm_ss_pending_op_v1_u' + state.studentId + '_' + scopeKey;
+    }
+
+    function getFollowUpDraftKey(appUid) {
+        return 'cnm_ss_followup_draft_v1_u' + state.studentId + '_' + appUid;
+    }
+
+    function tryWritePendingEnvelope(scopeKey, envelopeObj) {
+        if (!scopeKey || !state.studentId) return false;
+        try {
+            const record = Object.assign({}, envelopeObj, {
+                student_id: state.studentId,
+                scope_key: scopeKey,
+                saved_at: envelopeObj.saved_at || new Date().toISOString(),
+            });
+            window.localStorage.setItem(getPendingEnvelopeKey(scopeKey), JSON.stringify(record));
+            state.storageFailureWarning = false;
+            return true;
+        } catch (err) {
+            state.storageFailureWarning = true;
+            return false;
+        }
+    }
+
+    function readPendingEnvelope(scopeKey) {
+        if (!scopeKey || !state.studentId) return null;
+        try {
+            const raw = window.localStorage.getItem(getPendingEnvelopeKey(scopeKey));
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || Number(parsed.student_id) !== state.studentId || parsed.scope_key !== scopeKey) {
+                return null;
+            }
+            if (!parsed.action_id || !parsed.request_payload) {
+                return null;
+            }
+            return parsed;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function clearPendingEnvelope(scopeKey) {
+        if (!scopeKey || !state.studentId) return;
+        try {
+            window.localStorage.removeItem(getPendingEnvelopeKey(scopeKey));
+        } catch (err) {
+            // ignore
+        }
+    }
+
     function tryWriteLocalRecovery(sessionId, draftObj) {
         if (!sessionId || !state.studentId) return false;
+        const sw = state.workspace && state.workspace.session_workspace;
+        const app = (sw && sw.application) || null;
+        const baseVer = draftObj.base_version !== undefined
+            ? Number(draftObj.base_version)
+            : (app ? Number(app.version || 1) : 0);
+        const baseUpdatedAt = draftObj.base_updated_at !== undefined
+            ? String(draftObj.base_updated_at || '')
+            : (app ? String(app.updated_at || '') : '');
         try {
             window.localStorage.setItem(getLocalRecoveryKey(sessionId), JSON.stringify({
                 student_id: state.studentId,
-                session_id: sessionId,
-                task_id: draftObj.task_id || '',
-                action_text: draftObj.action_text || '',
-                proposed_duration: draftObj.proposed_duration || '',
-                proposed_date: draftObj.proposed_date || '',
-                saved_at: new Date().toISOString(),
+                session_id: Number(sessionId),
+                application_uid: (app && app.application_uid) || draftObj.application_uid || null,
+                base_version: baseVer,
+                base_updated_at: baseUpdatedAt,
+                task_id: draftObj.task_id !== undefined ? draftObj.task_id : state.exerciseTaskSelect,
+                action_text: draftObj.action_text !== undefined ? draftObj.action_text : state.exerciseActionText,
+                proposed_duration: draftObj.proposed_duration !== undefined ? draftObj.proposed_duration : state.exerciseProposedDuration,
+                proposed_date: draftObj.proposed_date !== undefined ? draftObj.proposed_date : state.exerciseProposedDate,
+                saved_at: draftObj.saved_at || new Date().toISOString(),
             }));
+            state.storageFailureWarning = false;
             return true;
         } catch (err) {
+            state.storageFailureWarning = true;
             return false;
         }
     }
@@ -212,55 +296,237 @@
         }
     }
 
+    function tryWriteFollowUpDraft(appUid, draftObj) {
+        if (!appUid || !state.studentId) return false;
+        try {
+            window.localStorage.setItem(getFollowUpDraftKey(appUid), JSON.stringify({
+                student_id: state.studentId,
+                application_uid: appUid,
+                feedback_outcome: draftObj.feedback_outcome || '',
+                follow_up_change_note: draftObj.follow_up_change_note || '',
+                linked_evidence: Array.isArray(draftObj.linked_evidence) ? draftObj.linked_evidence : [],
+                base_version: draftObj.base_version !== undefined ? Number(draftObj.base_version) : 0,
+                saved_at: new Date().toISOString(),
+            }));
+            state.storageFailureWarning = false;
+            return true;
+        } catch (err) {
+            state.storageFailureWarning = true;
+            return false;
+        }
+    }
+
+    function readFollowUpDraft(appUid) {
+        if (!appUid || !state.studentId) return null;
+        try {
+            const raw = window.localStorage.getItem(getFollowUpDraftKey(appUid));
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || Number(parsed.student_id) !== state.studentId || parsed.application_uid !== appUid) {
+                return null;
+            }
+            return parsed;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function clearFollowUpDraft(appUid) {
+        if (!appUid || !state.studentId) return;
+        try {
+            window.localStorage.removeItem(getFollowUpDraftKey(appUid));
+        } catch (err) {
+            // ignore
+        }
+    }
+
+    function parseTimestampMs(tsStr) {
+        if (!tsStr) return 0;
+        const normalized = String(tsStr).includes('T') ? String(tsStr) : String(tsStr).replace(' ', 'T') + 'Z';
+        const ms = Date.parse(normalized);
+        return Number.isNaN(ms) ? 0 : ms;
+    }
+
+    function buildExerciseCanonicalKey(sessionId, saveMode, linkedTaskId, createNewTask, actionText, proposedDuration, proposedDate) {
+        return JSON.stringify({
+            s: Number(sessionId || 0),
+            m: String(saveMode || 'saved'),
+            t: linkedTaskId ? String(linkedTaskId) : null,
+            c: !!createNewTask,
+            a: String(actionText || '').trim(),
+            d: proposedDuration ? Number(proposedDuration) : null,
+            dt: proposedDate ? String(proposedDate).trim() : null,
+        });
+    }
+
     // Hydrate session workspace state when opening or reloading a session
     function syncSessionWorkspaceState(sw) {
         if (!sw || !sw.session) return;
         const sess = sw.session;
         const app = sw.application || null;
+        const exSpec = sess.exercise_spec || {};
+        const appMode = exSpec.application_mode || 'standalone_method';
 
-        state.currentPositionSeconds = (sess.playback && Number(sess.playback.resume_position_seconds) > 0)
+        const resumeSec = (sess.playback && Number(sess.playback.resume_position_seconds) > 0)
             ? Number(sess.playback.resume_position_seconds)
             : 0;
+        state.currentPositionSeconds = resumeSec;
+        state.pendingResumeSeekSeconds = resumeSec;
+        state.mediaDurationSeconds = Number(sess.duration_seconds) > 0 ? Number(sess.duration_seconds) : 0;
         state.isPlaying = false;
-        stopPlaybackTimer();
+        state.isBuffering = false;
+        state.isEnded = false;
+        state.captionsEnabled = !!sess.captions_available;
+        state.activeCaptionCueText = '';
 
         const serverTask = app && app.linked_task_id ? String(app.linked_task_id) : (
-            app && app.proposed_task_change && app.proposed_task_change.create_new_task ? '__create_new__' : ''
+            app && app.proposed_task_change && (app.proposed_task_change.create_new_task || app.proposed_task_change.mode === 'create_task')
+                ? '__create_new__'
+                : (appMode === 'create_task' ? '__create_new__' : '')
         );
         const serverActionText = app && app.chosen_action_text ? String(app.chosen_action_text) : '';
         const serverDuration = app && app.proposed_task_change && app.proposed_task_change.proposed_duration_minutes
             ? String(app.proposed_task_change.proposed_duration_minutes)
-            : '';
+            : (exSpec.default_proposed_duration ? String(exSpec.default_proposed_duration) : '');
         const serverDate = (app && app.explicit_target_date)
             ? String(app.explicit_target_date)
             : (app && app.proposed_task_change && app.proposed_task_change.proposed_date ? String(app.proposed_task_change.proposed_date) : '');
+        const serverVer = app ? Number(app.version || 1) : 0;
+        const serverUpdatedAt = app ? String(app.updated_at || '') : '';
 
-        // Check scoped local recovery draft if newer or if server has no saved text yet
-        const localRec = readLocalRecovery(sess.session_id);
-        if (localRec && localRec.action_text && localRec.action_text !== serverActionText) {
-            state.exerciseTaskSelect = localRec.task_id !== undefined ? String(localRec.task_id) : serverTask;
-            state.exerciseActionText = String(localRec.action_text);
-            state.exerciseProposedDuration = localRec.proposed_duration || serverDuration;
-            state.exerciseProposedDate = localRec.proposed_date || serverDate;
-            state.exerciseSaveState = 'unsaved';
-            state.exerciseStatusMessage = 'Restored unsaved recovery draft';
+        state.exerciseTaskSelect = serverTask;
+        state.exerciseActionText = serverActionText;
+        state.exerciseProposedDuration = serverDuration;
+        state.exerciseProposedDate = serverDate;
+        state.exerciseSaveState = app ? 'saved' : 'idle';
+        state.exerciseStatusMessage = app
+            ? (app.exercise_status === 'saved' ? 'Application saved' : 'Draft saved')
+            : '';
+        state.exerciseLocalRecoverySaved = false;
+        state.draftConflictRecoveryChoice = null;
+        state.pendingExerciseEnvelope = null;
+        state.pendingExerciseActionId = null;
+        state.pendingExercisePayloadKey = null;
+        state.pendingExerciseEditedConflict = false;
+        state.pendingApplyEnvelope = null;
+        state.pendingApplyActionId = null;
+        state.pendingApplyEditedConflict = false;
+
+        // 1. Check for unresolved pending exercise save envelope
+        const pendingExEnv = readPendingEnvelope('exercise_' + sess.session_id);
+        if (pendingExEnv && pendingExEnv.request_payload) {
+            const reqP = pendingExEnv.request_payload;
+            const reqTask = reqP.linked_task_id
+                ? String(reqP.linked_task_id)
+                : (reqP.proposed_task_change && reqP.proposed_task_change.create_new_task ? '__create_new__' : '__none__');
+            const reqText = String(reqP.chosen_action_text || '');
+            const reqDur = reqP.proposed_task_change && reqP.proposed_task_change.proposed_duration_minutes
+                ? String(reqP.proposed_task_change.proposed_duration_minutes)
+                : serverDuration;
+            const reqDate = reqP.proposed_task_change && reqP.proposed_task_change.proposed_date
+                ? String(reqP.proposed_task_change.proposed_date)
+                : serverDate;
+
+            state.pendingExerciseEnvelope = pendingExEnv;
+            state.pendingExerciseActionId = pendingExEnv.action_id;
+            state.pendingExercisePayloadKey = pendingExEnv.payload_key || null;
+            state.exerciseSaveMode = reqP.save_mode || 'saved';
+            state.exerciseTaskSelect = reqTask;
+            state.exerciseActionText = reqText;
+            state.exerciseProposedDuration = reqDur;
+            state.exerciseProposedDate = reqDate;
+            state.exerciseSaveState = 'failed';
+            state.exerciseStatusMessage = 'Unconfirmed save recovered — click Retry save to verify or complete';
             state.exerciseLocalRecoverySaved = true;
         } else {
-            state.exerciseTaskSelect = serverTask;
-            state.exerciseActionText = serverActionText;
-            state.exerciseProposedDuration = serverDuration;
-            state.exerciseProposedDate = serverDate;
-            state.exerciseSaveState = app ? 'saved' : 'idle';
-            state.exerciseStatusMessage = app
-                ? (app.exercise_status === 'saved' ? 'Application saved' : 'Draft saved')
-                : '';
-            state.exerciseLocalRecoverySaved = false;
+            // 2. Compare scoped browser draft against authoritative server version and saved_at
+            const localRec = readLocalRecovery(sess.session_id);
+            if (localRec && (localRec.action_text || localRec.task_id)) {
+                const draftDifferFromServer = (
+                    String(localRec.action_text || '') !== serverActionText
+                    || (localRec.task_id !== undefined && String(localRec.task_id) !== serverTask)
+                    || (localRec.proposed_duration !== undefined && String(localRec.proposed_duration) !== serverDuration)
+                    || (localRec.proposed_date !== undefined && String(localRec.proposed_date) !== serverDate)
+                );
+
+                if (!draftDifferFromServer) {
+                    clearLocalRecovery(sess.session_id);
+                } else {
+                    const draftBaseVer = Number(localRec.base_version || 0);
+                    const draftSavedMs = parseTimestampMs(localRec.saved_at);
+                    const serverUpdatedMs = parseTimestampMs(serverUpdatedAt);
+                    const isServerNewer = (
+                        (serverVer > 0 && draftBaseVer > 0 && serverVer > draftBaseVer)
+                        || (serverVer > 0 && draftBaseVer === 0)
+                        || (serverUpdatedMs > 0 && draftSavedMs > 0 && serverUpdatedMs > draftSavedMs + 1000)
+                    );
+
+                    if (app && (isServerNewer || serverActionText !== '')) {
+                        // Do NOT automatically overwrite newer or existing server work with an older/divergent browser draft!
+                        // Keep authoritative server values loaded and surface an explicit recovery choice banner.
+                        state.draftConflictRecoveryChoice = {
+                            draft: localRec,
+                            is_server_newer: isServerNewer,
+                            server_version: serverVer,
+                            draft_base_version: draftBaseVer,
+                            draft_saved_at: localRec.saved_at || '',
+                        };
+                    } else {
+                        // Server has no saved application yet: restore unsaved draft and still offer choice to discard
+                        state.exerciseTaskSelect = localRec.task_id !== undefined && localRec.task_id !== '' ? String(localRec.task_id) : serverTask;
+                        state.exerciseActionText = String(localRec.action_text || '');
+                        state.exerciseProposedDuration = localRec.proposed_duration || serverDuration;
+                        state.exerciseProposedDate = localRec.proposed_date || serverDate;
+                        state.exerciseSaveState = 'unsaved';
+                        state.exerciseStatusMessage = 'Restored unsaved recovery draft';
+                        state.exerciseLocalRecoverySaved = true;
+                    }
+                }
+            }
+        }
+
+        // 3. Check for unresolved pending planner task application (`apply_task`)
+        const pendingApplyEnv = readPendingEnvelope('apply_' + sess.session_id);
+        if (pendingApplyEnv && pendingApplyEnv.request_payload) {
+            state.pendingApplyEnvelope = pendingApplyEnv;
+            state.pendingApplyActionId = pendingApplyEnv.action_id;
+            if (pendingApplyEnv.review_comparison) {
+                state.reviewComparison = pendingApplyEnv.review_comparison;
+            } else if (sw.task_comparison) {
+                state.reviewComparison = sw.task_comparison;
+            }
+            state.reviewModalOpen = true;
+            state.reviewApplyState = 'failed';
+            state.reviewApplyError = 'Previous task application response was interrupted. Retry to verify or complete without duplicating tasks.';
+        }
+
+        // 4. Check for unresolved pending bookmark or doubt drawer on this session
+        const pendingBmEnv = readPendingEnvelope('bookmark_' + sess.session_id);
+        const pendingDtEnv = readPendingEnvelope('doubt_' + sess.session_id);
+        if (pendingBmEnv && pendingBmEnv.request_payload) {
+            const bp = pendingBmEnv.request_payload;
+            state.activeContextTool = 'bookmark';
+            state.capturedTimestampSeconds = Number(bp.captured_timestamp_seconds || 0);
+            state.contextActionId = pendingBmEnv.action_id;
+            state.bookmarkTitleInput = String(bp.title || '');
+            state.bookmarkNoteInput = String(bp.note || '');
+            state.contextSaveState = 'failed';
+            state.contextErrorMsg = 'Previous bookmark save was interrupted. Timestamp (' + formatMmSs(state.capturedTimestampSeconds) + ') and moment details are preserved — click Retry.';
+        } else if (pendingDtEnv && pendingDtEnv.request_payload) {
+            const dp = pendingDtEnv.request_payload;
+            state.activeContextTool = 'doubt';
+            state.capturedTimestampSeconds = Number(dp.captured_timestamp_seconds || 0);
+            state.contextActionId = pendingDtEnv.action_id;
+            state.doubtQuestionInput = String(dp.content || '');
+            state.contextSaveState = 'failed';
+            state.contextErrorMsg = 'Previous question submission was interrupted. Timestamp (' + formatMmSs(state.capturedTimestampSeconds) + ') and question are preserved — click Retry.';
         }
 
         // Default task selection if student has not saved an application yet and tasks exist
-        if (!app && !localRec && state.exerciseTaskSelect === '' && Array.isArray(sw.available_tasks) && sw.available_tasks.length > 0) {
-            const exSpec = sess.exercise_spec || {};
-            if (exSpec.supports_task_selector !== false) {
+        if (!app && !state.pendingExerciseEnvelope && state.exerciseTaskSelect === '') {
+            if (appMode === 'create_task') {
+                state.exerciseTaskSelect = '__create_new__';
+            } else if (appMode !== 'standalone_method' && exSpec.supports_task_selector !== false && Array.isArray(sw.available_tasks) && sw.available_tasks.length > 0) {
                 state.exerciseTaskSelect = String(sw.available_tasks[0].task_id);
             }
         }
@@ -270,11 +536,43 @@
         syncSessionWorkspaceState(state.workspace.session_workspace);
     }
 
-    // Initialize follow-up form if requested via URL
+    // Initialize follow-up form if requested via URL or recovered from pending envelope
     function initFollowUpModalState(appUid) {
         const allApps = getAllApplications();
         const found = allApps.find(function (a) { return a.application_uid === appUid; });
         state.followUpAppUid = appUid;
+
+        const pendingFu = readPendingEnvelope('followup_' + appUid);
+        if (pendingFu && pendingFu.request_payload) {
+            const fp = pendingFu.request_payload;
+            state.pendingFollowUpEnvelope = pendingFu;
+            state.pendingFollowUpActionId = pendingFu.action_id;
+            state.pendingFollowUpKey = pendingFu.payload_key || null;
+            state.followUpOutcome = String(fp.feedback_outcome || '');
+            state.followUpChangeNote = String(fp.follow_up_change_note || '');
+            state.followUpSelectedEvidence = Array.isArray(fp.linked_evidence) ? fp.linked_evidence : [];
+            state.followUpSaveState = 'failed';
+            state.followUpErrorMsg = 'Previous follow-up save was interrupted. Your outcome, notes, and evidence links are preserved — click Retry.';
+            return;
+        }
+
+        const localFuDraft = readFollowUpDraft(appUid);
+        if (localFuDraft && (!found || Number(localFuDraft.base_version || 0) >= Number(found.version || 1))) {
+            state.followUpOutcome = String(localFuDraft.feedback_outcome || (found && found.feedback_outcome) || '');
+            state.followUpChangeNote = String(localFuDraft.follow_up_change_note !== undefined ? localFuDraft.follow_up_change_note : ((found && found.follow_up_change_note) || ''));
+            state.followUpSelectedEvidence = Array.isArray(localFuDraft.linked_evidence)
+                ? localFuDraft.linked_evidence
+                : ((found && Array.isArray(found.linked_evidence))
+                    ? found.linked_evidence.filter(function (ev) { return ev.available; }).map(function (ev) { return { type: ev.type, id: String(ev.id) }; })
+                    : []);
+            state.followUpSaveState = 'idle';
+            state.followUpErrorMsg = '';
+            state.pendingFollowUpActionId = null;
+            state.pendingFollowUpKey = null;
+            state.pendingFollowUpEnvelope = null;
+            return;
+        }
+
         // Do NOT preselect a positive answer on a new follow-up (Section 8)
         state.followUpOutcome = (found && found.feedback_outcome) ? String(found.feedback_outcome) : '';
         state.followUpChangeNote = (found && found.follow_up_change_note) ? String(found.follow_up_change_note) : '';
@@ -287,6 +585,19 @@
         state.followUpErrorMsg = '';
         state.pendingFollowUpActionId = null;
         state.pendingFollowUpKey = null;
+        state.pendingFollowUpEnvelope = null;
+    }
+
+    // Auto-restore any unresolved pending follow-up envelope when loading Methods I'm trying
+    if (!state.followUpAppUid && state.activeTab === 'methods') {
+        const allAppsInit = getAllApplications();
+        for (let i = 0; i < allAppsInit.length; i++) {
+            const candidateUid = allAppsInit[i].application_uid;
+            if (candidateUid && readPendingEnvelope('follow_up_a' + candidateUid)) {
+                state.followUpAppUid = candidateUid;
+                break;
+            }
+        }
     }
 
     if (state.followUpAppUid) {
@@ -318,71 +629,335 @@
             opts.body = JSON.stringify(body);
         }
 
-        const resp = await fetch(url, opts);
-        let data = {};
         try {
-            data = await resp.json();
-        } catch (e) {
-            data = { status: 'error', error: 'Invalid server response.' };
-        }
-
-        if (resp.status === 401 || (resp.status === 403 && data && data.code === 'rest_cookie_invalid_nonce')) {
-            state.authExpiredBanner = true;
-        }
-
-        return {
-            ok: resp.ok,
-            httpStatus: resp.status,
-            data: data,
-        };
-    }
-
-    function stopPlaybackTimer() {
-        if (state.playTimer) {
-            clearInterval(state.playTimer);
-            state.playTimer = null;
-        }
-    }
-
-    function startPlaybackTimer(durationSeconds, sessionId) {
-        stopPlaybackTimer();
-        state.playTimer = setInterval(function () {
-            if (!state.isPlaying) return;
-            const maxDur = Number(durationSeconds) > 0 ? Number(durationSeconds) : 600;
-            state.currentPositionSeconds = Math.min(maxDur, state.currentPositionSeconds + state.playbackRate);
-            updatePlayerDomTime(maxDur);
-            if (state.currentPositionSeconds >= maxDur) {
-                state.isPlaying = false;
-                stopPlaybackTimer();
-                sendPlaybackHeartbeat(sessionId, state.currentPositionSeconds, false);
-                render();
+            const resp = await fetch(url, opts);
+            let data = {};
+            try {
+                data = await resp.json();
+            } catch (e) {
+                data = { status: 'error', error: 'Invalid server response.' };
             }
-        }, 1000);
+
+            if (resp.status === 401 || (resp.status === 403 && data && data.code === 'rest_cookie_invalid_nonce')) {
+                state.authExpiredBanner = true;
+            }
+
+            return {
+                ok: resp.ok,
+                httpStatus: resp.status,
+                data: data,
+            };
+        } catch (networkErr) {
+            return {
+                ok: false,
+                httpStatus: 0,
+                networkError: true,
+                data: {
+                    status: 'unavailable',
+                    retryable: true,
+                    error_code: 'network_response_lost',
+                    error: 'Connection interrupted before the server response was received. Your request is preserved for safe retry.',
+                },
+            };
+        }
     }
 
-    function updatePlayerDomTime(durationSeconds) {
+    /* =========================================================================
+     * REAL HTML5 VIDEO PLAYER CONTROLLER (Finding 1 — No Simulated Timers)
+     * ========================================================================= */
+    function getVideoElement() {
+        return document.getElementById('cnmSsVideoElement');
+    }
+
+    function getEffectiveDurationSeconds() {
+        const video = getVideoElement();
+        if (video && Number.isFinite(video.duration) && video.duration > 0) {
+            return Math.floor(video.duration);
+        }
+        if (state.mediaDurationSeconds > 0) {
+            return state.mediaDurationSeconds;
+        }
+        const sw = state.workspace && state.workspace.session_workspace;
+        const sess = sw && sw.session;
+        return (sess && Number(sess.duration_seconds) > 0) ? Number(sess.duration_seconds) : 0;
+    }
+
+    function updatePlayerDomTime() {
+        const durationSeconds = getEffectiveDurationSeconds();
         const scrubber = document.getElementById('cnmSsScrubber');
         const readout = document.getElementById('cnmSsTimeReadout');
+        const playBtn = document.getElementById('cnmSsPlayPauseBtn');
+        const speedSelect = document.getElementById('cnmSsSpeedSelect');
+        const ccBtn = document.getElementById('cnmSsCaptionsBtn');
         const askBtn = document.getElementById('cnmSsOpenDoubtBtn');
+        const bmBtn = document.getElementById('cnmSsOpenBookmarkBtn');
+        const sw = state.workspace && state.workspace.session_workspace;
+        const mediaAvailable = !!(sw && sw.media_available && sw.playback_session && sw.playback_session.stream_url);
+
         if (scrubber) {
+            if (durationSeconds > 0) {
+                scrubber.max = String(durationSeconds);
+            }
             scrubber.value = String(Math.floor(state.currentPositionSeconds));
+            scrubber.disabled = !mediaAvailable;
         }
         if (readout) {
             readout.textContent = formatMmSs(state.currentPositionSeconds) + ' / ' + formatMmSs(durationSeconds);
         }
+        if (playBtn) {
+            playBtn.textContent = state.isPlaying ? 'Pause' : 'Play';
+            playBtn.disabled = !mediaAvailable;
+        }
+        if (speedSelect) {
+            speedSelect.value = String(state.playbackRate);
+            speedSelect.disabled = !mediaAvailable;
+        }
+        if (ccBtn) {
+            ccBtn.className = 'cnm-ss-ctrl-btn ' + (state.captionsEnabled ? 'is-active' : '');
+            ccBtn.setAttribute('aria-pressed', state.captionsEnabled ? 'true' : 'false');
+            ccBtn.textContent = 'CC ' + (state.captionsEnabled ? 'On' : 'Off');
+        }
         if (askBtn && !state.activeContextTool) {
             askBtn.textContent = 'Ask about ' + formatMmSs(state.currentPositionSeconds);
         }
+        if (bmBtn && !state.activeContextTool) {
+            bmBtn.textContent = 'Save moment (' + formatMmSs(state.currentPositionSeconds) + ')';
+        }
+
+        // Update active chapter highlight in outline without re-creating the player DOM
+        const sess = sw && sw.session;
+        const chapters = (sess && Array.isArray(sess.chapters)) ? sess.chapters : [];
+        if (chapters.length > 0) {
+            let activeIdx = 0;
+            for (let i = 0; i < chapters.length; i++) {
+                if (state.currentPositionSeconds >= Number(chapters[i].timestamp_seconds || 0)) {
+                    activeIdx = i;
+                }
+            }
+            const chapterBtns = document.querySelectorAll('#cnmSsOutlineCard .cnm-ss-chapter-btn');
+            chapterBtns.forEach(function (btn, idx) {
+                if (idx === activeIdx) btn.classList.add('is-active');
+                else btn.classList.remove('is-active');
+            });
+        }
+
+        updateCaptionBannerDom();
     }
 
-    async function sendPlaybackHeartbeat(sessionId, positionSeconds, isSeeking) {
+    function updateCaptionBannerDom() {
+        const banner = document.getElementById('cnmSsCaptionBanner');
+        if (!banner) return;
+        const sw = state.workspace && state.workspace.session_workspace;
+        const sess = sw && sw.session;
+        const hasCaptions = !!(sess && sess.captions_available);
+        if (!hasCaptions || !state.captionsEnabled || !state.activeCaptionCueText) {
+            banner.style.display = 'none';
+            banner.textContent = '';
+            return;
+        }
+        banner.style.display = 'block';
+        banner.textContent = state.activeCaptionCueText;
+    }
+
+    function syncActiveCaptionFromMedia() {
+        const video = getVideoElement();
+        const sw = state.workspace && state.workspace.session_workspace;
+        const sess = sw && sw.session;
+        if (!sess || !sess.captions_available || !state.captionsEnabled) {
+            state.activeCaptionCueText = '';
+            updateCaptionBannerDom();
+            return;
+        }
+
+        // 1. Prefer real HTML5 TextTrack activeCues from the <track kind="captions"> element
+        if (video && video.textTracks && video.textTracks.length > 0) {
+            const track = video.textTracks[0];
+            track.mode = state.captionsEnabled ? 'hidden' : 'disabled';
+            if (track.activeCues && track.activeCues.length > 0) {
+                const cueTexts = [];
+                for (let i = 0; i < track.activeCues.length; i++) {
+                    if (track.activeCues[i].text) {
+                        cueTexts.push(String(track.activeCues[i].text).trim());
+                    }
+                }
+                if (cueTexts.length > 0) {
+                    state.activeCaptionCueText = cueTexts.join(' ');
+                    updateCaptionBannerDom();
+                    return;
+                }
+            }
+        }
+
+        // 2. Fallback to authored session cues array at current media time if track cues are still loading
+        const cues = (sess.captions && Array.isArray(sess.captions.cues)) ? sess.captions.cues : [];
+        const pos = video ? Number(video.currentTime || 0) : state.currentPositionSeconds;
+        let matchedText = '';
+        for (let i = 0; i < cues.length; i++) {
+            const c = cues[i];
+            const start = Number(c.start_seconds || 0);
+            const end = Number(c.end_seconds || 0);
+            if (pos >= start && pos <= end && c.text) {
+                matchedText = String(c.text).trim();
+                break;
+            }
+        }
+        state.activeCaptionCueText = matchedText;
+        updateCaptionBannerDom();
+    }
+
+    function bindRealVideoPlayerEvents() {
+        const video = getVideoElement();
+        if (!video || video.getAttribute('data-ss-bound') === '1') {
+            return;
+        }
+        video.setAttribute('data-ss-bound', '1');
+
+        const bindTextTrackEvents = function () {
+            if (!video.textTracks || video.textTracks.length === 0) return;
+            const track = video.textTracks[0];
+            track.mode = state.captionsEnabled ? 'hidden' : 'disabled';
+            track.addEventListener('cuechange', function () {
+                syncActiveCaptionFromMedia();
+            });
+        };
+
+        video.addEventListener('loadedmetadata', function () {
+            if (Number.isFinite(video.duration) && video.duration > 0) {
+                state.mediaDurationSeconds = Math.max(Number(state.mediaDurationSeconds || 0), Math.floor(video.duration));
+            }
+            if (state.pendingResumeSeekSeconds > 0) {
+                const desiredResume = state.pendingResumeSeekSeconds;
+                state.pendingResumeSeekSeconds = 0;
+                if (Number.isFinite(video.duration) && video.duration > 0 && desiredResume < video.duration - 0.25) {
+                    try {
+                        video.currentTime = desiredResume;
+                        state.currentPositionSeconds = desiredResume;
+                    } catch (err) {}
+                } else {
+                    state.currentPositionSeconds = desiredResume;
+                }
+            }
+            if (state.playbackRate && video.playbackRate !== state.playbackRate) {
+                try { video.playbackRate = state.playbackRate; } catch (err) {}
+            }
+            bindTextTrackEvents();
+            syncActiveCaptionFromMedia();
+            updatePlayerDomTime();
+        });
+
+        video.addEventListener('play', function () {
+            state.isPlaying = true;
+            state.isEnded = false;
+            state.currentPositionSeconds = Number(video.currentTime || 0);
+            updatePlayerDomTime();
+            const sw = state.workspace && state.workspace.session_workspace;
+            if (sw && sw.session && !video.seeking) {
+                state.lastTelemetrySentAtMs = Date.now();
+                sendPlaybackHeartbeat(sw.session.session_id, video.currentTime, false, 'play');
+            }
+        });
+
+        video.addEventListener('playing', function () {
+            state.isPlaying = true;
+            state.isBuffering = false;
+            updatePlayerDomTime();
+        });
+
+        video.addEventListener('waiting', function () {
+            // Buffering media must never manufacture playback coverage
+            state.isBuffering = true;
+            updatePlayerDomTime();
+        });
+
+        video.addEventListener('timeupdate', function () {
+            state.currentPositionSeconds = Number(video.currentTime || 0);
+            syncActiveCaptionFromMedia();
+            updatePlayerDomTime();
+
+            if (!video.paused && !video.seeking && !state.isBuffering) {
+                const nowMs = Date.now();
+                if (nowMs - state.lastTelemetrySentAtMs >= 2500) {
+                    const sw = state.workspace && state.workspace.session_workspace;
+                    if (sw && sw.session) {
+                        state.lastTelemetrySentAtMs = nowMs;
+                        sendPlaybackHeartbeat(sw.session.session_id, video.currentTime, false, 'playback');
+                    }
+                }
+            }
+        });
+
+        video.addEventListener('pause', function () {
+            state.isPlaying = false;
+            state.currentPositionSeconds = Number(video.currentTime || 0);
+            updatePlayerDomTime();
+            if (!video.seeking && !video.ended) {
+                const sw = state.workspace && state.workspace.session_workspace;
+                if (sw && sw.session) {
+                    state.lastTelemetrySentAtMs = Date.now();
+                    sendPlaybackHeartbeat(sw.session.session_id, video.currentTime, false, 'pause');
+                }
+            }
+        });
+
+        video.addEventListener('seeked', function () {
+            state.currentPositionSeconds = Number(video.currentTime || 0);
+            syncActiveCaptionFromMedia();
+            updatePlayerDomTime();
+            const sw = state.workspace && state.workspace.session_workspace;
+            if (sw && sw.session) {
+                state.lastTelemetrySentAtMs = Date.now();
+                sendPlaybackHeartbeat(sw.session.session_id, video.currentTime, true, 'seek');
+            }
+        });
+
+        video.addEventListener('ratechange', function () {
+            if (Number.isFinite(video.playbackRate) && video.playbackRate > 0) {
+                state.playbackRate = Number(video.playbackRate);
+                updatePlayerDomTime();
+            }
+        });
+
+        video.addEventListener('ended', function () {
+            state.isPlaying = false;
+            state.isEnded = true;
+            state.currentPositionSeconds = Number(video.currentTime || video.duration || state.currentPositionSeconds);
+            updatePlayerDomTime();
+            const sw = state.workspace && state.workspace.session_workspace;
+            if (sw && sw.session) {
+                state.lastTelemetrySentAtMs = Date.now();
+                sendPlaybackHeartbeat(sw.session.session_id, state.currentPositionSeconds, false, 'ended');
+            }
+        });
+
+        video.addEventListener('error', function () {
+            // Honest unavailable state on stream load error without pretending to play
+            state.isPlaying = false;
+            state.isBuffering = false;
+            const sw = state.workspace && state.workspace.session_workspace;
+            if (sw) {
+                sw.media_available = false;
+                sw.media_unavailable_notice = 'The video stream could not be loaded. You can still review the lesson outline and complete the exercise below.';
+                state.mountedStreamUrl = null;
+                render();
+            }
+        });
+
+        bindTextTrackEvents();
+    }
+
+    async function sendPlaybackHeartbeat(sessionId, positionSeconds, isSeeking, eventType) {
         if (!state.canEdit || !sessionId) return;
+        const sw = state.workspace && state.workspace.session_workspace;
+        if (!sw || !sw.media_available) {
+            return;
+        }
         state.playbackSeq += 1;
+        const effectiveEvent = eventType || (isSeeking ? 'seek' : 'playback');
         const res = await apiRequest('/playback', 'POST', {
             session_id: Number(sessionId),
             position_seconds: Math.floor(Number(positionSeconds) || 0),
             is_seeking: !!isSeeking,
-            event: isSeeking ? 'seek' : 'playback',
+            event: effectiveEvent,
             playback_rate: state.playbackRate,
             seq: state.playbackSeq,
         });
@@ -393,6 +968,10 @@
                 state.workspace.session_workspace.session.playback.resume_formatted = pb.resume_formatted;
                 state.workspace.session_workspace.session.playback.has_resume = pb.resume_position_seconds > 0;
                 state.workspace.session_workspace.session.playback.covered_seconds = pb.covered_seconds;
+                const resumeBadge = document.getElementById('cnmSsWorkspaceResumeBadge');
+                if (resumeBadge && pb.resume_formatted) {
+                    resumeBadge.textContent = 'Resume at ' + pb.resume_formatted;
+                }
             }
         }
     }
@@ -710,6 +1289,18 @@
         `;
     }
 
+    function renderStorageWarningBanner() {
+        if (!state.storageFailureWarning) return '';
+        return `
+            <div class="cnm-ss-card" id="cnmSsStorageFailureBanner" role="status" style="border-color:#F2B84B; margin-bottom:14px; background:rgba(242,184,75,0.08);">
+                <div class="cnm-ss-eyebrow">BROWSER RECOVERY NOTICE</div>
+                <p class="cnm-ss-card-copy" style="margin:0;">
+                    Local browser recovery storage is full or unavailable. Your input remains active in this tab — please save directly to the server before closing the page.
+                </p>
+            </div>
+        `;
+    }
+
     function renderSessionWorkspaceView() {
         const sw = state.workspace && state.workspace.session_workspace;
         const sessErr = state.workspace && state.workspace.session_error;
@@ -731,15 +1322,22 @@
         }
 
         const sess = sw.session || {};
-        const durationSec = Number(sess.duration_seconds) > 0 ? Number(sess.duration_seconds) : 480;
+        const durationSec = getEffectiveDurationSeconds() || (Number(sess.duration_seconds) > 0 ? Number(sess.duration_seconds) : 0);
         const chapters = Array.isArray(sess.chapters) ? sess.chapters : [];
         const supplements = Array.isArray(sess.supplements) ? sess.supplements : [];
         const exSpec = sess.exercise_spec || {};
+        const appMode = exSpec.application_mode || 'standalone_method';
         const availableTasks = Array.isArray(sw.available_tasks) ? sw.available_tasks : [];
         const bookmarks = Array.isArray(sw.bookmarks) ? sw.bookmarks : [];
         const doubts = Array.isArray(sw.doubts) ? sw.doubts : [];
         const app = sw.application || null;
         const isMobileViewport = window.innerWidth <= 960;
+        const playbackSession = sw.playback_session || null;
+        const streamUrl = (sw.media_available && playbackSession && playbackSession.stream_url) ? String(playbackSession.stream_url) : '';
+        const captionsTrackUrl = (playbackSession && playbackSession.captions_track_url)
+            ? String(playbackSession.captions_track_url)
+            : ((sess.captions && sess.captions.track_url) ? String(sess.captions.track_url) : '');
+        const mediaAvailable = !!(sw.media_available && streamUrl !== '');
 
         // Teaching stage capacity example (6h allocated out of 8h available = 75%)
         const stageCap = (sess.stage_capacity_example && Number(sess.stage_capacity_example.allocated_minutes) > 0)
@@ -767,23 +1365,30 @@
         } else if (state.exerciseSaveState === 'saved') {
             savePillHtml = `<span class="cnm-ss-save-status-pill is-saved" id="cnmSsSaveStatusPill">${escapeHtml(state.exerciseStatusMessage || 'Draft saved')}</span>`;
         } else if (state.exerciseSaveState === 'failed') {
+            const failBase = state.exerciseStatusMessage || 'Couldn’t save';
+            const recoverySuffix = state.exerciseLocalRecoverySaved && !failBase.includes('Saved in browser recovery')
+                ? ' · Saved in browser recovery'
+                : '';
             savePillHtml = `
                 <span class="cnm-ss-save-status-pill is-failed" id="cnmSsSaveStatusPill">
-                    Couldn’t save &middot; ${state.exerciseLocalRecoverySaved ? 'Saved in browser recovery' : 'Input preserved'}
+                    ${escapeHtml(failBase + recoverySuffix)}
                 </span>
             `;
         } else if (state.exerciseSaveState === 'unsaved') {
             savePillHtml = `<span class="cnm-ss-save-status-pill is-unsaved" id="cnmSsSaveStatusPill">${escapeHtml(state.exerciseStatusMessage || 'Unsaved changes')}</span>`;
         }
 
-        const hasTaskSelected = state.exerciseTaskSelect !== '' && state.exerciseTaskSelect !== '__none__';
+        const allowTaskSelector = exSpec.supports_task_selector !== false && appMode !== 'standalone_method';
+        const allowExistingTasks = appMode === 'edit_or_create_task' || appMode === 'edit_existing_task';
+        const allowCreateNewTask = appMode === 'edit_or_create_task' || appMode === 'create_task';
+        const hasTaskSelected = allowTaskSelector && state.exerciseTaskSelect !== '' && state.exerciseTaskSelect !== '__none__';
 
         return `
             <button type="button" class="cnm-ss-back-link" id="cnmSsBackToHomeBtn" data-ss-action="back-to-home">
                 &larr; Strategy Sessions
             </button>
 
-            <div class="cnm-ss-page-header">
+            <div class="cnm-ss-page-header" id="cnmSsWorkspaceHeaderRegion">
                 <div>
                     <div class="cnm-ss-eyebrow">REFOCUS &middot; STRATEGY SESSIONS</div>
                     <h1 class="cnm-ss-page-title" id="cnmSsWorkspaceTitle">${escapeHtml(sess.title)}</h1>
@@ -800,12 +1405,13 @@
             </div>
 
             ${renderAuthExpiredBanner()}
+            ${renderStorageWarningBanner()}
 
             <div class="cnm-ss-workspace-top-grid">
                 <!-- Left/Top: True 16:9 Teaching Stage + External Controls -->
-                <div class="cnm-ss-player-column" id="cnmSsPlayerColumn">
+                <div class="cnm-ss-player-column" id="cnmSsPlayerColumn" data-session-id="${Number(sess.session_id)}" data-stream-url="${escapeHtml(streamUrl)}">
                     <div class="cnm-ss-video-stage" id="cnmSsVideoStage">
-                        ${!sw.media_available ? `
+                        ${!mediaAvailable ? `
                             <div class="cnm-ss-stage-slide" id="cnmSsMediaUnavailableBanner" style="border-color:#F2B84B;">
                                 <div class="cnm-ss-stage-slide-eyebrow">VIDEO STREAM STATUS</div>
                                 <div class="cnm-ss-stage-slide-title">Media stream unavailable</div>
@@ -815,17 +1421,22 @@
                                 ${renderProportionalCapacityBar(stageCap)}
                             </div>
                         ` : `
-                            <div class="cnm-ss-stage-slide" id="cnmSsTeachingStageSlide">
-                                <div class="cnm-ss-stage-slide-eyebrow">${escapeHtml(sess.category || 'STRATEGY METHOD')}</div>
-                                <div class="cnm-ss-stage-slide-title">${escapeHtml(sess.title)}</div>
-                                <p class="cnm-ss-card-copy" style="margin-bottom:12px;">${escapeHtml(sess.learning_outcome || '')}</p>
-                                ${renderProportionalCapacityBar(stageCap)}
-                                ${sess.captions_available && state.captionsEnabled ? `
-                                    <div class="cnm-ss-caption-banner" id="cnmSsCaptionBanner">
-                                        [Captions] Break one heavy chapter into a focused 25-minute first step before scheduling the rest of your week.
-                                    </div>
+                            <video id="cnmSsVideoElement"
+                                   class="cnm-ss-video-element"
+                                   playsinline
+                                   preload="metadata"
+                                   src="${escapeHtml(streamUrl)}">
+                                ${sess.captions_available && captionsTrackUrl ? `
+                                    <track id="cnmSsCaptionTrack"
+                                           kind="captions"
+                                           srclang="${escapeHtml((sess.captions && sess.captions.language) || 'en')}"
+                                           label="${escapeHtml((sess.captions && sess.captions.label) || 'English')}"
+                                           src="${escapeHtml(captionsTrackUrl)}">
                                 ` : ''}
-                            </div>
+                            </video>
+                            <div class="cnm-ss-caption-banner"
+                                 id="cnmSsCaptionBanner"
+                                 style="display:${sess.captions_available && state.captionsEnabled && state.activeCaptionCueText ? 'block' : 'none'};">${escapeHtml(state.activeCaptionCueText)}</div>
                         `}
                     </div>
 
@@ -836,9 +1447,10 @@
                                    id="cnmSsScrubber"
                                    class="cnm-ss-scrubber"
                                    min="0"
-                                   max="${durationSec}"
+                                   max="${durationSec > 0 ? durationSec : 100}"
                                    step="1"
                                    aria-label="Seek video timeline"
+                                   ${!mediaAvailable ? 'disabled' : ''}
                                    value="${Math.floor(state.currentPositionSeconds)}">
                             <span class="cnm-ss-time-readout" id="cnmSsTimeReadout">
                                 ${formatMmSs(state.currentPositionSeconds)} / ${formatMmSs(durationSec)}
@@ -849,12 +1461,14 @@
                                 <button type="button"
                                         class="cnm-ss-ctrl-btn"
                                         id="cnmSsPlayPauseBtn"
+                                        ${!mediaAvailable ? 'disabled' : ''}
                                         data-ss-action="toggle-play">
                                     ${state.isPlaying ? 'Pause' : 'Play'}
                                 </button>
                                 <select id="cnmSsSpeedSelect"
                                         class="cnm-ss-ctrl-select"
-                                        aria-label="Playback speed">
+                                        aria-label="Playback speed"
+                                        ${!mediaAvailable ? 'disabled' : ''}>
                                     <option value="1" ${state.playbackRate === 1 ? 'selected' : ''}>1x</option>
                                     <option value="1.25" ${state.playbackRate === 1.25 ? 'selected' : ''}>1.25x</option>
                                     <option value="1.5" ${state.playbackRate === 1.5 ? 'selected' : ''}>1.5x</option>
@@ -912,6 +1526,47 @@
                 </aside>
             </div>
 
+            <div id="cnmSsDynamicRegionsWrap">
+                ${renderSessionDynamicRegions(sw)}
+            </div>
+        `;
+    }
+
+    function renderSessionDynamicRegions(sw) {
+        const sess = sw.session || {};
+        const supplements = Array.isArray(sess.supplements) ? sess.supplements : [];
+        const exSpec = sess.exercise_spec || {};
+        const appMode = exSpec.application_mode || 'standalone_method';
+        const availableTasks = Array.isArray(sw.available_tasks) ? sw.available_tasks : [];
+        const bookmarks = Array.isArray(sw.bookmarks) ? sw.bookmarks : [];
+        const doubts = Array.isArray(sw.doubts) ? sw.doubts : [];
+        const app = sw.application || null;
+
+        const allowTaskSelector = exSpec.supports_task_selector !== false && appMode !== 'standalone_method';
+        const allowExistingTasks = appMode === 'edit_or_create_task' || appMode === 'edit_existing_task';
+        const allowCreateNewTask = appMode === 'edit_or_create_task' || appMode === 'create_task';
+        const hasTaskSelected = allowTaskSelector && state.exerciseTaskSelect !== '' && state.exerciseTaskSelect !== '__none__';
+
+        let savePillHtml = '';
+        if (state.exerciseSaveState === 'saving') {
+            savePillHtml = `<span class="cnm-ss-save-status-pill is-saving" id="cnmSsSaveStatusPill">Saving...</span>`;
+        } else if (state.exerciseSaveState === 'saved') {
+            savePillHtml = `<span class="cnm-ss-save-status-pill is-saved" id="cnmSsSaveStatusPill">${escapeHtml(state.exerciseStatusMessage || 'Draft saved')}</span>`;
+        } else if (state.exerciseSaveState === 'failed') {
+            const failBase = state.exerciseStatusMessage || 'Couldn’t save';
+            const recoverySuffix = state.exerciseLocalRecoverySaved && !failBase.includes('Saved in browser recovery')
+                ? ' · Saved in browser recovery'
+                : '';
+            savePillHtml = `
+                <span class="cnm-ss-save-status-pill is-failed" id="cnmSsSaveStatusPill">
+                    ${escapeHtml(failBase + recoverySuffix)}
+                </span>
+            `;
+        } else if (state.exerciseSaveState === 'unsaved') {
+            savePillHtml = `<span class="cnm-ss-save-status-pill is-unsaved" id="cnmSsSaveStatusPill">${escapeHtml(state.exerciseStatusMessage || 'Unsaved changes')}</span>`;
+        }
+
+        return `
             <!-- Contextual Timestamp Tools: Ask about mm:ss | Save moment -->
             ${state.canEdit ? `
                 <div class="cnm-ss-context-tools-bar" id="cnmSsContextToolsBar">
@@ -970,23 +1625,76 @@
                         ${escapeHtml(exSpec.prompt || 'Choose one task from your week and write a focused first step.')}
                     </p>
 
+                    ${state.draftConflictRecoveryChoice ? `
+                        <div class="cnm-ss-card" id="cnmSsDraftVersionConflictBanner" role="alert" style="border-color:#F2B84B; margin-bottom:16px; background:rgba(242,184,75,0.08);">
+                            <div class="cnm-ss-eyebrow">RECOVERY CHOICE REQUIRED</div>
+                            <div class="cnm-ss-card-title" style="font-size:15px;">
+                                ${state.draftConflictRecoveryChoice.is_server_newer
+                                    ? 'A newer version was saved on the server (v' + Number(state.draftConflictRecoveryChoice.server_version) + ') than your local browser draft'
+                                    : 'An unsaved browser draft differs from your saved server record'}
+                            </div>
+                            <p class="cnm-ss-card-copy" style="margin-bottom:10px;">
+                                Browser draft text: "${escapeHtml(state.draftConflictRecoveryChoice.draft.action_text || '')}"
+                            </p>
+                            <div class="cnm-ss-exercise-btn-group">
+                                <button type="button"
+                                        class="cnm-ss-btn cnm-ss-btn-primary"
+                                        id="cnmSsKeepServerDraftBtn"
+                                        data-ss-action="keep-server-draft">
+                                    Keep server version
+                                </button>
+                                <button type="button"
+                                        class="cnm-ss-btn cnm-ss-btn-secondary"
+                                        id="cnmSsRestoreBrowserDraftBtn"
+                                        data-ss-action="restore-browser-draft">
+                                    Restore browser draft
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${state.pendingExerciseEnvelope && state.pendingExerciseEditedConflict ? `
+                        <div class="cnm-ss-card" id="cnmSsPendingExerciseReconcileBanner" role="alert" style="border-color:#F2B84B; margin-bottom:16px; background:rgba(242,184,75,0.08);">
+                            <div class="cnm-ss-eyebrow">PENDING SAVE RECONCILIATION</div>
+                            <p class="cnm-ss-card-copy" style="margin-bottom:10px;">
+                                An earlier save request (${escapeHtml(state.pendingExerciseEnvelope.action_id)}) did not confirm its response before you edited this exercise. Choose whether to retry the original request first or reconcile and save your edited text as a new revision:
+                            </p>
+                            <div class="cnm-ss-exercise-btn-group">
+                                <button type="button"
+                                        class="cnm-ss-btn cnm-ss-btn-secondary"
+                                        id="cnmSsRetryOriginalExerciseBtn"
+                                        data-ss-action="retry-original-exercise">
+                                    Retry original save
+                                </button>
+                                <button type="button"
+                                        class="cnm-ss-btn cnm-ss-btn-primary"
+                                        id="cnmSsReconcileEditedExerciseBtn"
+                                        data-ss-action="reconcile-edited-exercise">
+                                    Reconcile &amp; save edited exercise
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+
                     ${state.isParentView ? `
                         <div class="cnm-ss-method-action-box">
                             Parent read-only view: student exercise drafts and personal reflections are private unless explicitly shared.
                         </div>
                     ` : `
-                        ${exSpec.supports_task_selector !== false ? `
+                        ${allowTaskSelector ? `
                             <div class="cnm-ss-field-group">
                                 <label class="cnm-ss-label" for="cnmSsTaskSelect">Task from your plan</label>
                                 <select id="cnmSsTaskSelect" class="cnm-ss-select">
-                                    <option value="__none__" ${state.exerciseTaskSelect === '__none__' || state.exerciseTaskSelect === '' ? 'selected' : ''}>
-                                        No linked planner task (save method without scheduling)
-                                    </option>
-                                    ${availableTasks.map(function (t) {
+                                    ${appMode !== 'create_task' ? `
+                                        <option value="__none__" ${state.exerciseTaskSelect === '__none__' || state.exerciseTaskSelect === '' ? 'selected' : ''}>
+                                            No linked planner task (save method without scheduling)
+                                        </option>
+                                    ` : ''}
+                                    ${allowExistingTasks ? availableTasks.map(function (t) {
                                         const isSel = String(state.exerciseTaskSelect) === String(t.task_id);
                                         return `<option value="${escapeHtml(t.task_id)}" ${isSel ? 'selected' : ''}>${escapeHtml(t.display_label)}</option>`;
-                                    }).join('')}
-                                    ${(exSpec.application_mode === 'edit_or_create_task' || exSpec.application_mode === 'create_task') ? `
+                                    }).join('') : ''}
+                                    ${allowCreateNewTask ? `
                                         <option value="__create_new__" ${state.exerciseTaskSelect === '__create_new__' ? 'selected' : ''}>
                                             + Create a new planner task from this exercise
                                         </option>
@@ -1003,6 +1711,28 @@
                                       class="cnm-ss-textarea"
                                       placeholder="${escapeHtml(exSpec.action_placeholder || '25 min · Torque & angular momentum basics (10 PYQs)')}">${escapeHtml(state.exerciseActionText)}</textarea>
                         </div>
+
+                        ${hasTaskSelected ? `
+                            <div class="cnm-ss-comparison-grid" style="margin-bottom:14px;">
+                                <div class="cnm-ss-field-group" style="margin-bottom:0;">
+                                    <label class="cnm-ss-label" for="cnmSsProposedDurationInput">Proposed duration (5–480 min, optional)</label>
+                                    <input type="number"
+                                           id="cnmSsProposedDurationInput"
+                                           class="cnm-ss-input"
+                                           min="5"
+                                           max="480"
+                                           placeholder="${escapeHtml(String(exSpec.default_proposed_duration || '25'))}"
+                                           value="${escapeHtml(state.exerciseProposedDuration)}">
+                                </div>
+                                <div class="cnm-ss-field-group" style="margin-bottom:0;">
+                                    <label class="cnm-ss-label" for="cnmSsProposedDateInput">Target date (optional)</label>
+                                    <input type="date"
+                                           id="cnmSsProposedDateInput"
+                                           class="cnm-ss-input"
+                                           value="${escapeHtml(state.exerciseProposedDate)}">
+                                </div>
+                            </div>
+                        ` : ''}
 
                         <div class="cnm-ss-exercise-actions-row">
                             <div class="cnm-ss-exercise-btn-group">
@@ -1129,7 +1859,7 @@
                                placeholder="Why this moment matters for your plan"
                                value="${escapeHtml(state.bookmarkNoteInput)}">
                     </div>
-                    ${state.contextErrorMsg ? `<p class="cnm-ss-card-copy" style="color:#F87171; margin-bottom:10px;">${escapeHtml(state.contextErrorMsg)}</p>` : ''}
+                    ${state.contextErrorMsg ? `<p class="cnm-ss-card-copy" id="cnmSsBookmarkErrorMsg" style="color:#F87171; margin-bottom:10px;">${escapeHtml(state.contextErrorMsg)}</p>` : ''}
                     <div class="cnm-ss-exercise-btn-group">
                         <button type="button"
                                 class="cnm-ss-btn cnm-ss-btn-primary"
@@ -1159,7 +1889,7 @@
                               class="cnm-ss-textarea"
                               placeholder="How should I apply this step if my chapter takes more than 2 blocks?">${escapeHtml(state.doubtQuestionInput)}</textarea>
                 </div>
-                ${state.contextErrorMsg ? `<p class="cnm-ss-card-copy" style="color:#F87171; margin-bottom:10px;">${escapeHtml(state.contextErrorMsg)}</p>` : ''}
+                ${state.contextErrorMsg ? `<p class="cnm-ss-card-copy" id="cnmSsDoubtErrorMsg" style="color:#F87171; margin-bottom:10px;">${escapeHtml(state.contextErrorMsg)}</p>` : ''}
                 <div class="cnm-ss-exercise-btn-group">
                     <button type="button"
                             class="cnm-ss-btn cnm-ss-btn-primary"
@@ -1222,8 +1952,14 @@
                             </div>
                             <div class="cnm-ss-comparison-col is-proposed" id="cnmSsCompareProposedCol">
                                 <div class="cnm-ss-eyebrow" style="color:#CBD5E1;">PROPOSED CHANGE</div>
-                                <div class="cnm-ss-card-title" style="font-size:15px;">${escapeHtml(prop.action_step || prop.title || '')}</div>
+                                <div class="cnm-ss-card-title" style="font-size:15px;" id="cnmSsCompareProposedTitle">${escapeHtml(prop.title || prop.action_step || '')}</div>
+                                ${prop.preserved_title_notice ? `
+                                    <p class="cnm-ss-card-copy" id="cnmSsPreservedCompletedNotice" style="margin-top:4px; color:#F2B84B; font-size:12px;">
+                                        ${escapeHtml(prop.preserved_title_notice)}
+                                    </p>
+                                ` : ''}
                                 <p class="cnm-ss-card-copy" style="margin-top:6px;">
+                                    Step: <strong>${escapeHtml(prop.action_step || prop.title || '')}</strong><br>
                                     Duration: <strong>${escapeHtml(prop.duration_label || '')}</strong><br>
                                     Schedule: <strong>${escapeHtml(prop.date_formatted || 'Unscheduled')}</strong>
                                     ${isEdit ? `<br><span style="font-size:12px; color:#94A3B8;">Preserves task ID (${escapeHtml(comp.task_id)}) &amp; completion history</span>` : ''}
@@ -1240,17 +1976,44 @@
                     `}
 
                     ${state.reviewApplyError ? `
-                        <p class="cnm-ss-card-copy" style="color:#F87171; margin-bottom:12px;" role="alert">${escapeHtml(state.reviewApplyError)}</p>
+                        <p class="cnm-ss-card-copy" id="cnmSsReviewApplyError" style="color:#F87171; margin-bottom:12px;" role="alert">${escapeHtml(state.reviewApplyError)}</p>
+                    ` : ''}
+
+                    ${state.reviewApplyState === 'reconcile_required' ? `
+                        <div class="cnm-ss-card" id="cnmSsReconcileApplyBanner" role="alert" style="border-color:#F2B84B; margin-bottom:14px; background:rgba(242,184,75,0.08);">
+                            <div class="cnm-ss-eyebrow">RECONCILE PENDING TASK CHANGE</div>
+                            <p class="cnm-ss-card-copy" style="margin-bottom:10px;">
+                                An earlier task application (${escapeHtml(state.pendingApplyActionId || '')}) was already sent or committed with different parameters. Choose how to reconcile:
+                            </p>
+                            <div class="cnm-ss-exercise-btn-group">
+                                <button type="button"
+                                        class="cnm-ss-btn cnm-ss-btn-secondary"
+                                        id="cnmSsKeepCommittedPlanBtn"
+                                        data-ss-action="reconcile-apply-task"
+                                        data-reconcile="keep_committed">
+                                    Keep committed plan change
+                                </button>
+                                <button type="button"
+                                        class="cnm-ss-btn cnm-ss-btn-primary"
+                                        id="cnmSsApplyEditedPlanBtn"
+                                        data-ss-action="reconcile-apply-task"
+                                        data-reconcile="apply_edits">
+                                    Reconcile &amp; apply edited change
+                                </button>
+                            </div>
+                        </div>
                     ` : ''}
 
                     <div class="cnm-ss-exercise-btn-group">
-                        ${comp.task_available ? `
+                        ${comp.task_available && state.reviewApplyState !== 'reconcile_required' ? `
                             <button type="button"
                                     class="cnm-ss-btn cnm-ss-btn-primary"
                                     id="cnmSsConfirmTaskChangeBtn"
                                     ${state.reviewApplyState === 'applying' ? 'disabled' : ''}
                                     data-ss-action="confirm-task-change">
-                                ${state.reviewApplyState === 'applying' ? 'Applying to plan...' : 'Confirm task change'}
+                                ${state.reviewApplyState === 'applying'
+                                    ? 'Applying to plan...'
+                                    : (state.reviewApplyState === 'failed' ? 'Retry confirm task change' : 'Confirm task change')}
                             </button>
                         ` : ''}
                         <button type="button"
@@ -1621,6 +2384,54 @@
 
     function render() {
         const hasSessionWorkspace = !!(state.workspace && (state.workspace.session_workspace || state.workspace.session_error));
+        if (hasSessionWorkspace && state.workspace.session_workspace && !state.workspace.session_error) {
+            const sw = state.workspace.session_workspace;
+            const sess = sw.session || {};
+            const pbSession = sw.playback_session || {};
+            const mediaAvailable = !!sw.media_available;
+            let streamUrl = pbSession.stream_url || '';
+            if (streamUrl && state.nonce && streamUrl.indexOf('/wp-json/') !== -1 && streamUrl.indexOf('_wpnonce=') === -1) {
+                streamUrl += (streamUrl.indexOf('?') === -1 ? '?' : '&') + '_wpnonce=' + encodeURIComponent(state.nonce);
+            }
+            const streamKey = mediaAvailable ? streamUrl : '__unavailable__';
+            const dynamicWrap = document.getElementById('cnmSsDynamicRegionsWrap');
+
+            // Preserve the <video id="cnmSsVideoElement"> element across unrelated UI updates!
+            if (
+                state.mountedSessionId === Number(sess.session_id) &&
+                state.mountedStreamUrl === streamKey &&
+                dynamicWrap
+            ) {
+                dynamicWrap.innerHTML = renderSessionDynamicRegions(sw);
+                const capBtn = document.getElementById('cnmSsCaptionToggleBtn');
+                if (capBtn && sess.captions_available) {
+                    capBtn.setAttribute('aria-pressed', state.captionsEnabled ? 'true' : 'false');
+                    capBtn.textContent = 'CC: ' + (state.captionsEnabled ? 'On' : 'Off');
+                }
+                bindRealVideoPlayerEvents();
+                syncActiveCaptionFromMedia();
+                updatePlayerDomTime();
+                bindLiveInputs();
+                return;
+            }
+
+            appRoot.innerHTML = renderSessionWorkspaceView();
+            state.mountedSessionId = Number(sess.session_id);
+            state.mountedStreamUrl = streamKey;
+            bindRealVideoPlayerEvents();
+            syncActiveCaptionFromMedia();
+            updatePlayerDomTime();
+            bindLiveInputs();
+            return;
+        }
+
+        const existingVideo = getVideoElement();
+        if (existingVideo && !existingVideo.paused) {
+            try { existingVideo.pause(); } catch (err) {}
+        }
+        state.mountedSessionId = null;
+        state.mountedStreamUrl = null;
+
         if (hasSessionWorkspace) {
             appRoot.innerHTML = renderSessionWorkspaceView();
         } else if (state.activeTab === 'methods') {
@@ -1632,9 +2443,28 @@
         bindLiveInputs();
     }
 
+    function checkExercisePendingEditConflict(sessionId) {
+        if (!state.pendingExerciseEnvelope) return;
+        const linkedTaskId = (state.exerciseTaskSelect && state.exerciseTaskSelect !== '__none__' && state.exerciseTaskSelect !== '__create_new__')
+            ? state.exerciseTaskSelect
+            : null;
+        const createNewTask = state.exerciseTaskSelect === '__create_new__';
+        const currentKey = buildExerciseCanonicalKey(
+            sessionId,
+            (state.pendingExerciseEnvelope.request_payload && state.pendingExerciseEnvelope.request_payload.save_mode) || 'saved',
+            linkedTaskId,
+            createNewTask,
+            state.exerciseActionText,
+            state.exerciseProposedDuration,
+            state.exerciseProposedDate
+        );
+        state.pendingExerciseEditedConflict = (currentKey !== state.pendingExerciseEnvelope.payload_key);
+    }
+
     function bindLiveInputs() {
         const searchInput = document.getElementById('cnmSsSearchInput');
-        if (searchInput) {
+        if (searchInput && searchInput.getAttribute('data-ss-bound') !== '1') {
+            searchInput.setAttribute('data-ss-bound', '1');
             searchInput.addEventListener('input', function (e) {
                 state.searchQuery = e.target.value || '';
                 const cursorPos = e.target.selectionStart || state.searchQuery.length;
@@ -1648,23 +2478,38 @@
         }
 
         const scrubber = document.getElementById('cnmSsScrubber');
-        if (scrubber) {
+        if (scrubber && scrubber.getAttribute('data-ss-bound') !== '1') {
+            scrubber.setAttribute('data-ss-bound', '1');
             scrubber.addEventListener('change', function (e) {
                 const newPos = Math.max(0, Number(e.target.value || 0));
                 state.currentPositionSeconds = newPos;
+                const video = getVideoElement();
                 const sw = state.workspace && state.workspace.session_workspace;
                 const sess = sw && sw.session;
-                if (sess) {
-                    updatePlayerDomTime(sess.duration_seconds || 480);
-                    sendPlaybackHeartbeat(sess.session_id, newPos, true);
+                if (video && sw && sw.media_available) {
+                    try {
+                        video.currentTime = newPos;
+                    } catch (err) {}
+                }
+                updatePlayerDomTime();
+                syncActiveCaptionFromMedia();
+                if (sess && sw && sw.media_available) {
+                    state.lastTelemetrySentAtMs = Date.now();
+                    sendPlaybackHeartbeat(sess.session_id, newPos, true, 'seek');
                 }
             });
         }
 
         const speedSelect = document.getElementById('cnmSsSpeedSelect');
-        if (speedSelect) {
+        if (speedSelect && speedSelect.getAttribute('data-ss-bound') !== '1') {
+            speedSelect.setAttribute('data-ss-bound', '1');
             speedSelect.addEventListener('change', function (e) {
-                state.playbackRate = Number(e.target.value || 1.0);
+                const newRate = Number(e.target.value || 1.0);
+                state.playbackRate = newRate;
+                const video = getVideoElement();
+                if (video) {
+                    try { video.playbackRate = newRate; } catch (err) {}
+                }
             });
         }
 
@@ -1674,12 +2519,14 @@
                 state.exerciseTaskSelect = e.target.value;
                 state.exerciseSaveState = 'unsaved';
                 state.exerciseStatusMessage = 'Unsaved changes';
-                state.pendingExerciseActionId = null;
                 const sw = state.workspace && state.workspace.session_workspace;
                 if (sw && sw.session) {
+                    checkExercisePendingEditConflict(sw.session.session_id);
                     state.exerciseLocalRecoverySaved = tryWriteLocalRecovery(sw.session.session_id, {
                         task_id: state.exerciseTaskSelect,
                         action_text: state.exerciseActionText,
+                        proposed_duration: state.exerciseProposedDuration,
+                        proposed_date: state.exerciseProposedDate,
                     });
                 }
                 render();
@@ -1692,17 +2539,57 @@
                 state.exerciseActionText = e.target.value;
                 state.exerciseSaveState = 'unsaved';
                 state.exerciseStatusMessage = 'Unsaved changes';
-                state.pendingExerciseActionId = null;
                 const sw = state.workspace && state.workspace.session_workspace;
                 if (sw && sw.session) {
+                    checkExercisePendingEditConflict(sw.session.session_id);
                     state.exerciseLocalRecoverySaved = tryWriteLocalRecovery(sw.session.session_id, {
                         task_id: state.exerciseTaskSelect,
                         action_text: state.exerciseActionText,
+                        proposed_duration: state.exerciseProposedDuration,
+                        proposed_date: state.exerciseProposedDate,
                     });
                 }
                 const wrap = document.getElementById('cnmSsSaveStatusWrap');
                 if (wrap) {
                     wrap.innerHTML = `<span class="cnm-ss-save-status-pill is-unsaved" id="cnmSsSaveStatusPill">Unsaved changes</span>`;
+                }
+            });
+        }
+
+        const durationInput = document.getElementById('cnmSsProposedDurationInput');
+        if (durationInput) {
+            durationInput.addEventListener('input', function (e) {
+                state.exerciseProposedDuration = e.target.value;
+                state.exerciseSaveState = 'unsaved';
+                state.exerciseStatusMessage = 'Unsaved changes';
+                const sw = state.workspace && state.workspace.session_workspace;
+                if (sw && sw.session) {
+                    checkExercisePendingEditConflict(sw.session.session_id);
+                    tryWriteLocalRecovery(sw.session.session_id, {
+                        task_id: state.exerciseTaskSelect,
+                        action_text: state.exerciseActionText,
+                        proposed_duration: state.exerciseProposedDuration,
+                        proposed_date: state.exerciseProposedDate,
+                    });
+                }
+            });
+        }
+
+        const dateInput = document.getElementById('cnmSsProposedDateInput');
+        if (dateInput) {
+            dateInput.addEventListener('input', function (e) {
+                state.exerciseProposedDate = e.target.value;
+                state.exerciseSaveState = 'unsaved';
+                state.exerciseStatusMessage = 'Unsaved changes';
+                const sw = state.workspace && state.workspace.session_workspace;
+                if (sw && sw.session) {
+                    checkExercisePendingEditConflict(sw.session.session_id);
+                    tryWriteLocalRecovery(sw.session.session_id, {
+                        task_id: state.exerciseTaskSelect,
+                        action_text: state.exerciseActionText,
+                        proposed_duration: state.exerciseProposedDuration,
+                        proposed_date: state.exerciseProposedDate,
+                    });
                 }
             });
         }
@@ -1724,7 +2611,13 @@
         if (fuNote) {
             fuNote.addEventListener('input', function (e) {
                 state.followUpChangeNote = e.target.value;
-                state.pendingFollowUpActionId = null;
+                if (state.followUpAppUid) {
+                    tryWriteFollowUpDraft(state.followUpAppUid, {
+                        feedback_outcome: state.followUpOutcome,
+                        follow_up_change_note: state.followUpChangeNote,
+                        linked_evidence: state.followUpSelectedEvidence,
+                    });
+                }
             });
         }
 
@@ -1739,7 +2632,13 @@
                     });
                 });
                 state.followUpSelectedEvidence = checkedList;
-                state.pendingFollowUpActionId = null;
+                if (state.followUpAppUid) {
+                    tryWriteFollowUpDraft(state.followUpAppUid, {
+                        feedback_outcome: state.followUpOutcome,
+                        follow_up_change_note: state.followUpChangeNote,
+                        linked_evidence: state.followUpSelectedEvidence,
+                    });
+                }
                 const countEl = document.getElementById('cnmSsEvidenceLinkedCount');
                 if (countEl) {
                     countEl.textContent = checkedList.length + ' linked';
@@ -1767,6 +2666,8 @@
             state.workspace.session_workspace = res.data.session_workspace;
             state.workspace.session_error = null;
             state.workspaceBottomTab = 'apply';
+            state.mountedSessionId = null;
+            state.mountedStreamUrl = null;
             syncSessionWorkspaceState(res.data.session_workspace);
             try {
                 window.history.pushState({}, '', state.basePageUrl.replace(/\/$/, '') + '/' + Number(sessionId) + query);
@@ -1782,46 +2683,120 @@
         }
     }
 
-    async function handleSaveExercise(saveMode, isRetry) {
-        const sw = state.workspace && state.workspace.session_workspace;
-        if (!sw || !sw.session) return null;
-        const sess = sw.session;
-        const app = sw.application || null;
-
+    function buildProposedTaskChangePayload() {
         const linkedTaskId = (state.exerciseTaskSelect && state.exerciseTaskSelect !== '__none__' && state.exerciseTaskSelect !== '__create_new__')
             ? state.exerciseTaskSelect
             : null;
         const createNewTask = state.exerciseTaskSelect === '__create_new__';
-
-        const payloadKey = JSON.stringify({
-            s: sess.session_id,
-            m: saveMode,
-            t: linkedTaskId,
-            c: createNewTask,
-            a: state.exerciseActionText.trim(),
-        });
-
-        if (!isRetry || !state.pendingExerciseActionId || state.pendingExercisePayloadKey !== payloadKey) {
-            state.pendingExerciseActionId = generateActionId('ss_ex');
-            state.pendingExercisePayloadKey = payloadKey;
+        const proposed = {
+            mode: createNewTask ? 'create_task' : (linkedTaskId ? 'edit_task' : 'none'),
+            create_new_task: createNewTask,
+        };
+        if (state.exerciseProposedDuration !== '' && state.exerciseProposedDuration !== null && state.exerciseProposedDuration !== undefined) {
+            proposed.proposed_duration_minutes = Number(state.exerciseProposedDuration);
         }
+        if (state.exerciseProposedDate !== '' && state.exerciseProposedDate !== null && state.exerciseProposedDate !== undefined) {
+            proposed.proposed_date = String(state.exerciseProposedDate).trim();
+        }
+        return proposed;
+    }
+
+    async function handleSaveExercise(saveMode, isRetry, reconcileMode) {
+        const sw = state.workspace && state.workspace.session_workspace;
+        if (!sw || !sw.session) return null;
+        const sess = sw.session;
+        const app = sw.application || null;
+        const scopeKey = 'exercise_' + sess.session_id;
+
+        if (reconcileMode === 'use_edited') {
+            clearPendingEnvelope(scopeKey);
+            state.pendingExerciseEnvelope = null;
+            state.pendingExerciseActionId = null;
+            state.pendingExercisePayloadKey = '';
+            state.pendingExerciseEditedConflict = false;
+        }
+
+        // If retrying an unresolved pending envelope and it was edited without explicit reconciliation, prompt first
+        if (isRetry && state.pendingExerciseEnvelope && state.pendingExerciseEditedConflict && reconcileMode !== 'retry_original') {
+            state.exerciseSaveState = 'failed';
+            state.exerciseStatusMessage = 'Resolve modified pending save above before retrying.';
+            render();
+            return null;
+        }
+
+        let requestPayload = null;
+        let payloadKey = '';
+
+        if (reconcileMode === 'retry_original' && state.pendingExerciseEnvelope && state.pendingExerciseEnvelope.request_payload) {
+            requestPayload = Object.assign({}, state.pendingExerciseEnvelope.request_payload);
+            payloadKey = state.pendingExerciseEnvelope.payload_key || '';
+            state.pendingExerciseActionId = requestPayload.action_id;
+            state.pendingExercisePayloadKey = payloadKey;
+            state.pendingExerciseEditedConflict = false;
+            if (state.pendingExerciseEnvelope.ui_snapshot) {
+                const snap = state.pendingExerciseEnvelope.ui_snapshot;
+                state.exerciseTaskSelect = snap.task_select || '__none__';
+                state.exerciseActionText = snap.action_text || '';
+                state.exerciseProposedDuration = snap.proposed_duration || '';
+                state.exerciseProposedDate = snap.proposed_date || '';
+            }
+        } else if (isRetry && state.pendingExerciseEnvelope && state.pendingExerciseEnvelope.request_payload && !state.pendingExerciseEditedConflict) {
+            requestPayload = Object.assign({}, state.pendingExerciseEnvelope.request_payload);
+            payloadKey = state.pendingExerciseEnvelope.payload_key || '';
+            state.pendingExerciseActionId = requestPayload.action_id;
+            state.pendingExercisePayloadKey = payloadKey;
+        } else {
+            const linkedTaskId = (state.exerciseTaskSelect && state.exerciseTaskSelect !== '__none__' && state.exerciseTaskSelect !== '__create_new__')
+                ? state.exerciseTaskSelect
+                : null;
+            const createNewTask = state.exerciseTaskSelect === '__create_new__';
+
+            payloadKey = buildExerciseCanonicalKey(
+                sess.session_id,
+                saveMode,
+                linkedTaskId,
+                createNewTask,
+                state.exerciseActionText,
+                state.exerciseProposedDuration,
+                state.exerciseProposedDate
+            );
+
+            if (!isRetry || !state.pendingExerciseActionId || state.pendingExercisePayloadKey !== payloadKey) {
+                state.pendingExerciseActionId = generateActionId('ss_ex');
+                state.pendingExercisePayloadKey = payloadKey;
+            }
+
+            requestPayload = {
+                session_id: Number(sess.session_id),
+                application_uid: app ? app.application_uid : null,
+                action_id: state.pendingExerciseActionId,
+                save_mode: saveMode,
+                chosen_action_text: state.exerciseActionText,
+                linked_task_id: linkedTaskId,
+                expected_version: app ? Number(app.version) : null,
+                proposed_task_change: buildProposedTaskChangePayload(),
+            };
+        }
+
+        const envelope = {
+            action_id: requestPayload.action_id,
+            payload_key: payloadKey,
+            request_payload: requestPayload,
+            ui_snapshot: {
+                task_select: state.exerciseTaskSelect,
+                action_text: state.exerciseActionText,
+                proposed_duration: state.exerciseProposedDuration,
+                proposed_date: state.exerciseProposedDate,
+            },
+            saved_at: new Date().toISOString(),
+        };
+        state.pendingExerciseEnvelope = envelope;
+        tryWritePendingEnvelope(scopeKey, envelope);
 
         state.exerciseSaveState = 'saving';
         render();
 
-        const res = await apiRequest('/exercise/save', 'POST', {
-            session_id: Number(sess.session_id),
-            application_uid: app ? app.application_uid : null,
-            action_id: state.pendingExerciseActionId,
-            save_mode: saveMode,
-            chosen_action_text: state.exerciseActionText,
-            linked_task_id: linkedTaskId,
-            expected_version: app ? Number(app.version) : null,
-            proposed_task_change: {
-                mode: createNewTask ? 'create_task' : (linkedTaskId ? 'edit_task' : 'none'),
-                create_new_task: createNewTask,
-            },
-        });
+        const res = await apiRequest('/exercise/save', 'POST', requestPayload);
 
         if (res.ok && res.data && res.data.application) {
             if (res.data.workspace) {
@@ -1830,7 +2805,13 @@
                 state.workspace.session_workspace.application = res.data.application;
                 state.workspace.session_workspace.task_comparison = res.data.task_comparison || null;
             }
+            clearPendingEnvelope(scopeKey);
             clearLocalRecovery(sess.session_id);
+            state.pendingExerciseEnvelope = null;
+            state.pendingExerciseActionId = null;
+            state.pendingExercisePayloadKey = '';
+            state.pendingExerciseEditedConflict = false;
+            state.draftConflictRecoveryChoice = null;
             state.exerciseSaveState = 'saved';
             state.exerciseStatusMessage = saveMode === 'saved' ? 'Application saved' : 'Draft saved';
             state.exerciseLocalRecoverySaved = false;
@@ -1838,18 +2819,37 @@
             return res.data;
         }
 
-        // Handle 409 concurrent version conflict
-        if (res.httpStatus === 409 && res.data && res.data.application) {
-            state.workspace.session_workspace.application = res.data.application;
-            state.exerciseSaveState = 'failed';
-            state.exerciseStatusMessage = res.data.error || 'Updated in another tab';
-            render();
-            return null;
+        if (res.httpStatus === 409 && res.data) {
+            if (res.data.code === 'action_payload_conflict') {
+                state.pendingExerciseEditedConflict = true;
+                state.exerciseSaveState = 'failed';
+                state.exerciseStatusMessage = res.data.error || 'Pending save payload was modified. Reconcile above.';
+                render();
+                return null;
+            }
+            if (res.data.application) {
+                state.workspace.session_workspace.application = res.data.application;
+                clearPendingEnvelope(scopeKey);
+                state.pendingExerciseEnvelope = null;
+                state.pendingExerciseActionId = null;
+                state.exerciseSaveState = 'failed';
+                state.exerciseStatusMessage = res.data.error || 'Updated in another tab';
+                render();
+                return null;
+            }
+        }
+
+        if (res.httpStatus === 400 || res.httpStatus === 422) {
+            clearPendingEnvelope(scopeKey);
+            state.pendingExerciseEnvelope = null;
+            state.pendingExerciseActionId = null;
         }
 
         state.exerciseLocalRecoverySaved = tryWriteLocalRecovery(sess.session_id, {
             task_id: state.exerciseTaskSelect,
             action_text: state.exerciseActionText,
+            proposed_duration: state.exerciseProposedDuration,
+            proposed_date: state.exerciseProposedDate,
         });
         state.exerciseSaveState = 'failed';
         state.exerciseStatusMessage = (res.data && res.data.error) || 'Couldn’t save · Retry';
@@ -1875,17 +2875,14 @@
         const linkedTaskId = (state.exerciseTaskSelect && state.exerciseTaskSelect !== '__none__' && state.exerciseTaskSelect !== '__create_new__')
             ? state.exerciseTaskSelect
             : null;
-        const createNewTask = state.exerciseTaskSelect === '__create_new__';
+        const proposedTaskChange = buildProposedTaskChangePayload();
 
         const prevRes = await apiRequest('/exercise/preview-task-change', 'POST', {
             session_id: Number(sw.session.session_id),
             application_uid: savedData.application ? savedData.application.application_uid : null,
             linked_task_id: linkedTaskId,
             chosen_action_text: state.exerciseActionText,
-            proposed_task_change: {
-                mode: createNewTask ? 'create_task' : 'edit_task',
-                create_new_task: createNewTask,
-            },
+            proposed_task_change: proposedTaskChange,
         });
 
         if (prevRes.ok && prevRes.data && prevRes.data.task_comparison) {
@@ -1895,44 +2892,68 @@
             state.reviewAcknowledgeRefreshed = false;
             state.reviewApplyState = 'idle';
             state.reviewApplyError = '';
-            state.pendingApplyActionId = null;
+            if (!state.pendingApplyEnvelope) {
+                state.pendingApplyActionId = null;
+            }
+            render();
+        } else {
+            state.exerciseSaveState = 'failed';
+            state.exerciseStatusMessage = (prevRes.data && prevRes.data.error) || 'Could not generate task comparison preview.';
             render();
         }
     }
 
-    async function handleConfirmTaskChange() {
+    async function handleConfirmTaskChange(reconcileDecision) {
         const sw = state.workspace && state.workspace.session_workspace;
         if (!sw || !sw.session || !state.reviewComparison) return;
         const app = sw.application || null;
+        const scopeKey = 'apply_' + sw.session.session_id;
 
-        if (!state.pendingApplyActionId) {
-            state.pendingApplyActionId = generateActionId('ss_apply');
+        const linkedTaskId = (state.exerciseTaskSelect && state.exerciseTaskSelect !== '__none__' && state.exerciseTaskSelect !== '__create_new__')
+            ? state.exerciseTaskSelect
+            : null;
+        const proposedTaskChange = buildProposedTaskChangePayload();
+
+        let requestPayload = null;
+        if (state.pendingApplyEnvelope && state.pendingApplyEnvelope.request_payload && !reconcileDecision) {
+            // Authoritative retry using exact persisted envelope from before reload/interruption
+            requestPayload = Object.assign({}, state.pendingApplyEnvelope.request_payload);
+            state.pendingApplyActionId = requestPayload.action_id;
+        } else {
+            if (!state.pendingApplyActionId) {
+                state.pendingApplyActionId = generateActionId('ss_apply');
+            }
+            requestPayload = {
+                confirmed: true,
+                session_id: Number(sw.session.session_id),
+                application_uid: app ? app.application_uid : null,
+                action_id: state.pendingApplyActionId,
+                linked_task_id: linkedTaskId,
+                chosen_action_text: state.exerciseActionText,
+                expected_version: app ? Number(app.version) : null,
+                expected_planner_revision: state.reviewComparison.planner_revision,
+                acknowledge_refreshed_task: state.reviewAcknowledgeRefreshed,
+                proposed_task_change: proposedTaskChange,
+            };
+            if (reconcileDecision) {
+                requestPayload.reconcile_decision = reconcileDecision;
+            }
         }
+
+        const envelope = {
+            action_id: requestPayload.action_id,
+            request_payload: requestPayload,
+            review_comparison: state.reviewComparison,
+            saved_at: new Date().toISOString(),
+        };
+        state.pendingApplyEnvelope = envelope;
+        tryWritePendingEnvelope(scopeKey, envelope);
 
         state.reviewApplyState = 'applying';
         state.reviewApplyError = '';
         render();
 
-        const linkedTaskId = (state.exerciseTaskSelect && state.exerciseTaskSelect !== '__none__' && state.exerciseTaskSelect !== '__create_new__')
-            ? state.exerciseTaskSelect
-            : null;
-        const createNewTask = state.exerciseTaskSelect === '__create_new__';
-
-        const res = await apiRequest('/exercise/apply-task-change', 'POST', {
-            confirmed: true,
-            session_id: Number(sw.session.session_id),
-            application_uid: app ? app.application_uid : null,
-            action_id: state.pendingApplyActionId,
-            linked_task_id: linkedTaskId,
-            chosen_action_text: state.exerciseActionText,
-            expected_version: app ? Number(app.version) : null,
-            expected_planner_revision: state.reviewComparison.planner_revision,
-            acknowledge_refreshed_task: state.reviewAcknowledgeRefreshed,
-            proposed_task_change: {
-                mode: createNewTask ? 'create_task' : 'edit_task',
-                create_new_task: createNewTask,
-            },
-        });
+        const res = await apiRequest('/exercise/apply-task-change', 'POST', requestPayload);
 
         if (res.ok && res.data && res.data.application) {
             if (res.data.workspace) {
@@ -1940,10 +2961,14 @@
             } else {
                 state.workspace.session_workspace.application = res.data.application;
             }
+            clearPendingEnvelope(scopeKey);
+            clearLocalRecovery(sw.session.session_id);
+            state.pendingApplyEnvelope = null;
+            state.pendingApplyActionId = null;
+            state.pendingApplyEditedConflict = false;
             state.reviewModalOpen = false;
             state.reviewComparison = null;
             state.reviewApplyState = 'idle';
-            state.pendingApplyActionId = null;
             state.exerciseSaveState = 'saved';
             state.exerciseStatusMessage = 'Task change applied to your plan';
             render();
@@ -1951,7 +2976,16 @@
         }
 
         if (res.httpStatus === 409 && res.data) {
+            if (res.data.code === 'action_payload_conflict' || res.data.reconciliation_required) {
+                state.pendingApplyEditedConflict = true;
+                state.reviewApplyState = 'idle';
+                state.reviewApplyError = res.data.error || 'A previous task change with this identity already committed with different details.';
+                render();
+                return;
+            }
             if (res.data.refreshed_comparison) {
+                clearPendingEnvelope(scopeKey);
+                state.pendingApplyEnvelope = null;
                 state.reviewComparison = res.data.refreshed_comparison;
                 state.reviewConflictBanner = res.data.error || 'Your planner changed since this preview was generated. Review the refreshed details below.';
                 state.reviewAcknowledgeRefreshed = true;
@@ -1964,6 +2998,12 @@
             return;
         }
 
+        if (res.httpStatus === 400 || res.httpStatus === 422) {
+            clearPendingEnvelope(scopeKey);
+            state.pendingApplyEnvelope = null;
+            state.pendingApplyActionId = null;
+        }
+
         state.reviewApplyState = 'failed';
         state.reviewApplyError = (res.data && res.data.error) || 'Could not apply task change right now. You can retry safely.';
         render();
@@ -1971,17 +3011,31 @@
 
     async function handleMarkMethodTried(appUid) {
         if (!appUid) return;
+        const scopeKey = 'tried_' + appUid;
+        const existingEnv = readPendingEnvelope(scopeKey);
         const allApps = getAllApplications();
         const found = allApps.find(function (a) { return a.application_uid === appUid; });
 
-        const res = await apiRequest('/application/mark-tried', 'POST', {
-            application_uid: appUid,
-            action_id: generateActionId('ss_tried'),
-            expected_version: found ? Number(found.version) : null,
+        const requestPayload = (existingEnv && existingEnv.request_payload)
+            ? existingEnv.request_payload
+            : {
+                application_uid: appUid,
+                action_id: generateActionId('ss_tried'),
+                expected_version: found ? Number(found.version) : null,
+            };
+
+        tryWritePendingEnvelope(scopeKey, {
+            action_id: requestPayload.action_id,
+            request_payload: requestPayload,
         });
 
-        if (res.ok && res.data && res.data.workspace) {
-            state.workspace = res.data.workspace;
+        const res = await apiRequest('/application/mark-tried', 'POST', requestPayload);
+
+        if (res.ok && res.data) {
+            clearPendingEnvelope(scopeKey);
+            if (res.data.workspace) {
+                state.workspace = res.data.workspace;
+            }
             state.activeTab = 'methods';
             state.activeSubtab = 'active';
             render();
@@ -1996,11 +3050,13 @@
             return;
         }
 
+        const appUid = state.followUpAppUid;
+        const scopeKey = 'followup_' + appUid;
         const allApps = getAllApplications();
-        const found = allApps.find(function (a) { return a.application_uid === state.followUpAppUid; });
+        const found = allApps.find(function (a) { return a.application_uid === appUid; });
 
         const payloadKey = JSON.stringify({
-            u: state.followUpAppUid,
+            u: appUid,
             o: state.followUpOutcome,
             n: state.followUpChangeNote.trim(),
             e: state.followUpSelectedEvidence,
@@ -2011,20 +3067,37 @@
             state.pendingFollowUpKey = payloadKey;
         }
 
-        state.followUpSaveState = 'saving';
-        state.followUpErrorMsg = '';
-        render();
-
-        const res = await apiRequest('/application/follow-up', 'POST', {
-            application_uid: state.followUpAppUid,
+        const requestPayload = {
+            application_uid: appUid,
             action_id: state.pendingFollowUpActionId,
             feedback_outcome: state.followUpOutcome,
             follow_up_change_note: state.followUpChangeNote,
             linked_evidence: state.followUpSelectedEvidence,
             expected_version: found ? Number(found.version) : null,
+        };
+
+        const envelope = {
+            action_id: requestPayload.action_id,
+            payload_key: payloadKey,
+            request_payload: requestPayload,
+        };
+        state.pendingFollowUpEnvelope = envelope;
+        tryWritePendingEnvelope(scopeKey, envelope);
+        tryWriteFollowUpDraft(appUid, {
+            feedback_outcome: state.followUpOutcome,
+            follow_up_change_note: state.followUpChangeNote,
+            linked_evidence: state.followUpSelectedEvidence,
         });
 
+        state.followUpSaveState = 'saving';
+        state.followUpErrorMsg = '';
+        render();
+
+        const res = await apiRequest('/application/follow-up', 'POST', requestPayload);
+
         if (res.ok && res.data) {
+            clearPendingEnvelope(scopeKey);
+            clearFollowUpDraft(appUid);
             if (res.data.workspace) {
                 state.workspace = res.data.workspace;
             }
@@ -2032,6 +3105,7 @@
             state.followUpSaveState = 'idle';
             state.followUpErrorMsg = '';
             state.pendingFollowUpActionId = null;
+            state.pendingFollowUpEnvelope = null;
             state.activeTab = 'methods';
             state.activeSubtab = 'history';
             render();
@@ -2045,17 +3119,31 @@
 
     async function handleConfirmStopMethod() {
         if (!state.stopModalAppUid) return;
+        const appUid = state.stopModalAppUid;
+        const scopeKey = 'stop_' + appUid;
+        const allApps = getAllApplications();
+        const found = allApps.find(function (a) { return a.application_uid === appUid; });
+
         if (!state.pendingStopActionId) {
-            state.pendingStopActionId = generateActionId('ss_stop');
+            const existingEnv = readPendingEnvelope(scopeKey);
+            state.pendingStopActionId = (existingEnv && existingEnv.action_id) ? existingEnv.action_id : generateActionId('ss_stop');
         }
 
-        const res = await apiRequest('/application/stop', 'POST', {
-            application_uid: state.stopModalAppUid,
+        const requestPayload = {
+            application_uid: appUid,
             action_id: state.pendingStopActionId,
             stopped_reason: state.stopReasonInput,
+            expected_version: found ? Number(found.version) : null,
+        };
+        tryWritePendingEnvelope(scopeKey, {
+            action_id: requestPayload.action_id,
+            request_payload: requestPayload,
         });
 
+        const res = await apiRequest('/application/stop', 'POST', requestPayload);
+
         if (res.ok && res.data) {
+            clearPendingEnvelope(scopeKey);
             if (res.data.workspace) {
                 state.workspace = res.data.workspace;
             }
@@ -2126,7 +3214,10 @@
 
         if (action === 'back-to-home') {
             e.preventDefault();
-            stopPlaybackTimer();
+            const video = getVideoElement();
+            if (video && !video.paused) {
+                try { video.pause(); } catch (err) {}
+            }
             state.isPlaying = false;
             const res = await apiRequest('?tab=' + encodeURIComponent(state.activeTab), 'GET');
             if (res.ok && res.data && res.data.workspace) {
@@ -2146,21 +3237,38 @@
             e.preventDefault();
             const sw = state.workspace && state.workspace.session_workspace;
             const sess = sw && sw.session;
-            if (!sess) return;
-            state.isPlaying = !state.isPlaying;
-            if (state.isPlaying) {
-                startPlaybackTimer(sess.duration_seconds || 480, sess.session_id);
+            if (!sess || !sw.media_available) return;
+            const video = getVideoElement();
+            if (!video) return;
+            if (video.paused || video.ended) {
+                try {
+                    if (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime >= video.duration - 0.5) {
+                        video.currentTime = 0;
+                    }
+                    const playPromise = video.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(function () {
+                            state.isPlaying = false;
+                            updatePlayerDomTime();
+                        });
+                    }
+                } catch (err) {
+                    state.isPlaying = false;
+                    updatePlayerDomTime();
+                }
             } else {
-                stopPlaybackTimer();
-                await sendPlaybackHeartbeat(sess.session_id, state.currentPositionSeconds, false);
+                try { video.pause(); } catch (err) {}
             }
-            render();
             return;
         }
 
         if (action === 'toggle-captions') {
             e.preventDefault();
+            const sw = state.workspace && state.workspace.session_workspace;
+            const sess = sw && sw.session;
+            if (!sess || !sess.captions_available) return;
             state.captionsEnabled = !state.captionsEnabled;
+            syncActiveCaptionFromMedia();
             render();
             return;
         }
@@ -2182,19 +3290,27 @@
             state.currentPositionSeconds = ts;
             const sw = state.workspace && state.workspace.session_workspace;
             const sess = sw && sw.session;
-            if (sess) {
-                await sendPlaybackHeartbeat(sess.session_id, ts, true);
+            const video = getVideoElement();
+            if (video && sw && sw.media_available) {
+                try { video.currentTime = ts; } catch (err) {}
             }
-            render();
+            updatePlayerDomTime();
+            syncActiveCaptionFromMedia();
+            if (sess && sw && sw.media_available) {
+                state.lastTelemetrySentAtMs = Date.now();
+                await sendPlaybackHeartbeat(sess.session_id, ts, true, 'seek');
+            }
             return;
         }
 
         if (action === 'open-context-tool') {
             e.preventDefault();
             const tool = target.getAttribute('data-tool');
+            const video = getVideoElement();
+            const exactPos = video ? Number(video.currentTime || state.currentPositionSeconds) : state.currentPositionSeconds;
             // Capture the exact timestamp when the interaction opens and preserve it across retries (Section 5)
             state.activeContextTool = tool;
-            state.capturedTimestampSeconds = Math.floor(state.currentPositionSeconds);
+            state.capturedTimestampSeconds = Math.floor(exactPos);
             state.contextActionId = generateActionId('ss_' + tool);
             state.contextSaveState = 'idle';
             state.contextErrorMsg = '';
@@ -2213,17 +3329,24 @@
         if (action === 'submit-bookmark') {
             e.preventDefault();
             const sid = Number(target.getAttribute('data-session-id') || 0);
+            const scopeKey = 'bookmark_' + sid;
             if (!state.contextActionId) state.contextActionId = generateActionId('ss_bm');
-            state.contextSaveState = 'saving';
-            state.contextErrorMsg = '';
-            const res = await apiRequest('/bookmark', 'POST', {
+            const requestPayload = {
                 session_id: sid,
                 action_id: state.contextActionId,
                 captured_timestamp_seconds: state.capturedTimestampSeconds,
                 title: state.bookmarkTitleInput,
                 note: state.bookmarkNoteInput,
+            };
+            tryWritePendingEnvelope(scopeKey, {
+                action_id: state.contextActionId,
+                request_payload: requestPayload,
             });
+            state.contextSaveState = 'saving';
+            state.contextErrorMsg = '';
+            const res = await apiRequest('/bookmark', 'POST', requestPayload);
             if (res.ok && res.data && res.data.bookmark) {
+                clearPendingEnvelope(scopeKey);
                 const sw = state.workspace && state.workspace.session_workspace;
                 if (sw) {
                     sw.bookmarks = Array.isArray(sw.bookmarks) ? sw.bookmarks : [];
@@ -2235,6 +3358,7 @@
                 state.bookmarkTitleInput = '';
                 state.bookmarkNoteInput = '';
                 state.contextActionId = null;
+                state.contextSaveState = 'idle';
                 render();
             } else {
                 state.contextSaveState = 'failed';
@@ -2247,16 +3371,23 @@
         if (action === 'submit-doubt') {
             e.preventDefault();
             const sid = Number(target.getAttribute('data-session-id') || 0);
+            const scopeKey = 'doubt_' + sid;
             if (!state.contextActionId) state.contextActionId = generateActionId('ss_dt');
-            state.contextSaveState = 'saving';
-            state.contextErrorMsg = '';
-            const res = await apiRequest('/doubt', 'POST', {
+            const requestPayload = {
                 session_id: sid,
                 action_id: state.contextActionId,
                 captured_timestamp_seconds: state.capturedTimestampSeconds,
                 content: state.doubtQuestionInput,
+            };
+            tryWritePendingEnvelope(scopeKey, {
+                action_id: state.contextActionId,
+                request_payload: requestPayload,
             });
+            state.contextSaveState = 'saving';
+            state.contextErrorMsg = '';
+            const res = await apiRequest('/doubt', 'POST', requestPayload);
             if (res.ok && res.data && res.data.doubt) {
+                clearPendingEnvelope(scopeKey);
                 const sw = state.workspace && state.workspace.session_workspace;
                 if (sw) {
                     sw.doubts = Array.isArray(sw.doubts) ? sw.doubts : [];
@@ -2267,6 +3398,7 @@
                 state.activeContextTool = null;
                 state.doubtQuestionInput = '';
                 state.contextActionId = null;
+                state.contextSaveState = 'idle';
                 render();
             } else {
                 state.contextSaveState = 'failed';
@@ -2280,6 +3412,46 @@
             e.preventDefault();
             state.workspaceBottomTab = target.getAttribute('data-wtab') || 'apply';
             render();
+            return;
+        }
+
+        if (action === 'keep-server-draft') {
+            e.preventDefault();
+            const sw = state.workspace && state.workspace.session_workspace;
+            if (sw && sw.session) {
+                clearLocalRecovery(sw.session.session_id);
+            }
+            state.draftConflictRecoveryChoice = null;
+            render();
+            return;
+        }
+
+        if (action === 'restore-browser-draft') {
+            e.preventDefault();
+            const sw = state.workspace && state.workspace.session_workspace;
+            if (sw && sw.session && state.draftConflictRecoveryChoice && state.draftConflictRecoveryChoice.browser_draft) {
+                const draft = state.draftConflictRecoveryChoice.browser_draft;
+                state.exerciseTaskSelect = draft.task_id || '__none__';
+                state.exerciseActionText = draft.action_text || '';
+                state.exerciseProposedDuration = draft.proposed_duration || '';
+                state.exerciseProposedDate = draft.proposed_date || '';
+                state.exerciseSaveState = 'unsaved';
+                state.exerciseStatusMessage = 'Restored local browser draft';
+                state.draftConflictRecoveryChoice = null;
+                render();
+            }
+            return;
+        }
+
+        if (action === 'retry-original-exercise') {
+            e.preventDefault();
+            await handleSaveExercise('saved', true, 'retry_original');
+            return;
+        }
+
+        if (action === 'reconcile-edited-exercise') {
+            e.preventDefault();
+            await handleSaveExercise('saved', false, 'use_edited');
             return;
         }
 
@@ -2311,7 +3483,14 @@
 
         if (action === 'confirm-task-change') {
             e.preventDefault();
-            await handleConfirmTaskChange();
+            await handleConfirmTaskChange(null);
+            return;
+        }
+
+        if (action === 'reconcile-apply-task') {
+            e.preventDefault();
+            const decision = target.getAttribute('data-reconcile-decision') || 'keep_committed';
+            await handleConfirmTaskChange(decision);
             return;
         }
 
@@ -2335,6 +3514,13 @@
             state.followUpOutcome = target.getAttribute('data-outcome') || '';
             state.followUpErrorMsg = '';
             state.pendingFollowUpActionId = null;
+            if (state.followUpAppUid) {
+                tryWriteFollowUpDraft(state.followUpAppUid, {
+                    feedback_outcome: state.followUpOutcome,
+                    follow_up_change_note: state.followUpChangeNote,
+                    linked_evidence: state.followUpSelectedEvidence,
+                });
+            }
             render();
             return;
         }

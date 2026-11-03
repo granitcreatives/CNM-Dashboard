@@ -954,14 +954,28 @@ body.cnm-refocus-theme {
 }
 
 .cnm-ss-caption-banner {
-    margin-top: 10px;
-    padding: 7px 11px;
+    position: absolute;
+    bottom: 14px;
+    left: 20px;
+    right: 20px;
+    z-index: 3;
+    margin: 0 auto;
+    max-width: 640px;
+    padding: 7px 12px;
     border-radius: 7px;
-    background: rgba(7, 14, 27, 0.88);
+    background: rgba(7, 14, 27, 0.9);
     border: 1px solid #293B58;
-    font-size: 12.5px;
+    font-size: 13px;
     color: #F8FAFC;
     text-align: center;
+    pointer-events: none;
+}
+
+.cnm-ss-ctrl-btn:disabled,
+.cnm-ss-ctrl-select:disabled,
+.cnm-ss-scrubber:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 /* Player Controls Bar — strictly outside the 16:9 teaching content */

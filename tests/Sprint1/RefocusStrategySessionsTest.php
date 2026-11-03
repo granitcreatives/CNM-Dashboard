@@ -273,7 +273,7 @@ try {
         'category'             => 'Planning',
         'learning_outcome'     => 'Rewrite one heavy task in your plan into a 25-minute starting block.',
         'media_provider'       => 'local_fixture',
-        'media_reference'      => 'fixture_lesson_1.mp4',
+        'media_reference'      => 'sample_lecture.mp4',
         'duration_seconds'     => 480, // 8 min
         'status'               => 'published',
         'is_introductory'      => true,
@@ -287,6 +287,14 @@ try {
             ['title' => 'Applying to your plan', 'timestamp_seconds' => 310],
         ],
         'captions_available'   => true,
+        'captions'             => [
+            'available' => true,
+            'cues'      => [
+                ['start_seconds' => 0, 'end_seconds' => 134, 'text' => 'Heavy chapters stall when the entry step is undefined.'],
+                ['start_seconds' => 135, 'end_seconds' => 309, 'text' => 'Rewrite the first 25 minutes into a concrete problem set.'],
+                ['start_seconds' => 310, 'end_seconds' => 480, 'text' => 'Link the 25-minute block to your study plan and review the change.'],
+            ],
+        ],
         'supplements'          => [
             ['title' => '25-Minute Breakdown Checklist', 'type' => 'PDF', 'url' => 'https://cnm-student-dashboard.local/checklist.pdf'],
         ],
@@ -432,21 +440,48 @@ try {
     );
 
     // =========================================================================
-    // 4. PLAYBACK RESUME VS WATCHED COVERAGE SEPARATION (Section 5)
+    // 4. PLAYBACK RESUME VS WATCHED COVERAGE SEPARATION & REAL TELEMETRY (Finding 1)
     // =========================================================================
-    // Record 30s of normal playback on Session 1
-    $play1 = $strategyService->recordPlayback($studentA, [
+    // 4a. Submitting an initial position (30s) without a prior play anchor MUST NOT fabricate a 0s start anchor or credit an initial interval
+    $playAnchor = $strategyService->recordPlayback($studentA, [
         'session_id'       => $session1Id,
         'position_seconds' => 30,
         'event'            => 'playback',
         'is_seeking'       => false,
     ]);
     assert_ss(
-        $play1['resume_position_seconds'] === 30 && $play1['covered_seconds'] >= 25.0,
-        'Normal 30s playback credits watched coverage and sets resume_position_seconds = 30'
+        $playAnchor['resume_position_seconds'] === 30
+        && $playAnchor['covered_seconds'] === 0.0
+        && ($playAnchor['rejected_reason'] ?? '') === 'new_session_anchor',
+        'Initial playback heartbeat at 30s sets anchor and resume_position_seconds=30 WITHOUT fabricating a 0s start anchor or crediting an initial interval'
     );
 
-    // Seek ahead from 30s to 202s (03:22) — must update resume position WITHOUT manufacturing watched coverage!
+    // 4b. Real wall-clock playback advancement (1.1s elapsed, 30s -> 32s) credits 2.0s of watched coverage without setClockForTesting()
+    usleep(1100000);
+    $play1 = $strategyService->recordPlayback($studentA, [
+        'session_id'       => $session1Id,
+        'position_seconds' => 32,
+        'event'            => 'playback',
+        'is_seeking'       => false,
+    ]);
+    assert_ss(
+        $play1['resume_position_seconds'] === 32 && $play1['covered_seconds'] === 2.0,
+        'Real playback telemetry after wall-clock elapsed time credits watched coverage (2.0s) without setClockForTesting()'
+    );
+
+    // 4c. Buffering/paused media does not manufacture coverage
+    $bufferingPlay = $strategyService->recordPlayback($studentA, [
+        'session_id'       => $session1Id,
+        'position_seconds' => 32,
+        'event'            => 'pause',
+        'is_buffering'     => true,
+    ]);
+    assert_ss(
+        $bufferingPlay['covered_seconds'] === 2.0,
+        'Paused/buffering media heartbeat does not manufacture watched coverage'
+    );
+
+    // 4d. Seek ahead from 32s to 202s (03:22) — must update resume position WITHOUT manufacturing watched coverage!
     $seekPlay = $strategyService->recordPlayback($studentA, [
         'session_id'       => $session1Id,
         'position_seconds' => 202,
@@ -456,9 +491,22 @@ try {
     assert_ss(
         $seekPlay['resume_position_seconds'] === 202
         && $seekPlay['resume_formatted'] === '03:22'
-        && $seekPlay['covered_seconds'] <= 35.0,
+        && $seekPlay['covered_seconds'] === 2.0,
         'Seeking ahead to 03:22 updates resume_position_seconds to 202 without manufacturing watched coverage (' . $seekPlay['covered_seconds'] . 's)'
     );
+
+    // 4e. Unavailable media (Session 2: missing_stream_file.mp4) rejects playback telemetry with HTTP 409 media_unavailable
+    $unavailPlayCaught = false;
+    try {
+        $strategyService->recordPlayback($studentA, [
+            'session_id'       => $session2Id,
+            'position_seconds' => 15,
+            'event'            => 'playback',
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $unavailPlayCaught = ($ce->getHttpStatus() === 409 && $ce->getErrorCode() === 'media_unavailable');
+    }
+    assert_ss($unavailPlayCaught, 'Unavailable media session rejects playback telemetry with HTTP 409 media_unavailable');
 
     // Seed Weekly Review blocker ("unrealistic_workload") and Focus Block interruptions (3) for Student A
     $wpdb->insert($wpdb->prefix . 'cnm_weekly_reviews', [
@@ -789,23 +837,74 @@ try {
         'Retrying interrupted applyTaskChange recovers cleanly without double planner write, preserves task_id, and preserves unrelated task completion history'
     );
 
-    // Also verify editing an already-completed task via Strategy Sessions does NOT reset its completion or objective history
+    // Author an edit_existing_task session (Session Edit-Only) to verify completed-task preservation and mode boundaries
+    $sessionEditOnly = $strategyService->upsertStrategySession([
+        'course_id'          => $refocusCourseId,
+        'title'              => 'Refine an existing planner block',
+        'description'        => 'Edit-only exercise for existing tasks.',
+        'category'           => 'Planning',
+        'learning_outcome'   => 'Refine one existing task in your weekly plan.',
+        'media_provider'     => 'local_fixture',
+        'media_reference'    => 'sample_lecture.mp4',
+        'duration_seconds'   => 300,
+        'status'             => 'published',
+        'supported_tool'     => 'weekly_planner',
+        'application_mode'   => 'edit_existing_task',
+        'captions_available' => false,
+        'exercise_spec'      => [
+            'title'                  => 'Refine an existing planner block',
+            'prompt'                 => 'Select an existing task and add a pre-block note.',
+            'supports_task_selector' => true,
+            'application_mode'       => 'edit_existing_task',
+        ],
+    ], 1);
+    $sessionEditOnlyId = (int) $sessionEditOnly['session_id'];
+    $createdLessonIds[] = $sessionEditOnlyId;
+
+    // Verify editing an already-completed task via Strategy Sessions does NOT reset its completion or objective history,
+    // and previewTaskChange honestly reports title_preserved_completed=true instead of promising a changed title!
     $exCompletedTaskRes = $strategyService->saveExercise($studentA, [
-        'session_id'         => $session2Id,
-        'action_id'          => 'ex_s2_' . $suffix,
-        'save_mode'          => 'saved',
-        'linked_task_id'     => 'tsk_electrochem_' . $suffix,
-        'chosen_action_text' => 'Phone in another room before starting Nernst revision',
+        'session_id'           => $sessionEditOnlyId,
+        'action_id'            => 'ex_s_edit_' . $suffix,
+        'save_mode'            => 'saved',
+        'linked_task_id'       => 'tsk_electrochem_' . $suffix,
+        'chosen_action_text'   => 'Phone in another room before starting Nernst revision',
+        'proposed_task_change' => [
+            'mode'           => 'edit_task',
+            'proposed_title' => 'Attempted Title Overwrite On Completed Task',
+        ],
     ]);
     $appUid2 = (string) $exCompletedTaskRes['application']['application_uid'];
-    $strategyService->applyTaskChange($studentA, [
+
+    $completedPreview = $strategyService->previewTaskChange($studentA, [
+        'session_id'           => $sessionEditOnlyId,
+        'application_uid'      => $appUid2,
+        'linked_task_id'       => 'tsk_electrochem_' . $suffix,
+        'chosen_action_text'   => 'Phone in another room before starting Nernst revision',
+        'proposed_task_change' => [
+            'mode'           => 'edit_task',
+            'proposed_title' => 'Attempted Title Overwrite On Completed Task',
+        ],
+    ]);
+    assert_ss(
+        ($completedPreview['task_comparison']['proposed']['title'] ?? '') === 'Electrochemistry Nernst Equation'
+        && !empty($completedPreview['task_comparison']['proposed']['title_preserved_completed']),
+        'Preview on an already-completed task preserves original title and sets title_preserved_completed=true (never promising a changed title)'
+    );
+
+    $applyCompletedRes = $strategyService->applyTaskChange($studentA, [
         'confirmed'                 => true,
-        'session_id'                => $session2Id,
+        'session_id'                => $sessionEditOnlyId,
         'application_uid'           => $appUid2,
-        'action_id'                 => 'apply_s2_' . $suffix,
+        'action_id'                 => 'apply_s_edit_' . $suffix,
         'linked_task_id'            => 'tsk_electrochem_' . $suffix,
         'chosen_action_text'        => 'Phone in another room before starting Nernst revision',
+        'expected_version'          => (int) $exCompletedTaskRes['application']['version'],
         'expected_planner_revision' => $revAfterRecover,
+        'proposed_task_change'      => [
+            'mode'           => 'edit_task',
+            'proposed_title' => 'Attempted Title Overwrite On Completed Task',
+        ],
     ]);
     [$planAfterElec] = $planService->getRawPlannerState($studentA);
     $elecAfterEdit = $planAfterElec['planner'][$targetDate]['blocks'][1];
@@ -839,10 +938,11 @@ try {
         'Completing the linked planner task does NOT mark the strategy method as tried or infer that it helped'
     );
 
-    // Student explicitly reports "I tried this method"
+    // Student explicitly reports "I tried this method" (requires expected_version)
     $triedRes = $strategyService->markMethodTried($studentA, [
-        'application_uid' => $appUid1,
-        'action_id'       => 'tried_act_' . $suffix,
+        'application_uid'  => $appUid1,
+        'action_id'        => 'tried_act_' . $suffix,
+        'expected_version' => (int) $activeApp1['version'],
     ]);
     assert_ss(
         $triedRes['application']['application_status'] === 'tried'
@@ -889,6 +989,7 @@ try {
             'application_uid'  => $appUid1,
             'action_id'        => 'fu_foreign_ev_' . $suffix,
             'feedback_outcome' => 'helped',
+            'expected_version' => (int) $triedRes['application']['version'],
             'linked_evidence'  => [
                 ['type' => 'focus_session', 'id' => (string) $foreignFocusId],
             ],
@@ -904,6 +1005,7 @@ try {
         'action_id'             => 'fu_valid_1_' . $suffix,
         'feedback_outcome'      => 'helped',
         'follow_up_change_note' => 'Keep the 25-minute block and prepare formulas first.',
+        'expected_version'      => (int) $triedRes['application']['version'],
         'linked_evidence'       => [
             ['type' => 'planner_task', 'id' => 'tsk_rotational_' . $suffix],
             ['type' => 'focus_session', 'id' => (string) $focusSessionId],
@@ -922,6 +1024,7 @@ try {
         'action_id'             => 'fu_valid_2_' . $suffix,
         'feedback_outcome'      => 'partly_helped',
         'follow_up_change_note' => 'Updated after second block: need 30 minutes for numericals.',
+        'expected_version'      => (int) $fuRes1['application']['version'],
     ]);
     $sharedAfterEdit = !empty($createdSharedReviewIds)
         ? $wpdb->get_row($wpdb->prepare("SELECT snapshot_json, payload_hash FROM {$wpdb->prefix}cnm_mentor_shared_reviews WHERE id = %d", $createdSharedReviewIds[0]), ARRAY_A)
@@ -937,9 +1040,10 @@ try {
     // 8. STOP APPLICATION & HISTORY PRESERVATION (Section 7)
     // =========================================================================
     $stopRes = $strategyService->stopApplication($studentA, [
-        'application_uid' => $appUid2,
-        'action_id'       => 'stop_act_' . $suffix,
-        'stopped_reason'  => 'Already keeping phone outside the study room.',
+        'application_uid'  => $appUid2,
+        'action_id'        => 'stop_act_' . $suffix,
+        'stopped_reason'   => 'Already keeping phone outside the study room.',
+        'expected_version' => (int) $applyCompletedRes['application']['version'],
     ]);
     [$planAfterStop] = $planService->getRawPlannerState($studentA);
     $wsAfterStop = $strategyService->getWorkspace($studentA, ['tab' => 'methods', 'subtab' => 'history']);
@@ -1037,8 +1141,9 @@ try {
     ]);
     $standaloneUid = (string) $standaloneSave['application']['application_uid'];
     $standaloneTried = $strategyService->markMethodTried($studentB, [
-        'application_uid' => $standaloneUid,
-        'action_id'       => 'standalone_tried_' . $suffix,
+        'application_uid'  => $standaloneUid,
+        'action_id'        => 'standalone_tried_' . $suffix,
+        'expected_version' => (int) $standaloneSave['application']['version'],
     ]);
     assert_ss(
         $standaloneSave['application']['linked_task_id'] === null
@@ -1065,10 +1170,11 @@ try {
     ]);
     $createAppUid = (string) $createAppSave['application']['application_uid'];
     $createTaskApply = $strategyService->applyTaskChange($studentB, [
-        'confirmed'       => true,
-        'session_id'      => $session1Id,
-        'application_uid' => $createAppUid,
-        'action_id'       => 'create_task_apply_' . $suffix,
+        'confirmed'        => true,
+        'session_id'       => $session1Id,
+        'application_uid'  => $createAppUid,
+        'action_id'        => 'create_task_apply_' . $suffix,
+        'expected_version' => (int) $createAppSave['application']['version'],
     ]);
     $createdTaskId = (string) ($createTaskApply['application']['linked_task_id'] ?? '');
     assert_ss(
@@ -1096,6 +1202,7 @@ try {
             'action_id'                 => 'ext_mod_apply_' . $suffix,
             'linked_task_id'            => $createdTaskId,
             'chosen_action_text'        => '25 min · Kinematics graph warm-up (8 PYQs)',
+            'expected_version'          => (int) $createTaskApply['application']['version'],
             'expected_planner_revision' => $bRevAfterExt,
         ]);
     } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
@@ -1118,6 +1225,7 @@ try {
             'action_id'                 => 'del_task_apply_' . $suffix,
             'linked_task_id'            => $createdTaskId,
             'chosen_action_text'        => '25 min · Kinematics graph warm-up (8 PYQs)',
+            'expected_version'          => (int) $createTaskApply['application']['version'],
             'expected_planner_revision' => $bRevAfterDel,
         ]);
     } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
@@ -1177,6 +1285,554 @@ try {
         $outageRes->get_status() === 503 && !empty($outageData['retryable']) && ($outageData['status'] ?? '') === 'unavailable',
         'Simulated read failure returns HTTP 503 unavailable with retryable=true instead of a misleading empty state'
     );
+
+    // =========================================================================
+    // 11. FOCUSED SOURCE-REVIEW CORRECTNESS REPAIRS VERIFICATION (Findings 1–5)
+    // =========================================================================
+
+    // --- Finding 1: External MediaProviderInterface contract & WebVTT Captions ---
+    $externalMediaProvider = new class implements \CNM\Dashboard\Contracts\MediaProviderInterface {
+        public function generatePlaybackSession(int $studentId, int $lessonId, string $mediaReference, int $expiresInSeconds = 3600): array
+        {
+            return [
+                'token'      => 'ext_tok_' . $studentId . '_' . $lessonId,
+                'expires_at' => time() + $expiresInSeconds,
+                'stream_url' => 'https://cdn.cnm-media.example/streams/' . rawurlencode($mediaReference) . '?sig=valid',
+                'provider'   => 'cloudflare_stream',
+            ];
+        }
+
+        public function validatePlaybackSession(string $token, int $studentId, int $lessonId): bool
+        {
+            return str_starts_with($token, 'ext_tok_');
+        }
+
+        public function getStreamUrl(string $token, int $studentId, int $lessonId): string
+        {
+            return 'https://cdn.cnm-media.example/streams/resolved?token=' . rawurlencode($token);
+        }
+    };
+    $extMediaService = new StrategySessionsService(
+        mediaProvider: $externalMediaProvider,
+        planService: $planService
+    );
+    $sessionExt = $extMediaService->upsertStrategySession([
+        'course_id'          => $refocusCourseId,
+        'title'              => 'External CDN Media Strategy Session',
+        'description'        => 'Uses external MediaProviderInterface without local fixture file.',
+        'category'           => 'Planning',
+        'learning_outcome'   => 'Verify production media provider contract.',
+        'media_provider'     => 'cloudflare_stream',
+        'media_reference'    => 'cf_prod_asset_998877_no_local_file.m3u8',
+        'duration_seconds'   => 600,
+        'status'             => 'published',
+        'supported_tool'     => 'weekly_planner',
+        'application_mode'   => 'create_task',
+        'captions_available' => false,
+        'exercise_spec'      => [
+            'title'                  => 'Create a new weekly task',
+            'prompt'                 => 'Create a new 25-minute task.',
+            'supports_task_selector' => true,
+            'application_mode'       => 'create_task',
+        ],
+    ], 1);
+    $sessionExtId = (int) $sessionExt['session_id'];
+    $createdLessonIds[] = $sessionExtId;
+
+    $extSw = $extMediaService->getSessionWorkspaceData($studentA, ['session_id' => $sessionExtId]);
+    assert_ss(
+        $extSw['media_available'] === true
+        && ($extSw['playback_session']['provider'] ?? '') === 'cloudflare_stream'
+        && str_starts_with((string) ($extSw['playback_session']['stream_url'] ?? ''), 'https://cdn.cnm-media.example/streams/cf_prod_asset_998877_no_local_file.m3u8'),
+        'Finding 1: StrategySessionsService::buildSessionWorkspace supports external MediaProviderInterface without requiring local fixture files'
+    );
+
+    // WebVTT caption endpoint verification
+    $vttText = $strategyService->getSessionCaptionsVtt($studentA, $session1Id);
+    assert_ss(
+        str_starts_with($vttText, 'WEBVTT')
+        && str_contains($vttText, '00:00:00.000 --> 00:02:14.000')
+        && str_contains($vttText, 'Heavy chapters stall when the entry step is undefined.'),
+        'Finding 1: getSessionCaptionsVtt renders valid WEBVTT track from authored session cues'
+    );
+
+    $vttUnavailableCaught = false;
+    try {
+        $strategyService->getSessionCaptionsVtt($studentA, $session2Id);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $vttUnavailableCaught = ($ce->getHttpStatus() === 404 && $ce->getErrorCode() === 'captions_unavailable');
+    }
+    assert_ss($vttUnavailableCaught, 'Finding 1: Session without authored captions returns HTTP 404 captions_unavailable (no hardcoded captions)');
+
+    // --- Finding 2: Missing expected_version precondition vs committed retry & True Concurrent Subprocess Race ---
+    // Committed retry on saveExercise with stale/omitted expected_version MUST replay BEFORE rejecting stale version
+    $replayBeforeStale = $strategyService->saveExercise($studentA, [
+        'session_id'         => $session1Id,
+        'application_uid'    => $appUid1,
+        'action_id'          => 'ex_saved_' . $suffix,
+        'save_mode'          => 'saved',
+        'expected_version'   => 1, // stale compared to current version, but action_id is already committed!
+        'linked_task_id'     => 'tsk_rotational_' . $suffix,
+        'chosen_action_text' => '25 min · Torque & angular momentum basics (10 PYQs)',
+    ]);
+    assert_ss(
+        !empty($replayBeforeStale['is_replay']) && $replayBeforeStale['application']['application_uid'] === $appUid1,
+        'Finding 2: Identical committed retry resolves idempotently from action_ledger_json BEFORE rejecting stale expected_version'
+    );
+
+    // Missing expected_version on a new mutation for an existing record must be rejected with 409
+    $missingVerCaught = false;
+    try {
+        $strategyService->markMethodTried($studentA, [
+            'application_uid' => $appUid1,
+            'action_id'       => 'tried_missing_ver_' . $suffix,
+            // expected_version intentionally omitted
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $missingVerCaught = ($ce->getHttpStatus() === 409 && $ce->getErrorCode() === 'missing_expected_version');
+    }
+    assert_ss($missingVerCaught, 'Finding 2: Mutating an existing record without expected_version returns HTTP 409 missing_expected_version');
+
+    // Genuine MySQL read & write error checks via temporary `query` filter (`$wpdb->suppress_errors(true)`)
+    $prevSuppress = $wpdb->suppress_errors(true);
+    $failReadFilter = static function (string $sql): string {
+        if (str_contains($sql, 'cnm_strategy_applications') && str_starts_with(ltrim($sql), 'SELECT')) {
+            return 'SELECT * FROM wp_cnm_nonexistent_table_simulated_read_error';
+        }
+        return $sql;
+    };
+    add_filter('query', $failReadFilter);
+    $dbReadErrCaught = false;
+    try {
+        $strategyService->getWorkspace($studentA);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $dbReadErrCaught = ($ce->getHttpStatus() === 503 && $ce->getErrorCode() === 'database_persistence_error');
+    } finally {
+        remove_filter('query', $failReadFilter);
+        $wpdb->last_error = '';
+    }
+    assert_ss($dbReadErrCaught, 'Finding 2: Genuine MySQL read failure surfaces HTTP 503 database_persistence_error instead of false empty state');
+
+    $failWriteFilter = static function (string $sql): string {
+        if (str_contains($sql, 'cnm_strategy_applications') && str_starts_with(ltrim($sql), 'UPDATE')) {
+            return 'UPDATE wp_cnm_nonexistent_table_simulated_write_error SET version = 999';
+        }
+        return $sql;
+    };
+    add_filter('query', $failWriteFilter);
+    $dbWriteErrCaught = false;
+    try {
+        $strategyService->saveExercise($studentA, [
+            'session_id'         => $session1Id,
+            'application_uid'    => $appUid1,
+            'action_id'          => 'ex_db_write_fail_' . $suffix,
+            'save_mode'          => 'saved',
+            'expected_version'   => (int) $fuRes2['application']['version'],
+            'linked_task_id'     => 'tsk_rotational_' . $suffix,
+            'chosen_action_text' => 'Should fail on DB UPDATE and never fall back to old row',
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $dbWriteErrCaught = ($ce->getHttpStatus() === 503 && $ce->getErrorCode() === 'database_persistence_error');
+    } finally {
+        remove_filter('query', $failWriteFilter);
+        $wpdb->last_error = '';
+        $wpdb->suppress_errors($prevSuppress);
+    }
+    assert_ss($dbWriteErrCaught, 'Finding 2: Genuine MySQL write failure surfaces HTTP 503 database_persistence_error and never returns false success from old row');
+
+    // True concurrent-request verification using 2 parallel PHP worker processes (`proc_open`)
+    // Race 2 simultaneous first `saveExercise` requests for Student B on `$sessionExtId`
+    $workerScript = sys_get_temp_dir() . '/cnm_ss_concurrent_worker_' . $suffix . '.php';
+    $wpLoadPathExport = var_export(dirname(__DIR__, 2) . '/app/public/wp-load.php', true);
+    file_put_contents($workerScript, <<<PHP
+<?php
+define('WP_USE_THEMES', false);
+require_once {$wpLoadPathExport};
+\$studentId = (int) (\$argv[1] ?? 0);
+\$sessionId = (int) (\$argv[2] ?? 0);
+\$actionId  = (string) (\$argv[3] ?? '');
+\$text      = (string) (\$argv[4] ?? '');
+\$expVer    = isset(\$argv[5]) && \$argv[5] !== 'null' ? (int) \$argv[5] : null;
+\$appUid    = isset(\$argv[6]) && \$argv[6] !== 'null' ? (string) \$argv[6] : null;
+\$svc = new \\CNM\\Dashboard\\App\\Services\\Refocus\\StrategySessionsService();
+\$payload = [
+    'session_id'           => \$sessionId,
+    'action_id'            => \$actionId,
+    'save_mode'            => 'saved',
+    'chosen_action_text'   => \$text,
+    'proposed_task_change' => [
+        'mode'                      => 'create_task',
+        'create_new_task'           => true,
+        'proposed_title'            => \$text,
+        'proposed_duration_minutes' => 25,
+    ],
+];
+if (\$expVer !== null) {
+    \$payload['expected_version'] = \$expVer;
+}
+if (\$appUid !== null) {
+    \$payload['application_uid'] = \$appUid;
+}
+try {
+    \$res = \$svc->saveExercise(\$studentId, \$payload);
+    echo "\\n__WORKER_JSON__" . json_encode(['ok' => true, 'version' => \$res['application']['version'], 'uid' => \$res['application']['application_uid']]) . "__END_JSON__\\n";
+} catch (\\CNM\\Dashboard\\Exceptions\\StrategySessionsConflictException \$e) {
+    echo "\\n__WORKER_JSON__" . json_encode(['ok' => false, 'status' => \$e->getHttpStatus(), 'code' => \$e->getErrorCode()]) . "__END_JSON__\\n";
+} catch (\\Throwable \$t) {
+    echo "\\n__WORKER_JSON__" . json_encode(['ok' => false, 'status' => 500, 'error' => \$t->getMessage()]) . "__END_JSON__\\n";
+}
+PHP);
+
+    $parseWorkerOutput = static function (string $raw): array {
+        if (preg_match('/__WORKER_JSON__(.+?)__END_JSON__/s', $raw, $m)) {
+            $decoded = json_decode($m[1], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+        return [];
+    };
+
+    $phpBin = PHP_BINARY;
+    $iniPath = php_ini_loaded_file();
+    $cmdBase = escapeshellarg($phpBin) . ($iniPath ? ' -c ' . escapeshellarg($iniPath) : '') . ' ' . escapeshellarg($workerScript);
+
+    $cmd1 = $cmdBase . ' ' . $studentB . ' ' . $sessionExtId . ' ' . escapeshellarg('conc_first_1_' . $suffix) . ' ' . escapeshellarg('25 min concurrent save 1') . ' null null';
+    $cmd2 = $cmdBase . ' ' . $studentB . ' ' . $sessionExtId . ' ' . escapeshellarg('conc_first_2_' . $suffix) . ' ' . escapeshellarg('25 min concurrent save 2') . ' null null';
+
+    $pipes1 = [];
+    $pipes2 = [];
+    $desc = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+    $p1 = proc_open($cmd1, $desc, $pipes1);
+    $p2 = proc_open($cmd2, $desc, $pipes2);
+    fclose($pipes1[0]);
+    fclose($pipes2[0]);
+    $out1 = stream_get_contents($pipes1[1]);
+    $out2 = stream_get_contents($pipes2[1]);
+    fclose($pipes1[1]);
+    fclose($pipes1[2]);
+    fclose($pipes2[1]);
+    fclose($pipes2[2]);
+    proc_close($p1);
+    proc_close($p2);
+
+    $r1 = $parseWorkerOutput((string) $out1);
+    $r2 = $parseWorkerOutput((string) $out2);
+    $activeRowsCount = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}cnm_strategy_applications WHERE student_id = %d AND session_id = %d",
+        $studentB,
+        $sessionExtId
+    ));
+    $oneOkOne409 = (($r1['ok'] ?? false) === true && ($r2['ok'] ?? true) === false && ($r2['status'] ?? 0) === 409)
+        || (($r2['ok'] ?? false) === true && ($r1['ok'] ?? true) === false && ($r1['status'] ?? 0) === 409);
+
+    assert_ss(
+        $activeRowsCount === 1 && $oneOkOne409,
+        'Finding 2: Simultaneous first saveExercise requests in parallel PHP workers create at most 1 active application row (1 succeeds v1, 1 gets 409)'
+    );
+
+    // Race 2 simultaneous updates on that existing application with expected_version = 1
+    $winnerUid = (string) (($r1['ok'] ?? false) ? $r1['uid'] : ($r2['uid'] ?? ''));
+    $cmdUpd1 = $cmdBase . ' ' . $studentB . ' ' . $sessionExtId . ' ' . escapeshellarg('conc_upd_1_' . $suffix) . ' ' . escapeshellarg('25 min concurrent update A') . ' 1 ' . escapeshellarg($winnerUid);
+    $cmdUpd2 = $cmdBase . ' ' . $studentB . ' ' . $sessionExtId . ' ' . escapeshellarg('conc_upd_2_' . $suffix) . ' ' . escapeshellarg('25 min concurrent update B') . ' 1 ' . escapeshellarg($winnerUid);
+
+    $uPipes1 = [];
+    $uPipes2 = [];
+    $up1 = proc_open($cmdUpd1, $desc, $uPipes1);
+    $up2 = proc_open($cmdUpd2, $desc, $uPipes2);
+    fclose($uPipes1[0]);
+    fclose($uPipes2[0]);
+    $uOut1 = stream_get_contents($uPipes1[1]);
+    $uOut2 = stream_get_contents($uPipes2[1]);
+    fclose($uPipes1[1]);
+    fclose($uPipes1[2]);
+    fclose($uPipes2[1]);
+    fclose($uPipes2[2]);
+    proc_close($up1);
+    proc_close($up2);
+    @unlink($workerScript);
+
+    $ur1 = $parseWorkerOutput((string) $uOut1);
+    $ur2 = $parseWorkerOutput((string) $uOut2);
+    $updOneOkOne409 = (($ur1['ok'] ?? false) === true && ($ur1['version'] ?? 0) === 2 && ($ur2['ok'] ?? true) === false && ($ur2['status'] ?? 0) === 409)
+        || (($ur2['ok'] ?? false) === true && ($ur2['version'] ?? 0) === 2 && ($ur1['ok'] ?? true) === false && ($ur1['status'] ?? 0) === 409);
+
+    assert_ss(
+        $updOneOkOne409,
+        'Finding 2: Simultaneous updates with expected_version=1 in parallel PHP workers atomically allow 1 update (v2) and reject the other with 409'
+    );
+
+    // --- Finding 3: Exact Planner-Commit Recovery Gap (`after_planner_commit_before_receipt` & `before_final_receipt_db_write`) ---
+    // 3a. Create task recovery at `after_planner_commit_before_receipt` (BEFORE `planner_committed=true` is written to application row)
+    $gapCreateActId = 'gap_create_' . $suffix;
+    $strategyService->setSimulatedFailure('after_planner_commit_before_receipt', 'Simulated crash at exact planner-commit gap before receipt write');
+    $gapCreateCaught = false;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'            => true,
+            'session_id'           => $sessionExtId,
+            'application_uid'      => $winnerUid,
+            'action_id'            => $gapCreateActId,
+            'chosen_action_text'   => '25 min · Gap recovery created task',
+            'expected_version'     => 2,
+            'proposed_task_change' => [
+                'mode'                      => 'create_task',
+                'create_new_task'           => true,
+                'proposed_title'            => 'Gap recovery created task',
+                'proposed_subject'          => 'Chemistry',
+                'proposed_duration_minutes' => 25,
+                'proposed_date'             => '2026-11-05',
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $gapCreateCaught = ($ce->getHttpStatus() === 503);
+    }
+
+    // Verify application receipt in DB STILL has planner_committed = false (proving we hit the exact gap!)
+    $rawAppAtGap = $wpdb->get_row($wpdb->prepare(
+        "SELECT * FROM {$wpdb->prefix}cnm_strategy_applications WHERE application_uid = %s",
+        $winnerUid
+    ), ARRAY_A);
+    $ledgerAtGap = json_decode((string) ($rawAppAtGap['action_ledger_json'] ?? '{}'), true) ?: [];
+    assert_ss(
+        $gapCreateCaught
+        && ($ledgerAtGap[$gapCreateActId]['status'] ?? '') === 'in_progress'
+        && ($ledgerAtGap[$gapCreateActId]['planner_committed'] ?? true) === false,
+        'Finding 3: Checkpoint after_planner_commit_before_receipt fires after planner commit while application receipt still has planner_committed=false'
+    );
+
+    // Also modify the created task's title externally in the planner BEFORE retrying to prove recovery uses planner_action_id (NOT title matching)
+    // and preserves external planner changes!
+    $plannerActionIdForCreate = 'ss_plan_' . $winnerUid . '_' . $gapCreateActId;
+    $plannerEntryAtGap = $planService->getPlannerActionLedgerEntry($studentB, $plannerActionIdForCreate);
+    $gapCommittedTaskId = (string) ($plannerEntryAtGap['task_id'] ?? '');
+    [, $revAtGap] = $planService->getRawPlannerState($studentB);
+    $planService->updateTask($studentB, [
+        'task_id'           => $gapCommittedTaskId,
+        'expected_revision' => $revAtGap,
+        'title'             => 'Externally Renamed After Commit Before Retry',
+    ]);
+
+    // Test edited retry while gap is unresolved -> must be rejected with 409 action_payload_conflict & reconciliation_required=true!
+    $editedRetryCaught = false;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'            => true,
+            'session_id'           => $sessionExtId,
+            'application_uid'      => $winnerUid,
+            'action_id'            => $gapCreateActId,
+            'chosen_action_text'   => '40 min · Edited action text during retry',
+            'expected_version'     => 2,
+            'proposed_task_change' => [
+                'mode'                      => 'create_task',
+                'create_new_task'           => true,
+                'proposed_title'            => 'Edited title during retry',
+                'proposed_subject'          => 'Chemistry',
+                'proposed_duration_minutes' => 40,
+                'proposed_date'             => '2026-11-05',
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $ctx = $ce->getContextData();
+        $editedRetryCaught = ($ce->getHttpStatus() === 409 && $ce->getErrorCode() === 'action_payload_conflict' && !empty($ctx['reconciliation_required']));
+    }
+    assert_ss($editedRetryCaught, 'Finding 3: Edited retry at planner-commit gap is rejected with 409 action_payload_conflict and reconciliation_required=true');
+
+    // Now test failure of the final receipt DB write itself (`before_final_receipt_db_write`)
+    $strategyService->setSimulatedFailure('before_final_receipt_db_write', 'Simulated DB failure writing final application receipt');
+    $finalDbFailCaught = false;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'            => true,
+            'session_id'           => $sessionExtId,
+            'application_uid'      => $winnerUid,
+            'action_id'            => $gapCreateActId,
+            'chosen_action_text'   => '25 min · Gap recovery created task',
+            'expected_version'     => 2,
+            'proposed_task_change' => [
+                'mode'                      => 'create_task',
+                'create_new_task'           => true,
+                'proposed_title'            => 'Gap recovery created task',
+                'proposed_subject'          => 'Chemistry',
+                'proposed_duration_minutes' => 25,
+                'proposed_date'             => '2026-11-05',
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $finalDbFailCaught = ($ce->getHttpStatus() === 503);
+    }
+    assert_ss($finalDbFailCaught, 'Finding 3: Injected failure at before_final_receipt_db_write returns HTTP 503 without losing recovery state');
+
+    // Now retry identical request -> recovers via planner_action_id, reuses original task_id, creates no duplicate, and preserves external rename!
+    $gapRecovered = $strategyService->applyTaskChange($studentB, [
+        'confirmed'            => true,
+        'session_id'           => $sessionExtId,
+        'application_uid'      => $winnerUid,
+        'action_id'            => $gapCreateActId,
+        'chosen_action_text'   => '25 min · Gap recovery created task',
+        'expected_version'     => 2,
+        'proposed_task_change' => [
+            'mode'                      => 'create_task',
+            'create_new_task'           => true,
+            'proposed_title'            => 'Gap recovery created task',
+            'proposed_subject'          => 'Chemistry',
+            'proposed_duration_minutes' => 25,
+            'proposed_date'             => '2026-11-05',
+        ],
+    ]);
+    [$planAfterGapRec] = $planService->getRawPlannerState($studentB);
+    $blocksNov05 = $planAfterGapRec['planner']['2026-11-05']['blocks'] ?? [];
+    assert_ss(
+        !empty($gapRecovered['recovered'])
+        && $gapRecovered['application']['linked_task_id'] === $gapCommittedTaskId
+        && count($blocksNov05) === 1
+        && ($blocksNov05[0]['id'] ?? '') === $gapCommittedTaskId
+        && ($blocksNov05[0]['title'] ?? '') === 'Externally Renamed After Commit Before Retry',
+        'Finding 3: Create recovery at planner-commit gap reuses original task_id via planner_action_id, avoids duplicate creation, and preserves external planner edits'
+    );
+
+    // 3b. Edit task recovery at `after_planner_commit_before_receipt` + explicit reconciliation (`reconcile_decision = 'apply_edits'`)
+    $editGapSave = $strategyService->saveExercise($studentB, [
+        'session_id'         => $sessionEditOnlyId,
+        'action_id'          => 'edit_gap_save_' . $suffix,
+        'save_mode'          => 'saved',
+        'linked_task_id'     => $gapCommittedTaskId,
+        'chosen_action_text' => '30 min · First edit before crash',
+    ]);
+    $editGapUid = (string) $editGapSave['application']['application_uid'];
+    $editGapActId = 'edit_gap_apply_' . $suffix;
+
+    $strategyService->setSimulatedFailure('after_planner_commit_before_receipt', 'Crash after edit_task commit before receipt');
+    $editGapCaught = false;
+    try {
+        $strategyService->applyTaskChange($studentB, [
+            'confirmed'            => true,
+            'session_id'           => $sessionEditOnlyId,
+            'application_uid'      => $editGapUid,
+            'action_id'            => $editGapActId,
+            'linked_task_id'       => $gapCommittedTaskId,
+            'chosen_action_text'   => '30 min · First edit before crash',
+            'expected_version'     => 1,
+            'proposed_task_change' => [
+                'mode'                      => 'edit_task',
+                'proposed_duration_minutes' => 30,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $editGapCaught = ($ce->getHttpStatus() === 503);
+    }
+
+    // Reconcile with `reconcile_decision = 'apply_edits'` to update duration to 45 min on the same task_id
+    $reconciledEditRes = $strategyService->applyTaskChange($studentB, [
+        'confirmed'            => true,
+        'session_id'           => $sessionEditOnlyId,
+        'application_uid'      => $editGapUid,
+        'action_id'            => $editGapActId,
+        'linked_task_id'       => $gapCommittedTaskId,
+        'chosen_action_text'   => '45 min · Reconciled edit after crash',
+        'expected_version'     => 1,
+        'reconcile_decision'   => 'apply_edits',
+        'proposed_task_change' => [
+            'mode'                      => 'edit_task',
+            'proposed_duration_minutes' => 45,
+        ],
+    ]);
+    [$planAfterEditRec] = $planService->getRawPlannerState($studentB);
+    $blocksNov05AfterEdit = $planAfterEditRec['planner']['2026-11-05']['blocks'] ?? [];
+    assert_ss(
+        $editGapCaught
+        && !empty($reconciledEditRes['recovered'])
+        && count($blocksNov05AfterEdit) === 1
+        && (int) ($blocksNov05AfterEdit[0]['duration'] ?? 0) === 45,
+        'Finding 3: Edit task recovery at planner-commit gap supports explicit reconciliation (apply_edits) on the original task_id without duplication'
+    );
+
+    // --- Finding 5: Authored Mode Restrictions, Session Provenance Binding & Duration Validation ---
+    // 5a. Standalone method ($session2Id) must NOT gain planner-edit capability through a crafted request
+    $standaloneCraftedCaught = false;
+    try {
+        $strategyService->saveExercise($studentB, [
+            'session_id'           => $session2Id,
+            'application_uid'      => $standaloneUid,
+            'action_id'            => 'crafted_standalone_' . $suffix,
+            'save_mode'            => 'saved',
+            'expected_version'     => (int) $standaloneTried['application']['version'],
+            'linked_task_id'       => $gapCommittedTaskId,
+            'chosen_action_text'   => 'Crafted attempt to link task to standalone session',
+            'proposed_task_change' => ['mode' => 'edit_task'],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $standaloneCraftedCaught = ($ce->getHttpStatus() === 422);
+    }
+    assert_ss($standaloneCraftedCaught, 'Finding 5: Standalone method session rejects crafted task-linking / planner-edit requests (HTTP 422)');
+
+    // 5b. Edit-only exercise ($sessionEditOnlyId) must NOT create a task
+    $editOnlyCreateCaught = false;
+    try {
+        $strategyService->previewTaskChange($studentB, [
+            'session_id'           => $sessionEditOnlyId,
+            'chosen_action_text'   => '25 min · Attempted task creation in edit-only session',
+            'proposed_task_change' => [
+                'mode'            => 'create_task',
+                'create_new_task' => true,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $editOnlyCreateCaught = ($ce->getHttpStatus() === 422 && $ce->getErrorCode() === 'create_task_not_allowed_for_mode');
+    }
+    assert_ss($editOnlyCreateCaught, 'Finding 5: Edit-only exercise rejects create_task requests with HTTP 422 create_task_not_allowed_for_mode');
+
+    // 5c. Create-only exercise ($sessionExtId) must NOT silently edit an existing task
+    $createOnlyEditCaught = false;
+    try {
+        $strategyService->previewTaskChange($studentB, [
+            'session_id'           => $sessionExtId,
+            'linked_task_id'       => $gapCommittedTaskId,
+            'chosen_action_text'   => '25 min · Attempted edit in create-only session',
+            'proposed_task_change' => [
+                'mode' => 'edit_task',
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $createOnlyEditCaught = ($ce->getHttpStatus() === 422 && $ce->getErrorCode() === 'edit_task_not_allowed_for_mode');
+    }
+    assert_ss($createOnlyEditCaught, 'Finding 5: Create-only exercise rejects edit_task requests with HTTP 422 edit_task_not_allowed_for_mode');
+
+    // 5d. Bind application_uid to its original session: saveExercise must not reassign an existing application to a different session
+    $crossSessionReassignCaught = false;
+    try {
+        $strategyService->saveExercise($studentA, [
+            'session_id'         => $sessionEditOnlyId, // Different session from $session1Id where $appUid1 was created!
+            'application_uid'    => $appUid1,
+            'action_id'          => 'cross_sess_' . $suffix,
+            'save_mode'          => 'saved',
+            'expected_version'   => (int) $fuRes2['application']['version'],
+            'linked_task_id'     => 'tsk_rotational_' . $suffix,
+            'chosen_action_text' => 'Attempted cross-session reassignment',
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $crossSessionReassignCaught = ($ce->getHttpStatus() === 409 && $ce->getErrorCode() === 'application_session_mismatch');
+    }
+    assert_ss($crossSessionReassignCaught, 'Finding 5: saveExercise rejects reassigning an application_uid to a different session with HTTP 409 application_session_mismatch');
+
+    // 5e. Explicit proposed duration validation (5..480 minutes) in preview and apply (never silently clamping/discarding)
+    $invalidDurCaught = false;
+    try {
+        $strategyService->previewTaskChange($studentA, [
+            'session_id'           => $session1Id,
+            'application_uid'      => $appUid1,
+            'linked_task_id'       => 'tsk_rotational_' . $suffix,
+            'chosen_action_text'   => '600 min · Invalid duration block',
+            'proposed_task_change' => [
+                'mode'                      => 'edit_task',
+                'proposed_duration_minutes' => 600,
+            ],
+        ]);
+    } catch (\CNM\Dashboard\Exceptions\StrategySessionsConflictException $ce) {
+        $invalidDurCaught = ($ce->getHttpStatus() === 422 && $ce->getErrorCode() === 'invalid_proposed_duration');
+    }
+    assert_ss($invalidDurCaught, 'Finding 5: Out-of-range proposed_duration_minutes (>480) is rejected with HTTP 422 invalid_proposed_duration instead of silently clamping');
+
 
 } finally {
     cleanup_ss_fixtures();

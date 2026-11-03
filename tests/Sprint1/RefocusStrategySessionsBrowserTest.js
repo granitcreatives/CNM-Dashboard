@@ -391,21 +391,23 @@ async function main() {
         await captureShot(tab, '04_mobile_390_returning_home.png');
 
         // =========================================================================
-        // STEP 3: Session Workspace (16:9 Player, Outline, Contextual Bookmark & Doubt, Failure + Retry)
+        // STEP 3: Session Workspace (Real <video> Playback, Captions, DOM Preservation, Seek/Resume, Reload Recovery)
         // =========================================================================
-        logStep('3. Individual Session Workspace -> 16:9 player, outline, contextual Bookmark & Doubt, targeted save failure & retry');
+        logStep('3. Individual Session Workspace -> Real <video> playback, captions, DOM preservation, outline, Bookmark & Doubt, and reload recovery');
         await tab.setViewport(1440, 900, false);
         await tab.evalScript(`document.querySelector('#cnmSsContinueLearningCard [data-ss-action="open-session"]').click()`);
         await tab.waitForCondition(
-            `!!document.getElementById('cnmSsVideoStage') && !!document.getElementById('cnmSsExerciseCard')`,
-            12000,
-            'Session Workspace opened'
+            `!!document.getElementById('cnmSsVideoStage') && !!document.getElementById('cnmSsVideoElement') && !!document.getElementById('cnmSsExerciseCard') && document.getElementById('cnmSsVideoElement').readyState >= 1`,
+            15000,
+            'Session Workspace opened with real <video> metadata loaded'
         );
 
         const workspaceDesktopAudit = await tab.evalScript(`(() => {
             const vp = document.getElementById('cnmSsVideoStage');
+            const video = document.getElementById('cnmSsVideoElement');
             const ctrl = document.getElementById('cnmSsPlayerControls');
             const outline = document.getElementById('cnmSsOutlineDetails');
+            window.__ssInitialVideoNode = video;
             const vpRect = vp.getBoundingClientRect();
             const ctrlRect = ctrl.getBoundingClientRect();
             const ratio = vpRect.width / vpRect.height;
@@ -413,14 +415,23 @@ async function main() {
                 ratio: Math.round(ratio * 100) / 100,
                 controlsOutsideVideo: ctrlRect.top >= vpRect.bottom - 2,
                 outlineOpenOnDesktop: outline ? outline.open : false,
-                timeDisplay: document.getElementById('cnmSsTimeReadout')?.textContent.trim() || ''
+                timeDisplay: document.getElementById('cnmSsTimeReadout')?.textContent.trim() || '',
+                videoWidth: video ? video.videoWidth : 0,
+                videoHeight: video ? video.videoHeight : 0,
+                videoDuration: video ? Number(video.duration || 0) : 0,
+                hasTrack: !!(video && video.querySelector('track#cnmSsCaptionTrack'))
             };
         })()`);
 
         assert(Math.abs(workspaceDesktopAudit.ratio - (16 / 9)) < 0.08, `Teaching player maintains true 16:9 aspect ratio (actual=${workspaceDesktopAudit.ratio})`);
         assert(workspaceDesktopAudit.controlsOutsideVideo, 'Player controls bar is positioned outside/below the 16:9 teaching surface');
         assert(workspaceDesktopAudit.outlineOpenOnDesktop, 'Desktop shows compact authored outline open beside the player');
-        assert(workspaceDesktopAudit.timeDisplay.startsWith('03:22'), `Session resumes at saved position 03:22 (actual="${workspaceDesktopAudit.timeDisplay}")`);
+        assert(workspaceDesktopAudit.timeDisplay.startsWith('03:22'), `Session displays saved resume position 03:22 (actual="${workspaceDesktopAudit.timeDisplay}")`);
+        assert(
+            workspaceDesktopAudit.videoWidth > 0 && workspaceDesktopAudit.videoHeight > 0 && workspaceDesktopAudit.videoDuration > 10,
+            `Real HTML5 <video> stream loaded (${workspaceDesktopAudit.videoWidth}x${workspaceDesktopAudit.videoHeight}, duration=${workspaceDesktopAudit.videoDuration.toFixed(2)}s)`
+        );
+        assert(workspaceDesktopAudit.hasTrack, 'Real WebVTT <track id="cnmSsCaptionTrack"> is attached to <video>');
 
         // Open contextual Bookmark tool at 03:22 and save
         await tab.evalScript(`document.getElementById('cnmSsOpenBookmarkBtn').click()`);
@@ -439,7 +450,7 @@ async function main() {
         })()`);
         await tab.waitForCondition(`!document.getElementById('cnmSsBookmarkDrawer')`, 8000, 'Bookmark saved and drawer closed');
 
-        // Open contextual Doubt tool at 03:22 and submit
+        // Open contextual Doubt tool and submit
         await tab.evalScript(`document.getElementById('cnmSsOpenDoubtBtn').click()`);
         await tab.waitForCondition(`!!document.getElementById('cnmSsDoubtDrawer')`, 5000, 'Doubt drawer open');
         await tab.evalScript(`(() => {
@@ -450,7 +461,76 @@ async function main() {
         })()`);
         await tab.waitForCondition(`!document.getElementById('cnmSsDoubtDrawer')`, 8000, 'Doubt submitted and drawer closed');
 
+        // Verify <video> DOM element was preserved across bookmark & doubt drawer renders
+        const videoDomPreserved = await tab.evalScript(`window.__ssInitialVideoNode === document.getElementById('cnmSsVideoElement')`);
+        assert(videoDomPreserved, '<video id="cnmSsVideoElement"> DOM element is preserved across unrelated UI re-renders');
+
+        // Seek into real video stream (12s), start real playback, and observe currentTime advancing + real caption cue
+        await tab.evalScript(`(() => {
+            const v = document.getElementById('cnmSsVideoElement');
+            v.muted = true;
+            v.currentTime = 12;
+        })()`);
+        await tab.waitForCondition(`Math.abs(document.getElementById('cnmSsVideoElement').currentTime - 12) < 1.0`, 5000, 'Video seeked to 12s');
+
+        await tab.evalScript(`document.getElementById('cnmSsPlayPauseBtn').click()`);
+        await tab.waitForCondition(
+            `!document.getElementById('cnmSsVideoElement').paused && document.getElementById('cnmSsVideoElement').currentTime >= 13.4`,
+            8000,
+            'Real <video> playback advancing currentTime beyond 13.4s'
+        );
+
+        // Capture screenshot of actual playing video + authored caption cue
         await captureShot(tab, '05_desktop_session_workspace.png');
+
+        // Pause playback and verify currentTime stops advancing while paused
+        await tab.evalScript(`document.getElementById('cnmSsPlayPauseBtn').click()`);
+        await tab.waitForCondition(`document.getElementById('cnmSsVideoElement').paused === true`, 5000, 'Video paused');
+        const pausedTime1 = await tab.evalScript(`document.getElementById('cnmSsVideoElement').currentTime`);
+        await new Promise(r => setTimeout(r, 450));
+        const pausedPlayAudit = await tab.evalScript(`(() => {
+            const v = document.getElementById('cnmSsVideoElement');
+            const capBanner = document.getElementById('cnmSsCaptionBanner');
+            return {
+                paused: v.paused,
+                currentTimeAfterWait: v.currentTime,
+                captionText: capBanner ? capBanner.textContent.trim() : '',
+                domStillPreserved: window.__ssInitialVideoNode === v
+            };
+        })()`);
+        assert(pausedPlayAudit.paused && Math.abs(pausedPlayAudit.currentTimeAfterWait - pausedTime1) < 0.05, 'Paused video does not advance currentTime or manufacture playback');
+        assert(
+            pausedPlayAudit.captionText.includes('Replace open-ended 45-minute problem blocks with a strict 25-minute sprint boundary.'),
+            `Caption banner displays real cue from session/WebVTT track ("${pausedPlayAudit.captionText}")`
+        );
+        assert(pausedPlayAudit.domStillPreserved, '<video> DOM element remains identical after playback & pause');
+
+        // Seek to 42s (00:42), reload the page, and verify resume at 00:42 on the real <video> element
+        await tab.evalScript(`(() => {
+            const scrub = document.getElementById('cnmSsScrubber');
+            scrub.value = '42';
+            scrub.dispatchEvent(new Event('change', { bubbles: true }));
+        })()`);
+        await tab.waitForCondition(`Math.abs(document.getElementById('cnmSsVideoElement').currentTime - 42) < 1.5`, 5000, 'Scrubber seeked video to 42s');
+        await new Promise(r => setTimeout(r, 600));
+
+        await tab.send('Page.reload', { ignoreCache: false });
+        await tab.waitForCondition(
+            `document.readyState === 'complete' && !!document.getElementById('cnmSsVideoElement') && document.getElementById('cnmSsVideoElement').readyState >= 1`,
+            15000,
+            'Workspace reloaded after seek to 42s'
+        );
+        const resumeAfterReloadAudit = await tab.evalScript(`(() => {
+            const v = document.getElementById('cnmSsVideoElement');
+            return {
+                videoCurrentTime: v ? v.currentTime : 0,
+                readout: document.getElementById('cnmSsTimeReadout')?.textContent.trim() || ''
+            };
+        })()`);
+        assert(
+            Math.abs(resumeAfterReloadAudit.videoCurrentTime - 42) < 1.5 && resumeAfterReloadAudit.readout.startsWith('00:42'),
+            `Reloaded session resumes <video> at seeked 42s / 00:42 (video.currentTime=${resumeAfterReloadAudit.videoCurrentTime.toFixed(2)}, readout="${resumeAfterReloadAudit.readout}")`
+        );
 
         // Check Mobile 390x844 Session Workspace (collapsed outline, full-width player, touch targets >= 44px)
         await tab.setViewport(390, 844, true);
@@ -474,7 +554,7 @@ async function main() {
 
         await captureShot(tab, '06_mobile_390_session_workspace.png');
 
-        // Switch back to Desktop 1440x900 for Exercise Save Failure & Retry + Planner Handoff
+        // Switch back to Desktop 1440x900 for Exercise Save Failure -> Reload -> Identical Retry + Planner Handoff
         await tab.setViewport(1440, 900, false);
         await new Promise(r => setTimeout(r, 120));
 
@@ -497,34 +577,62 @@ async function main() {
             'Save failure state rendered with Retry save button and local recovery pill'
         );
 
-        const failStateAudit = await tab.evalScript(`(() => {
+        const failStateBeforeReload = await tab.evalScript(`(() => {
             const wrap = document.getElementById('cnmSsSaveStatusWrap');
+            const envRaw = window.localStorage.getItem('cnm_ss_pending_op_v1_u${studentId}_exercise_${sessionId}');
+            const env = envRaw ? JSON.parse(envRaw) : null;
             return {
                 text: wrap ? wrap.textContent.trim() : '',
-                actionVal: document.getElementById('cnmSsActionText')?.value || ''
+                actionVal: document.getElementById('cnmSsActionText')?.value || '',
+                pendingActionId: env ? env.action_id : null
             };
         })()`);
         assert(
-            failStateAudit.text.includes('Saved in browser recovery') &&
-            failStateAudit.actionVal.includes('25-minute sprint'),
-            'Simulated 503 failure preserves student input and shows browser recovery status pill'
+            failStateBeforeReload.text.includes('Saved in browser recovery') &&
+            failStateBeforeReload.actionVal.includes('25-minute sprint') &&
+            !!failStateBeforeReload.pendingActionId,
+            `Simulated 503 failure persists pending envelope in localStorage (action_id=${failStateBeforeReload.pendingActionId})`
         );
 
         await tab.evalScript(`document.getElementById('cnmSsExerciseCard')?.scrollIntoView({ block: 'center' })`);
         await captureShot(tab, '07_desktop_save_failure_and_retry.png');
 
-        // Click Retry save and verify clean recovery without duplicate application rows
+        // Reload the page BEFORE retrying to verify lost-response -> reload -> identical retry recovery
+        await tab.send('Page.reload', { ignoreCache: false });
+        await tab.waitForCondition(
+            `document.readyState === 'complete' && !!document.getElementById('cnmSsRetrySaveExerciseBtn')`,
+            12000,
+            'Pending exercise save recovery state restored across page reload'
+        );
+
+        const failStateAfterReload = await tab.evalScript(`(() => {
+            const envRaw = window.localStorage.getItem('cnm_ss_pending_op_v1_u${studentId}_exercise_${sessionId}');
+            const env = envRaw ? JSON.parse(envRaw) : null;
+            return {
+                actionVal: document.getElementById('cnmSsActionText')?.value || '',
+                taskSel: document.getElementById('cnmSsTaskSelect')?.value || '',
+                pendingActionId: env ? env.action_id : null
+            };
+        })()`);
+        assert(
+            failStateAfterReload.pendingActionId === failStateBeforeReload.pendingActionId &&
+            failStateAfterReload.actionVal.includes('25-minute sprint') &&
+            failStateAfterReload.taskSel === targetTaskId,
+            `After page reload, pending exercise envelope preserves exact action_id (${failStateAfterReload.pendingActionId}), task selection, and action text`
+        );
+
+        // Click Retry save after reload and verify clean recovery + cleared pending envelope
         await tab.evalScript(`document.getElementById('cnmSsRetrySaveExerciseBtn').click()`);
         await tab.waitForCondition(
-            `document.getElementById('cnmSsSaveStatusPill')?.textContent.toLowerCase().includes('saved')`,
+            `document.getElementById('cnmSsSaveStatusPill')?.textContent.toLowerCase().includes('saved') && !window.localStorage.getItem('cnm_ss_pending_op_v1_u${studentId}_exercise_${sessionId}')`,
             10000,
-            'Retry save succeeded'
+            'Retry save after reload succeeded and cleared pending envelope'
         );
 
         // =========================================================================
-        // STEP 4: Review Task Change Modal (75% = 6h of 8h proportional UI) & Confirm Planner Handoff
+        // STEP 4: Review Task Change Modal (75% = 6h of 8h) & Planner-Commit Gap Recovery Through Reload
         // =========================================================================
-        logStep('4. Review task change modal -> 6h allocated out of 8h available (75% / 6 of 8 segments) & Confirm task change');
+        logStep('4. Review task change modal -> 6h allocated out of 8h available (75% / 6 of 8 segments) & Planner-commit gap reload recovery');
         await tab.evalScript(`document.getElementById('cnmSsReviewTaskChangeBtn').click()`);
         await tab.waitForCondition(
             `!!document.getElementById('cnmSsReviewTaskModal')`,
@@ -564,25 +672,44 @@ async function main() {
 
         await captureShot(tab, '08_desktop_review_task_change_modal_75pct.png');
 
-        // Confirm & update task
+        // Arm failure at the actual planner-commit gap (`after_planner_commit_before_receipt`), click Confirm, then reload and retry!
+        runPhpHelper(['--helper-action=arm_failure', `--student-id=${studentId}`, '--failure-point=after_planner_commit_before_receipt']);
+        await tab.evalScript(`document.getElementById('cnmSsConfirmTaskChangeBtn').click()`);
+        await tab.waitForCondition(
+            `document.getElementById('cnmSsReviewTaskModal')?.textContent.includes('after_planner_commit_before_receipt')`,
+            10000,
+            'Simulated failure at planner-commit gap caught in modal'
+        );
+
+        const applyPendingBeforeReload = await tab.evalScript(`(() => {
+            const raw = window.localStorage.getItem('cnm_ss_pending_op_v1_u${studentId}_apply_${sessionId}');
+            return raw ? JSON.parse(raw).action_id : null;
+        })()`);
+        assert(!!applyPendingBeforeReload, `Pending planner apply envelope persisted in localStorage (action_id=${applyPendingBeforeReload})`);
+
+        // Reload the page while the planner commit receipt is still uncommitted
+        await tab.send('Page.reload', { ignoreCache: false });
+        await tab.waitForCondition(
+            `document.readyState === 'complete' && !!document.getElementById('cnmSsReviewTaskModal') && !!document.getElementById('cnmSsConfirmTaskChangeBtn')`,
+            12000,
+            'Pending planner apply modal and envelope restored after reload'
+        );
+
+        const applyPendingAfterReload = await tab.evalScript(`(() => {
+            const raw = window.localStorage.getItem('cnm_ss_pending_op_v1_u${studentId}_apply_${sessionId}');
+            return raw ? JSON.parse(raw).action_id : null;
+        })()`);
+        assert(
+            applyPendingAfterReload === applyPendingBeforeReload,
+            `Pending planner apply action_id (${applyPendingAfterReload}) preserved across reload`
+        );
+
+        // Retry Confirm & update task after reload -> authoritative replay recovers committed planner mutation
         await tab.evalScript(`document.getElementById('cnmSsConfirmTaskChangeBtn').click()`);
         await tab.waitForCondition(
             `!document.getElementById('cnmSsReviewTaskModal') && document.getElementById('cnmSsSaveStatusPill')?.textContent.includes('Task change applied')`,
             10000,
-            'Task change confirmed and applied to Weekly Planner'
-        );
-
-        // Reload the page and verify the saved exercise & linked task persist across reload
-        await tab.send('Page.reload', { ignoreCache: false });
-        await tab.waitForCondition(
-            `document.readyState === 'complete' && !!document.getElementById('cnmSsExerciseCard')`,
-            12000,
-            'Session Workspace reloaded'
-        );
-        const afterReloadVal = await tab.evalScript(`document.getElementById('cnmSsActionText')?.value || ''`);
-        assert(
-            afterReloadVal.includes('Break Rotational Motion problem set into one 25-minute sprint'),
-            'Saved exercise action persists cleanly across page reload'
+            'Retried task change after reload recovered committed planner mutation and finalized receipt'
         );
 
         // =========================================================================

@@ -389,6 +389,7 @@ $router->web('/dashboard/refocus/strategy-sessions/{session_id}', 'CNM\\Dashboar
 $router->get('/refocus/strategy-sessions', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@getWorkspace');
 $router->get('/refocus/strategy-sessions/session', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@getSessionWorkspace');
 $router->get('/refocus/strategy-sessions/session/(?P<session_id>\d+)', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@getSessionWorkspace');
+$router->get('/refocus/strategy-sessions/session/(?P<session_id>\d+)/captions\.vtt', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@streamCaptionsVtt');
 $router->post('/refocus/strategy-sessions/author', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@authorSession');
 $router->post('/refocus/strategy-sessions/playback', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@recordPlayback');
 $router->post('/refocus/strategy-sessions/bookmark', \CNM\Dashboard\App\Controllers\RefocusStrategySessionsController::class . '@saveBookmark');

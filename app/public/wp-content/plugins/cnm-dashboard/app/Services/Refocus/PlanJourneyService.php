@@ -613,6 +613,17 @@ class PlanJourneyService {
         }
 
         if ($ledgerEntry !== null) {
+            $committedHash = !empty($ledgerEntry['payload_hash']) ? (string) $ledgerEntry['payload_hash'] : '';
+            if ($committedHash !== '' && hash_equals($committedHash, $requestFingerprint) && !empty($ledgerEntry['snapshot_after']) && is_array($ledgerEntry['snapshot_after'])) {
+                return [
+                    'success'         => true,
+                    'task'            => $ledgerEntry['snapshot_after'],
+                    'already_existed' => true,
+                    'revision'        => $currentRevision,
+                    'message'         => 'Task already created (idempotent request).',
+                ];
+            }
+
             throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
                 "Conflict: Create action '{$actionId}' was already processed in an earlier request.",
                 409,
@@ -621,13 +632,165 @@ class PlanJourneyService {
                 [
                     'conflict_reason' => 'action_payload_mismatch',
                     'action_id'       => $actionId,
-                    'committed_task'  => null,
+                    'committed_task'  => $ledgerEntry['snapshot_after'] ?? null,
                 ],
                 []
             );
         }
 
         return null;
+    }
+
+    /**
+     * Compute a deterministic SHA-256 fingerprint of an updateTask request's canonical fields.
+     */
+    protected static function computeUpdateFingerprintFromPayload(string $taskId, array $payload): string {
+        $canonical = [
+            'op'                   => 'update_task',
+            'task_id'              => $taskId,
+            'title'                => array_key_exists('title', $payload) ? trim(sanitize_text_field((string) $payload['title'])) : null,
+            'subject'              => array_key_exists('subject', $payload) ? sanitize_text_field((string) $payload['subject']) : null,
+            'chapter'              => array_key_exists('chapter', $payload) ? trim(sanitize_text_field((string) ($payload['chapter'] ?? ''))) : null,
+            'subtopic'             => array_key_exists('subtopic', $payload) ? trim(sanitize_text_field((string) ($payload['subtopic'] ?? ''))) : null,
+            'sub_topic_id'         => array_key_exists('sub_topic_id', $payload) && !empty($payload['sub_topic_id']) && is_numeric($payload['sub_topic_id']) ? (int) $payload['sub_topic_id'] : null,
+            'objective'            => array_key_exists('objective', $payload) ? trim(sanitize_textarea_field((string) ($payload['objective'] ?? ''))) : null,
+            'task_type'            => array_key_exists('task_type', $payload) ? trim(sanitize_text_field((string) $payload['task_type'])) : null,
+            'duration'             => array_key_exists('duration', $payload) && $payload['duration'] !== null && $payload['duration'] !== '' ? (int) $payload['duration'] : null,
+            'is_untimed'           => !empty($payload['is_untimed']),
+            'start_time'           => array_key_exists('start_time', $payload) ? self::normalizeTimeHm((string) ($payload['start_time'] ?? '')) : null,
+            'slot'                 => array_key_exists('slot', $payload) ? trim(sanitize_text_field((string) $payload['slot'])) : null,
+            'priority'             => array_key_exists('priority', $payload) ? trim(sanitize_text_field((string) $payload['priority'])) : null,
+            'priority_reason'      => array_key_exists('priority_reason', $payload) ? trim(sanitize_textarea_field((string) ($payload['priority_reason'] ?? ''))) : null,
+            'notes'                => array_key_exists('notes', $payload) ? sanitize_textarea_field((string) $payload['notes']) : null,
+            'completion_criterion' => array_key_exists('completion_criterion', $payload) ? trim(sanitize_textarea_field((string) $payload['completion_criterion'])) : null,
+            'new_date'             => !empty($payload['new_date']) ? trim(sanitize_text_field((string) $payload['new_date'])) : (!empty($payload['target_date']) ? trim(sanitize_text_field((string) $payload['target_date'])) : (!empty($payload['date']) ? trim(sanitize_text_field((string) $payload['date'])) : null)),
+            'move_to_unscheduled'  => !empty($payload['move_to_unscheduled']) || !empty($payload['is_unscheduled']) || (($payload['schedule_mode'] ?? '') === 'unscheduled'),
+        ];
+
+        return hash('sha256', (string) wp_json_encode($canonical));
+    }
+
+    /**
+     * Resolve an existing update action_id from power_planner action_ledger.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function resolveExistingActionIdUpdate(
+        array $data,
+        int $currentRevision,
+        ?int $expectedRevision,
+        ?string $actionId,
+        string $taskId,
+        string $requestFingerprint,
+        ?string $customPayloadHash = null
+    ): ?array {
+        if ($actionId === null || $actionId === '') {
+            return null;
+        }
+        $ledgerEntry = (!empty($data['action_ledger'][$actionId]) && is_array($data['action_ledger'][$actionId]))
+            ? $data['action_ledger'][$actionId]
+            : null;
+        if ($ledgerEntry === null) {
+            return null;
+        }
+
+        $committedTaskId = (string) ($ledgerEntry['task_id'] ?? $taskId);
+        $locatedNow = $committedTaskId !== '' ? $this->locateTaskInPlannerData($data, $committedTaskId, null) : null;
+        $liveNormalizedTask = $locatedNow !== null
+            ? $this->normalizeTaskBlock($locatedNow['block'], $locatedNow['date'])
+            : ($ledgerEntry['snapshot_after'] ?? null);
+
+        $committedHash = (string) ($ledgerEntry['payload_hash'] ?? '');
+        $committedCustomHash = !empty($ledgerEntry['custom_payload_hash']) ? (string) $ledgerEntry['custom_payload_hash'] : null;
+
+        $hashMatches = ($committedHash !== '' && hash_equals($committedHash, $requestFingerprint))
+            || ($customPayloadHash !== null && $committedCustomHash !== null && hash_equals($committedCustomHash, $customPayloadHash));
+
+        if ($hashMatches && $committedTaskId === $taskId) {
+            return [
+                'success'          => true,
+                'task'             => $liveNormalizedTask,
+                'snapshot_after'   => $ledgerEntry['snapshot_after'] ?? $liveNormalizedTask,
+                'already_updated'  => true,
+                'reset_completion' => !empty($ledgerEntry['reset_completion']),
+                'revision'         => $currentRevision,
+                'message'          => 'Task update already applied (idempotent request).',
+            ];
+        }
+
+        throw new \CNM\Dashboard\Exceptions\StalePlannerConflictException(
+            "Conflict: Update action '{$actionId}' already committed an earlier version of this study block before the response was lost. Your newer draft edits were not saved yet—reconcile and apply them explicitly.",
+            409,
+            $currentRevision,
+            $expectedRevision ?? $currentRevision,
+            [
+                'conflict_reason' => 'action_payload_mismatch',
+                'action_id'       => $actionId,
+                'committed_task'  => $liveNormalizedTask,
+                'snapshot_after'  => $ledgerEntry['snapshot_after'] ?? null,
+            ],
+            []
+        );
+    }
+
+    /**
+     * Inspect a committed planner action_id in power_planner's action_ledger.
+     * Used by StrategySessionsService to close the planner-commit recovery gap without matching by task title.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getPlannerActionLedgerEntry(int $studentId, string $actionId): ?array {
+        if ($actionId === '') {
+            return null;
+        }
+        [$data, $currentRevision] = $this->getPlannerState($studentId);
+        $entry = (!empty($data['action_ledger'][$actionId]) && is_array($data['action_ledger'][$actionId]))
+            ? $data['action_ledger'][$actionId]
+            : null;
+
+        if ($entry === null) {
+            // Also check blocks in case an older create block recorded action_id directly
+            if (!empty($data['planner']) && is_array($data['planner'])) {
+                foreach ($data['planner'] as $dStr => $dObj) {
+                    if (!empty($dObj['blocks']) && is_array($dObj['blocks'])) {
+                        foreach ($dObj['blocks'] as $blk) {
+                            if (is_array($blk) && ($blk['action_id'] ?? null) === $actionId) {
+                                $norm = $this->normalizeTaskBlock($blk, (string) $dStr);
+                                return [
+                                    'action_id'           => $actionId,
+                                    'op'                  => 'create_task',
+                                    'task_id'             => (string) ($blk['id'] ?? ''),
+                                    'payload_hash'        => (string) ($blk['action_payload_hash'] ?? ''),
+                                    'custom_payload_hash' => null,
+                                    'snapshot_after'      => $norm,
+                                    'current_task'        => $norm,
+                                    'revision'            => $currentRevision,
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        $taskId = (string) ($entry['task_id'] ?? '');
+        $located = $taskId !== '' ? $this->locateTaskInPlannerData($data, $taskId, null) : null;
+        $currentTask = $located !== null
+            ? $this->normalizeTaskBlock($located['block'], $located['date'])
+            : ($entry['snapshot_after'] ?? null);
+
+        return [
+            'action_id'           => $actionId,
+            'op'                  => (string) ($entry['op'] ?? 'create_task'),
+            'task_id'             => $taskId,
+            'payload_hash'        => (string) ($entry['payload_hash'] ?? ''),
+            'custom_payload_hash' => !empty($entry['custom_payload_hash']) ? (string) $entry['custom_payload_hash'] : null,
+            'reset_completion'    => !empty($entry['reset_completion']),
+            'snapshot_after'      => $entry['snapshot_after'] ?? $currentTask,
+            'current_task'        => $currentTask,
+            'revision'            => $currentRevision,
+        ];
     }
 
     /**
@@ -1200,14 +1363,18 @@ class PlanJourneyService {
             $data['planner'][$date]['blocks'][] = $newBlock;
         }
 
+        $normalizedCreated = $this->normalizeTaskBlock($newBlock, $isUnscheduled ? null : $date);
         if ($actionId !== null && $actionId !== '') {
             if (!isset($data['action_ledger']) || !is_array($data['action_ledger'])) {
                 $data['action_ledger'] = [];
             }
             $data['action_ledger'][$actionId] = [
-                'task_id'      => $taskId,
-                'payload_hash' => $requestFingerprint,
-                'created_at'   => $now,
+                'op'                  => 'create_task',
+                'task_id'             => $taskId,
+                'payload_hash'        => $requestFingerprint,
+                'custom_payload_hash' => !empty($payload['action_payload_hash']) ? (string) $payload['action_payload_hash'] : null,
+                'snapshot_after'      => $normalizedCreated,
+                'created_at'          => $now,
             ];
             if (count($data['action_ledger']) > 200) {
                 $data['action_ledger'] = array_slice($data['action_ledger'], -200, 200, true);
@@ -1235,7 +1402,7 @@ class PlanJourneyService {
 
         return [
             'success'         => true,
-            'task'            => $this->normalizeTaskBlock($newBlock, $isUnscheduled ? null : $date),
+            'task'            => $normalizedCreated,
             'already_existed' => false,
             'revision'        => $nextRevision,
             'message'         => $isUnscheduled ? 'Task added to unscheduled work.' : 'Task successfully scheduled.',
@@ -1354,8 +1521,26 @@ class PlanJourneyService {
         }
 
         $expectedRevision = $this->extractExpectedRevision($payload);
+        $actionId = !empty($payload['action_id']) ? sanitize_text_field((string) $payload['action_id']) : null;
+        $customPayloadHash = !empty($payload['action_payload_hash']) ? sanitize_text_field((string) $payload['action_payload_hash']) : null;
+        $requestFingerprint = self::computeUpdateFingerprintFromPayload($taskId, $payload);
 
         [$data, $currentRevision] = $this->getPlannerState($studentId);
+
+        if ($actionId !== null && $actionId !== '') {
+            $existingUpdateOutcome = $this->resolveExistingActionIdUpdate(
+                $data,
+                $currentRevision,
+                $expectedRevision,
+                $actionId,
+                $taskId,
+                $requestFingerprint,
+                $customPayloadHash
+            );
+            if ($existingUpdateOutcome !== null) {
+                return $existingUpdateOutcome;
+            }
+        }
 
         $preferredDate = !empty($payload['current_date'])
             ? sanitize_text_field((string) $payload['current_date'])
@@ -1607,14 +1792,54 @@ class PlanJourneyService {
             }
         }
 
-        $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        $normalizedUpdated = $this->normalizeTaskBlock($targetBlock, $effectiveDate);
+        if ($actionId !== null && $actionId !== '') {
+            if (!isset($data['action_ledger']) || !is_array($data['action_ledger'])) {
+                $data['action_ledger'] = [];
+            }
+            $data['action_ledger'][$actionId] = [
+                'op'                  => 'update_task',
+                'task_id'             => $taskId,
+                'payload_hash'        => $requestFingerprint,
+                'custom_payload_hash' => $customPayloadHash,
+                'reset_completion'    => $resetCompletion,
+                'snapshot_after'      => $normalizedUpdated,
+                'updated_at'          => $now,
+            ];
+            if (count($data['action_ledger']) > 200) {
+                $data['action_ledger'] = array_slice($data['action_ledger'], -200, 200, true);
+            }
+        }
+
+        try {
+            $nextRevision = $this->savePlannerState($studentId, $data, $currentRevision, $expectedRevision);
+        } catch (\CNM\Dashboard\Exceptions\StalePlannerConflictException $raceEx) {
+            if ($actionId !== null && $actionId !== '') {
+                [$freshData, $freshRevision] = $this->getPlannerState($studentId);
+                $racedMatch = $this->resolveExistingActionIdUpdate(
+                    $freshData,
+                    $freshRevision,
+                    $expectedRevision,
+                    $actionId,
+                    $taskId,
+                    $requestFingerprint,
+                    $customPayloadHash
+                );
+                if ($racedMatch !== null) {
+                    return $racedMatch;
+                }
+            }
+            throw $raceEx;
+        }
+
         if ($resetCompletion) {
             $this->refreshPersistedStreakSafe($studentId);
         }
 
         return [
             'success'          => true,
-            'task'             => $this->normalizeTaskBlock($targetBlock, $effectiveDate),
+            'task'             => $normalizedUpdated,
+            'already_updated'  => false,
             'reset_completion' => $resetCompletion,
             'revision'         => $nextRevision,
             'message'          => $resetCompletion

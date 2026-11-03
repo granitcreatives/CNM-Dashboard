@@ -53,6 +53,25 @@ class StrategySessionsService
         'standalone_method'   => 'Apply in study without task change',
     ];
 
+    /**
+     * Explicit allowlist of valid (supported_tool -> application_mode[]) combinations.
+     */
+    public const ALLOWED_TOOL_APPLICATION_MODES = [
+        'weekly_planner' => ['edit_or_create_task', 'edit_existing_task', 'create_task'],
+        'daily_missions' => ['edit_or_create_task', 'edit_existing_task', 'create_task'],
+        'focus_blocks'   => ['standalone_method', 'edit_or_create_task', 'edit_existing_task'],
+        'none'           => ['standalone_method'],
+    ];
+
+    /**
+     * Explicit allowlist of executable task change modes.
+     */
+    public const EXECUTABLE_TASK_CHANGE_MODES = [
+        'edit_task',
+        'create_task',
+        'none',
+    ];
+
     public const EXERCISE_STATUSES = [
         'draft' => 'Draft',
         'saved' => 'Saved',
@@ -98,6 +117,9 @@ class StrategySessionsService
 
     /** @var callable|null */
     protected $failureInjectionHook = null;
+
+    /** @var array<int, int> */
+    protected array $activeStudentLockDepth = [];
 
     public function __construct(
         ?wpdb $wpdb = null,
@@ -248,7 +270,280 @@ class StrategySessionsService
     protected function tableExists(string $fullTableName): bool
     {
         $found = $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $fullTableName));
+        if ($this->wpdb->last_error !== '') {
+            $this->assertNoDbError('Database error while checking Strategy Sessions schema.');
+        }
         return $found === $fullTableName;
+    }
+
+    /**
+     * Acquire a re-entrant per-student MySQL advisory lock to serialize concurrent mutations
+     * (`saveExercise`, `applyTaskChange`, `markMethodTried`, `saveFollowUp`, `stopApplication`)
+     * across separate HTTP/PHP worker processes without deadlocking nested calls.
+     */
+    protected function acquireStudentMutationLock(int $studentId): string
+    {
+        $lockName = sprintf('cnm_ss_mut_u%d', max(0, $studentId));
+        $depth = $this->activeStudentLockDepth[$studentId] ?? 0;
+        if ($depth > 0) {
+            $this->activeStudentLockDepth[$studentId] = $depth + 1;
+            return $lockName;
+        }
+
+        $acquired = $this->wpdb->get_var($this->wpdb->prepare('SELECT GET_LOCK(%s, 10)', $lockName));
+        if ($this->wpdb->last_error !== '' || (string) $acquired !== '1') {
+            throw new StrategySessionsConflictException(
+                'Another Strategy Sessions update is currently in progress. Please retry in a moment.',
+                'mutation_lock_timeout',
+                503,
+                ['retryable' => true]
+            );
+        }
+
+        $this->activeStudentLockDepth[$studentId] = 1;
+        return $lockName;
+    }
+
+    /**
+     * Release the per-student MySQL advisory lock when the outermost mutation completes.
+     */
+    protected function releaseStudentMutationLock(int $studentId, string $lockName): void
+    {
+        $depth = $this->activeStudentLockDepth[$studentId] ?? 0;
+        if ($depth <= 1) {
+            unset($this->activeStudentLockDepth[$studentId]);
+            $this->wpdb->get_var($this->wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lockName));
+        } else {
+            $this->activeStudentLockDepth[$studentId] = $depth - 1;
+        }
+    }
+
+    /**
+     * Ensure the last `$wpdb` query did not fail.
+     * Prevents failed DB reads from turning into false empty or 404 states, and surfaces retryable 503 errors.
+     */
+    protected function assertNoDbError(string $contextMessage = 'Database operation failed.'): void
+    {
+        if ($this->wpdb->last_error !== '') {
+            $err = $this->wpdb->last_error;
+            throw new StrategySessionsConflictException(
+                $contextMessage . ' Please retry.',
+                'database_persistence_error',
+                503,
+                [
+                    'retryable' => true,
+                    'db_error'  => $err,
+                ]
+            );
+        }
+    }
+
+    /**
+     * Assert that a row read after an INSERT or UPDATE returned a valid non-empty record.
+     * Never falls back to an older in-memory row after a write.
+     *
+     * @param array<string, mixed>|null $row
+     * @return array<string, mixed>
+     */
+    protected function assertRowReadSucceeded(?array $row, string $contextMessage = 'Failed to read persisted strategy application.'): array
+    {
+        $this->assertNoDbError($contextMessage);
+        if (!is_array($row) || empty($row['id'])) {
+            throw new StrategySessionsConflictException(
+                $contextMessage . ' Please retry.',
+                'database_persistence_error',
+                503,
+                ['retryable' => true]
+            );
+        }
+        return $row;
+    }
+
+    /**
+     * Require and verify `expected_version` for any mutation on an existing application row.
+     * Called AFTER checking committed `action_id` replay so idempotent retries succeed first.
+     *
+     * @param array<string, mixed>      $existingRow
+     * @param array<string, mixed>      $payload
+     * @param array<string, mixed>|null $matchedSession
+     * @param array<string, mixed>      $rawPlannerData
+     */
+    protected function assertExpectedVersionMatches(
+        int $studentId,
+        array $existingRow,
+        array $payload,
+        ?array $matchedSession,
+        array $rawPlannerData,
+        string $conflictMessage = 'This record was updated in another tab or window. Reloading the latest saved version so your work is not overwritten.'
+    ): int {
+        $currentVersion = (int) ($existingRow['version'] ?? 1);
+        if (!array_key_exists('expected_version', $payload) || $payload['expected_version'] === null || $payload['expected_version'] === '' || !is_numeric($payload['expected_version'])) {
+            throw new StrategySessionsConflictException(
+                'A valid expected_version precondition is required to update an existing strategy application.',
+                'missing_expected_version',
+                409,
+                [
+                    'current_version' => $currentVersion,
+                    'application'     => $this->hydrateApplicationForClient($studentId, $existingRow, $matchedSession, $rawPlannerData, false),
+                ]
+            );
+        }
+
+        $expectedVersion = (int) $payload['expected_version'];
+        if ($expectedVersion !== $currentVersion) {
+            throw new StrategySessionsConflictException(
+                $conflictMessage,
+                'stale_application_version',
+                409,
+                [
+                    'expected_version' => $expectedVersion,
+                    'current_version'  => $currentVersion,
+                    'application'      => $this->hydrateApplicationForClient($studentId, $existingRow, $matchedSession, $rawPlannerData, false),
+                ]
+            );
+        }
+
+        return $currentVersion;
+    }
+
+    /**
+     * Perform an atomic compare-and-swap (CAS) SQL update on `wp_cnm_strategy_applications`:
+     * `WHERE id = %d AND student_id = %d AND version = %d`.
+     *
+     * Distinguishes a stale concurrent version conflict (409) from a genuine database write failure (503)
+     * and returns the freshly persisted database row without ever falling back to the old row.
+     *
+     * @param array<string, mixed>      $updateCols
+     * @param array<string, mixed>|null $matchedSession
+     * @param array<string, mixed>      $rawPlannerData
+     * @return array<string, mixed>
+     */
+    protected function atomicUpdateApplicationRow(
+        int $rowId,
+        int $studentId,
+        int $expectedVersion,
+        array $updateCols,
+        ?array $matchedSession,
+        array $rawPlannerData,
+        string $contextMessage = 'Failed to persist strategy application update.'
+    ): array {
+        $appsTable = $this->applicationsTable();
+        $setClauses = [];
+        $values = [];
+
+        foreach ($updateCols as $col => $val) {
+            if ($val === null) {
+                $setClauses[] = "{$col} = NULL";
+            } elseif (is_int($val)) {
+                $setClauses[] = "{$col} = %d";
+                $values[] = $val;
+            } elseif (is_float($val)) {
+                $setClauses[] = "{$col} = %f";
+                $values[] = $val;
+            } else {
+                $setClauses[] = "{$col} = %s";
+                $values[] = (string) $val;
+            }
+        }
+
+        $values[] = $rowId;
+        $values[] = $studentId;
+        $values[] = $expectedVersion;
+
+        $sql = sprintf(
+            "UPDATE {$appsTable} SET %s WHERE id = %%d AND student_id = %%d AND version = %%d",
+            implode(', ', $setClauses)
+        );
+
+        $affected = $this->wpdb->query($this->wpdb->prepare($sql, ...$values));
+        if ($affected === false || $this->wpdb->last_error !== '') {
+            $this->assertNoDbError($contextMessage);
+            throw new StrategySessionsConflictException(
+                $contextMessage . ' Please retry.',
+                'database_persistence_error',
+                503,
+                ['retryable' => true]
+            );
+        }
+
+        if ((int) $affected === 0) {
+            $latestRow = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
+                $rowId,
+                $studentId
+            ), ARRAY_A);
+            $this->assertNoDbError($contextMessage);
+
+            if (is_array($latestRow) && !empty($latestRow['id']) && (int) ($latestRow['version'] ?? 0) !== $expectedVersion) {
+                throw new StrategySessionsConflictException(
+                    'This record was updated concurrently in another tab or request. Reloading the latest saved version.',
+                    'stale_application_version',
+                    409,
+                    [
+                        'expected_version' => $expectedVersion,
+                        'current_version'  => (int) $latestRow['version'],
+                        'application'      => $this->hydrateApplicationForClient($studentId, $latestRow, $matchedSession, $rawPlannerData, false),
+                    ]
+                );
+            }
+
+            throw new StrategySessionsConflictException(
+                $contextMessage . ' Please retry.',
+                'database_persistence_error',
+                503,
+                ['retryable' => true]
+            );
+        }
+
+        $freshRow = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
+            $rowId,
+            $studentId
+        ), ARRAY_A);
+
+        return $this->assertRowReadSucceeded($freshRow, $contextMessage);
+    }
+
+    /**
+     * Validate that a `(supported_tool, application_mode)` pair is explicitly allowlisted.
+     */
+    protected function assertAllowedToolApplicationMode(string $supportedTool, string $applicationMode, bool $throwAsConflict = false): void
+    {
+        if (!array_key_exists($supportedTool, self::SUPPORTED_TOOLS)) {
+            if ($throwAsConflict) {
+                throw new StrategySessionsConflictException(
+                    "Unsupported Strategy Session tool mapping: '{$supportedTool}'.",
+                    'unsupported_application_mode',
+                    422
+                );
+            }
+            throw new InvalidArgumentException("Unsupported Strategy Session tool mapping: '{$supportedTool}'.");
+        }
+
+        if (!array_key_exists($applicationMode, self::APPLICATION_MODES)) {
+            if ($throwAsConflict) {
+                throw new StrategySessionsConflictException(
+                    "Unsupported Strategy Session application_mode: '{$applicationMode}'.",
+                    'unsupported_application_mode',
+                    422
+                );
+            }
+            throw new InvalidArgumentException("Unsupported Strategy Session application_mode: '{$applicationMode}'.");
+        }
+
+        $allowedModes = self::ALLOWED_TOOL_APPLICATION_MODES[$supportedTool] ?? [];
+        if (!in_array($applicationMode, $allowedModes, true)) {
+            $msg = sprintf(
+                "Invalid combination: supported_tool '%s' does not allow application_mode '%s'. Allowed modes: %s.",
+                $supportedTool,
+                $applicationMode,
+                implode(', ', $allowedModes)
+            );
+            if ($throwAsConflict) {
+                throw new StrategySessionsConflictException($msg, 'unsupported_application_mode', 422);
+            }
+            throw new InvalidArgumentException($msg);
+        }
     }
 
     /**
@@ -445,7 +740,7 @@ class StrategySessionsService
             : $status;
 
         $mediaProvider = trim(sanitize_text_field((string) ($payload['media_provider'] ?? 'local_fixture')));
-        $mediaReference = trim(sanitize_text_field((string) ($payload['media_reference'] ?? 'sample-lecture.mp4')));
+        $mediaReference = trim(sanitize_text_field((string) ($payload['media_reference'] ?? 'sample_lecture.mp4')));
         if ($mediaReference === '') {
             throw new InvalidArgumentException('Strategy Session requires a valid media_reference.');
         }
@@ -461,15 +756,11 @@ class StrategySessionsService
             throw new InvalidArgumentException("Unsupported Strategy Session tool mapping: '{$supportedTool}'.");
         }
 
-        $applicationMode = strtolower(trim((string) ($rawExercise['application_mode'] ?? ($payload['application_mode'] ?? 'standalone_method'))));
-        if (!array_key_exists($applicationMode, self::APPLICATION_MODES)) {
-            throw new InvalidArgumentException("Unsupported Strategy Session application_mode: '{$applicationMode}'.");
-        }
-
-        // If supportedTool is 'none', applicationMode must be standalone_method
-        if ($supportedTool === 'none') {
-            $applicationMode = 'standalone_method';
-        }
+        $defaultAppMode = in_array($supportedTool, ['weekly_planner', 'daily_missions'], true)
+            ? 'edit_or_create_task'
+            : 'standalone_method';
+        $applicationMode = strtolower(trim((string) ($rawExercise['application_mode'] ?? ($payload['application_mode'] ?? $defaultAppMode))));
+        $this->assertAllowedToolApplicationMode($supportedTool, $applicationMode, false);
 
         $exerciseTitle = trim(sanitize_text_field((string) ($rawExercise['title'] ?? ($payload['exercise_title'] ?? ''))));
         if ($exerciseTitle === '') {
@@ -482,8 +773,8 @@ class StrategySessionsService
 
         $supportsTaskSelector = array_key_exists('supports_task_selector', $rawExercise)
             ? (bool) $rawExercise['supports_task_selector']
-            : (($supportedTool === 'weekly_planner' || $supportedTool === 'daily_missions')
-                && in_array($applicationMode, ['edit_or_create_task', 'edit_existing_task', 'create_task'], true));
+            : (in_array($supportedTool, ['weekly_planner', 'daily_missions', 'focus_blocks'], true)
+                && in_array($applicationMode, ['edit_or_create_task', 'edit_existing_task'], true));
         $supportsNewTask = array_key_exists('supports_new_task', $rawExercise)
             ? (bool) $rawExercise['supports_new_task']
             : (($supportedTool === 'weekly_planner' || $supportedTool === 'daily_missions')
@@ -527,24 +818,10 @@ class StrategySessionsService
             ];
         }
 
-        // Normalize optional captions (only present when explicitly supplied)
+        // Normalize optional captions (ONLY when real caption cues, vtt_content, or vtt_url are supplied; never fabricate copy)
         $captions = [];
         $rawCaptions = is_array($payload['captions'] ?? null) ? $payload['captions'] : [];
-        if (empty($rawCaptions) && !empty($payload['captions_available'])) {
-            $captions = [
-                'available' => true,
-                'language'  => 'en',
-                'label'     => 'English',
-                'vtt_url'   => null,
-                'cues'      => [
-                    [
-                        'start_seconds' => 0,
-                        'end_seconds'   => max(10, $durationSeconds),
-                        'text'          => $learningOutcome !== '' ? $learningOutcome : $title,
-                    ],
-                ],
-            ];
-        } elseif (!empty($rawCaptions['cues']) && is_array($rawCaptions['cues'])) {
+        if (!empty($rawCaptions['cues']) && is_array($rawCaptions['cues'])) {
             $cues = [];
             foreach ($rawCaptions['cues'] as $cue) {
                 if (!is_array($cue)) {
@@ -567,6 +844,18 @@ class StrategySessionsService
                     'label'     => sanitize_text_field((string) ($rawCaptions['label'] ?? 'English')),
                     'vtt_url'   => !empty($rawCaptions['vtt_url']) ? esc_url_raw((string) $rawCaptions['vtt_url']) : null,
                     'cues'      => $cues,
+                ];
+            }
+        } elseif (!empty($rawCaptions['vtt_content']) && is_string($rawCaptions['vtt_content'])) {
+            $vttRaw = trim($rawCaptions['vtt_content']);
+            if ($vttRaw !== '') {
+                $captions = [
+                    'available'   => true,
+                    'language'    => sanitize_text_field((string) ($rawCaptions['language'] ?? 'en')),
+                    'label'       => sanitize_text_field((string) ($rawCaptions['label'] ?? 'English')),
+                    'vtt_url'     => !empty($rawCaptions['vtt_url']) ? esc_url_raw((string) $rawCaptions['vtt_url']) : null,
+                    'vtt_content' => $vttRaw,
+                    'cues'        => [],
                 ];
             }
         } elseif (!empty($rawCaptions['vtt_url'])) {
@@ -749,12 +1038,27 @@ class StrategySessionsService
             "SELECT id FROM {$this->specsTable()} WHERE lesson_id = %d LIMIT 1",
             $lessonId
         ));
+        $this->assertNoDbError('Database error while reading strategy session spec.');
 
         if ($existingSpecId > 0) {
-            $this->wpdb->update($this->specsTable(), $specRow, ['id' => $existingSpecId]);
+            $updatedSpec = $this->wpdb->update($this->specsTable(), $specRow, ['id' => $existingSpecId]);
+            if ($updatedSpec === false || $this->wpdb->last_error !== '') {
+                throw new StrategySessionsConflictException(
+                    'Database error while updating strategy session spec.',
+                    'database_write_failed',
+                    503
+                );
+            }
         } else {
             $specRow['created_at'] = $now;
-            $this->wpdb->insert($this->specsTable(), $specRow);
+            $insertedSpec = $this->wpdb->insert($this->specsTable(), $specRow);
+            if ($insertedSpec === false || $this->wpdb->last_error !== '') {
+                throw new StrategySessionsConflictException(
+                    'Database error while inserting strategy session spec.',
+                    'database_write_failed',
+                    503
+                );
+            }
         }
 
         $lessonRow = $this->wpdb->get_row($this->wpdb->prepare(
@@ -764,13 +1068,15 @@ class StrategySessionsService
              WHERE l.id = %d LIMIT 1",
             $lessonId
         ), ARRAY_A);
+        $this->assertRowReadSucceeded($lessonRow, 'Failed to read strategy session lesson after upsert.');
 
         $specDbRow = $this->wpdb->get_row($this->wpdb->prepare(
             "SELECT * FROM {$this->specsTable()} WHERE lesson_id = %d LIMIT 1",
             $lessonId
         ), ARRAY_A);
+        $this->assertRowReadSucceeded($specDbRow, 'Failed to read strategy session spec after upsert.');
 
-        return $this->hydrateSessionSummary($lessonRow ?: [], $specDbRow ?: [], null, null);
+        return $this->hydrateSessionSummary($lessonRow, $specDbRow, null, null);
     }
 
     /**
@@ -821,9 +1127,7 @@ class StrategySessionsService
             ARRAY_A
         );
 
-        if ($this->wpdb->last_error !== '') {
-            throw new RuntimeException('Database error while loading Strategy Sessions: ' . $this->wpdb->last_error, 503);
-        }
+        $this->assertNoDbError('Database error while loading Strategy Sessions.');
 
         if (empty($lessons)) {
             return [];
@@ -838,8 +1142,9 @@ class StrategySessionsService
             $specRows = $this->wpdb->get_results($this->wpdb->prepare(
                 "SELECT * FROM {$this->specsTable()} WHERE lesson_id IN ({$placeholders})",
                 ...$lessonIds
-            ), ARRAY_A) ?: [];
-            foreach ($specRows as $sr) {
+            ), ARRAY_A);
+            $this->assertNoDbError('Database error while loading Strategy Session specs.');
+            foreach ($specRows ?: [] as $sr) {
                 if (!$includeFixtures && !empty($sr['is_test_fixture'])) {
                     continue;
                 }
@@ -854,8 +1159,9 @@ class StrategySessionsService
                 "SELECT * FROM {$this->progressTable()} WHERE student_id = %d AND lesson_id IN ({$placeholders})",
                 $studentId,
                 ...$lessonIds
-            ), ARRAY_A) ?: [];
-            foreach ($progRows as $pr) {
+            ), ARRAY_A);
+            $this->assertNoDbError('Database error while loading Strategy Session playback progress.');
+            foreach ($progRows ?: [] as $pr) {
                 $progressByLesson[(int) $pr['lesson_id']] = $pr;
             }
         }
@@ -869,8 +1175,9 @@ class StrategySessionsService
                  ORDER BY id DESC",
                 $studentId,
                 ...array_merge($lessonIds, $lessonIds)
-            ), ARRAY_A) ?: [];
-            foreach ($appRows as $ar) {
+            ), ARRAY_A);
+            $this->assertNoDbError('Database error while loading Strategy Session applications.');
+            foreach ($appRows ?: [] as $ar) {
                 $lid = (int) (!empty($ar['session_id']) ? $ar['session_id'] : ($ar['lesson_id'] ?? 0));
                 if ($lid > 0 && !isset($appsByLesson[$lid])) {
                     $appsByLesson[$lid] = $ar;
@@ -1338,42 +1645,33 @@ class StrategySessionsService
             );
         }
 
-        // Check media availability & generate playback session token for interactive student viewer
-        $rawLessonObj = $this->courseRepo->getLessonById($sessionId);
-        $mediaRef = $rawLessonObj && !empty($rawLessonObj->media_reference) ? trim((string) $rawLessonObj->media_reference) : '';
-        $mediaAvailable = false;
-        $playbackSession = null;
+        // Check media availability & generate playback session token using the MediaProviderInterface contract
+        [$mediaAvailable, $playbackSession] = $this->resolveSessionMediaAndPlayback(
+            $studentId,
+            $sessionId,
+            $matchedSession,
+            $isParentViewer
+        );
 
-        if ($mediaRef !== '') {
-            $fixturePath = null;
-            if (method_exists($this->mediaProvider, 'resolveFixturePath')) {
-                $fixturePath = $this->mediaProvider->resolveFixturePath($mediaRef);
-            }
-            if (!$fixturePath || !file_exists($fixturePath)) {
-                $outsideRoot = defined('ABSPATH')
-                    ? dirname(untrailingslashit(ABSPATH)) . '/protected_fixtures'
-                    : dirname(__DIR__, 5) . '/protected_fixtures';
-                $refName = basename($mediaRef);
-                if (file_exists($outsideRoot . '/' . $refName)) {
-                    $fixturePath = $outsideRoot . '/' . $refName;
+        // Attach authenticated caption track URL only when real caption cues/VTT exist
+        $captionsTrackUrl = null;
+        if (!empty($matchedSession['has_captions']) && is_array($matchedSession['captions'] ?? null)) {
+            if (!empty($matchedSession['captions']['vtt_url'])) {
+                $captionsTrackUrl = (string) $matchedSession['captions']['vtt_url'];
+                if (str_contains($captionsTrackUrl, '/wp-json/') && !str_contains($captionsTrackUrl, '_wpnonce=')) {
+                    $captionsTrackUrl = add_query_arg('_wpnonce', wp_create_nonce('wp_rest'), $captionsTrackUrl);
                 }
+            } elseif (!empty($matchedSession['captions']['cues']) || !empty($matchedSession['captions']['vtt_content'])) {
+                $captionsTrackUrl = add_query_arg(
+                    '_wpnonce',
+                    wp_create_nonce('wp_rest'),
+                    rest_url('cnm-dashboard/v1/refocus/strategy-sessions/session/' . $sessionId . '/captions.vtt')
+                );
             }
-            if ($fixturePath && file_exists($fixturePath)) {
-                $mediaAvailable = true;
-                if (!$isParentViewer) {
-                    try {
-                        $tokenData = $this->mediaProvider->generatePlaybackSession($studentId, $sessionId, $mediaRef);
-                        $playbackSession = [
-                            'session_token' => $tokenData['token'],
-                            'expires_at'    => $tokenData['expires_at'],
-                            'stream_url'    => $tokenData['stream_url'],
-                            'provider'      => $tokenData['provider'],
-                        ];
-                    } catch (Throwable $e) {
-                        $mediaAvailable = false;
-                    }
-                }
-            }
+            $matchedSession['captions']['track_url'] = $captionsTrackUrl;
+        }
+        if ($playbackSession !== null) {
+            $playbackSession['captions_track_url'] = $captionsTrackUrl;
         }
 
         // Load student-owned bookmarks & doubts for this lesson (excluded for parent viewer)
@@ -1684,17 +1982,199 @@ class StrategySessionsService
     }
 
     /* =========================================================================
-     * 3. PLAYBACK, BOOKMARKS & DOUBTS (Section 5)
+     * 3. PLAYBACK, CAPTIONS, BOOKMARKS & DOUBTS (Section 5)
      * ========================================================================= */
 
     /**
-     * Record playback position or seek event via `LectureProgressRepository::recordHeartbeat()`.
+     * Resolve local fixture file path when using `LocalFixtureMediaProvider`.
+     */
+    protected function resolveLocalFixtureFilePath(string $mediaRef): ?string
+    {
+        if ($mediaRef === '') {
+            return null;
+        }
+        $candidates = [$mediaRef];
+        if ($mediaRef === 'sample-lecture.mp4') {
+            $candidates[] = 'sample_lecture.mp4';
+        }
+        foreach ($candidates as $cand) {
+            if (method_exists($this->mediaProvider, 'resolveFixturePath')) {
+                $path = $this->mediaProvider->resolveFixturePath($cand);
+                if (is_string($path) && $path !== '' && is_file($path)) {
+                    return $path;
+                }
+            }
+            $outsideRoot = defined('ABSPATH')
+                ? dirname(untrailingslashit(ABSPATH)) . '/protected_fixtures'
+                : dirname(__DIR__, 5) . '/protected_fixtures';
+            $refName = basename($cand);
+            if ($refName !== '' && is_file($outsideRoot . '/' . $refName)) {
+                return $outsideRoot . '/' . $refName;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resolve media availability and generate an authorised playback session through `MediaProviderInterface`.
      *
-     * Strictly separates `resume_position_seconds` (`last_position_seconds`) from
-     * `covered_seconds` (`watched_seconds` / `watched_intervals`).
-     * Seeking ahead updates `resume_position_seconds` without manufacturing watched coverage.
-     * Watching a session never completes a mission, marks a strategy as tried,
-     * changes a rating, modifies a plan, or awards XP.
+     * - Production/external `MediaProviderInterface` implementations are called directly via `generatePlaybackSession()`
+     *   without requiring local files in `protected_fixtures/`.
+     * - `LocalFixtureMediaProvider` verifies the local fixture exists before issuing a stream session.
+     * - Appends `_wpnonce` to local `/wp-json/` stream URLs so HTML5 `<video>` elements authenticate cleanly with cookies.
+     *
+     * @param array<string, mixed> $matchedSession
+     * @return array{0: bool, 1: array<string, mixed>|null}
+     */
+    protected function resolveSessionMediaAndPlayback(
+        int $studentId,
+        int $sessionId,
+        array $matchedSession,
+        bool $isParentViewer
+    ): array {
+        $rawLessonObj = $this->courseRepo->getLessonById($sessionId);
+        $mediaRef = $rawLessonObj && !empty($rawLessonObj->media_reference)
+            ? trim((string) $rawLessonObj->media_reference)
+            : '';
+
+        if ($mediaRef === '' || str_contains($mediaRef, 'unavailable') || str_contains($mediaRef, 'missing')) {
+            return [false, null];
+        }
+
+        $isLocalFixtureProvider = ($this->mediaProvider instanceof LocalFixtureMediaProvider);
+        $effectiveMediaRef = $mediaRef;
+
+        if ($isLocalFixtureProvider) {
+            $fixturePath = $this->resolveLocalFixtureFilePath($mediaRef);
+            if ($fixturePath === null) {
+                return [false, null];
+            }
+            $effectiveMediaRef = basename($fixturePath);
+        }
+
+        if ($isParentViewer) {
+            return [true, null];
+        }
+
+        try {
+            $tokenData = $this->mediaProvider->generatePlaybackSession($studentId, $sessionId, $effectiveMediaRef);
+            $streamUrl = isset($tokenData['stream_url']) ? trim((string) $tokenData['stream_url']) : '';
+            if ($streamUrl === '') {
+                return [false, null];
+            }
+            if (str_contains($streamUrl, '/wp-json/') && !str_contains($streamUrl, '_wpnonce=')) {
+                $streamUrl = add_query_arg('_wpnonce', wp_create_nonce('wp_rest'), $streamUrl);
+            }
+
+            return [
+                true,
+                [
+                    'session_token' => (string) ($tokenData['token'] ?? ''),
+                    'expires_at'    => (int) ($tokenData['expires_at'] ?? (time() + 3600)),
+                    'stream_url'    => $streamUrl,
+                    'provider'      => (string) ($tokenData['provider'] ?? ($matchedSession['media_provider'] ?? 'local_fixture')),
+                ],
+            ];
+        } catch (Throwable $e) {
+            return [false, null];
+        }
+    }
+
+    /**
+     * Render the authenticated WebVTT (`text/vtt`) caption track for a Strategy Session
+     * when real caption cues or WebVTT content are authored on the session.
+     */
+    public function getSessionCaptionsVtt(int $studentId, int $sessionId): string
+    {
+        if ($sessionId <= 0) {
+            throw new InvalidArgumentException('Valid session_id is required.');
+        }
+
+        $sessions = $this->loadAccessiblePublishedSessions($studentId);
+        $matched = null;
+        foreach ($sessions as $s) {
+            if ((int) $s['session_id'] === $sessionId) {
+                $matched = $s;
+                break;
+            }
+        }
+        if ($matched === null) {
+            throw new StrategySessionsConflictException(
+                'This strategy session is not published or accessible.',
+                'session_access_denied',
+                403
+            );
+        }
+
+        $captions = is_array($matched['captions'] ?? null) ? $matched['captions'] : [];
+        if (empty($captions['available'])) {
+            throw new StrategySessionsConflictException(
+                'No caption track is available for this strategy session.',
+                'captions_unavailable',
+                404
+            );
+        }
+
+        if (!empty($captions['vtt_content']) && is_string($captions['vtt_content'])) {
+            $rawVtt = trim($captions['vtt_content']);
+            if (!str_starts_with($rawVtt, 'WEBVTT')) {
+                $rawVtt = "WEBVTT\n\n" . $rawVtt;
+            }
+            return $rawVtt . "\n";
+        }
+
+        $cues = is_array($captions['cues'] ?? null) ? $captions['cues'] : [];
+        if (empty($cues)) {
+            throw new StrategySessionsConflictException(
+                'No caption cues are available for this strategy session.',
+                'captions_unavailable',
+                404
+            );
+        }
+
+        $lines = ['WEBVTT', ''];
+        foreach ($cues as $idx => $cue) {
+            if (!is_array($cue)) {
+                continue;
+            }
+            $text = trim((string) ($cue['text'] ?? ''));
+            if ($text === '') {
+                continue;
+            }
+            $startSec = max(0.0, (float) ($cue['start_seconds'] ?? 0));
+            $endSec = max($startSec + 0.5, (float) ($cue['end_seconds'] ?? ($startSec + 5.0)));
+            $lines[] = (string) ($idx + 1);
+            $lines[] = self::formatVttTimestamp($startSec) . ' --> ' . self::formatVttTimestamp($endSec);
+            $lines[] = $text;
+            $lines[] = '';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    protected static function formatVttTimestamp(float $seconds): string
+    {
+        $totalMs = max(0, (int) round($seconds * 1000));
+        $ms = $totalMs % 1000;
+        $totalSec = intdiv($totalMs, 1000);
+        $s = $totalSec % 60;
+        $totalMin = intdiv($totalSec, 60);
+        $m = $totalMin % 60;
+        $h = intdiv($totalMin, 60);
+        return sprintf('%02d:%02d:%02d.%03d', $h, $m, $s, $ms);
+    }
+
+    /**
+     * Record real media playback telemetry or seek event via `LectureProgressRepository::recordHeartbeat()`.
+     *
+     * Rules:
+     * - Strictly separates `resume_position_seconds` (`last_position_seconds`) from
+     *   `covered_seconds` (`watched_seconds` / `watched_intervals`).
+     * - Never uses `setClockForTesting()` in production code.
+     * - Never fabricates a historical `0.0s` start anchor or credits an initial interval from a single submitted position.
+     * - Paused, buffering, or unavailable media never manufactures watched coverage.
+     * - Watching a session never completes a mission, marks a strategy as tried,
+     *   changes a rating, modifies a plan, or awards XP.
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
@@ -1722,56 +2202,59 @@ class StrategySessionsService
             );
         }
 
-        $positionSeconds = isset($payload['position_seconds']) ? max(0.0, (float) $payload['position_seconds']) : 0.0;
-        $durationSeconds = (int) ($matched['duration_seconds'] ?? 0);
-        $event = strtolower(trim((string) ($payload['event'] ?? 'playback')));
-        $isSeeking = !empty($payload['is_seeking']) || $event === 'seek';
+        // Verify media is actually available before accepting playback telemetry
+        [$mediaAvailable] = $this->resolveSessionMediaAndPlayback($studentId, $sessionId, $matched, true);
+        if (!$mediaAvailable) {
+            throw new StrategySessionsConflictException(
+                'Video media is unavailable for this strategy session; playback cannot be recorded.',
+                'media_unavailable',
+                409
+            );
+        }
 
-        $playSessionId = isset($payload['playback_session_id'])
-            ? (string) $payload['playback_session_id']
-            : (isset($payload['client_session_id'])
-                ? (string) $payload['client_session_id']
+        $positionSeconds = isset($payload['position_seconds']) ? max(0.0, (float) $payload['position_seconds']) : 0.0;
+        $durationSeconds = isset($payload['duration_seconds']) && is_numeric($payload['duration_seconds']) && (int) $payload['duration_seconds'] > 0
+            ? (int) $payload['duration_seconds']
+            : (int) ($matched['duration_seconds'] ?? 0);
+
+        $rawEvent = strtolower(trim((string) ($payload['event'] ?? 'playback')));
+        if (!in_array($rawEvent, ['play', 'playback', 'timeupdate', 'pause', 'ended', 'seek'], true)) {
+            $rawEvent = 'playback';
+        }
+        if ($rawEvent === 'timeupdate') {
+            $rawEvent = 'playback';
+        }
+
+        $isSeeking = !empty($payload['is_seeking']) || $rawEvent === 'seek';
+        $isPausedOrBuffering = !empty($payload['is_paused']) || !empty($payload['is_buffering']) || $rawEvent === 'pause';
+
+        $effectiveEvent = $isSeeking
+            ? 'seek'
+            : ($isPausedOrBuffering ? 'pause' : $rawEvent);
+
+        $playSessionId = isset($payload['playback_session_id']) && trim((string) $payload['playback_session_id']) !== ''
+            ? trim(sanitize_text_field((string) $payload['playback_session_id']))
+            : (isset($payload['client_session_id']) && trim((string) $payload['client_session_id']) !== ''
+                ? trim(sanitize_text_field((string) $payload['client_session_id']))
                 : ('ss_play_' . $studentId . '_' . $sessionId));
 
         $existingProg = $this->progressRepo->getProgress($studentId, $sessionId);
+        $this->assertNoDbError('Database error while reading lecture playback progress.');
 
-        // If this is the first non-seek playback heartbeat for a session (e.g. watched 0s -> 30s),
-        // establish the 0s start anchor first so [0, positionSeconds] is credited without crediting seeks.
-        if ($existingProg === null && !$isSeeking && $positionSeconds > 0.0 && $positionSeconds <= 60.0) {
-            $nowMs = (int) round(microtime(true) * 1000);
-            $startMs = $nowMs - (int) round($positionSeconds * 1000);
-            try {
-                $this->progressRepo->setClockForTesting(static fn(): int => $startMs);
-                $this->progressRepo->recordHeartbeat(
-                    $studentId,
-                    $sessionId,
-                    0.0,
-                    $durationSeconds,
-                    [
-                        'event'         => 'play',
-                        'is_seeking'    => false,
-                        'session_id'    => $playSessionId,
-                        'seq'           => 1,
-                        'playback_rate' => 1.0,
-                    ]
-                );
-                $this->progressRepo->setClockForTesting(static fn(): int => $nowMs);
-                $existingProg = $this->progressRepo->getProgress($studentId, $sessionId);
-            } finally {
-                $this->progressRepo->setClockForTesting(null);
-            }
-        }
-
-        $nextSeq = isset($payload['seq']) && is_numeric($payload['seq'])
+        $nextSeq = isset($payload['seq']) && is_numeric($payload['seq']) && (int) $payload['seq'] > 0
             ? (int) $payload['seq']
             : ($existingProg !== null && isset($existingProg->coverage_seq) ? ((int) $existingProg->coverage_seq + 1) : 1);
 
+        $playbackRate = isset($payload['playback_rate']) && is_numeric($payload['playback_rate'])
+            ? max(0.25, min(2.0, (float) $payload['playback_rate']))
+            : 1.0;
+
         $telemetry = [
-            'event'         => $isSeeking ? 'seek' : $event,
+            'event'         => $effectiveEvent,
             'is_seeking'    => $isSeeking,
             'session_id'    => $playSessionId,
             'seq'           => $nextSeq,
-            'playback_rate' => isset($payload['playback_rate']) && is_numeric($payload['playback_rate']) ? (float) $payload['playback_rate'] : 1.0,
+            'playback_rate' => $playbackRate,
         ];
 
         $progress = $this->progressRepo->recordHeartbeat(
@@ -1781,6 +2264,7 @@ class StrategySessionsService
             $durationSeconds,
             $telemetry
         );
+        $this->assertNoDbError('Database error while saving lecture playback progress.');
 
         $resumeSec = (int) ($progress['last_position_seconds'] ?? (int) floor($positionSeconds));
         $coveredSec = round((float) ($progress['watched_seconds'] ?? 0.0), 2);
@@ -2082,9 +2566,9 @@ class StrategySessionsService
              WHERE student_id = %d
              ORDER BY updated_at DESC, id DESC",
             $studentId
-        ), ARRAY_A) ?: [];
-
-        if (empty($rows)) {
+        ), ARRAY_A);
+        $this->assertNoDbError('Database error while loading student strategy applications.');
+        if (!is_array($rows) || empty($rows)) {
             return [];
         }
 
@@ -2154,6 +2638,7 @@ class StrategySessionsService
                 $sessionId
             ), ARRAY_A);
         }
+        $this->assertNoDbError('Database error while loading current session application.');
 
         if (!$row) {
             return null;
@@ -2982,32 +3467,215 @@ class StrategySessionsService
     }
 
     /**
-     * Build a neutral Before vs Proposed task change comparison preview (Section 6).
-     * Does not mutate the planner.
+     * Validate and resolve the executable task change mode against the session's authored
+     * `(supported_tool, application_mode)` contract before any mutation or preview.
      *
-     * @param array<string, mixed> $rawPlannerData
-     * @param array<string, mixed> $proposedChange
+     * Rules (Finding 5):
+     * - Explicitly allowlists `supported_tool` + `application_mode` combinations.
+     * - Explicitly allowlists executable task change modes (`edit_task`, `create_task`, `none`).
+     * - Rejects unknown modes before any mutation.
+     * - A `standalone_method` (or `supported_tool = 'none'`) must never gain planner-edit or task-creation capability.
+     * - An `edit_existing_task` exercise must never create a task.
+     * - A `create_task` exercise must never silently edit an existing task.
+     *
+     * @param array<string, mixed> $matchedSession
+     * @param array<string, mixed> $rawProposedChange
+     */
+    protected function resolveAndValidateTaskChangeMode(
+        array $matchedSession,
+        ?string $linkedTaskId,
+        array $rawProposedChange,
+        bool $requireExecutablePlannerMode = false
+    ): string {
+        $supportedTool = strtolower(trim((string) ($matchedSession['exercise_spec']['supported_tool'] ?? 'none')));
+        $applicationMode = strtolower(trim((string) ($matchedSession['exercise_spec']['application_mode'] ?? 'standalone_method')));
+        $this->assertAllowedToolApplicationMode($supportedTool, $applicationMode, true);
+
+        $hasExplicitMode = isset($rawProposedChange['mode']) && trim((string) $rawProposedChange['mode']) !== '';
+        $rawMode = $hasExplicitMode ? strtolower(trim((string) $rawProposedChange['mode'])) : '';
+        if ($hasExplicitMode && !in_array($rawMode, self::EXECUTABLE_TASK_CHANGE_MODES, true)) {
+            throw new InvalidArgumentException("Unsupported task change mode: '{$rawMode}'. Allowed modes: edit_task, create_task, none.");
+        }
+
+        $wantsCreate = ($rawMode === 'create_task') || !empty($rawProposedChange['create_new_task']);
+        $hasLinkedTask = ($linkedTaskId !== null && $linkedTaskId !== '');
+
+        if ($applicationMode === 'standalone_method' || $supportedTool === 'none') {
+            if ($requireExecutablePlannerMode || $hasLinkedTask || $wantsCreate || $rawMode === 'edit_task') {
+                throw new StrategySessionsConflictException(
+                    'This standalone study method is applied directly during study and does not support editing or creating planner tasks.',
+                    'unsupported_application_mode',
+                    422
+                );
+            }
+            return 'none';
+        }
+
+        if ($applicationMode === 'edit_existing_task') {
+            if ($wantsCreate || $rawMode === 'create_task') {
+                throw new StrategySessionsConflictException(
+                    'This exercise is configured to edit an existing planner task and cannot create a new task.',
+                    'create_task_not_allowed_for_mode',
+                    422
+                );
+            }
+            if ($requireExecutablePlannerMode && !$hasLinkedTask) {
+                throw new StrategySessionsConflictException(
+                    'Please select an existing task from your study plan to apply this exercise.',
+                    'unsupported_application_mode',
+                    422
+                );
+            }
+            return $hasLinkedTask ? 'edit_task' : ($rawMode !== '' ? $rawMode : 'none');
+        }
+
+        if ($applicationMode === 'create_task') {
+            if ($hasLinkedTask || $rawMode === 'edit_task') {
+                throw new StrategySessionsConflictException(
+                    'This exercise creates a new planner task and cannot edit an existing task.',
+                    'edit_task_not_allowed_for_mode',
+                    422
+                );
+            }
+            if ($requireExecutablePlannerMode) {
+                return 'create_task';
+            }
+            return ($wantsCreate || $rawMode === 'create_task') ? 'create_task' : 'none';
+        }
+
+        // application_mode === 'edit_or_create_task'
+        if ($rawMode === 'create_task' && $hasLinkedTask) {
+            throw new StrategySessionsConflictException(
+                'Cannot combine create_task mode with an existing linked_task_id.',
+                'unsupported_application_mode',
+                422
+            );
+        }
+        if ($rawMode === 'edit_task' && !$hasLinkedTask) {
+            throw new StrategySessionsConflictException(
+                'edit_task mode requires a valid linked_task_id.',
+                'unsupported_application_mode',
+                422
+            );
+        }
+
+        if ($hasLinkedTask) {
+            return 'edit_task';
+        }
+        if ($wantsCreate || $requireExecutablePlannerMode) {
+            return 'create_task';
+        }
+        return 'none';
+    }
+
+    /**
+     * Validate and normalize proposed duration, date, start time, single-day boundary,
+     * and completed-task title/objective preservation into one canonical specification
+     * shared by `saveExercise()`, `previewTaskChange()`, `applyTaskChange()`, and `buildTaskComparisonPreview()`.
+     *
+     * Never silently discards invalid fields while reporting success.
+     *
+     * @param array<string, mixed>|null $matchedSession
+     * @param array<string, mixed>      $rawPlannerData
+     * @param array<string, mixed>      $rawProposedChange
      * @param array<string, mixed>|null $baselineSnapshot
      * @return array<string, mixed>|null
      */
-    protected function buildTaskComparisonPreview(
+    protected function buildValidatedTaskChangeSpec(
         int $studentId,
+        ?array $matchedSession,
         array $rawPlannerData,
         int $plannerRevision,
         ?string $linkedTaskId,
-        array $proposedChange,
+        array $rawProposedChange,
         string $chosenActionText = '',
-        ?array $baselineSnapshot = null
+        ?string $explicitTargetDate = null,
+        ?array $baselineSnapshot = null,
+        bool $strictValidation = true,
+        bool $requireExecutablePlannerMode = false
     ): ?array {
-        $mode = !empty($proposedChange['mode'])
-            ? (string) $proposedChange['mode']
-            : (($linkedTaskId !== null && $linkedTaskId !== '') ? 'edit_task' : (!empty($proposedChange['create_new_task']) ? 'create_task' : 'none'));
+        $mode = $matchedSession !== null
+            ? $this->resolveAndValidateTaskChangeMode($matchedSession, $linkedTaskId, $rawProposedChange, $requireExecutablePlannerMode)
+            : (!empty($rawProposedChange['mode'])
+                ? (string) $rawProposedChange['mode']
+                : (($linkedTaskId !== null && $linkedTaskId !== '') ? 'edit_task' : (!empty($rawProposedChange['create_new_task']) ? 'create_task' : 'none')));
+
+        // Validate explicit duration if supplied in proposed_task_change
+        $explicitDuration = null;
+        if (array_key_exists('proposed_duration_minutes', $rawProposedChange) && $rawProposedChange['proposed_duration_minutes'] !== null && $rawProposedChange['proposed_duration_minutes'] !== '') {
+            if (!is_numeric($rawProposedChange['proposed_duration_minutes'])) {
+                if ($strictValidation) {
+                    throw new StrategySessionsConflictException(
+                        'Invalid proposed_duration_minutes. Must be an integer between 5 and 480 minutes.',
+                        'invalid_proposed_duration',
+                        422
+                    );
+                }
+            } else {
+                $durVal = (int) $rawProposedChange['proposed_duration_minutes'];
+                if ($durVal < 5 || $durVal > 480) {
+                    if ($strictValidation) {
+                        throw new StrategySessionsConflictException(
+                            'Duration must be between 5 and 480 minutes.',
+                            'invalid_proposed_duration',
+                            422
+                        );
+                    }
+                } else {
+                    $explicitDuration = $durVal;
+                }
+            }
+        }
+
+        // Validate explicit proposed_date / explicit_target_date if supplied
+        $rawDateCandidate = isset($rawProposedChange['proposed_date']) && trim((string) $rawProposedChange['proposed_date']) !== ''
+            ? trim(sanitize_text_field((string) $rawProposedChange['proposed_date']))
+            : ($explicitTargetDate !== null && trim($explicitTargetDate) !== '' ? trim($explicitTargetDate) : null);
+
+        if ($rawDateCandidate !== null) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDateCandidate)) {
+                if ($strictValidation) {
+                    throw new InvalidArgumentException('Invalid scheduled date. Expected YYYY-MM-DD.');
+                }
+                $rawDateCandidate = null;
+            } else {
+                $dp = explode('-', $rawDateCandidate);
+                if (!checkdate((int) $dp[1], (int) $dp[2], (int) $dp[0])) {
+                    if ($strictValidation) {
+                        throw new InvalidArgumentException('Invalid calendar date.');
+                    }
+                    $rawDateCandidate = null;
+                }
+            }
+        }
+
+        // Validate explicit proposed_start_time if supplied
+        $hasStartTimeKey = array_key_exists('proposed_start_time', $rawProposedChange);
+        $rawStartTime = $hasStartTimeKey && $rawProposedChange['proposed_start_time'] !== null
+            ? trim((string) $rawProposedChange['proposed_start_time'])
+            : '';
+        $normalizedStartTime = null;
+        if ($rawStartTime !== '' && strtolower($rawStartTime) !== 'flexible') {
+            $normalizedStartTime = PlanJourneyService::normalizeTimeHm($rawStartTime);
+            if ($normalizedStartTime === null) {
+                if ($strictValidation) {
+                    throw new InvalidArgumentException('Invalid start_time. Expected HH:MM (24-hour).');
+                }
+            }
+        }
 
         if ($mode === 'none' && ($linkedTaskId === null || $linkedTaskId === '')) {
             return null;
         }
 
-        if ($linkedTaskId !== null && $linkedTaskId !== '') {
+        $sessionTitle = $matchedSession !== null && !empty($matchedSession['title'])
+            ? (string) $matchedSession['title']
+            : (!empty($rawProposedChange['session_title']) ? (string) $rawProposedChange['session_title'] : 'Strategy Session');
+        $defaultSpecDuration = $matchedSession !== null && isset($matchedSession['exercise_spec']['default_proposed_duration']) && is_numeric($matchedSession['exercise_spec']['default_proposed_duration'])
+            ? (int) $matchedSession['exercise_spec']['default_proposed_duration']
+            : null;
+
+        if ($mode === 'edit_task' && $linkedTaskId !== null && $linkedTaskId !== '') {
             $liveTask = $this->resolveLinkedPlannerTaskStatus($studentId, $linkedTaskId, $rawPlannerData, $baselineSnapshot, false);
             if (($liveTask['availability'] ?? '') !== 'available') {
                 return [
@@ -3020,23 +3688,45 @@ class StrategySessionsService
             }
 
             $currentDuration = $liveTask['duration_minutes'] ?? 45;
-            $proposedDuration = isset($proposedChange['proposed_duration_minutes']) && is_numeric($proposedChange['proposed_duration_minutes']) && (int) $proposedChange['proposed_duration_minutes'] > 0
-                ? (int) $proposedChange['proposed_duration_minutes']
-                : $this->extractMinutesFromActionText($chosenActionText, $currentDuration);
+            $proposedDuration = $explicitDuration
+                ?? $this->extractMinutesFromActionText($chosenActionText, $defaultSpecDuration ?? $currentDuration);
+            if ($proposedDuration !== null && ($proposedDuration < 5 || $proposedDuration > 480)) {
+                if ($strictValidation) {
+                    throw new InvalidArgumentException('Duration must be between 5 and 480 minutes.');
+                }
+                $proposedDuration = max(5, min(480, $proposedDuration));
+            }
 
             $currentDate = $liveTask['date'];
-            $proposedDate = !empty($proposedChange['proposed_date'])
-                ? (string) $proposedChange['proposed_date']
-                : $currentDate;
+            $proposedDate = $rawDateCandidate ?? $currentDate;
 
             $currentStartTime = $liveTask['start_time'];
-            $proposedStartTime = array_key_exists('proposed_start_time', $proposedChange)
-                ? ($proposedChange['proposed_start_time'] !== null && $proposedChange['proposed_start_time'] !== '' ? (string) $proposedChange['proposed_start_time'] : null)
+            $proposedStartTime = $hasStartTimeKey
+                ? $normalizedStartTime
                 : $currentStartTime;
 
-            $proposedTitle = !empty($proposedChange['proposed_title'])
-                ? trim((string) $proposedChange['proposed_title'])
-                : ($chosenActionText !== '' ? $chosenActionText : $liveTask['title']);
+            if ($strictValidation && $proposedDate !== null && $proposedStartTime !== null && $proposedDuration !== null) {
+                PlanJourneyService::assertTimedBlockFitsWithinDay($proposedStartTime, $proposedDuration, false, false);
+            }
+
+            $isCompletedTask = !empty($liveTask['is_completed']);
+            $rawProposedTitle = isset($rawProposedChange['proposed_title']) && trim((string) $rawProposedChange['proposed_title']) !== ''
+                ? trim(sanitize_text_field((string) $rawProposedChange['proposed_title']))
+                : ($chosenActionText !== '' ? $chosenActionText : (string) $liveTask['title']);
+
+            // Completed-task contract (Finding 5):
+            // Both preview and apply preserve the completed task's title and objective so completion history is never reset;
+            // the strategy step is attached to the task's notes. Preview never promises a title change that apply ignores.
+            $effectiveTitle = $isCompletedTask ? (string) $liveTask['title'] : $rawProposedTitle;
+            $titlePreservedForCompleted = $isCompletedTask && ($rawProposedTitle !== (string) $liveTask['title']);
+
+            $existingNotes = trim((string) ($liveTask['notes'] ?? ''));
+            $strategyNoteLine = $chosenActionText !== ''
+                ? sprintf('[Strategy Method: %s] %s', $sessionTitle, $chosenActionText)
+                : sprintf('[Strategy Method: %s]', $sessionTitle);
+            $mergedNotes = $existingNotes !== '' && !str_contains($existingNotes, $strategyNoteLine)
+                ? ($existingNotes . "\n" . $strategyNoteLine)
+                : ($existingNotes !== '' ? $existingNotes : $strategyNoteLine);
 
             $deltaMinutes = ($proposedDuration !== null && $currentDuration !== null)
                 ? ($proposedDuration - $currentDuration)
@@ -3051,12 +3741,18 @@ class StrategySessionsService
             );
 
             return [
-                'mode'                   => 'edit_task',
-                'task_id'                => $linkedTaskId,
-                'task_available'         => true,
-                'changed_since_baseline' => !empty($liveTask['changed_since_baseline']),
-                'planner_revision'       => $plannerRevision,
-                'current'                => [
+                'mode'                           => 'edit_task',
+                'task_id'                        => $linkedTaskId,
+                'task_available'                 => true,
+                'changed_since_baseline'         => !empty($liveTask['changed_since_baseline']),
+                'planner_revision'               => $plannerRevision,
+                'title_preserved_for_completed'  => $titlePreservedForCompleted,
+                'title_preserved_completed'      => $titlePreservedForCompleted,
+                'completed_preservation_note'    => $isCompletedTask
+                    ? 'Completed task title and objective are preserved; your strategy step is added to task notes.'
+                    : null,
+                'merged_notes'                   => $mergedNotes,
+                'current'                        => [
                     'task_id'          => $linkedTaskId,
                     'subject'          => $liveTask['subject'],
                     'title'            => $liveTask['title'],
@@ -3066,47 +3762,55 @@ class StrategySessionsService
                     'date'             => $currentDate,
                     'date_formatted'   => $liveTask['date_formatted'],
                     'start_time'       => $currentStartTime,
-                    'is_completed'     => $liveTask['is_completed'],
+                    'is_completed'     => $isCompletedTask,
                 ],
-                'proposed'               => [
-                    'task_id'          => $linkedTaskId,
-                    'subject'          => $liveTask['subject'],
-                    'title'            => $proposedTitle,
-                    'action_step'      => $chosenActionText !== '' ? $chosenActionText : $proposedTitle,
-                    'duration_minutes' => $proposedDuration,
-                    'duration_label'   => $proposedDuration !== null ? ($proposedDuration . ' min') : 'Untimed',
-                    'date'             => $proposedDate,
-                    'date_formatted'   => $proposedDate !== null ? date('D, j M', strtotime($proposedDate)) : 'Unscheduled',
-                    'start_time'       => $proposedStartTime,
-                    'preserves_id'     => true,
+                'proposed'                       => [
+                    'task_id'                       => $linkedTaskId,
+                    'subject'                       => $liveTask['subject'],
+                    'title'                         => $effectiveTitle,
+                    'action_step'                   => $chosenActionText !== '' ? $chosenActionText : $rawProposedTitle,
+                    'duration_minutes'              => $proposedDuration,
+                    'duration_label'                => $proposedDuration !== null ? ($proposedDuration . ' min') : 'Untimed',
+                    'date'                          => $proposedDate,
+                    'date_formatted'                => $proposedDate !== null ? date('D, j M', strtotime($proposedDate)) : 'Unscheduled',
+                    'start_time'                    => $proposedStartTime,
+                    'preserves_id'                  => true,
+                    'title_preserved_for_completed' => $titlePreservedForCompleted,
+                    'title_preserved_completed'     => $titlePreservedForCompleted,
                 ],
-                'delta_minutes'          => $deltaMinutes,
-                'delta_label'            => $deltaMinutes === 0
+                'delta_minutes'                  => $deltaMinutes,
+                'delta_label'                    => $deltaMinutes === 0
                     ? 'No change to total scheduled time'
                     : ($deltaMinutes < 0
                         ? sprintf('Frees %d min in your plan', abs($deltaMinutes))
                         : sprintf('Adds %d min to your plan', $deltaMinutes)),
-                'capacity_before'        => $capacityBefore,
-                'capacity_after'         => $capacityAfter,
+                'capacity_before'                => $capacityBefore,
+                'capacity_after'                 => $capacityAfter,
             ];
         }
 
         // Mode: create_task
-        $proposedTitle = !empty($proposedChange['proposed_title'])
-            ? trim((string) $proposedChange['proposed_title'])
-            : ($chosenActionText !== '' ? $chosenActionText : 'Focused Strategy Step');
-        $proposedSubject = !empty($proposedChange['proposed_subject'])
-            ? trim((string) $proposedChange['proposed_subject'])
+        $proposedTitle = isset($rawProposedChange['proposed_title']) && trim((string) $rawProposedChange['proposed_title']) !== ''
+            ? trim(sanitize_text_field((string) $rawProposedChange['proposed_title']))
+            : ($chosenActionText !== '' ? $chosenActionText : ('Strategy Step: ' . $sessionTitle));
+        $proposedSubject = isset($rawProposedChange['proposed_subject']) && trim((string) $rawProposedChange['proposed_subject']) !== ''
+            ? trim(sanitize_text_field((string) $rawProposedChange['proposed_subject']))
             : 'General';
-        $proposedDuration = isset($proposedChange['proposed_duration_minutes']) && is_numeric($proposedChange['proposed_duration_minutes']) && (int) $proposedChange['proposed_duration_minutes'] > 0
-            ? (int) $proposedChange['proposed_duration_minutes']
-            : ($this->extractMinutesFromActionText($chosenActionText, 25) ?? 25);
-        $proposedDate = !empty($proposedChange['proposed_date'])
-            ? (string) $proposedChange['proposed_date']
-            : null;
-        $proposedStartTime = !empty($proposedChange['proposed_start_time'])
-            ? (string) $proposedChange['proposed_start_time']
-            : null;
+        $proposedDuration = $explicitDuration
+            ?? ($this->extractMinutesFromActionText($chosenActionText, $defaultSpecDuration ?? 25) ?? 25);
+        if ($proposedDuration < 5 || $proposedDuration > 480) {
+            if ($strictValidation) {
+                throw new InvalidArgumentException('Duration must be between 5 and 480 minutes.');
+            }
+            $proposedDuration = max(5, min(480, $proposedDuration));
+        }
+
+        $proposedDate = $rawDateCandidate;
+        $proposedStartTime = $proposedDate !== null ? $normalizedStartTime : null;
+
+        if ($strictValidation && $proposedDate !== null && $proposedStartTime !== null) {
+            PlanJourneyService::assertTimedBlockFitsWithinDay($proposedStartTime, $proposedDuration, false, false);
+        }
 
         $capacityBefore = $this->computePlannerCapacitySummary($studentId, $rawPlannerData, $proposedDate, 0);
         $capacityAfter = $this->computePlannerCapacitySummary(
@@ -3142,6 +3846,42 @@ class StrategySessionsService
     }
 
     /**
+     * Build a neutral Before vs Proposed task change comparison preview (Section 6).
+     * Delegates to `buildValidatedTaskChangeSpec()` so preview and apply share one canonical specification.
+     *
+     * @param array<string, mixed>      $rawPlannerData
+     * @param array<string, mixed>      $proposedChange
+     * @param array<string, mixed>|null $baselineSnapshot
+     * @param array<string, mixed>|null $matchedSession
+     * @return array<string, mixed>|null
+     */
+    protected function buildTaskComparisonPreview(
+        int $studentId,
+        array $rawPlannerData,
+        int $plannerRevision,
+        ?string $linkedTaskId,
+        array $proposedChange,
+        string $chosenActionText = '',
+        ?array $baselineSnapshot = null,
+        ?array $matchedSession = null,
+        bool $strictValidation = false
+    ): ?array {
+        return $this->buildValidatedTaskChangeSpec(
+            $studentId,
+            $matchedSession,
+            $rawPlannerData,
+            $plannerRevision,
+            $linkedTaskId,
+            $proposedChange,
+            $chosenActionText,
+            null,
+            $baselineSnapshot,
+            $strictValidation,
+            false
+        );
+    }
+
+    /**
      * Extract a leading or embedded minute duration (e.g. "25 min · Torque...") if present,
      * falling back to `$defaultMinutes`.
      */
@@ -3160,10 +3900,14 @@ class StrategySessionsService
      * Save an exercise draft or saved application for a Strategy Session (Section 5, 6, 9).
      *
      * Rules:
-     * - Does NOT mutate the student's planner (`power_planner/default`) until `applyTaskChange()` is explicitly confirmed.
-     * - Enforces `action_id` idempotency and payload binding (HTTP 409 `action_payload_conflict` on changed payload under same `action_id`).
-     * - Enforces `expected_version` optimistic concurrency (HTTP 409 `stale_application_version` on concurrent tab conflict).
-     * - Supports saving an application with or without a linked planner task or schedule.
+     * - Serialized per student via `acquireStudentMutationLock()` + atomic CAS updates (`atomicUpdateApplicationRow()`).
+     * - Enforces `supported_tool` / `application_mode` boundaries (e.g., `standalone_method` cannot link or edit a task,
+     *   `edit_existing_task` cannot create a task, `create_task` cannot edit an existing task).
+     * - Strictly binds `application_uid` to its original `session_id` (throws 409 `application_session_mismatch` on cross-session reuse)
+     *   and preserves `session_version`, `content_version`, and `exercise_version` provenance.
+     * - Resolves committed `action_id` retries BEFORE rejecting stale `expected_version`.
+     * - Requires valid `expected_version` when updating an existing application record.
+     * - Checks all DB reads and writes for errors; never falls back to an older row after a failed write.
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
@@ -3180,347 +3924,418 @@ class StrategySessionsService
             throw new InvalidArgumentException('action_id is required for idempotent exercise saving.');
         }
 
-        $sessions = $this->loadAccessiblePublishedSessions($studentId);
-        $matchedSession = null;
-        foreach ($sessions as $s) {
-            if ((int) $s['session_id'] === $sessionId) {
-                $matchedSession = $s;
-                break;
-            }
-        }
-        if ($matchedSession === null) {
-            throw new StrategySessionsConflictException(
-                'This strategy session is not published or accessible.',
-                'session_access_denied',
-                403
-            );
-        }
-
-        $saveMode = strtolower(trim((string) ($payload['save_mode'] ?? ($payload['exercise_status'] ?? 'draft'))));
-        $exerciseStatus = in_array($saveMode, ['saved', 'save', 'application'], true) ? 'saved' : 'draft';
-
-        $chosenActionText = trim(sanitize_textarea_field((string) ($payload['chosen_action_text'] ?? ($payload['proposed_action'] ?? ''))));
-        if ($exerciseStatus === 'saved' && $chosenActionText === '') {
-            throw new InvalidArgumentException('Please enter your proposed action before saving the exercise.');
-        }
-
-        $linkedTaskId = isset($payload['linked_task_id']) && trim((string) $payload['linked_task_id']) !== ''
-            ? trim(sanitize_text_field((string) $payload['linked_task_id']))
-            : null;
-
-        $explicitTargetDate = isset($payload['explicit_target_date']) && trim((string) $payload['explicit_target_date']) !== ''
-            ? trim(sanitize_text_field((string) $payload['explicit_target_date']))
-            : null;
-        if ($explicitTargetDate !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $explicitTargetDate)) {
-            throw new InvalidArgumentException('Invalid explicit_target_date format. Expected YYYY-MM-DD.');
-        }
-
-        $rawProposedChange = is_array($payload['proposed_task_change'] ?? null) ? $payload['proposed_task_change'] : [];
-        $proposedChange = [
-            'mode'                      => isset($rawProposedChange['mode']) ? sanitize_key((string) $rawProposedChange['mode']) : ($linkedTaskId !== null ? 'edit_task' : 'none'),
-            'proposed_title'            => isset($rawProposedChange['proposed_title']) ? trim(sanitize_text_field((string) $rawProposedChange['proposed_title'])) : null,
-            'proposed_subject'          => isset($rawProposedChange['proposed_subject']) ? trim(sanitize_text_field((string) $rawProposedChange['proposed_subject'])) : null,
-            'proposed_duration_minutes' => isset($rawProposedChange['proposed_duration_minutes']) && is_numeric($rawProposedChange['proposed_duration_minutes'])
-                ? (int) $rawProposedChange['proposed_duration_minutes']
-                : $this->extractMinutesFromActionText($chosenActionText, null),
-            'proposed_date'             => isset($rawProposedChange['proposed_date']) && trim((string) $rawProposedChange['proposed_date']) !== ''
-                ? trim(sanitize_text_field((string) $rawProposedChange['proposed_date']))
-                : $explicitTargetDate,
-            'proposed_start_time'       => isset($rawProposedChange['proposed_start_time']) && trim((string) $rawProposedChange['proposed_start_time']) !== ''
-                ? trim(sanitize_text_field((string) $rawProposedChange['proposed_start_time']))
-                : null,
-            'create_new_task'           => !empty($rawProposedChange['create_new_task']),
-            'session_title'             => (string) $matchedSession['title'],
-        ];
-
-        // Verify ownership if a linked task ID is supplied
-        [$rawPlannerData, $plannerRevision] = $this->planService->getRawPlannerState($studentId);
-        $linkedTaskBaseline = null;
-        if ($linkedTaskId !== null) {
-            $taskCheck = $this->resolveLinkedPlannerTaskStatus($studentId, $linkedTaskId, $rawPlannerData, null, false);
-            if (($taskCheck['availability'] ?? '') !== 'available') {
-                throw new StrategySessionsConflictException(
-                    "Selected planner task '{$linkedTaskId}' is not available in your study plan.",
-                    'linked_task_unavailable',
-                    409,
-                    [
-                        'linked_task_id'   => $linkedTaskId,
-                        'available_tasks'  => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
-                        'planner_revision' => $plannerRevision,
-                    ]
-                );
-            }
-            $linkedTaskBaseline = [
-                'task_id'          => $linkedTaskId,
-                'title'            => $taskCheck['title'],
-                'subject'          => $taskCheck['subject'],
-                'duration_minutes' => $taskCheck['duration_minutes'],
-                'date'             => $taskCheck['date'],
-                'start_time'       => $taskCheck['start_time'],
-                'planner_revision' => $plannerRevision,
-            ];
-        }
-
-        $fingerprint = hash('sha256', (string) wp_json_encode([
-            'op'                   => 'save_exercise',
-            'session_id'           => $sessionId,
-            'exercise_status'      => $exerciseStatus,
-            'chosen_action_text'   => $chosenActionText,
-            'linked_task_id'       => $linkedTaskId,
-            'explicit_target_date' => $explicitTargetDate,
-            'proposed_change'      => $proposedChange,
-        ]));
-
-        $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
-        $requestedUid = isset($payload['application_uid']) && trim((string) $payload['application_uid']) !== ''
-            ? trim(sanitize_text_field((string) $payload['application_uid']))
-            : null;
-
-        // Locate existing application row for this student & session (or by application_uid)
-        $existingRow = null;
-        if ($requestedUid !== null) {
-            $existingRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
-                $studentId,
-                $requestedUid
-            ), ARRAY_A);
-            if (!$existingRow) {
-                // Check if student tried to reference another student's application_uid
-                $foreignCheck = $this->wpdb->get_var($this->wpdb->prepare(
-                    "SELECT id FROM {$appsTable} WHERE application_uid = %s LIMIT 1",
-                    $requestedUid
-                ));
-                if ($foreignCheck) {
-                    throw new StrategySessionsConflictException(
-                        'You do not have permission to modify this strategy application.',
-                        'application_access_denied',
-                        403
-                    );
-                }
-            }
-        }
-        if (!$existingRow) {
-            // Check if action_id was already committed on any application for this student
-            $byActionRows = $this->wpdb->get_results($this->wpdb->prepare(
-                "SELECT * FROM {$appsTable} WHERE student_id = %d AND session_id = %d ORDER BY id DESC",
-                $studentId,
-                $sessionId
-            ), ARRAY_A) ?: [];
-            foreach ($byActionRows as $candRow) {
-                $ledger = !empty($candRow['action_ledger_json']) ? json_decode((string) $candRow['action_ledger_json'], true) : [];
-                if (is_array($ledger) && isset($ledger[$actionId])) {
-                    $existingRow = $candRow;
+        $lockName = $this->acquireStudentMutationLock($studentId);
+        try {
+            $sessions = $this->loadAccessiblePublishedSessions($studentId);
+            $matchedSession = null;
+            foreach ($sessions as $s) {
+                if ((int) $s['session_id'] === $sessionId) {
+                    $matchedSession = $s;
                     break;
                 }
             }
-            if (!$existingRow && !empty($byActionRows)) {
-                // Reuse the active draft/chosen/planned application for this session unless it is already in history
+            if ($matchedSession === null) {
+                throw new StrategySessionsConflictException(
+                    'This strategy session is not published or accessible.',
+                    'session_access_denied',
+                    403
+                );
+            }
+
+            $saveMode = strtolower(trim((string) ($payload['save_mode'] ?? ($payload['exercise_status'] ?? 'draft'))));
+            $exerciseStatus = in_array($saveMode, ['saved', 'save', 'application'], true) ? 'saved' : 'draft';
+
+            $chosenActionText = trim(sanitize_textarea_field((string) ($payload['chosen_action_text'] ?? ($payload['proposed_action'] ?? ''))));
+            if ($exerciseStatus === 'saved' && $chosenActionText === '') {
+                throw new InvalidArgumentException('Please enter your proposed action before saving the exercise.');
+            }
+
+            $linkedTaskId = isset($payload['linked_task_id']) && trim((string) $payload['linked_task_id']) !== ''
+                ? trim(sanitize_text_field((string) $payload['linked_task_id']))
+                : null;
+
+            $explicitTargetDate = isset($payload['explicit_target_date']) && trim((string) $payload['explicit_target_date']) !== ''
+                ? trim(sanitize_text_field((string) $payload['explicit_target_date']))
+                : null;
+            if ($explicitTargetDate !== null) {
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $explicitTargetDate)) {
+                    throw new InvalidArgumentException('Invalid explicit_target_date format. Expected YYYY-MM-DD.');
+                }
+                $dp = explode('-', $explicitTargetDate);
+                if (!checkdate((int) $dp[1], (int) $dp[2], (int) $dp[0])) {
+                    throw new InvalidArgumentException('Invalid calendar date for explicit_target_date.');
+                }
+            }
+
+            $rawProposedChange = is_array($payload['proposed_task_change'] ?? null) ? $payload['proposed_task_change'] : [];
+            $validatedMode = $this->resolveAndValidateTaskChangeMode(
+                $matchedSession,
+                $linkedTaskId,
+                $rawProposedChange,
+                false
+            );
+
+            [$rawPlannerData, $plannerRevision] = $this->planService->getRawPlannerState($studentId);
+            $this->assertNoDbError('Database error while reading planner state.');
+
+            $linkedTaskBaseline = null;
+            if ($linkedTaskId !== null) {
+                $taskCheck = $this->resolveLinkedPlannerTaskStatus($studentId, $linkedTaskId, $rawPlannerData, null, false);
+                if (($taskCheck['availability'] ?? '') !== 'available') {
+                    throw new StrategySessionsConflictException(
+                        "Selected planner task '{$linkedTaskId}' is not available in your study plan.",
+                        'linked_task_unavailable',
+                        409,
+                        [
+                            'linked_task_id'   => $linkedTaskId,
+                            'available_tasks'  => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
+                            'planner_revision' => $plannerRevision,
+                        ]
+                    );
+                }
+                $linkedTaskBaseline = [
+                    'task_id'          => $linkedTaskId,
+                    'title'            => $taskCheck['title'],
+                    'subject'          => $taskCheck['subject'],
+                    'duration_minutes' => $taskCheck['duration_minutes'],
+                    'date'             => $taskCheck['date'],
+                    'start_time'       => $taskCheck['start_time'],
+                    'planner_revision' => $plannerRevision,
+                ];
+            }
+
+            // Validate proposed task change fields (duration, date, start_time, single-day boundary)
+            $validatedSpec = $this->buildValidatedTaskChangeSpec(
+                $studentId,
+                $matchedSession,
+                $rawPlannerData,
+                $plannerRevision,
+                $linkedTaskId,
+                array_merge($rawProposedChange, ['mode' => $validatedMode]),
+                $chosenActionText,
+                $explicitTargetDate,
+                $linkedTaskBaseline,
+                true,
+                false
+            );
+
+            $proposedChange = [
+                'mode'                      => $validatedMode,
+                'proposed_title'            => isset($rawProposedChange['proposed_title']) && trim((string) $rawProposedChange['proposed_title']) !== ''
+                    ? trim(sanitize_text_field((string) $rawProposedChange['proposed_title']))
+                    : null,
+                'proposed_subject'          => isset($rawProposedChange['proposed_subject']) && trim((string) $rawProposedChange['proposed_subject']) !== ''
+                    ? trim(sanitize_text_field((string) $rawProposedChange['proposed_subject']))
+                    : null,
+                'proposed_duration_minutes' => $validatedSpec['proposed']['duration_minutes']
+                    ?? (isset($rawProposedChange['proposed_duration_minutes']) && is_numeric($rawProposedChange['proposed_duration_minutes'])
+                        ? (int) $rawProposedChange['proposed_duration_minutes']
+                        : $this->extractMinutesFromActionText($chosenActionText, null)),
+                'proposed_date'             => $validatedSpec['proposed']['date']
+                    ?? (isset($rawProposedChange['proposed_date']) && trim((string) $rawProposedChange['proposed_date']) !== ''
+                        ? trim(sanitize_text_field((string) $rawProposedChange['proposed_date']))
+                        : $explicitTargetDate),
+                'proposed_start_time'       => $validatedSpec['proposed']['start_time'] ?? null,
+                'create_new_task'           => ($validatedMode === 'create_task') || !empty($rawProposedChange['create_new_task']),
+                'session_title'             => (string) $matchedSession['title'],
+            ];
+
+            $fingerprint = hash('sha256', (string) wp_json_encode([
+                'op'                   => 'save_exercise',
+                'session_id'           => $sessionId,
+                'exercise_status'      => $exerciseStatus,
+                'chosen_action_text'   => $chosenActionText,
+                'linked_task_id'       => $linkedTaskId,
+                'explicit_target_date' => $explicitTargetDate,
+                'proposed_change'      => $proposedChange,
+            ]));
+
+            $appsTable = $this->applicationsTable();
+            $requestedUid = isset($payload['application_uid']) && trim((string) $payload['application_uid']) !== ''
+                ? trim(sanitize_text_field((string) $payload['application_uid']))
+                : null;
+
+            $existingRow = null;
+            if ($requestedUid !== null) {
+                $existingRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
+                    $studentId,
+                    $requestedUid
+                ), ARRAY_A);
+                $this->assertNoDbError('Database error while looking up strategy application.');
+
+                if (!$existingRow) {
+                    $foreignCheck = $this->wpdb->get_var($this->wpdb->prepare(
+                        "SELECT id FROM {$appsTable} WHERE application_uid = %s LIMIT 1",
+                        $requestedUid
+                    ));
+                    $this->assertNoDbError('Database error while verifying strategy application ownership.');
+                    if ($foreignCheck) {
+                        throw new StrategySessionsConflictException(
+                            'You do not have permission to modify this strategy application.',
+                            'application_access_denied',
+                            403
+                        );
+                    }
+                    throw new StrategySessionsConflictException(
+                        'Strategy application record not found.',
+                        'application_not_found',
+                        404
+                    );
+                }
+
+                // Strictly bind application_uid to its original session_id (Finding 5)
+                if ((int) ($existingRow['session_id'] ?? 0) !== $sessionId) {
+                    throw new StrategySessionsConflictException(
+                        'This strategy application belongs to a different strategy session and cannot be reassigned.',
+                        'application_session_mismatch',
+                        409,
+                        [
+                            'application_uid'     => $requestedUid,
+                            'original_session_id' => (int) ($existingRow['session_id'] ?? 0),
+                            'requested_session_id'=> $sessionId,
+                        ]
+                    );
+                }
+            }
+
+            if (!$existingRow) {
+                $byActionRows = $this->wpdb->get_results($this->wpdb->prepare(
+                    "SELECT * FROM {$appsTable} WHERE student_id = %d AND session_id = %d ORDER BY id DESC",
+                    $studentId,
+                    $sessionId
+                ), ARRAY_A);
+                $this->assertNoDbError('Database error while loading session applications.');
+                $byActionRows = is_array($byActionRows) ? $byActionRows : [];
+
                 foreach ($byActionRows as $candRow) {
-                    if (in_array((string) ($candRow['application_status'] ?? ''), ['chosen', 'planned', 'tried'], true)) {
+                    $ledger = !empty($candRow['action_ledger_json']) ? json_decode((string) $candRow['action_ledger_json'], true) : [];
+                    if (is_array($ledger) && isset($ledger[$actionId])) {
                         $existingRow = $candRow;
                         break;
                     }
                 }
-            }
-        }
-
-        // Check action_id idempotency & payload binding
-        if ($existingRow) {
-            $ledger = !empty($existingRow['action_ledger_json']) ? json_decode((string) $existingRow['action_ledger_json'], true) : [];
-            if (!is_array($ledger)) {
-                $ledger = [];
-            }
-            if (isset($ledger[$actionId])) {
-                $entry = $ledger[$actionId];
-                if (($entry['fingerprint'] ?? '') !== $fingerprint) {
-                    throw new StrategySessionsConflictException(
-                        "Action identity '{$actionId}' was already committed with a different exercise payload.",
-                        'action_payload_conflict',
-                        409,
-                        [
-                            'action_id'   => $actionId,
-                            'application' => $this->hydrateApplicationForClient($studentId, $existingRow, $matchedSession, $rawPlannerData, false),
-                        ]
-                    );
+                if (!$existingRow && !empty($byActionRows)) {
+                    foreach ($byActionRows as $candRow) {
+                        if (in_array((string) ($candRow['application_status'] ?? ''), ['chosen', 'planned', 'tried'], true)) {
+                            $existingRow = $candRow;
+                            break;
+                        }
+                    }
                 }
-                // Identical replay
-                $hydratedReplay = $this->hydrateApplicationForClient($studentId, $existingRow, $matchedSession, $rawPlannerData, false);
-                return [
-                    'application'     => $hydratedReplay,
-                    'task_comparison' => $this->buildTaskComparisonPreview(
-                        $studentId,
-                        $rawPlannerData,
-                        $plannerRevision,
-                        $hydratedReplay['linked_task_id'],
-                        $hydratedReplay['proposed_task_change'],
-                        $hydratedReplay['chosen_action_text'],
-                        $hydratedReplay['linked_task_baseline']
-                    ),
-                    'is_replay'       => true,
-                ];
             }
 
-            // Check expected_version concurrency guard if provided
-            if (array_key_exists('expected_version', $payload) && $payload['expected_version'] !== null && $payload['expected_version'] !== '') {
-                $expectedVersion = (int) $payload['expected_version'];
-                $currentVersion = (int) ($existingRow['version'] ?? 1);
-                if ($expectedVersion !== $currentVersion) {
+            // 1. Check committed action_id idempotency BEFORE checking expected_version
+            if ($existingRow) {
+                $ledger = !empty($existingRow['action_ledger_json']) ? json_decode((string) $existingRow['action_ledger_json'], true) : [];
+                if (!is_array($ledger)) {
+                    $ledger = [];
+                }
+                if (isset($ledger[$actionId])) {
+                    $entry = $ledger[$actionId];
+                    if (($entry['fingerprint'] ?? '') !== $fingerprint) {
+                        throw new StrategySessionsConflictException(
+                            "Action identity '{$actionId}' was already committed with a different exercise payload.",
+                            'action_payload_conflict',
+                            409,
+                            [
+                                'action_id'               => $actionId,
+                                'reconciliation_required' => true,
+                                'application'             => $this->hydrateApplicationForClient($studentId, $existingRow, $matchedSession, $rawPlannerData, false),
+                            ]
+                        );
+                    }
+                    $hydratedReplay = $this->hydrateApplicationForClient($studentId, $existingRow, $matchedSession, $rawPlannerData, false);
+                    return [
+                        'application'     => $hydratedReplay,
+                        'task_comparison' => $this->buildTaskComparisonPreview(
+                            $studentId,
+                            $rawPlannerData,
+                            $plannerRevision,
+                            $hydratedReplay['linked_task_id'],
+                            $hydratedReplay['proposed_task_change'],
+                            $hydratedReplay['chosen_action_text'],
+                            $hydratedReplay['linked_task_baseline'],
+                            $matchedSession
+                        ),
+                        'is_replay'       => true,
+                    ];
+                }
+
+                // 2. Require valid expected_version precondition for existing records (Finding 2)
+                // If two simultaneous first saves raced (`expected_version` omitted), only the first insert succeeded;
+                // the second request sees `$existingRow` here and is rejected with 409 unless it provides `expected_version`.
+                if (!array_key_exists('expected_version', $payload) || $payload['expected_version'] === null || $payload['expected_version'] === '') {
                     throw new StrategySessionsConflictException(
-                        'This exercise was updated in another tab or window. Reloading the latest saved version so your work is not overwritten.',
+                        'This exercise was already saved or updated in another request. Reloading the latest version so your work is not overwritten.',
                         'stale_application_version',
                         409,
                         [
-                            'expected_version' => $expectedVersion,
-                            'current_version'  => $currentVersion,
+                            'expected_version' => null,
+                            'current_version'  => (int) ($existingRow['version'] ?? 1),
                             'application'      => $this->hydrateApplicationForClient($studentId, $existingRow, $matchedSession, $rawPlannerData, false),
                         ]
                     );
                 }
+
+                $currentVersion = $this->assertExpectedVersionMatches(
+                    $studentId,
+                    $existingRow,
+                    $payload,
+                    $matchedSession,
+                    $rawPlannerData,
+                    'This exercise was updated in another tab or window. Reloading the latest saved version so your work is not overwritten.'
+                );
+            } else {
+                $currentVersion = 0;
             }
-        }
 
-        $this->triggerFailureCheckpointIfArmed($studentId, 'before_save_exercise', $payload);
+            $this->triggerFailureCheckpointIfArmed($studentId, 'before_save_exercise', $payload);
 
-        $now = current_time('mysql');
-        $methodTitle = !empty($matchedSession['exercise_spec']['title'])
-            ? (string) $matchedSession['exercise_spec']['title']
-            : (string) $matchedSession['title'];
+            $now = current_time('mysql');
+            $methodTitle = !empty($matchedSession['exercise_spec']['title'])
+                ? (string) $matchedSession['exercise_spec']['title']
+                : (string) $matchedSession['title'];
 
-        if ($existingRow) {
-            $newVersion = ((int) ($existingRow['version'] ?? 1)) + 1;
-            $currentAppStatus = (string) ($existingRow['application_status'] ?? 'chosen');
-            $currentExerciseStatus = (string) ($existingRow['exercise_status'] ?? 'draft');
-            // Once an exercise has been saved, editing it keeps it saved unless it was still a draft
-            $effectiveExerciseStatus = ($currentExerciseStatus === 'saved' || $exerciseStatus === 'saved') ? 'saved' : 'draft';
+            if ($existingRow) {
+                $newVersion = $currentVersion + 1;
+                $currentAppStatus = (string) ($existingRow['application_status'] ?? 'chosen');
+                $currentExerciseStatus = (string) ($existingRow['exercise_status'] ?? 'draft');
+                $effectiveExerciseStatus = ($currentExerciseStatus === 'saved' || $exerciseStatus === 'saved') ? 'saved' : 'draft';
 
-            $ledger = !empty($existingRow['action_ledger_json']) ? json_decode((string) $existingRow['action_ledger_json'], true) : [];
-            if (!is_array($ledger)) {
-                $ledger = [];
-            }
-            $ledger[$actionId] = [
-                'op'           => 'save_exercise',
-                'fingerprint'  => $fingerprint,
-                'status'       => 'committed',
-                'committed_at' => $now,
-                'version'      => $newVersion,
-            ];
-
-            $updateData = [
-                'session_id'                => $sessionId,
-                'lesson_id'                 => $sessionId,
-                'session_version'           => (int) $matchedSession['session_version'],
-                'content_version'           => (int) $matchedSession['content_version'],
-                'exercise_version'          => (int) $matchedSession['exercise_version'],
-                'method_title'              => $methodTitle,
-                'session_title_snapshot'    => (string) $matchedSession['title'],
-                'session_category_snapshot' => (string) $matchedSession['category'],
-                'supported_tool'            => (string) ($matchedSession['exercise_spec']['supported_tool'] ?? 'none'),
-                'application_mode'          => (string) ($matchedSession['exercise_spec']['application_mode'] ?? 'standalone_method'),
-                'exercise_status'           => $effectiveExerciseStatus,
-                'application_status'        => $currentAppStatus,
-                'chosen_action_text'        => $chosenActionText,
-                'linked_task_id'            => $linkedTaskId,
-                'linked_task_baseline_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : $existingRow['linked_task_snapshot_json'],
-                'linked_task_snapshot_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : $existingRow['linked_task_snapshot_json'],
-                'proposed_task_change_json' => wp_json_encode($proposedChange),
-                'target_date'               => $explicitTargetDate,
-                'explicit_target_date'      => $explicitTargetDate,
-                'last_action_id'            => $actionId,
-                'last_action_hash'          => $fingerprint,
-                'action_ledger_json'        => wp_json_encode($ledger),
-                'version'                   => $newVersion,
-                'updated_at'                => $now,
-            ];
-
-            $this->wpdb->update(
-                $appsTable,
-                $updateData,
-                ['id' => (int) $existingRow['id'], 'student_id' => $studentId]
-            );
-
-            $freshRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
-                (int) $existingRow['id'],
-                $studentId
-            ), ARRAY_A);
-        } else {
-            $appUid = 'stapp_' . bin2hex(random_bytes(8));
-            $ledger = [
-                $actionId => [
+                $ledger = !empty($existingRow['action_ledger_json']) ? json_decode((string) $existingRow['action_ledger_json'], true) : [];
+                if (!is_array($ledger)) {
+                    $ledger = [];
+                }
+                $ledger[$actionId] = [
                     'op'           => 'save_exercise',
                     'fingerprint'  => $fingerprint,
                     'status'       => 'committed',
                     'committed_at' => $now,
-                    'version'      => 1,
-                ],
-            ];
+                    'version'      => $newVersion,
+                ];
 
-            $insertData = [
-                'application_uid'           => $appUid,
-                'student_id'                => $studentId,
-                'session_id'                => $sessionId,
-                'lesson_id'                 => $sessionId,
-                'course_id'                 => (int) $matchedSession['course_id'],
-                'session_version'           => (int) $matchedSession['session_version'],
-                'content_version'           => (int) $matchedSession['content_version'],
-                'exercise_version'          => (int) $matchedSession['exercise_version'],
-                'method_title'              => $methodTitle,
-                'session_title_snapshot'    => (string) $matchedSession['title'],
-                'session_category_snapshot' => (string) $matchedSession['category'],
-                'supported_tool'            => (string) ($matchedSession['exercise_spec']['supported_tool'] ?? 'none'),
-                'application_mode'          => (string) ($matchedSession['exercise_spec']['application_mode'] ?? 'standalone_method'),
-                'exercise_status'           => $exerciseStatus,
-                'application_status'        => 'chosen',
-                'chosen_action_text'        => $chosenActionText,
-                'linked_task_id'            => $linkedTaskId,
-                'linked_task_baseline_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : null,
-                'linked_task_snapshot_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : null,
-                'proposed_task_change_json' => wp_json_encode($proposedChange),
-                'planner_handoff_status'    => ($linkedTaskId !== null || !empty($proposedChange['create_new_task'])) ? 'pending_confirmation' : 'none',
-                'target_date'               => $explicitTargetDate,
-                'explicit_target_date'      => $explicitTargetDate,
-                'is_student_reported_trial' => 0,
-                'last_action_id'            => $actionId,
-                'last_action_hash'          => $fingerprint,
-                'action_ledger_json'        => wp_json_encode($ledger),
-                'version'                   => 1,
-                'created_at'                => $now,
-                'updated_at'                => $now,
-            ];
+                // Preserve original session/content/exercise provenance on existing application records (Finding 5)
+                $updateData = [
+                    'exercise_status'           => $effectiveExerciseStatus,
+                    'application_status'        => $currentAppStatus,
+                    'chosen_action_text'        => $chosenActionText,
+                    'linked_task_id'            => $linkedTaskId,
+                    'linked_task_baseline_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : $existingRow['linked_task_snapshot_json'],
+                    'linked_task_snapshot_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : $existingRow['linked_task_snapshot_json'],
+                    'proposed_task_change_json' => wp_json_encode($proposedChange),
+                    'target_date'               => $explicitTargetDate,
+                    'explicit_target_date'      => $explicitTargetDate,
+                    'last_action_id'            => $actionId,
+                    'last_action_hash'          => $fingerprint,
+                    'action_ledger_json'        => wp_json_encode($ledger),
+                    'version'                   => $newVersion,
+                    'updated_at'                => $now,
+                ];
 
-            $this->wpdb->insert($appsTable, $insertData);
-            $newId = (int) $this->wpdb->insert_id;
-            $freshRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
-                $newId,
-                $studentId
-            ), ARRAY_A);
+                $freshRow = $this->atomicUpdateApplicationRow(
+                    (int) $existingRow['id'],
+                    $studentId,
+                    $currentVersion,
+                    $updateData,
+                    $matchedSession,
+                    $rawPlannerData,
+                    'Failed to save exercise changes.'
+                );
+            } else {
+                $appUid = 'stapp_' . bin2hex(random_bytes(8));
+                $ledger = [
+                    $actionId => [
+                        'op'           => 'save_exercise',
+                        'fingerprint'  => $fingerprint,
+                        'status'       => 'committed',
+                        'committed_at' => $now,
+                        'version'      => 1,
+                    ],
+                ];
+
+                $insertData = [
+                    'application_uid'           => $appUid,
+                    'student_id'                => $studentId,
+                    'session_id'                => $sessionId,
+                    'lesson_id'                 => $sessionId,
+                    'course_id'                 => (int) $matchedSession['course_id'],
+                    'session_version'           => (int) $matchedSession['session_version'],
+                    'content_version'           => (int) $matchedSession['content_version'],
+                    'exercise_version'          => (int) $matchedSession['exercise_version'],
+                    'method_title'              => $methodTitle,
+                    'session_title_snapshot'    => (string) $matchedSession['title'],
+                    'session_category_snapshot' => (string) $matchedSession['category'],
+                    'supported_tool'            => (string) ($matchedSession['exercise_spec']['supported_tool'] ?? 'none'),
+                    'application_mode'          => (string) ($matchedSession['exercise_spec']['application_mode'] ?? 'standalone_method'),
+                    'exercise_status'           => $exerciseStatus,
+                    'application_status'        => 'chosen',
+                    'chosen_action_text'        => $chosenActionText,
+                    'linked_task_id'            => $linkedTaskId,
+                    'linked_task_baseline_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : null,
+                    'linked_task_snapshot_json' => $linkedTaskBaseline !== null ? wp_json_encode($linkedTaskBaseline) : null,
+                    'proposed_task_change_json' => wp_json_encode($proposedChange),
+                    'planner_handoff_status'    => ($linkedTaskId !== null || !empty($proposedChange['create_new_task'])) ? 'pending_confirmation' : 'none',
+                    'target_date'               => $explicitTargetDate,
+                    'explicit_target_date'      => $explicitTargetDate,
+                    'is_student_reported_trial' => 0,
+                    'last_action_id'            => $actionId,
+                    'last_action_hash'          => $fingerprint,
+                    'action_ledger_json'        => wp_json_encode($ledger),
+                    'version'                   => 1,
+                    'created_at'                => $now,
+                    'updated_at'                => $now,
+                ];
+
+                $inserted = $this->wpdb->insert($appsTable, $insertData);
+                if ($inserted === false || $this->wpdb->last_error !== '' || (int) $this->wpdb->insert_id <= 0) {
+                    $this->assertNoDbError('Failed to create strategy application record.');
+                    throw new StrategySessionsConflictException(
+                        'Failed to create strategy application record. Please retry.',
+                        'database_persistence_error',
+                        503,
+                        ['retryable' => true]
+                    );
+                }
+
+                $newId = (int) $this->wpdb->insert_id;
+                $rawFreshRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
+                    $newId,
+                    $studentId
+                ), ARRAY_A);
+                $freshRow = $this->assertRowReadSucceeded($rawFreshRow, 'Failed to read newly created strategy application record.');
+            }
+
+            // Support simulated lost-response after commit for bounded verification
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_save_exercise_commit', $payload);
+
+            $hydrated = $this->hydrateApplicationForClient($studentId, $freshRow, $matchedSession, $rawPlannerData, false);
+
+            return [
+                'application'     => $hydrated,
+                'task_comparison' => $this->buildTaskComparisonPreview(
+                    $studentId,
+                    $rawPlannerData,
+                    $plannerRevision,
+                    $hydrated['linked_task_id'],
+                    $hydrated['proposed_task_change'],
+                    $hydrated['chosen_action_text'],
+                    $hydrated['linked_task_baseline'],
+                    $matchedSession
+                ),
+                'is_replay'       => false,
+            ];
+        } finally {
+            $this->releaseStudentMutationLock($studentId, $lockName);
         }
-
-        // Support simulated lost-response after commit for bounded verification
-        $this->triggerFailureCheckpointIfArmed($studentId, 'after_save_exercise_commit', $payload);
-
-        $hydrated = $this->hydrateApplicationForClient($studentId, $freshRow ?: [], $matchedSession, $rawPlannerData, false);
-
-        return [
-            'application'     => $hydrated,
-            'task_comparison' => $this->buildTaskComparisonPreview(
-                $studentId,
-                $rawPlannerData,
-                $plannerRevision,
-                $hydrated['linked_task_id'],
-                $hydrated['proposed_task_change'],
-                $hydrated['chosen_action_text'],
-                $hydrated['linked_task_baseline']
-            ),
-            'is_replay'       => false,
-        ];
     }
 
     /**
-     * Build a non-mutating task comparison preview for the "Review task change" modal (Section 6).
-     * Also persists the latest exercise input first if `action_id` is provided, so the student's work
-     * is durable before reviewing or leaving the workspace.
+     * Build a non-mutating, validated task comparison preview for the "Review task change" modal (Section 6).
+     * Uses the exact same `buildValidatedTaskChangeSpec()` contract as `applyTaskChange()` so
+     * preview and apply always match 100% (including completed-task title preservation, duration bounds,
+     * start time/date validation, and capacity effects).
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
@@ -3549,34 +4364,52 @@ class StrategySessionsService
         }
 
         [$rawPlannerData, $plannerRevision] = $this->planService->getRawPlannerState($studentId);
+        $this->assertNoDbError('Database error while reading planner state for preview.');
 
         $linkedTaskId = isset($payload['linked_task_id']) && trim((string) $payload['linked_task_id']) !== ''
             ? trim(sanitize_text_field((string) $payload['linked_task_id']))
             : null;
         $chosenActionText = trim(sanitize_textarea_field((string) ($payload['chosen_action_text'] ?? ($payload['proposed_action'] ?? ''))));
         $proposedChange = is_array($payload['proposed_task_change'] ?? null) ? $payload['proposed_task_change'] : [];
+        $explicitTargetDate = isset($payload['explicit_target_date']) && trim((string) $payload['explicit_target_date']) !== ''
+            ? trim(sanitize_text_field((string) $payload['explicit_target_date']))
+            : null;
 
         $baseline = null;
         if (!empty($payload['application_uid'])) {
-            $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
+            $appsTable = $this->applicationsTable();
             $appRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT linked_task_snapshot_json FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
+                "SELECT session_id, linked_task_snapshot_json FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
                 $studentId,
                 sanitize_text_field((string) $payload['application_uid'])
             ), ARRAY_A);
-            if ($appRow && !empty($appRow['linked_task_snapshot_json'])) {
-                $baseline = json_decode((string) $appRow['linked_task_snapshot_json'], true);
+            $this->assertNoDbError('Database error while reading application baseline for preview.');
+            if ($appRow) {
+                if ((int) ($appRow['session_id'] ?? 0) !== $sessionId) {
+                    throw new StrategySessionsConflictException(
+                        'This strategy application belongs to a different strategy session.',
+                        'application_session_mismatch',
+                        409
+                    );
+                }
+                if (!empty($appRow['linked_task_snapshot_json'])) {
+                    $baseline = json_decode((string) $appRow['linked_task_snapshot_json'], true);
+                }
             }
         }
 
-        $comparison = $this->buildTaskComparisonPreview(
+        $comparison = $this->buildValidatedTaskChangeSpec(
             $studentId,
+            $matchedSession,
             $rawPlannerData,
             $plannerRevision,
             $linkedTaskId,
             $proposedChange,
             $chosenActionText,
-            is_array($baseline) ? $baseline : null
+            $explicitTargetDate,
+            is_array($baseline) ? $baseline : null,
+            true,
+            true
         );
 
         return [
@@ -3591,13 +4424,16 @@ class StrategySessionsService
      * Apply a confirmed task change to the canonical `power_planner/default` store (Section 6 & Section 9).
      *
      * Enforces:
+     * - Per-student MySQL advisory lock (`acquireStudentMutationLock()`) and atomic CAS receipt updates (`atomicUpdateApplicationRow()`).
      * - Explicit confirmation (`confirmed = true` required).
-     * - Exercise/application persisted before planner mutation (`in_progress` receipt in `action_ledger_json`),
-     *   enabling clean recovery without duplicate planner tasks if a crash/failure happens between planner commit and final row update.
-     * - Preserves existing `task_id` when editing a task.
-     * - Preserves unrelated planner commitments and academic history.
-     * - Does not reset objective/completion evidence when applying a strategy step/duration/schedule adjustment.
-     * - Detects stale planner revision or externally modified/deleted linked task and returns HTTP 409 with `refreshed_comparison`.
+     * - Shared validated change specification (`buildValidatedTaskChangeSpec()`) identical to `previewTaskChange()`.
+     * - Deterministic planner action identity (`$plannerActionId = 'ss_plan_' . $applicationUid . '_' . $actionId`) passed into
+     *   `PlanJourneyService::createTask()` / `updateTask()` and stored atomically in `power_planner/default['action_ledger']`.
+     * - Closes the planner-commit recovery gap (`after_planner_commit_before_receipt` & `before_final_receipt_db_write`):
+     *   if a failure occurs immediately after the planner commits and before the application receipt is updated,
+     *   recovery inspects `power_planner/default['action_ledger'][$plannerActionId]` (never matching by task title),
+     *   reuses the original `task_id`, avoids duplicate creation or repeated edits, preserves external planner changes,
+     *   and rejects edited retries (`409 action_payload_conflict` with `reconciliation_required = true`) until explicitly reconciled.
      * - Does NOT mark the method as tried or award XP.
      *
      * @param array<string, mixed> $payload
@@ -3614,132 +4450,179 @@ class StrategySessionsService
             throw new InvalidArgumentException('action_id is required for idempotent planner handoff.');
         }
 
-        $appUid = trim(sanitize_text_field((string) ($payload['application_uid'] ?? '')));
-        $sessionId = (int) ($payload['session_id'] ?? ($payload['lesson_id'] ?? 0));
+        $lockName = $this->acquireStudentMutationLock($studentId);
+        try {
+            $appUid = trim(sanitize_text_field((string) ($payload['application_uid'] ?? '')));
+            $requestedSessionId = (int) ($payload['session_id'] ?? ($payload['lesson_id'] ?? 0));
 
-        $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
-        $appRow = null;
-        if ($appUid !== '') {
-            $appRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
-                $studentId,
-                $appUid
-            ), ARRAY_A);
-        } elseif ($sessionId > 0) {
-            $appRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$appsTable} WHERE student_id = %d AND session_id = %d ORDER BY id DESC LIMIT 1",
-                $studentId,
-                $sessionId
-            ), ARRAY_A);
-        }
-
-        // If application wasn't saved yet, persist it first as 'saved'
-        if (!$appRow && $sessionId > 0) {
-            $saveRes = $this->saveExercise($studentId, array_merge($payload, [
-                'action_id'  => $actionId . '_init_save',
-                'save_mode'  => 'saved',
-            ]));
-            $appUid = (string) ($saveRes['application']['application_uid'] ?? '');
-            $appRow = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
-                $studentId,
-                $appUid
-            ), ARRAY_A);
-        }
-
-        if (!$appRow) {
-            throw new StrategySessionsConflictException(
-                'Strategy application record not found or not accessible.',
-                'application_not_found',
-                404
-            );
-        }
-
-        $sessionId = (int) $appRow['session_id'];
-        $sessions = $this->loadAccessiblePublishedSessions($studentId);
-        $matchedSession = null;
-        foreach ($sessions as $s) {
-            if ((int) $s['session_id'] === $sessionId) {
-                $matchedSession = $s;
-                break;
+            $appsTable = $this->applicationsTable();
+            $appRow = null;
+            if ($appUid !== '') {
+                $appRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
+                    $studentId,
+                    $appUid
+                ), ARRAY_A);
+                $this->assertNoDbError('Database error while loading strategy application for planner handoff.');
+                if ($appRow && $requestedSessionId > 0 && (int) ($appRow['session_id'] ?? 0) !== $requestedSessionId) {
+                    throw new StrategySessionsConflictException(
+                        'This strategy application belongs to a different strategy session and cannot be reassigned.',
+                        'application_session_mismatch',
+                        409
+                    );
+                }
+            } elseif ($requestedSessionId > 0) {
+                $appRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$appsTable} WHERE student_id = %d AND session_id = %d ORDER BY id DESC LIMIT 1",
+                    $studentId,
+                    $requestedSessionId
+                ), ARRAY_A);
+                $this->assertNoDbError('Database error while loading strategy application for session.');
             }
-        }
-        if ($matchedSession === null) {
-            throw new StrategySessionsConflictException(
-                'This strategy session is not published or accessible.',
-                'session_access_denied',
-                403
-            );
-        }
 
-        $linkedTaskId = array_key_exists('linked_task_id', $payload)
-            ? (trim((string) $payload['linked_task_id']) !== '' ? trim(sanitize_text_field((string) $payload['linked_task_id'])) : null)
-            : (!empty($appRow['linked_task_id']) ? (string) $appRow['linked_task_id'] : null);
+            // If application wasn't saved yet, persist it first as 'saved'
+            if (!$appRow && $requestedSessionId > 0) {
+                $saveRes = $this->saveExercise($studentId, array_merge($payload, [
+                    'action_id' => $actionId . '_init_save',
+                    'save_mode' => 'saved',
+                ]));
+                $appUid = (string) ($saveRes['application']['application_uid'] ?? '');
+                $appRow = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
+                    $studentId,
+                    $appUid
+                ), ARRAY_A);
+                $appRow = $this->assertRowReadSucceeded($appRow, 'Failed to load newly saved strategy application.');
+                $payload['expected_version'] = (int) ($appRow['version'] ?? 1);
+            }
 
-        $chosenActionText = array_key_exists('chosen_action_text', $payload) || array_key_exists('proposed_action', $payload)
-            ? trim(sanitize_textarea_field((string) ($payload['chosen_action_text'] ?? ($payload['proposed_action'] ?? ''))))
-            : (string) ($appRow['chosen_action_text'] ?? '');
-
-        $storedProposed = !empty($appRow['proposed_task_change_json'])
-            ? (json_decode((string) $appRow['proposed_task_change_json'], true) ?: [])
-            : [];
-        $incomingProposed = is_array($payload['proposed_task_change'] ?? null) ? $payload['proposed_task_change'] : [];
-        $proposedChange = array_merge($storedProposed, $incomingProposed);
-
-        $mode = !empty($incomingProposed['mode'])
-            ? (string) $incomingProposed['mode']
-            : (($linkedTaskId !== null && $linkedTaskId !== '')
-                ? 'edit_task'
-                : (!empty($proposedChange['mode']) ? (string) $proposedChange['mode'] : 'create_task'));
-
-        // Verify supported tool/application mode from authored exercise spec
-        $allowedMode = (string) ($matchedSession['exercise_spec']['application_mode'] ?? 'edit_or_create_task');
-        if ($mode === 'create_task' && !in_array($allowedMode, ['edit_or_create_task', 'create_task'], true)) {
-            throw new StrategySessionsConflictException(
-                'This exercise does not support creating a new planner task.',
-                'unsupported_application_mode',
-                422
-            );
-        }
-
-        $fingerprint = hash('sha256', (string) wp_json_encode([
-            'op'                 => 'apply_task_change',
-            'application_uid'    => (string) $appRow['application_uid'],
-            'mode'               => $mode,
-            'linked_task_id'     => $linkedTaskId,
-            'chosen_action_text' => $chosenActionText,
-            'proposed_change'    => [
-                'proposed_title'            => $proposedChange['proposed_title'] ?? null,
-                'proposed_subject'          => $proposedChange['proposed_subject'] ?? null,
-                'proposed_duration_minutes' => isset($proposedChange['proposed_duration_minutes']) ? (int) $proposedChange['proposed_duration_minutes'] : null,
-                'proposed_date'             => $proposedChange['proposed_date'] ?? null,
-                'proposed_start_time'       => $proposedChange['proposed_start_time'] ?? null,
-            ],
-        ]));
-
-        [$rawPlannerData, $currentPlannerRevision] = $this->planService->getRawPlannerState($studentId);
-
-        // Check action ledger for replay, changed-payload conflict, or partial in-progress recovery
-        $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
-        if (!is_array($ledger)) {
-            $ledger = [];
-        }
-
-        if (isset($ledger[$actionId])) {
-            $entry = $ledger[$actionId];
-            if (($entry['fingerprint'] ?? '') !== $fingerprint) {
+            if (!$appRow) {
                 throw new StrategySessionsConflictException(
-                    "Action identity '{$actionId}' was already used with different task change parameters.",
-                    'action_payload_conflict',
-                    409,
-                    [
-                        'action_id'   => $actionId,
-                        'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                    ]
+                    'Strategy application record not found or not accessible.',
+                    'application_not_found',
+                    404
                 );
             }
 
-            if (($entry['status'] ?? '') === 'committed') {
+            $appUid = (string) $appRow['application_uid'];
+            $sessionId = (int) $appRow['session_id'];
+            $sessions = $this->loadAccessiblePublishedSessions($studentId);
+            $matchedSession = null;
+            foreach ($sessions as $s) {
+                if ((int) $s['session_id'] === $sessionId) {
+                    $matchedSession = $s;
+                    break;
+                }
+            }
+            if ($matchedSession === null) {
+                throw new StrategySessionsConflictException(
+                    'This strategy session is not published or accessible.',
+                    'session_access_denied',
+                    403
+                );
+            }
+
+            $linkedTaskId = array_key_exists('linked_task_id', $payload)
+                ? (trim((string) $payload['linked_task_id']) !== '' ? trim(sanitize_text_field((string) $payload['linked_task_id'])) : null)
+                : (!empty($appRow['linked_task_id']) ? (string) $appRow['linked_task_id'] : null);
+
+            $chosenActionText = array_key_exists('chosen_action_text', $payload) || array_key_exists('proposed_action', $payload)
+                ? trim(sanitize_textarea_field((string) ($payload['chosen_action_text'] ?? ($payload['proposed_action'] ?? ''))))
+                : (string) ($appRow['chosen_action_text'] ?? '');
+
+            $storedProposed = !empty($appRow['proposed_task_change_json'])
+                ? (json_decode((string) $appRow['proposed_task_change_json'], true) ?: [])
+                : [];
+            $incomingProposed = is_array($payload['proposed_task_change'] ?? null) ? $payload['proposed_task_change'] : [];
+            $rawProposedMerged = array_merge($storedProposed, $incomingProposed);
+            if (!empty($incomingProposed['mode'])) {
+                $rawProposedMerged['mode'] = $incomingProposed['mode'];
+            } elseif ($linkedTaskId !== null && $linkedTaskId !== '' && !empty($payload['linked_task_id']) && empty($incomingProposed['create_new_task'])) {
+                $rawProposedMerged['mode'] = 'edit_task';
+                $rawProposedMerged['create_new_task'] = false;
+            }
+
+            $explicitTargetDate = isset($payload['explicit_target_date']) && trim((string) $payload['explicit_target_date']) !== ''
+                ? trim(sanitize_text_field((string) $payload['explicit_target_date']))
+                : (!empty($appRow['explicit_target_date']) ? (string) $appRow['explicit_target_date'] : null);
+
+            // Validate tool/mode contract before any mutation (Finding 5)
+            $mode = $this->resolveAndValidateTaskChangeMode(
+                $matchedSession,
+                $linkedTaskId,
+                $rawProposedMerged,
+                true
+            );
+
+            // Normalize canonical fields for deterministic payload fingerprinting
+            $canonicalDuration = array_key_exists('proposed_duration_minutes', $rawProposedMerged) && $rawProposedMerged['proposed_duration_minutes'] !== null && $rawProposedMerged['proposed_duration_minutes'] !== ''
+                ? (is_numeric($rawProposedMerged['proposed_duration_minutes']) ? (int) $rawProposedMerged['proposed_duration_minutes'] : (string) $rawProposedMerged['proposed_duration_minutes'])
+                : $this->extractMinutesFromActionText($chosenActionText, null);
+            $canonicalDate = isset($rawProposedMerged['proposed_date']) && trim((string) $rawProposedMerged['proposed_date']) !== ''
+                ? trim(sanitize_text_field((string) $rawProposedMerged['proposed_date']))
+                : $explicitTargetDate;
+            $canonicalStartTime = isset($rawProposedMerged['proposed_start_time']) && trim((string) $rawProposedMerged['proposed_start_time']) !== ''
+                ? trim(sanitize_text_field((string) $rawProposedMerged['proposed_start_time']))
+                : null;
+
+            $fingerprint = hash('sha256', (string) wp_json_encode([
+                'op'                 => 'apply_task_change',
+                'application_uid'    => $appUid,
+                'mode'               => $mode,
+                'linked_task_id'     => $linkedTaskId,
+                'chosen_action_text' => $chosenActionText,
+                'proposed_change'    => [
+                    'proposed_title'            => isset($rawProposedMerged['proposed_title']) && trim((string) $rawProposedMerged['proposed_title']) !== ''
+                        ? trim(sanitize_text_field((string) $rawProposedMerged['proposed_title']))
+                        : null,
+                    'proposed_subject'          => isset($rawProposedMerged['proposed_subject']) && trim((string) $rawProposedMerged['proposed_subject']) !== ''
+                        ? trim(sanitize_text_field((string) $rawProposedMerged['proposed_subject']))
+                        : null,
+                    'proposed_duration_minutes' => $canonicalDuration,
+                    'proposed_date'             => $canonicalDate,
+                    'proposed_start_time'       => $canonicalStartTime,
+                ],
+            ]));
+
+            $plannerActionId = 'ss_plan_' . $appUid . '_' . $actionId;
+            $reconcileDecision = isset($payload['reconcile_decision'])
+                ? strtolower(trim(sanitize_key((string) $payload['reconcile_decision'])))
+                : '';
+
+            [$rawPlannerData, $currentPlannerRevision] = $this->planService->getRawPlannerState($studentId);
+            $this->assertNoDbError('Database error while reading planner state.');
+
+            $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
+            if (!is_array($ledger)) {
+                $ledger = [];
+            }
+
+            // Inspect canonical planner action ledger for `$plannerActionId` so we detect a committed planner operation
+            // even if the crash occurred at `after_planner_commit_before_receipt` before `planner_committed=true` was written!
+            $plannerLedgerEntry = $this->planService->getPlannerActionLedgerEntry($studentId, $plannerActionId);
+            $entry = isset($ledger[$actionId]) && is_array($ledger[$actionId]) ? $ledger[$actionId] : null;
+
+            $hasCommittedPlannerOp = ($plannerLedgerEntry !== null && !empty($plannerLedgerEntry['task_id']))
+                || ($entry !== null && !empty($entry['planner_committed']) && !empty($entry['target_task_id']));
+
+            // 1. Already fully committed receipt in `wp_cnm_strategy_applications`
+            if ($entry !== null && ($entry['status'] ?? '') === 'committed') {
+                $committedFp = (string) ($entry['fingerprint'] ?? '');
+                if ($committedFp !== '' && !hash_equals($committedFp, $fingerprint) && $reconcileDecision !== 'keep_committed') {
+                    throw new StrategySessionsConflictException(
+                        "Action identity '{$actionId}' was already committed with different task change parameters. Reconcile your edited changes before applying.",
+                        'action_payload_conflict',
+                        409,
+                        [
+                            'action_id'               => $actionId,
+                            'planner_action_id'       => $plannerActionId,
+                            'reconciliation_required' => true,
+                            'committed_task_id'       => $entry['target_task_id'] ?? ($appRow['linked_task_id'] ?? null),
+                            'application'             => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                        ]
+                    );
+                }
+
                 $hydratedReplay = $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false);
                 return [
                     'application'      => $hydratedReplay,
@@ -3749,356 +4632,527 @@ class StrategySessionsService
                 ];
             }
 
-            // If status === 'in_progress', check if the planner mutation already succeeded before an interrupted response!
-            if (($entry['status'] ?? '') === 'in_progress' && !empty($entry['target_task_id'])) {
-                $checkTask = $this->resolveLinkedPlannerTaskStatus($studentId, (string) $entry['target_task_id'], $rawPlannerData, null, false);
-                if (($checkTask['availability'] ?? '') === 'available' && !empty($entry['planner_committed'])) {
-                    // Recover final application update without re-running planner mutation!
-                    $nowRec = current_time('mysql');
-                    $newVer = ((int) ($appRow['version'] ?? 1)) + 1;
-                    $ledger[$actionId]['status'] = 'committed';
-                    $ledger[$actionId]['recovered_at'] = $nowRec;
+            // 2. Planner operation ALREADY committed, but application receipt is still `in_progress` / unfinalized
+            //    (covers both `after_planner_commit_before_receipt` and `after_planner_commit_before_app_finalize` / `before_final_receipt_db_write`)
+            if ($hasCommittedPlannerOp) {
+                $committedTaskId = (string) ($plannerLedgerEntry['task_id'] ?? ($entry['target_task_id'] ?? ''));
+                $committedFp = (string) ($entry['fingerprint'] ?? ($plannerLedgerEntry['custom_payload_hash'] ?? ''));
 
-                    $snapAfter = [
-                        'task_id'          => $checkTask['task_id'],
-                        'title'            => $checkTask['title'],
-                        'subject'          => $checkTask['subject'],
-                        'duration_minutes' => $checkTask['duration_minutes'],
-                        'date'             => $checkTask['date'],
-                        'start_time'       => $checkTask['start_time'],
+                // If the retry request was edited while pending, reject until explicitly reconciled!
+                if ($committedFp !== '' && !hash_equals($committedFp, $fingerprint) && !in_array($reconcileDecision, ['keep_committed', 'apply_edits'], true)) {
+                    throw new StrategySessionsConflictException(
+                        "Your original planner update already committed before the connection was interrupted, and your retry contains edited fields. Choose whether to keep the committed planner task or apply your new edits.",
+                        'action_payload_conflict',
+                        409,
+                        [
+                            'action_id'               => $actionId,
+                            'planner_action_id'       => $plannerActionId,
+                            'reconciliation_required' => true,
+                            'committed_task_id'       => $committedTaskId,
+                            'committed_task'          => $plannerLedgerEntry['current_task'] ?? ($plannerLedgerEntry['snapshot_after'] ?? null),
+                            'application'             => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                        ]
+                    );
+                }
+
+                // If student explicitly chose `reconcile_decision = 'apply_edits'`, apply the edited specification to the original `$committedTaskId`
+                // (never creating a duplicate task!)
+                if ($reconcileDecision === 'apply_edits' && $committedTaskId !== '') {
+                    $editSpec = $this->buildValidatedTaskChangeSpec(
+                        $studentId,
+                        $matchedSession,
+                        $rawPlannerData,
+                        $currentPlannerRevision,
+                        $committedTaskId,
+                        array_merge($rawProposedMerged, ['mode' => 'edit_task']),
+                        $chosenActionText,
+                        $explicitTargetDate,
+                        null,
+                        true,
+                        true
+                    );
+                    if ($editSpec !== null && !empty($editSpec['task_available'])) {
+                        $reconcilePlanActionId = $plannerActionId . '_reconciled_' . substr($fingerprint, 0, 8);
+                        $reconcileUpdatePayload = [
+                            'task_id'             => $committedTaskId,
+                            'action_id'           => $reconcilePlanActionId,
+                            'action_payload_hash' => $fingerprint,
+                            'expected_revision'   => $currentPlannerRevision,
+                            'notes'               => $editSpec['merged_notes'],
+                            'duration'            => $editSpec['proposed']['duration_minutes'],
+                        ];
+                        if (!empty($editSpec['proposed']['date'])) {
+                            $reconcileUpdatePayload['new_date'] = $editSpec['proposed']['date'];
+                        }
+                        if ($editSpec['proposed']['start_time'] !== null) {
+                            $reconcileUpdatePayload['start_time'] = $editSpec['proposed']['start_time'];
+                        }
+                        if (empty($editSpec['current']['is_completed']) && !empty($editSpec['proposed']['title'])) {
+                            $reconcileUpdatePayload['title'] = $editSpec['proposed']['title'];
+                        }
+                        $this->planService->updateTask($studentId, $reconcileUpdatePayload);
+                        [$rawPlannerData, $currentPlannerRevision] = $this->planService->getRawPlannerState($studentId);
+                    }
+                }
+
+                // Finalize the application receipt without re-running the original planner mutation
+                // (preserving any external planner edits made after the commit!)
+                $liveRecoveredTask = $committedTaskId !== ''
+                    ? $this->resolveLinkedPlannerTaskStatus($studentId, $committedTaskId, $rawPlannerData, null, false)
+                    : null;
+                $committedSnapshotAfter = $plannerLedgerEntry['snapshot_after'] ?? null;
+
+                $snapAfterRec = ($liveRecoveredTask !== null && ($liveRecoveredTask['availability'] ?? '') === 'available')
+                    ? [
+                        'task_id'          => $committedTaskId,
+                        'title'            => $liveRecoveredTask['title'],
+                        'subject'          => $liveRecoveredTask['subject'],
+                        'duration_minutes' => $liveRecoveredTask['duration_minutes'],
+                        'date'             => $liveRecoveredTask['date'],
+                        'start_time'       => $liveRecoveredTask['start_time'],
+                        'planner_revision' => $currentPlannerRevision,
+                    ]
+                    : (is_array($committedSnapshotAfter) ? [
+                        'task_id'          => $committedTaskId,
+                        'title'            => (string) ($committedSnapshotAfter['title'] ?? ''),
+                        'subject'          => (string) ($committedSnapshotAfter['subject'] ?? 'General'),
+                        'duration_minutes' => isset($committedSnapshotAfter['duration']) ? (int) $committedSnapshotAfter['duration'] : null,
+                        'date'             => $committedSnapshotAfter['scheduled_date'] ?? ($committedSnapshotAfter['date'] ?? null),
+                        'start_time'       => $committedSnapshotAfter['start_time'] ?? null,
+                        'planner_revision' => $currentPlannerRevision,
+                    ] : null);
+
+                $nowRec = current_time('mysql');
+                $currentVerRec = (int) ($appRow['version'] ?? 1);
+                $newVerRec = $currentVerRec + 1;
+
+                $effectiveActionTextRec = ($reconcileDecision === 'keep_committed' && !empty($appRow['chosen_action_text']))
+                    ? (string) $appRow['chosen_action_text']
+                    : $chosenActionText;
+                $effectiveProposedRec = ($reconcileDecision === 'keep_committed' && !empty($storedProposed))
+                    ? $storedProposed
+                    : $rawProposedMerged;
+                $effectiveFpRec = ($reconcileDecision === 'keep_committed' && $committedFp !== '')
+                    ? $committedFp
+                    : $fingerprint;
+
+                $ledger[$actionId] = array_merge($entry ?? [], [
+                    'op'                => 'apply_task_change',
+                    'planner_action_id' => $plannerActionId,
+                    'fingerprint'       => $effectiveFpRec,
+                    'status'            => 'committed',
+                    'target_task_id'    => $committedTaskId,
+                    'planner_committed' => true,
+                    'planner_revision'  => $currentPlannerRevision,
+                    'recovered_at'      => $nowRec,
+                    'committed_at'      => $nowRec,
+                    'version'           => $newVerRec,
+                ]);
+
+                $this->triggerFailureCheckpointIfArmed($studentId, 'before_final_receipt_db_write', $payload);
+
+                $recoveredRow = $this->atomicUpdateApplicationRow(
+                    (int) $appRow['id'],
+                    $studentId,
+                    $currentVerRec,
+                    [
+                        'exercise_status'           => 'saved',
+                        'application_status'        => in_array((string) $appRow['application_status'], ['tried', 'follow_up_recorded', 'stopped'], true)
+                            ? (string) $appRow['application_status']
+                            : 'planned',
+                        'chosen_action_text'        => $effectiveActionTextRec,
+                        'linked_task_id'            => $committedTaskId,
+                        'linked_task_snapshot_json' => $snapAfterRec !== null ? wp_json_encode($snapAfterRec) : $appRow['linked_task_snapshot_json'],
+                        'proposed_task_change_json' => wp_json_encode($effectiveProposedRec),
+                        'planner_handoff_status'    => 'confirmed_applied',
+                        'applied_planner_revision'  => $currentPlannerRevision,
+                        'explicit_target_date'      => ($snapAfterRec['date'] ?? null) ?? ($appRow['explicit_target_date'] ?? null),
+                        'last_action_id'            => $actionId,
+                        'last_action_hash'          => $effectiveFpRec,
+                        'action_ledger_json'        => wp_json_encode($ledger),
+                        'version'                   => $newVerRec,
+                        'updated_at'                => $nowRec,
+                    ],
+                    $matchedSession,
+                    $rawPlannerData,
+                    'Failed to finalize recovered strategy application receipt.'
+                );
+
+                $hydratedRec = $this->hydrateApplicationForClient($studentId, $recoveredRow, $matchedSession, $rawPlannerData, false);
+                return [
+                    'application'      => $hydratedRec,
+                    'planner_revision' => $currentPlannerRevision,
+                    'capacity_summary' => $this->computePlannerCapacitySummary($studentId, $rawPlannerData, $snapAfterRec['date'] ?? null),
+                    'is_replay'        => true,
+                    'recovered'        => true,
+                ];
+            }
+
+            // If an `in_progress` receipt exists for this `action_id` where the planner did NOT commit yet,
+            // verify the payload was not silently mutated unless reconciled.
+            if ($entry !== null && ($entry['status'] ?? '') === 'in_progress') {
+                $inProgFp = (string) ($entry['fingerprint'] ?? '');
+                if ($inProgFp !== '' && !hash_equals($inProgFp, $fingerprint) && !in_array($reconcileDecision, ['keep_committed', 'apply_edits'], true)) {
+                    throw new StrategySessionsConflictException(
+                        "Pending action '{$actionId}' has modified parameters compared to the original request. Please confirm reconciliation before retrying.",
+                        'action_payload_conflict',
+                        409,
+                        [
+                            'action_id'               => $actionId,
+                            'planner_action_id'       => $plannerActionId,
+                            'reconciliation_required' => true,
+                            'application'             => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                        ]
+                    );
+                }
+            }
+
+            // 3. Require valid expected_version precondition on existing application row (Finding 2)
+            $currentAppVersion = $this->assertExpectedVersionMatches(
+                $studentId,
+                $appRow,
+                $payload,
+                $matchedSession,
+                $rawPlannerData,
+                'This exercise was modified in another tab. Please review the latest version before applying changes to your plan.'
+            );
+
+            $baselineSnap = !empty($appRow['linked_task_snapshot_json'])
+                ? (json_decode((string) $appRow['linked_task_snapshot_json'], true) ?: null)
+                : null;
+
+            // 4. Build the single validated, normalized change specification (shared with `previewTaskChange()`)
+            $validatedSpec = $this->buildValidatedTaskChangeSpec(
+                $studentId,
+                $matchedSession,
+                $rawPlannerData,
+                $currentPlannerRevision,
+                $linkedTaskId,
+                array_merge($rawProposedMerged, ['mode' => $mode]),
+                $chosenActionText,
+                $explicitTargetDate,
+                $baselineSnap,
+                true,
+                true
+            );
+
+            if ($validatedSpec === null) {
+                throw new StrategySessionsConflictException(
+                    'No executable planner task change was specified.',
+                    'unsupported_application_mode',
+                    422
+                );
+            }
+
+            // 5. Check expected_planner_revision & linked task availability/baseline integrity before mutating
+            if (array_key_exists('expected_planner_revision', $payload) && $payload['expected_planner_revision'] !== null && $payload['expected_planner_revision'] !== '') {
+                $expectedPlanRev = (int) $payload['expected_planner_revision'];
+                if ($expectedPlanRev !== $currentPlannerRevision) {
+                    $refreshedComparison = $this->buildValidatedTaskChangeSpec(
+                        $studentId,
+                        $matchedSession,
+                        $rawPlannerData,
+                        $currentPlannerRevision,
+                        $linkedTaskId,
+                        array_merge($rawProposedMerged, ['mode' => $mode]),
+                        $chosenActionText,
+                        $explicitTargetDate,
+                        null,
+                        false,
+                        false
+                    );
+                    throw new StrategySessionsConflictException(
+                        'Your study plan was updated since this preview was generated. Please review the refreshed comparison before confirming.',
+                        'stale_planner_revision',
+                        409,
+                        [
+                            'expected_planner_revision' => $expectedPlanRev,
+                            'current_planner_revision'  => $currentPlannerRevision,
+                            'refreshed_comparison'      => $refreshedComparison,
+                            'available_tasks'           => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
+                        ]
+                    );
+                }
+            }
+
+            if ($mode === 'edit_task') {
+                if (empty($validatedSpec['task_available'])) {
+                    throw new StrategySessionsConflictException(
+                        'The linked task was removed or cancelled in your planner. Choose another task or save the application without a task.',
+                        'linked_task_unavailable',
+                        409,
+                        [
+                            'linked_task_id'       => $linkedTaskId,
+                            'refreshed_comparison' => $validatedSpec,
+                            'available_tasks'      => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
+                            'planner_revision'     => $currentPlannerRevision,
+                        ]
+                    );
+                }
+
+                if (!empty($validatedSpec['changed_since_baseline']) && empty($payload['acknowledge_refreshed_task'])) {
+                    $liveTaskCur = $validatedSpec['current'];
+                    $newBaseline = [
+                        'task_id'          => $linkedTaskId,
+                        'title'            => $liveTaskCur['title'],
+                        'subject'          => $liveTaskCur['subject'],
+                        'duration_minutes' => $liveTaskCur['duration_minutes'],
+                        'date'             => $liveTaskCur['date'],
+                        'start_time'       => $liveTaskCur['start_time'],
                         'planner_revision' => $currentPlannerRevision,
                     ];
-
-                    $this->wpdb->update(
+                    $updBaseRes = $this->wpdb->update(
                         $appsTable,
-                        [
-                            'exercise_status'           => 'saved',
-                            'application_status'        => in_array((string) $appRow['application_status'], ['tried', 'follow_up_recorded', 'stopped'], true)
-                                ? (string) $appRow['application_status']
-                                : 'planned',
-                            'chosen_action_text'        => $chosenActionText,
-                            'linked_task_id'            => (string) $entry['target_task_id'],
-                            'linked_task_snapshot_json' => wp_json_encode($snapAfter),
-                            'proposed_task_change_json' => wp_json_encode($proposedChange),
-                            'planner_handoff_status'    => 'confirmed_applied',
-                            'applied_planner_revision'  => $currentPlannerRevision,
-                            'explicit_target_date'      => $checkTask['date'] ?? ($appRow['explicit_target_date'] ?? null),
-                            'last_action_id'            => $actionId,
-                            'last_action_hash'          => $fingerprint,
-                            'action_ledger_json'        => wp_json_encode($ledger),
-                            'version'                   => $newVer,
-                            'updated_at'                => $nowRec,
-                        ],
+                        ['linked_task_snapshot_json' => wp_json_encode($newBaseline)],
                         ['id' => (int) $appRow['id'], 'student_id' => $studentId]
                     );
+                    if ($updBaseRes === false || $this->wpdb->last_error !== '') {
+                        $this->assertNoDbError('Failed to refresh task baseline snapshot.');
+                    }
 
-                    $recoveredRow = $this->wpdb->get_row($this->wpdb->prepare(
-                        "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
-                        (int) $appRow['id'],
-                        $studentId
-                    ), ARRAY_A);
-                    $hydratedRec = $this->hydrateApplicationForClient($studentId, $recoveredRow ?: $appRow, $matchedSession, $rawPlannerData, false);
-                    return [
-                        'application'      => $hydratedRec,
-                        'planner_revision' => $currentPlannerRevision,
-                        'capacity_summary' => $this->computePlannerCapacitySummary($studentId, $rawPlannerData, $checkTask['date']),
-                        'is_replay'        => true,
-                        'recovered'        => true,
-                    ];
+                    throw new StrategySessionsConflictException(
+                        'The selected task changed in your planner since you started this exercise. Review the updated task details before confirming.',
+                        'linked_task_modified_externally',
+                        409,
+                        [
+                            'linked_task_id'       => $linkedTaskId,
+                            'refreshed_comparison' => $this->buildValidatedTaskChangeSpec(
+                                $studentId,
+                                $matchedSession,
+                                $rawPlannerData,
+                                $currentPlannerRevision,
+                                $linkedTaskId,
+                                array_merge($rawProposedMerged, ['mode' => $mode]),
+                                $chosenActionText,
+                                $explicitTargetDate,
+                                $newBaseline,
+                                false,
+                                false
+                            ),
+                            'planner_revision'     => $currentPlannerRevision,
+                        ]
+                    );
                 }
             }
-        }
 
-        // Optimistic concurrency check on application version
-        if (array_key_exists('expected_version', $payload) && $payload['expected_version'] !== null && $payload['expected_version'] !== '') {
-            $expectedVer = (int) $payload['expected_version'];
-            $currentVer = (int) ($appRow['version'] ?? 1);
-            if ($expectedVer !== $currentVer) {
-                throw new StrategySessionsConflictException(
-                    'This exercise was modified in another tab. Please review the latest version before applying changes to your plan.',
-                    'stale_application_version',
-                    409,
-                    [
-                        'expected_version' => $expectedVer,
-                        'current_version'  => $currentVer,
-                        'application'      => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                    ]
-                );
-            }
-        }
-
-        // Check expected_planner_revision & linked task baseline integrity (Section 6 & Section 9)
-        $baselineSnap = !empty($appRow['linked_task_snapshot_json'])
-            ? (json_decode((string) $appRow['linked_task_snapshot_json'], true) ?: null)
-            : null;
-
-        if (array_key_exists('expected_planner_revision', $payload) && $payload['expected_planner_revision'] !== null && $payload['expected_planner_revision'] !== '') {
-            $expectedPlanRev = (int) $payload['expected_planner_revision'];
-            if ($expectedPlanRev !== $currentPlannerRevision) {
-                $refreshedComparison = $this->buildTaskComparisonPreview(
-                    $studentId,
-                    $rawPlannerData,
-                    $currentPlannerRevision,
-                    $linkedTaskId,
-                    $proposedChange,
-                    $chosenActionText,
-                    null
-                );
-                throw new StrategySessionsConflictException(
-                    'Your study plan was updated since this preview was generated. Please review the refreshed comparison before confirming.',
-                    'stale_planner_revision',
-                    409,
-                    [
-                        'expected_planner_revision' => $expectedPlanRev,
-                        'current_planner_revision'  => $currentPlannerRevision,
-                        'refreshed_comparison'      => $refreshedComparison,
-                        'available_tasks'           => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
-                    ]
-                );
-            }
-        }
-
-        // Write durable in_progress entry before mutating the planner
-        $now = current_time('mysql');
-        $ledger[$actionId] = [
-            'op'                => 'apply_task_change',
-            'fingerprint'       => $fingerprint,
-            'status'            => 'in_progress',
-            'started_at'        => $now,
-            'target_task_id'    => $linkedTaskId,
-            'planner_committed' => false,
-        ];
-        $this->wpdb->update(
-            $appsTable,
-            [
-                'chosen_action_text'        => $chosenActionText,
-                'proposed_task_change_json' => wp_json_encode($proposedChange),
-                'action_ledger_json'        => wp_json_encode($ledger),
-                'updated_at'                => $now,
-            ],
-            ['id' => (int) $appRow['id'], 'student_id' => $studentId]
-        );
-
-        $finalTaskId = $linkedTaskId;
-        $newPlannerRevision = $currentPlannerRevision;
-        $targetDateAfter = null;
-
-        if ($mode === 'edit_task' && $linkedTaskId !== null && $linkedTaskId !== '') {
-            $liveTask = $this->resolveLinkedPlannerTaskStatus($studentId, $linkedTaskId, $rawPlannerData, $baselineSnap, false);
-            if (($liveTask['availability'] ?? '') !== 'available') {
-                throw new StrategySessionsConflictException(
-                    'The linked task was removed or cancelled in your planner. Choose another task or save the application without a task.',
-                    'linked_task_unavailable',
-                    409,
-                    [
-                        'linked_task_id'       => $linkedTaskId,
-                        'refreshed_comparison' => $this->buildTaskComparisonPreview($studentId, $rawPlannerData, $currentPlannerRevision, $linkedTaskId, $proposedChange, $chosenActionText, null),
-                        'available_tasks'      => $this->extractSelectablePlannerTasks($studentId, $rawPlannerData, false),
-                        'planner_revision'     => $currentPlannerRevision,
-                    ]
-                );
-            }
-
-            if (!empty($liveTask['changed_since_baseline']) && empty($payload['acknowledge_refreshed_task'])) {
-                // Update baseline snapshot so subsequent confirmation after review succeeds cleanly
-                $newBaseline = [
-                    'task_id'          => $linkedTaskId,
-                    'title'            => $liveTask['title'],
-                    'subject'          => $liveTask['subject'],
-                    'duration_minutes' => $liveTask['duration_minutes'],
-                    'date'             => $liveTask['date'],
-                    'start_time'       => $liveTask['start_time'],
-                    'planner_revision' => $currentPlannerRevision,
-                ];
-                $this->wpdb->update(
-                    $appsTable,
-                    ['linked_task_snapshot_json' => wp_json_encode($newBaseline)],
-                    ['id' => (int) $appRow['id'], 'student_id' => $studentId]
-                );
-
-                throw new StrategySessionsConflictException(
-                    'The selected task changed in your planner since you started this exercise. Review the updated task details before confirming.',
-                    'linked_task_modified_externally',
-                    409,
-                    [
-                        'linked_task_id'       => $linkedTaskId,
-                        'refreshed_comparison' => $this->buildTaskComparisonPreview($studentId, $rawPlannerData, $currentPlannerRevision, $linkedTaskId, $proposedChange, $chosenActionText, $newBaseline),
-                        'planner_revision'     => $currentPlannerRevision,
-                    ]
-                );
-            }
-
-            $proposedDuration = isset($proposedChange['proposed_duration_minutes']) && is_numeric($proposedChange['proposed_duration_minutes']) && (int) $proposedChange['proposed_duration_minutes'] > 0
-                ? (int) $proposedChange['proposed_duration_minutes']
-                : $this->extractMinutesFromActionText($chosenActionText, $liveTask['duration_minutes']);
-
-            $proposedDate = !empty($proposedChange['proposed_date'])
-                ? trim(sanitize_text_field((string) $proposedChange['proposed_date']))
-                : $liveTask['date'];
-
-            $existingNotes = trim((string) ($liveTask['notes'] ?? ''));
-            $strategyNoteLine = $chosenActionText !== ''
-                ? sprintf('[Strategy Method: %s] %s', $matchedSession['title'], $chosenActionText)
-                : sprintf('[Strategy Method: %s]', $matchedSession['title']);
-            $mergedNotes = $existingNotes !== '' && !str_contains($existingNotes, $strategyNoteLine)
-                ? ($existingNotes . "\n" . $strategyNoteLine)
-                : ($existingNotes !== '' ? $existingNotes : $strategyNoteLine);
-
-            // Build updateTask payload:
-            // Preserve existing task ID, and preserve objective/completion evidence (do not pass changed title/objective/criterion on a completed task).
-            $updatePayload = [
-                'task_id'           => $linkedTaskId,
-                'expected_revision' => $currentPlannerRevision,
-                'notes'             => $mergedNotes,
+            $proposedChangeNormalized = [
+                'mode'                      => $mode,
+                'proposed_title'            => isset($rawProposedMerged['proposed_title']) && trim((string) $rawProposedMerged['proposed_title']) !== ''
+                    ? trim(sanitize_text_field((string) $rawProposedMerged['proposed_title']))
+                    : null,
+                'proposed_subject'          => isset($rawProposedMerged['proposed_subject']) && trim((string) $rawProposedMerged['proposed_subject']) !== ''
+                    ? trim(sanitize_text_field((string) $rawProposedMerged['proposed_subject']))
+                    : null,
+                'proposed_duration_minutes' => $canonicalDuration,
+                'proposed_date'             => $canonicalDate,
+                'proposed_start_time'       => $canonicalStartTime,
+                'create_new_task'           => ($mode === 'create_task'),
+                'session_title'             => (string) $matchedSession['title'],
             ];
-            if ($proposedDuration !== null && $proposedDuration >= 5 && $proposedDuration <= 480) {
-                $updatePayload['duration'] = $proposedDuration;
-            }
-            if ($proposedDate !== null && $proposedDate !== '') {
-                $updatePayload['new_date'] = $proposedDate;
-            }
-            if (array_key_exists('proposed_start_time', $proposedChange) && $proposedChange['proposed_start_time'] !== null && $proposedChange['proposed_start_time'] !== '') {
-                $updatePayload['start_time'] = (string) $proposedChange['proposed_start_time'];
-            }
-            // Only update task title if task is NOT already completed AND a new title/action was explicitly proposed
-            if (empty($liveTask['is_completed'])) {
-                $newTitleCandidate = !empty($proposedChange['proposed_title'])
-                    ? trim(sanitize_text_field((string) $proposedChange['proposed_title']))
-                    : ($chosenActionText !== '' ? $chosenActionText : '');
-                if ($newTitleCandidate !== '') {
-                    $updatePayload['title'] = $newTitleCandidate;
-                }
+
+            // 6. Write durable `in_progress` receipt with `$plannerActionId` BEFORE mutating the planner
+            $now = current_time('mysql');
+            $ledger[$actionId] = [
+                'op'                => 'apply_task_change',
+                'planner_action_id' => $plannerActionId,
+                'fingerprint'       => $fingerprint,
+                'status'            => 'in_progress',
+                'started_at'        => $now,
+                'target_task_id'    => $linkedTaskId,
+                'planner_committed' => false,
+            ];
+
+            $inProgWritten = $this->wpdb->update(
+                $appsTable,
+                [
+                    'chosen_action_text'        => $chosenActionText,
+                    'proposed_task_change_json' => wp_json_encode($proposedChangeNormalized),
+                    'action_ledger_json'        => wp_json_encode($ledger),
+                    'updated_at'                => $now,
+                ],
+                [
+                    'id'         => (int) $appRow['id'],
+                    'student_id' => $studentId,
+                    'version'    => $currentAppVersion,
+                ]
+            );
+            if ($inProgWritten === false || $this->wpdb->last_error !== '') {
+                $this->assertNoDbError('Failed to persist pre-commit application receipt.');
+                throw new StrategySessionsConflictException(
+                    'Failed to persist pre-commit application receipt. Please retry.',
+                    'database_persistence_error',
+                    503,
+                    ['retryable' => true]
+                );
             }
 
-            $updateRes = $this->planService->updateTask($studentId, $updatePayload);
+            // 7. Execute canonical planner mutation with deterministic `$plannerActionId`
             $finalTaskId = $linkedTaskId;
-            $newPlannerRevision = (int) ($updateRes['revision'] ?? ($currentPlannerRevision + 1));
-            $targetDateAfter = $proposedDate;
-        } else {
-            // Create new task explicitly confirmed by student
-            $newTitle = !empty($proposedChange['proposed_title'])
-                ? trim(sanitize_text_field((string) $proposedChange['proposed_title']))
-                : ($chosenActionText !== '' ? $chosenActionText : ('Strategy Step: ' . $matchedSession['title']));
-            $newSubject = !empty($proposedChange['proposed_subject'])
-                ? trim(sanitize_text_field((string) $proposedChange['proposed_subject']))
-                : 'General';
-            $newDuration = isset($proposedChange['proposed_duration_minutes']) && is_numeric($proposedChange['proposed_duration_minutes']) && (int) $proposedChange['proposed_duration_minutes'] > 0
-                ? (int) $proposedChange['proposed_duration_minutes']
-                : ($this->extractMinutesFromActionText($chosenActionText, 25) ?? 25);
-            $newDate = !empty($proposedChange['proposed_date'])
-                ? trim(sanitize_text_field((string) $proposedChange['proposed_date']))
-                : (!empty($appRow['explicit_target_date']) ? (string) $appRow['explicit_target_date'] : null);
+            $newPlannerRevision = $currentPlannerRevision;
+            $targetDateAfter = $validatedSpec['proposed']['date'] ?? null;
 
-            $createPayload = [
-                'title'             => $newTitle,
-                'chapter'           => $newTitle,
-                'subject'           => $newSubject,
-                'duration'          => $newDuration,
-                'task_type'         => 'Revision',
-                'priority'          => 'Medium',
-                'source'            => 'strategy_session',
-                'source_id'         => $sessionId,
-                'source_title'      => (string) $matchedSession['title'],
-                'source_url'        => (string) $matchedSession['url'],
-                'notes'             => sprintf('[Strategy Session: %s] %s', $matchedSession['title'], $chosenActionText),
-                'expected_revision' => $currentPlannerRevision,
-            ];
-            if ($newDate !== null && $newDate !== '') {
-                $createPayload['date'] = $newDate;
+            if ($mode === 'edit_task' && $linkedTaskId !== null && $linkedTaskId !== '') {
+                $updatePayload = [
+                    'task_id'             => $linkedTaskId,
+                    'action_id'           => $plannerActionId,
+                    'action_payload_hash' => $fingerprint,
+                    'expected_revision'   => $currentPlannerRevision,
+                    'notes'               => $validatedSpec['merged_notes'],
+                ];
+                if ($validatedSpec['proposed']['duration_minutes'] !== null) {
+                    $updatePayload['duration'] = (int) $validatedSpec['proposed']['duration_minutes'];
+                }
+                if ($targetDateAfter !== null && $targetDateAfter !== '') {
+                    $updatePayload['new_date'] = $targetDateAfter;
+                }
+                if (array_key_exists('proposed_start_time', $rawProposedMerged) || $validatedSpec['proposed']['start_time'] !== null) {
+                    $updatePayload['start_time'] = $validatedSpec['proposed']['start_time'];
+                }
+                // Completed task title/objective preservation: only pass title when task is NOT completed
+                if (empty($validatedSpec['current']['is_completed']) && !empty($validatedSpec['proposed']['title'])) {
+                    $updatePayload['title'] = (string) $validatedSpec['proposed']['title'];
+                }
+
+                $updateRes = $this->planService->updateTask($studentId, $updatePayload);
+                $finalTaskId = $linkedTaskId;
+                $newPlannerRevision = (int) ($updateRes['revision'] ?? ($currentPlannerRevision + 1));
             } else {
-                $createPayload['is_unscheduled'] = true;
+                $createPayload = [
+                    'action_id'           => $plannerActionId,
+                    'action_payload_hash' => $fingerprint,
+                    'title'               => (string) $validatedSpec['proposed']['title'],
+                    'chapter'             => (string) $validatedSpec['proposed']['title'],
+                    'subject'             => (string) $validatedSpec['proposed']['subject'],
+                    'duration'            => (int) $validatedSpec['proposed']['duration_minutes'],
+                    'task_type'           => 'Revision',
+                    'priority'            => 'Medium',
+                    'source'              => 'strategy_session',
+                    'source_id'           => $sessionId,
+                    'source_title'        => (string) $matchedSession['title'],
+                    'source_url'          => (string) $matchedSession['url'],
+                    'notes'               => sprintf('[Strategy Session: %s] %s', $matchedSession['title'], $chosenActionText),
+                    'expected_revision'   => $currentPlannerRevision,
+                ];
+                if ($targetDateAfter !== null && $targetDateAfter !== '') {
+                    $createPayload['date'] = $targetDateAfter;
+                } else {
+                    $createPayload['is_unscheduled'] = true;
+                }
+                if ($validatedSpec['proposed']['start_time'] !== null) {
+                    $createPayload['start_time'] = (string) $validatedSpec['proposed']['start_time'];
+                }
+
+                $createRes = $this->planService->createTask($studentId, $createPayload);
+                $finalTaskId = (string) ($createRes['task']['id'] ?? '');
+                $newPlannerRevision = (int) ($createRes['revision'] ?? ($currentPlannerRevision + 1));
             }
-            if (!empty($proposedChange['proposed_start_time'])) {
-                $createPayload['start_time'] = (string) $proposedChange['proposed_start_time'];
+
+            // 8. Failure checkpoint at the EXACT planner-commit gap (Finding 3):
+            //    IMMEDIATELY after the planner commits and BEFORE `planner_committed=true` or any post-commit receipt is written!
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_planner_commit_before_receipt', $payload);
+
+            // Record intermediate post-planner receipt
+            $ledger[$actionId]['target_task_id'] = $finalTaskId;
+            $ledger[$actionId]['planner_committed'] = true;
+            $ledger[$actionId]['planner_revision'] = $newPlannerRevision;
+
+            $midReceiptWritten = $this->wpdb->update(
+                $appsTable,
+                [
+                    'linked_task_id'     => $finalTaskId,
+                    'action_ledger_json' => wp_json_encode($ledger),
+                ],
+                [
+                    'id'         => (int) $appRow['id'],
+                    'student_id' => $studentId,
+                    'version'    => $currentAppVersion,
+                ]
+            );
+            if ($midReceiptWritten === false || $this->wpdb->last_error !== '') {
+                $this->assertNoDbError('Failed to write post-planner commit receipt.');
+                throw new StrategySessionsConflictException(
+                    'Failed to write post-planner commit receipt. Please retry.',
+                    'database_persistence_error',
+                    503,
+                    ['retryable' => true]
+                );
             }
 
-            $createRes = $this->planService->createTask($studentId, $createPayload);
-            $finalTaskId = (string) ($createRes['task']['id'] ?? '');
-            $newPlannerRevision = (int) ($createRes['revision'] ?? ($currentPlannerRevision + 1));
-            $targetDateAfter = $newDate;
-        }
+            // Simulated failure checkpoint between intermediate receipt and final application update
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_planner_commit_before_app_finalize', $payload);
 
-        // Record durable progress right after planner commit (so post-planner-commit failure can recover cleanly)
-        $ledger[$actionId]['target_task_id'] = $finalTaskId;
-        $ledger[$actionId]['planner_committed'] = true;
-        $ledger[$actionId]['planner_revision'] = $newPlannerRevision;
-        $this->wpdb->update(
-            $appsTable,
-            [
-                'linked_task_id'     => $finalTaskId,
-                'action_ledger_json' => wp_json_encode($ledger),
-            ],
-            ['id' => (int) $appRow['id'], 'student_id' => $studentId]
-        );
+            // Reload fresh planner state to snapshot the updated task
+            [$updatedPlannerData, $verifiedRevision] = $this->planService->getRawPlannerState($studentId);
+            $this->assertNoDbError('Database error while reloading updated planner state.');
 
-        // Simulated failure checkpoint between planner commit and final application update
-        $this->triggerFailureCheckpointIfArmed($studentId, 'after_planner_commit_before_app_finalize', $payload);
+            $updatedTaskInfo = $finalTaskId !== null && $finalTaskId !== ''
+                ? $this->resolveLinkedPlannerTaskStatus($studentId, $finalTaskId, $updatedPlannerData, null, false)
+                : null;
 
-        // Reload fresh planner state to snapshot the updated task
-        [$updatedPlannerData, $verifiedRevision] = $this->planService->getRawPlannerState($studentId);
-        $updatedTaskInfo = $finalTaskId !== null && $finalTaskId !== ''
-            ? $this->resolveLinkedPlannerTaskStatus($studentId, $finalTaskId, $updatedPlannerData, null, false)
-            : null;
+            $snapAfter = ($updatedTaskInfo && ($updatedTaskInfo['availability'] ?? '') === 'available')
+                ? [
+                    'task_id'          => $finalTaskId,
+                    'title'            => $updatedTaskInfo['title'],
+                    'subject'          => $updatedTaskInfo['subject'],
+                    'duration_minutes' => $updatedTaskInfo['duration_minutes'],
+                    'date'             => $updatedTaskInfo['date'],
+                    'start_time'       => $updatedTaskInfo['start_time'],
+                    'planner_revision' => $verifiedRevision,
+                ]
+                : null;
 
-        $snapAfter = ($updatedTaskInfo && ($updatedTaskInfo['availability'] ?? '') === 'available')
-            ? [
-                'task_id'          => $finalTaskId,
-                'title'            => $updatedTaskInfo['title'],
-                'subject'          => $updatedTaskInfo['subject'],
-                'duration_minutes' => $updatedTaskInfo['duration_minutes'],
-                'date'             => $updatedTaskInfo['date'],
-                'start_time'       => $updatedTaskInfo['start_time'],
+            $newVersion = $currentAppVersion + 1;
+            $nowFinal = current_time('mysql');
+            $ledger[$actionId]['status'] = 'committed';
+            $ledger[$actionId]['committed_at'] = $nowFinal;
+            $ledger[$actionId]['version'] = $newVersion;
+
+            // Planner mutation moves a 'chosen' application to 'planned' (never 'tried' automatically!)
+            $nextAppStatus = in_array((string) $appRow['application_status'], ['tried', 'follow_up_recorded', 'stopped'], true)
+                ? (string) $appRow['application_status']
+                : 'planned';
+
+            // Checkpoint right before the final receipt DB write
+            $this->triggerFailureCheckpointIfArmed($studentId, 'before_final_receipt_db_write', $payload);
+
+            $finalRow = $this->atomicUpdateApplicationRow(
+                (int) $appRow['id'],
+                $studentId,
+                $currentAppVersion,
+                [
+                    'exercise_status'           => 'saved',
+                    'application_status'        => $nextAppStatus,
+                    'chosen_action_text'        => $chosenActionText,
+                    'linked_task_id'            => $finalTaskId,
+                    'linked_task_snapshot_json' => $snapAfter !== null ? wp_json_encode($snapAfter) : $appRow['linked_task_snapshot_json'],
+                    'proposed_task_change_json' => wp_json_encode($proposedChangeNormalized),
+                    'planner_handoff_status'    => 'confirmed_applied',
+                    'applied_planner_revision'  => $verifiedRevision,
+                    'explicit_target_date'      => $targetDateAfter ?? ($appRow['explicit_target_date'] ?? null),
+                    'last_action_id'            => $actionId,
+                    'last_action_hash'          => $fingerprint,
+                    'action_ledger_json'        => wp_json_encode($ledger),
+                    'version'                   => $newVersion,
+                    'updated_at'                => $nowFinal,
+                ],
+                $matchedSession,
+                $updatedPlannerData,
+                'Failed to finalize strategy application receipt after planner update.'
+            );
+
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_apply_task_change_commit', $payload);
+
+            $hydrated = $this->hydrateApplicationForClient($studentId, $finalRow, $matchedSession, $updatedPlannerData, false);
+
+            return [
+                'application'      => $hydrated,
                 'planner_revision' => $verifiedRevision,
-            ]
-            : null;
-
-        $newVersion = ((int) ($appRow['version'] ?? 1)) + 1;
-        $ledger[$actionId]['status'] = 'committed';
-        $ledger[$actionId]['committed_at'] = current_time('mysql');
-        $ledger[$actionId]['version'] = $newVersion;
-
-        // Planner mutation moves a 'chosen' application to 'planned' (never 'tried' automatically!)
-        $nextAppStatus = in_array((string) $appRow['application_status'], ['tried', 'follow_up_recorded', 'stopped'], true)
-            ? (string) $appRow['application_status']
-            : 'planned';
-
-        $this->wpdb->update(
-            $appsTable,
-            [
-                'exercise_status'           => 'saved',
-                'application_status'        => $nextAppStatus,
-                'chosen_action_text'        => $chosenActionText,
-                'linked_task_id'            => $finalTaskId,
-                'linked_task_snapshot_json' => $snapAfter !== null ? wp_json_encode($snapAfter) : $appRow['linked_task_snapshot_json'],
-                'proposed_task_change_json' => wp_json_encode($proposedChange),
-                'planner_handoff_status'    => 'confirmed_applied',
-                'applied_planner_revision'  => $verifiedRevision,
-                'explicit_target_date'      => $targetDateAfter ?? ($appRow['explicit_target_date'] ?? null),
-                'last_action_id'            => $actionId,
-                'last_action_hash'          => $fingerprint,
-                'action_ledger_json'        => wp_json_encode($ledger),
-                'version'                   => $newVersion,
-                'updated_at'                => current_time('mysql'),
-            ],
-            ['id' => (int) $appRow['id'], 'student_id' => $studentId]
-        );
-
-        $this->triggerFailureCheckpointIfArmed($studentId, 'after_apply_task_change_commit', $payload);
-
-        $finalRow = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
-            (int) $appRow['id'],
-            $studentId
-        ), ARRAY_A);
-
-        $hydrated = $this->hydrateApplicationForClient($studentId, $finalRow ?: $appRow, $matchedSession, $updatedPlannerData, false);
-
-        return [
-            'application'      => $hydrated,
-            'planner_revision' => $verifiedRevision,
-            'capacity_summary' => $this->computePlannerCapacitySummary($studentId, $updatedPlannerData, $targetDateAfter),
-            'is_replay'        => false,
-        ];
+                'capacity_summary' => $this->computePlannerCapacitySummary($studentId, $updatedPlannerData, $targetDateAfter),
+                'is_replay'        => false,
+            ];
+        } finally {
+            $this->releaseStudentMutationLock($studentId, $lockName);
+        }
     }
 
     /**
@@ -4125,120 +5179,123 @@ class StrategySessionsService
             throw new InvalidArgumentException('action_id is required for idempotent trial reporting.');
         }
 
-        $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
-        $appRow = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
-            $studentId,
-            $appUid
-        ), ARRAY_A);
+        $lockName = $this->acquireStudentMutationLock($studentId);
+        try {
+            $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
+            $appRow = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
+                $studentId,
+                $appUid
+            ), ARRAY_A);
+            $this->assertNoDbError('Failed to read strategy application for markMethodTried.');
 
-        if (!$appRow) {
-            throw new StrategySessionsConflictException(
-                'Strategy application not found or not accessible.',
-                'application_not_found',
-                404
-            );
-        }
-
-        if ((string) ($appRow['exercise_status'] ?? 'draft') !== 'saved') {
-            throw new StrategySessionsConflictException(
-                'Save your exercise application before marking this method as tried.',
-                'exercise_not_saved',
-                422
-            );
-        }
-
-        $fingerprint = hash('sha256', (string) wp_json_encode([
-            'op'              => 'mark_tried',
-            'application_uid' => $appUid,
-        ]));
-
-        $sessions = $this->loadAccessiblePublishedSessions($studentId);
-        $matchedSession = null;
-        foreach ($sessions as $s) {
-            if ((int) $s['session_id'] === (int) $appRow['session_id']) {
-                $matchedSession = $s;
-                break;
-            }
-        }
-        [$rawPlannerData] = $this->planService->getRawPlannerState($studentId);
-
-        $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
-        if (!is_array($ledger)) {
-            $ledger = [];
-        }
-
-        if (isset($ledger[$actionId])) {
-            if (($ledger[$actionId]['fingerprint'] ?? '') !== $fingerprint) {
+            if (!$appRow) {
                 throw new StrategySessionsConflictException(
-                    "Action identity '{$actionId}' was already committed with different parameters.",
-                    'action_payload_conflict',
-                    409,
-                    ['action_id' => $actionId]
+                    'Strategy application not found or not accessible.',
+                    'application_not_found',
+                    404
                 );
             }
-            return [
-                'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                'is_replay'   => true,
+
+            if ((string) ($appRow['exercise_status'] ?? 'draft') !== 'saved') {
+                throw new StrategySessionsConflictException(
+                    'Save your exercise application before marking this method as tried.',
+                    'exercise_not_saved',
+                    422
+                );
+            }
+
+            $fingerprint = hash('sha256', (string) wp_json_encode([
+                'op'              => 'mark_tried',
+                'application_uid' => $appUid,
+            ]));
+
+            $sessions = $this->loadAccessiblePublishedSessions($studentId);
+            $matchedSession = null;
+            foreach ($sessions as $s) {
+                if ((int) $s['session_id'] === (int) $appRow['session_id']) {
+                    $matchedSession = $s;
+                    break;
+                }
+            }
+            [$rawPlannerData] = $this->planService->getRawPlannerState($studentId);
+
+            $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
+            if (!is_array($ledger)) {
+                $ledger = [];
+            }
+
+            if (isset($ledger[$actionId])) {
+                if (($ledger[$actionId]['fingerprint'] ?? '') !== $fingerprint) {
+                    throw new StrategySessionsConflictException(
+                        "Action identity '{$actionId}' was already committed with different parameters.",
+                        'action_payload_conflict',
+                        409,
+                        [
+                            'action_id'   => $actionId,
+                            'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                        ]
+                    );
+                }
+                return [
+                    'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                    'is_replay'   => true,
+                ];
+            }
+
+            $currentVer = $this->assertExpectedVersionMatches(
+                $studentId,
+                $appRow,
+                $payload,
+                $matchedSession,
+                $rawPlannerData,
+                'This method record was updated in another tab.'
+            );
+
+            $this->triggerFailureCheckpointIfArmed($studentId, 'before_mark_tried', $payload);
+
+            $now = current_time('mysql');
+            $newVersion = $currentVer + 1;
+            $nextStatus = ((string) $appRow['application_status'] === 'follow_up_recorded')
+                ? 'follow_up_recorded'
+                : 'tried';
+
+            $ledger[$actionId] = [
+                'op'           => 'mark_tried',
+                'fingerprint'  => $fingerprint,
+                'status'       => 'committed',
+                'committed_at' => $now,
+                'version'      => $newVersion,
             ];
+
+            $freshRow = $this->atomicUpdateApplicationRow(
+                (int) $appRow['id'],
+                $studentId,
+                $currentVer,
+                [
+                    'application_status'        => $nextStatus,
+                    'is_student_reported_trial' => 1,
+                    'tried_reported_at'         => $appRow['tried_reported_at'] ?: $now,
+                    'last_action_id'            => $actionId,
+                    'last_action_hash'          => $fingerprint,
+                    'action_ledger_json'        => wp_json_encode($ledger),
+                    'version'                   => $newVersion,
+                    'updated_at'                => $now,
+                ],
+                $matchedSession,
+                $rawPlannerData,
+                'Could not record trial status due to a database write failure.'
+            );
+
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_mark_tried_commit', $payload);
+
+            return [
+                'application' => $this->hydrateApplicationForClient($studentId, $freshRow, $matchedSession, $rawPlannerData, false),
+                'is_replay'   => false,
+            ];
+        } finally {
+            $this->releaseStudentMutationLock($studentId, $lockName);
         }
-
-        if (array_key_exists('expected_version', $payload) && $payload['expected_version'] !== null && $payload['expected_version'] !== '') {
-            $expectedVer = (int) $payload['expected_version'];
-            $currentVer = (int) ($appRow['version'] ?? 1);
-            if ($expectedVer !== $currentVer) {
-                throw new StrategySessionsConflictException(
-                    'This method record was updated in another tab.',
-                    'stale_application_version',
-                    409,
-                    [
-                        'expected_version' => $expectedVer,
-                        'current_version'  => $currentVer,
-                        'application'      => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                    ]
-                );
-            }
-        }
-
-        $now = current_time('mysql');
-        $newVersion = ((int) ($appRow['version'] ?? 1)) + 1;
-        $nextStatus = ((string) $appRow['application_status'] === 'follow_up_recorded')
-            ? 'follow_up_recorded'
-            : 'tried';
-
-        $ledger[$actionId] = [
-            'op'           => 'mark_tried',
-            'fingerprint'  => $fingerprint,
-            'status'       => 'committed',
-            'committed_at' => $now,
-            'version'      => $newVersion,
-        ];
-
-        $this->wpdb->update(
-            $appsTable,
-            [
-                'application_status'        => $nextStatus,
-                'is_student_reported_trial' => 1,
-                'tried_reported_at'         => $appRow['tried_reported_at'] ?: $now,
-                'last_action_id'            => $actionId,
-                'last_action_hash'          => $fingerprint,
-                'action_ledger_json'        => wp_json_encode($ledger),
-                'version'                   => $newVersion,
-                'updated_at'                => $now,
-            ],
-            ['id' => (int) $appRow['id'], 'student_id' => $studentId]
-        );
-
-        $freshRow = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
-            (int) $appRow['id'],
-            $studentId
-        ), ARRAY_A);
-
-        return [
-            'application' => $this->hydrateApplicationForClient($studentId, $freshRow ?: $appRow, $matchedSession, $rawPlannerData, false),
-            'is_replay'   => false,
-        ];
     }
 
     /**
@@ -4279,163 +5336,159 @@ class StrategySessionsService
             $changeNote = null;
         }
 
-        $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
-        $appRow = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
-            $studentId,
-            $appUid
-        ), ARRAY_A);
+        $lockName = $this->acquireStudentMutationLock($studentId);
+        try {
+            $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
+            $appRow = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
+                $studentId,
+                $appUid
+            ), ARRAY_A);
+            $this->assertNoDbError('Failed to read strategy application for saveFollowUp.');
 
-        if (!$appRow) {
-            throw new StrategySessionsConflictException(
-                'Strategy application not found or not accessible.',
-                'application_not_found',
-                404
-            );
-        }
+            if (!$appRow) {
+                throw new StrategySessionsConflictException(
+                    'Strategy application not found or not accessible.',
+                    'application_not_found',
+                    404
+                );
+            }
 
-        [$rawPlannerData] = $this->planService->getRawPlannerState($studentId);
+            [$rawPlannerData] = $this->planService->getRawPlannerState($studentId);
 
-        // Validate and normalize student-owned evidence references
-        $rawEvidence = is_array($payload['linked_evidence'] ?? null) ? $payload['linked_evidence'] : null;
-        $normalizedEvidenceRefs = [];
-        if ($rawEvidence !== null) {
-            $seenEv = [];
-            foreach ($rawEvidence as $evItem) {
-                if (!is_array($evItem)) {
-                    continue;
+            // Validate and normalize student-owned evidence references
+            $rawEvidence = is_array($payload['linked_evidence'] ?? null) ? $payload['linked_evidence'] : null;
+            $normalizedEvidenceRefs = [];
+            if ($rawEvidence !== null) {
+                $seenEv = [];
+                foreach ($rawEvidence as $evItem) {
+                    if (!is_array($evItem)) {
+                        continue;
+                    }
+                    $evType = sanitize_key((string) ($evItem['type'] ?? ''));
+                    $evId = trim(sanitize_text_field((string) ($evItem['id'] ?? '')));
+                    if ($evType === '' || $evId === '') {
+                        continue;
+                    }
+                    $evKey = $evType . ':' . $evId;
+                    if (isset($seenEv[$evKey])) {
+                        continue;
+                    }
+                    $seenEv[$evKey] = true;
+                    // Strictly verify ownership of newly attached evidence
+                    $this->verifySingleEvidenceItem($studentId, $evType, $evId, $rawPlannerData, true);
+                    $normalizedEvidenceRefs[] = [
+                        'type' => $evType,
+                        'id'   => $evId,
+                    ];
                 }
-                $evType = sanitize_key((string) ($evItem['type'] ?? ''));
-                $evId = trim(sanitize_text_field((string) ($evItem['id'] ?? '')));
-                if ($evType === '' || $evId === '') {
-                    continue;
+            } else {
+                // Preserve existing linked_evidence_json if not supplied in payload
+                if (!empty($appRow['linked_evidence_json'])) {
+                    $existingEv = json_decode((string) $appRow['linked_evidence_json'], true);
+                    if (is_array($existingEv)) {
+                        $normalizedEvidenceRefs = $existingEv;
+                    }
                 }
-                $evKey = $evType . ':' . $evId;
-                if (isset($seenEv[$evKey])) {
-                    continue;
+            }
+
+            $fingerprint = hash('sha256', (string) wp_json_encode([
+                'op'                    => 'save_follow_up',
+                'application_uid'       => $appUid,
+                'feedback_outcome'      => $outcome,
+                'follow_up_change_note' => $changeNote,
+                'linked_evidence'       => $normalizedEvidenceRefs,
+            ]));
+
+            $sessions = $this->loadAccessiblePublishedSessions($studentId);
+            $matchedSession = null;
+            foreach ($sessions as $s) {
+                if ((int) $s['session_id'] === (int) $appRow['session_id']) {
+                    $matchedSession = $s;
+                    break;
                 }
-                $seenEv[$evKey] = true;
-                // Strictly verify ownership of newly attached evidence
-                $this->verifySingleEvidenceItem($studentId, $evType, $evId, $rawPlannerData, true);
-                $normalizedEvidenceRefs[] = [
-                    'type' => $evType,
-                    'id'   => $evId,
+            }
+
+            $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
+            if (!is_array($ledger)) {
+                $ledger = [];
+            }
+
+            if (isset($ledger[$actionId])) {
+                if (($ledger[$actionId]['fingerprint'] ?? '') !== $fingerprint) {
+                    throw new StrategySessionsConflictException(
+                        "Action identity '{$actionId}' was already committed with different follow-up details.",
+                        'action_payload_conflict',
+                        409,
+                        [
+                            'action_id'   => $actionId,
+                            'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                        ]
+                    );
+                }
+                return [
+                    'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                    'is_replay'   => true,
                 ];
             }
-        } else {
-            // Preserve existing linked_evidence_json if not supplied in payload
-            if (!empty($appRow['linked_evidence_json'])) {
-                $existingEv = json_decode((string) $appRow['linked_evidence_json'], true);
-                if (is_array($existingEv)) {
-                    $normalizedEvidenceRefs = $existingEv;
-                }
-            }
-        }
 
-        $fingerprint = hash('sha256', (string) wp_json_encode([
-            'op'                    => 'save_follow_up',
-            'application_uid'       => $appUid,
-            'feedback_outcome'      => $outcome,
-            'follow_up_change_note' => $changeNote,
-            'linked_evidence'       => $normalizedEvidenceRefs,
-        ]));
+            $currentVer = $this->assertExpectedVersionMatches(
+                $studentId,
+                $appRow,
+                $payload,
+                $matchedSession,
+                $rawPlannerData,
+                'This follow-up was updated in another tab. Please review the latest saved state.'
+            );
 
-        $sessions = $this->loadAccessiblePublishedSessions($studentId);
-        $matchedSession = null;
-        foreach ($sessions as $s) {
-            if ((int) $s['session_id'] === (int) $appRow['session_id']) {
-                $matchedSession = $s;
-                break;
-            }
-        }
+            $this->triggerFailureCheckpointIfArmed($studentId, 'before_save_follow_up', $payload);
 
-        $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
-        if (!is_array($ledger)) {
-            $ledger = [];
-        }
+            $now = current_time('mysql');
+            $newVersion = $currentVer + 1;
 
-        if (isset($ledger[$actionId])) {
-            if (($ledger[$actionId]['fingerprint'] ?? '') !== $fingerprint) {
-                throw new StrategySessionsConflictException(
-                    "Action identity '{$actionId}' was already committed with different follow-up details.",
-                    'action_payload_conflict',
-                    409,
-                    [
-                        'action_id'   => $actionId,
-                        'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                    ]
-                );
-            }
-            return [
-                'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                'is_replay'   => true,
+            $ledger[$actionId] = [
+                'op'                    => 'save_follow_up',
+                'fingerprint'           => $fingerprint,
+                'status'                => 'committed',
+                'committed_at'          => $now,
+                'version'               => $newVersion,
+                'feedback_outcome'      => $outcome,
+                'previous_outcome'      => $appRow['feedback_outcome'] ?? null,
             ];
+
+            $freshRow = $this->atomicUpdateApplicationRow(
+                (int) $appRow['id'],
+                $studentId,
+                $currentVer,
+                [
+                    'exercise_status'           => 'saved',
+                    'application_status'        => 'follow_up_recorded',
+                    'is_student_reported_trial' => 1,
+                    'tried_reported_at'         => $appRow['tried_reported_at'] ?: $now,
+                    'feedback_outcome'          => $outcome,
+                    'follow_up_change_note'     => $changeNote,
+                    'follow_up_recorded_at'     => $now,
+                    'linked_evidence_json'      => wp_json_encode($normalizedEvidenceRefs),
+                    'last_action_id'            => $actionId,
+                    'last_action_hash'          => $fingerprint,
+                    'action_ledger_json'        => wp_json_encode($ledger),
+                    'version'                   => $newVersion,
+                    'updated_at'                => $now,
+                ],
+                $matchedSession,
+                $rawPlannerData,
+                'Could not save follow-up due to a database write failure.'
+            );
+
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_save_follow_up_commit', $payload);
+
+            return [
+                'application' => $this->hydrateApplicationForClient($studentId, $freshRow, $matchedSession, $rawPlannerData, false),
+                'is_replay'   => false,
+            ];
+        } finally {
+            $this->releaseStudentMutationLock($studentId, $lockName);
         }
-
-        if (array_key_exists('expected_version', $payload) && $payload['expected_version'] !== null && $payload['expected_version'] !== '') {
-            $expectedVer = (int) $payload['expected_version'];
-            $currentVer = (int) ($appRow['version'] ?? 1);
-            if ($expectedVer !== $currentVer) {
-                throw new StrategySessionsConflictException(
-                    'This follow-up was updated in another tab. Please review the latest saved state.',
-                    'stale_application_version',
-                    409,
-                    [
-                        'expected_version' => $expectedVer,
-                        'current_version'  => $currentVer,
-                        'application'      => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                    ]
-                );
-            }
-        }
-
-        $this->triggerFailureCheckpointIfArmed($studentId, 'before_save_follow_up', $payload);
-
-        $now = current_time('mysql');
-        $newVersion = ((int) ($appRow['version'] ?? 1)) + 1;
-
-        $ledger[$actionId] = [
-            'op'                    => 'save_follow_up',
-            'fingerprint'           => $fingerprint,
-            'status'                => 'committed',
-            'committed_at'          => $now,
-            'version'               => $newVersion,
-            'feedback_outcome'      => $outcome,
-            'previous_outcome'      => $appRow['feedback_outcome'] ?? null,
-        ];
-
-        $this->wpdb->update(
-            $appsTable,
-            [
-                'exercise_status'           => 'saved',
-                'application_status'        => 'follow_up_recorded',
-                'is_student_reported_trial' => 1,
-                'tried_reported_at'         => $appRow['tried_reported_at'] ?: $now,
-                'feedback_outcome'          => $outcome,
-                'follow_up_change_note'     => $changeNote,
-                'follow_up_recorded_at'     => $now,
-                'linked_evidence_json'      => wp_json_encode($normalizedEvidenceRefs),
-                'last_action_id'            => $actionId,
-                'last_action_hash'          => $fingerprint,
-                'action_ledger_json'        => wp_json_encode($ledger),
-                'version'                   => $newVersion,
-                'updated_at'                => $now,
-            ],
-            ['id' => (int) $appRow['id'], 'student_id' => $studentId]
-        );
-
-        $this->triggerFailureCheckpointIfArmed($studentId, 'after_save_follow_up_commit', $payload);
-
-        $freshRow = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
-            (int) $appRow['id'],
-            $studentId
-        ), ARRAY_A);
-
-        return [
-            'application' => $this->hydrateApplicationForClient($studentId, $freshRow ?: $appRow, $matchedSession, $rawPlannerData, false),
-            'is_replay'   => false,
-        ];
     }
 
     /**
@@ -4467,92 +5520,112 @@ class StrategySessionsService
             $stoppedReason = null;
         }
 
-        $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
-        $appRow = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
-            $studentId,
-            $appUid
-        ), ARRAY_A);
+        $lockName = $this->acquireStudentMutationLock($studentId);
+        try {
+            $appsTable = $this->wpdb->prefix . 'cnm_strategy_applications';
+            $appRow = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$appsTable} WHERE student_id = %d AND application_uid = %s LIMIT 1",
+                $studentId,
+                $appUid
+            ), ARRAY_A);
+            $this->assertNoDbError('Failed to read strategy application for stopApplication.');
 
-        if (!$appRow) {
-            throw new StrategySessionsConflictException(
-                'Strategy application not found or not accessible.',
-                'application_not_found',
-                404
-            );
-        }
-
-        $fingerprint = hash('sha256', (string) wp_json_encode([
-            'op'              => 'stop_application',
-            'application_uid' => $appUid,
-            'stopped_reason'  => $stoppedReason,
-        ]));
-
-        $sessions = $this->loadAccessiblePublishedSessions($studentId);
-        $matchedSession = null;
-        foreach ($sessions as $s) {
-            if ((int) $s['session_id'] === (int) $appRow['session_id']) {
-                $matchedSession = $s;
-                break;
-            }
-        }
-        [$rawPlannerData] = $this->planService->getRawPlannerState($studentId);
-
-        $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
-        if (!is_array($ledger)) {
-            $ledger = [];
-        }
-
-        if (isset($ledger[$actionId])) {
-            if (($ledger[$actionId]['fingerprint'] ?? '') !== $fingerprint) {
+            if (!$appRow) {
                 throw new StrategySessionsConflictException(
-                    "Action identity '{$actionId}' was already committed with different stop details.",
-                    'action_payload_conflict',
-                    409,
-                    ['action_id' => $actionId]
+                    'Strategy application not found or not accessible.',
+                    'application_not_found',
+                    404
                 );
             }
-            return [
-                'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
-                'is_replay'   => true,
+
+            $fingerprint = hash('sha256', (string) wp_json_encode([
+                'op'              => 'stop_application',
+                'application_uid' => $appUid,
+                'stopped_reason'  => $stoppedReason,
+            ]));
+
+            $sessions = $this->loadAccessiblePublishedSessions($studentId);
+            $matchedSession = null;
+            foreach ($sessions as $s) {
+                if ((int) $s['session_id'] === (int) $appRow['session_id']) {
+                    $matchedSession = $s;
+                    break;
+                }
+            }
+            [$rawPlannerData] = $this->planService->getRawPlannerState($studentId);
+
+            $ledger = !empty($appRow['action_ledger_json']) ? json_decode((string) $appRow['action_ledger_json'], true) : [];
+            if (!is_array($ledger)) {
+                $ledger = [];
+            }
+
+            if (isset($ledger[$actionId])) {
+                if (($ledger[$actionId]['fingerprint'] ?? '') !== $fingerprint) {
+                    throw new StrategySessionsConflictException(
+                        "Action identity '{$actionId}' was already committed with different stop details.",
+                        'action_payload_conflict',
+                        409,
+                        [
+                            'action_id'   => $actionId,
+                            'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                        ]
+                    );
+                }
+                return [
+                    'application' => $this->hydrateApplicationForClient($studentId, $appRow, $matchedSession, $rawPlannerData, false),
+                    'is_replay'   => true,
+                ];
+            }
+
+            $currentVer = $this->assertExpectedVersionMatches(
+                $studentId,
+                $appRow,
+                $payload,
+                $matchedSession,
+                $rawPlannerData,
+                'This method record was updated in another tab. Please review the latest saved state.'
+            );
+
+            $this->triggerFailureCheckpointIfArmed($studentId, 'before_stop_application', $payload);
+
+            $now = current_time('mysql');
+            $newVersion = $currentVer + 1;
+            $ledger[$actionId] = [
+                'op'             => 'stop_application',
+                'fingerprint'    => $fingerprint,
+                'status'         => 'committed',
+                'committed_at'   => $now,
+                'version'        => $newVersion,
+                'stopped_reason' => $stoppedReason,
             ];
+
+            $freshRow = $this->atomicUpdateApplicationRow(
+                (int) $appRow['id'],
+                $studentId,
+                $currentVer,
+                [
+                    'application_status' => 'stopped',
+                    'stopped_reason'     => $stoppedReason,
+                    'stopped_at'         => $now,
+                    'last_action_id'     => $actionId,
+                    'last_action_hash'   => $fingerprint,
+                    'action_ledger_json' => wp_json_encode($ledger),
+                    'version'            => $newVersion,
+                    'updated_at'         => $now,
+                ],
+                $matchedSession,
+                $rawPlannerData,
+                'Could not stop strategy application due to a database write failure.'
+            );
+
+            $this->triggerFailureCheckpointIfArmed($studentId, 'after_stop_application_commit', $payload);
+
+            return [
+                'application' => $this->hydrateApplicationForClient($studentId, $freshRow, $matchedSession, $rawPlannerData, false),
+                'is_replay'   => false,
+            ];
+        } finally {
+            $this->releaseStudentMutationLock($studentId, $lockName);
         }
-
-        $now = current_time('mysql');
-        $newVersion = ((int) ($appRow['version'] ?? 1)) + 1;
-        $ledger[$actionId] = [
-            'op'             => 'stop_application',
-            'fingerprint'    => $fingerprint,
-            'status'         => 'committed',
-            'committed_at'   => $now,
-            'version'        => $newVersion,
-            'stopped_reason' => $stoppedReason,
-        ];
-
-        $this->wpdb->update(
-            $appsTable,
-            [
-                'application_status' => 'stopped',
-                'stopped_reason'     => $stoppedReason,
-                'stopped_at'         => $now,
-                'last_action_id'     => $actionId,
-                'last_action_hash'   => $fingerprint,
-                'action_ledger_json' => wp_json_encode($ledger),
-                'version'            => $newVersion,
-                'updated_at'         => $now,
-            ],
-            ['id' => (int) $appRow['id'], 'student_id' => $studentId]
-        );
-
-        $freshRow = $this->wpdb->get_row($this->wpdb->prepare(
-            "SELECT * FROM {$appsTable} WHERE id = %d AND student_id = %d LIMIT 1",
-            (int) $appRow['id'],
-            $studentId
-        ), ARRAY_A);
-
-        return [
-            'application' => $this->hydrateApplicationForClient($studentId, $freshRow ?: $appRow, $matchedSession, $rawPlannerData, false),
-            'is_replay'   => false,
-        ];
     }
 }

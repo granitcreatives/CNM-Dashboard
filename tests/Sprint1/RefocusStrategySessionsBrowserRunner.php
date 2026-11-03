@@ -236,14 +236,18 @@ try {
         update_user_meta($uid, 'cnm_student_entitlements', ['REFOCUS']);
     }
 
-    // Ensure disposable local_fixture media file exists for Session 1 verification
+    // Ensure disposable local_fixture media file exists for Session 1 verification using a real playable MP4 video stream
     $fixtureDir = dirname(untrailingslashit(ABSPATH)) . '/protected_fixtures';
     if (!is_dir($fixtureDir)) {
         @mkdir($fixtureDir, 0775, true);
     }
     $fixtureFile = $fixtureDir . '/fixture_lesson_1.mp4';
+    $sampleMp4 = $fixtureDir . '/sample_lecture.mp4';
     $createdFixtureFile = false;
-    if (!is_file($fixtureFile)) {
+    if (is_file($sampleMp4)) {
+        @copy($sampleMp4, $fixtureFile);
+        $createdFixtureFile = true;
+    } elseif (!is_file($fixtureFile)) {
         @file_put_contents($fixtureFile, "DISPOSABLE_TEST_FIXTURE_MP4_PLACEHOLDER");
         $createdFixtureFile = true;
     }
@@ -271,6 +275,14 @@ try {
         'media_provider'         => 'local_fixture',
         'media_reference'        => 'fixture_lesson_1.mp4',
         'captions_available'     => true,
+        'captions'               => [
+            'available' => true,
+            'cues'      => [
+                ['start_seconds' => 0,   'end_seconds' => 30,  'text' => 'Replace open-ended 45-minute problem blocks with a strict 25-minute sprint boundary.'],
+                ['start_seconds' => 30,  'end_seconds' => 90,  'text' => 'Stage your formula checklist before starting the 25-minute timer so you never stall mid-problem.'],
+                ['start_seconds' => 90,  'end_seconds' => 240, 'text' => 'Write one concrete starting action step and link it to your Weekly Planner task.'],
+            ],
+        ],
         'supported_tool'         => 'weekly_planner',
         'application_mode'       => 'edit_or_create_task',
         'chapters'               => [
@@ -359,7 +371,7 @@ try {
             'method_title'     => '5-Minute Error-Log Pre-Flight',
             'prompt'           => 'Identify which error-log item you will check before starting your next study block.',
             'supported_tool'   => 'daily_missions',
-            'application_mode' => 'standalone_method',
+            'application_mode' => 'edit_or_create_task',
         ],
     ], $studentId);
     $createdLessonIds[] = (int) $s3['session_id'];
