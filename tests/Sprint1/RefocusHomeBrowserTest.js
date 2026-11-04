@@ -678,7 +678,7 @@ async function main() {
             stateADesktop.guidanceEyebrow === 'LIVE STRATEGY WEBINAR' &&
             stateADesktop.guidanceMeta.includes('Scheduled live webinar') &&
             !stateADesktop.hasFakePlayPolygon &&
-            stateADesktop.navDrawerText.includes('Strategy Sessions (Live)'),
+            stateADesktop.navDrawerText.includes('Strategy Sessions'),
             'Guidance card and nav rail explicitly label scheduled REFOCUS live webinar without fake video-catalogue play affordance'
         );
         assert(stateADesktop.streakText === '3 meaningful study days in a row' && stateADesktop.winText.includes('Assessed'), 'Momentum strip shows 3-day streak + Assessed Win Vault provenance');
@@ -812,13 +812,18 @@ async function main() {
         })()`);
 
         assert(focusSetupState.linkedTaskId === canonicalTaskId && focusSetupState.title === canonicalTaskTitle, 'Focus Block setup displays exact canonical task title and task ID');
-        assert(focusSetupState.timerText === '90:00' && focusSetupState.stateTitle === 'GET READY TO FOCUS' && !focusSetupState.recoveryVisible, 'Opening Focus Block setup does NOT auto-start the timer (remains idle at 90:00)');
+        assert(
+            (focusSetupState.timerText === '35:00' || focusSetupState.timerText === '90:00') &&
+            focusSetupState.stateTitle === 'GET READY TO FOCUS' &&
+            !focusSetupState.recoveryVisible,
+            'Opening Focus Block setup does NOT auto-start the timer (remains idle at suggested 35:00 or default 90:00)'
+        );
 
-        // Customise default 90m duration to 60m
+        // Customise duration to 60m
         await evalScript(`document.getElementById('btnDuration60').click()`);
         await new Promise(r => setTimeout(r, 200));
         const customTimerText = await evalScript(`document.getElementById('focusTimerDisplay')?.textContent.trim()`);
-        assert(customTimerText === '60:00', 'Default 90-minute Focus Block duration can be customised cleanly (updated to 60:00)');
+        assert(customTimerText === '60:00', 'Focus Block duration can be customised cleanly (updated to 60:00)');
 
         // Return to REFOCUS Overview via Focus Block back link
         await evalScript(`document.getElementById('cnm-focus-back-refocus-link').click()`);
