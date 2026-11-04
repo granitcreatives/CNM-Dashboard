@@ -1137,22 +1137,6 @@
         return res;
     }
 
-    // Wire Mobile REFOCUS Navigation Drawer
-    const navDrawer = document.getElementById('cnmRhNavDrawer');
-    const navBackdrop = document.getElementById('cnmRhBackdrop');
-    const menuOpenBtn = document.getElementById('cnmRhMenuBtn');
-    const menuCloseBtn = document.getElementById('cnmRhDrawerCloseBtn');
-
-    function setNavDrawerOpen(open) {
-        if (!navDrawer) return;
-        navDrawer.classList.toggle('is-open', open);
-        if (navBackdrop) navBackdrop.classList.toggle('is-open', open);
-        if (menuOpenBtn) menuOpenBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    if (menuOpenBtn) menuOpenBtn.addEventListener('click', function () { setNavDrawerOpen(true); });
-    if (menuCloseBtn) menuCloseBtn.addEventListener('click', function () { setNavDrawerOpen(false); });
-    if (navBackdrop) navBackdrop.addEventListener('click', function () { setNavDrawerOpen(false); });
-
     // Wire Ready Screen Controls
     [25, 45, 60, 90].forEach(function (mins) {
         const b = document.getElementById('btnDuration' + mins);
@@ -2601,14 +2585,13 @@
         });
     }
 
-    // Escape key closes open modals & mobile drawer
+    // Escape key closes open modals
     document.addEventListener('keydown', function (ev) {
         if (ev.key === 'Escape') {
             ['cnmFbPickerModal', 'cnmFbDistractionModal', 'cnmFbMissionOutcomeModal'].forEach(function (mid) {
                 const m = document.getElementById(mid);
                 if (m && !m.hidden) closeModal(mid);
             });
-            setNavDrawerOpen(false);
         }
     });
 

@@ -49,11 +49,6 @@
 
     // ─── DOM References ───
     const els = {
-        menuBtn: document.getElementById('cnmRhMenuBtn'),
-        drawer: document.getElementById('cnmRhNavDrawer'),
-        drawerCloseBtn: document.getElementById('cnmRhDrawerCloseBtn'),
-        backdrop: document.getElementById('cnmRhBackdrop'),
-
         unavailableRetryBtn: document.getElementById('cnmDmUnavailableRetryBtn'),
 
         rolloverBanner: document.getElementById('cnmDmRolloverBanner'),
@@ -1262,35 +1257,6 @@
     // Expose deterministic hook for bounded browser verification of midnight rollover
     window.__cnmDmCheckRolloverNow = checkMidnightRollover;
 
-    // ─── Mobile Off-Canvas Program Drawer ───
-    function openNavDrawer() {
-        if (!els.drawer || !els.backdrop) {
-            return;
-        }
-        els.drawer.classList.add('is-open');
-        els.backdrop.classList.add('is-open');
-        if (els.menuBtn) {
-            els.menuBtn.setAttribute('aria-expanded', 'true');
-        }
-        if (els.drawerCloseBtn) {
-            els.drawerCloseBtn.focus();
-        }
-    }
-
-    function closeNavDrawer(restoreFocus) {
-        if (!els.drawer || !els.backdrop) {
-            return;
-        }
-        els.drawer.classList.remove('is-open');
-        els.backdrop.classList.remove('is-open');
-        if (els.menuBtn) {
-            els.menuBtn.setAttribute('aria-expanded', 'false');
-            if (restoreFocus) {
-                els.menuBtn.focus();
-            }
-        }
-    }
-
     // ─── Accessible Modal Lifecycle ───
     function openModal(modalEl, initialFocusEl) {
         if (!modalEl) {
@@ -2389,21 +2355,6 @@
 
     // ─── Event Wiring ───
     function bindEvents() {
-        // Mobile navigation drawer
-        if (els.menuBtn) {
-            els.menuBtn.addEventListener('click', openNavDrawer);
-        }
-        if (els.drawerCloseBtn) {
-            els.drawerCloseBtn.addEventListener('click', function () {
-                closeNavDrawer(true);
-            });
-        }
-        if (els.backdrop) {
-            els.backdrop.addEventListener('click', function () {
-                closeNavDrawer(false);
-            });
-        }
-
         // Unavailable card retry
         if (els.unavailableRetryBtn) {
             els.unavailableRetryBtn.addEventListener('click', function () {
@@ -2669,10 +2620,6 @@
                 evt.preventDefault();
                 closeModal(openModals[openModals.length - 1]);
                 return;
-            }
-            if (els.drawer && els.drawer.classList.contains('is-open')) {
-                evt.preventDefault();
-                closeNavDrawer(true);
             }
         });
 

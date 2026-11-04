@@ -133,81 +133,14 @@ $bootPayload = [
 
     <div class="cnm-rh-backdrop" id="cnmRhBackdrop" aria-hidden="true"></div>
 
-    <!-- Program Navigation Rail (Strictly ONLY Mock Autopsy is active) -->
-    <aside class="cnm-rh-rail" id="cnmRhNavDrawer" aria-label="REFOCUS program navigation">
-        <div class="cnm-rh-rail-top">
-            <a class="cnm-rh-brand" href="<?php echo esc_url($isParentView ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus')) : site_url('/dashboard/refocus')); ?>">
-                <span class="cnm-rh-brand-mark">CNM</span>
-                <span class="cnm-rh-brand-sub">SYSTEM LABS</span>
-                <span class="cnm-rh-brand-prog">REFOCUS</span>
-            </a>
-            <button type="button" class="cnm-rh-drawer-close" id="cnmRhDrawerCloseBtn" aria-label="Close program menu">
-                &#10005; Close
-            </button>
-        </div>
-
-        <a class="cnm-rh-back-workspace" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
-            <span aria-hidden="true">&larr;</span>
-            <span><?php echo esc_html((string) $backWorkspace['label']); ?></span>
-        </a>
-
-        <div class="cnm-rh-overview-wrap">
-            <?php if (!empty($overviewNav['accessible'])): ?>
-                <a class="cnm-rh-nav-link"
-                   href="<?php echo esc_url((string) $overviewNav['url']); ?>"
-                   data-rh-nav-key="overview">
-                    <?php echo $renderNavIcon('overview'); ?>
-                    <span><?php echo esc_html((string) $overviewNav['label']); ?></span>
-                </a>
-            <?php else: ?>
-                <div class="cnm-rh-nav-disabled" aria-disabled="true">
-                    <span class="cnm-rh-nav-disabled-left">
-                        <?php echo $renderNavIcon('overview'); ?>
-                        <span><?php echo esc_html((string) $overviewNav['label']); ?></span>
-                    </span>
-                </div>
-            <?php endif; ?>
-        </div>
-
-        <?php if (!empty($navGroups)): ?>
-            <nav class="cnm-rh-nav-groups" aria-label="REFOCUS tools">
-                <?php foreach ($navGroups as $group): ?>
-                    <div class="cnm-rh-nav-group">
-                        <div class="cnm-rh-nav-heading"><?php echo esc_html((string) ($group['heading'] ?? '')); ?></div>
-                        <?php foreach (($group['items'] ?? []) as $item): ?>
-                            <?php $isActiveItem = (($item['key'] ?? '') === 'mock_autopsy'); ?>
-                            <?php if (!empty($item['accessible'])): ?>
-                                <a class="cnm-rh-nav-link<?php echo $isActiveItem ? ' is-active' : ''; ?>"
-                                   href="<?php echo esc_url((string) $item['url']); ?>"
-                                   data-rh-nav-key="<?php echo esc_attr((string) $item['key']); ?>"
-                                   <?php echo $isActiveItem ? 'aria-current="page"' : ''; ?>>
-                                    <?php echo $renderNavIcon((string) $item['key']); ?>
-                                    <span><?php echo esc_html((string) $item['label']); ?></span>
-                                </a>
-                            <?php else: ?>
-                                <div class="cnm-rh-nav-disabled"
-                                     aria-disabled="true"
-                                     title="<?php echo esc_attr((string) ($item['unavailable_reason'] ?? 'Unavailable')); ?>">
-                                    <span class="cnm-rh-nav-disabled-left">
-                                        <?php echo $renderNavIcon((string) $item['key']); ?>
-                                        <span><?php echo esc_html((string) $item['label']); ?></span>
-                                    </span>
-                                    <span><?php echo esc_html((string) ($item['unavailable_badge'] ?? 'Unavailable')); ?></span>
-                                </div>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
-            </nav>
-        <?php endif; ?>
-
-        <div class="cnm-rh-rail-footer">
-            <a class="cnm-rh-workspace-footer-link" href="<?php echo esc_url((string) $footerWorkspace['url']); ?>">
-                <span class="cnm-rh-avatar" aria-hidden="true"><?php echo esc_html($studentInitials); ?></span>
-                <span><?php echo esc_html((string) $footerWorkspace['label']); ?> &rsaquo;</span>
-            </a>
-        </div>
-    </aside>
+    <!-- Program Navigation Rail (Canonical Shared REFOCUS Sidebar) -->
+    <?php
+    $refocusSidebarPath = dirname(__DIR__, 2) . '/components/refocus-sidebar.php';
+    if (file_exists($refocusSidebarPath)) {
+        $activeKey = 'mock_autopsy';
+        include $refocusSidebarPath;
+    }
+    ?>
 
     <!-- Main Content Column -->
     <div class="cnm-rh-main-wrap">

@@ -67,33 +67,10 @@
         isLoadingWorkspace: false
     };
 
-    // Setup mobile navigation drawer
+    // Page escape controls & retry
     function initMobileDrawer() {
-        const menuBtn = document.getElementById('cnmRhMenuBtn');
-        const closeBtn = document.getElementById('cnmRhDrawerCloseBtn');
-        const backdrop = document.getElementById('cnmRhBackdrop');
-        const drawer = document.getElementById('cnmRhNavDrawer');
-
-        function openDrawer() {
-            if (!drawer) return;
-            drawer.classList.add('is-open');
-            if (backdrop) backdrop.classList.add('is-visible');
-            if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
-        }
-
-        function closeDrawer() {
-            if (!drawer) return;
-            drawer.classList.remove('is-open');
-            if (backdrop) backdrop.classList.remove('is-visible');
-            if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
-        }
-
-        if (menuBtn) menuBtn.addEventListener('click', openDrawer);
-        if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-        if (backdrop) backdrop.addEventListener('click', closeDrawer);
         document.addEventListener('keydown', function (ev) {
             if (ev.key === 'Escape') {
-                closeDrawer();
                 if (state.openCardMenuWinId !== null) {
                     state.openCardMenuWinId = null;
                     renderApp();

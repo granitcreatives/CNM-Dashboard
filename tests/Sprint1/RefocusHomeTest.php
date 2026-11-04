@@ -1085,13 +1085,15 @@ try {
         && str_contains((string) ($stratVm['guidance']['meta_line'] ?? ''), 'Scheduled live webinar')
         && (int) ($stratVm['guidance']['duration_minutes'] ?? 0) === 45
         && ($stratVm['guidance']['action']['label'] ?? '') === 'View live webinar schedule'
-        && ($stratNavLiveOnly['label'] ?? '') === 'Strategy Sessions (Live)'
+        && ($stratNavLiveOnly['label'] ?? '') === 'Strategy Sessions'
+        && ($stratNavLiveOnly['url'] ?? '') === site_url('/dashboard/refocus/strategy-sessions')
+        && ($stratNavLiveOnly['accessible'] ?? false) === true
         && !str_contains(wp_json_encode($stratVm['guidance']), 'secret-room-should-never-leak'),
-        'Scheduled REFOCUS live webinar is explicitly labeled as a live webinar (never a recorded lesson catalogue) with zero meeting-URL leakage'
+        'Scheduled REFOCUS live webinar is explicitly labeled as a live webinar (never a recorded lesson catalogue) with zero meeting-URL leakage while navigation links directly to Strategy Sessions tool'
     );
 
     // 7a-2. Seed a published taught REFOCUS strategy lesson (with duration_seconds = 0 to prove zero fabricated duration)
-    //       and verify both Guidance and Navigation separate taught strategy lessons from live webinars!
+    //       and verify Guidance opens the taught lesson while Navigation preserves canonical Strategy Sessions!
     $refocusStrategyCourseId = $courseRepo->createCourse([
         'title'           => "RHT Refocus Strategy Foundations {$suffix}",
         'slug'            => "rht-refocus-strategy-{$suffix}",
@@ -1123,9 +1125,8 @@ try {
         && $bothStratVm['guidance']['duration_minutes'] === null
         && ($bothStratVm['guidance']['action']['label'] ?? '') === 'Open strategy lesson'
         && str_contains((string) ($bothStratVm['guidance']['action']['url'] ?? ''), '/dashboard/courses/lesson/' . $refStratLessonId)
-        && in_array('Strategy Lessons', $bothNavLabels, true)
-        && in_array('Strategy Sessions (Live)', $bothNavLabels, true),
-        'When both taught REFOCUS strategy lessons and live webinars exist, Home labels and routes both separately without fabricating lesson duration'
+        && in_array('Strategy Sessions', $bothNavLabels, true),
+        'When both taught REFOCUS strategy lessons and live webinars exist, Home guidance opens the lesson without fabricating duration while navigation links directly to Strategy Sessions tool'
     );
 
     // 7a-3. Mock Autopsy & Underlying Test Evidence Access Policy (REFOCUS-only student WITHOUT RISE entitlement)

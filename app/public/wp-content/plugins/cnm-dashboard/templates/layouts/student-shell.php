@@ -37,6 +37,11 @@ $dto = (object) [
     ],
 ];
 $dto->entitledCount = count(array_filter($dto->entitledPrograms));
+$pluginMainFile = defined('CNM_DASHBOARD_DIR')
+    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
+$interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
+$themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -44,12 +49,11 @@ $dto->entitledCount = count(array_filter($dto->entitledPrograms));
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo esc_html(isset($title) ? $title : 'CNM Student OS'); ?></title>
+    <!-- Preload Local Variable Font -->
+    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <!-- Standalone SaaS Asset Isolation -->
+    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($app_css_url); ?>?ver=<?php echo esc_attr($version); ?>">
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         window.wpApiSettings = window.wpApiSettings || {};
         window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
@@ -57,7 +61,7 @@ $dto->entitledCount = count(array_filter($dto->entitledPrograms));
         window.wpApiSettings.student_id = <?php echo (int) $targetStudentId; ?>;
     </script>
 </head>
-<body class="cnm-dashboard-theme">
+<body class="cnm-dashboard-theme cnm-refocus-theme">
     <div class="cnm-app-wrapper">
         <!-- Sidebar Navigation -->
         <?php echo cnm_view('components/sidebar', ['dto' => $dto, 'active_target' => $active_target ?? 'learn']); ?>

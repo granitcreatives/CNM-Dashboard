@@ -135,9 +135,9 @@ $renderNavIcon = static function (string $key): string {
             --rh-danger-soft: var(--cnm-refocus-danger-soft);
             --rh-danger-border: var(--cnm-refocus-danger-border);
             --rh-font: var(--cnm-refocus-font-sans);
-            --rh-radius-lg: var(--cnm-refocus-radius-card);
-            --rh-radius-md: 11px;
-            --rh-radius-sm: 9px;
+            --rh-radius-lg: var(--cnm-refocus-radius-card, 14px);
+            --rh-radius-md: 14px;
+            --rh-radius-sm: 8px;
         }
 
         .cnm-refocus-theme *,
@@ -201,7 +201,7 @@ $renderNavIcon = static function (string $key): string {
 
         /* Program Navigation Rail */
         .cnm-rh-rail {
-            width: 264px;
+            width: 248px;
             flex-shrink: 0;
             background: var(--rh-rail-bg);
             border-right: 1px solid var(--rh-border);
@@ -322,15 +322,18 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rh-nav-link:hover svg {
             color: var(--rh-text);
         }
-        .cnm-rh-nav-link.is-active {
-            background: var(--rh-gold-soft);
-            border-color: var(--rh-gold-border);
-            box-shadow: inset 3px 0 0 var(--rh-gold);
-            color: var(--rh-gold-text);
-            font-weight: 700;
+        .cnm-rh-nav-link.is-active,
+        .cnm-rh-nav-link[aria-current="page"] {
+            background: rgba(242, 184, 75, 0.12) !important;
+            border-color: rgba(242, 184, 75, 0.25) !important;
+            border-left: 3px solid #F2B84B !important;
+            box-shadow: none !important;
+            color: #F2B84B !important;
+            font-weight: 700 !important;
         }
-        .cnm-rh-nav-link.is-active svg {
-            color: var(--rh-gold-text);
+        .cnm-rh-nav-link.is-active svg,
+        .cnm-rh-nav-link[aria-current="page"] svg {
+            color: #F2B84B !important;
         }
 
         .cnm-rh-nav-disabled {
@@ -610,9 +613,9 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rs-hero h1 {
             margin: 0 0 4px;
-            font-size: clamp(28px, 3vw, 36px);
+            font-size: 28px;
             font-weight: 800;
-            line-height: 1.15;
+            line-height: 1.2;
             letter-spacing: -0.02em;
             color: var(--rh-gold);
         }
@@ -1935,6 +1938,9 @@ $renderNavIcon = static function (string $key): string {
 
         /* Responsive Mobile & Tablet Layout */
         @media (max-width: 959px) {
+            .cnm-rs-hero h1 {
+                font-size: 24px;
+            }
             .cnm-rh-mobile-topbar {
                 display: flex;
             }
@@ -2056,82 +2062,14 @@ $renderNavIcon = static function (string $key): string {
 
     <div class="cnm-rh-backdrop" id="cnmRhBackdrop" aria-hidden="true"></div>
 
-    <!-- Program Navigation Rail / Accessible Mobile Drawer -->
-    <aside class="cnm-rh-rail" id="cnmRhNavDrawer" aria-label="REFOCUS program navigation">
-        <div class="cnm-rh-rail-top">
-            <a class="cnm-rh-brand" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>">
-                <span class="cnm-rh-brand-mark">CNM</span>
-                <span class="cnm-rh-brand-sub">SYSTEM LABS</span>
-                <span class="cnm-rh-brand-prog">REFOCUS</span>
-            </a>
-            <button type="button" class="cnm-rh-drawer-close" id="cnmRhDrawerCloseBtn" aria-label="Close program menu">
-                &#10005; Close
-            </button>
-        </div>
-
-        <a class="cnm-rh-back-workspace" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
-            <span aria-hidden="true">&larr;</span>
-            <span><?php echo esc_html((string) $backWorkspace['label']); ?></span>
-        </a>
-
-        <!-- Standalone Overview Item (Visibly Separated Above Groups) -->
-        <div class="cnm-rh-overview-wrap">
-            <?php if (!empty($overviewNav['accessible'])): ?>
-                <a class="cnm-rh-nav-link<?php echo !empty($overviewNav['active']) ? ' is-active' : ''; ?>"
-                   href="<?php echo esc_url((string) $overviewNav['url']); ?>"
-                   <?php echo !empty($overviewNav['active']) ? 'aria-current="page"' : ''; ?>>
-                    <?php echo $renderNavIcon('overview'); ?>
-                    <span><?php echo esc_html((string) $overviewNav['label']); ?></span>
-                </a>
-            <?php else: ?>
-                <div class="cnm-rh-nav-disabled" aria-disabled="true">
-                    <span class="cnm-rh-nav-disabled-left">
-                        <?php echo $renderNavIcon('overview'); ?>
-                        <span><?php echo esc_html((string) $overviewNav['label']); ?></span>
-                    </span>
-                </div>
-            <?php endif; ?>
-        </div>
-
-        <?php if (!empty($navGroups)): ?>
-            <nav class="cnm-rh-nav-groups" aria-label="REFOCUS tools">
-                <?php foreach ($navGroups as $group): ?>
-                    <div class="cnm-rh-nav-group">
-                        <div class="cnm-rh-nav-heading"><?php echo esc_html((string) ($group['heading'] ?? '')); ?></div>
-                        <?php foreach (($group['items'] ?? []) as $item): ?>
-                            <?php $isActiveItem = !empty($item['active']) || (($item['key'] ?? '') === 'rank_snapshot'); ?>
-                            <?php if (!empty($item['accessible'])): ?>
-                                <a class="cnm-rh-nav-link<?php echo $isActiveItem ? ' is-active' : ''; ?>"
-                                   href="<?php echo esc_url((string) $item['url']); ?>"
-                                   data-rh-nav-key="<?php echo esc_attr((string) $item['key']); ?>"
-                                   <?php echo $isActiveItem ? 'aria-current="page"' : ''; ?>>
-                                    <?php echo $renderNavIcon((string) $item['key']); ?>
-                                    <span><?php echo esc_html((string) $item['label']); ?></span>
-                                </a>
-                            <?php else: ?>
-                                <div class="cnm-rh-nav-disabled"
-                                     aria-disabled="true"
-                                     title="<?php echo esc_attr((string) ($item['unavailable_reason'] ?? 'Unavailable')); ?>">
-                                    <span class="cnm-rh-nav-disabled-left">
-                                        <?php echo $renderNavIcon((string) $item['key']); ?>
-                                        <span><?php echo esc_html((string) $item['label']); ?></span>
-                                    </span>
-                                    <span><?php echo esc_html((string) ($item['unavailable_badge'] ?? 'Unavailable')); ?></span>
-                                </div>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
-            </nav>
-        <?php endif; ?>
-
-        <div class="cnm-rh-rail-footer">
-            <a class="cnm-rh-workspace-footer-link" href="<?php echo esc_url((string) $footerWorkspace['url']); ?>">
-                <span class="cnm-rh-avatar" aria-hidden="true"><?php echo esc_html($studentInitials); ?></span>
-                <span><?php echo esc_html((string) $footerWorkspace['label']); ?> &rsaquo;</span>
-            </a>
-        </div>
-    </aside>
+    <!-- Program Navigation Rail (Canonical Shared REFOCUS Sidebar) -->
+    <?php
+    $refocusSidebarPath = dirname(__DIR__, 2) . '/components/refocus-sidebar.php';
+    if (file_exists($refocusSidebarPath)) {
+        $activeKey = 'rank_snapshot';
+        include $refocusSidebarPath;
+    }
+    ?>
 
     <!-- Main Content Column -->
     <div class="cnm-rh-main-wrap">

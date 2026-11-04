@@ -37,9 +37,9 @@
     --rh-sky-soft: rgba(56, 189, 248, 0.14);
     --rh-sky-border: rgba(56, 189, 248, 0.40);
     --rh-font: var(--cnm-refocus-font-sans);
-    --rh-radius-lg: var(--cnm-refocus-radius-card);
-    --rh-radius-md: 11px;
-    --rh-radius-sm: 9px;
+    --rh-radius-lg: var(--cnm-refocus-radius-card, 14px);
+    --rh-radius-md: 14px;
+    --rh-radius-sm: 8px;
 }
 
 .cnm-refocus-theme *,
@@ -232,15 +232,19 @@ body.cnm-refocus-theme {
     color: var(--rh-text);
 }
 
-.cnm-rh-nav-link.is-active {
-    background: var(--rh-gold);
-    border-color: var(--rh-gold);
-    color: var(--rh-gold-ink);
-    font-weight: 800;
+.cnm-rh-nav-link.is-active,
+.cnm-rh-nav-link[aria-current="page"] {
+    background: rgba(242, 184, 75, 0.12) !important;
+    border-color: rgba(242, 184, 75, 0.25) !important;
+    border-left: 3px solid #F2B84B !important;
+    box-shadow: none !important;
+    color: #F2B84B !important;
+    font-weight: 700 !important;
 }
 
-.cnm-rh-nav-link.is-active svg {
-    color: var(--rh-gold-ink);
+.cnm-rh-nav-link.is-active svg,
+.cnm-rh-nav-link[aria-current="page"] svg {
+    color: #F2B84B !important;
 }
 
 .cnm-rh-nav-disabled {
@@ -697,9 +701,9 @@ body.cnm-refocus-theme {
 
 .cnm-dm-page-title {
     margin: 0;
-    font-size: 23px;
+    font-size: 28px;
     font-weight: 800;
-    line-height: 1.18;
+    line-height: 1.2;
     color: var(--rh-text);
     letter-spacing: -0.015em;
     overflow-wrap: anywhere;
@@ -1748,7 +1752,7 @@ body.cnm-refocus-theme {
     }
 
     .cnm-dm-page-title {
-        font-size: 20px;
+        font-size: 24px;
     }
 
     .cnm-dm-header-controls {

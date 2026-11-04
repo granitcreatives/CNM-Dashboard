@@ -2092,10 +2092,6 @@
     }
 
     function initMobileSidebarOnly() {
-        const menuBtn = document.getElementById('cnmRhMenuBtn');
-        const closeBtn = document.getElementById('cnmRhDrawerCloseBtn');
-        const drawer = document.getElementById('cnmRhNavDrawer');
-        const backdrop = document.getElementById('cnmRhBackdrop');
         const retryPageBtn = document.getElementById('cnmRsUnavailableRetryBtn');
 
         if (retryPageBtn) {
@@ -2103,37 +2099,6 @@
                 window.location.reload();
             });
         }
-
-        if (!menuBtn || !drawer || !backdrop) {
-            return;
-        }
-
-        function openNav() {
-            drawer.classList.add('is-open');
-            backdrop.classList.add('is-open');
-            menuBtn.setAttribute('aria-expanded', 'true');
-            if (closeBtn) {
-                closeBtn.focus();
-            }
-        }
-        function closeNav() {
-            drawer.classList.remove('is-open');
-            backdrop.classList.remove('is-open');
-            menuBtn.setAttribute('aria-expanded', 'false');
-            menuBtn.focus();
-        }
-
-        menuBtn.addEventListener('click', openNav);
-        if (closeBtn) {
-            closeBtn.addEventListener('click', closeNav);
-        }
-        backdrop.addEventListener('click', closeNav);
-        document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape' && drawer.classList.contains('is-open')) {
-                ev.preventDefault();
-                closeNav();
-            }
-        });
     }
 
     function trapFocusInContainer(ev, container) {

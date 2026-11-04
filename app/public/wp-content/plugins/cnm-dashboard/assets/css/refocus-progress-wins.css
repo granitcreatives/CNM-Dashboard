@@ -204,14 +204,18 @@ body.cnm-refocus-theme {
 .cnm-rh-nav-link:hover svg {
     color: var(--rh-text);
 }
-.cnm-rh-nav-link.is-active {
-    background: var(--rh-gold);
-    border-color: var(--rh-gold);
-    color: var(--rh-gold-ink);
-    font-weight: 800;
+.cnm-rh-nav-link.is-active,
+.cnm-rh-nav-link[aria-current="page"] {
+    background: rgba(242, 184, 75, 0.12) !important;
+    border-color: rgba(242, 184, 75, 0.25) !important;
+    border-left: 3px solid #F2B84B !important;
+    box-shadow: none !important;
+    color: #F2B84B !important;
+    font-weight: 700 !important;
 }
-.cnm-rh-nav-link.is-active svg {
-    color: var(--rh-gold-ink);
+.cnm-rh-nav-link.is-active svg,
+.cnm-rh-nav-link[aria-current="page"] svg {
+    color: #F2B84B !important;
 }
 
 .cnm-rh-nav-disabled {
@@ -438,8 +442,8 @@ body.cnm-refocus-theme {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 42px;
-    padding: 9px 16px;
+    min-height: 44px;
+    padding: 10px 16px;
     border-radius: 8px;
     font-family: inherit;
     font-size: 13px;
@@ -766,7 +770,7 @@ body.cnm-refocus-theme {
 .cnm-pw-card {
     background: var(--cnm-rh-bg-card, #111A2B);
     border: 1px solid var(--cnm-rh-border-card, #2B3B52);
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 20px 22px;
     box-sizing: border-box;
     display: flex;
@@ -1358,13 +1362,13 @@ body.cnm-refocus-theme {
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .cnm-pw-main {
         padding: 16px 14px 48px;
         overflow-x: hidden;
     }
     .cnm-pw-page-title {
-        font-size: 22px;
+        font-size: 24px;
     }
     .cnm-pw-tabs-nav {
         gap: 10px;

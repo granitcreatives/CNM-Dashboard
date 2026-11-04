@@ -19,40 +19,9 @@
         return;
     }
 
-    // Mobile Program Navigation Drawer (active across ok, restricted, and unavailable states)
-    const navDrawer = document.getElementById('cnmRhNavDrawer');
-    const menuBtn = document.getElementById('cnmRhMenuBtn');
-    const closeDrawerBtn = document.getElementById('cnmRhDrawerCloseBtn');
-    const drawerBackdrop = document.getElementById('cnmRhBackdrop');
-
-    function openNavDrawer() {
-        if (!navDrawer) return;
-        navDrawer.classList.add('is-open');
-        if (drawerBackdrop) drawerBackdrop.classList.add('is-open');
-        if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
-        if (closeDrawerBtn) closeDrawerBtn.focus();
-    }
-
-    function closeNavDrawer(returnFocus) {
-        if (!navDrawer || !navDrawer.classList.contains('is-open')) return;
-        navDrawer.classList.remove('is-open');
-        if (drawerBackdrop) drawerBackdrop.classList.remove('is-open');
-        if (menuBtn) {
-            menuBtn.setAttribute('aria-expanded', 'false');
-            if (returnFocus) menuBtn.focus();
-        }
-    }
-
-    if (menuBtn) menuBtn.addEventListener('click', openNavDrawer);
-    if (closeDrawerBtn) closeDrawerBtn.addEventListener('click', function () { closeNavDrawer(true); });
-    if (drawerBackdrop) drawerBackdrop.addEventListener('click', function () { closeNavDrawer(true); });
-
     const pageStatus = shell.getAttribute('data-page-status') || 'ok';
     const initialJsonEl = document.getElementById('cnmBpInitialStateJson');
     if (pageStatus !== 'ok' || !initialJsonEl) {
-        document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape') closeNavDrawer(true);
-        });
         return;
     }
 
@@ -1534,9 +1503,6 @@
             if (state.activeModalId) {
                 ev.preventDefault();
                 closeAllModals(true);
-            } else if (navDrawer && navDrawer.classList.contains('is-open')) {
-                ev.preventDefault();
-                closeNavDrawer(true);
             }
         }
     });

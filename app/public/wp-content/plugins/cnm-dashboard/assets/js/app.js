@@ -476,32 +476,123 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 2. Mobile Responsive Toggles
+    // 2. Sidebar Navigation: Desktop Collapse & Accessible Mobile Drawer
     const mobileToggleBtn = document.getElementById('mobileToggle');
     const menuBtn = document.getElementById('menu');
     const sidebar = document.getElementById('cnmSidebar');
+    const sidebarBackdrop = document.getElementById('cnmSidebarBackdrop');
+    const collapseToggleBtn = document.getElementById('cnmSidebarCollapseToggle');
+    const closeBtn = document.getElementById('cnmSidebarCloseBtn');
 
-    if (mobileToggleBtn && sidebar) {
+    // Restore desktop collapsed state from localStorage
+    if (sidebar) {
+        try {
+            const isCollapsed = localStorage.getItem('cnm_sidebar_collapsed') === 'true';
+            if (isCollapsed && window.innerWidth > 960) {
+                sidebar.classList.add('is-collapsed');
+                document.body.classList.add('sidebar-collapsed');
+                if (collapseToggleBtn) {
+                    collapseToggleBtn.setAttribute('aria-expanded', 'false');
+                }
+            } else if (collapseToggleBtn) {
+                collapseToggleBtn.setAttribute('aria-expanded', 'true');
+            }
+        } catch (e) {
+            // Storage access restricted; proceed with default expanded
+        }
+    }
+
+    if (collapseToggleBtn && sidebar) {
+        collapseToggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const nowCollapsed = sidebar.classList.toggle('is-collapsed');
+            document.body.classList.toggle('sidebar-collapsed', nowCollapsed);
+            collapseToggleBtn.setAttribute('aria-expanded', nowCollapsed ? 'false' : 'true');
+            try {
+                localStorage.setItem('cnm_sidebar_collapsed', nowCollapsed ? 'true' : 'false');
+            } catch (err) {
+                // Ignore storage failure
+            }
+        });
+    }
+
+    function openMobileSidebar() {
+        document.body.classList.add('menu-open');
+        if (sidebar) {
+            sidebar.classList.add('sidebar-open');
+            sidebar.classList.add('is-open');
+        }
+        if (sidebarBackdrop) {
+            sidebarBackdrop.classList.add('is-open');
+        }
+        if (menuBtn) {
+            menuBtn.setAttribute('aria-expanded', 'true');
+        }
+        // Focus first link or close button inside drawer
+        if (closeBtn) {
+            closeBtn.focus();
+        }
+    }
+
+    function closeMobileSidebar() {
+        document.body.classList.remove('menu-open');
+        if (sidebar) {
+            sidebar.classList.remove('sidebar-open');
+            sidebar.classList.remove('is-open');
+        }
+        if (sidebarBackdrop) {
+            sidebarBackdrop.classList.remove('is-open');
+        }
+        if (menuBtn) {
+            menuBtn.setAttribute('aria-expanded', 'false');
+            menuBtn.focus();
+        }
+    }
+
+    if (mobileToggleBtn) {
         mobileToggleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            sidebar.classList.toggle('sidebar-open');
+            openMobileSidebar();
         });
     }
 
     if (menuBtn) {
         menuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            document.body.classList.toggle('menu-open');
+            if (document.body.classList.contains('menu-open')) {
+                closeMobileSidebar();
+            } else {
+                openMobileSidebar();
+            }
         });
     }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeMobileSidebar();
+        });
+    }
+
+    if (sidebarBackdrop) {
+        sidebarBackdrop.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeMobileSidebar();
+        });
+    }
+
+    // Escape key dismissal
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('menu-open')) {
+            closeMobileSidebar();
+        }
+    });
 
     // Close sidebar if user clicks outside of it on mobile views
     document.addEventListener('click', (e) => {
         if (document.body.classList.contains('menu-open') && sidebar && !sidebar.contains(e.target) && (!menuBtn || !menuBtn.contains(e.target))) {
-            document.body.classList.remove('menu-open');
-        }
-        if (sidebar && sidebar.classList.contains('sidebar-open') && !sidebar.contains(e.target) && (!mobileToggleBtn || !mobileToggleBtn.contains(e.target))) {
-            sidebar.classList.remove('sidebar-open');
+            closeMobileSidebar();
         }
     });
 

@@ -38,39 +38,8 @@
         Sunday: 'Sun'
     };
 
-    // ─── Mobile Navigation Drawer (Accessible Escape & Focus Return) ───
-    const navMenuBtn = document.getElementById('cnmRhMenuBtn');
-    const navDrawer = document.getElementById('cnmRhNavDrawer');
-    const navCloseBtn = document.getElementById('cnmRhDrawerCloseBtn');
-    const navBackdrop = document.getElementById('cnmRhBackdrop');
-
-    function openMobileNav() {
-        if (!navDrawer) return;
-        navDrawer.classList.add('is-open');
-        if (navBackdrop) navBackdrop.classList.add('is-open');
-        if (navMenuBtn) navMenuBtn.setAttribute('aria-expanded', 'true');
-        if (navCloseBtn) navCloseBtn.focus();
-    }
-
-    function closeMobileNav(restoreFocus) {
-        if (!navDrawer || !navDrawer.classList.contains('is-open')) return;
-        navDrawer.classList.remove('is-open');
-        if (navBackdrop) navBackdrop.classList.remove('is-open');
-        if (navMenuBtn) {
-            navMenuBtn.setAttribute('aria-expanded', 'false');
-            if (restoreFocus) navMenuBtn.focus();
-        }
-    }
-
-    if (navMenuBtn) navMenuBtn.addEventListener('click', openMobileNav);
-    if (navCloseBtn) navCloseBtn.addEventListener('click', function () { closeMobileNav(true); });
-    if (navBackdrop) navBackdrop.addEventListener('click', function () { closeMobileNav(true); });
-
     const initialDataEl = document.getElementById('cnmWpInitialData');
     if (plannerStatus !== 'ok' || !initialDataEl) {
-        document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape') closeMobileNav(true);
-        });
         return;
     }
 
@@ -2497,7 +2466,6 @@
             closeTaskDrawer(true);
             return;
         }
-        closeMobileNav(true);
     });
 
     // Hydrate Desktop List view & any local unsaved recovery draft (zero network writes!)

@@ -48,30 +48,6 @@
         shareStaleConflict: null
     };
 
-    function initMobileNavDrawer() {
-        var menuBtn = document.getElementById('cnmRhMenuBtn');
-        var closeBtn = document.getElementById('cnmRhDrawerCloseBtn');
-        var drawer = document.getElementById('cnmRhNavDrawer');
-        var backdrop = document.getElementById('cnmRhBackdrop');
-
-        function setOpen(open) {
-            if (!drawer || !backdrop) return;
-            if (open) {
-                drawer.classList.add('is-open');
-                backdrop.classList.add('is-open');
-                if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
-            } else {
-                drawer.classList.remove('is-open');
-                backdrop.classList.remove('is-open');
-                if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
-            }
-        }
-
-        if (menuBtn) menuBtn.addEventListener('click', function () { setOpen(true); });
-        if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
-        if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
-    }
-
     function initUnavailableRetry() {
         var retryBtn = document.getElementById('cnmWrRetryLoadBtn');
         if (retryBtn) {
@@ -2890,7 +2866,6 @@
 
     // Boot
     document.addEventListener('DOMContentLoaded', function () {
-        initMobileNavDrawer();
         initUnavailableRetry();
         document.addEventListener('focusin', function (e) {
             if (window.innerWidth > 767) return;

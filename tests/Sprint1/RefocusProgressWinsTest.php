@@ -1751,7 +1751,7 @@ try {
     $workerScript = __DIR__ . DIRECTORY_SEPARATOR . 'xp_reversal_concurrency_worker.php';
 
     $cmd = sprintf(
-        'start /B "" "%s" -c "%s" "%s" %d "%s" "%s" "%s" "%s" "%s" "%s"',
+        'cmd /c start /B "" "%s" -c "%s" "%s" %d "%s" "%s" "%s" "%s" "%s" "%s"',
         $phpCli,
         $phpIni,
         $workerScript,

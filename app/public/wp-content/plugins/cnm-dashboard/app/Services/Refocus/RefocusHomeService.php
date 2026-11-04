@@ -421,69 +421,31 @@ class RefocusHomeService
     public function buildProgramNavigation(int $studentId, bool $isParentViewer, string $activeKey = 'overview'): array
     {
         $hasRefocus = $this->hasProductEntitlement($studentId, 'refocus');
-        $strategyDest = ($hasRefocus && !$isParentViewer && $studentId > 0)
-            ? $this->inspectRefocusStrategyDestinations($studentId)
-            : [
-                'taught_lessons_count' => 0,
-                'taught_course_id'     => null,
-                'live_sessions_count'  => 0,
-            ];
+        $isScopedParent = ($isParentViewer && $studentId > 0);
+        $strategySessionsUrl = $isScopedParent
+            ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/strategy-sessions'))
+            : site_url('/dashboard/refocus/strategy-sessions');
 
-        $strategyNavItems = [];
         if (!$hasRefocus || $isParentViewer) {
-            $strategyNavItems[] = [
+            $strategyNavItem = [
                 'key'                => 'strategy_sessions',
                 'label'              => 'Strategy Sessions',
-                'destination_kind'   => 'restricted',
-                'url'                => '',
+                'url'                => $strategySessionsUrl,
+                'active'             => ($activeKey === 'strategy_sessions'),
                 'accessible'         => false,
                 'unavailable_badge'  => 'Unavailable',
                 'unavailable_reason' => $isParentViewer ? 'Strategy sessions are student-only' : 'Active REFOCUS entitlement required',
             ];
-        } elseif ($strategyDest['taught_lessons_count'] > 0 && $strategyDest['live_sessions_count'] > 0) {
-            $strategyNavItems[] = [
-                'key'              => 'strategy_lessons',
-                'label'            => 'Strategy Lessons',
-                'destination_kind' => 'taught_lessons',
-                'url'              => site_url('/dashboard/courses/' . (int) $strategyDest['taught_course_id']),
-                'accessible'       => true,
-            ];
-            $strategyNavItems[] = [
-                'key'              => 'strategy_sessions',
-                'label'            => 'Strategy Sessions (Live)',
-                'destination_kind' => 'live_sessions',
-                'url'              => site_url('/dashboard/live-sessions'),
-                'accessible'       => true,
-            ];
-        } elseif ($strategyDest['taught_lessons_count'] > 0) {
-            $strategyNavItems[] = [
-                'key'              => 'strategy_sessions',
-                'label'            => 'Strategy Sessions · Lessons',
-                'destination_kind' => 'taught_lessons',
-                'url'              => site_url('/dashboard/courses/' . (int) $strategyDest['taught_course_id']),
-                'accessible'       => true,
-            ];
-        } elseif ($strategyDest['live_sessions_count'] > 0) {
-            $strategyNavItems[] = [
-                'key'              => 'strategy_sessions',
-                'label'            => 'Strategy Sessions (Live)',
-                'destination_kind' => 'live_sessions',
-                'url'              => site_url('/dashboard/live-sessions'),
-                'accessible'       => true,
-            ];
         } else {
-            $strategyNavItems[] = [
-                'key'                => 'strategy_sessions',
-                'label'              => 'Strategy Sessions',
-                'destination_kind'   => 'unavailable',
-                'url'                => '',
-                'accessible'         => false,
-                'unavailable_badge'  => 'Unavailable',
-                'unavailable_reason' => 'No taught REFOCUS strategy lessons or live REFOCUS sessions are published yet',
+            $strategyNavItem = [
+                'key'        => 'strategy_sessions',
+                'label'      => 'Strategy Sessions',
+                'url'        => $strategySessionsUrl,
+                'active'     => ($activeKey === 'strategy_sessions'),
+                'accessible' => true,
             ];
         }
 
-        $isScopedParent = ($isParentViewer && $studentId > 0);
         $mockAutopsyUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/mock-autopsy'))
             : site_url('/dashboard/refocus/mock-autopsy');
@@ -506,10 +468,8 @@ class RefocusHomeService
                 'active'     => ($activeKey === 'weekly_review'),
                 'accessible' => $hasRefocus,
             ],
+            $strategyNavItem,
         ];
-        foreach ($strategyNavItems as $sNav) {
-            $reviewImproveItems[] = $sNav;
-        }
         $progressWinsUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/progress-wins'))
             : site_url('/dashboard/refocus/progress-wins');

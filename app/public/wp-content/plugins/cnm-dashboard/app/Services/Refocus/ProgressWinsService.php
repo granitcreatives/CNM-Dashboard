@@ -268,115 +268,12 @@ class ProgressWinsService
      */
     public function buildNavigation(int $studentId, bool $isParentViewer): array
     {
-        $isScopedParent = ($isParentViewer && $studentId > 0);
-        $urlFor = static function (string $path) use ($isScopedParent, $studentId): string {
-            $base = site_url($path);
-            return $isScopedParent ? add_query_arg('student_id', $studentId, $base) : $base;
-        };
+        /** @var RefocusHomeService $homeService */
+        $homeService = function_exists('cnm_app')
+            ? cnm_app(RefocusHomeService::class)
+            : new RefocusHomeService();
 
-        $workspaceUrl = $isScopedParent
-            ? add_query_arg('student_id', $studentId, site_url('/parent'))
-            : site_url('/dashboard#today');
-        $workspaceLabel = $isScopedParent ? 'Parent portal' : 'My workspace';
-        $footerLabel    = $isScopedParent ? 'Parent portal' : 'Student workspace';
-
-        return [
-            'back_to_workspace' => [
-                'label' => $workspaceLabel,
-                'url'   => $workspaceUrl,
-            ],
-            'overview' => [
-                'key'        => 'overview',
-                'label'      => 'Overview',
-                'url'        => $urlFor('/dashboard/refocus'),
-                'active'     => false,
-                'accessible' => true,
-            ],
-            'groups' => [
-                [
-                    'heading' => 'ASSESS & PLAN',
-                    'items'   => [
-                        [
-                            'key'        => 'rank_snapshot',
-                            'label'      => 'Rank Snapshot',
-                            'url'        => $urlFor('/dashboard/refocus/rank-snapshot'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                        [
-                            'key'        => 'blueprint',
-                            'label'      => '90-Day Blueprint',
-                            'url'        => $urlFor('/dashboard/refocus/blueprint'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                        [
-                            'key'        => 'weekly_planner',
-                            'label'      => 'Weekly Planner',
-                            'url'        => $urlFor('/dashboard/refocus/weekly-planner'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                    ],
-                ],
-                [
-                    'heading' => 'EXECUTE',
-                    'items'   => [
-                        [
-                            'key'        => 'daily_missions',
-                            'label'      => 'Daily Missions',
-                            'url'        => $urlFor('/dashboard/refocus/daily-missions'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                        [
-                            'key'        => 'focus_blocks',
-                            'label'      => 'Focus Blocks',
-                            'url'        => $urlFor('/dashboard/refocus/focus-blocks'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                    ],
-                ],
-                [
-                    'heading' => 'REVIEW & IMPROVE',
-                    'items'   => [
-                        [
-                            'key'        => 'mock_autopsy',
-                            'label'      => 'Mock Autopsy',
-                            'url'        => $urlFor('/dashboard/refocus/mock-autopsy'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                        [
-                            'key'        => 'weekly_review',
-                            'label'      => 'Weekly Review',
-                            'url'        => $urlFor('/dashboard/refocus/weekly-review'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                        [
-                            'key'        => 'strategy_sessions',
-                            'label'      => 'Strategy Sessions',
-                            'url'        => $urlFor('/dashboard/refocus/strategy-sessions'),
-                            'active'     => false,
-                            'accessible' => true,
-                        ],
-                        [
-                            'key'        => 'progress_wins',
-                            'label'      => 'Progress & Wins',
-                            'url'        => $urlFor('/dashboard/refocus/progress-wins'),
-                            'active'     => true,
-                            'accessible' => true,
-                        ],
-                    ],
-                ],
-            ],
-            'footer_workspace' => [
-                'label' => $footerLabel,
-                'url'   => $workspaceUrl,
-            ],
-        ];
+        return $homeService->buildProgramNavigation($studentId, $isParentViewer, 'progress_wins');
     }
 
     /**

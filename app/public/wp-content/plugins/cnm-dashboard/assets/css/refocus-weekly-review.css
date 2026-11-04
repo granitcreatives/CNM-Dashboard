@@ -11,7 +11,7 @@
 .cnm-refocus-theme {
     --rh-bg: var(--cnm-refocus-bg, #070E1B);
     --rh-rail-bg: var(--cnm-refocus-sidebar-bg, #0B1323);
-    --rh-card: var(--cnm-refocus-card-bg, #111827);
+    --rh-card: var(--cnm-refocus-card-bg, #111A2B);
     --rh-card-elev: var(--cnm-refocus-surface-raised, #1E293B);
     --rh-inset: var(--cnm-refocus-surface-raised, #1E293B);
     --rh-border: var(--cnm-refocus-border, #263248);
@@ -19,12 +19,12 @@
     --rh-text: var(--cnm-refocus-text-primary, #F8FAFC);
     --rh-muted: var(--cnm-refocus-text-secondary, #CBD5E1);
     --rh-subtle: var(--cnm-refocus-text-subtle, #94A3B8);
-    --rh-gold: var(--cnm-refocus-gold, #DFC182);
-    --rh-gold-hover: var(--cnm-refocus-gold-hover, #E8CE96);
-    --rh-gold-text: var(--cnm-refocus-gold, #DFC182);
-    --rh-gold-ink: var(--cnm-refocus-gold-ink, #0B1120);
-    --rh-gold-soft: var(--cnm-refocus-gold-soft, rgba(223, 193, 130, 0.14));
-    --rh-gold-border: var(--cnm-refocus-gold-border, rgba(223, 193, 130, 0.45));
+    --rh-gold: var(--cnm-refocus-gold, #F2B84B);
+    --rh-gold-hover: var(--cnm-refocus-gold-hover, #FFCA66);
+    --rh-gold-text: var(--cnm-refocus-gold, #F2B84B);
+    --rh-gold-ink: var(--cnm-refocus-gold-ink, #17120A);
+    --rh-gold-soft: var(--cnm-refocus-gold-soft, rgba(242, 184, 75, 0.14));
+    --rh-gold-border: var(--cnm-refocus-gold-border, rgba(242, 184, 75, 0.45));
     --rh-font: var(--cnm-refocus-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     --rh-radius-lg: var(--cnm-refocus-radius-card, 14px);
     --rh-radius-md: 11px;
@@ -207,14 +207,18 @@ body.cnm-refocus-theme {
 .cnm-rh-nav-link:hover svg {
     color: var(--rh-text);
 }
-.cnm-rh-nav-link.is-active {
-    background: var(--rh-gold);
-    border-color: var(--rh-gold);
-    color: var(--rh-gold-ink);
-    font-weight: 800;
+.cnm-rh-nav-link.is-active,
+.cnm-rh-nav-link[aria-current="page"] {
+    background: rgba(242, 184, 75, 0.12) !important;
+    border-color: rgba(242, 184, 75, 0.25) !important;
+    border-left: 3px solid #F2B84B !important;
+    box-shadow: none !important;
+    color: #F2B84B !important;
+    font-weight: 700 !important;
 }
-.cnm-rh-nav-link.is-active svg {
-    color: var(--rh-gold-ink);
+.cnm-rh-nav-link.is-active svg,
+.cnm-rh-nav-link[aria-current="page"] svg {
+    color: #F2B84B !important;
 }
 
 .cnm-rh-nav-disabled {
@@ -393,7 +397,7 @@ body.cnm-refocus-theme {
     align-items: flex-start;
     gap: 20px;
     flex-wrap: wrap;
-    background: #111827;
+    background: #111A2B;
     border: 1px solid #263248;
     border-radius: 14px;
     padding: 22px 24px;
@@ -419,14 +423,14 @@ body.cnm-refocus-theme {
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #dfc182;
+    color: var(--rh-gold, #F2B84B);
 }
 
 .cnm-wr-page-title {
     margin: 0;
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 800;
-    line-height: 1.25;
+    line-height: 1.2;
     color: #f8fafc;
 }
 
@@ -519,8 +523,8 @@ body.cnm-refocus-theme {
 .cnm-wr-select:focus,
 .cnm-wr-input:focus,
 .cnm-wr-textarea:focus {
-    outline: 2px solid #dfc182;
-    border-color: #dfc182;
+    outline: 2px solid var(--rh-gold, #F2B84B);
+    border-color: var(--rh-gold, #F2B84B);
 }
 
 /* Plan History Notice Banner (Visible on BOTH Desktop and Mobile) */
@@ -528,9 +532,9 @@ body.cnm-refocus-theme {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(223, 193, 130, 0.12);
-    border: 1px solid rgba(223, 193, 130, 0.42);
-    border-left: 4px solid #dfc182;
+    background: var(--rh-gold-soft, rgba(242, 184, 75, 0.14));
+    border: 1px solid var(--rh-gold-border, rgba(242, 184, 75, 0.45));
+    border-left: 4px solid var(--rh-gold, #F2B84B);
     border-radius: 10px;
     padding: 14px 18px;
     color: #fef3c7;
@@ -581,7 +585,7 @@ body.cnm-refocus-theme {
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
-    background: #111827;
+    background: #111A2B;
     border: 1px solid #263248;
     border-radius: 12px;
     padding: 12px 16px;
@@ -611,13 +615,13 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-step-tab:hover {
-    border-color: #dfc182;
+    border-color: var(--rh-gold, #F2B84B);
     color: #f8fafc;
 }
 
 .cnm-wr-step-tab.is-active {
-    background: rgba(223, 193, 130, 0.16);
-    border-color: #dfc182;
+    background: var(--rh-gold-soft, rgba(242, 184, 75, 0.16));
+    border-color: var(--rh-gold, #F2B84B);
     color: #f8fafc;
 }
 
@@ -629,14 +633,14 @@ body.cnm-refocus-theme {
     height: 24px;
     border-radius: 999px;
     background: #1e293b;
-    color: #dfc182;
+    color: var(--rh-gold, #F2B84B);
     font-size: 14px;
     font-weight: 700;
 }
 
 .cnm-wr-step-tab.is-active .cnm-wr-step-num {
-    background: #dfc182;
-    color: #0b1120;
+    background: var(--rh-gold, #F2B84B);
+    color: var(--rh-gold-ink, #17120A);
 }
 
 .cnm-wr-stepper-actions {
@@ -667,7 +671,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-btn:hover:not(:disabled) {
-    border-color: #dfc182;
+    border-color: var(--rh-gold, #F2B84B);
 }
 
 .cnm-wr-btn:disabled {
@@ -676,13 +680,15 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-btn-primary {
-    background: #dfc182;
-    border-color: #dfc182;
-    color: #0b1120;
+    background: var(--rh-gold, #F2B84B);
+    border-color: var(--rh-gold, #F2B84B);
+    color: var(--rh-gold-ink, #17120A);
 }
 
 .cnm-wr-btn-primary:hover:not(:disabled) {
-    background: #ebd096;
+    background: var(--rh-gold-hover, #FFCA66);
+    border-color: var(--rh-gold-hover, #FFCA66);
+}
     border-color: #ebd096;
 }
 
@@ -700,7 +706,7 @@ body.cnm-refocus-theme {
 
 /* Cards & Grid Layouts */
 .cnm-wr-section-card {
-    background: #111827;
+    background: #111A2B;
     border: 1px solid #263248;
     border-radius: 14px;
     padding: 22px 24px;
@@ -744,10 +750,10 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-summary-card {
-    background: #111827;
+    background: #111A2B;
     border: 1px solid #263248;
-    border-top: 3px solid #dfc182;
-    border-radius: 12px;
+    border-top: 3px solid var(--rh-gold, #F2B84B);
+    border-radius: 14px;
     padding: 20px;
     display: flex;
     flex-direction: column;
@@ -785,7 +791,7 @@ body.cnm-refocus-theme {
 .cnm-wr-policy-note {
     background: #0b1120;
     border: 1px solid #263248;
-    border-left: 3px solid #dfc182;
+    border-left: 3px solid var(--rh-gold, #F2B84B);
     border-radius: 8px;
     padding: 10px 12px;
     font-size: 14px;
@@ -865,8 +871,8 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-blocker-chip.is-selected {
-    background: rgba(223, 193, 130, 0.16);
-    border-color: #dfc182;
+    background: var(--rh-gold-soft, rgba(242, 184, 75, 0.16));
+    border-color: var(--rh-gold, #F2B84B);
     color: #f8fafc;
 }
 
@@ -890,8 +896,8 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-attachment-item.is-selected {
-    border-color: #dfc182;
-    background: rgba(223, 193, 130, 0.1);
+    border-color: var(--rh-gold, #F2B84B);
+    background: var(--rh-gold-soft, rgba(242, 184, 75, 0.1));
 }
 
 /* Step 3: Adjustment Proposal Cards */
@@ -902,7 +908,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-proposal-card {
-    background: #111827;
+    background: #111A2B;
     border: 1px solid #2c3a52;
     border-radius: 12px;
     padding: 20px;
@@ -913,8 +919,8 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-proposal-card.is-selected {
-    border-color: #dfc182;
-    background: linear-gradient(180deg, rgba(223, 193, 130, 0.08) 0%, #111827 100%);
+    border-color: var(--rh-gold, #F2B84B);
+    background: linear-gradient(180deg, var(--rh-gold-soft, rgba(242, 184, 75, 0.08)) 0%, #111827 100%);
 }
 
 .cnm-wr-proposal-card.is-applied {
@@ -944,7 +950,7 @@ body.cnm-refocus-theme {
 .cnm-wr-checkbox-input {
     width: 20px;
     height: 20px;
-    accent-color: #dfc182;
+    accent-color: var(--rh-gold, #F2B84B);
     cursor: pointer;
     margin: 0;
 }
@@ -961,9 +967,9 @@ body.cnm-refocus-theme {
     align-items: center;
     padding: 4px 10px;
     border-radius: 6px;
-    background: rgba(223, 193, 130, 0.16);
-    border: 1px solid rgba(223, 193, 130, 0.45);
-    color: #f3dc99;
+    background: var(--rh-gold-soft, rgba(242, 184, 75, 0.16));
+    border: 1px solid var(--rh-gold-border, rgba(242, 184, 75, 0.45));
+    color: var(--rh-gold, #F2B84B);
     font-size: 14px;
     font-weight: 700;
 }
@@ -986,7 +992,7 @@ body.cnm-refocus-theme {
     font-size: 15px;
     color: #cbd5e1;
     background: #0b1120;
-    border-left: 3px solid #dfc182;
+    border-left: 3px solid var(--rh-gold, #F2B84B);
     padding: 10px 12px;
     border-radius: 6px;
 }
@@ -1003,7 +1009,7 @@ body.cnm-refocus-theme {
     border-radius: 8px;
     background: #0b1120;
     border: 1px solid #2c3a52;
-    color: #dfc182;
+    color: var(--rh-gold, #F2B84B);
     font-size: 15px;
     font-weight: 600;
     font-family: inherit;
@@ -1012,7 +1018,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-evidence-toggle:hover {
-    border-color: #dfc182;
+    border-color: var(--rh-gold, #F2B84B);
 }
 
 .cnm-wr-evidence-panel {
@@ -1037,7 +1043,7 @@ body.cnm-refocus-theme {
 
 /* Action Footer (Desktop + Mobile Sticky Footer Correction) */
 .cnm-wr-action-footer {
-    background: #111827;
+    background: #111A2B;
     border: 1px solid #2c3a52;
     border-radius: 12px;
     padding: 16px 20px;
@@ -1078,7 +1084,7 @@ body.cnm-refocus-theme {
     max-width: 780px;
     max-height: 90vh;
     overflow-y: auto;
-    background: #111827;
+    background: #111A2B;
     border: 1px solid #334155;
     border-radius: 14px;
     padding: 24px;
@@ -1124,6 +1130,10 @@ body.cnm-refocus-theme {
 }
 
 @media (max-width: 767px) {
+    .cnm-wr-page-title {
+        font-size: 24px;
+    }
+
     html,
     body {
         scroll-padding-bottom: 180px;
@@ -1196,7 +1206,7 @@ body.cnm-refocus-theme {
         border-right: none;
         border-bottom: none;
         border-top: 2px solid #334155;
-        background-color: #111827; /* Solid opaque background */
+        background-color: #111A2B; /* Solid opaque background */
         padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)) 16px;
         display: flex;
         flex-direction: column;

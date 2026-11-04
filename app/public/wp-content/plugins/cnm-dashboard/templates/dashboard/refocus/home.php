@@ -194,7 +194,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
 
         /* Program Navigation Rail */
         .cnm-rh-rail {
-            width: 264px;
+            width: 248px;
             flex-shrink: 0;
             background: var(--rh-rail-bg);
             border-right: 1px solid var(--rh-border);
@@ -316,15 +316,18 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
         .cnm-rh-nav-link:hover svg {
             color: var(--rh-text);
         }
-        .cnm-rh-nav-link.is-active {
-            background: var(--rh-gold-soft);
-            border-color: var(--rh-gold-border);
-            box-shadow: inset 3px 0 0 var(--rh-gold);
-            color: var(--rh-gold-text);
-            font-weight: 700;
+        .cnm-rh-nav-link.is-active,
+        .cnm-rh-nav-link[aria-current="page"] {
+            background: rgba(242, 184, 75, 0.12) !important;
+            border-color: rgba(242, 184, 75, 0.25) !important;
+            border-left: 3px solid #F2B84B !important;
+            box-shadow: none !important;
+            color: #F2B84B !important;
+            font-weight: 700 !important;
         }
-        .cnm-rh-nav-link.is-active svg {
-            color: var(--rh-gold-text);
+        .cnm-rh-nav-link.is-active svg,
+        .cnm-rh-nav-link[aria-current="page"] svg {
+            color: #F2B84B !important;
         }
         .cnm-rh-nav-disabled {
             display: flex;
@@ -582,9 +585,9 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
         }
         .cnm-rh-hero h1 {
             margin: 0 0 6px;
-            font-size: clamp(28px, 3vw, 36px);
+            font-size: 28px;
             font-weight: 800;
-            line-height: 1.16;
+            line-height: 1.2;
             letter-spacing: -0.02em;
             color: var(--rh-text);
             overflow-wrap: anywhere;
@@ -1343,9 +1346,9 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
             }
         }
 
-        @media (max-width: 640px) {
+        @media (max-width: 768px) {
             .cnm-rh-hero h1 {
-                font-size: 27px;
+                font-size: 24px;
             }
             .cnm-rh-card-title {
                 font-size: 20px;
@@ -1375,70 +1378,13 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
     <div class="cnm-rh-backdrop" id="cnmRhBackdrop" aria-hidden="true"></div>
 
     <!-- Program Navigation Rail / Accessible Mobile Drawer -->
-    <aside class="cnm-rh-rail" id="cnmRhNavDrawer" aria-label="REFOCUS program navigation">
-        <div class="cnm-rh-rail-top">
-            <a class="cnm-rh-brand" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>">
-                <span class="cnm-rh-brand-mark">CNM</span>
-                <span class="cnm-rh-brand-sub">SYSTEM LABS</span>
-                <span class="cnm-rh-brand-prog">REFOCUS</span>
-            </a>
-            <button type="button" class="cnm-rh-drawer-close" id="cnmRhDrawerCloseBtn" aria-label="Close program menu">
-                &#10005; Close
-            </button>
-        </div>
-
-        <a class="cnm-rh-back-workspace" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
-            <span aria-hidden="true">&larr;</span>
-            <span><?php echo esc_html((string) $backWorkspace['label']); ?></span>
-        </a>
-
-        <!-- Standalone Overview Item (Visibly Separated Above Groups) -->
-        <div class="cnm-rh-overview-wrap">
-            <a class="cnm-rh-nav-link is-active"
-               href="<?php echo esc_url((string) $overviewNav['url']); ?>"
-               aria-current="page">
-                <?php echo $renderNavIcon('overview'); ?>
-                <span><?php echo esc_html((string) $overviewNav['label']); ?></span>
-            </a>
-        </div>
-
-        <?php if (!empty($navGroups)): ?>
-            <nav class="cnm-rh-nav-groups" aria-label="REFOCUS tools">
-                <?php foreach ($navGroups as $group): ?>
-                    <div class="cnm-rh-nav-group">
-                        <div class="cnm-rh-nav-heading"><?php echo esc_html((string) ($group['heading'] ?? '')); ?></div>
-                        <?php foreach (($group['items'] ?? []) as $item): ?>
-                            <?php if (!empty($item['accessible'])): ?>
-                                <a class="cnm-rh-nav-link"
-                                   href="<?php echo esc_url((string) $item['url']); ?>"
-                                   data-rh-nav-key="<?php echo esc_attr((string) $item['key']); ?>">
-                                    <?php echo $renderNavIcon((string) $item['key']); ?>
-                                    <span><?php echo esc_html((string) $item['label']); ?></span>
-                                </a>
-                            <?php else: ?>
-                                <div class="cnm-rh-nav-disabled"
-                                     aria-disabled="true"
-                                     title="<?php echo esc_attr((string) ($item['unavailable_reason'] ?? 'Unavailable')); ?>">
-                                    <span class="cnm-rh-nav-disabled-left">
-                                        <?php echo $renderNavIcon((string) $item['key']); ?>
-                                        <span><?php echo esc_html((string) $item['label']); ?></span>
-                                    </span>
-                                    <span><?php echo esc_html((string) ($item['unavailable_badge'] ?? 'Unavailable')); ?></span>
-                                </div>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
-            </nav>
-        <?php endif; ?>
-
-        <div class="cnm-rh-rail-footer">
-            <a class="cnm-rh-workspace-footer-link" href="<?php echo esc_url((string) $footerWorkspace['url']); ?>">
-                <span class="cnm-rh-avatar" aria-hidden="true"><?php echo esc_html($studentInitials); ?></span>
-                <span><?php echo esc_html((string) $footerWorkspace['label']); ?> &rsaquo;</span>
-            </a>
-        </div>
-    </aside>
+    <?php
+    $refocusSidebarPath = dirname(__DIR__, 2) . '/components/refocus-sidebar.php';
+    if (file_exists($refocusSidebarPath)) {
+        $activeKey = 'overview';
+        include $refocusSidebarPath;
+    }
+    ?>
 
     <!-- Main Content Column -->
     <div class="cnm-rh-main-wrap">
@@ -2140,109 +2086,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
         return;
     }
 
-    // 1. Accessible Mobile Program Drawer (ARIA, keyboard focus trap, Escape key)
-    var menuBtn = document.getElementById('cnmRhMenuBtn');
-    var closeBtn = document.getElementById('cnmRhDrawerCloseBtn');
-    var drawer = document.getElementById('cnmRhNavDrawer');
-    var backdrop = document.getElementById('cnmRhBackdrop');
-    var lastFocusedBeforeOpen = null;
-
-    function isMobileViewport() {
-        return window.matchMedia('(max-width: 959px)').matches;
-    }
-
-    function openDrawer() {
-        if (!drawer || !menuBtn) {
-            return;
-        }
-        lastFocusedBeforeOpen = (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement)
-            ? document.activeElement
-            : menuBtn;
-        drawer.classList.add('is-open');
-        drawer.setAttribute('role', 'dialog');
-        drawer.setAttribute('aria-modal', 'true');
-        if (backdrop) {
-            backdrop.classList.add('is-open');
-        }
-        menuBtn.setAttribute('aria-expanded', 'true');
-        if (closeBtn) {
-            closeBtn.focus();
-        }
-    }
-
-    function closeDrawer(restoreFocus) {
-        if (!drawer || !menuBtn) {
-            return;
-        }
-        drawer.classList.remove('is-open');
-        drawer.removeAttribute('role');
-        drawer.removeAttribute('aria-modal');
-        if (backdrop) {
-            backdrop.classList.remove('is-open');
-        }
-        menuBtn.setAttribute('aria-expanded', 'false');
-        if (restoreFocus) {
-            var target = lastFocusedBeforeOpen || menuBtn;
-            if (target && typeof target.focus === 'function') {
-                target.focus();
-            }
-        }
-    }
-
-    if (menuBtn) {
-        menuBtn.addEventListener('click', function () {
-            var expanded = menuBtn.getAttribute('aria-expanded') === 'true';
-            if (expanded) {
-                closeDrawer(true);
-            } else {
-                openDrawer();
-            }
-        });
-    }
-    if (closeBtn) {
-        closeBtn.addEventListener('click', function () {
-            closeDrawer(true);
-        });
-    }
-    if (backdrop) {
-        backdrop.addEventListener('click', function () {
-            closeDrawer(true);
-        });
-    }
-
-    document.addEventListener('keydown', function (e) {
-        if (!drawer || !drawer.classList.contains('is-open') || !isMobileViewport()) {
-            return;
-        }
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            closeDrawer(true);
-            return;
-        }
-        if (e.key === 'Tab') {
-            var focusables = drawer.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
-            if (!focusables.length) {
-                return;
-            }
-            var first = focusables[0];
-            var last = focusables[focusables.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-                e.preventDefault();
-                first.focus();
-            }
-        }
-    });
-
-    window.addEventListener('resize', function () {
-        if (!isMobileViewport() && drawer && drawer.classList.contains('is-open')) {
-            closeDrawer(false);
-        }
-    });
-
-    // 2. Bounded Retry & Non-Destructive Error Recovery
+    // 1. Bounded Retry & Non-Destructive Error Recovery
     var restUrl = shell.getAttribute('data-rest-url') || '';
     var restNonce = shell.getAttribute('data-rest-nonce') || '';
     var retryBtn = document.getElementById('cnmRhRetryBtn');

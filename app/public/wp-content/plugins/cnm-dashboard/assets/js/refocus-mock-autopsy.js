@@ -22,24 +22,6 @@
         boot = {};
     }
 
-    // Mobile drawer toggle (shared REFOCUS shell rail)
-    (function initMobileDrawer() {
-        var menuBtn = document.getElementById('cnmRhMenuBtn');
-        var closeBtn = document.getElementById('cnmRhDrawerCloseBtn');
-        var drawer = document.getElementById('cnmRhNavDrawer');
-        var backdrop = document.getElementById('cnmRhBackdrop');
-        if (!menuBtn || !drawer) return;
-
-        function setOpen(open) {
-            drawer.classList.toggle('is-open', open);
-            if (backdrop) backdrop.classList.toggle('is-open', open);
-            menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        }
-        menuBtn.addEventListener('click', function () { setOpen(true); });
-        if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
-        if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
-    })();
-
     if (boot.status === 'restricted' || boot.status === 'unavailable' || !boot.home_view) {
         return;
     }

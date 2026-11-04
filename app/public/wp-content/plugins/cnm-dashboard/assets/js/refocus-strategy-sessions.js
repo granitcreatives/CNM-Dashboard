@@ -14,37 +14,8 @@
     const appRoot = document.getElementById('cnmSsAppRoot');
     const shellEl = document.getElementById('cnmSsShell');
 
-    // Mobile drawer navigation wiring (works even on restricted/unavailable screens)
+    // Retry load wiring (works even on restricted/unavailable screens)
     function initMobileDrawer() {
-        const menuBtn = document.getElementById('cnmRhMenuBtn');
-        const closeBtn = document.getElementById('cnmRhDrawerCloseBtn');
-        const drawer = document.getElementById('cnmRhNavDrawer');
-        const backdrop = document.getElementById('cnmRhBackdrop');
-
-        if (!menuBtn || !drawer) {
-            return;
-        }
-
-        function openDrawer() {
-            drawer.classList.add('is-open');
-            if (backdrop) backdrop.classList.add('is-visible');
-            menuBtn.setAttribute('aria-expanded', 'true');
-        }
-
-        function closeDrawer() {
-            drawer.classList.remove('is-open');
-            if (backdrop) backdrop.classList.remove('is-visible');
-            menuBtn.setAttribute('aria-expanded', 'false');
-        }
-
-        menuBtn.addEventListener('click', function () {
-            const expanded = menuBtn.getAttribute('aria-expanded') === 'true';
-            if (expanded) closeDrawer();
-            else openDrawer();
-        });
-        if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-        if (backdrop) backdrop.addEventListener('click', closeDrawer);
-
         const retryBtn = document.getElementById('cnmSsRetryLoadBtn');
         if (retryBtn) {
             retryBtn.addEventListener('click', function () {
