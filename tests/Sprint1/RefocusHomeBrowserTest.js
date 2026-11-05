@@ -813,10 +813,10 @@ async function main() {
 
         assert(focusSetupState.linkedTaskId === canonicalTaskId && focusSetupState.title === canonicalTaskTitle, 'Focus Block setup displays exact canonical task title and task ID');
         assert(
-            (focusSetupState.timerText === '35:00' || focusSetupState.timerText === '90:00') &&
+            focusSetupState.timerText === '35:00' &&
             focusSetupState.stateTitle === 'GET READY TO FOCUS' &&
             !focusSetupState.recoveryVisible,
-            'Opening Focus Block setup does NOT auto-start the timer (remains idle at suggested 35:00 or default 90:00)'
+            'Opening Focus Block setup for 35-minute canonical mission pre-selects exact 35:00 duration without auto-starting timer'
         );
 
         // Customise duration to 60m
@@ -829,6 +829,33 @@ async function main() {
         await evalScript(`document.getElementById('cnm-focus-back-refocus-link').click()`);
         await waitForCondition(`window.location.pathname.endsWith('/dashboard/refocus') && !!document.getElementById('cnmRhOpenWeeklyPlannerBtn')`, 15000, 'Returned from Focus Block to /dashboard/refocus');
 
+        // Separately verify that missing suggested duration standalone Focus Block uses default 90:00
+        await send('Page.navigate', { url: `${siteUrl}/dashboard#focus-block` });
+        await waitForCondition(`!!document.getElementById('focusTimerDisplay') && !!document.getElementById('focusSessionStateTitle')`, 15000, 'Loaded standalone Focus Block');
+        const standaloneFocus = await evalScript(`(() => {
+            const timerText = document.getElementById('focusTimerDisplay')?.textContent.trim();
+            const stateTitle = document.getElementById('focusSessionStateTitle')?.textContent.trim();
+            const recoveryVisible = document.getElementById('focusActiveRecoveryBanner')?.style.display !== 'none';
+            const hasCanonicalBox = !!document.getElementById('focusCanonicalMissionBox');
+            return {
+                timerText,
+                stateTitle,
+                recoveryVisible,
+                hasCanonicalBox
+            };
+        })()`);
+        assert(
+            standaloneFocus.timerText === '90:00' &&
+            standaloneFocus.stateTitle === 'GET READY TO FOCUS' &&
+            !standaloneFocus.recoveryVisible &&
+            !standaloneFocus.hasCanonicalBox,
+            'Standalone Focus Block with missing suggested duration defaults strictly to 90:00 idle without active session'
+        );
+
+        // Return to REFOCUS Overview
+        await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus` });
+        await waitForCondition(`!!document.getElementById('cnmRhOpenWeeklyPlannerBtn')`, 15000, 'Returned to REFOCUS Overview');
+
         // 4c. Click "Open weekly planner" -> Weekly Planner tab with same canonical task
         await evalScript(`document.getElementById('cnmRhOpenWeeklyPlannerBtn').click()`);
         await waitForCondition(`window.location.hash === '#plan' && !!document.getElementById('cnm-tab-pane-week') && getComputedStyle(document.getElementById('cnm-tab-pane-week')).display !== 'none'`, 20000, 'Opened Weekly Planner tab (#cnm-tab-pane-week)');
@@ -839,6 +866,13 @@ async function main() {
             return { hasTask: paneText.includes(${JSON.stringify(canonicalTaskTitle)}), hasBackBtn };
         })()`);
         assert(weekPaneHasTask.hasTask && weekPaneHasTask.hasBackBtn, 'Weekly Planner displays the exact same canonical task and offers "← REFOCUS Overview" navigation');
+
+        // 4d. Return to REFOCUS Overview and verify standalone Weekly Planner sidebar route (/dashboard/refocus/weekly-planner)
+        await send('Page.navigate', { url: `${siteUrl}/dashboard/refocus` });
+        await waitForCondition(`!!document.querySelector('a[data-rh-nav-key="weekly_planner"]')`, 15000, 'Returned to REFOCUS Overview');
+        await evalScript(`document.querySelector('a[data-rh-nav-key="weekly_planner"]').click()`);
+        await waitForCondition(`window.location.pathname.endsWith('/dashboard/refocus/weekly-planner') && !!document.getElementById('cnmWpShell')`, 15000, 'Navigated to standalone Weekly Planner (/dashboard/refocus/weekly-planner)');
+        assert(true, 'Standalone Weekly Planner sidebar destination (/dashboard/refocus/weekly-planner) reached and rendered #cnmWpShell cleanly');
 
         // Verify existing saved links (/dashboard#today and /dashboard#plan) continue reaching their intended tools
         await send('Page.navigate', { url: `${siteUrl}/dashboard#today` });

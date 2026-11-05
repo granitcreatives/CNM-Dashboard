@@ -271,7 +271,43 @@ class RefocusHomeService
         }
 
         // 2. Evaluate Setup & Topic Assessment Progress (strictly separating fully rated, partially rated, N/A, unrated)
-        $assessmentProgress = $this->evaluateAssessmentProgress($studentId, $targetExamNorm, $rawClass, $rawRankData);
+        try {
+            $assessmentProgress = $this->evaluateAssessmentProgress($studentId, $targetExamNorm, $rawClass, $rawRankData);
+        } catch (Throwable $e) {
+            error_log('[RefocusHomeService] Academic taxonomy query failure for student ' . $studentId . ': ' . $e->getMessage());
+            $sourceStatus['rank_snapshot'] = [
+                'status'     => 'unavailable',
+                'error'      => 'Academic taxonomy is temporarily unavailable.',
+                'error_code' => 'taxonomy_unavailable',
+            ];
+            return [
+                'status'              => 'unavailable',
+                'home_state'          => self::STATE_UNAVAILABLE,
+                'retryable'           => true,
+                'error_code'          => 'source_unavailable',
+                'error_message'       => 'We could not load your current REFOCUS plan right now. Your saved plan and ratings are untouched.',
+                'failed_sources'      => ['rank_snapshot' => 'Academic taxonomy is temporarily unavailable.'],
+                'source_status'       => $sourceStatus,
+                'student'             => [
+                    'id'              => $studentId,
+                    'display_name'    => $studentName,
+                    'initials'        => $initials,
+                    'target_exam'     => $rawExam ?: null,
+                    'academic_class'  => $rawClass ?: null,
+                    'is_parent_view'  => $isParentViewer,
+                ],
+                'mentor_header'       => $this->buildMentorHeader($assignedMentor, $isParentViewer),
+                'navigation'          => $navigation,
+                'hero'                => [
+                    'eyebrow'  => 'REFOCUS · OVERVIEW',
+                    'heading'  => 'REFOCUS Overview',
+                    'subtitle' => 'Your study workspace is temporarily unable to reach your saved planning records.',
+                ],
+                'today_date'          => $todayStr,
+                'active_week_key'     => $activeWeekKey,
+                'generated_at'        => $nowDt->format('Y-m-d H:i:s'),
+            ];
+        }
 
         // 3. Evaluate Weekly Availability & Canonical Planner State independently
         $availabilityInfo = $this->evaluateAvailability($rawPlannerData, $rawBlueprintData);
@@ -2318,9 +2354,11 @@ class RefocusHomeService
                 }
             }
         } catch (Throwable $e) {
+            error_log('[RefocusHomeService] Strategy guidance query failure for student ' . $studentId . ': ' . $e->getMessage());
             $sourceStatus['guidance'] = [
-                'status' => 'unavailable',
-                'error'  => 'Guidance source unavailable.',
+                'status'     => 'unavailable',
+                'error'      => 'Guidance source unavailable.',
+                'error_code' => 'guidance_unavailable',
             ];
             return [
                 'kind'               => 'unavailable',
@@ -2397,9 +2435,11 @@ class RefocusHomeService
             $streakInfo = $this->computeReadOnlyStreak($studentId, $todayStr);
             $recentWin = $this->fetchLatestWinReadOnly($studentId);
         } catch (Throwable $e) {
+            error_log('[RefocusHomeService] Momentum and streak query failure for student ' . $studentId . ': ' . $e->getMessage());
             $sourceStatus['momentum'] = [
-                'status' => 'unavailable',
-                'error'  => 'Momentum records unavailable.',
+                'status'     => 'unavailable',
+                'error'      => 'Momentum records unavailable.',
+                'error_code' => 'momentum_unavailable',
             ];
             return [
                 'status'       => 'unavailable',
@@ -2457,14 +2497,22 @@ class RefocusHomeService
         $streaksTable = $this->wpdb->prefix . 'cnm_streaks';
         $isFrozen = false;
         if ($this->tableExists($streaksTable)) {
+            $this->wpdb->last_error = '';
             $frozenVal = $this->wpdb->get_var($this->wpdb->prepare(
                 "SELECT is_frozen FROM {$streaksTable} WHERE student_id = %d LIMIT 1",
                 $studentId
             ));
+            if (!empty($this->wpdb->last_error)) {
+                throw new \RuntimeException('Database error reading streak status: ' . $this->wpdb->last_error);
+            }
             $isFrozen = !empty($frozenVal);
         }
 
+        $this->wpdb->last_error = '';
         $dates = $this->studyActivityService->getMeaningfulStudyDays($studentId);
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error computing meaningful study days: ' . $this->wpdb->last_error);
+        }
         $dates = array_values(array_unique(array_filter($dates, static fn($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d))));
         usort($dates, static fn(string $a, string $b): int => strcmp($b, $a));
 
@@ -2508,6 +2556,7 @@ class RefocusHomeService
     {
         $table = $this->wpdb->prefix . 'cnm_win_vault';
         if ($this->tableExists($table)) {
+            $this->wpdb->last_error = '';
             $row = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT win_id, source_tool, source_event, win_type, title, description, category, metric_value, created_at
                  FROM {$table}
@@ -2516,6 +2565,9 @@ class RefocusHomeService
                  LIMIT 1",
                 $studentId
             ), ARRAY_A);
+            if (!empty($this->wpdb->last_error)) {
+                throw new \RuntimeException('Database error reading latest win: ' . $this->wpdb->last_error);
+            }
 
             if (is_array($row) && !empty($row['title'])) {
                 $classification = $this->classifyWinEvidence((string) ($row['source_tool'] ?? ''), (string) ($row['win_type'] ?? ''));
@@ -2531,7 +2583,11 @@ class RefocusHomeService
         }
 
         // Also check read-only universal tool state `win_vault` if student logged manual wins there
+        $this->wpdb->last_error = '';
         $toolState = $this->toolRepo->getCurrentState($studentId, 'win_vault', 'default');
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error reading win_vault tool state: ' . $this->wpdb->last_error);
+        }
         if ($toolState !== null) {
             $decoded = $toolState->data_decoded ?? json_decode((string) ($toolState->data ?? ''), true);
             $entries = is_array($decoded['wins'] ?? null)
@@ -2593,6 +2649,7 @@ class RefocusHomeService
             return null;
         }
 
+        $this->wpdb->last_error = '';
         $row = $this->wpdb->get_row($this->wpdb->prepare(
             "SELECT id FROM {$feedbackTable}
              WHERE student_id = %d AND mentor_id = %d
@@ -2601,6 +2658,9 @@ class RefocusHomeService
             $studentId,
             $assignedMentorId
         ), ARRAY_A);
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error reading mentor feedback: ' . $this->wpdb->last_error);
+        }
 
         if (!$row || empty($row['id'])) {
             return null;
@@ -2647,6 +2707,7 @@ class RefocusHomeService
                 ? $this->wpdb->prepare('AND (c.is_test_fixture = 0 OR c.id = %d)', $allowedFixtureCourseId)
                 : 'AND c.is_test_fixture = 0';
 
+            $this->wpdb->last_error = '';
             $taughtCount = (int) $this->wpdb->get_var(
                 "SELECT COUNT(*)
                  FROM {$lessonsTable} l
@@ -2656,8 +2717,12 @@ class RefocusHomeService
                    AND l.status = 'published'
                    {$fixtureClause}"
             );
+            if (!empty($this->wpdb->last_error)) {
+                throw new \RuntimeException('Database error inspecting taught strategy lessons: ' . $this->wpdb->last_error);
+            }
 
             if ($taughtCount > 0) {
+                $this->wpdb->last_error = '';
                 $lessonRow = $this->wpdb->get_row(
                     "SELECT l.id, l.course_id, l.title, l.description, l.duration_seconds, l.media_reference, c.title AS course_title
                      FROM {$lessonsTable} l
@@ -2670,6 +2735,9 @@ class RefocusHomeService
                      LIMIT 1",
                     ARRAY_A
                 );
+                if (!empty($this->wpdb->last_error)) {
+                    throw new \RuntimeException('Database error reading first taught strategy lesson: ' . $this->wpdb->last_error);
+                }
                 if (is_array($lessonRow) && !empty($lessonRow['id'])) {
                     $result['taught_lessons_count'] = $taughtCount;
                     $result['taught_course_id'] = (int) $lessonRow['course_id'];
@@ -2681,10 +2749,14 @@ class RefocusHomeService
         // 2. Scheduled / Live / Recorded REFOCUS live webinars in wp_cnm_live_sessions
         $sessionsTable = $this->wpdb->prefix . 'cnm_live_sessions';
         if ($this->tableExists($sessionsTable)) {
+            $this->wpdb->last_error = '';
             $sessions = $this->liveSessionRepo->listSessions([
                 'program_slug' => 'refocus',
                 'status'       => ['live', 'scheduled', 'completed'],
             ]);
+            if (!empty($this->wpdb->last_error)) {
+                throw new \RuntimeException('Database error inspecting live sessions: ' . $this->wpdb->last_error);
+            }
 
             $studentBatch = (string) (get_user_meta($studentId, 'cnm_batch_id', true) ?: '');
             $nowUtc = time();
@@ -3214,10 +3286,16 @@ class RefocusHomeService
         }
 
         $allowFixture = $studentId > 0 && !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true));
+        $this->wpdb->last_error = '';
         $hasChapKeyCol = (bool) $this->wpdb->get_var($this->wpdb->prepare(
             "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
             $tTop
         ));
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error checking chapter_key column: ' . $this->wpdb->last_error);
+        }
+
+        $this->wpdb->last_error = '';
         if ($hasChapKeyCol) {
             $whereSql = $allowFixture
                 ? 'WHERE COALESCE(st.is_required, 1) = 1'
@@ -3230,7 +3308,7 @@ class RefocusHomeService
                  {$whereSql}
                  ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
                 ARRAY_A
-            ) ?: [];
+            );
         } else {
             $rows = $this->wpdb->get_results(
                 "SELECT s.subject_name, t.topic_id, t.topic_name, st.sub_topic_id, st.sub_topic_name
@@ -3239,8 +3317,12 @@ class RefocusHomeService
                  INNER JOIN {$tSub} st ON st.topic_id = t.topic_id
                  ORDER BY t.topic_id ASC, st.sub_topic_id ASC",
                 ARRAY_A
-            ) ?: [];
+            );
         }
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error loading academic taxonomy subtopics: ' . $this->wpdb->last_error);
+        }
+        $rows = $rows ?: [];
 
         $map = [];
         foreach ($rows as $r) {
@@ -3280,10 +3362,14 @@ class RefocusHomeService
             return [];
         }
 
+        $this->wpdb->last_error = '';
         $hasChapKeyCol = (bool) $this->wpdb->get_var($this->wpdb->prepare(
             "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = 'chapter_key'",
             $tTop
         ));
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error checking chapter_key column: ' . $this->wpdb->last_error);
+        }
         if (!$hasChapKeyCol) {
             return [];
         }
@@ -3293,6 +3379,7 @@ class RefocusHomeService
             ? "WHERE t.chapter_key IS NOT NULL AND t.chapter_key != '' AND COALESCE(st.is_required, 1) = 1"
             : "WHERE t.chapter_key IS NOT NULL AND t.chapter_key != '' AND COALESCE(t.is_test_fixture, 0) = 0 AND COALESCE(st.is_test_fixture, 0) = 0 AND COALESCE(st.is_required, 1) = 1";
 
+        $this->wpdb->last_error = '';
         $rows = $this->wpdb->get_results(
             "SELECT t.chapter_key, t.topic_id, t.topic_name, st.sub_topic_id, st.sub_topic_name
              FROM {$tTop} t
@@ -3300,7 +3387,11 @@ class RefocusHomeService
              {$whereSql}
              ORDER BY t.topic_id ASC, st.sort_order ASC, st.sub_topic_id ASC",
             ARRAY_A
-        ) ?: [];
+        );
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error loading academic taxonomy by chapter key: ' . $this->wpdb->last_error);
+        }
+        $rows = $rows ?: [];
 
         $map = [];
         foreach ($rows as $r) {
@@ -3568,7 +3659,12 @@ class RefocusHomeService
 
     protected function tableExists(string $fullTableName): bool
     {
-        return $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $fullTableName)) === $fullTableName;
+        $this->wpdb->last_error = '';
+        $found = $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $fullTableName));
+        if (!empty($this->wpdb->last_error)) {
+            throw new \RuntimeException('Database error inspecting table ' . $fullTableName . ': ' . $this->wpdb->last_error);
+        }
+        return $found === $fullTableName;
     }
 
     /**

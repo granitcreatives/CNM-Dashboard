@@ -1316,16 +1316,239 @@ try {
         'Failed request never masquerades as "No plan yet", "Welcome to REFOCUS", or "0 study days"'
     );
 
-    // Immediate retry recovers cleanly to HTTP 200 with student's saved plan intact!
-    $recoverRes = rhtRest('GET', '/refocus/home', ['date' => $liveToday]);
+    /**
+     * Genuine Query-Boundary Failure Injection Harness for REFOCUS Home.
+     *
+     * Intercepts targeted database queries at the query boundary via WordPress's authoritative `query` filter:
+     * - Returns natural failure-shaped result (NULL for get_var/get_row, empty array for get_results).
+     * - Populates $wpdb->last_error via native MySQL syntax error carrying a distinctive diagnostic token.
+     * - Allows the real Home service query-checking code to detect the error.
+     * - Records/asserts that the intended query was actually reached.
+     */
+    class CnmRefocusHomeQueryHarness
+    {
+        /** @var array<int, string> */
+        public array $recordedQueries = [];
+
+        /** @var array<string, array{matcher: callable, token: string, remaining: int, hit_count: int}> */
+        public array $rules = [];
+
+        public function __construct()
+        {
+            add_filter('query', [$this, 'filterQuery'], 9999);
+        }
+
+        public function arm(string $ruleName, callable $matcher, string $diagnosticToken, int $limit = 1): void
+        {
+            $this->rules[$ruleName] = [
+                'matcher'   => $matcher,
+                'token'     => $diagnosticToken,
+                'remaining' => $limit,
+                'hit_count' => 0,
+            ];
+        }
+
+        public function filterQuery(string $query): string
+        {
+            $this->recordedQueries[] = $query;
+            foreach ($this->rules as $name => &$rule) {
+                if ($rule['remaining'] > 0 && ($rule['matcher'])($query)) {
+                    $rule['remaining']--;
+                    $rule['hit_count']++;
+                    return "SELECT ***SYNTAX_ERROR_FAULT_INJECTED_{$rule['token']}***";
+                }
+            }
+            unset($rule);
+            return $query;
+        }
+
+        public function wasQueryReached(string $ruleName): bool
+        {
+            return ($this->rules[$ruleName]['hit_count'] ?? 0) > 0;
+        }
+
+        public function clear(): void
+        {
+            $this->rules = [];
+            $this->recordedQueries = [];
+        }
+
+        public function teardown(): void
+        {
+            remove_filter('query', [$this, 'filterQuery'], 9999);
+            $this->clear();
+        }
+    }
+
+    $wpdb->suppress_errors(true);
+    $queryHarness = new CnmRefocusHomeQueryHarness();
+
+    // 1. Taxonomy/schema inspection failure (SHOW TABLES LIKE query boundary error)
+    $schemaSecret = 'DIAG_FAULT_SCHEMA_SECRET_TOKEN_' . $suffix;
+    $queryHarness->arm(
+        'taxonomy_schema',
+        static fn(string $q) => stripos($q, 'SHOW TABLES') !== false && stripos($q, 'academic') !== false,
+        $schemaSecret,
+        1
+    );
+
+    $taxSchemaFailRes = rhtRest('GET', '/refocus/home', ['date' => $liveToday]);
+    $taxSchemaData = $taxSchemaFailRes['data'];
+    $taxSchemaJson = wp_json_encode($taxSchemaData);
+    $taxSchemaReached = $queryHarness->wasQueryReached('taxonomy_schema');
+    $queryHarness->clear();
+
     rhtOk(
-        $recoverRes['status'] === 200
-        && ($recoverRes['data']['status'] ?? '') === 'ok'
-        && (int) ($recoverRes['data']['momentum']['streak_days'] ?? 0) === 2,
-        'Subsequent retry recovers cleanly to HTTP 200 with saved plan and 2-day streak intact'
+        $taxSchemaReached
+        && $taxSchemaFailRes['status'] === 503
+        && ($taxSchemaData['status'] ?? '') === 'unavailable'
+        && ($taxSchemaData['home_state'] ?? '') === RefocusHomeService::STATE_UNAVAILABLE
+        && !empty($taxSchemaData['retryable'])
+        && ($taxSchemaData['source_status']['rank_snapshot']['status'] ?? '') === 'unavailable'
+        && ($taxSchemaData['source_status']['rank_snapshot']['error'] ?? '') === 'Academic taxonomy is temporarily unavailable.'
+        && ($taxSchemaData['failed_sources']['rank_snapshot'] ?? '') === 'Academic taxonomy is temporarily unavailable.'
+        && !str_contains($taxSchemaJson, $schemaSecret),
+        'Taxonomy/schema inspection query failure returns HTTP 503 STATE_UNAVAILABLE with sanitized generic error (secret diagnostic string suppressed from client response)'
+    );
+
+    // 2. Taxonomy SELECT failure with existing saved ratings (genuine SELECT query-boundary failure)
+    $ratingsBeforeFail = $toolRepo->getCurrentState($studentActiveId, 'rank_snapshot', 'default');
+    $selectSecret = 'DIAG_FAULT_SELECT_SECRET_TOKEN_' . $suffix;
+    $queryHarness->arm(
+        'taxonomy_select',
+        static fn(string $q) => (stripos($q, 'cnm_academic_sub_topics') !== false || stripos($q, 'cnm_academic_topics') !== false)
+            && stripos($q, 'SELECT') !== false
+            && stripos($q, 'SHOW TABLES') === false
+            && stripos($q, 'COLUMNS') === false,
+        $selectSecret,
+        1
+    );
+
+    $taxSelectFailRes = rhtRest('GET', '/refocus/home', ['date' => $liveToday]);
+    $taxSelectData = $taxSelectFailRes['data'];
+    $taxSelectJson = wp_json_encode($taxSelectData);
+    $taxSelectReached = $queryHarness->wasQueryReached('taxonomy_select');
+    $ratingsAfterFail = $toolRepo->getCurrentState($studentActiveId, 'rank_snapshot', 'default');
+    $queryHarness->clear();
+
+    rhtOk(
+        $taxSelectReached
+        && $taxSelectFailRes['status'] === 503
+        && ($taxSelectData['status'] ?? '') === 'unavailable'
+        && ($taxSelectData['home_state'] ?? '') === RefocusHomeService::STATE_UNAVAILABLE
+        && !empty($taxSelectData['retryable'])
+        && ($taxSelectData['source_status']['rank_snapshot']['status'] ?? '') === 'unavailable'
+        && ($taxSelectData['source_status']['rank_snapshot']['error'] ?? '') === 'Academic taxonomy is temporarily unavailable.'
+        && ($taxSelectData['failed_sources']['rank_snapshot'] ?? '') === 'Academic taxonomy is temporarily unavailable.'
+        && $ratingsBeforeFail->data === $ratingsAfterFail->data
+        && !str_contains($taxSelectJson, $selectSecret),
+        'Taxonomy SELECT query failure with saved ratings returns HTTP 503 STATE_UNAVAILABLE without corrupting saved ratings (secret diagnostic string suppressed from client response)'
+    );
+
+    // 3. Guidance read failure (genuine query-boundary failure querying strategy courses/lessons)
+    $guidanceSecret = 'DIAG_FAULT_GUIDANCE_SECRET_TOKEN_' . $suffix;
+    $queryHarness->arm(
+        'guidance',
+        static fn(string $q) => (stripos($q, 'mentor_review_feedback') !== false || stripos($q, 'cnm_courses') !== false || stripos($q, 'cnm_course_lessons') !== false || stripos($q, 'cnm_live_sessions') !== false)
+            && stripos($q, 'SELECT') !== false
+            && stripos($q, 'SHOW TABLES') === false,
+        $guidanceSecret,
+        1
+    );
+
+    $guidanceFailRes = rhtRest('GET', '/refocus/home', ['date' => $liveToday]);
+    $guidanceFailData = $guidanceFailRes['data'];
+    $guidanceFailJson = wp_json_encode($guidanceFailData);
+    $guidanceReached = $queryHarness->wasQueryReached('guidance');
+    $queryHarness->clear();
+
+    rhtOk(
+        $guidanceReached
+        && $guidanceFailRes['status'] === 200
+        && ($guidanceFailData['status'] ?? '') === 'ok'
+        && ($guidanceFailData['source_status']['guidance']['status'] ?? '') === 'unavailable'
+        && ($guidanceFailData['guidance']['kind'] ?? '') === 'unavailable'
+        && ($guidanceFailData['guidance']['title'] ?? '') === 'Guidance temporarily unavailable'
+        && ($guidanceFailData['guidance']['title'] ?? '') !== "Strategy guidance isn't available yet."
+        && !str_contains($guidanceFailJson, $guidanceSecret),
+        'Guidance DB query failure returns HTTP 200 with guidance in unavailable state ("Guidance temporarily unavailable", NOT "Strategy guidance isn\'t available yet.")'
+    );
+
+    // 4. Win-history read failure (genuine query-boundary failure querying win_vault/streaks table)
+    $winSecret = 'DIAG_FAULT_WIN_VAULT_SECRET_TOKEN_' . $suffix;
+    $queryHarness->arm(
+        'win_history',
+        static fn(string $q) => (stripos($q, 'cnm_win_vault') !== false || stripos($q, 'cnm_streaks') !== false)
+            && stripos($q, 'SELECT') !== false
+            && stripos($q, 'SHOW TABLES') === false,
+        $winSecret,
+        1
+    );
+
+    $winFailRes = rhtRest('GET', '/refocus/home', ['date' => $liveToday]);
+    $winFailData = $winFailRes['data'];
+    $winFailJson = wp_json_encode($winFailData);
+    $winReached = $queryHarness->wasQueryReached('win_history');
+    $queryHarness->clear();
+
+    rhtOk(
+        $winReached
+        && $winFailRes['status'] === 200
+        && ($winFailData['status'] ?? '') === 'ok'
+        && ($winFailData['source_status']['momentum']['status'] ?? '') === 'unavailable'
+        && ($winFailData['momentum']['status'] ?? '') === 'unavailable'
+        && ($winFailData['momentum']['empty_copy'] ?? '') === 'Consistency and win history are temporarily unavailable.'
+        && ($winFailData['momentum']['empty_copy'] ?? '') !== 'Your wins and consistency will appear as you begin.'
+        && !str_contains($winFailJson, $winSecret),
+        'Win-history DB query failure returns HTTP 200 with momentum in unavailable state ("Consistency and win history are temporarily unavailable.", NOT "Your wins will appear")'
+    );
+
+    // 5. Successful empty results still behave normally
+    // Cleanly remove disposable live session fixture so student has 0 guidance records and 0 wins/streaks
+    if (!empty($createdLiveSessionIds)) {
+        foreach ($createdLiveSessionIds as $lsid) {
+            $wpdb->delete("{$p}cnm_live_sessions", ['id' => $lsid]);
+        }
+    }
+
+    wp_set_current_user($studentFirstId);
+    $emptyRes = rhtRest('GET', '/refocus/home', ['date' => $liveToday]);
+    $emptyData = $emptyRes['data'];
+    rhtOk(
+        $emptyRes['status'] === 200
+        && ($emptyData['status'] ?? '') === 'ok'
+        && ($emptyData['source_status']['guidance']['status'] ?? '') === 'available'
+        && ($emptyData['source_status']['momentum']['status'] ?? '') === 'available'
+        && ($emptyData['guidance']['title'] ?? '') === "Strategy guidance isn't available yet."
+        && ($emptyData['momentum']['empty_copy'] ?? '') === 'Your wins and consistency will appear as you begin.'
+        && ($emptyData['momentum']['streak_days'] ?? null) === 0
+        && ($emptyData['momentum']['recent_win'] ?? null) === null,
+        'Successful empty results behave normally (guidance shows "Strategy guidance isn\'t available yet.", momentum shows "Your wins and consistency will appear as you begin.")'
+    );
+
+    // 6. Clean retry without writes or fabricated zeros
+    wp_set_current_user($studentActiveId);
+    $cleanRetryRes = rhtRest('GET', '/refocus/home', ['date' => $liveToday]);
+    $cleanRetryData = $cleanRetryRes['data'];
+    rhtOk(
+        $cleanRetryRes['status'] === 200
+        && ($cleanRetryData['status'] ?? '') === 'ok'
+        && in_array($cleanRetryData['home_state'] ?? '', [RefocusHomeService::STATE_A_TODAY_ACTIVE, RefocusHomeService::STATE_D_NO_MISSION_TODAY], true)
+        && (int) ($cleanRetryData['momentum']['streak_days'] ?? 0) === 2
+        && ($cleanRetryData['momentum']['recent_win']['title'] ?? '') === "Finished Formula Notebook {$suffix}"
+        && ($cleanRetryData['source_status']['power_planner']['status'] ?? '') === 'available'
+        && ($cleanRetryData['source_status']['rank_snapshot']['status'] ?? '') === 'available'
+        && ($cleanRetryData['source_status']['guidance']['status'] ?? '') === 'available'
+        && ($cleanRetryData['source_status']['momentum']['status'] ?? '') === 'available',
+        'Clean retry after failure recovers full active plan, 2-day streak, and Win Vault record without writes or fabricated zeros'
     );
 
 } finally {
+    if (isset($queryHarness)) {
+        $queryHarness->teardown();
+    }
+    $wpdb->suppress_errors(false);
+
     // ----------------------------------------------------------------------
     // Section 9: Guaranteed Disposable Fixture Cleanup
     // ----------------------------------------------------------------------
