@@ -462,51 +462,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 </div>
                             </div>
 
-                            <?php if (!$isParentObserver): ?>
-                                <!-- Interactive Dream Rank & College Customizer Popover/Modal -->
-                                <div class="cnm-target-customizer-popover" id="cnmDreamTargetModal" role="dialog" aria-modal="false" aria-labelledby="cnmDreamTargetModalTitle" aria-hidden="true" hidden>
-                                    <div class="cnm-target-customizer-box">
-                                        <div class="cnm-target-customizer-head">
-                                            <div>
-                                                <span class="cnm-rh-card-eyebrow" style="margin-bottom: 2px; color: #F2B84B;">PERSONALIZE YOUR NORTH STAR</span>
-                                                <h3 id="cnmDreamTargetModalTitle" style="margin: 0; font-size: 16px; font-weight: 800; color: #F4F7FC;">Dream College &amp; Target Rank Customizer</h3>
-                                            </div>
-                                            <button type="button" class="cnm-target-close-btn" id="cnmCloseDreamTargetModal" aria-label="Close Target Customizer">&times;</button>
-                                        </div>
-                                        <div class="cnm-target-presets-row" aria-label="Quick Dream Target Presets">
-                                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT BOMBAY (CSE)" data-dream-air="60">IIT Bombay · CSE</button>
-                                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT DELHI (MnC)" data-dream-air="300">IIT Delhi · MnC</button>
-                                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT MADRAS (AI & DS)" data-dream-air="450">IIT Madras · AI</button>
-                                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="NEET UG" data-dream-year="2027" data-dream-college="AIIMS NEW DELHI (MBBS)" data-dream-air="50">AIIMS Delhi · MBBS</button>
-                                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE MAIN" data-dream-year="2027" data-dream-college="NIT TRICHY (CSE)" data-dream-air="1200">NIT Trichy · CSE</button>
-                                        </div>
-                                        <form id="cnmDreamTargetForm" class="cnm-target-customizer-form">
-                                            <input type="hidden" id="cnmTargetYearInput" name="target_year" value="<?php echo (int) $targetExamYear; ?>">
-                                            <div class="cnm-target-field">
-                                                <label for="cnmTargetExamInput">Target Exam Track</label>
-                                                <select id="cnmTargetExamInput" name="exam_type">
-                                                    <option value="JEE ADVANCED" <?php selected($cleanExamType, 'JEE ADVANCED'); ?>>JEE ADVANCED <?php echo (int) $targetExamYear; ?></option>
-                                                    <option value="JEE MAIN" <?php selected($cleanExamType, 'JEE MAIN'); ?>>JEE MAIN <?php echo (int) $targetExamYear; ?></option>
-                                                    <option value="NEET UG" <?php selected($cleanExamType, 'NEET UG'); ?>>NEET UG <?php echo (int) $targetExamYear; ?></option>
-                                                </select>
-                                            </div>
-                                            <div class="cnm-target-field">
-                                                <label for="cnmDreamCollegeInput">Dream College &amp; Program</label>
-                                                <input type="text" id="cnmDreamCollegeInput" name="dream_college" maxlength="80" value="<?php echo esc_attr($dreamCollege); ?>" placeholder="e.g. IIT BOMBAY (CSE)" required>
-                                            </div>
-                                            <div class="cnm-target-field">
-                                                <label for="cnmTargetAirInput">Target All-India Rank (AIR)</label>
-                                                <input type="number" id="cnmTargetAirInput" name="target_air" min="1" max="50000" value="<?php echo (int) $targetAirGoal; ?>" required>
-                                            </div>
-                                            <div class="cnm-target-actions">
-                                                <button type="button" class="cnm-rh-btn cnm-rh-btn-secondary" id="cnmCancelDreamTargetBtn">Cancel</button>
-                                                <button type="submit" class="cnm-rh-btn cnm-rh-btn-primary" id="cnmSaveDreamTargetBtn">Save North Star &rarr;</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            <?php endif; ?>
-
                             <!-- Projection & Velocity Row -->
                             <div class="cnm-velocity-projection">
                                 <div>
@@ -533,19 +488,15 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         <strong style="color: #F2B84B;"><?php echo (int) $streakDays; ?>-Day Streak</strong> &middot; <span style="color: #4ADE80; font-weight: 700;"><?php echo esc_html($xpMultiplier); ?> XP Multiplier</span>
                                     </span>
                                 </div>
-                                <a href="<?php echo esc_url($smartMoveUrl); ?>" 
-                                   class="cnm-velocity-cta">
-                                    Launch Next Session (+50 XP) &rarr;
-                                </a>
                             </div>
                         </section>
 
-                        <!-- Live "Marks on the Table" Unlock Vault & Smart Next Move Card -->
+                        <!-- Live "Marks on the Table" Unlock Vault & Diagnostic Signals -->
                         <section class="cnm-rh-card cnm-unlock-vault-card" id="cnmUnlockVaultCard">
                             <div class="cnm-unlock-vault-header">
                                 <div>
                                     <div class="cnm-rh-card-eyebrow" style="color: #4ADE80; margin-bottom: 4px;">HIGH-ROI SCORE RECOVERY ENGINE</div>
-                                    <h3 class="cnm-rh-card-title-sm" style="margin: 0;">Marks on the Table &amp; Smart Next Move</h3>
+                                    <h3 class="cnm-rh-card-title-sm" style="margin: 0;">Marks on the Table &amp; Diagnostic Signals</h3>
                                 </div>
                                 <span class="cnm-unlock-marks-badge" id="cnmUnlockableMarksBadge">
                                     <?php echo $recoverableMarks > 0 ? ('+' . (int) $recoverableMarks . ' Marks Recoverable') : 'Calibrating Error DNA'; ?>
@@ -565,21 +516,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <span class="cnm-dna-mini-pill cnm-dna-mini-pill--panic">
                                     <span>⏱️ Time Panic:</span> <strong><?php echo (int) $dnaTimePanic; ?></strong>
                                 </span>
-                            </div>
-
-                            <div class="cnm-smart-move-box" id="cnmSmartNextMoveBox">
-                                <div class="cnm-smart-move-info">
-                                    <div class="cnm-smart-move-tags">
-                                        <span class="cnm-matrix-program-badge cnm-matrix-program-badge--reinforce"><?php echo esc_html($smartMoveProgram); ?></span>
-                                        <span class="cnm-smart-move-roi" id="cnmSmartMoveRoi"><?php echo esc_html($smartMoveRoi); ?></span>
-                                        <span class="cnm-smart-move-time">&bull; ~<?php echo (int) $smartMoveMins; ?> min</span>
-                                    </div>
-                                    <strong class="cnm-smart-move-title" id="cnmSmartMoveTitle"><?php echo esc_html($smartMoveTitle); ?></strong>
-                                    <p class="cnm-smart-move-reason" id="cnmSmartMoveReason"><?php echo esc_html($smartMoveReason); ?></p>
-                                </div>
-                                <a href="<?php echo esc_url($smartMoveUrl); ?>" class="cnm-rh-btn cnm-rh-btn-primary cnm-smart-move-cta" id="cnmSmartNextMoveCta">
-                                    Unlock Marks &rarr;
-                                </a>
                             </div>
                         </section>
 
@@ -1170,6 +1106,51 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                 <?php endif; ?>
             </div>
+
+            <?php if (!$isParentObserver): ?>
+                <!-- Interactive Dream Rank & College Customizer Popover/Modal (Hoisted outside #page-today for global profile access) -->
+                <div class="cnm-target-customizer-popover" id="cnmDreamTargetModal" role="dialog" aria-modal="false" aria-labelledby="cnmDreamTargetModalTitle" aria-hidden="true" hidden>
+                    <div class="cnm-target-customizer-box">
+                        <div class="cnm-target-customizer-head">
+                            <div>
+                                <span class="cnm-rh-card-eyebrow" style="margin-bottom: 2px; color: #F2B84B;">PERSONALIZE YOUR NORTH STAR</span>
+                                <h3 id="cnmDreamTargetModalTitle" style="margin: 0; font-size: 16px; font-weight: 800; color: #F4F7FC;">Dream College &amp; Target Rank Customizer</h3>
+                            </div>
+                            <button type="button" class="cnm-target-close-btn" id="cnmCloseDreamTargetModal" aria-label="Close Target Customizer">&times;</button>
+                        </div>
+                        <div class="cnm-target-presets-row" aria-label="Quick Dream Target Presets">
+                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT BOMBAY (CSE)" data-dream-air="60">IIT Bombay · CSE</button>
+                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT DELHI (MnC)" data-dream-air="300">IIT Delhi · MnC</button>
+                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT MADRAS (AI & DS)" data-dream-air="450">IIT Madras · AI</button>
+                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="NEET UG" data-dream-year="2027" data-dream-college="AIIMS NEW DELHI (MBBS)" data-dream-air="50">AIIMS Delhi · MBBS</button>
+                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE MAIN" data-dream-year="2027" data-dream-college="NIT TRICHY (CSE)" data-dream-air="1200">NIT Trichy · CSE</button>
+                        </div>
+                        <form id="cnmDreamTargetForm" class="cnm-target-customizer-form">
+                            <input type="hidden" id="cnmTargetYearInput" name="target_year" value="<?php echo (int) $targetExamYear; ?>">
+                            <div class="cnm-target-field">
+                                <label for="cnmTargetExamInput">Target Exam Track</label>
+                                <select id="cnmTargetExamInput" name="exam_type">
+                                    <option value="JEE ADVANCED" <?php selected($cleanExamType, 'JEE ADVANCED'); ?>>JEE ADVANCED <?php echo (int) $targetExamYear; ?></option>
+                                    <option value="JEE MAIN" <?php selected($cleanExamType, 'JEE MAIN'); ?>>JEE MAIN <?php echo (int) $targetExamYear; ?></option>
+                                    <option value="NEET UG" <?php selected($cleanExamType, 'NEET UG'); ?>>NEET UG <?php echo (int) $targetExamYear; ?></option>
+                                </select>
+                            </div>
+                            <div class="cnm-target-field">
+                                <label for="cnmDreamCollegeInput">Dream College &amp; Program</label>
+                                <input type="text" id="cnmDreamCollegeInput" name="dream_college" maxlength="80" value="<?php echo esc_attr($dreamCollege); ?>" placeholder="e.g. IIT BOMBAY (CSE)" required>
+                            </div>
+                            <div class="cnm-target-field">
+                                <label for="cnmTargetAirInput">Target All-India Rank (AIR)</label>
+                                <input type="number" id="cnmTargetAirInput" name="target_air" min="1" max="50000" value="<?php echo (int) $targetAirGoal; ?>" required>
+                            </div>
+                            <div class="cnm-target-actions">
+                                <button type="button" class="cnm-rh-btn cnm-rh-btn-secondary" id="cnmCancelDreamTargetBtn">Cancel</button>
+                                <button type="submit" class="cnm-rh-btn cnm-rh-btn-primary" id="cnmSaveDreamTargetBtn">Save North Star &rarr;</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <!-- 3. LEARN SCREEN (RECONNECT Hub) -->
             <div class="cnm-content-page" id="page-learn">

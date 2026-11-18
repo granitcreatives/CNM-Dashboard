@@ -23,12 +23,15 @@ $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
 $wpCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-weekly-planner.css';
 $wpCssVer = is_file($wpCssDiskPath) ? (string) filemtime($wpCssDiskPath) : '1.0.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $wpJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-weekly-planner.js';
 $wpJsVer = is_file($wpJsDiskPath) ? (string) filemtime($wpJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 $wpCssUrl = add_query_arg('ver', $wpCssVer, plugins_url('assets/css/refocus-weekly-planner.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $wpJsUrl = add_query_arg('ver', $wpJsVer, plugins_url('assets/js/refocus-weekly-planner.js', $pluginMainFile));
 
 $status = (string) ($planner_envelope['status'] ?? 'ok');
@@ -38,6 +41,8 @@ $studentId = (int) ($student['id'] ?? 0);
 $studentName = (string) ($student['display_name'] ?? 'Student');
 $studentInitials = (string) ($student['initials'] ?? 'ST');
 $isParentView = !empty($student['is_parent_view']);
+$targetExam = strtoupper((string) ($student['target_exam'] ?? ''));
+$isNeet = (strpos($targetExam, 'NEET') !== false);
 
 $navigation = is_array($planner_envelope['navigation'] ?? null) ? $planner_envelope['navigation'] : [];
 $backWorkspace = is_array($navigation['back_to_workspace'] ?? null)
@@ -124,6 +129,7 @@ $renderNavIcon = static function (string $key): string {
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($wpCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmWpMainContent">Skip to Weekly Power Planner</a>
@@ -442,6 +448,24 @@ $renderNavIcon = static function (string $key): string {
                             <?php echo esc_html((string) ($availCap['fixed_commitment_statement'] ?? '')); ?>
                         </span>
                     </div>
+                </section>
+
+                <!-- Subject Distribution & Burnout Guard Strip -->
+                <section class="cnm-wp-balance-strip" id="cnmWpBalanceStrip" aria-label="Subject distribution and burnout guard">
+                    <div class="cnm-wp-balance-head">
+                        <div class="cnm-wp-balance-title-wrap">
+                            <span class="cnm-wp-balance-eyebrow">Subject Mix &amp; Burnout Guard</span>
+                            <span class="cnm-wp-balance-summary" id="cnmWpBalanceSummary">Analyzing scheduled week blocks&hellip;</span>
+                        </div>
+                        <span class="cnm-wp-burnout-badge" id="cnmWpBurnoutBadge" data-zone="flow">&#128994; Sustainable Flow</span>
+                    </div>
+                    <div class="cnm-wp-mix-bar" id="cnmWpMixBar" role="img" aria-label="Subject mix percentages">
+                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--physics" id="cnmWpMixPhys" style="width: 0%;"></div>
+                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--chemistry" id="cnmWpMixChem" style="width: 0%;"></div>
+                        <div class="cnm-wp-mix-seg <?php echo $isNeet ? 'cnm-wp-mix-seg--biology' : 'cnm-wp-mix-seg--maths'; ?>" id="cnmWpMixMaths" style="width: 0%;"></div>
+                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--revision" id="cnmWpMixRev" style="width: 0%;"></div>
+                    </div>
+                    <div class="cnm-wp-mix-legend" id="cnmWpMixLegend"></div>
                 </section>
 
                 <!-- 4. Unfinished Work from Earlier Days (No Automatic Rollover — Deliberate Rescheduling Only) -->
@@ -1095,8 +1119,12 @@ $renderNavIcon = static function (string $key): string {
                                         <select class="cnm-wp-select" id="cnmWpFieldSubject">
                                             <option value="Physics">Physics</option>
                                             <option value="Chemistry">Chemistry</option>
-                                            <option value="Mathematics">Mathematics</option>
-                                            <option value="Biology">Biology</option>
+                                            <?php if ($isNeet): ?>
+                                                <option value="Biology" selected>Biology</option>
+                                            <?php else: ?>
+                                                <option value="Mathematics" selected>Mathematics</option>
+                                                <option value="Biology">Biology</option>
+                                            <?php endif; ?>
                                             <option value="General">General</option>
                                         </select>
                                     </div>
@@ -1379,5 +1407,174 @@ $renderNavIcon = static function (string $key): string {
 </div>
 
 <script src="<?php echo esc_url($wpJsUrl); ?>" defer></script>
+<script>
+(function () {
+    'use strict';
+
+    var strip = document.getElementById('cnmWpBalanceStrip');
+    if (!strip) return;
+
+    var summaryEl = document.getElementById('cnmWpBalanceSummary');
+    var badgeEl = document.getElementById('cnmWpBurnoutBadge');
+    var segPhys = document.getElementById('cnmWpMixPhys');
+    var segChem = document.getElementById('cnmWpMixChem');
+    var segMaths = document.getElementById('cnmWpMixMaths');
+    var segRev = document.getElementById('cnmWpMixRev');
+    var legendEl = document.getElementById('cnmWpMixLegend');
+
+    function parseDurationText(txt) {
+        var s = String(txt || '');
+        var hMatch = s.match(/(\d+(?:\.\d+)?)\s*h/i);
+        var mMatch = s.match(/(\d+)\s*m/i);
+        var mins = 0;
+        if (hMatch) mins += Math.round(parseFloat(hMatch[1]) * 60);
+        if (mMatch) mins += parseInt(mMatch[1], 10);
+        return mins > 0 ? mins : 30;
+    }
+
+    function bucketFor(subjText, titleText) {
+        var s = (String(subjText || '') + ' ' + String(titleText || '')).toLowerCase();
+        if (s.indexOf('physics') !== -1) return 'physics';
+        if (s.indexOf('chem') !== -1) return 'chemistry';
+        if (s.indexOf('math') !== -1 || s.indexOf('bio') !== -1 || s.indexOf('botany') !== -1 || s.indexOf('zoology') !== -1) return 'maths';
+        return 'revision';
+    }
+
+    var isComputingBalance = false;
+    var obs = null;
+
+    function observeBalanceSources() {
+        if (!obs) return;
+        var calGrid = document.getElementById('cnmWpCalGrid');
+        var flexRow = document.getElementById('cnmWpFlexibleRow');
+        var mobAgenda = document.getElementById('cnmWpMobileAgenda');
+        var fillEl = document.getElementById('cnmWpAllocationBarFill');
+        if (calGrid) obs.observe(calGrid, { childList: true, subtree: true });
+        if (flexRow) obs.observe(flexRow, { childList: true, subtree: true });
+        if (mobAgenda) obs.observe(mobAgenda, { childList: true, subtree: true });
+        if (fillEl) obs.observe(fillEl, { attributes: true, attributeFilter: ['data-ratio-pct', 'class'] });
+    }
+
+    function computeWeekBalance() {
+        if (isComputingBalance) return;
+        isComputingBalance = true;
+        if (obs) obs.disconnect();
+        try {
+            var totals = { physics: 0, chemistry: 0, maths: 0, revision: 0 };
+            var blockCount = 0;
+
+            var calBlocks = document.querySelectorAll('.cnm-wp-cal-block');
+            if (calBlocks.length) {
+                for (var i = 0; i < calBlocks.length; i++) {
+                    var b = calBlocks[i];
+                    var mins = parseInt(b.getAttribute('data-duration-minutes') || '0', 10) || 30;
+                    var subjEl = b.querySelector('.cnm-wp-cal-block__subj');
+                    var titleEl = b.querySelector('.cnm-wp-cal-block__title');
+                    var bucket = bucketFor(subjEl ? subjEl.textContent : '', titleEl ? titleEl.textContent : '');
+                    totals[bucket] += mins;
+                    blockCount++;
+                }
+            }
+
+            var flexChips = document.querySelectorAll('.cnm-wp-flex-chip');
+            for (var j = 0; j < flexChips.length; j++) {
+                var ch = flexChips[j];
+                var meta = ch.querySelector('.cnm-wp-flex-chip__meta');
+                var metaTxt = meta ? meta.textContent : '';
+                var bucketF = bucketFor(metaTxt, ch.textContent);
+                totals[bucketF] += parseDurationText(metaTxt);
+                blockCount++;
+            }
+
+            var grand = totals.physics + totals.chemistry + totals.maths + totals.revision;
+            var hasBio = <?php echo $isNeet ? 'true' : 'false'; ?>;
+            var thirdLabel = hasBio ? 'Biology' : 'Maths';
+
+            if (grand === 0) {
+                var emptySummary = 'No blocks scheduled in this week yet';
+                if (summaryEl && summaryEl.textContent !== emptySummary) summaryEl.textContent = emptySummary;
+                [segPhys, segChem, segMaths, segRev].forEach(function (el) {
+                    if (el && el.style.width !== '0%') el.style.width = '0%';
+                });
+                var emptyLegend = '<span class="cnm-wp-mix-item">Add timed or flexible blocks to view subject balance.</span>';
+                if (legendEl && legendEl.innerHTML !== emptyLegend) legendEl.innerHTML = emptyLegend;
+            } else {
+                var pPhys = Math.round((totals.physics / grand) * 100);
+                var pChem = Math.round((totals.chemistry / grand) * 100);
+                var pMath = Math.round((totals.maths / grand) * 100);
+                var pRev = Math.max(0, 100 - pPhys - pChem - pMath);
+
+                if (segPhys && segPhys.style.width !== pPhys + '%') segPhys.style.width = pPhys + '%';
+                if (segChem && segChem.style.width !== pChem + '%') segChem.style.width = pChem + '%';
+                if (segMaths && segMaths.style.width !== pMath + '%') segMaths.style.width = pMath + '%';
+                if (segRev && segRev.style.width !== pRev + '%') segRev.style.width = pRev + '%';
+
+                var hrs = (grand / 60).toFixed(1).replace(/\.0$/, '');
+                var nextSummary = blockCount + (blockCount === 1 ? ' block' : ' blocks') + ' (' + hrs + 'h across week)';
+                if (summaryEl && summaryEl.textContent !== nextSummary) {
+                    summaryEl.textContent = nextSummary;
+                }
+
+                if (legendEl) {
+                    var items = [
+                        { name: 'Physics', pct: pPhys, color: '#38BDF8', mins: totals.physics },
+                        { name: 'Chemistry', pct: pChem, color: '#10B981', mins: totals.chemistry },
+                        { name: thirdLabel, pct: pMath, color: '#A78BFA', mins: totals.maths },
+                        { name: 'Revision / General', pct: pRev, color: '#D4AF37', mins: totals.revision }
+                    ];
+                    var html = '';
+                    for (var k = 0; k < items.length; k++) {
+                        if (items[k].mins <= 0) continue;
+                        html += '<span class="cnm-wp-mix-item">' +
+                            '<span class="cnm-wp-mix-dot" style="background:' + items[k].color + ';"></span>' +
+                            '<span>' + items[k].name + ' ' + items[k].pct + '%</span>' +
+                        '</span>';
+                    }
+                    if (legendEl.innerHTML !== html) {
+                        legendEl.innerHTML = html;
+                    }
+                }
+            }
+
+            if (badgeEl) {
+                var fillEl = document.getElementById('cnmWpAllocationBarFill');
+                var ratioRaw = fillEl ? fillEl.getAttribute('data-ratio-pct') : '';
+                var isOver = fillEl ? fillEl.classList.contains('is-overallocated') : false;
+                var nextZone = 'flow';
+                var nextBadgeHtml = '';
+                if (!ratioRaw && !isOver) {
+                    nextZone = 'unset';
+                    nextBadgeHtml = '&#9898; Set study budget for load guard';
+                } else {
+                    var ratio = parseFloat(ratioRaw || '0');
+                    if (isOver || ratio > 100) {
+                        nextZone = 'burnout';
+                        nextBadgeHtml = '&#128308; Burnout Risk &mdash; Trim 1-2 Blocks';
+                    } else if (ratio > 85) {
+                        nextZone = 'high';
+                        nextBadgeHtml = '&#128993; High Load (' + Math.round(ratio) + '%)';
+                    } else {
+                        nextZone = 'flow';
+                        nextBadgeHtml = '&#128994; Sustainable Flow (' + Math.round(ratio) + '%)';
+                    }
+                }
+                if (badgeEl.getAttribute('data-zone') !== nextZone) badgeEl.setAttribute('data-zone', nextZone);
+                if (badgeEl.innerHTML !== nextBadgeHtml) badgeEl.innerHTML = nextBadgeHtml;
+            }
+        } finally {
+            observeBalanceSources();
+            isComputingBalance = false;
+        }
+    }
+
+    obs = new MutationObserver(computeWeekBalance);
+    observeBalanceSources();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', computeWeekBalance);
+    }
+    setTimeout(computeWeekBalance, 60);
+    setTimeout(computeWeekBalance, 400);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,20 @@
+# CNM Dashboard — Git Archive Exclusion Rules (.gitattributes)
+scratch export-ignore
+scratch/** export-ignore
+tests export-ignore
+tests/** export-ignore
+founder_evidence export-ignore
+founder_evidence/** export-ignore
+docs export-ignore
+docs/** export-ignore
+database export-ignore
+database/** export-ignore
+test_*.php export-ignore
+*.zip export-ignore
+*.sha256 export-ignore
+*.diff export-ignore
+*.patch export-ignore
+AGENTS.md export-ignore
+walkthrough.md export-ignore
+.distignore export-ignore
+.gitattributes export-ignore

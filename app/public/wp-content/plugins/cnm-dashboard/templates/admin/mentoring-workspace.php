@@ -438,6 +438,22 @@ include __DIR__ . '/nav-header.php';
                     <div id="mentor-doubts-body"></div>
                 </div>
 
+                <!-- 3B. Shared REWIRE Mental Armor Snapshots -->
+                <div class="panel-card" id="mentor-rewire-shares-panel">
+                    <div class="panel-head">
+                        <div>
+                            <span class="mentor-eyebrow">REWIRE MENTAL ARMOR</span>
+                            <h3 class="panel-title" style="margin-top: 4px;">Shared Study Contracts &amp; Circle of Control</h3>
+                        </div>
+                        <span class="badge badge-muted" id="mentor-rewire-badge">Loading...</span>
+                    </div>
+                    <div id="mentor-rewire-shares-body">
+                        <div style="font-size: 13px; color: var(--muted); padding: 12px 0;">
+                            No REWIRE mental armor snapshots shared by this student yet.
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 4. Mentor Feedback & Concrete Suggested Next Action -->
                 <div class="panel-card" id="mentor-feedback-panel">
                     <div class="panel-head">
@@ -758,6 +774,7 @@ window.CNM_MENTORING_BOOT = {
         renderSharedReview(detail);
         renderSeparatedEvidence(detail.learning_evidence || {});
         renderContextualDoubts((detail.learning_evidence || {}).contextual_doubts || {});
+        renderRewireShares(detail.student ? detail.student.id : activeStudentId);
         renderFeedbackSection(detail);
     }
 
@@ -847,17 +864,116 @@ window.CNM_MENTORING_BOOT = {
             style: 'margin-top:12px; background:var(--bg-inset); border:1px solid var(--border); border-radius:8px; padding:12px 14px;'
         });
         discWrap.appendChild(el('div', { className: 'reflection-label' }, 'Contextual Review Discussion Thread'));
+        var threadList = el('div', { id: 'mentor-thread-messages-list' });
         if (thread.length) {
             thread.forEach(function(msg) {
                 var item = el('div', { style: 'font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--border);' });
                 item.appendChild(el('strong', { style: 'color:var(--gold);' }, (msg.author_name || msg.author_role || 'Participant') + ' (' + (msg.created_at || '') + '): '));
                 item.appendChild(el('span', null, msg.message || ''));
-                discWrap.appendChild(item);
+                threadList.appendChild(item);
             });
         } else {
-            discWrap.appendChild(el('div', { style: 'font-size:12px; color:var(--muted);' }, 'No follow-up discussion messages yet.'));
+            threadList.appendChild(el('div', { style: 'font-size:12px; color:var(--muted);' }, 'No follow-up discussion messages yet.'));
         }
+        discWrap.appendChild(threadList);
+
+        // Discussion Thread Inline Reply Input
+        var replyBox = el('div', { style: 'margin-top:12px; display:flex; gap:8px;' });
+        var replyInput = el('input', {
+            type: 'text',
+            id: 'mentor-disc-reply-input',
+            className: 'field-input',
+            placeholder: 'Write follow-up guidance for student...',
+            style: 'flex:1; min-height:36px;'
+        });
+        var replyBtn = el('button', {
+            type: 'button',
+            id: 'mentor-disc-reply-btn',
+            className: 'btn btn-primary',
+            style: 'min-height:36px; white-space:nowrap;'
+        }, 'Reply to Student');
+        replyBtn.addEventListener('click', function() {
+            var txt = replyInput.value.trim();
+            if (!txt) return;
+            replyBtn.disabled = true;
+            fetch('/wp-json/cnm-dashboard/v1/mentoring/mentor/reviews/' + sr.share_id + '/discussion', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+                body: JSON.stringify({ message: txt, action_id: 'disc_' + Date.now() })
+            }).then(function(r) { return r.json(); }).then(function(res) {
+                replyBtn.disabled = false;
+                if (res && res.success !== false) {
+                    replyInput.value = '';
+                    var newItem = el('div', { style: 'font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--border);' });
+                    newItem.appendChild(el('strong', { style: 'color:var(--gold);' }, 'You (Mentor, Just now): '));
+                    newItem.appendChild(el('span', null, txt));
+                    threadList.appendChild(newItem);
+                } else {
+                    alert('Could not post reply: ' + (res.error || 'Server error'));
+                }
+            }).catch(function() {
+                replyBtn.disabled = false;
+                alert('Network error posting reply.');
+            });
+        });
+        replyBox.appendChild(replyInput);
+        replyBox.appendChild(replyBtn);
+        discWrap.appendChild(replyBox);
+
         body.appendChild(discWrap);
+    }
+
+    function renderRewireShares(studentId) {
+        var badge = document.getElementById('mentor-rewire-badge');
+        var host = document.getElementById('mentor-rewire-shares-body');
+        if (!host || !studentId) return;
+        host.textContent = 'Loading shared REWIRE contracts...';
+
+        fetch('/wp-json/cnm-dashboard/v1/rewire/mentor-shares?student_id=' + studentId, {
+            headers: { 'X-WP-Nonce': nonce }
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(res) {
+            host.textContent = '';
+            var shares = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+            if (!shares.length) {
+                if (badge) { badge.className = 'badge badge-muted'; badge.textContent = 'No Shares'; }
+                host.appendChild(el('div', {
+                    style: 'background: var(--bg-inset); border: 1px dashed var(--border); border-radius: 8px; padding: 16px; color: var(--muted); font-size: 13px;'
+                }, 'This student has not shared any REWIRE study contracts or mental armor snapshots yet.'));
+                return;
+            }
+            if (badge) { badge.className = 'badge badge-green'; badge.textContent = shares.length + ' Shared Snapshot' + (shares.length > 1 ? 's' : ''); }
+            shares.forEach(function(sh) {
+                var card = el('div', {
+                    style: 'background: var(--bg-inset); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px;'
+                });
+                var topRow = el('div', { style: 'display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;' });
+                topRow.appendChild(el('strong', { style: 'color: var(--gold); font-size: 13.5px;' }, 'Snapshot v' + (sh.version || 1) + ' · ' + (sh.shared_at || sh.created_at || 'Recently')));
+                topRow.appendChild(el('span', { className: 'badge ' + (sh.status === 'revoked' ? 'badge-muted' : 'badge-green') }, sh.status === 'revoked' ? 'Revoked' : 'Active Share'));
+                card.appendChild(topRow);
+
+                var snap = sh.snapshot || {};
+                if (snap.circle_of_control) {
+                    var coc = el('div', { style: 'font-size: 12.5px; margin-bottom: 6px;' });
+                    coc.appendChild(el('strong', null, 'Circle of Control: '));
+                    coc.appendChild(el('span', { style: 'color: var(--text);' }, (Array.isArray(snap.circle_of_control.in_my_control) ? snap.circle_of_control.in_my_control.join(', ') : 'None listed')));
+                    card.appendChild(coc);
+                }
+                if (Array.isArray(snap.study_bugs) && snap.study_bugs.length) {
+                    var bugs = el('div', { style: 'font-size: 12.5px; margin-top: 6px;' });
+                    bugs.appendChild(el('strong', null, 'Tracked Study Bugs (' + snap.study_bugs.length + '): '));
+                    var bugList = snap.study_bugs.map(function(b) { return (b.title || b.pattern) + ' [' + (b.status || 'open') + ']'; }).join(' · ');
+                    bugs.appendChild(el('span', { style: 'color: var(--muted);' }, bugList));
+                    card.appendChild(bugs);
+                }
+                host.appendChild(card);
+            });
+        })
+        .catch(function() {
+            if (badge) { badge.className = 'badge badge-muted'; badge.textContent = 'Unavailable'; }
+            host.textContent = 'Could not load REWIRE snapshots.';
+        });
     }
 
     function renderSeparatedEvidence(ev) {

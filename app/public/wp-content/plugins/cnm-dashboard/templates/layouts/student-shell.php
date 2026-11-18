@@ -272,7 +272,12 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
         </nav>
 
         <!-- Universal Command Palette Component (handles command-palette.js internally) -->
-        <?php echo cnm_view('components/command-palette', ['dto' => $dto]); ?>
+        <?php
+        if (!defined('CNM_COMMAND_PALETTE_RENDERED')) {
+            define('CNM_COMMAND_PALETTE_RENDERED', true);
+            echo cnm_view('components/command-palette', ['dto' => $dto]);
+        }
+        ?>
     </div>
 
     <!-- Scripts (KaTeX offline math typesetting + App bundle) -->

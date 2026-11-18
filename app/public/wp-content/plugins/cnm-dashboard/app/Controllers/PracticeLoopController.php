@@ -161,16 +161,26 @@ class PracticeLoopController extends CourseStudentController {
     }
 
     /** Resolve the in-progress attempt and its frozen question, validating the client-supplied attempt number. */
-    protected function activeAttemptQuestion(array $ctx, int $questionId): array {
+    protected function activeAttemptQuestion(array $ctx, int $questionId, bool $allowAutoRetryOnCompleted = false): array {
         $checkpointId = (int) $ctx['checkpoint']['id'];
         $latest = $this->getCheckpointRepo()->getLatestAttempt($ctx['student_id'], $checkpointId);
         if (!$latest) {
             // Opening the practice set creates the attempt; do the same here so first interaction cannot fail.
             $latest = $this->getCheckpointRepo()->getOrCreateAttempt($ctx['student_id'], $checkpointId, false);
         }
+        if (($latest['status'] ?? '') === 'completed') {
+            if ($allowAutoRetryOnCompleted) {
+                // Allocate a retake attempt so earlier completed attempt remains strictly immutable
+                $latest = $this->getCheckpointRepo()->getOrCreateAttempt($ctx['student_id'], $checkpointId, true);
+            } else {
+                return [null, null, $this->fail('conflict', 'This attempt is already completed. Start a retake to practise again.', 409)];
+            }
+        }
         $requested = isset($ctx['params']['attempt_number']) ? (int) $ctx['params']['attempt_number'] : (int) $latest['attempt_number'];
         if ($requested !== (int) $latest['attempt_number']) {
-            return [null, null, $this->fail('conflict', 'Attempt number does not match your current attempt.', 409)];
+            if (!$allowAutoRetryOnCompleted) {
+                return [null, null, $this->fail('conflict', 'Attempt number does not match your current attempt.', 409)];
+            }
         }
         if (($latest['status'] ?? '') !== 'in_progress') {
             return [null, null, $this->fail('conflict', 'This attempt is already completed. Start a retake to practise again.', 409)];
@@ -261,7 +271,8 @@ class PracticeLoopController extends CourseStudentController {
         }
 
         try {
-            [$attempt, $question, $e] = $this->activeAttemptQuestion($ctx, $questionId);
+            $allowAutoRetry = ($kind === 'solution' && ($skip || !empty($p['allow_post_completion_solution_view']) || !empty($p['allocate_retry_on_completed'])));
+            [$attempt, $question, $e] = $this->activeAttemptQuestion($ctx, $questionId, $allowAutoRetry);
             if ($e) return $e;
 
             if ($kind === 'hint' && trim((string) ($question['hint'] ?? '')) === '') {
@@ -288,14 +299,19 @@ class PracticeLoopController extends CourseStudentController {
                 $type, $actionId, null, !$hasFirstAnswer
             );
 
+            $firstAttSummary = $repo->getFirstIndependentAttemptSummary($ctx['student_id'], $checkpointId);
+            $hasPreservedFirstAttempt = ($firstAttSummary !== null && (int) $attempt['attempt_number'] > 1);
+
             $payload = [
-                'success'     => true,
-                'replayed'    => $rec['replayed'],
-                'question_id' => $questionId,
-                'kind'        => $kind,
-                'mode'        => $kind === 'hint' ? PracticeLoopRepository::MODE_ASSISTED : PracticeLoopRepository::MODE_SOLUTION_VIEWED,
+                'success'               => true,
+                'replayed'              => $rec['replayed'],
+                'question_id'           => $questionId,
+                'kind'                  => $kind,
+                'mode'                  => $kind === 'hint' ? PracticeLoopRepository::MODE_ASSISTED : PracticeLoopRepository::MODE_SOLUTION_VIEWED,
                 'counts_as_independent' => false,
-                'notice'      => $kind === 'hint'
+                'attempt_number'        => $attemptNumber,
+                'preserved_first_attempt_independent' => $hasPreservedFirstAttempt,
+                'notice'                => $kind === 'hint'
                     ? 'Hint viewed. This question will be recorded as assisted.'
                     : 'Solution viewed. This question will not count as independently solved, even if you answer it correctly now.',
             ];
@@ -327,15 +343,29 @@ class PracticeLoopController extends CourseStudentController {
     /** Server-side state builder, reused by the lesson page render. */
     public function buildState(int $studentId, int $lessonId): array {
         $checkpoint = $this->getCheckpointRepo()->getCheckpointByLesson($lessonId, true);
-        $out = ['engagement' => [], 'revealed' => [], 'reassessments' => [], 'attempt_number' => null, 'completed' => false, 'summary' => null, 'capture_pending' => 0];
+        $out = [
+            'engagement'            => [],
+            'revealed'              => [],
+            'reassessments'         => [],
+            'attempt_number'        => null,
+            'completed'             => false,
+            'summary'               => null,
+            'first_attempt_summary' => null,
+            'active_attempt_status' => null,
+            'capture_pending'       => 0,
+        ];
         if ($checkpoint) {
-            $latest = $this->getCheckpointRepo()->getLatestAttempt($studentId, (int) $checkpoint['id']);
+            $chkId = (int) $checkpoint['id'];
+            $latest = $this->getCheckpointRepo()->getLatestAttempt($studentId, $chkId);
+            $out['active_attempt_status'] = $latest ? ($latest['status'] ?? null) : null;
+            $out['first_attempt_summary'] = $this->getPracticeRepo()->getFirstIndependentAttemptSummary($studentId, $chkId);
+
             if ($latest && ($latest['status'] ?? '') === 'completed') {
                 $n = (int) $latest['attempt_number'];
                 $out['attempt_number'] = $n;
                 $out['completed'] = true;
                 $results = is_array($latest['detailed_results'] ?? null) ? $latest['detailed_results'] : [];
-                $out['summary'] = $this->getPracticeRepo()->buildSummary($studentId, (int) $checkpoint['id'], $n, $results);
+                $out['summary'] = $this->getPracticeRepo()->buildSummary($studentId, $chkId, $n, $results);
                 // Missed questions that have no reassessment yet (e.g. the capture call failed): client heals it idempotently.
                 $have = [];
                 foreach ($this->getPracticeRepo()->listReassessmentsForLesson($studentId, $lessonId) as $ra) {
@@ -350,7 +380,7 @@ class PracticeLoopController extends CourseStudentController {
             if ($latest && ($latest['status'] ?? '') === 'in_progress') {
                 $n = (int) $latest['attempt_number'];
                 $out['attempt_number'] = $n;
-                $out['engagement'] = $this->getPracticeRepo()->getEngagementState($studentId, (int) $checkpoint['id'], $n);
+                $out['engagement'] = $this->getPracticeRepo()->getEngagementState($studentId, $chkId, $n);
                 $snapQs = [];
                 foreach (($latest['snapshot_data']['questions'] ?? []) as $q) {
                     $snapQs[(int) $q['id']] = $q;

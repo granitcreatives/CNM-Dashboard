@@ -1949,6 +1949,12 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
         grid-template-columns: 1fr;
         gap: 20px;
     }
+    .cnm-auth-card {
+        order: -1;
+    }
+    .cnm-auth-arch-panel {
+        order: 1;
+    }
     .cnm-parent-guide-strip {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

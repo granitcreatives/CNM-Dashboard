@@ -75,9 +75,19 @@ $unsectioned = $course['unsectioned_lessons'] ?? [];
                                 <?php endif; ?>
                             </small>
                         </div>
-                        <a class="btn <?php echo (!$isCompleted && $pos > 0) ? 'primary' : ''; ?>" href="<?php echo esc_url($lessonUrl); ?>" style="padding: 7px 14px; font-size: 12px; white-space: nowrap;">
-                            <?php if ($isCompleted): ?>Review →<?php elseif ($pos > 0): ?>Resume →<?php else: ?>Start →<?php endif; ?>
-                        </a>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <a class="btn <?php echo (!$isCompleted && $pos > 0) ? 'primary' : ''; ?>" href="<?php echo esc_url($lessonUrl); ?>" style="padding: 7px 14px; font-size: 12px; white-space: nowrap;">
+                                <?php if ($isCompleted): ?>Review →<?php elseif ($pos > 0): ?>Resume →<?php else: ?>Start →<?php endif; ?>
+                            </a>
+                            <button type="button" class="btn sm cnm-add-to-plan-btn"
+                                    data-task-title="<?php echo esc_attr('Study: ' . ($lesson['title'] ?? 'Lesson')); ?>"
+                                    data-task-subject="<?php echo esc_attr(strtolower($course['subject'] ?? 'physics')); ?>"
+                                    data-task-duration="<?php echo max(15, (int) round(($lesson['duration_seconds'] ?? 900) / 60)); ?>"
+                                    style="padding: 6px 10px; font-size: 11px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
+                                    title="Add to Weekly Plan">
+                                + Plan
+                            </button>
+                        </div>
                     </div>
                     <?php
                 };
@@ -86,13 +96,21 @@ $unsectioned = $course['unsectioned_lessons'] ?? [];
                 <!-- Render Sections -->
                 <?php foreach ($sections as $section): ?>
                     <div class="card">
-                        <div class="section-head" style="margin-bottom: 12px;">
+                        <div class="section-head" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                             <div>
                                 <h2><?php echo esc_html($section['title']); ?></h2>
                                 <?php if (!empty($section['description'])): ?>
                                     <p class="mini" style="margin: 4px 0 0;"><?php echo esc_html(wp_strip_all_tags($section['description'])); ?></p>
                                 <?php endif; ?>
                             </div>
+                            <button type="button" class="btn sm cnm-add-to-plan-btn"
+                                    data-task-title="<?php echo esc_attr('Chapter Study: ' . ($section['title'] ?? 'Chapter')); ?>"
+                                    data-task-subject="<?php echo esc_attr(strtolower($course['subject'] ?? 'physics')); ?>"
+                                    data-task-duration="45"
+                                    style="padding: 6px 12px; font-size: 11px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
+                                    title="Add chapter to Weekly Plan">
+                                + Plan Chapter
+                            </button>
                         </div>
                         <div>
                             <?php if (empty($section['lessons'])): ?>
@@ -137,3 +155,53 @@ $unsectioned = $course['unsectioned_lessons'] ?? [];
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.cnm-add-to-plan-btn').forEach(function(btn) {
+        btn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var title = btn.getAttribute('data-task-title') || 'Study Session';
+            var subject = btn.getAttribute('data-task-subject') || 'physics';
+            var duration = parseInt(btn.getAttribute('data-task-duration'), 10) || 30;
+            var originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Adding...';
+
+            var root = (window.wpApiSettings && window.wpApiSettings.root) ? window.wpApiSettings.root : '/wp-json/';
+            var nonce = (window.wpApiSettings && window.wpApiSettings.nonce) ? window.wpApiSettings.nonce : '';
+
+            try {
+                var res = await fetch(root + 'cnm-dashboard/v1/plan/task/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': nonce
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        subject: subject,
+                        duration_minutes: duration
+                    })
+                });
+                if (res.ok) {
+                    btn.textContent = '✓ Added';
+                    btn.style.color = '#34d399';
+                    btn.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+                    setTimeout(function() {
+                        btn.textContent = originalText;
+                        btn.disabled = false;
+                        btn.style.color = 'var(--muted)';
+                        btn.style.borderColor = 'var(--border)';
+                    }, 2500);
+                } else {
+                    window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
+                }
+            } catch (err) {
+                window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
+            }
+        });
+    });
+});
+</script>

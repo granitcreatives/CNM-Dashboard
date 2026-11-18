@@ -76,9 +76,39 @@ class CheckpointRepository {
     }
 
     /**
-     * Get Checkpoint by Lesson ID.
+     * Determine whether a checkpoint is chapter-scoped ('chapter') or lesson-scoped ('lesson').
      */
-    public function getCheckpointByLesson(int $lessonId, bool $publishedOnly = false): ?array {
+    public function getCheckpointScope(int $checkpointId, int $lessonId = 0): string {
+        if ($checkpointId <= 0) {
+            return 'lesson';
+        }
+        $meta = get_option("cnm_checkpoint_meta_{$checkpointId}", []);
+        if (is_array($meta) && (($meta['scope'] ?? '') === 'chapter')) {
+            return 'chapter';
+        }
+        if ($lessonId > 0 && $this->courseRepo) {
+            $lessonMeta = $this->courseRepo->getLessonMeta($lessonId);
+            if (!empty($lessonMeta['is_chapter_check'])) {
+                return 'chapter';
+            }
+            $lesson = $this->courseRepo->getLessonById($lessonId);
+            if ($lesson && (int) ($lesson->section_id ?? 0) > 0) {
+                $secMeta = $this->courseRepo->getSectionMeta((int) $lesson->section_id);
+                if (!empty($secMeta['chapter_checkpoint_id']) && (int) $secMeta['chapter_checkpoint_id'] === $checkpointId) {
+                    return 'chapter';
+                }
+                if (empty($secMeta['chapter_checkpoint_id']) && !empty($secMeta['chapter_check_lesson_id']) && (int) $secMeta['chapter_check_lesson_id'] === $lessonId) {
+                    return 'chapter';
+                }
+            }
+        }
+        return 'lesson';
+    }
+
+    /**
+     * Get Checkpoint by Lesson ID, optionally filtered by scope ('lesson', 'chapter', or null).
+     */
+    public function getCheckpointByLesson(int $lessonId, bool $publishedOnly = false, ?string $scope = null): ?array {
         if ($lessonId <= 0) {
             return null;
         }
@@ -88,15 +118,49 @@ class CheckpointRepository {
         if ($publishedOnly) {
             $sql .= " AND status = 'published'";
         }
-        $sql .= " ORDER BY id DESC LIMIT 1";
+        $sql .= " ORDER BY id DESC";
 
-        $row = $this->wpdb->get_row($this->wpdb->prepare($sql, ...$params), ARRAY_A);
-        if (!$row) {
+        $rows = $this->wpdb->get_results($this->wpdb->prepare($sql, ...$params), ARRAY_A) ?: [];
+        if (empty($rows)) {
             return null;
         }
 
-        $row['questions'] = $this->getQuestions((int) $row['id']);
-        return $row;
+        $selected = null;
+        if ($scope === 'chapter') {
+            foreach ($rows as $candidate) {
+                if ($this->getCheckpointScope((int) $candidate['id'], $lessonId) === 'chapter') {
+                    $selected = $candidate;
+                    break;
+                }
+            }
+        } elseif ($scope === 'lesson') {
+            foreach ($rows as $candidate) {
+                if ($this->getCheckpointScope((int) $candidate['id'], $lessonId) === 'lesson') {
+                    $selected = $candidate;
+                    break;
+                }
+            }
+        } else {
+            // Default: prefer lesson-scoped checkpoint; fall back to chapter-scoped if lesson only hosts a chapter check
+            foreach ($rows as $candidate) {
+                if ($this->getCheckpointScope((int) $candidate['id'], $lessonId) === 'lesson') {
+                    $selected = $candidate;
+                    break;
+                }
+            }
+            if (!$selected) {
+                $selected = $rows[0];
+            }
+        }
+
+        if (!$selected) {
+            return null;
+        }
+
+        $chkId = (int) $selected['id'];
+        $selected['scope'] = $this->getCheckpointScope($chkId, $lessonId);
+        $selected['questions'] = $this->getQuestions($chkId, (int) ($selected['version'] ?? 1));
+        return $selected;
     }
 
     /**
@@ -116,16 +180,27 @@ class CheckpointRepository {
             return null;
         }
 
-        $row['questions'] = $this->getQuestions($checkpointId);
+        $row['scope'] = $this->getCheckpointScope($checkpointId, (int) ($row['lesson_id'] ?? 0));
+        $row['questions'] = $this->getQuestions($checkpointId, (int) ($row['version'] ?? 1));
         return $row;
     }
 
     /**
      * Get Questions for a Checkpoint.
      */
-    public function getQuestions(int $checkpointId): array {
+    public function getQuestions(int $checkpointId, int $checkpointVersion = 1): array {
         if ($checkpointId <= 0) {
             return [];
+        }
+
+        if ($checkpointVersion <= 1) {
+            $verRow = $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT version FROM {$this->tableCheckpoints} WHERE id = %d LIMIT 1",
+                $checkpointId
+            ));
+            if ($verRow !== null) {
+                $checkpointVersion = max(1, (int) $verRow);
+            }
         }
 
         $rows = $this->wpdb->get_results($this->wpdb->prepare(
@@ -136,12 +211,19 @@ class CheckpointRepository {
         foreach ($rows as &$q) {
             $q['id'] = (int) $q['id'];
             $q['checkpoint_id'] = (int) $q['checkpoint_id'];
+            $q['question_version'] = (int) ($q['question_version'] ?? $checkpointVersion);
             $q['sort_order'] = (int) $q['sort_order'];
             $q['subject_id'] = $q['subject_id'] !== null ? (int) $q['subject_id'] : null;
             $q['topic_id'] = $q['topic_id'] !== null ? (int) $q['topic_id'] : null;
             $q['sub_topic_id'] = $q['sub_topic_id'] !== null ? (int) $q['sub_topic_id'] : null;
             $decoded = json_decode($q['choices'], true);
             $q['choices'] = is_array($decoded) ? $decoded : [];
+            $expTs = self::extractExplanationTimestamp(
+                $q['explanation'] ?? '',
+                $q['explanation_timestamp_seconds'] ?? ($q['video_timestamp_seconds'] ?? null)
+            );
+            $q['explanation_timestamp_seconds'] = $expTs;
+            $q['video_timestamp_seconds'] = $expTs;
         }
         unset($q);
 
@@ -149,7 +231,28 @@ class CheckpointRepository {
     }
 
     /**
-     * Create or update a Checkpoint definition for a lesson.
+     * Extract or resolve authored video timestamp for explanation return.
+     * Supports explicit integer timestamp or parsed timestamp from text formatted as:
+     * [mm:ss], (mm:ss), at mm:ss, [timestamp: 120], etc.
+     */
+    public static function extractExplanationTimestamp(?string $explanation, $explicit = null): ?int {
+        if ($explicit !== null && is_numeric($explicit) && (int) $explicit >= 0) {
+            return (int) $explicit;
+        }
+        if (empty($explanation) || !is_string($explanation)) {
+            return null;
+        }
+        if (preg_match('/\[(?:timestamp|ts|time):\s*(\d+)\]/i', $explanation, $matches)) {
+            return (int) $matches[1];
+        }
+        if (preg_match('/(?:\[|\bat\s+|\(@\s*|\()(\d{1,2}):(\d{2})(?:\]|\))?/i', $explanation, $matches)) {
+            return ((int) $matches[1]) * 60 + ((int) $matches[2]);
+        }
+        return null;
+    }
+
+    /**
+     * Create or update a Checkpoint definition for a lesson (or chapter assessment when scope='chapter').
      */
     public function createOrUpdateCheckpoint(int $lessonId, array $data, int $userId = 0): array {
         if ($lessonId <= 0) {
@@ -165,9 +268,14 @@ class CheckpointRepository {
             throw new InvalidArgumentException("Lesson #{$lessonId} does not exist.");
         }
 
+        $lessonMeta = $this->courseRepo ? $this->courseRepo->getLessonMeta($lessonId) : [];
+        $effectiveScope = ((!empty($data['scope']) && $data['scope'] === 'chapter') || !empty($data['is_chapter_check']) || !empty($lessonMeta['is_chapter_check']))
+            ? 'chapter'
+            : 'lesson';
+
         $title = trim($data['title'] ?? '');
         if ($title === '') {
-            $title = 'Checkpoint: ' . $lesson['title'];
+            $title = ($effectiveScope === 'chapter' ? 'Chapter Check: ' : 'Checkpoint: ') . $lesson['title'];
         }
 
         $description = trim($data['description'] ?? '');
@@ -176,7 +284,7 @@ class CheckpointRepository {
             $passingPercentage = 70.00;
         }
 
-        $existing = $this->getCheckpointByLesson($lessonId, false);
+        $existing = $this->getCheckpointByLesson($lessonId, false, $effectiveScope);
         $now = current_time('mysql');
 
         if ($existing) {
@@ -212,6 +320,17 @@ class CheckpointRepository {
                 throw new RuntimeException("Failed to insert new checkpoint for lesson #{$lessonId}.");
             }
             $checkpointId = (int) $this->wpdb->insert_id;
+        }
+
+        $sectionId = isset($data['section_id']) ? (int) $data['section_id'] : (int) ($lesson['section_id'] ?? 0);
+        update_option("cnm_checkpoint_meta_{$checkpointId}", [
+            'scope'      => $effectiveScope,
+            'lesson_id'  => $lessonId,
+            'section_id' => $sectionId,
+        ], false);
+
+        if ($effectiveScope === 'chapter' && $sectionId > 0 && $this->courseRepo) {
+            $this->courseRepo->saveSectionChapterCheck($sectionId, $lessonId, $checkpointId);
         }
 
         // If questions were passed in, save them
@@ -435,9 +554,9 @@ class CheckpointRepository {
      * Questions and passing threshold are served directly from the active attempt's frozen snapshot.
      * Supports viewing a specific past attempt when requested, leaving completed attempts immutable.
      */
-    public function getStudentCheckpointPayload(int $checkpointId, int $studentId, ?int $viewAttemptNumber = null): ?array {
+    public function getStudentCheckpointPayload(int $checkpointId, int $studentId, ?int $viewAttemptNumber = null, bool $allowAdminPreview = false): ?array {
         $checkpoint = $this->getCheckpoint($checkpointId);
-        if (!$checkpoint || $checkpoint['status'] !== 'published') {
+        if (!$checkpoint || ($checkpoint['status'] !== 'published' && !$allowAdminPreview)) {
             return null;
         }
 
@@ -459,12 +578,34 @@ class CheckpointRepository {
             }
         }
 
-        if (!$rawSelectedAttempt) {
-            // Retrieve or start the active in-progress/latest attempt
-            $rawActive = $this->getOrCreateAttempt($studentId, $checkpointId, false);
-            $rawSelectedAttempt = (!isset($rawActive['snapshot_data']) || is_string($rawActive['snapshot_data']))
-                ? $this->formatAttemptRow($rawActive)
-                : $rawActive;
+        if (!$rawSelectedAttempt && ($checkpoint['status'] === 'published' || $allowAdminPreview)) {
+            if ($checkpoint['status'] === 'published') {
+                // Retrieve or start the active in-progress/latest attempt
+                $rawActive = $this->getOrCreateAttempt($studentId, $checkpointId, false);
+                $rawSelectedAttempt = (!isset($rawActive['snapshot_data']) || is_string($rawActive['snapshot_data']))
+                    ? $this->formatAttemptRow($rawActive)
+                    : $rawActive;
+            } else {
+                // Draft preview mode for admin: synthetic preview attempt without writing to DB
+                $rawSelectedAttempt = [
+                    'id'                 => 0,
+                    'attempt_uuid'       => 'admin-preview',
+                    'action_id'          => '',
+                    'checkpoint_id'      => (int) $checkpoint['id'],
+                    'lesson_id'          => (int) $checkpoint['lesson_id'],
+                    'student_id'         => $studentId,
+                    'attempt_number'     => 1,
+                    'status'             => 'in_progress',
+                    'checkpoint_version' => (int) ($checkpoint['version'] ?? 1),
+                    'total_questions'    => count($checkpoint['questions'] ?? []),
+                    'saved_answers'      => [],
+                    'snapshot_data'      => [
+                        'questions'          => $checkpoint['questions'] ?? [],
+                        'passing_percentage' => (float) ($checkpoint['passing_percentage'] ?? 70.0),
+                        'checkpoint_version' => (int) ($checkpoint['version'] ?? 1),
+                    ],
+                ];
+            }
         }
 
         // 2. Read questions and passing threshold directly from the frozen snapshot of the attempt
@@ -491,15 +632,16 @@ class CheckpointRepository {
                 ];
             }
             $safeQuestions[] = [
-                'id'            => (int) $q['id'],
-                'question_text' => $q['question_text'],
-                'choices'       => $safeChoices,
-                'sort_order'    => (int) ($q['sort_order'] ?? 1),
-                'subject_id'    => !empty($q['subject_id']) ? (int) $q['subject_id'] : null,
-                'topic_id'      => !empty($q['topic_id']) ? (int) $q['topic_id'] : null,
-                'sub_topic_id'  => !empty($q['sub_topic_id']) ? (int) $q['sub_topic_id'] : null,
+                'id'               => (int) $q['id'],
+                'question_version' => (int) ($q['question_version'] ?? $version),
+                'question_text'    => $q['question_text'],
+                'choices'          => $safeChoices,
+                'sort_order'       => (int) ($q['sort_order'] ?? 1),
+                'subject_id'       => !empty($q['subject_id']) ? (int) $q['subject_id'] : null,
+                'topic_id'         => !empty($q['topic_id']) ? (int) $q['topic_id'] : null,
+                'sub_topic_id'     => !empty($q['sub_topic_id']) ? (int) $q['sub_topic_id'] : null,
                 // Flag only: the hint text itself is never exposed until the student reveals it (REINFORCE loop).
-                'has_hint'      => isset($q['hint']) && trim((string) $q['hint']) !== '',
+                'has_hint'         => isset($q['hint']) && trim((string) $q['hint']) !== '',
             ];
         }
 
@@ -508,43 +650,77 @@ class CheckpointRepository {
 
         $overallRecommendation = null;
         if ($serializedAttempt && ($serializedAttempt['status'] ?? '') === 'completed') {
-            $lessonMeta = $this->courseRepo->getLessonMeta((int) $checkpoint['lesson_id']);
-            $linkedPracticeId = !empty($lessonMeta['linked_practice_lesson_id']) ? (int) $lessonMeta['linked_practice_lesson_id'] : 0;
-            if ($linkedPracticeId > 0) {
-                $practiceLessonObj = $this->courseRepo->getLessonById($linkedPracticeId);
-                $hasPracticeEntitlement = false;
-                if ($practiceLessonObj) {
-                    $practiceCourse = $this->courseRepo->getCourseById((int) $practiceLessonObj->course_id);
-                    if ($practiceCourse) {
-                        $hasPracticeEntitlement = $this->entRepo->hasAccess($studentId, $practiceCourse->product_code);
-                    }
-                }
+            $chkLessonId = (int) $checkpoint['lesson_id'];
+            $canonicalHandoff = $this->courseRepo
+                ? $this->courseRepo->resolveCanonicalLinkedPracticeForStudent($chkLessonId, $studentId, $allowAdminPreview)
+                : ['status' => 'not_published', 'lesson' => null, 'is_entitled' => false];
+
+            if (($canonicalHandoff['status'] ?? '') === 'available' && !empty($canonicalHandoff['lesson'])) {
+                $targetPracticeLesson = $canonicalHandoff['lesson'];
                 $overallRecommendation = [
                     'type'        => 'practice_problem',
-                    'lesson_id'   => $linkedPracticeId,
-                    'title'       => $practiceLessonObj ? (string) $practiceLessonObj->title : 'Practice Lesson',
-                    'message'     => $hasPracticeEntitlement
-                        ? 'Proceed to linked problem solving practice to reinforce this topic.'
-                        : 'Practice problem available in REINFORCE (Enrollment required).',
-                    'action_url'  => site_url("/dashboard/courses/lesson/{$linkedPracticeId}"),
-                    'is_entitled' => $hasPracticeEntitlement,
+                    'lesson_id'   => (int) $targetPracticeLesson['id'],
+                    'title'       => (string) $targetPracticeLesson['title'],
+                    'message'     => 'Proceed to linked problem solving practice to reinforce this topic.',
+                    'action_url'  => site_url("/dashboard/courses/lesson/{$targetPracticeLesson['id']}"),
+                    'is_entitled' => true,
+                    'link_source' => $canonicalHandoff['link_source'] ?? 'linked_practice_lesson_id',
+                ];
+                $serializedAttempt['recommendation'] = $overallRecommendation;
+            } elseif (($canonicalHandoff['status'] ?? '') === 'unentitled') {
+                $overallRecommendation = [
+                    'type'        => 'practice_problem',
+                    'lesson_id'   => 0,
+                    'title'       => 'REINFORCE Practice',
+                    'message'     => 'Practice problem available in REINFORCE (Enrollment required).',
+                    'action_url'  => site_url('/dashboard/courses'),
+                    'is_entitled' => false,
+                    'link_source' => $canonicalHandoff['link_source'] ?? 'linked_practice_lesson_id',
                 ];
                 $serializedAttempt['recommendation'] = $overallRecommendation;
             }
         }
 
+        $firstAttemptCompleted = null;
+        $practiceAttemptsCount = 0;
+        foreach ($allAttempts as $att) {
+            if (($att['status'] ?? '') === 'completed') {
+                if ((int) ($att['attempt_number'] ?? 0) === 1 && $firstAttemptCompleted === null) {
+                    $firstAttemptCompleted = $att;
+                } elseif ((int) ($att['attempt_number'] ?? 0) > 1) {
+                    $practiceAttemptsCount++;
+                }
+            }
+        }
+
+        $firstAttemptEvidence = $firstAttemptCompleted ? ($firstAttemptCompleted['evidence'] ?? null) : null;
+
         return [
-            'checkpoint_id'      => (int) $checkpoint['id'],
-            'lesson_id'          => (int) $checkpoint['lesson_id'],
-            'title'              => $checkpoint['title'],
-            'description'        => $checkpoint['description'],
-            'passing_percentage' => $passingPercentage,
-            'version'            => $version,
-            'total_questions'    => count($safeQuestions),
-            'questions'          => $safeQuestions,
-            'active_attempt'     => $serializedAttempt,
-            'all_attempts'       => $allAttempts,
-            'recommendation'     => $overallRecommendation,
+            'checkpoint_id'         => (int) $checkpoint['id'],
+            'lesson_id'             => (int) $checkpoint['lesson_id'],
+            'scope'                 => $checkpoint['scope'] ?? $this->getCheckpointScope((int) $checkpoint['id'], (int) $checkpoint['lesson_id']),
+            'title'                 => $checkpoint['title'],
+            'description'           => $checkpoint['description'],
+            'status'                => $checkpoint['status'],
+            'passing_percentage'    => $passingPercentage,
+            'version'               => $version,
+            'total_questions'       => count($safeQuestions),
+            'questions'             => $safeQuestions,
+            'active_attempt'        => $serializedAttempt,
+            'all_attempts'          => $allAttempts,
+            'recommendation'        => $overallRecommendation,
+            'first_attempt_summary' => [
+                'attempted'                    => $firstAttemptCompleted !== null,
+                'correct_count'                => $firstAttemptCompleted ? (int) ($firstAttemptCompleted['correct_count'] ?? 0) : 0,
+                'total_questions'              => $firstAttemptCompleted ? (int) ($firstAttemptCompleted['total_questions'] ?? count($safeQuestions)) : count($safeQuestions),
+                'score_percentage'             => $firstAttemptCompleted ? (float) ($firstAttemptCompleted['score_percentage'] ?? 0.0) : 0.0,
+                'practice_attempts_count'      => $practiceAttemptsCount,
+                'evidence_status'              => $firstAttemptEvidence ? ($firstAttemptEvidence['status'] ?? 'unrecorded_historical') : 'unrecorded_historical',
+                'is_independent_first_attempt' => $firstAttemptEvidence ? ($firstAttemptEvidence['is_independent_first_attempt'] ?? null) : null,
+                'counts_as_independent_first'  => $firstAttemptEvidence ? ($firstAttemptEvidence['is_independent_first_attempt'] ?? null) : null,
+                'prior_feedback_exposed'       => $firstAttemptEvidence ? ($firstAttemptEvidence['prior_feedback_exposed'] ?? null) : null,
+                'evidence'                     => $firstAttemptEvidence,
+            ],
         ];
     }
 
@@ -705,9 +881,121 @@ class CheckpointRepository {
             $serialized['unattempted_count'] = 0;
         }
 
+        $serialized['evidence'] = $this->resolveAttemptEvidence($attempt);
+
         // NOTE: snapshot_data is strictly SERVER-SIDE ONLY and is NEVER attached here!
 
         return $serialized;
+    }
+
+    /**
+     * Resolve server-owned attempt evidence distinguishing independent first attempts,
+     * practice retries, assistance (hint_viewed), and solution exposure (solution_viewed / prior feedback).
+     * Never infers independence from attempt_number alone or invents exposure for historical records.
+     */
+    public function resolveAttemptEvidence(?array $attempt): array {
+        $unrecorded = [
+            'status'                       => 'unrecorded_historical',
+            'evidence_recorded'            => false,
+            'attempt_kind'                 => null,
+            'is_independent_first_attempt' => null,
+            'counts_as_independent_first'  => null,
+            'prior_feedback_exposed'       => null,
+            'assistance_used'              => null,
+            'hint_viewed'                  => null,
+            'solution_viewed'              => null,
+            'independently_solved_count'   => null,
+        ];
+
+        if ($attempt === null) {
+            return $unrecorded;
+        }
+
+        $snapshot = $attempt['snapshot_data'] ?? null;
+        if (is_string($snapshot)) {
+            $snapshot = json_decode($snapshot, true) ?: [];
+        }
+
+        // 1. If frozen submitted_evidence was recorded at completion time, return it directly (immutable)
+        if (is_array($snapshot) && !empty($snapshot['submitted_evidence']) && is_array($snapshot['submitted_evidence'])) {
+            return $snapshot['submitted_evidence'];
+        }
+
+        $studentId = (int) ($attempt['student_id'] ?? 0);
+        $checkpointId = (int) ($attempt['checkpoint_id'] ?? 0);
+        $attemptNumber = (int) ($attempt['attempt_number'] ?? 0);
+        $eventsByQ = $this->queryPracticeEventsByQuestion($studentId, $checkpointId, $attemptNumber);
+
+        $hasAttemptEvidence = is_array($snapshot) && !empty($snapshot['attempt_evidence']) && is_array($snapshot['attempt_evidence']);
+        if (!$hasAttemptEvidence && empty($eventsByQ)) {
+            return $unrecorded;
+        }
+
+        $anyHint = false;
+        $anySolution = false;
+        foreach ($eventsByQ as $qEvents) {
+            foreach ($qEvents as $ev) {
+                if (($ev['event_type'] ?? '') === 'hint_viewed') {
+                    $anyHint = true;
+                } elseif (($ev['event_type'] ?? '') === 'solution_viewed') {
+                    $anySolution = true;
+                }
+            }
+        }
+
+        $priorFeedbackExposed = $hasAttemptEvidence
+            ? (bool) ($snapshot['attempt_evidence']['prior_feedback_exposed'] ?? false)
+            : null;
+        $attemptKind = $hasAttemptEvidence
+            ? (string) ($snapshot['attempt_evidence']['attempt_kind'] ?? ($priorFeedbackExposed ? 'practice_retry' : 'first_attempt'))
+            : null;
+
+        $isIndependentFirst = null;
+        if ($priorFeedbackExposed !== null) {
+            $isIndependentFirst = (!$priorFeedbackExposed && !$anyHint && !$anySolution);
+        } elseif ($anyHint || $anySolution) {
+            $isIndependentFirst = false;
+        }
+
+        return [
+            'status'                       => 'recorded',
+            'evidence_recorded'            => true,
+            'attempt_kind'                 => $attemptKind,
+            'is_independent_first_attempt' => $isIndependentFirst,
+            'counts_as_independent_first'  => $isIndependentFirst,
+            'prior_feedback_exposed'       => $priorFeedbackExposed,
+            'assistance_used'              => $anyHint,
+            'hint_viewed'                  => $anyHint,
+            'solution_viewed'              => $anySolution,
+            'independently_solved_count'   => null,
+        ];
+    }
+
+    /**
+     * Query practice engagement events grouped by question_id for a given student+checkpoint+attempt.
+     */
+    protected function queryPracticeEventsByQuestion(int $studentId, int $checkpointId, int $attemptNumber): array {
+        if ($studentId <= 0 || $checkpointId <= 0 || $attemptNumber <= 0) {
+            return [];
+        }
+        $eventsTable = $this->wpdb->prefix . 'cnm_practice_events';
+        $found = $this->wpdb->get_var($this->wpdb->prepare("SHOW TABLES LIKE %s", $eventsTable));
+        if (!is_string($found) || strcasecmp($found, $eventsTable) !== 0) {
+            return [];
+        }
+        $rows = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT * FROM {$eventsTable}
+             WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d
+             ORDER BY id ASC",
+            $studentId,
+            $checkpointId,
+            $attemptNumber
+        ), ARRAY_A) ?: [];
+        $grouped = [];
+        foreach ($rows as $r) {
+            $grouped[(int) $r['question_id']][] = $r;
+        }
+        return $grouped;
     }
 
     /**
@@ -772,28 +1060,50 @@ class CheckpointRepository {
                 : "chk_att_{$checkpointId}_s{$studentId}_a{$nextAttemptNumber}_" . substr(md5(uniqid('', true)), 0, 8);
             $now = current_time('mysql');
 
+            $priorCompletedCount = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$this->tableAttempts} WHERE student_id = %d AND checkpoint_id = %d AND status = 'completed'",
+                $studentId,
+                $checkpointId
+            ));
+            $hasPriorCompleted = ($priorCompletedCount > 0);
+            $chkVersion = (int) ($checkpoint['version'] ?? 1);
+
             // Freeze full snapshot at attempt start
             $snapshotQuestions = [];
             foreach ($checkpoint['questions'] as $q) {
+                $expTs = self::extractExplanationTimestamp(
+                    $q['explanation'] ?? '',
+                    $q['explanation_timestamp_seconds'] ?? ($q['video_timestamp_seconds'] ?? null)
+                );
                 $snapshotQuestions[] = [
-                    'id'                => (int) $q['id'],
-                    'question_text'     => $q['question_text'],
-                    'choices'           => $q['choices'],
-                    'correct_choice_id' => $q['correct_choice_id'],
-                    'explanation'       => $q['explanation'],
-                    'hint'              => isset($q['hint']) && trim((string) $q['hint']) !== '' ? (string) $q['hint'] : null,
-                    'sort_order'        => (int) $q['sort_order'],
-                    'subject_id'        => $q['subject_id'],
-                    'topic_id'          => $q['topic_id'],
-                    'sub_topic_id'      => $q['sub_topic_id'],
+                    'id'                            => (int) $q['id'],
+                    'question_version'              => (int) ($q['question_version'] ?? $chkVersion),
+                    'question_text'                 => $q['question_text'],
+                    'choices'                       => $q['choices'],
+                    'correct_choice_id'             => $q['correct_choice_id'],
+                    'explanation'                   => $q['explanation'],
+                    'explanation_timestamp_seconds' => $expTs,
+                    'video_timestamp_seconds'       => $expTs,
+                    'hint'                          => isset($q['hint']) && trim((string) $q['hint']) !== '' ? (string) $q['hint'] : null,
+                    'sort_order'                    => (int) $q['sort_order'],
+                    'subject_id'                    => $q['subject_id'],
+                    'topic_id'                      => $q['topic_id'],
+                    'sub_topic_id'                  => $q['sub_topic_id'],
                 ];
             }
 
             $snapshotData = [
                 'checkpoint_id'      => $checkpointId,
-                'checkpoint_version' => (int) $checkpoint['version'],
+                'checkpoint_version' => $chkVersion,
                 'passing_percentage' => (float) $checkpoint['passing_percentage'],
                 'snapshotted_at'     => $now,
+                'attempt_evidence'   => [
+                    'evidence_recorded'        => true,
+                    'attempt_kind'             => $hasPriorCompleted ? 'practice_retry' : 'first_attempt',
+                    'prior_feedback_exposed'   => $hasPriorCompleted,
+                    'prior_completed_attempts' => $priorCompletedCount,
+                    'recorded_at'              => $now,
+                ],
                 'questions'          => $snapshotQuestions,
             ];
 
@@ -958,15 +1268,17 @@ class CheckpointRepository {
                         $isPassed = (float) $formatted['score_percentage'] >= $historicalThreshold;
 
                         return [
-                            'success'           => true,
-                            'idempotent_replay' => true,
-                            'is_passed'         => $isPassed,
-                            'score_percentage'  => $formatted['score_percentage'],
-                            'correct_count'     => $formatted['correct_count'],
-                            'total_questions'   => $formatted['total_questions'],
-                            'incorrect_count'   => $formatted['incorrect_count'],
-                            'unattempted_count' => $formatted['unattempted_count'],
-                            'attempt'           => $this->serializeAttemptForStudent($formatted),
+                            'success'            => true,
+                            'idempotent_replay'  => true,
+                            'is_passed'          => $isPassed,
+                            'score_percentage'   => $formatted['score_percentage'],
+                            'correct_count'      => $formatted['correct_count'],
+                            'total_questions'    => $formatted['total_questions'],
+                            'incorrect_count'    => $formatted['incorrect_count'],
+                            'unattempted_count'  => $formatted['unattempted_count'],
+                            'results'            => $formatted['detailed_results'] ?? [],
+                            'submitted_evidence' => $snapshot['submitted_evidence'] ?? $this->resolveAttemptEvidence($formatted),
+                            'attempt'            => $this->serializeAttemptForStudent($formatted),
                         ];
                     } else {
                         // Changed payload under same action_id
@@ -1025,27 +1337,28 @@ class CheckpointRepository {
             ), ARRAY_A);
 
             $lessonMeta = $this->courseRepo ? $this->courseRepo->getLessonMeta($lessonId) : get_option("cnm_lesson_meta_{$lessonId}", []);
-            $linkedPracticeId = !empty($lessonMeta['linked_practice_lesson_id'])
-                ? (int) $lessonMeta['linked_practice_lesson_id']
-                : (!empty($lesson['linked_practice_lesson_id']) ? (int) $lesson['linked_practice_lesson_id'] : null);
             $linkedConceptId = !empty($lessonMeta['linked_concept_lesson_id'])
                 ? (int) $lessonMeta['linked_concept_lesson_id']
                 : (!empty($lesson['linked_concept_lesson_id']) ? (int) $lesson['linked_concept_lesson_id'] : null);
 
-            // Dynamically resolve target course entitlements for linked lessons
+            // Canonical linkage & entitlement gate for related practice
+            $canonicalHandoff = $this->courseRepo
+                ? $this->courseRepo->resolveCanonicalLinkedPracticeForStudent($lessonId, $studentId, false)
+                : ['status' => 'not_published', 'lesson' => null, 'is_entitled' => false];
+
+            $linkedPracticeId = null;
             $hasPracticeEntitlement = false;
             $practiceLessonObj = null;
-            if ($linkedPracticeId) {
-                $practiceLessonObj = $this->courseRepo ? $this->courseRepo->getLessonById($linkedPracticeId) : null;
-                $practiceProductCode = 'reinforce';
-                if ($practiceLessonObj) {
-                    $practiceCourse = $this->courseRepo->getCourseById((int) $practiceLessonObj->course_id);
-                    if ($practiceCourse && !empty($practiceCourse->product_code)) {
-                        $practiceProductCode = $practiceCourse->product_code;
-                    }
-                }
-                $hasPracticeEntitlement = $this->entRepo->hasAccess($studentId, $practiceProductCode)
-                    || $this->entRepo->hasAccess($studentId, 'reinforce');
+
+            if (($canonicalHandoff['status'] ?? '') === 'available' && !empty($canonicalHandoff['lesson'])) {
+                $linkedPracticeId = (int) $canonicalHandoff['lesson']['id'];
+                $hasPracticeEntitlement = true;
+                $practiceLessonObj = (object) [
+                    'id'    => $linkedPracticeId,
+                    'title' => (string) $canonicalHandoff['lesson']['title'],
+                ];
+            } elseif (($canonicalHandoff['status'] ?? '') === 'unentitled') {
+                $hasPracticeEntitlement = false;
             }
 
             $hasConceptEntitlement = false;
@@ -1063,13 +1376,64 @@ class CheckpointRepository {
                     || $this->entRepo->hasAccess($studentId, 'reconnect');
             }
 
+            $eventsByQuestion = $this->queryPracticeEventsByQuestion($studentId, $checkpointId, $attemptNumber);
+            $attemptEvidence = is_array($snapshotData['attempt_evidence'] ?? null) ? $snapshotData['attempt_evidence'] : null;
+            $priorCompletedBefore = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$this->tableAttempts} WHERE student_id = %d AND checkpoint_id = %d AND status = 'completed' AND id <> %d",
+                $studentId,
+                $checkpointId,
+                (int) $attempt['id']
+            ));
+            $priorFeedbackExposed = $attemptEvidence !== null
+                ? !empty($attemptEvidence['prior_feedback_exposed'])
+                : ($priorCompletedBefore > 0);
+
+            $anyHintViewed = false;
+            $anySolutionViewed = false;
+            $independentCorrectCount = 0;
+            $assistedCount = 0;
+            $solutionExposedCount = 0;
+            $chkSnapVersion = (int) ($snapshotData['checkpoint_version'] ?? 1);
+
             foreach ($questions as $q) {
                 $qId = (int) $q['id'];
+                $qVer = (int) ($q['question_version'] ?? $chkSnapVersion);
                 $userChoice = isset($answers[$qId]) ? trim((string) $answers[$qId]) : null;
                 $correctChoice = (string) $q['correct_choice_id'];
 
                 $isUnattempted = ($userChoice === null || $userChoice === '');
                 $isCorrect = (!$isUnattempted && $userChoice === $correctChoice);
+
+                $qEvents = $eventsByQuestion[$qId] ?? [];
+                $qEventTypes = array_column($qEvents, 'event_type');
+                $qHintViewed = in_array('hint_viewed', $qEventTypes, true);
+                $qSolutionViewed = in_array('solution_viewed', $qEventTypes, true);
+                if ($qHintViewed) {
+                    $anyHintViewed = true;
+                }
+                if ($qSolutionViewed) {
+                    $anySolutionViewed = true;
+                }
+
+                if ($isUnattempted) {
+                    $engagementMode = 'unanswered';
+                } elseif ($qSolutionViewed) {
+                    $engagementMode = 'solution_viewed';
+                    $solutionExposedCount++;
+                } elseif ($priorFeedbackExposed) {
+                    $engagementMode = 'practice_retry';
+                    $solutionExposedCount++;
+                } elseif ($qHintViewed) {
+                    $engagementMode = 'assisted';
+                    $assistedCount++;
+                } else {
+                    $engagementMode = 'independent';
+                    if ($isCorrect) {
+                        $independentCorrectCount++;
+                    }
+                }
+
+                $countsAsIndependentFirst = (!$isUnattempted && !$priorFeedbackExposed && !$qSolutionViewed && !$qHintViewed && ((int) $attempt['attempt_number'] === 1));
 
                 if ($isUnattempted) {
                     $unattemptedCount++;
@@ -1097,17 +1461,21 @@ class CheckpointRepository {
                                 : site_url("/dashboard/courses"),
                             'is_entitled' => $hasConceptEntitlement,
                         ];
-                    } elseif ($linkedPracticeId) {
+                    } elseif ($linkedPracticeId && $hasPracticeEntitlement) {
                         $recommendation = [
                             'type'        => 'practice_problem',
                             'lesson_id'   => $linkedPracticeId,
-                            'message'     => $hasPracticeEntitlement
-                                ? 'Attempt linked problem solving practice to reinforce this topic.'
-                                : 'Practice problem available in REINFORCE (Enrollment required).',
-                            'action_url'  => $hasPracticeEntitlement
-                                ? site_url("/dashboard/courses/lesson/{$linkedPracticeId}")
-                                : site_url("/dashboard/courses"),
-                            'is_entitled' => $hasPracticeEntitlement,
+                            'message'     => 'Attempt linked problem solving practice to reinforce this topic.',
+                            'action_url'  => site_url("/dashboard/courses/lesson/{$linkedPracticeId}"),
+                            'is_entitled' => true,
+                        ];
+                    } elseif (($canonicalHandoff['status'] ?? '') === 'unentitled') {
+                        $recommendation = [
+                            'type'        => 'practice_problem',
+                            'lesson_id'   => 0,
+                            'message'     => 'Practice problem available in REINFORCE (Enrollment required).',
+                            'action_url'  => site_url('/dashboard/courses'),
+                            'is_entitled' => false,
                         ];
                     }
                 }
@@ -1117,25 +1485,55 @@ class CheckpointRepository {
                     $choices = json_decode($choices, true) ?: [];
                 }
 
+                $expTs = self::extractExplanationTimestamp(
+                    $q['explanation'] ?? '',
+                    $q['explanation_timestamp_seconds'] ?? ($q['video_timestamp_seconds'] ?? null)
+                );
+
                 $detailedResults[] = [
-                    'question_id'     => $qId,
-                    'question_text'   => $q['question_text'],
-                    'choices'         => $choices,
-                    'user_choice'     => $userChoice,
-                    'correct_choice'  => $correctChoice,
-                    'is_correct'      => $isCorrect,
-                    'is_unattempted'  => $isUnattempted,
-                    'explanation'     => $q['explanation'],
-                    'subject_id'      => $q['subject_id'] ?? null,
-                    'topic_id'        => $q['topic_id'] ?? null,
-                    'sub_topic_id'    => $q['sub_topic_id'] ?? null,
-                    'recommendation'  => $recommendation,
+                    'question_id'                   => $qId,
+                    'question_version'              => $qVer,
+                    'question_text'                 => $q['question_text'],
+                    'choices'                       => $choices,
+                    'user_choice'                   => $userChoice,
+                    'correct_choice'                => $correctChoice,
+                    'is_correct'                    => $isCorrect,
+                    'is_unattempted'                => $isUnattempted,
+                    'explanation'                   => $q['explanation'],
+                    'explanation_timestamp_seconds' => $expTs,
+                    'video_timestamp_seconds'       => $expTs,
+                    'subject_id'                    => $q['subject_id'] ?? null,
+                    'topic_id'                      => $q['topic_id'] ?? null,
+                    'sub_topic_id'                  => $q['sub_topic_id'] ?? null,
+                    'engagement_mode'               => $engagementMode,
+                    'hint_viewed'                   => $qHintViewed,
+                    'solution_viewed'               => $qSolutionViewed,
+                    'prior_feedback_exposed'        => $priorFeedbackExposed,
+                    'counts_as_independent_first'   => $countsAsIndependentFirst,
+                    'recommendation'                => $recommendation,
                 ];
             }
 
             $scorePercentage = $totalQuestions > 0 ? round(($correctCount / $totalQuestions) * 100, 2) : 0.00;
             $isPassed = $scorePercentage >= $passingPercentage;
             $now = current_time('mysql');
+
+            $isIndependentFirst = (!$priorFeedbackExposed && !$anyHintViewed && !$anySolutionViewed && ((int) $attempt['attempt_number'] === 1));
+            $snapshotData['submitted_evidence'] = [
+                'status'                       => 'recorded',
+                'evidence_recorded'            => true,
+                'attempt_kind'                 => $priorFeedbackExposed ? 'practice_retry' : 'first_attempt',
+                'is_independent_first_attempt' => $isIndependentFirst,
+                'counts_as_independent_first'  => $isIndependentFirst,
+                'prior_feedback_exposed'       => $priorFeedbackExposed,
+                'assistance_used'              => $anyHintViewed,
+                'hint_viewed'                  => $anyHintViewed,
+                'solution_viewed'              => $anySolutionViewed,
+                'independently_solved_count'   => $independentCorrectCount,
+                'assisted_count'               => $assistedCount,
+                'solution_exposed_count'       => $solutionExposedCount,
+                'recorded_at'                  => $now,
+            ];
 
             // 4. Atomic Transaction: Attempt Completion + Outbox Event + Learning Ledger
             RuntimeEngine::beginTransaction();
@@ -1150,6 +1548,7 @@ class CheckpointRepository {
                     'correct_count'      => $correctCount,
                     'incorrect_count'    => $incorrectCount,
                     'unattempted_count'  => $unattemptedCount,
+                    'snapshot_data'      => json_encode($snapshotData),
                     'detailed_results'   => json_encode($detailedResults),
                     'updated_at'         => $now,
                     'submitted_at'       => $now,
@@ -1261,30 +1660,39 @@ class CheckpointRepository {
             $completedAttempt = $this->getAttemptById((int) $attempt['id']);
 
             $overallRecommendation = null;
-            if ($linkedPracticeId) {
+            if ($linkedPracticeId && $hasPracticeEntitlement) {
                 $overallRecommendation = [
                     'type'        => 'practice_problem',
                     'lesson_id'   => $linkedPracticeId,
                     'title'       => $practiceLessonObj ? (string) $practiceLessonObj->title : 'Practice Lesson',
-                    'message'     => $hasPracticeEntitlement
-                        ? 'Proceed to linked problem solving practice to reinforce this topic.'
-                        : 'Practice problem available in REINFORCE (Enrollment required).',
+                    'message'     => 'Proceed to linked problem solving practice to reinforce this topic.',
                     'action_url'  => site_url("/dashboard/courses/lesson/{$linkedPracticeId}"),
-                    'is_entitled' => $hasPracticeEntitlement,
+                    'is_entitled' => true,
+                ];
+            } elseif (($canonicalHandoff['status'] ?? '') === 'unentitled') {
+                $overallRecommendation = [
+                    'type'        => 'practice_problem',
+                    'lesson_id'   => 0,
+                    'title'       => 'REINFORCE Practice',
+                    'message'     => 'Practice problem available in REINFORCE (Enrollment required).',
+                    'action_url'  => site_url('/dashboard/courses'),
+                    'is_entitled' => false,
                 ];
             }
 
             return [
-                'success'           => true,
-                'idempotent_replay' => false,
-                'is_passed'         => $isPassed,
-                'score_percentage'  => $scorePercentage,
-                'correct_count'     => $correctCount,
-                'total_questions'   => $totalQuestions,
-                'incorrect_count'   => $incorrectCount,
-                'unattempted_count' => $unattemptedCount,
-                'attempt'           => $this->serializeAttemptForStudent($completedAttempt),
-                'recommendation'    => $overallRecommendation,
+                'success'            => true,
+                'idempotent_replay'  => false,
+                'is_passed'          => $isPassed,
+                'score_percentage'   => $scorePercentage,
+                'correct_count'      => $correctCount,
+                'total_questions'    => $totalQuestions,
+                'incorrect_count'    => $incorrectCount,
+                'unattempted_count'  => $unattemptedCount,
+                'results'            => $detailedResults,
+                'submitted_evidence' => $snapshotData['submitted_evidence'],
+                'attempt'            => $this->serializeAttemptForStudent($completedAttempt),
+                'recommendation'     => $overallRecommendation,
             ];
         });
     }
@@ -1343,5 +1751,200 @@ class CheckpointRepository {
             'average_score'         => round((float) ($stats['avg_score'] ?? 0.00), 2),
             'recent_checkpoint'     => $recent,
         ];
+    }
+
+    /**
+     * Retrieve completed RECONNECT checkpoint attempts grouped by checkpoint for a student's My Revisit List.
+     *
+     * Keeps first-attempt independent results strictly separate from subsequent practice-after-feedback retries,
+     * and preserves student records even if a lesson, course, or checkpoint was later unpublished.
+     *
+     * @param int $studentId
+     * @return array<int, array<string, mixed>>
+     * @throws RuntimeException
+     */
+    public function getCompletedReconnectCheckpointsForRevisit(int $studentId): array {
+        if ($studentId <= 0) {
+            return [];
+        }
+
+        $sectionsTable = $this->wpdb->prefix . 'cnm_course_sections';
+
+        $this->wpdb->last_error = '';
+        $rows = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT a.*,
+                    chk.title AS checkpoint_title,
+                    chk.status AS checkpoint_status,
+                    chk.passing_percentage AS live_passing_percentage,
+                    chk.lesson_id AS checkpoint_lesson_id,
+                    l.id AS joined_lesson_id,
+                    l.title AS lesson_title,
+                    l.status AS lesson_status,
+                    l.section_id AS lesson_section_id,
+                    l.course_id AS lesson_course_id,
+                    s.title AS section_title,
+                    c.id AS joined_course_id,
+                    c.title AS course_title,
+                    c.status AS course_status,
+                    c.product_code
+             FROM {$this->tableAttempts} a
+             LEFT JOIN {$this->tableCheckpoints} chk ON a.checkpoint_id = chk.id
+             LEFT JOIN {$this->tableLessons} l ON COALESCE(chk.lesson_id, a.lesson_id) = l.id
+             LEFT JOIN {$sectionsTable} s ON l.section_id = s.id
+             LEFT JOIN {$this->tableCourses} c ON l.course_id = c.id
+             WHERE a.student_id = %d
+               AND a.status = 'completed'
+             ORDER BY a.checkpoint_id ASC, a.attempt_number ASC, a.id ASC",
+            $studentId
+        ), ARRAY_A);
+
+        if ($rows === null || !empty($this->wpdb->last_error)) {
+            throw new RuntimeException(
+                'Database error loading completed checkpoints for revisit: ' . ($this->wpdb->last_error ?: 'Query failed')
+            );
+        }
+
+        if (empty($rows)) {
+            return [];
+        }
+
+        $byCheckpoint = [];
+        foreach ($rows as $row) {
+            $prodCode = strtolower(trim((string) ($row['product_code'] ?? '')));
+            if ($prodCode !== '' && $prodCode !== 'reconnect') {
+                continue;
+            }
+            $chkId = (int) ($row['checkpoint_id'] ?? 0);
+            if ($chkId <= 0) {
+                continue;
+            }
+            if (!isset($byCheckpoint[$chkId])) {
+                $byCheckpoint[$chkId] = [];
+            }
+            $byCheckpoint[$chkId][] = $row;
+        }
+
+        $groups = [];
+        foreach ($byCheckpoint as $chkId => $attempts) {
+            $firstRow = null;
+            $retryRows = [];
+            foreach ($attempts as $att) {
+                $attNum = (int) ($att['attempt_number'] ?? 1);
+                $snap = !empty($att['snapshot_data']) ? (json_decode((string) $att['snapshot_data'], true) ?: []) : [];
+                $ev = is_array($snap['submitted_evidence'] ?? null) ? $snap['submitted_evidence'] : [];
+                $isPracticeRetry = ($attNum > 1)
+                    || !empty($ev['prior_feedback_exposed'])
+                    || (($ev['attempt_kind'] ?? '') === 'practice_retry');
+
+                if ($firstRow === null && !$isPracticeRetry) {
+                    $firstRow = $att;
+                } elseif ($firstRow === null && count($attempts) === 1) {
+                    $firstRow = $att;
+                } else {
+                    $retryRows[] = $att;
+                }
+            }
+            if ($firstRow === null) {
+                $firstRow = $attempts[0];
+                $retryRows = array_slice($attempts, 1);
+            }
+
+            $lessonId = (int) ($firstRow['joined_lesson_id'] ?? ($firstRow['checkpoint_lesson_id'] ?? ($firstRow['lesson_id'] ?? 0)));
+            $courseId = (int) ($firstRow['joined_course_id'] ?? ($firstRow['lesson_course_id'] ?? 0));
+            $sectionId = (int) ($firstRow['lesson_section_id'] ?? 0);
+
+            $firstSnap = !empty($firstRow['snapshot_data']) ? (json_decode((string) $firstRow['snapshot_data'], true) ?: []) : [];
+            $firstEv = is_array($firstSnap['submitted_evidence'] ?? null) ? $firstSnap['submitted_evidence'] : [];
+            $threshold = isset($firstSnap['passing_percentage'])
+                ? (float) $firstSnap['passing_percentage']
+                : (isset($firstRow['live_passing_percentage']) ? (float) $firstRow['live_passing_percentage'] : 70.00);
+
+            $firstScorePct = round((float) ($firstRow['score_percentage'] ?? 0.00), 2);
+            $firstPassed = $firstScorePct >= $threshold;
+            $firstCorrect = (int) ($firstRow['correct_count'] ?? 0);
+            $firstIncorrect = (int) ($firstRow['incorrect_count'] ?? 0);
+            $firstUnattempted = (int) ($firstRow['unattempted_count'] ?? 0);
+            $firstTotal = (int) ($firstRow['total_questions'] ?? ($firstCorrect + $firstIncorrect + $firstUnattempted));
+
+            $detailed = !empty($firstRow['detailed_results']) ? (json_decode((string) $firstRow['detailed_results'], true) ?: []) : [];
+            $missedQuestions = [];
+            $firstMissedQuestionId = null;
+            if (is_array($detailed)) {
+                foreach ($detailed as $qIdx => $qr) {
+                    $isQCorrect = !empty($qr['is_correct']);
+                    if (!$isQCorrect) {
+                        $qid = (int) ($qr['question_id'] ?? 0);
+                        if ($firstMissedQuestionId === null && $qid > 0) {
+                            $firstMissedQuestionId = $qid;
+                        }
+                        $missedQuestions[] = [
+                            'question_id'                   => $qid,
+                            'order_index'                   => $qIdx + 1,
+                            'question_text'                 => (string) ($qr['question_text'] ?? ''),
+                            'is_unattempted'                => !empty($qr['is_unattempted']),
+                            'explanation_timestamp_seconds' => isset($qr['explanation_timestamp_seconds']) && $qr['explanation_timestamp_seconds'] !== null
+                                ? (int) $qr['explanation_timestamp_seconds']
+                                : null,
+                        ];
+                    }
+                }
+            }
+
+            $latestRetrySummary = null;
+            if (!empty($retryRows)) {
+                $lastRetry = $retryRows[count($retryRows) - 1];
+                $latestRetrySummary = [
+                    'attempt_id'       => (int) ($lastRetry['id'] ?? 0),
+                    'attempt_number'   => (int) ($lastRetry['attempt_number'] ?? 2),
+                    'correct_count'    => (int) ($lastRetry['correct_count'] ?? 0),
+                    'incorrect_count'  => (int) ($lastRetry['incorrect_count'] ?? 0),
+                    'unattempted_count'=> (int) ($lastRetry['unattempted_count'] ?? 0),
+                    'total_questions'  => (int) ($lastRetry['total_questions'] ?? 0),
+                    'score_percentage' => round((float) ($lastRetry['score_percentage'] ?? 0.00), 2),
+                    'submitted_at'     => (string) ($lastRetry['submitted_at'] ?? ''),
+                ];
+            }
+
+            $scope = $this->getCheckpointScope($chkId, $lessonId);
+
+            $groups[] = [
+                'checkpoint_id'            => $chkId,
+                'scope'                    => $scope,
+                'checkpoint_title'         => (string) ($firstRow['checkpoint_title'] ?? ($firstSnap['title'] ?? ('Checkpoint #' . $chkId))),
+                'checkpoint_status'        => (string) ($firstRow['checkpoint_status'] ?? ''),
+                'lesson_id'                => $lessonId,
+                'lesson_title'             => (string) ($firstRow['lesson_title'] ?? ('Lesson #' . $lessonId)),
+                'lesson_status'            => (string) ($firstRow['lesson_status'] ?? ''),
+                'section_id'               => $sectionId,
+                'section_title'            => (string) ($firstRow['section_title'] ?? ''),
+                'course_id'                => $courseId,
+                'course_title'             => (string) ($firstRow['course_title'] ?? ''),
+                'course_status'            => (string) ($firstRow['course_status'] ?? ''),
+                'product_code'             => strtolower(trim((string) ($firstRow['product_code'] ?? 'reconnect'))),
+                'first_attempt'            => [
+                    'attempt_id'                   => (int) ($firstRow['id'] ?? 0),
+                    'attempt_number'               => (int) ($firstRow['attempt_number'] ?? 1),
+                    'correct_count'                => $firstCorrect,
+                    'incorrect_count'              => $firstIncorrect,
+                    'unattempted_count'            => $firstUnattempted,
+                    'total_questions'              => $firstTotal,
+                    'score_percentage'             => $firstScorePct,
+                    'passing_percentage'           => $threshold,
+                    'is_passed'                    => $firstPassed,
+                    'is_independent_first_attempt' => array_key_exists('is_independent_first_attempt', $firstEv)
+                        ? (bool) $firstEv['is_independent_first_attempt']
+                        : ((int) ($firstRow['attempt_number'] ?? 1) === 1),
+                    'assistance_used'              => !empty($firstEv['assistance_used']),
+                    'submitted_at'                 => (string) ($firstRow['submitted_at'] ?? ($firstRow['updated_at'] ?? '')),
+                ],
+                'missed_questions'         => $missedQuestions,
+                'first_missed_question_id' => $firstMissedQuestionId,
+                'practice_retries_count'   => count($retryRows),
+                'latest_practice_retry'    => $latestRetrySummary,
+                'updated_at'               => (string) ($firstRow['submitted_at'] ?? ($firstRow['updated_at'] ?? '')),
+            ];
+        }
+
+        return $groups;
     }
 }

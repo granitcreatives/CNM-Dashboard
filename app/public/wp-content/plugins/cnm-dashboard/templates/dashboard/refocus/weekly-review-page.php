@@ -29,12 +29,15 @@ $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
 $wrCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-weekly-review.css';
 $wrCssVer = is_file($wrCssDiskPath) ? (string) filemtime($wrCssDiskPath) : '1.0.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $wrJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-weekly-review.js';
 $wrJsVer = is_file($wrJsDiskPath) ? (string) filemtime($wrJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 $wrCssUrl = add_query_arg('ver', $wrCssVer, plugins_url('assets/css/refocus-weekly-review.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $wrJsUrl = add_query_arg('ver', $wrJsVer, plugins_url('assets/js/refocus-weekly-review.js', $pluginMainFile));
 
 $status = (string) ($review_envelope['status'] ?? 'ok');
@@ -115,6 +118,7 @@ $bootPayload = [
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($wrCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmWrMainContent">Skip to Weekly Review</a>

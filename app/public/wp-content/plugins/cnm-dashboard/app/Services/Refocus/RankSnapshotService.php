@@ -326,8 +326,8 @@ class RankSnapshotService
             'content_gap_report'   => $assessment['content_gap_report'],
             'links'                => [
                 'refocus_home'   => site_url('/dashboard/refocus'),
-                'weekly_planner' => site_url('/dashboard?refocus_tab=week#plan'),
-                'blueprint'      => site_url('/dashboard#refocus-blueprint'),
+                'weekly_planner' => site_url('/dashboard/refocus/weekly-planner'),
+                'blueprint'      => site_url('/dashboard/refocus/blueprint'),
             ],
         ];
     }
@@ -1335,8 +1335,8 @@ class RankSnapshotService
             'total_assessed_items'     => count($eligibleGapCandidates) + count($untouchedNaCandidates) + count($maintenanceItems),
             'scheduled_today_date'     => (new DateTimeImmutable('now', $this->timezone))->format('Y-m-d'),
             'links'                    => [
-                'weekly_planner' => site_url('/dashboard?refocus_tab=week#plan'),
-                'blueprint'      => site_url('/dashboard#refocus-blueprint'),
+                'weekly_planner' => site_url('/dashboard/refocus/weekly-planner'),
+                'blueprint'      => site_url('/dashboard/refocus/blueprint'),
                 'refocus_home'   => site_url('/dashboard/refocus'),
             ],
         ];
@@ -2994,7 +2994,7 @@ class RankSnapshotService
                 'assigned'    => true,
                 'label'       => 'My mentor',
                 'mentor_name' => (string) $assignedMentor['mentor_name'],
-                'url'         => site_url('/dashboard?refocus_tab=review#plan'),
+                'url'         => site_url('/dashboard/refocus/weekly-review'),
             ];
         }
         return [

@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.25.0';
+    public const TARGET_SCHEMA_VERSION = '8.26.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -105,11 +105,17 @@ class TableInstaller {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWeeklyReviewMentorshipV1Migration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddStrategySessionsV1Migration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddProgressWinsV1Migration());
+            $spineMigration = new \CNM\Dashboard\Database\Migrations\AddProgrammeSpineV1TablesMigration();
+            $migrator->registerMigration($spineMigration);
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkCanonicalResourceIdentityMigration());
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
+            }
+            if (!$spineMigration->isInstalled()) {
+                $spineMigration->up();
             }
         } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());

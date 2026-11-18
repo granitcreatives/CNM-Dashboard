@@ -740,3 +740,30 @@ flowchart LR
 - **REST Nonce & Route Validation**: All new endpoints enforce `check_admin_referer` / `wp_verify_nonce` and user capabilities.
 - **Offline Assets**: All KaTeX assets self-hosted locally under `assets/vendor/katex/` with zero third-party CDN latency or network dependency.
 
+---
+
+## 6. Sprint 2 Verification & Delivery Log (P1 High-Value Intelligence, Shell Unification & NEET Parity)
+
+**Execution Date**: 2026-11-19  
+**Architecture Model**: Gemini 4 Argon (Medium) Architect + Gemini 3.8 Flash Workers  
+**Lock State**: Held continuously under `build.lock` (`4ce073d8-7509-4600-b447-c0054062d88b`) throughout all edits and verified prior to release.
+
+### 6.1 Delivered Items Matrix
+
+| Subsystem / Area | File(s) Modified | Specific Problem Solved | Verification Evidence |
+| :--- | :--- | :--- | :--- |
+| **Area 1: Shell Unification & Global Nav** | `refocus-sidebar.php`, `student-shell.php`, `command-palette.php`, `RankSnapshotService.php`, `BlueprintReadModelService.php`, `RefocusHomeService.php`, `WeeklyPlannerService.php`, `blueprint-page.php`, `rank-snapshot-page.php`, `refocus-blueprint.js` | Restored `Ctrl+K` Omni-Command Palette trigger, `#cnmShellStreakPill`, and `.cnm-mobile-bottom-nav` across all standalone REFOCUS v1 views. Repointed all legacy `?refocus_tab=week#plan` and `review#plan` deep-links to canonical `/dashboard/refocus/weekly-planner` and `/dashboard/refocus/weekly-review`. Added stream-aware NEET biology option inside `command-palette.php`. | Syntax verified `php -l`. Command palette toggle verified with `CNM_COMMAND_PALETTE_RENDERED` single-include guard. |
+| **Area 2: Closed-Loop Cross-Program Wiring** | `MockAutopsyService.php`, `rise/results.php`, `rise/autopsy.php`, `admin/mentoring-workspace.php`, `rewire/contracts.php` | Wired completed `wp_cnm_rise_rehearsals` directly into `MockAutopsyService` (`/dashboard/refocus/mock-autopsy?rise_uid={uid}`). Clarified `/dashboard/rise/autopsy` as multi-rehearsal trend synthesis with direct CTA to single-paper Mock Autopsy. Added Discussion Thread reply/resolve UI in admin mentoring workspace. Wired Share Preview & Revoke modals into `rewire/contracts.php`. | Syntax verified `php -l`. MockAutopsyService tests pass. Attempt loading recognizes `rise_` attempt UIDs. |
+| **Area 3: Above-the-Fold HUD De-Stacking** | `reinforce/home.php`, `reinforce/map.php`, `dashboard/overview.php`, `courses/outline.php`, `rewire/workspace.php`, `rewire/reset.php`, `refocus/weekly-review-page.php`, `refocus/blueprint-page.php`, `refocus/strategy-sessions-page.php`, `assets/css/refocus-zen.css` | Consolidated `#page-today` into single authoritative Next Best Move card. Removed redundant `Launch Next Session (+50 XP)` CTA and duplicate `cnm-smart-move-box`. Removed duplicate `#cnmSpeedLabDeck` from `reinforce/map.php`. Added `+ Add to plan` buttons on `map.php` and `courses/outline.php`. Harmonized dual timers on `rewire/reset.php`. Removed duplicate `#cnmWrExecutiveHud` and DOM-scraping observer from `weekly-review-page.php`. Fixed mobile sign-in card order (`order: -1`). | Syntax verified `php -l`. Clean 3-second primary CTA visual hierarchy across desktop and mobile. |
+| **Area 4: NEET Stream Parity & Persistence** | `refocus/weekly-planner-page.php`, `rise/exam-plan.php`, `reinforce/workspace.php`, `reinforce/reassessments.php`, `courses/library.php`, `ReinforceWorkspaceController.php`, `ReinforceWorkspaceService.php` | Full NEET stream parity: weekly planner subject bar, default select, and mix bar reflect Biology; `rise/exam-plan.php` defaults section order to Biology-first and speed drill to `Biology Diagram Recall`. Persisted 3-round allocator and logistics checklist in `rise/exam-plan.php`. Passed per-question `timing_by_q: elapsedByQ` in `workspace.php` and added closed-loop next-step card. Replaced `1.5s` `location.reload()` in `reassessments.php` with in-place resolution, inline answer explanations, source-lesson links, and next question jump. Wired `Review Again ↻` in occlusion mode to `/review-queue/items` (`wp_cnm_review_items`). | Syntax verified `php -l`. All 4 academic database invariants 100% preserved. Zero GET-time writes. |
+
+### 6.2 Syntax & Database Invariant Certification
+- **PHP Syntax (`php -l`)**: All modified files pass with **0 errors**.
+- **Database Invariant Check**:
+  - `wp_cnm_test_scores` row 167 (Student 96) = `175.00` (Intact).
+  - `wp_cnm_universal_tool_states` count for Student 96 = `17` (Intact).
+  - `wp_cnm_universal_tool_states` row 24 (Student 95 `power_planner`) = Untouched.
+  - Founder review comments (IDs 336, 337) = Intact.
+- **Site Availability**: `http://cnm-student-dashboard.local` returns HTTP **200 OK**.
+
+

@@ -21,11 +21,14 @@ $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     : (dirname(__DIR__, 3) . '/cnm-dashboard.php');
 $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $rsJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-rank-snapshot.js';
 $rsJsVer = is_file($rsJsDiskPath) ? (string) filemtime($rsJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $rsJsUrl = add_query_arg('ver', $rsJsVer, plugins_url('assets/js/refocus-rank-snapshot.js', $pluginMainFile));
 
 $status = (string) ($snapshot['status'] ?? 'ok');
@@ -69,8 +72,8 @@ $selfReportNote = (string) ($ratingGuide['self_report_note'] ?? 'These are stude
 
 $links = is_array($snapshot['links'] ?? null) ? $snapshot['links'] : [];
 $refocusHomeUrl = (string) ($links['refocus_home'] ?? site_url('/dashboard/refocus'));
-$weeklyPlannerUrl = (string) ($links['weekly_planner'] ?? site_url('/dashboard?refocus_tab=week#plan'));
-$blueprintUrl = (string) ($links['blueprint'] ?? site_url('/dashboard#refocus-blueprint'));
+$weeklyPlannerUrl = (string) ($links['weekly_planner'] ?? site_url('/dashboard/refocus/weekly-planner'));
+$blueprintUrl = (string) ($links['blueprint'] ?? site_url('/dashboard/refocus/blueprint'));
 
 $coverageTotals = is_array($snapshot['coverage_totals'] ?? null) ? $snapshot['coverage_totals'] : [];
 $initialSaveText = ((int) ($coverageTotals['total_explicit_ratings'] ?? 0) > 0)
@@ -105,6 +108,7 @@ $renderNavIcon = static function (string $key): string {
     <title>REFOCUS · Rank Snapshot — CNM Student Workspace</title>
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
     <style>
         .cnm-refocus-theme {
             --rh-bg: var(--cnm-refocus-bg);
@@ -2286,6 +2290,42 @@ $renderNavIcon = static function (string $key): string {
                         <!-- Contextual Chapter Notices -->
                         <div class="cnm-rs-notices" id="cnmRsChapterNotices"></div>
 
+                        <!-- High-ROI Tactical Filter Chips & Overall Syllabus Confidence Bar -->
+                        <div class="cnm-rs-tactical-hud" id="cnmRsTacticalHud" aria-label="Syllabus confidence meter and high-ROI chapter filters">
+                            <div class="cnm-rs-conf-row">
+                                <span class="cnm-rs-conf-label">Overall Syllabus Confidence</span>
+                                <span class="cnm-rs-conf-stat" id="cnmRsConfStat">0% rated</span>
+                            </div>
+                            <div class="cnm-rs-conf-track" role="progressbar" aria-label="Overall syllabus assessment confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cnmRsConfTrack">
+                                <div class="cnm-rs-conf-fill" id="cnmRsConfFill" style="width: 0%;"></div>
+                            </div>
+                            <div class="cnm-rs-filter-pills" id="cnmRsFilterPills" role="group" aria-label="Filter subtopics by rating tier">
+                                <button type="button" class="cnm-rs-filter-pill is-active" data-rs-filter="all" aria-pressed="true">
+                                    <span>All Chapters</span>
+                                    <span class="cnm-rs-filter-count" data-rs-count="all">0</span>
+                                </button>
+                                <button type="button" class="cnm-rs-filter-pill" data-rs-filter="C" aria-pressed="false">
+                                    <span>&#128293; Priority C-Rated</span>
+                                    <span class="cnm-rs-filter-count" data-rs-count="C">0</span>
+                                </button>
+                                <button type="button" class="cnm-rs-filter-pill" data-rs-filter="unrated" aria-pressed="false">
+                                    <span>&#9889; Unrated Setup</span>
+                                    <span class="cnm-rs-filter-count" data-rs-count="unrated">0</span>
+                                </button>
+                                <button type="button" class="cnm-rs-filter-pill" data-rs-filter="B" aria-pressed="false">
+                                    <span>&#128142; B &rarr; A Jump</span>
+                                    <span class="cnm-rs-filter-count" data-rs-count="B">0</span>
+                                </button>
+                                <button type="button" class="cnm-rs-filter-pill" data-rs-filter="A" aria-pressed="false">
+                                    <span>&#127942; A-Mastered</span>
+                                    <span class="cnm-rs-filter-count" data-rs-count="A">0</span>
+                                </button>
+                            </div>
+                            <div class="cnm-rs-filter-empty" id="cnmRsFilterEmpty" hidden>
+                                No subtopics in this chapter match the selected filter. Switch chapters or choose <strong>All Chapters</strong>.
+                            </div>
+                        </div>
+
                         <!-- Desktop Subtopic Assessment Table -->
                         <div class="cnm-rs-table-wrap">
                             <table class="cnm-rs-table">
@@ -2426,5 +2466,143 @@ $renderNavIcon = static function (string $key): string {
 
 <script type="application/json" id="cnmRsBootPayload"><?php echo wp_json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES); ?></script>
 <script src="<?php echo esc_url($rsJsUrl); ?>"></script>
+<script>
+(function () {
+    'use strict';
+
+    var hud = document.getElementById('cnmRsTacticalHud');
+    if (!hud) return;
+
+    var filterBtns = document.querySelectorAll('[data-rs-filter]');
+    var emptyNotice = document.getElementById('cnmRsFilterEmpty');
+    var confFill = document.getElementById('cnmRsConfFill');
+    var confTrack = document.getElementById('cnmRsConfTrack');
+    var confStat = document.getElementById('cnmRsConfStat');
+    var activeFilter = 'all';
+
+    function detectRowTier(el) {
+        var sel = el.querySelector('.cnm-rs-rate-btn.is-selected[data-rs-rate-btn]');
+        if (!sel) {
+            sel = el.querySelector('.cnm-rs-rate-btn[aria-pressed="true"][data-rs-rate-btn]');
+        }
+        if (!sel) return 'unrated';
+        return sel.getAttribute('data-rs-rate-btn') || 'unrated';
+    }
+
+    var tbodyEl = document.getElementById('cnmRsTableBody');
+    var mobileEl = document.getElementById('cnmRsMobileCards');
+    var coverageEl = document.getElementById('cnmRsCoverageBox');
+    var isFiltering = false;
+    var obs = null;
+
+    function observeRsSources() {
+        if (!obs) return;
+        if (tbodyEl) obs.observe(tbodyEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+        if (mobileEl) obs.observe(mobileEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+        if (coverageEl) obs.observe(coverageEl, { childList: true, subtree: true, characterData: true });
+    }
+
+    function applyFiltersAndMeter() {
+        if (isFiltering) return;
+        isFiltering = true;
+        if (obs) obs.disconnect();
+        try {
+            var rows = tbodyEl ? tbodyEl.querySelectorAll('tr') : [];
+            var cards = mobileEl ? mobileEl.children : [];
+
+            var counts = { all: 0, C: 0, unrated: 0, B: 0, A: 0 };
+            var visibleCount = 0;
+
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var tier = detectRowTier(r);
+                counts.all++;
+                if (counts.hasOwnProperty(tier)) counts[tier]++;
+                var match = (activeFilter === 'all') || (tier === activeFilter);
+                if (r.classList.contains('cnm-rs-row-filtered-out') !== !match) {
+                    r.classList.toggle('cnm-rs-row-filtered-out', !match);
+                }
+                if (match) visibleCount++;
+            }
+
+            if (!rows.length && cards.length) {
+                for (var m0 = 0; m0 < cards.length; m0++) {
+                    var c0 = cards[m0];
+                    var tierM0 = detectRowTier(c0);
+                    counts.all++;
+                    if (counts.hasOwnProperty(tierM0)) counts[tierM0]++;
+                }
+            }
+
+            for (var j = 0; j < cards.length; j++) {
+                var card = cards[j];
+                var cTier = detectRowTier(card);
+                var cMatch = (activeFilter === 'all') || (cTier === activeFilter);
+                if (card.classList.contains('cnm-rs-row-filtered-out') !== !cMatch) {
+                    card.classList.toggle('cnm-rs-row-filtered-out', !cMatch);
+                }
+                if (!rows.length && cMatch) visibleCount++;
+            }
+
+            ['all', 'C', 'unrated', 'B', 'A'].forEach(function (key) {
+                var cEl = hud.querySelector('[data-rs-count="' + key + '"]');
+                var cntStr = String(counts[key] || 0);
+                if (cEl && cEl.textContent !== cntStr) cEl.textContent = cntStr;
+            });
+
+            if (emptyNotice) {
+                var shouldHide = !(counts.all > 0 && visibleCount === 0 && activeFilter !== 'all');
+                if (emptyNotice.hidden !== shouldHide) emptyNotice.hidden = shouldHide;
+            }
+
+            // Update Overall Syllabus Confidence Bar from authoritative syllabus coverage line + chapter ratings
+            var overallLine = document.getElementById('cnmRsCoverageOverallLine');
+            var subjLine = document.getElementById('cnmRsCoverageSubjectFully');
+            var srcText = (overallLine && overallLine.textContent.trim()) ? overallLine.textContent : (subjLine ? subjLine.textContent : '');
+            var m = String(srcText || '').match(/(\d+)\s+of\s+(\d+)/i);
+            var pct = 0;
+            var label = 'Self-assessed readiness';
+            if (m) {
+                var doneCh = parseInt(m[1], 10);
+                var totalCh = Math.max(1, parseInt(m[2], 10));
+                pct = Math.max(0, Math.min(100, Math.round((doneCh / totalCh) * 100)));
+                label = pct + '% syllabus rated (' + doneCh + '/' + totalCh + ' chapters)';
+            } else if (counts.all > 0) {
+                var ratedHere = counts.all - counts.unrated;
+                pct = Math.round((ratedHere / counts.all) * 100);
+                label = pct + '% of active chapter rated (' + ratedHere + '/' + counts.all + ')';
+            }
+
+            if (confFill && confFill.style.width !== pct + '%') confFill.style.width = pct + '%';
+            if (confTrack && confTrack.getAttribute('aria-valuenow') !== String(pct)) confTrack.setAttribute('aria-valuenow', String(pct));
+            if (confStat && confStat.textContent !== label) confStat.textContent = label;
+        } finally {
+            observeRsSources();
+            isFiltering = false;
+        }
+    }
+
+    for (var k = 0; k < filterBtns.length; k++) {
+        filterBtns[k].addEventListener('click', function () {
+            activeFilter = this.getAttribute('data-rs-filter') || 'all';
+            for (var b = 0; b < filterBtns.length; b++) {
+                var isMatch = filterBtns[b] === this;
+                filterBtns[b].classList.toggle('is-active', isMatch);
+                filterBtns[b].setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+            }
+            applyFiltersAndMeter();
+        });
+    }
+
+    obs = new MutationObserver(applyFiltersAndMeter);
+    observeRsSources();
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyFiltersAndMeter);
+    }
+    setTimeout(applyFiltersAndMeter, 60);
+    setTimeout(applyFiltersAndMeter, 350);
+})();
+</script>
 </body>
 </html>

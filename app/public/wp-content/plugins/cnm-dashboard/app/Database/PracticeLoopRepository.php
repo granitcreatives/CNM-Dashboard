@@ -124,6 +124,16 @@ class PracticeLoopRepository {
                 return ['replayed' => true, 'event' => $existing];
             }
 
+            // Invariant: Cannot record events on an already completed attempt
+            $targetAttempt = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT id, status FROM {$this->wpdb->prefix}cnm_checkpoint_attempts
+                 WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = %d LIMIT 1",
+                $studentId, $checkpointId, $attemptNumber
+            ), ARRAY_A);
+            if ($targetAttempt && ($targetAttempt['status'] ?? '') === 'completed') {
+                throw new RuntimeException('Cannot record practice events on an already completed attempt.', 409);
+            }
+
             $ok = $this->wpdb->insert($this->tableEvents, [
                 'student_id'       => $studentId,
                 'lesson_id'        => $lessonId,
@@ -450,6 +460,36 @@ class PracticeLoopRepository {
             'questions'                 => array_values($perQuestion),
             'evidence_note'             => 'Only questions answered correctly with no hint and no solution viewed count as independently solved.',
         ];
+    }
+
+    /**
+     * Inspects attempt_number = 1 in wp_cnm_checkpoint_attempts (when status = 'completed')
+     * and computes buildSummary for Attempt #1 to preserve independent solving evidence across retries.
+     */
+    public function getFirstIndependentAttemptSummary(int $studentId, int $checkpointId): ?array {
+        if ($studentId <= 0 || $checkpointId <= 0) {
+            return null;
+        }
+        $row = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT * FROM {$this->wpdb->prefix}cnm_checkpoint_attempts
+             WHERE student_id = %d AND checkpoint_id = %d AND attempt_number = 1 AND status = 'completed'
+             LIMIT 1",
+            $studentId, $checkpointId
+        ), ARRAY_A);
+        if (!$row) {
+            return null;
+        }
+        $detailedResults = !empty($row['detailed_results']) ? json_decode($row['detailed_results'], true) : [];
+        if (!is_array($detailedResults)) {
+            $detailedResults = [];
+        }
+        $summary = $this->buildSummary($studentId, $checkpointId, 1, $detailedResults);
+        $summary['score_percentage'] = (float) ($row['score_percentage'] ?? 0.0);
+        $summary['correct_count'] = (int) ($row['correct_count'] ?? 0);
+        $summary['total_questions'] = (int) ($row['total_questions'] ?? count($detailedResults));
+        $summary['is_independent_first_attempt'] = true;
+        $summary['attempted'] = true;
+        return $summary;
     }
 
     // ------------------------------------------------------------------

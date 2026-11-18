@@ -530,6 +530,93 @@ class MockAutopsyService
             ];
         }
 
+        // 3. Load completed / expired RISE rehearsal attempts from wp_cnm_rise_rehearsal_attempts
+        $tRise = $this->wpdb->prefix . 'cnm_rise_rehearsal_attempts';
+        $riseRows = [];
+        try {
+            $hasRiseTable = (bool) $this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $tRise));
+            if ($hasRiseTable) {
+                $riseRows = $this->wpdb->get_results($this->wpdb->prepare(
+                    "SELECT id, attempt_uid, student_id, rehearsal_type, title, exam_type,
+                            duration_seconds, elapsed_seconds, status, score_obtained, max_score,
+                            score_summary_json, questions_snapshot_json, responses_json,
+                            submitted_at, created_at
+                     FROM {$tRise}
+                     WHERE student_id = %d AND status IN ('submitted', 'expired')
+                     ORDER BY COALESCE(submitted_at, created_at) DESC, id DESC",
+                    $studentId
+                ), ARRAY_A) ?: [];
+            }
+        } catch (\Throwable $e) {
+            $riseRows = [];
+        }
+
+        foreach (($riseRows ?: []) as $rRow) {
+            $rUid = (string) $rRow['attempt_uid'];
+            $attemptKey = 'rise_' . $rUid;
+            $autopsy = $autopsiesData['by_rise'][$rUid] ?? null;
+            $items = $autopsy ? ($autopsiesData['items_by_autopsy'][$autopsy['autopsy_uid']] ?? []) : [];
+
+            $scoreSummary = !empty($rRow['score_summary_json']) ? (json_decode((string) $rRow['score_summary_json'], true) ?: []) : [];
+            $totalQ = (int) ($scoreSummary['total_questions'] ?? 0);
+            $correct = (int) ($scoreSummary['correct_count'] ?? 0);
+            $incorrect = (int) ($scoreSummary['incorrect_count'] ?? 0);
+            $unattempted = (int) ($scoreSummary['unattempted_count'] ?? max(0, $totalQ - $correct - $incorrect));
+            $attempted = $correct + $incorrect;
+            $attemptedAcc = $attempted > 0 ? round(($correct / $attempted) * 100, 1) : null;
+
+            $maxScore = (float) $rRow['max_score'];
+            $scoreObtained = (float) $rRow['score_obtained'];
+            $scorePct = $maxScore > 0 ? round(($scoreObtained / $maxScore) * 100, 1) : 0.0;
+
+            $title = trim((string) ($rRow['title'] ?? '')) ?: ('RISE ' . ucfirst((string) $rRow['rehearsal_type']) . ' Mock');
+            $dateRaw = !empty($rRow['submitted_at']) ? (string) $rRow['submitted_at'] : (string) ($rRow['created_at'] ?? '');
+
+            $reviewInfo = $this->deriveReviewStatusAndAction($autopsy, $items, $totalQ);
+
+            $eligibleTests[] = [
+                'attempt_key'              => $attemptKey,
+                'source_type'              => 'rise_rehearsal',
+                'checkpoint_attempt_id'    => null,
+                'checkpoint_id'            => null,
+                'checkpoint_version'       => null,
+                'lesson_id'                => null,
+                'score_id'                 => null,
+                'rise_attempt_uid'         => $rUid,
+                'is_aggregate_only'        => false,
+                'is_self_reported'         => false,
+                'source_content_available' => true,
+                'source_badge'             => 'RISE ' . strtoupper((string) ($rRow['exam_type'] ?? 'CBT')) . ' Rehearsal',
+                'test_title'               => $title,
+                'course_title'             => 'RISE CBT Exam-Hall',
+                'lesson_title'             => $title,
+                'attempt_number'           => 1,
+                'attempt_date_iso'         => $dateRaw,
+                'attempt_date_label'       => $this->formatDateLabel($dateRaw),
+                'sort_ts'                  => $dateRaw !== '' ? (int) strtotime($dateRaw) : 0,
+                'score_obtained'           => $scoreObtained,
+                'max_marks'                => $maxScore,
+                'score_display'            => $this->formatNumber($scoreObtained) . ' / ' . $this->formatNumber($maxScore),
+                'score_percentage'         => $scorePct,
+                'total_questions'          => $totalQ,
+                'correct_count'            => $correct,
+                'incorrect_count'          => $incorrect,
+                'unattempted_count'        => $unattempted,
+                'attempted_count'          => $attempted,
+                'attempted_accuracy_pct'   => $attemptedAcc,
+                'marking_scheme_label'     => '+4 / -1 JEE/NEET standard',
+                'review_status'            => $reviewInfo['review_status'],
+                'review_status_label'      => $reviewInfo['review_status_label'],
+                'reviewed_questions_count' => $reviewInfo['reviewed_questions_count'],
+                'current_step'             => $reviewInfo['current_step'],
+                'primary_action_key'       => $reviewInfo['primary_action_key'],
+                'primary_action_label'     => $reviewInfo['primary_action_label'],
+                'follow_through'           => null,
+                'autopsy_uid'              => $autopsy['autopsy_uid'] ?? null,
+                'autopsy_version'          => $autopsy ? (int) $autopsy['version'] : 0,
+            ];
+        }
+
         // Sort with question-level authoritative attempts and newest dates cleanly ordered
         usort($eligibleTests, static function (array $a, array $b): int {
             if ($a['sort_ts'] !== $b['sort_ts']) {
@@ -5817,11 +5904,15 @@ class MockAutopsyService
 
         $byChk = [];
         $byScore = [];
+        $byRise = [];
         foreach (($aRows ?: []) as $a) {
             if (!empty($a['checkpoint_attempt_id'])) {
                 $byChk[(int) $a['checkpoint_attempt_id']] = $a;
             } elseif (!empty($a['score_id'])) {
                 $byScore[(int) $a['score_id']] = $a;
+            }
+            if (!empty($a['rise_attempt_uid'])) {
+                $byRise[(string) $a['rise_attempt_uid']] = $a;
             }
         }
 
@@ -5836,6 +5927,7 @@ class MockAutopsyService
         return [
             'by_chk'           => $byChk,
             'by_score'         => $byScore,
+            'by_rise'          => $byRise,
             'items_by_autopsy' => $itemsByAutopsy,
         ];
     }

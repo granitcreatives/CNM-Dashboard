@@ -46,14 +46,19 @@ class JourneyEventHooks {
      * @return void
      */
     public function onToolStateSaved(int $studentId, string $toolType, array $data): void {
-        $toolType = strtolower($toolType);
+        $toolType = strtolower(trim($toolType));
+        $data['tool_type'] = $toolType;
 
-        if ($toolType === 'brain_dump') {
+        if ($toolType === 'brain_dump' || $toolType === 'rise_brain_dump') {
             do_action('cnm_brain_dump_written', $studentId, $data);
             return;
         }
 
-        if (strpos($toolType, 'rewire_') === 0 || $toolType === 'rewire') {
+        if (
+            strpos($toolType, 'rewire_') === 0
+            || $toolType === 'rewire'
+            || in_array($toolType, JourneyEventNormalizer::PRIVATE_TOOL_TYPES, true)
+        ) {
             do_action('cnm_rewire_session_logged', $studentId, $data);
             return;
         }

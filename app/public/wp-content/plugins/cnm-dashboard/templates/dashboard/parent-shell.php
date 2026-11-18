@@ -3,8 +3,11 @@
  * CNM Student OS - Parent Dashboard Shell View Layout
  * Mapped to DashboardDTO View Model.
  */
+$cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
+$cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
 ?>
-<div class="cnm-app-wrapper">
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<div class="cnm-app-wrapper cnm-parent-exec-shell">
     <!-- Sidebar -->
     <aside class="cnm-sidebar" id="cnmSidebar">
         <!-- Logo Area -->
@@ -129,6 +132,25 @@
 
             <!-- Dashboard Page View -->
             <div class="cnm-content-page" id="page-dashboard">
+                <section class="cnm-parent-guide-strip" id="cnmParentPartnershipGuide" aria-label="Parent Partnership Guide">
+                    <div class="cnm-parent-guide-intro">
+                        <span class="cnm-parent-guide-eyebrow">Parent Partnership Guide · Read-Only Scope</span>
+                        <h2 class="cnm-parent-guide-title">How to Support Momentum Without Pressure</h2>
+                        <p class="cnm-parent-guide-sub">Calm, predictable encouragement builds stronger exam resilience than reacting to single-day score swings.</p>
+                    </div>
+                    <div class="cnm-parent-guide-pill">
+                        <span class="cnm-parent-guide-pill-k">Consistency &gt; Variance</span>
+                        <span class="cnm-parent-guide-pill-v">Celebrate weekly mission streaks and honest effort rather than judging isolated mock dips.</span>
+                    </div>
+                    <div class="cnm-parent-guide-pill">
+                        <span class="cnm-parent-guide-pill-k">Protect Private Space</span>
+                        <span class="cnm-parent-guide-pill-v">Personal REWIRE reflections and mental resets remain private so students log honestly.</span>
+                    </div>
+                    <div class="cnm-parent-guide-pill">
+                        <span class="cnm-parent-guide-pill-k">Calm Check-Ins</span>
+                        <span class="cnm-parent-guide-pill-v">Ask about energy and rest before reviewing weekly curriculum completions together.</span>
+                    </div>
+                </section>
                 <div class="cnm-cards-grid">
                     <!-- 1. Student Readiness Tracker Ring Card -->
                     <?php echo cnm_view('components/progress-ring-card', [

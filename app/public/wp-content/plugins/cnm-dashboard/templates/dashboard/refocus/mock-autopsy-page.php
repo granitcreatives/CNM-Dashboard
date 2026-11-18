@@ -27,12 +27,15 @@ $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
 $maCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-mock-autopsy.css';
 $maCssVer = is_file($maCssDiskPath) ? (string) filemtime($maCssDiskPath) : '1.0.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $maJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-mock-autopsy.js';
 $maJsVer = is_file($maJsDiskPath) ? (string) filemtime($maJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 $maCssUrl = add_query_arg('ver', $maCssVer, plugins_url('assets/css/refocus-mock-autopsy.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $maJsUrl = add_query_arg('ver', $maJsVer, plugins_url('assets/js/refocus-mock-autopsy.js', $pluginMainFile));
 
 $status = (string) ($autopsy_envelope['status'] ?? 'ok');
@@ -116,6 +119,7 @@ $bootPayload = [
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($maCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmMaMainContent">Skip to Mock Autopsy</a>
@@ -253,6 +257,68 @@ $bootPayload = [
                     </div>
                 </section>
 
+                <?php
+                $eligibleTests = is_array($homeView['eligible_tests'] ?? null) ? $homeView['eligible_tests'] : [];
+                $maLogged = 0;
+                $maTagged = 0;
+                $maScheduled = 0;
+                $maReassessed = 0;
+                foreach ($eligibleTests as $et) {
+                    if (!is_array($et)) continue;
+                    $maLogged += (int) ($et['incorrect_count'] ?? 0);
+                    $maTagged += (int) ($et['reviewed_questions_count'] ?? 0);
+                    $ft = is_array($et['follow_through'] ?? null) ? $et['follow_through'] : [];
+                    $maScheduled += (int) ($ft['scheduled_count'] ?? ($ft['tasks_created_count'] ?? 0));
+                    $maReassessed += (int) ($ft['reassessed_count'] ?? ($ft['reassessed_passed_count'] ?? 0));
+                }
+                if ($initialWorkspace !== null && $maLogged === 0) {
+                    $attWs = is_array($initialWorkspace['attempt'] ?? null) ? $initialWorkspace['attempt'] : [];
+                    $autWs = is_array($initialWorkspace['autopsy'] ?? null) ? $initialWorkspace['autopsy'] : [];
+                    $maLogged = (int) ($attWs['incorrect_count'] ?? 0);
+                    $maTagged = (int) ($autWs['reviewed_questions_count'] ?? 0);
+                }
+                ?>
+                <!-- Wave 2: Marks-Recovery Conversion Funnel Strip -->
+                <section class="cnm-w2-hud-card" id="cnmMaRecoveryFunnel" aria-label="Marks-recovery conversion funnel">
+                    <div class="cnm-w2-hud-head">
+                        <div>
+                            <div class="cnm-w2-eyebrow">Marks-Recovery Conversion Funnel</div>
+                            <h2 class="cnm-w2-title">Turn test slips into scheduled practice &amp; verified reassessment</h2>
+                        </div>
+                        <span class="cnm-w2-pill cnm-w2-pill--gold" id="cnmMaFunnelBadge">
+                            <?php echo esc_html(count($eligibleTests) > 0 ? (count($eligibleTests) . ' eligible tests tracked') : 'Authoritative test log'); ?>
+                        </span>
+                    </div>
+                    <div class="cnm-ma-funnel-grid">
+                        <div class="cnm-ma-funnel-stage">
+                            <div class="cnm-ma-funnel-stage__kicker">1. Mistakes Logged</div>
+                            <div class="cnm-ma-funnel-stage__val" id="cnmMaFunnelLogged"><?php echo esc_html((string) $maLogged); ?></div>
+                            <div class="cnm-ma-funnel-stage__sub">Incorrect items observed</div>
+                        </div>
+                        <div class="cnm-ma-funnel-stage">
+                            <div class="cnm-ma-funnel-stage__kicker">2. Root-Cause Tagged</div>
+                            <div class="cnm-ma-funnel-stage__val" id="cnmMaFunnelTagged"><?php echo esc_html((string) $maTagged); ?></div>
+                            <div class="cnm-ma-funnel-stage__sub">Questions/causes diagnosed</div>
+                        </div>
+                        <div class="cnm-ma-funnel-stage">
+                            <div class="cnm-ma-funnel-stage__kicker">3. Scheduled in Planner</div>
+                            <div class="cnm-ma-funnel-stage__val" id="cnmMaFunnelScheduled"><?php echo esc_html((string) $maScheduled); ?></div>
+                            <div class="cnm-ma-funnel-stage__sub">Committed follow-up blocks</div>
+                        </div>
+                        <div class="cnm-ma-funnel-stage">
+                            <div class="cnm-ma-funnel-stage__kicker">4. Reassessed</div>
+                            <div class="cnm-ma-funnel-stage__val" id="cnmMaFunnelReassessed"><?php echo esc_html((string) $maReassessed); ?></div>
+                            <div class="cnm-ma-funnel-stage__sub">Verified follow-through</div>
+                        </div>
+                    </div>
+                    <div class="cnm-ma-cause-pills" id="cnmMaFunnelCauses">
+                        <span class="cnm-w2-pill">Concept gap</span>
+                        <span class="cnm-w2-pill">Silly / calculation slip</span>
+                        <span class="cnm-w2-pill">Time pressure</span>
+                        <span class="cnm-w2-pill">Formula / memory recall</span>
+                    </div>
+                </section>
+
                 <!-- VIEW A: Mock Autopsy Home (Eligible Completed Tests) -->
                 <section id="cnmMaHomeView" class="cnm-ma-view" <?php echo ($initialWorkspace !== null || $attemptError !== null) ? 'hidden' : ''; ?>>
                     <header class="cnm-ma-home-header">
@@ -387,5 +453,89 @@ $bootPayload = [
 
 <script id="cnmMockAutopsyBootData" type="application/json"><?php echo wp_json_encode($bootPayload); ?></script>
 <script src="<?php echo esc_url($maJsUrl); ?>" defer></script>
+<script>
+(function () {
+    'use strict';
+    var funnel = document.getElementById('cnmMaRecoveryFunnel');
+    if (!funnel) return;
+
+    var causeBox = document.getElementById('cnmMaFunnelCauses');
+    var statsStrip = document.getElementById('cnmMaStatsStrip');
+    var step2Box = document.getElementById('cnmMaStep2Content');
+    var loggedEl = document.getElementById('cnmMaFunnelLogged');
+    var taggedEl = document.getElementById('cnmMaFunnelTagged');
+    var isSyncing = false;
+    var obs = null;
+
+    function observeMaSources() {
+        if (!obs) return;
+        if (statsStrip) obs.observe(statsStrip, { childList: true, subtree: true });
+        if (step2Box) obs.observe(step2Box, { childList: true, subtree: true });
+    }
+
+    function syncMaFunnel() {
+        if (isSyncing) return;
+        isSyncing = true;
+        if (obs) obs.disconnect();
+        try {
+            var bootEl = document.getElementById('cnmMockAutopsyBootData');
+            var causeCounts = {};
+            if (bootEl) {
+                try {
+                    var payload = JSON.parse(bootEl.textContent || '{}');
+                    var ws = payload.initial_workspace || null;
+                    if (ws && Array.isArray(ws.questions)) {
+                        ws.questions.forEach(function (q) {
+                            if (q && q.primary_cause_label) {
+                                causeCounts[q.primary_cause_label] = (causeCounts[q.primary_cause_label] || 0) + 1;
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }
+            // Also scan live rendered cause pills in Step 1/2/Saved Detail if open
+            var liveCauses = document.querySelectorAll('.cnm-ma-cause-row .cnm-ma-pill, #cnmMaStep2Content [data-cause-label]');
+            for (var i = 0; i < liveCauses.length; i++) {
+                var txt = (liveCauses[i].getAttribute('data-cause-label') || liveCauses[i].textContent || '').replace(/\(Self-reported\)/gi, '').trim();
+                if (txt) causeCounts[txt] = (causeCounts[txt] || 0) + 1;
+            }
+            var keys = Object.keys(causeCounts);
+            if (keys.length && causeBox) {
+                var html = keys.slice(0, 6).map(function (k) {
+                    return '<span class="cnm-w2-pill cnm-w2-pill--gold">' + k.replace(/</g, '&lt;') + ': ' + causeCounts[k] + '</span>';
+                }).join('');
+                if (causeBox.innerHTML !== html) causeBox.innerHTML = html;
+            }
+
+            if (statsStrip && loggedEl) {
+                var redStat = statsStrip.querySelector('.cnm-ma-stat-big.is-red');
+                if (redStat) {
+                    var incTxt = (redStat.textContent || '').trim();
+                    if (/^\d+$/.test(incTxt) && loggedEl.textContent !== incTxt) {
+                        loggedEl.textContent = incTxt;
+                    }
+                }
+            }
+            var hEl = document.getElementById('cnmMaStep1Heading');
+            if (hEl && taggedEl) {
+                var m = (hEl.textContent || '').match(/\((\d+)\s+of\s+\d+\)/i);
+                if (m && taggedEl.textContent !== m[1]) {
+                    taggedEl.textContent = m[1];
+                }
+            }
+        } finally {
+            observeMaSources();
+            isSyncing = false;
+        }
+    }
+
+    obs = new MutationObserver(syncMaFunnel);
+    observeMaSources();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncMaFunnel);
+    }
+    setTimeout(syncMaFunnel, 120);
+})();
+</script>
 </body>
 </html>

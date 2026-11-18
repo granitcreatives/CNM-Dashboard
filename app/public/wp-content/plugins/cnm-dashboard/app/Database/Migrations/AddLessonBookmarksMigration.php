@@ -28,7 +28,10 @@ class AddLessonBookmarksMigration extends AbstractMigration {
             'student_id',
             'lesson_id',
             'course_id',
+            'reference_type',
+            'source_id',
             'timestamp_seconds',
+            'captured_timestamp_seconds',
             'title',
             'note',
             'action_id',
@@ -40,8 +43,9 @@ class AddLessonBookmarksMigration extends AbstractMigration {
     protected array $requiredIndexes = [
         'cnm_lesson_bookmarks' => [
             'uq_student_lesson_ts',
+            'uq_student_bookmark_action',
+            'uq_student_lesson_resource',
             'idx_student_lesson',
-            'idx_action_id',
         ],
     ];
 
@@ -55,7 +59,10 @@ class AddLessonBookmarksMigration extends AbstractMigration {
             student_id bigint(20) unsigned NOT NULL,
             lesson_id bigint(20) unsigned NOT NULL,
             course_id bigint(20) unsigned NOT NULL DEFAULT 0,
-            timestamp_seconds int(10) unsigned NOT NULL,
+            reference_type varchar(32) NOT NULL DEFAULT 'video_moment',
+            source_id varchar(191) NOT NULL DEFAULT '',
+            timestamp_seconds int(10) unsigned NULL DEFAULT NULL,
+            captured_timestamp_seconds int(10) unsigned NOT NULL DEFAULT 0,
             title varchar(255) NOT NULL DEFAULT '',
             note text NULL,
             action_id varchar(128) NULL,
@@ -63,8 +70,9 @@ class AddLessonBookmarksMigration extends AbstractMigration {
             updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             UNIQUE KEY uq_student_lesson_ts (student_id, lesson_id, timestamp_seconds),
-            KEY idx_student_lesson (student_id, lesson_id),
-            KEY idx_action_id (action_id)
+            UNIQUE KEY uq_student_bookmark_action (student_id, action_id),
+            UNIQUE KEY uq_student_lesson_resource (student_id, lesson_id, reference_type, source_id),
+            KEY idx_student_lesson (student_id, lesson_id)
         ) {$charsetCollate};";
 
         $this->executeDelta($sql);

@@ -363,8 +363,8 @@
         const activeCrits = Array.isArray(activeMs.criteria) ? activeMs.criteria : [];
         const totalDays = parseInt(gh.total_days || '90', 10) || 90;
         const statusPillHtml = renderStatusPillHtml(ps);
-        const plannerUrl = cap.planner_url || '/dashboard?from=blueprint&refocus_tab=week#plan';
-        const reviewUrl = rs.weekly_review_url || '/dashboard?refocus_tab=review#plan';
+        const plannerUrl = cap.planner_url || '/dashboard/refocus/weekly-planner?from=blueprint';
+        const reviewUrl = rs.weekly_review_url || '/dashboard/refocus/weekly-review';
 
         // 1. Re-render Desktop Root
         const desktopRoot = document.getElementById('cnmBpDesktopRoot');

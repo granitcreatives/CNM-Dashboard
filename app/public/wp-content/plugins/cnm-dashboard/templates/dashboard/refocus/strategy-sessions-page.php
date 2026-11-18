@@ -31,12 +31,15 @@ $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
 $ssCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-strategy-sessions.css';
 $ssCssVer = is_file($ssCssDiskPath) ? (string) filemtime($ssCssDiskPath) : '1.0.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $ssJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-strategy-sessions.js';
 $ssJsVer = is_file($ssJsDiskPath) ? (string) filemtime($ssJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 $ssCssUrl = add_query_arg('ver', $ssCssVer, plugins_url('assets/css/refocus-strategy-sessions.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $ssJsUrl = add_query_arg('ver', $ssJsVer, plugins_url('assets/js/refocus-strategy-sessions.js', $pluginMainFile));
 
 $status = (string) ($strategy_envelope['status'] ?? 'ok');
@@ -119,6 +122,7 @@ $bootPayload = [
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($ssCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmSsMainContent">Skip to Strategy Sessions</a>
@@ -199,6 +203,68 @@ $bootPayload = [
                     </div>
                 </section>
             <?php else: ?>
+                <?php
+                $ssHv = is_array($workspace['home_view'] ?? null) ? $workspace['home_view'] : [];
+                $ssMv = is_array($workspace['methods_view'] ?? null) ? $workspace['methods_view'] : [];
+                $ssActiveApps = is_array($ssMv['active_applications'] ?? null) ? $ssMv['active_applications'] : [];
+                $ssHistoryApps = is_array($ssMv['history_applications'] ?? null) ? $ssMv['history_applications'] : [];
+                $ssBrowse = is_array($ssHv['browse_sessions'] ?? null) ? $ssHv['browse_sessions'] : [];
+                $ssCats = is_array($ssHv['categories'] ?? null) && !empty($ssHv['categories']) ? $ssHv['categories'] : ['All'];
+                $ssSelectedCat = (string) ($ssHv['selected_category'] ?? 'All');
+
+                $ssTotal = count($ssBrowse);
+                $ssEngaged = 0;
+                foreach ($ssBrowse as $sess) {
+                    if (!is_array($sess)) continue;
+                    $pb = is_array($sess['playback'] ?? null) ? $sess['playback'] : [];
+                    if (!empty($pb['is_completed']) || !empty($pb['completed']) || !empty($pb['has_resume']) || (int) ($pb['resume_position_seconds'] ?? 0) > 0) {
+                        $ssEngaged++;
+                    }
+                }
+                $ssCovPct = $ssTotal > 0 ? (int) round(($ssEngaged / $ssTotal) * 100) : 0;
+                ?>
+                <?php if (empty($workspace['requested_session_id']) && empty($workspace['is_session_workspace'])): ?>
+                <!-- Wave 2: Masterclass Tactical Deck Header -->
+                <section class="cnm-w2-hud-card" id="cnmSsMasterclassHud" aria-label="Masterclass tactical deck">
+                    <div class="cnm-w2-hud-head">
+                        <div>
+                            <div class="cnm-w2-eyebrow">Masterclass Tactical Deck</div>
+                            <h2 class="cnm-w2-title">Apply evidence-backed methods inside your active study week</h2>
+                        </div>
+                        <span class="cnm-w2-pill cnm-w2-pill--gold" id="cnmSsActiveTrialsPill">
+                            <?php echo esc_html(count($ssActiveApps) . ' Active Methods Trying'); ?>
+                            <?php if (count($ssHistoryApps) > 0): ?>
+                                &middot; <?php echo esc_html(count($ssHistoryApps) . ' logged'); ?>
+                            <?php endif; ?>
+                        </span>
+                    </div>
+                    <div class="cnm-ss-hud-stats">
+                        <div class="cnm-ss-cov-wrap">
+                            <div class="cnm-ss-cov-head">
+                                <span>Watched &amp; Resumed Coverage</span>
+                                <span id="cnmSsCovStat"><?php echo esc_html($ssEngaged . ' / ' . $ssTotal . ' lessons (' . $ssCovPct . '%)'); ?></span>
+                            </div>
+                            <div class="cnm-ss-cov-track" role="progressbar" aria-label="Watched strategy sessions coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) $ssCovPct); ?>">
+                                <div class="cnm-ss-cov-fill" style="width: <?php echo esc_attr((string) $ssCovPct); ?>%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <?php if (count($ssCats) > 0): ?>
+                        <div class="cnm-ss-hud-chips" id="cnmSsHudFilterChips" role="group" aria-label="Quick category filter">
+                            <?php foreach ($ssCats as $catName): ?>
+                                <?php $isActCat = strcasecmp((string) $catName, $ssSelectedCat) === 0; ?>
+                                <button type="button"
+                                        class="cnm-ss-hud-chip <?php echo $isActCat ? 'is-active' : ''; ?>"
+                                        data-ss-hud-cat="<?php echo esc_attr((string) $catName); ?>"
+                                        aria-pressed="<?php echo $isActCat ? 'true' : 'false'; ?>">
+                                    <?php echo esc_html((string) $catName); ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
+
                 <div id="cnmSsAppRoot" class="cnm-ss-app-root"></div>
             <?php endif; ?>
         </main>
@@ -207,5 +273,70 @@ $bootPayload = [
 
 <script id="cnmStrategySessionsBootData" type="application/json"><?php echo wp_json_encode($bootPayload); ?></script>
 <script src="<?php echo esc_url($ssJsUrl); ?>" defer></script>
+<script>
+(function () {
+    'use strict';
+    var hud = document.getElementById('cnmSsMasterclassHud');
+    var appRoot = document.getElementById('cnmSsAppRoot');
+    if (!hud || !appRoot) return;
+
+    var hudChips = hud.querySelectorAll('[data-ss-hud-cat]');
+    var isSyncing = false;
+    var obs = null;
+
+    function syncActiveChip() {
+        if (isSyncing) return;
+        isSyncing = true;
+        if (obs) obs.disconnect();
+        try {
+            var activeInner = appRoot.querySelector('[data-ss-action="filter-category"].is-active');
+            if (activeInner) {
+                var cat = (activeInner.getAttribute('data-category') || 'All').toLowerCase();
+                for (var i = 0; i < hudChips.length; i++) {
+                    var match = (hudChips[i].getAttribute('data-ss-hud-cat') || '').toLowerCase() === cat;
+                    if (hudChips[i].classList.contains('is-active') !== match) {
+                        hudChips[i].classList.toggle('is-active', match);
+                    }
+                    var pStr = match ? 'true' : 'false';
+                    if (hudChips[i].getAttribute('aria-pressed') !== pStr) {
+                        hudChips[i].setAttribute('aria-pressed', pStr);
+                    }
+                }
+            }
+        } finally {
+            if (obs) obs.observe(appRoot, { childList: true, subtree: true });
+            isSyncing = false;
+        }
+    }
+
+    for (var i = 0; i < hudChips.length; i++) {
+        hudChips[i].addEventListener('click', function () {
+            var targetCat = this.getAttribute('data-ss-hud-cat') || 'All';
+            for (var j = 0; j < hudChips.length; j++) {
+                var act = hudChips[j] === this;
+                hudChips[j].classList.toggle('is-active', act);
+                hudChips[j].setAttribute('aria-pressed', act ? 'true' : 'false');
+            }
+            var innerBtn = null;
+            var allInner = appRoot.querySelectorAll('[data-ss-action="filter-category"]');
+            for (var k = 0; k < allInner.length; k++) {
+                if ((allInner[k].getAttribute('data-category') || '').toLowerCase() === targetCat.toLowerCase()) {
+                    innerBtn = allInner[k];
+                    break;
+                }
+            }
+            if (innerBtn) {
+                innerBtn.click();
+                var grid = document.getElementById('cnmSsBrowseSection');
+                if (grid && grid.scrollIntoView) grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+    }
+
+    obs = new MutationObserver(syncActiveChip);
+    obs.observe(appRoot, { childList: true, subtree: true });
+    setTimeout(syncActiveChip, 100);
+})();
+</script>
 </body>
 </html>

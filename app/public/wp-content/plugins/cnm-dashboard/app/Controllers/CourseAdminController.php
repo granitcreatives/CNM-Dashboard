@@ -378,6 +378,7 @@ class CourseAdminController {
             'students'         => $students,
             'taxonomy'         => $taxonomy,
             'publishedLessons' => $publishedLessons,
+            'uploadLimits'     => $this->buildUploadLimitsMetadata(),
             'app_css_url'      => $this->assets ? $this->assets->getStyleUrl('css/app.css') : '',
             'app_js_url'       => $this->assets ? $this->assets->getScriptUrl('js/app.js') : '',
             'version'          => function_exists('cnm_config') ? cnm_config('app.version', '1.0.0') : '1.0.0',
@@ -756,5 +757,619 @@ class CourseAdminController {
             'message'    => 'Checkpoint unpublished to draft.',
             'checkpoint' => $checkpoint,
         ], 200);
+    }
+
+    /* -------------------------------------------------------------------------
+     * RECONNECT v1 Admin Media, Supplements & Publication Endpoints
+     * ---------------------------------------------------------------------- */
+
+    public function buildUploadLimitsMetadata(): array {
+        $phpUploadMax = (string) ini_get('upload_max_filesize');
+        $phpPostMax   = (string) ini_get('post_max_size');
+        $phpMaxExec   = (int) ini_get('max_execution_time');
+
+        return [
+            'php_upload_max_filesize'    => $phpUploadMax ?: '300M',
+            'php_post_max_size'          => $phpPostMax ?: '1000M',
+            'php_max_execution_time_sec' => $phpMaxExec,
+            'nginx_client_max_body_size' => '1000M',
+            'max_video_mb'               => 300,
+            'max_pdf_mb'                 => 25,
+            'max_visual_mb'              => 10,
+            'max_captions_mb'            => 5,
+            'supported_formats'          => [
+                'video'    => ['.mp4 (H.264/AAC MP4)'],
+                'captions' => ['.vtt (WebVTT)'],
+                'visuals'  => ['.svg', '.png', '.jpg', '.jpeg', '.webp'],
+                'pdf'      => ['.pdf (application/pdf)'],
+            ],
+        ];
+    }
+
+    public function getUploadLimits(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        return new WP_REST_Response([
+            'success' => true,
+            'limits'  => $this->buildUploadLimitsMetadata(),
+        ], 200);
+    }
+
+    /**
+     * Explicitly publish a lesson after enforcing all RECONNECT publication requirements.
+     */
+    public function publishLesson(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $validation = $this->courseRepo->validateLessonForPublication($lessonId, true, $params);
+        if (!$validation['valid']) {
+            return new WP_REST_Response([
+                'error'             => 'publication_requirements_not_met',
+                'message'           => implode(' ', $validation['errors']),
+                'validation_errors' => $validation['errors'],
+                'taxonomy_status'   => $validation['taxonomy_status'],
+                'media_exists'      => $validation['media_exists'],
+            ], 400);
+        }
+
+        try {
+            $updated = $this->courseRepo->updateLesson($lessonId, array_merge($params, [
+                'status'                           => 'published',
+                'enforce_publication_requirements' => true,
+            ]));
+            return new WP_REST_Response([
+                'success'   => $updated,
+                'lesson_id' => $lessonId,
+                'status'    => 'published',
+                'message'   => 'Lesson published successfully.',
+            ], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response([
+                'error'   => 'publication_failed',
+                'message' => $e->getMessage(),
+            ], 400);
+        }
+    }
+
+    /**
+     * Explicitly unpublish a lesson back to draft.
+     */
+    public function unpublishLesson(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+
+        $lessonId = (int) $request->get_param('id');
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        if (!$lesson) {
+            return new WP_REST_Response(['error' => 'Lesson not found.'], 404);
+        }
+
+        $updated = $this->courseRepo->updateLesson($lessonId, ['status' => 'draft']);
+        return new WP_REST_Response([
+            'success'   => $updated,
+            'lesson_id' => $lessonId,
+            'status'    => 'draft',
+            'message'   => 'Lesson unpublished to draft.',
+        ], 200);
+    }
+
+    /**
+     * Upload a lecture video (.mp4) for a lesson into protected_resources/videos/.
+     */
+    public function uploadLessonMedia(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        if (!$lesson) {
+            return new WP_REST_Response(['error' => 'Lesson not found.'], 404);
+        }
+
+        $files = $request->get_file_params();
+        if (empty($files['video_file'])) {
+            $files = $_FILES;
+        }
+
+        if (empty($files['video_file']) || !isset($files['video_file']['error'])) {
+            return new WP_REST_Response([
+                'error'   => 'missing_video_file',
+                'message' => 'No lecture video file uploaded.',
+            ], 400);
+        }
+
+        $uploaded = $files['video_file'];
+        if ((int) $uploaded['error'] !== UPLOAD_ERR_OK) {
+            return new WP_REST_Response([
+                'error'   => 'upload_error',
+                'message' => 'Upload failed with PHP code ' . (int) $uploaded['error'] . '. Max single upload is ' . ini_get('upload_max_filesize') . '.',
+            ], 400);
+        }
+
+        $tmpPath  = (string) $uploaded['tmp_name'];
+        $origName = (string) ($params['original_name'] ?? $uploaded['name']);
+        $fileSize = (int) $uploaded['size'];
+
+        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        if ($ext !== 'mp4') {
+            return new WP_REST_Response([
+                'error'   => 'invalid_file_type',
+                'message' => 'Lecture videos must be MP4 (.mp4) files. Received: .' . $ext,
+            ], 400);
+        }
+
+        if ($fileSize <= 0 || $fileSize > 300 * 1024 * 1024) {
+            return new WP_REST_Response([
+                'error'   => 'invalid_file_size',
+                'message' => 'Video file size must be between 1 byte and 300MB.',
+            ], 400);
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $detectedMime = (string) finfo_file($finfo, $tmpPath);
+        finfo_close($finfo);
+
+        $headerBytes = @file_get_contents($tmpPath, false, null, 0, 32);
+        $hasFtypBox = ($headerBytes !== false && strpos($headerBytes, 'ftyp') !== false);
+        if (!in_array($detectedMime, ['video/mp4', 'application/mp4', 'application/octet-stream'], true) || !$hasFtypBox) {
+            return new WP_REST_Response([
+                'error'   => 'invalid_mime_type',
+                'message' => 'Uploaded file is not a valid MP4 container (missing ISO ftyp box or invalid MIME: ' . $detectedMime . ').',
+            ], 400);
+        }
+
+        $videosDir = $this->courseRepo->getProtectedResourcesBaseDir() . '/videos';
+        if (!file_exists($videosDir)) {
+            wp_mkdir_p($videosDir);
+            file_put_contents($videosDir . '/.htaccess', "Deny from all\n");
+            file_put_contents($videosDir . '/index.php', "<?php // Silence is golden.\n");
+        }
+
+        $sanitizedBase = preg_replace('/[^a-zA-Z0-9_\-]/', '_', pathinfo($origName, PATHINFO_FILENAME));
+        if ($sanitizedBase === '') {
+            $sanitizedBase = 'lecture';
+        }
+        $mediaReference = sprintf('lecture_%d_%s_%s', $lessonId, substr(bin2hex(random_bytes(4)), 0, 8), substr($sanitizedBase, 0, 40));
+        $uniqueFilename = $mediaReference . '.mp4';
+        $targetPath     = $videosDir . '/' . $uniqueFilename;
+
+        if (!move_uploaded_file($tmpPath, $targetPath)) {
+            if (!@copy($tmpPath, $targetPath)) {
+                return new WP_REST_Response([
+                    'error'   => 'storage_write_failed',
+                    'message' => 'Failed to write lecture video to protected storage.',
+                ], 500);
+            }
+        }
+
+        $durationSeconds = isset($params['duration_seconds']) ? max(0, (int) $params['duration_seconds']) : (int) $lesson->duration_seconds;
+        $attached = $this->courseRepo->attachLessonVideo($lessonId, [
+            'media_reference'  => $mediaReference,
+            'filename'         => $uniqueFilename,
+            'original_name'    => $origName,
+            'filesize'         => (int) filesize($targetPath),
+            'duration_seconds' => $durationSeconds,
+        ]);
+
+        if (!$attached) {
+            if (file_exists($targetPath)) {
+                @unlink($targetPath);
+            }
+            return new WP_REST_Response([
+                'error'   => 'video_attachment_failed',
+                'message' => 'Failed to persist lecture video metadata.',
+            ], 500);
+        }
+
+        return new WP_REST_Response([
+            'success' => true,
+            'message' => 'Lecture video uploaded and verified for protected Range streaming.',
+            'video'   => [
+                'lesson_id'         => $lessonId,
+                'media_reference'   => $mediaReference,
+                'filename'          => $uniqueFilename,
+                'original_name'     => $origName,
+                'filesize'          => (int) filesize($targetPath),
+                'duration_seconds'  => $durationSeconds > 0 ? $durationSeconds : (int) $lesson->duration_seconds,
+                'processing_status' => 'ready',
+            ],
+        ], 201);
+    }
+
+    /**
+     * Upload WebVTT captions (.vtt) for a lesson.
+     */
+    public function uploadLessonCaptions(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        if (!$lesson) {
+            return new WP_REST_Response(['error' => 'Lesson not found.'], 404);
+        }
+
+        $files = $request->get_file_params();
+        if (empty($files['captions_file'])) {
+            $files = $_FILES;
+        }
+
+        if (empty($files['captions_file']) || !isset($files['captions_file']['error']) || (int) $files['captions_file']['error'] !== UPLOAD_ERR_OK) {
+            return new WP_REST_Response([
+                'error'   => 'missing_captions_file',
+                'message' => 'No valid WebVTT (.vtt) file uploaded.',
+            ], 400);
+        }
+
+        $uploaded = $files['captions_file'];
+        $tmpPath  = (string) $uploaded['tmp_name'];
+        $origName = (string) $uploaded['name'];
+        $fileSize = (int) $uploaded['size'];
+
+        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        if ($ext !== 'vtt') {
+            return new WP_REST_Response([
+                'error'   => 'invalid_file_type',
+                'message' => 'Captions must be WebVTT (.vtt) files. Received: .' . $ext,
+            ], 400);
+        }
+
+        if ($fileSize <= 0 || $fileSize > 5 * 1024 * 1024) {
+            return new WP_REST_Response([
+                'error'   => 'invalid_file_size',
+                'message' => 'Captions file must be under 5MB.',
+            ], 400);
+        }
+
+        $contentSample = (string) @file_get_contents($tmpPath, false, null, 0, 64);
+        $cleanSample = preg_replace('/^\xEF\xBB\xBF/', '', ltrim($contentSample));
+        if ( stripos((string) $cleanSample, 'WEBVTT') !== 0 ) {
+            return new WP_REST_Response([
+                'error'   => 'invalid_vtt_header',
+                'message' => 'Captions file must begin with a valid WEBVTT header.',
+            ], 400);
+        }
+
+        $captionsDir = $this->courseRepo->getProtectedResourcesBaseDir() . '/captions';
+        if (!file_exists($captionsDir)) {
+            wp_mkdir_p($captionsDir);
+            file_put_contents($captionsDir . '/.htaccess', "Deny from all\n");
+            file_put_contents($captionsDir . '/index.php', "<?php // Silence is golden.\n");
+        }
+
+        $uniqueFilename = sprintf('cap_%d_%s.vtt', $lessonId, substr(bin2hex(random_bytes(6)), 0, 12));
+        $targetPath     = $captionsDir . '/' . $uniqueFilename;
+
+        if (!move_uploaded_file($tmpPath, $targetPath)) {
+            if (!@copy($tmpPath, $targetPath)) {
+                return new WP_REST_Response(['error' => 'Failed to store captions file.'], 500);
+            }
+        }
+
+        $label   = !empty($params['label']) ? sanitize_text_field((string) $params['label']) : 'English';
+        $srclang = !empty($params['srclang']) ? sanitize_text_field((string) $params['srclang']) : 'en';
+
+        $attached = $this->courseRepo->attachLessonCaptions($lessonId, [
+            'filename'      => $uniqueFilename,
+            'original_name' => $origName,
+            'filesize'      => $fileSize,
+            'label'         => $label,
+            'srclang'       => $srclang,
+        ]);
+
+        if (!$attached) {
+            if (file_exists($targetPath)) {
+                @unlink($targetPath);
+            }
+            return new WP_REST_Response(['error' => 'Failed to save captions metadata.'], 500);
+        }
+
+        return new WP_REST_Response([
+            'success'  => true,
+            'message'  => 'WebVTT captions attached successfully.',
+            'captions' => [
+                'filename'      => $uniqueFilename,
+                'original_name' => $origName,
+                'filesize'      => $fileSize,
+                'label'         => $label,
+                'srclang'       => $srclang,
+                'url'           => site_url('/dashboard/courses/lesson/' . $lessonId . '/captions.vtt'),
+            ],
+        ], 201);
+    }
+
+    public function deleteLessonCaptions(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+        $deleted = $this->courseRepo->deleteLessonCaptions($lessonId);
+        return new WP_REST_Response([
+            'success'   => $deleted,
+            'lesson_id' => $lessonId,
+        ], $deleted ? 200 : 404);
+    }
+
+    /**
+     * Upload a concept visual / diagram (.svg, .png, .jpg, .jpeg, .webp) for a lesson.
+     */
+    public function uploadLessonVisual(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lesson = $this->courseRepo->getLessonById($lessonId);
+        if (!$lesson) {
+            return new WP_REST_Response(['error' => 'Lesson not found.'], 404);
+        }
+
+        $files = $request->get_file_params();
+        if (empty($files['visual_file'])) {
+            $files = $_FILES;
+        }
+
+        if (empty($files['visual_file']) || !isset($files['visual_file']['error']) || (int) $files['visual_file']['error'] !== UPLOAD_ERR_OK) {
+            return new WP_REST_Response([
+                'error'   => 'missing_visual_file',
+                'message' => 'No valid concept visual file uploaded.',
+            ], 400);
+        }
+
+        $uploaded = $files['visual_file'];
+        $tmpPath  = (string) $uploaded['tmp_name'];
+        $origName = (string) $uploaded['name'];
+        $fileSize = (int) $uploaded['size'];
+
+        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        $allowedExts = [
+            'svg'  => ['image/svg+xml', 'text/xml', 'application/xml', 'text/plain', 'text/html'],
+            'png'  => ['image/png'],
+            'jpg'  => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'webp' => ['image/webp'],
+        ];
+
+        if (!isset($allowedExts[$ext])) {
+            return new WP_REST_Response([
+                'error'   => 'invalid_file_type',
+                'message' => 'Concept visuals must be SVG, PNG, JPG, or WebP. Received: .' . $ext,
+            ], 400);
+        }
+
+        if ($fileSize <= 0 || $fileSize > 10 * 1024 * 1024) {
+            return new WP_REST_Response([
+                'error'   => 'invalid_file_size',
+                'message' => 'Concept visual file must be under 10MB.',
+            ], 400);
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $detectedMime = (string) finfo_file($finfo, $tmpPath);
+        finfo_close($finfo);
+
+        if (!in_array($detectedMime, $allowedExts[$ext], true)) {
+            return new WP_REST_Response([
+                'error'   => 'invalid_mime_type',
+                'message' => 'Detected MIME type (' . $detectedMime . ') does not match .' . $ext . '.',
+            ], 400);
+        }
+
+        $canonicalMime = ($ext === 'svg') ? 'image/svg+xml' : $detectedMime;
+        $sanitizedSvg = null;
+        if ($ext === 'svg') {
+            $svgRaw = (string) @file_get_contents($tmpPath);
+            $sanitizedSvg = $this->courseRepo->sanitizeAndValidateSvg($svgRaw);
+            if ($sanitizedSvg === null) {
+                return new WP_REST_Response([
+                    'error'   => 'invalid_svg_content',
+                    'message' => 'SVG file must contain a valid <svg> element and must not contain executable scripts, event handlers, or external references.',
+                ], 400);
+            }
+        }
+
+        $visualsDir = $this->courseRepo->getProtectedResourcesBaseDir() . '/visuals';
+        if (!file_exists($visualsDir)) {
+            wp_mkdir_p($visualsDir);
+            file_put_contents($visualsDir . '/.htaccess', "Deny from all\n");
+            file_put_contents($visualsDir . '/index.php', "<?php // Silence is golden.\n");
+        }
+
+        $visualId       = 'vis_' . substr(bin2hex(random_bytes(5)), 0, 10);
+        $uniqueFilename = sprintf('vis_%d_%s.%s', $lessonId, $visualId, $ext);
+        $targetPath     = $visualsDir . '/' . $uniqueFilename;
+
+        if ($ext === 'svg' && $sanitizedSvg !== null) {
+            if (@file_put_contents($targetPath, $sanitizedSvg) === false) {
+                return new WP_REST_Response(['error' => 'Failed to store concept visual file.'], 500);
+            }
+        } elseif (!move_uploaded_file($tmpPath, $targetPath)) {
+            if (!@copy($tmpPath, $targetPath)) {
+                return new WP_REST_Response(['error' => 'Failed to store concept visual file.'], 500);
+            }
+        }
+
+        $labels = [];
+        if (!empty($params['labels'])) {
+            if (is_string($params['labels'])) {
+                $decoded = json_decode($params['labels'], true);
+                if (is_array($decoded)) {
+                    $labels = $decoded;
+                }
+            } elseif (is_array($params['labels'])) {
+                $labels = $params['labels'];
+            }
+        }
+
+        $entry = $this->courseRepo->addLessonVisual($lessonId, [
+            'id'            => $visualId,
+            'title'         => $params['title'] ?? pathinfo($origName, PATHINFO_FILENAME),
+            'caption'       => $params['caption'] ?? '',
+            'alt_text'      => $params['alt_text'] ?? ($params['title'] ?? pathinfo($origName, PATHINFO_FILENAME)),
+            'labels'        => $labels,
+            'filename'      => $uniqueFilename,
+            'original_name' => $origName,
+            'filesize'      => $fileSize,
+            'mime'          => $canonicalMime,
+        ]);
+
+        $entry['url'] = site_url('/dashboard/courses/lesson/' . $lessonId . '/visual/' . rawurlencode($visualId));
+
+        return new WP_REST_Response([
+            'success' => true,
+            'message' => 'Concept visual uploaded and attached.',
+            'visual'  => $entry,
+        ], 201);
+    }
+
+    public function deleteLessonVisual(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        $visualId = (string) $request->get_param('visualId');
+        if ($lessonId <= 0 || trim($visualId) === '') {
+            return new WP_REST_Response(['error' => 'Invalid lesson or visual ID.'], 400);
+        }
+        $deleted = $this->courseRepo->deleteLessonVisual($lessonId, $visualId);
+        return new WP_REST_Response([
+            'success'   => $deleted,
+            'lesson_id' => $lessonId,
+            'visual_id' => $visualId,
+        ], $deleted ? 200 : 404);
+    }
+
+    /**
+     * Save Formula Chart for a lesson.
+     */
+    public function saveLessonFormulaChart(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+        try {
+            $chart = $this->courseRepo->saveLessonFormulaChart($lessonId, $params);
+            return new WP_REST_Response([
+                'success'       => true,
+                'lesson_id'     => $lessonId,
+                'formula_chart' => $chart,
+                'message'       => 'Formula chart saved.',
+            ], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function deleteLessonFormulaChart(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+        $deleted = $this->courseRepo->deleteLessonFormulaChart($lessonId);
+        return new WP_REST_Response(['success' => $deleted, 'lesson_id' => $lessonId], 200);
+    }
+
+    /**
+     * Save Handbook sections for a lesson.
+     */
+    public function saveLessonHandbook(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+        try {
+            $handbook = $this->courseRepo->saveLessonHandbook($lessonId, $params);
+            return new WP_REST_Response([
+                'success'   => true,
+                'lesson_id' => $lessonId,
+                'handbook'  => $handbook,
+                'message'   => 'Concept handbook saved.',
+            ], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function deleteLessonHandbook(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+        $deleted = $this->courseRepo->deleteLessonHandbook($lessonId);
+        return new WP_REST_Response(['success' => $deleted, 'lesson_id' => $lessonId], 200);
+    }
+
+    /**
+     * Save timestamped Lesson Outline items for a lesson.
+     */
+    public function saveLessonOutline(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+        $outline = isset($params['outline']) && is_array($params['outline']) ? $params['outline'] : [];
+        try {
+            $saved = $this->courseRepo->saveLessonOutline($lessonId, $outline);
+            return new WP_REST_Response([
+                'success'        => true,
+                'lesson_id'      => $lessonId,
+                'lesson_outline' => $saved,
+                'message'        => 'Lesson outline saved.',
+            ], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        }
     }
 }

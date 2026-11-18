@@ -3996,7 +3996,7 @@ class BlueprintReadModelService {
             'next_review_label'   => "Next review {$nextReviewShort}",
             'summary_line'        => $summaryLine,
             'weekly_review_url'   => (!$isParentViewer && function_exists('site_url'))
-                ? site_url('/dashboard?refocus_tab=review#plan')
+                ? site_url('/dashboard/refocus/weekly-review')
                 : null,
         ];
     }
@@ -6702,8 +6702,8 @@ class BlueprintReadModelService {
                 'summary_line'               => "{$selfReportedDoneCount}/{$scheduledTasksCount} scheduled tasks self-reported done · {$fmtHrs($recordedFocusHours)} Focus Block timer logged (last 7d)",
             ],
             'planner_url'             => function_exists('site_url')
-                ? site_url('/dashboard?from=blueprint&refocus_tab=week#plan')
-                : '/dashboard?from=blueprint&refocus_tab=week#plan',
+                ? site_url('/dashboard/refocus/weekly-planner?from=blueprint')
+                : '/dashboard/refocus/weekly-planner?from=blueprint',
         ];
     }
 
@@ -6775,7 +6775,7 @@ class BlueprintReadModelService {
                 }
             }
 
-            $reviewUrl = function_exists('site_url') ? site_url('/dashboard?refocus_tab=review#plan') : '/dashboard?refocus_tab=review#plan';
+            $reviewUrl = function_exists('site_url') ? site_url('/dashboard/refocus/weekly-review') : '/dashboard/refocus/weekly-review';
 
             if (is_array($latestFeedback) && !empty($latestFeedback['feedback_text'])) {
                 $fbText = trim((string) $latestFeedback['feedback_text']);

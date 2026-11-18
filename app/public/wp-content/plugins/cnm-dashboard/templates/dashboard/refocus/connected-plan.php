@@ -273,6 +273,18 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <!-- ==================================================================== -->
     <div class="cnm-refocus-tab-pane" id="cnm-tab-pane-week" role="tabpanel" style="display: none;">
         
+        <!-- Unified Canonical Weekly Planner Banner -->
+        <div style="background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+            <div>
+                <div style="color: #F2B84B; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Authoritative Planning Engine</div>
+                <h3 style="margin: 0 0 4px; font-size: 17px; font-weight: 700; color: #F4F7FC;">Intelligent Weekly Planner</h3>
+                <p style="margin: 0; font-size: 13px; color: #BBC7D8;">Plan study blocks with strict capacity control, subject distribution analysis, and zero-overload balance.</p>
+            </div>
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="btn primary" style="font-weight: 700; text-decoration: none; padding: 10px 18px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px;">
+                Open Fullscreen Weekly Planner &rarr;
+            </a>
+        </div>
+
         <!-- Week Controls & Capacity Header -->
         <div class="card" style="margin-bottom: 24px;">
             <div class="section-head" style="margin-bottom: 16px;">

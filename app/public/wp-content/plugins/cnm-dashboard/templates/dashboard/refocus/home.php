@@ -20,8 +20,11 @@ $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     : (dirname(__DIR__, 3) . '/cnm-dashboard.php');
 $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 
 $status = (string) ($home['status'] ?? 'ok');
 $homeState = (string) ($home['home_state'] ?? '');
@@ -102,6 +105,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
     <title>REFOCUS · Overview — CNM Student Workspace</title>
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
     <style>
         .cnm-refocus-theme {
             --rh-bg: var(--cnm-refocus-bg);
@@ -1503,6 +1507,70 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                 </section>
 
             <?php else: ?>
+                <?php
+                $cmdNavUrls = [];
+                foreach ($navGroups as $grp) {
+                    if (!is_array($grp) || empty($grp['items']) || !is_array($grp['items'])) {
+                        continue;
+                    }
+                    foreach ($grp['items'] as $navItem) {
+                        if (!is_array($navItem)) {
+                            continue;
+                        }
+                        $k = (string) ($navItem['key'] ?? '');
+                        $u = (string) ($navItem['url'] ?? '');
+                        $acc = array_key_exists('accessible', $navItem) ? !empty($navItem['accessible']) : true;
+                        if ($k !== '' && $u !== '' && $acc) {
+                            $cmdNavUrls[$k] = $u;
+                        }
+                    }
+                }
+                $studentArgId = isset($studentId) ? (int) $studentId : (int) get_current_user_id();
+                $mkCmdUrl = static function (string $key, string $fallbackSlug) use ($cmdNavUrls, $isParentView, $studentArgId): string {
+                    if (!empty($cmdNavUrls[$key])) {
+                        return $cmdNavUrls[$key];
+                    }
+                    $base = site_url('/dashboard/refocus/' . $fallbackSlug);
+                    return $isParentView ? add_query_arg('student_id', $studentArgId, $base) : $base;
+                };
+                $cmdFocusUrl = add_query_arg('return_to', 'overview', $mkCmdUrl('focus_blocks', 'focus-blocks'));
+                $cmdMissionsUrl = $mkCmdUrl('daily_missions', 'daily-missions');
+                $cmdPlannerUrl = $mkCmdUrl('weekly_planner', 'weekly-planner');
+                $cmdAutopsyUrl = $mkCmdUrl('mock_autopsy', 'mock-autopsy');
+
+                $hasPlanSummary = is_array($weeklySummary) && (($weeklySummary['mode'] ?? '') !== 'no_plan');
+                $velHeadline = $hasPlanSummary && !empty($weeklySummary['planned_label']) && !empty($weeklySummary['available_label'])
+                    ? sprintf('%s / %s planned this week', (string) $weeklySummary['planned_label'], (string) $weeklySummary['available_label'])
+                    : 'Protect 1 clear deep-work block today';
+                $velTodayBadge = $hasPlanSummary && !empty($weeklySummary['today_line'])
+                    ? (string) $weeklySummary['today_line']
+                    : (!empty($nextMission['title']) ? ('Next: ' . (string) $nextMission['title']) : 'Ready to launch');
+                $velStreakBadge = is_array($momentum) && !empty($momentum['streak_label'])
+                    ? (string) $momentum['streak_label']
+                    : '';
+                ?>
+                <!-- Execution Velocity & Energy Alignment Strip -->
+                <section class="cnm-rh-velocity-strip" id="cnmRhVelocityStrip" aria-label="Execution velocity and quick launch">
+                    <div class="cnm-rh-vel-meta">
+                        <div class="cnm-rh-vel-eyebrow">Execution Velocity &amp; Energy Alignment</div>
+                        <div class="cnm-rh-vel-stats">
+                            <span class="cnm-rh-vel-headline" id="cnmRhVelocityHeadline"><?php echo esc_html($velHeadline); ?></span>
+                            <span class="cnm-rh-vel-pill"><?php echo esc_html($velTodayBadge); ?></span>
+                            <?php if ($velStreakBadge !== ''): ?>
+                                <span class="cnm-rh-vel-pill cnm-rh-vel-pill--gold"><?php echo esc_html($velStreakBadge); ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="cnm-rh-vel-actions">
+                        <a class="cnm-rh-vel-btn cnm-rh-vel-btn--primary" id="cnmRhCmdFocusBtn" href="<?php echo esc_url($cmdFocusUrl); ?>">
+                            <?php echo $isParentView ? 'View Focus Blocks' : '&#9889; Launch 25m Sprint'; ?>
+                        </a>
+                        <a class="cnm-rh-vel-btn" id="cnmRhCmdMissionsBtn" href="<?php echo esc_url($cmdMissionsUrl); ?>">Daily Missions</a>
+                        <a class="cnm-rh-vel-btn" id="cnmRhCmdPlannerBtn" href="<?php echo esc_url($cmdPlannerUrl); ?>">Weekly Planner</a>
+                        <a class="cnm-rh-vel-btn" id="cnmRhCmdAutopsyBtn" href="<?php echo esc_url($cmdAutopsyUrl); ?>">Mock Autopsy</a>
+                    </div>
+                </section>
+
                 <!-- Main Two-Column Grid (Mobile stacks: mission/setup -> priority -> weekly summary -> guidance -> momentum) -->
                 <div class="cnm-rh-grid" id="cnmRhContentGrid">
 

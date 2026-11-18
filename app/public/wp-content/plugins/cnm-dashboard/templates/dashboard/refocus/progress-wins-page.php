@@ -35,12 +35,15 @@ $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer      = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
 $pwCssDiskPath    = dirname(__DIR__, 3) . '/assets/css/refocus-progress-wins.css';
 $pwCssVer         = is_file($pwCssDiskPath) ? (string) filemtime($pwCssDiskPath) : '1.0.0';
+$zenCssDiskPath   = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer        = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $pwJsDiskPath     = dirname(__DIR__, 3) . '/assets/js/refocus-progress-wins.js';
 $pwJsVer          = is_file($pwJsDiskPath) ? (string) filemtime($pwJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl  = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 $pwCssUrl     = add_query_arg('ver', $pwCssVer, plugins_url('assets/css/refocus-progress-wins.css', $pluginMainFile));
+$zenCssUrl    = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $pwJsUrl      = add_query_arg('ver', $pwJsVer, plugins_url('assets/js/refocus-progress-wins.js', $pluginMainFile));
 
 $status          = (string) ($pw_envelope['status'] ?? 'ok');
@@ -112,6 +115,7 @@ $bootPayload = [
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($pwCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmPwMainContent">Skip to Progress &amp; Wins</a>
@@ -192,6 +196,113 @@ $bootPayload = [
                     </div>
                 </section>
             <?php else: ?>
+                <?php
+                $pwOv = is_array($workspace['overview'] ?? null) ? $workspace['overview'] : [];
+                $pwCons = is_array($pwOv['consistency'] ?? null) ? $pwOv['consistency'] : [];
+                $pwFocus = is_array($pwOv['recorded_focus_time'] ?? null) ? $pwOv['recorded_focus_time'] : [];
+                $pwMissions = is_array($pwOv['daily_missions'] ?? null) ? $pwOv['daily_missions'] : [];
+                $pwWle = is_array($pwOv['work_learning_evidence'] ?? null) ? $pwOv['work_learning_evidence'] : [];
+                $pwCr = is_array($pwWle['correction_reassessment'] ?? null) ? $pwWle['correction_reassessment'] : [];
+
+                $streakActual = ($pwCons['status'] ?? '') === 'available'
+                    ? max((int) ($pwCons['current_streak'] ?? 0), (int) ($pwCons['best_streak'] ?? 0))
+                    : 0;
+                $focusActual = ($pwFocus['status'] ?? '') === 'available'
+                    ? (int) ($pwFocus['eligible_session_count'] ?? 0)
+                    : 0;
+                $autopsyActual = ($pwCr['status'] ?? '') === 'available'
+                    ? ((int) ($pwCr['autopsies_completed_in_range'] ?? 0) + (int) ($pwCr['reassessments_passed_in_rng'] ?? 0))
+                    : 0;
+                $plannerActual = ($pwMissions['status'] ?? '') === 'available'
+                    ? (int) ($pwMissions['completed_count'] ?? 0)
+                    : 0;
+
+                $milestones = [
+                    [
+                        'id'     => 'streak',
+                        'icon'   => '&#128293;',
+                        'name'   => 'Streak Ignited',
+                        'desc'   => 'Reach a 3-day qualifying study streak',
+                        'actual' => $streakActual,
+                        'target' => 3,
+                        'unit'   => 'days',
+                    ],
+                    [
+                        'id'     => 'focus',
+                        'icon'   => '&#9201;',
+                        'name'   => 'Deep Focus Builder',
+                        'desc'   => 'Complete 2 eligible timed Focus Blocks',
+                        'actual' => $focusActual,
+                        'target' => 2,
+                        'unit'   => 'blocks',
+                    ],
+                    [
+                        'id'     => 'autopsy',
+                        'icon'   => '&#128300;',
+                        'name'   => 'Mistake Crusher',
+                        'desc'   => 'Complete 2 Mock Autopsies or reassessments',
+                        'actual' => $autopsyActual,
+                        'target' => 2,
+                        'unit'   => 'verified',
+                    ],
+                    [
+                        'id'     => 'planner',
+                        'icon'   => '&#127942;',
+                        'name'   => 'Consistent Planner',
+                        'desc'   => 'Finish 5 scheduled Daily Missions',
+                        'actual' => $plannerActual,
+                        'target' => 5,
+                        'unit'   => 'missions',
+                    ],
+                ];
+                $unlockedCount = 0;
+                foreach ($milestones as $msItem) {
+                    if ($msItem['actual'] >= $msItem['target']) {
+                        $unlockedCount++;
+                    }
+                }
+                ?>
+                <!-- Wave 2: Evidence-Backed Milestone Badge Showcase (Parent-safe public overview evidence only) -->
+                <section class="cnm-w2-hud-card" id="cnmPwMilestoneStrip" aria-label="Evidence-backed milestone badges">
+                    <div class="cnm-w2-hud-head">
+                        <div>
+                            <div class="cnm-w2-eyebrow">Evidence-Backed Milestone Showcase</div>
+                            <h2 class="cnm-w2-title">Earned purely from recorded Focus Blocks, Missions, Streaks &amp; Reassessments</h2>
+                        </div>
+                        <span class="cnm-w2-pill cnm-w2-pill--gold" id="cnmPwMilestoneSummaryPill">
+                            <?php echo esc_html($unlockedCount . ' / ' . count($milestones) . ' Unlocked'); ?>
+                        </span>
+                    </div>
+                    <div class="cnm-pw-badges-grid">
+                        <?php foreach ($milestones as $ms): ?>
+                            <?php
+                            $isUnlocked = $ms['actual'] >= $ms['target'];
+                            $msPct = $ms['target'] > 0 ? min(100, (int) round(($ms['actual'] / $ms['target']) * 100)) : 0;
+                            $displayActual = min($ms['actual'], $ms['target']);
+                            ?>
+                            <article class="cnm-pw-milestone-card <?php echo $isUnlocked ? 'is-unlocked' : ''; ?>" data-ms-id="<?php echo esc_attr($ms['id']); ?>">
+                                <div>
+                                    <div class="cnm-pw-ms-top">
+                                        <span class="cnm-pw-ms-icon" aria-hidden="true"><?php echo $ms['icon']; ?></span>
+                                        <span class="cnm-pw-ms-state"><?php echo $isUnlocked ? 'Unlocked' : 'In progress'; ?></span>
+                                    </div>
+                                    <div class="cnm-pw-ms-name" style="margin-top:8px;"><?php echo esc_html($ms['name']); ?></div>
+                                    <div class="cnm-pw-ms-desc"><?php echo esc_html($ms['desc']); ?></div>
+                                </div>
+                                <div class="cnm-pw-ms-bar-wrap">
+                                    <div class="cnm-pw-ms-bar-meta">
+                                        <span><?php echo esc_html($displayActual . ' / ' . $ms['target'] . ' ' . $ms['unit']); ?></span>
+                                        <span><?php echo esc_html($msPct . '%'); ?></span>
+                                    </div>
+                                    <div class="cnm-pw-ms-track" role="progressbar" aria-label="<?php echo esc_attr($ms['name']); ?> progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) $msPct); ?>">
+                                        <div class="cnm-pw-ms-fill" style="width: <?php echo esc_attr((string) $msPct); ?>%;"></div>
+                                    </div>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+
                 <div id="cnmPwAppRoot" class="cnm-pw-app-root"></div>
             <?php endif; ?>
         </main>

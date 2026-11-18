@@ -38,9 +38,18 @@ $curNav = !empty($active_target) ? $active_target : 'today';
 if ($curNav === 'dashboard') {
     $curNav = 'today';
 }
+$isReconnect = (isset($context) && $context === 'reconnect');
+$isReinforce = (isset($context) && $context === 'reinforce');
+$isRewire    = (isset($context) && $context === 'rewire');
+$isRise      = (isset($context) && $context === 'rise');
 
 $renderSidebarSvg = static function (string $name): string {
     return match ($name) {
+        'home' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+        'chapter_map' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+        'library' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 8h6"/><path d="M9 12h4"/></svg>',
+        'revisit' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>',
+        'workspace' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
         'today' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
         'learn' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 8h6"/><path d="M9 12h4"/></svg>',
         'practice' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
@@ -50,23 +59,72 @@ $renderSidebarSvg = static function (string $name): string {
         'sessions' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',
         'doubts' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
         'programs' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>',
+        'mindset' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>',
+        'exam' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+        'drills' => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
         'collapse' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><path d="m14 9-3 3 3 3"/></svg>',
         'close' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
         default => '<svg class="cnm-nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>',
     };
 };
 ?>
+<?php
+// Active-program accent token (presentation only; links, labels, and structure unchanged)
+$sbProgramKey = $isReconnect ? 'reconnect' : ($isReinforce ? 'reinforce' : ($isRewire ? 'rewire' : ($isRise ? 'rise' : ((isset($context) && $context === 'refocus') ? 'refocus' : 'dashboard'))));
+$sbProgramAccent = match ($sbProgramKey) {
+    'reinforce' => '#4ECDC4',
+    'rewire'    => '#A78BFA',
+    'rise'      => '#F43F5E',
+    'refocus'   => '#F2B84B',
+    'reconnect' => '#38BDF8',
+    default     => '#F2B84B',
+};
+?>
 <div class="cnm-sidebar-backdrop" id="cnmSidebarBackdrop" aria-hidden="true"></div>
 
-<aside class="cnm-sidebar" id="cnmSidebar" aria-label="Student Navigation">
+<aside class="cnm-sidebar cnm-sidebar--<?php echo esc_attr($sbProgramKey); ?>" id="cnmSidebar" data-program-context="<?php echo esc_attr($sbProgramKey); ?>" style="--cnm-program-accent: <?php echo esc_attr($sbProgramAccent); ?>;" aria-label="<?php echo $isReconnect ? 'RECONNECT Navigation' : 'Student Navigation'; ?>">
     <div class="cnm-sidebar-header">
-        <a class="brand" href="/dashboard#today" title="CNM System Labs">
-            <span class="monogram">C</span>
-            <span class="brand-text">
-                <span class="brand-name">CNM</span>
-                <span class="brand-sub">SYSTEM LABS</span>
-            </span>
-        </a>
+        <?php if ($isReconnect): ?>
+            <a class="brand" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" title="CNM RECONNECT">
+                <span class="monogram" style="border-color: #F2B84B; color: #F2B84B;">C</span>
+                <span class="brand-text">
+                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
+                    <span class="brand-sub" style="color: #F2B84B; font-weight: 700; letter-spacing: 0.1em;">RECONNECT</span>
+                </span>
+            </a>
+        <?php elseif ($isReinforce): ?>
+            <a class="brand" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" title="CNM REINFORCE">
+                <span class="monogram" style="border-color: #4ECDC4; color: #4ECDC4;">C</span>
+                <span class="brand-text">
+                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
+                    <span class="brand-sub" style="color: #4ECDC4; font-weight: 700; letter-spacing: 0.1em;">REINFORCE</span>
+                </span>
+            </a>
+        <?php elseif ($isRewire): ?>
+            <a class="brand" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" title="CNM REWIRE">
+                <span class="monogram" style="border-color: #A78BFA; color: #A78BFA;">C</span>
+                <span class="brand-text">
+                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
+                    <span class="brand-sub" style="color: #A78BFA; font-weight: 700; letter-spacing: 0.1em;">REWIRE</span>
+                </span>
+            </a>
+        <?php elseif ($isRise): ?>
+            <a class="brand" href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" title="CNM RISE">
+                <span class="monogram" style="border-color: #F43F5E; color: #F43F5E;">C</span>
+                <span class="brand-text">
+                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
+                    <span class="brand-sub" style="color: #F43F5E; font-weight: 700; letter-spacing: 0.1em;">RISE</span>
+                </span>
+            </a>
+        <?php else: ?>
+            <a class="brand" href="/dashboard#today" title="CNM System Labs">
+                <span class="monogram">C</span>
+                <span class="brand-text">
+                    <span class="brand-name">CNM</span>
+                    <span class="brand-sub">SYSTEM LABS</span>
+                </span>
+            </a>
+        <?php endif; ?>
         <div class="cnm-sidebar-actions">
             <button type="button" class="cnm-sidebar-collapse-btn" id="cnmSidebarCollapseToggle" aria-label="Toggle sidebar collapse" title="Toggle sidebar collapse">
                 <?php echo $renderSidebarSvg('collapse'); ?>
@@ -77,92 +135,341 @@ $renderSidebarSvg = static function (string $name): string {
         </div>
     </div>
     
-    <div class="workspace-label">STUDENT WORKSPACE</div>
+    <div class="workspace-label">
+        <span class="cnm-program-accent-dot" aria-hidden="true"></span>
+        <?php
+        if ($isReconnect) echo 'RECONNECT · CONCEPT LEARNING';
+        elseif ($isReinforce) echo 'REINFORCE · PRACTICE &amp; DRILLS';
+        elseif ($isRewire) echo 'REWIRE · MINDSET &amp; HABITS';
+        elseif ($isRise) echo 'RISE · EXAM TESTING LAB';
+        else echo 'STUDENT WORKSPACE';
+        ?>
+    </div>
     
-    <nav id="nav" class="cnm-nav-container" aria-label="Main Navigation">
-        <!-- Primary Navigation -->
-        <a href="/dashboard#today"
-           class="cnm-nav-item <?php echo $curNav === 'today' ? 'active' : ''; ?>"
-           data-nav="today"
-           title="Today"
-           data-tooltip="Today"
-           <?php echo $curNav === 'today' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('today'); ?></span>
-            <span class="cnm-nav-label">Today</span>
-        </a>
+    <nav id="nav" class="cnm-nav-container" aria-label="<?php echo $isReconnect ? 'RECONNECT Navigation' : 'Main Navigation'; ?>">
+        <?php if ($isReconnect): ?>
+            <!-- RECONNECT Program Navigation (Authoritative v1 Scope) -->
+            <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['home', 'courses'], true) ? 'active' : ''; ?>"
+               data-nav="home"
+               title="Home"
+               data-tooltip="Home"
+               <?php echo in_array($curNav, ['home', 'courses'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
+                <span class="cnm-nav-label">Home</span>
+            </a>
 
-        <a href="/dashboard#learn"
-           class="cnm-nav-item <?php echo $curNav === 'learn' ? 'active' : ''; ?>"
-           data-nav="learn"
-           title="Learn"
-           data-tooltip="Learn"
-           <?php echo $curNav === 'learn' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('learn'); ?></span>
-            <span class="cnm-nav-label">Learn</span>
-        </a>
+            <?php
+            $primaryMapUrl = !empty($chapter_map_url)
+                ? $chapter_map_url
+                : (!empty($course['id']) ? site_url('/dashboard/courses/' . (int)$course['id']) : site_url('/dashboard/courses'));
+            ?>
+            <a href="<?php echo esc_url($primaryMapUrl); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'chapter_map' ? 'active' : ''; ?>"
+               data-nav="chapter_map"
+               title="Subject & Chapter Map"
+               data-tooltip="Subject & Chapter Map"
+               <?php echo $curNav === 'chapter_map' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('chapter_map'); ?></span>
+                <span class="cnm-nav-label">Subject &amp; Chapter Map</span>
+            </a>
 
-        <a href="/dashboard#practice"
-           class="cnm-nav-item <?php echo $curNav === 'practice' ? 'active' : ''; ?>"
-           data-nav="practice"
-           title="Practice & tests"
-           data-tooltip="Practice & tests"
-           <?php echo $curNav === 'practice' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('practice'); ?></span>
-            <span class="cnm-nav-label">Practice &amp; tests</span>
-        </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/courses/library')); ?>"
+               id="cnm-reconnect-nav-library"
+               class="cnm-nav-item <?php echo $curNav === 'library' ? 'active' : ''; ?>"
+               data-nav="library"
+               title="Concept Library"
+               data-tooltip="Concept Library"
+               <?php echo $curNav === 'library' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('library'); ?></span>
+                <span class="cnm-nav-label">Concept Library</span>
+            </a>
 
-        <a href="/dashboard#plan"
-           class="cnm-nav-item <?php echo $curNav === 'plan' ? 'active' : ''; ?>"
-           data-nav="plan"
-           title="Plan & revise"
-           data-tooltip="Plan & revise"
-           <?php echo $curNav === 'plan' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
-            <span class="cnm-nav-label">Plan &amp; revise</span>
-        </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>"
+               id="cnm-reconnect-nav-revisit"
+               class="cnm-nav-item <?php echo $curNav === 'revisit' ? 'active' : ''; ?>"
+               data-nav="revisit"
+               title="My Revisit List"
+               data-tooltip="My Revisit List"
+               <?php echo $curNav === 'revisit' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('revisit'); ?></span>
+                <span class="cnm-nav-label">My Revisit List</span>
+            </a>
 
-        <a href="/dashboard#progress"
-           class="cnm-nav-item <?php echo $curNav === 'progress' ? 'active' : ''; ?>"
-           data-nav="progress"
-           title="Progress"
-           data-tooltip="Progress"
-           <?php echo $curNav === 'progress' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('progress'); ?></span>
-            <span class="cnm-nav-label">Progress</span>
-        </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/courses?view=doubts')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'doubts' ? 'active' : ''; ?>"
+               data-nav="doubts"
+               title="Doubts"
+               data-tooltip="Doubts">
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
+                <span class="cnm-nav-label">Doubts</span>
+            </a>
 
-        <a href="/dashboard#support"
-           class="cnm-nav-item <?php echo $curNav === 'support' ? 'active' : ''; ?>"
-           data-nav="support"
-           title="Support"
-           data-tooltip="Support"
-           <?php echo $curNav === 'support' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
-            <span class="cnm-nav-label">Support</span>
-        </a>
-        
-        <div class="sep" role="separator"></div>
-        
-        <!-- Secondary Navigation -->
-        <a href="/dashboard/live-sessions"
-           class="cnm-nav-item <?php echo $curNav === 'sessions' ? 'active' : ''; ?>"
-           data-nav="sessions"
-           title="Live sessions"
-           data-tooltip="Live sessions"
-           <?php echo $curNav === 'sessions' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('sessions'); ?></span>
-            <span class="cnm-nav-label">Live sessions</span>
-        </a>
+            <div class="sep" role="separator"></div>
 
-        <a href="/dashboard#doubts"
-           class="cnm-nav-item <?php echo $curNav === 'doubts' ? 'active' : ''; ?>"
-           data-nav="doubts"
-           title="My doubts"
-           data-tooltip="My doubts"
-           <?php echo $curNav === 'doubts' ? 'aria-current="page"' : ''; ?>>
-            <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
-            <span class="cnm-nav-label">My doubts</span>
-        </a>
+            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
+               class="cnm-nav-item"
+               data-nav="workspace"
+               title="Back to dashboard"
+               data-tooltip="Back to dashboard">
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('workspace'); ?></span>
+                <span class="cnm-nav-label">Back to dashboard</span>
+            </a>
+        <?php elseif ($isReinforce): ?>
+            <!-- REINFORCE Programme Navigation -->
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['reinforce_home', 'reinforce', 'workspace'], true) ? 'active' : ''; ?>"
+               data-nav="reinforce_home"
+               title="Practice Home"
+               data-tooltip="Practice Home"
+               <?php echo in_array($curNav, ['reinforce_home', 'reinforce', 'workspace'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
+                <span class="cnm-nav-label">Practice Home</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['reinforce_map', 'problem_workspace'], true) ? 'active' : ''; ?>"
+               data-nav="reinforce_map"
+               title="Topic &amp; Practice Map"
+               data-tooltip="Topic &amp; Practice Map"
+               <?php echo in_array($curNav, ['reinforce_map', 'problem_workspace'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('chapter_map'); ?></span>
+                <span class="cnm-nav-label">Topic &amp; Practice Map</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'drills' ? 'active' : ''; ?>"
+               data-nav="drills"
+               title="Drills &amp; Problems"
+               data-tooltip="Drills &amp; Problems"
+               <?php echo $curNav === 'drills' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('drills'); ?></span>
+                <span class="cnm-nav-label">Drills &amp; Problems</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/reassessments')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'reassessments' ? 'active' : ''; ?>"
+               data-nav="reassessments"
+               title="Reassessments Queue"
+               data-tooltip="Reassessments Queue"
+               <?php echo $curNav === 'reassessments' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('practice'); ?></span>
+                <span class="cnm-nav-label">Reassessments</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/resources')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'resources' ? 'active' : ''; ?>"
+               data-nav="resources"
+               title="Resources &amp; Cheatsheets"
+               data-tooltip="Resources &amp; Cheatsheets"
+               <?php echo $curNav === 'resources' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('library'); ?></span>
+                <span class="cnm-nav-label">Resources</span>
+            </a>
+            <div class="sep" role="separator"></div>
+            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
+               class="cnm-nav-item"
+               data-nav="workspace"
+               title="Back to dashboard"
+               data-tooltip="Back to dashboard">
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('workspace'); ?></span>
+                <span class="cnm-nav-label">Back to dashboard</span>
+            </a>
+        <?php elseif ($isRewire): ?>
+            <!-- REWIRE Programme Navigation -->
+            <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['rewire_home', 'rewire', 'workspace'], true) ? 'active' : ''; ?>"
+               data-nav="rewire_home"
+               title="Mindset Home"
+               data-tooltip="Mindset Home"
+               <?php echo in_array($curNav, ['rewire_home', 'rewire', 'workspace'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
+                <span class="cnm-nav-label">Mindset Home</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'logs' ? 'active' : ''; ?>"
+               data-nav="logs"
+               title="Reflective Logs &amp; Journal"
+               data-tooltip="Reflective Logs &amp; Journal"
+               <?php echo $curNav === 'logs' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('mindset'); ?></span>
+                <span class="cnm-nav-label">Reflective Logs</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'contracts' ? 'active' : ''; ?>"
+               data-nav="contracts"
+               title="Study Contracts &amp; Track"
+               data-tooltip="Study Contracts &amp; Track"
+               <?php echo $curNav === 'contracts' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
+                <span class="cnm-nav-label">Study Contracts</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'reset' ? 'active' : ''; ?>"
+               data-nav="reset"
+               title="Reset &amp; Calibrate"
+               data-tooltip="Reset &amp; Calibrate"
+               <?php echo $curNav === 'reset' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
+                <span class="cnm-nav-label">Reset Tool</span>
+            </a>
+            <div class="sep" role="separator"></div>
+            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
+               class="cnm-nav-item"
+               data-nav="workspace"
+               title="Back to dashboard"
+               data-tooltip="Back to dashboard">
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('workspace'); ?></span>
+                <span class="cnm-nav-label">Back to dashboard</span>
+            </a>
+        <?php elseif ($isRise): ?>
+            <!-- RISE Programme Navigation -->
+            <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['rise_home', 'rise', 'rehearsal', 'workspace'], true) ? 'active' : ''; ?>"
+               data-nav="rise_home"
+               title="Exam Cockpit"
+               data-tooltip="Exam Cockpit"
+               <?php echo in_array($curNav, ['rise_home', 'rise', 'rehearsal', 'workspace'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
+                <span class="cnm-nav-label">Exam Cockpit</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'analytics' ? 'active' : ''; ?>"
+               data-nav="analytics"
+               title="Performance Debrief &amp; Analytics"
+               data-tooltip="Performance Debrief &amp; Analytics"
+               <?php echo $curNav === 'analytics' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('progress'); ?></span>
+                <span class="cnm-nav-label">Debrief &amp; Analytics</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'autopsy' ? 'active' : ''; ?>"
+               data-nav="autopsy"
+               title="Autopsy &amp; Synthesis"
+               data-tooltip="Autopsy &amp; Synthesis"
+               <?php echo $curNav === 'autopsy' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('exam'); ?></span>
+                <span class="cnm-nav-label">Autopsy &amp; Synthesis</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'exam_plan' ? 'active' : ''; ?>"
+               data-nav="exam_plan"
+               title="Exam-Day Plan &amp; Calm Protocol"
+               data-tooltip="Exam-Day Plan &amp; Calm Protocol"
+               <?php echo $curNav === 'exam_plan' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
+                <span class="cnm-nav-label">Exam-Day Plan</span>
+            </a>
+            <div class="sep" role="separator"></div>
+            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
+               class="cnm-nav-item"
+               data-nav="workspace"
+               title="Back to dashboard"
+               data-tooltip="Back to dashboard">
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('workspace'); ?></span>
+                <span class="cnm-nav-label">Back to dashboard</span>
+            </a>
+        <?php else: ?>
+            <!-- Primary Navigation (Main Student Dashboard) -->
+            <a href="/dashboard#today"
+               class="cnm-nav-item <?php echo $curNav === 'today' ? 'active' : ''; ?>"
+               data-nav="today"
+               title="Today"
+               data-tooltip="Today"
+               <?php echo $curNav === 'today' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('today'); ?></span>
+                <span class="cnm-nav-label">Today</span>
+            </a>
+
+            <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['learn', 'courses'], true) ? 'active' : ''; ?>"
+               data-nav="learn"
+               title="Learn (RECONNECT)"
+               data-tooltip="Learn (RECONNECT)"
+               <?php echo in_array($curNav, ['learn', 'courses'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('learn'); ?></span>
+                <span class="cnm-nav-label">Learn (RECONNECT)</span>
+            </a>
+
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['practice', 'reinforce'], true) ? 'active' : ''; ?>"
+               data-nav="practice"
+               title="Practice (REINFORCE)"
+               data-tooltip="Practice (REINFORCE)"
+               <?php echo in_array($curNav, ['practice', 'reinforce'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('practice'); ?></span>
+                <span class="cnm-nav-label">Practice (REINFORCE)</span>
+            </a>
+
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['refocus', 'plan'], true) ? 'active' : ''; ?>"
+               data-nav="plan"
+               title="Strategy &amp; Plan (REFOCUS)"
+               data-tooltip="Strategy &amp; Plan (REFOCUS)"
+               <?php echo in_array($curNav, ['refocus', 'plan'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
+                <span class="cnm-nav-label">Strategy (REFOCUS)</span>
+            </a>
+
+            <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['rewire', 'mindset'], true) ? 'active' : ''; ?>"
+               data-nav="rewire"
+               title="Mindset &amp; Habits (REWIRE)"
+               data-tooltip="Mindset &amp; Habits (REWIRE)"
+               <?php echo in_array($curNav, ['rewire', 'mindset'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('mindset'); ?></span>
+                <span class="cnm-nav-label">Mindset (REWIRE)</span>
+            </a>
+
+            <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['rise', 'exam'], true) ? 'active' : ''; ?>"
+               data-nav="rise"
+               title="Exam Testing (RISE)"
+               data-tooltip="Exam Testing (RISE)"
+               <?php echo in_array($curNav, ['rise', 'exam'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('exam'); ?></span>
+                <span class="cnm-nav-label">Exam Testing (RISE)</span>
+            </a>
+
+            <a href="/dashboard#progress"
+               class="cnm-nav-item <?php echo $curNav === 'progress' ? 'active' : ''; ?>"
+               data-nav="progress"
+               title="Progress"
+               data-tooltip="Progress"
+               <?php echo $curNav === 'progress' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('progress'); ?></span>
+                <span class="cnm-nav-label">Progress</span>
+            </a>
+
+            <a href="/dashboard#support"
+               class="cnm-nav-item <?php echo $curNav === 'support' ? 'active' : ''; ?>"
+               data-nav="support"
+               title="Support"
+               data-tooltip="Support"
+               <?php echo $curNav === 'support' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
+                <span class="cnm-nav-label">Support</span>
+            </a>
+            
+            <div class="sep" role="separator"></div>
+            
+            <!-- Secondary Navigation -->
+            <a href="/dashboard/live-sessions"
+               class="cnm-nav-item <?php echo $curNav === 'sessions' ? 'active' : ''; ?>"
+               data-nav="sessions"
+               title="Live sessions"
+               data-tooltip="Live sessions"
+               <?php echo $curNav === 'sessions' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('sessions'); ?></span>
+                <span class="cnm-nav-label">Live sessions</span>
+            </a>
+
+            <a href="/dashboard#doubts"
+               class="cnm-nav-item <?php echo $curNav === 'doubts' ? 'active' : ''; ?>"
+               data-nav="doubts"
+               title="My doubts"
+               data-tooltip="My doubts"
+               <?php echo $curNav === 'doubts' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
+                <span class="cnm-nav-label">My doubts</span>
+            </a>
+        <?php endif; ?>
     </nav>
     
     <div class="sidebar-bottom">

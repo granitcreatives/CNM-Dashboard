@@ -122,7 +122,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId.startsWith('#')) targetId = targetId.substring(1);
 
         // Phase 1 Canonical Destinations
-        if (targetId === 'today') return 'today';
+        if (targetId === 'today') {
+            return document.getElementById('page-today') ? 'today' : (document.getElementById('page-dashboard') ? 'dashboard' : 'today');
+        }
         if (targetId === 'learn') return 'learn';
         if (targetId === 'practice' || targetId === 'practice-tests') return 'practice';
         if (targetId === 'plan' || targetId === 'plan-revise') return 'plan';
@@ -517,6 +519,50 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function updateDrawerAccessibility(isOpen) {
+        if (!sidebar) return;
+        const workspace = document.querySelector('.cnm-workspace');
+        if (window.innerWidth <= 960) {
+            if (isOpen) {
+                sidebar.removeAttribute('inert');
+                sidebar.setAttribute('aria-hidden', 'false');
+                if (workspace) {
+                    workspace.setAttribute('inert', '');
+                    workspace.setAttribute('aria-hidden', 'true');
+                }
+                if (menuBtn) {
+                    menuBtn.setAttribute('aria-expanded', 'true');
+                }
+            } else {
+                sidebar.setAttribute('inert', '');
+                sidebar.setAttribute('aria-hidden', 'true');
+                if (workspace) {
+                    workspace.removeAttribute('inert');
+                    workspace.removeAttribute('aria-hidden');
+                }
+                if (menuBtn) {
+                    menuBtn.setAttribute('aria-expanded', 'false');
+                }
+            }
+        } else {
+            sidebar.removeAttribute('inert');
+            sidebar.removeAttribute('aria-hidden');
+            if (workspace) {
+                workspace.removeAttribute('inert');
+                workspace.removeAttribute('aria-hidden');
+            }
+            if (menuBtn) {
+                menuBtn.setAttribute('aria-expanded', 'false');
+            }
+        }
+    }
+
+    if (menuBtn) {
+        menuBtn.setAttribute('aria-controls', 'cnmSidebar');
+        menuBtn.setAttribute('aria-expanded', 'false');
+    }
+    updateDrawerAccessibility(false);
+
     function openMobileSidebar() {
         document.body.classList.add('menu-open');
         if (sidebar) {
@@ -526,10 +572,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sidebarBackdrop) {
             sidebarBackdrop.classList.add('is-open');
         }
-        if (menuBtn) {
-            menuBtn.setAttribute('aria-expanded', 'true');
-        }
-        // Focus first link or close button inside drawer
+        updateDrawerAccessibility(true);
+        // Focus close button inside drawer
         if (closeBtn) {
             closeBtn.focus();
         }
@@ -544,11 +588,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sidebarBackdrop) {
             sidebarBackdrop.classList.remove('is-open');
         }
+        updateDrawerAccessibility(false);
         if (menuBtn) {
-            menuBtn.setAttribute('aria-expanded', 'false');
             menuBtn.focus();
         }
     }
+
+    // Window resize handler: clean up mobile drawer state on desktop transition (> 960px)
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 960) {
+            if (document.body.classList.contains('menu-open')) {
+                closeMobileSidebar();
+            } else {
+                updateDrawerAccessibility(false);
+            }
+        } else if (!document.body.classList.contains('menu-open')) {
+            updateDrawerAccessibility(false);
+        }
+    });
 
     if (mobileToggleBtn) {
         mobileToggleBtn.addEventListener('click', (e) => {
@@ -586,6 +643,28 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && document.body.classList.contains('menu-open')) {
             closeMobileSidebar();
+        }
+    });
+
+    // Tab and Shift+Tab focus trap inside mobile drawer
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && document.body.classList.contains('menu-open') && sidebar) {
+            const focusables = sidebar.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+            const visible = Array.prototype.filter.call(focusables, el => !el.hidden && el.offsetParent !== null);
+            if (visible.length === 0) return;
+            const first = visible[0];
+            const last = visible[visible.length - 1];
+            if (e.shiftKey) {
+                if (document.activeElement === first || !sidebar.contains(document.activeElement)) {
+                    e.preventDefault();
+                    last.focus();
+                }
+            } else {
+                if (document.activeElement === last || !sidebar.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
         }
     });
 
@@ -1103,14 +1182,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 9. Initial Load & Hash Change URL Router
+    const defaultSpaRoute = document.getElementById('page-today') ? 'today' : (document.getElementById('page-dashboard') ? 'dashboard' : 'today');
     if (isSPAPage) {
-        const initialTarget = window.location.hash.substring(1) || 'today';
+        const initialTarget = window.location.hash.substring(1) || defaultSpaRoute;
         navigateTo(initialTarget);
     }
 
     window.addEventListener('hashchange', () => {
         if (isSPAPage) {
-            const target = window.location.hash.substring(1) || 'today';
+            const target = window.location.hash.substring(1) || defaultSpaRoute;
             navigateTo(target);
         }
     });

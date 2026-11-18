@@ -67,7 +67,7 @@ class DoubtController {
         }
 
         // 1. Explicit capabilities
-        if (user_can($userId, 'manage_cnm_doubts') || user_can($userId, 'manage_options')) {
+        if (user_can($userId, 'manage_cnm_doubts') || user_can($userId, 'cnm_respond_doubts') || user_can($userId, 'manage_options')) {
             return true;
         }
 
@@ -112,7 +112,13 @@ class DoubtController {
         if (!is_array($params)) {
             $params = [];
         }
-        return $params;
+        $all = array_merge($params, $request->get_query_params(), $request->get_url_params());
+        foreach ($request->get_params() as $k => $v) {
+            if (!isset($all[$k])) {
+                $all[$k] = $v;
+            }
+        }
+        return $all;
     }
 
     /**
@@ -125,7 +131,11 @@ class DoubtController {
 
         $currentUserId = get_current_user_id();
         if ($currentUserId <= 0) {
-            return new WP_REST_Response(['error' => 'Authentication required.'], 401);
+            return new WP_REST_Response([
+                'error'   => 'session_expired',
+                'state'   => 'session_expired',
+                'message' => 'Authentication required.',
+            ], 401);
         }
 
         $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
@@ -147,33 +157,62 @@ class DoubtController {
         $content = trim(wp_kses_post((string) ($params['content'] ?? '')));
         $referenceType = sanitize_text_field((string) ($params['reference_type'] ?? 'general'));
         $actionId = !empty($params['action_id']) ? sanitize_text_field((string) $params['action_id']) : null;
+        $sourceId = isset($params['source_id']) ? sanitize_text_field((string) $params['source_id']) : '';
+        $sourceTitle = isset($params['source_title']) ? sanitize_text_field((string) $params['source_title']) : '';
+        $rawSourceCtx = $params['source_context'] ?? [];
+        if (is_array($rawSourceCtx)) {
+            $sourceContext = $rawSourceCtx;
+        } elseif (is_string($rawSourceCtx) && trim($rawSourceCtx) !== '') {
+            $sourceContext = ['summary' => sanitize_text_field(trim($rawSourceCtx))];
+        } else {
+            $sourceContext = [];
+        }
+        $contextNote = isset($params['context_note']) ? sanitize_textarea_field((string) $params['context_note']) : '';
+        $draftUid = isset($params['draft_uid']) ? sanitize_text_field((string) $params['draft_uid']) : '';
+
+        if ($courseId <= 0 || $lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Valid course_id and lesson_id are required.'], 400);
+        }
+
+        // 1. Verify lesson belongs to this course and check publication status
+        $lessonObj = $this->courseRepo->getLessonById($lessonId);
+        if (!$lessonObj || (int) ($lessonObj->course_id ?? 0) !== $courseId) {
+            return new WP_REST_Response(['error' => 'Lesson does not belong to the specified course.'], 400);
+        }
+        $courseObj = $this->courseRepo->getCourseById($courseId);
+        if (!$courseObj) {
+            return new WP_REST_Response([
+                'error'   => 'unpublished',
+                'state'   => 'unpublished',
+                'message' => 'This course is no longer available.',
+            ], 403);
+        }
+        if ($lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+            return new WP_REST_Response([
+                'error'   => 'unpublished',
+                'state'   => 'unpublished',
+                'message' => 'This lesson or course was unpublished and cannot accept new submissions.',
+            ], 403);
+        }
+
+        // 2. Verify student course entitlement
+        $course = $this->courseRepo->getCourseForStudent($courseId, $targetStudentId);
+        if (!$course) {
+            return new WP_REST_Response([
+                'error'   => 'access_removed',
+                'state'   => 'access_removed',
+                'message' => 'Student lacks active entitlement for this course.',
+            ], 403);
+        }
 
         if (empty($actionId)) {
             return new WP_REST_Response(['error' => 'Action ID is required for idempotent doubt creation.'], 400);
-        }
-        if ($courseId <= 0 || $lessonId <= 0) {
-            return new WP_REST_Response(['error' => 'Valid course_id and lesson_id are required.'], 400);
         }
         if (empty($title)) {
             return new WP_REST_Response(['error' => 'Doubt title is required.'], 400);
         }
         if (empty($content)) {
             return new WP_REST_Response(['error' => 'Doubt description cannot be empty.'], 400);
-        }
-
-        // 1. Verify student course entitlement
-        $course = $this->courseRepo->getCourseForStudent($courseId, $targetStudentId);
-        if (!$course) {
-            return new WP_REST_Response([
-                'error'   => 'Access denied.',
-                'message' => 'Student lacks active entitlement for this course.',
-            ], 403);
-        }
-
-        // 2. Verify lesson belongs to this course
-        $lessonObj = $this->courseRepo->getLessonById($lessonId);
-        if (!$lessonObj || (int) ($lessonObj->course_id ?? 0) !== $courseId) {
-            return new WP_REST_Response(['error' => 'Lesson does not belong to the specified course.'], 400);
         }
         $lesson = (array) $lessonObj;
 
@@ -182,8 +221,29 @@ class DoubtController {
         $checkpointId = null;
         $questionId = null;
 
-        if ($referenceType === 'video_timestamp') {
+        $refLower = strtolower(trim($referenceType));
+        if ($refLower === 'visual' || $refLower === 'visuals') {
+            $referenceType = 'concept_visual';
+        } elseif ($refLower === 'formula' || $refLower === 'formula_chart' || $refLower === 'formulas') {
+            $referenceType = 'formula_resource';
+        } elseif ($refLower === 'handbook') {
+            $referenceType = 'handbook_section';
+        } elseif ($refLower === 'moment') {
+            $referenceType = 'video_moment';
+        }
+
+        if ($referenceType === 'video_timestamp' || $referenceType === 'video_moment') {
             $videoTimestamp = isset($params['video_timestamp_seconds']) ? max(0, (int) $params['video_timestamp_seconds']) : 0;
+            if ($sourceId === '') {
+                $sourceId = 'video_' . $videoTimestamp;
+            }
+        } elseif (in_array($referenceType, ['concept_visual', 'formula_resource', 'handbook_section'], true)) {
+            if ($sourceId === '') {
+                return new WP_REST_Response(['error' => 'A stable source_id is required for ' . $referenceType . ' doubt references.'], 400);
+            }
+            if (isset($params['video_timestamp_seconds']) && $params['video_timestamp_seconds'] !== null && $params['video_timestamp_seconds'] !== '') {
+                $videoTimestamp = max(0, (int) $params['video_timestamp_seconds']);
+            }
         } elseif ($referenceType === 'checkpoint_question') {
             $questionId = !empty($params['question_id']) ? (int) $params['question_id'] : 0;
             if ($questionId <= 0) {
@@ -230,6 +290,11 @@ class DoubtController {
                 'title'                   => $title,
                 'content'                 => $content,
                 'action_id'               => $actionId,
+                'source_id'               => $sourceId,
+                'source_title'            => $sourceTitle,
+                'source_context'          => $sourceContext,
+                'context_note'            => $contextNote,
+                'draft_uid'               => $draftUid,
             ]);
 
             $doubt['lesson_title'] = $lesson['title'] ?? '';
@@ -237,9 +302,11 @@ class DoubtController {
             if (!empty($doubt['is_replay'])) {
                 $this->entitlementRepo->commitTransaction();
                 return new WP_REST_Response([
-                    'success'   => true,
-                    'doubt'     => $doubt,
-                    'is_replay' => true,
+                    'success'           => true,
+                    'doubt_id'          => (int) ($doubt['id'] ?? 0),
+                    'doubt'             => $doubt,
+                    'is_replay'         => true,
+                    'already_submitted' => true,
                 ], 200);
             }
 
@@ -269,8 +336,10 @@ class DoubtController {
             $this->entitlementRepo->commitTransaction();
 
             return new WP_REST_Response([
-                'success' => true,
-                'doubt'   => $doubt,
+                'success'           => true,
+                'doubt_id'          => (int) ($doubt['id'] ?? 0),
+                'doubt'             => $doubt,
+                'already_submitted' => false,
             ], 201);
         } catch (ActionConflictException $e) {
             $this->entitlementRepo->rollbackTransaction();
@@ -283,33 +352,372 @@ class DoubtController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Throwable $e) {
             $this->entitlementRepo->rollbackTransaction();
-            return new WP_REST_Response(['error' => 'Failed to create doubt: ' . $e->getMessage()], 500);
+            return $this->internalErrorResponse('Unable to submit your question right now. Your text is preserved.', $e, 'submitDoubt');
         }
     }
 
     /**
+     * Build a redacted 500 response while logging internal exception details server-side with a correlation ID.
+     */
+    protected function internalErrorResponse(string $publicMessage, Throwable $e, string $context): WP_REST_Response {
+        $correlationId = 'err_' . wp_generate_uuid4();
+        error_log(sprintf('[CNM DoubtController::%s][%s] %s', $context, $correlationId, $e->getMessage()));
+        return new WP_REST_Response([
+            'error'          => 'server_error',
+            'message'        => $publicMessage,
+            'correlation_id' => $correlationId,
+        ], 500);
+    }
+
+    /**
      * Get doubts for a lesson (filtered by student for regular students).
+     * Also returns private doubt drafts strictly when called by the student owner.
      */
     public function getDoubtsForLesson(WP_REST_Request $request): WP_REST_Response {
         $currentUserId = get_current_user_id();
         if ($currentUserId <= 0) {
-            return new WP_REST_Response(['error' => 'Authentication required.'], 401);
+            return new WP_REST_Response([
+                'error'   => 'session_expired',
+                'state'   => 'session_expired',
+                'message' => 'Authentication required.',
+            ], 401);
         }
 
-        $lessonId = (int) $request->get_param('id');
+        $lessonId = (int) ($request->get_param('id') ?: ($this->extractParams($request)['id'] ?? 0));
         if ($lessonId <= 0) {
             return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
         }
 
+        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+        if ($this->auth->isParentOf($currentUserId, $targetStudentId) || $this->auth->hasRole('parent', $currentUserId)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Academic doubts are private to the student and authorized support.'], 403);
+        }
+
         $isStaff = $this->isStaff($currentUserId);
-        $studentFilter = $isStaff ? null : $currentUserId;
+        if ($currentUserId !== $targetStudentId && !$isStaff) {
+            return new WP_REST_Response(['error' => 'Forbidden: Cross-student doubt access is denied.'], 403);
+        }
 
-        $doubts = $this->doubtRepo->getDoubtsForLesson($lessonId, $studentFilter);
+        $lessonObj = $this->courseRepo->getLessonById($lessonId);
+        $courseObj = $lessonObj ? $this->courseRepo->getCourseById((int) $lessonObj->course_id) : null;
+        if (!$isStaff) {
+            if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+                return new WP_REST_Response([
+                    'error'   => 'unpublished',
+                    'state'   => 'unpublished',
+                    'message' => 'This lesson or course is not published.',
+                ], 403);
+            }
+            if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+                return new WP_REST_Response([
+                    'error'   => 'access_removed',
+                    'state'   => 'access_removed',
+                    'message' => 'Active course entitlement required.',
+                ], 403);
+            }
+        }
 
-        return new WP_REST_Response([
-            'success' => true,
-            'doubts'  => $doubts,
-        ], 200);
+        try {
+            $studentFilter = $isStaff ? null : $currentUserId;
+            $doubts = $this->doubtRepo->getDoubtsForLesson($lessonId, $studentFilter);
+            $drafts = (!$isStaff && $currentUserId === $targetStudentId)
+                ? $this->doubtRepo->getDraftsForLesson($lessonId, $currentUserId)
+                : [];
+
+            return new WP_REST_Response([
+                'success' => true,
+                'doubts'  => $doubts,
+                'drafts'  => $drafts,
+            ], 200);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to load lesson questions right now.', $e, 'getDoubtsForLesson');
+        }
+    }
+
+    /**
+     * Get private doubt drafts for a lesson (strictly student owner only).
+     */
+    public function getLessonDrafts(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response([
+                'error'   => 'session_expired',
+                'state'   => 'session_expired',
+                'message' => 'Authentication required.',
+            ], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+        // Private doubt drafts belong strictly to the authoring student before submission.
+        // Reject parents, cross-student callers, and staff.
+        if (
+            $currentUserId !== $targetStudentId
+            || $this->auth->isParentOf($currentUserId, $targetStudentId)
+            || $this->auth->hasRole('parent', $currentUserId)
+            || $this->isStaff($currentUserId)
+        ) {
+            return new WP_REST_Response([
+                'error'   => 'private_draft_owner_only',
+                'state'   => 'forbidden_draft_access',
+                'message' => 'Private doubt drafts are strictly private to the authoring student.',
+            ], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lessonObj = $this->courseRepo->getLessonById($lessonId);
+        $courseObj = $lessonObj ? $this->courseRepo->getCourseById((int) $lessonObj->course_id) : null;
+        if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+            return new WP_REST_Response([
+                'error'   => 'unpublished',
+                'state'   => 'unpublished',
+                'message' => 'This lesson or course is no longer published.',
+            ], 403);
+        }
+        if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+            return new WP_REST_Response([
+                'error'   => 'access_removed',
+                'state'   => 'access_removed',
+                'message' => 'Your access to this course is no longer active.',
+            ], 403);
+        }
+
+        try {
+            $drafts = $this->doubtRepo->getDraftsForLesson($lessonId, $currentUserId);
+            return new WP_REST_Response([
+                'success'    => true,
+                'lesson_id'  => $lessonId,
+                'student_id' => $currentUserId,
+                'drafts'     => $drafts,
+            ], 200);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to load private doubt drafts right now.', $e, 'getLessonDrafts');
+        }
+    }
+
+    /**
+     * Save or update a private doubt draft for a lesson (strictly student owner only).
+     * Rejects attempts to silently edit an already-submitted draft_uid with HTTP 409.
+     */
+    public function saveLessonDraft(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response([
+                'error'   => 'session_expired',
+                'state'   => 'session_expired',
+                'message' => 'Your session has expired. Please sign in again.',
+            ], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+        if (
+            $currentUserId !== $targetStudentId
+            || $this->auth->isParentOf($currentUserId, $targetStudentId)
+            || $this->auth->hasRole('parent', $currentUserId)
+            || $this->isStaff($currentUserId)
+        ) {
+            return new WP_REST_Response([
+                'error'   => 'private_draft_owner_only',
+                'state'   => 'forbidden_draft_access',
+                'message' => 'Private doubt drafts can only be saved by the authoring student.',
+            ], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $params['lesson_id'] ?? $request->get_param('id'));
+        if ($lessonId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID.'], 400);
+        }
+
+        $lessonObj = $this->courseRepo->getLessonById($lessonId);
+        $courseObj = $lessonObj ? $this->courseRepo->getCourseById((int) $lessonObj->course_id) : null;
+        if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+            return new WP_REST_Response([
+                'error'   => 'unpublished',
+                'state'   => 'unpublished',
+                'message' => 'This lesson or course was unpublished while you were editing.',
+            ], 403);
+        }
+        if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+            return new WP_REST_Response([
+                'error'   => 'access_removed',
+                'state'   => 'access_removed',
+                'message' => 'Your access to this course was removed while you were editing.',
+            ], 403);
+        }
+
+        try {
+            $params['course_id'] = (int) $lessonObj->course_id;
+            $draft = $this->doubtRepo->saveDraft($currentUserId, $lessonId, $params);
+            return new WP_REST_Response([
+                'success' => true,
+                'draft'   => $draft,
+                'drafts'  => $this->doubtRepo->getDraftsForLesson($lessonId, $currentUserId),
+            ], 200);
+        } catch (ActionConflictException $e) {
+            return new WP_REST_Response([
+                'error'    => 'draft_already_submitted',
+                'message'  => $e->getMessage(),
+                'conflict' => $e->getConflictDetails(),
+            ], 409);
+        } catch (InvalidArgumentException $e) {
+            return new WP_REST_Response([
+                'error'   => 'validation_error',
+                'message' => $e->getMessage(),
+            ], 400);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Failed to save private doubt draft.', $e, 'saveLessonDraft');
+        }
+    }
+
+    /**
+     * Delete/discard a private doubt draft (strictly student owner only).
+     */
+    public function deleteLessonDraft(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response([
+                'error'   => 'session_expired',
+                'state'   => 'session_expired',
+                'message' => 'Authentication required.',
+            ], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+        if (
+            $currentUserId !== $targetStudentId
+            || $this->auth->isParentOf($currentUserId, $targetStudentId)
+            || $this->auth->hasRole('parent', $currentUserId)
+            || $this->isStaff($currentUserId)
+        ) {
+            return new WP_REST_Response([
+                'error'   => 'private_draft_owner_only',
+                'state'   => 'forbidden_draft_access',
+                'message' => 'Private doubt drafts can only be deleted by the authoring student.',
+            ], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['id'] ?? $params['lesson_id'] ?? $request->get_param('id'));
+        $draftUid = sanitize_text_field(trim((string) ($params['draftUid'] ?? $params['draft_uid'] ?? $request->get_param('draftUid') ?? $request->get_param('draft_uid') ?? '')));
+
+        if ($lessonId <= 0 || $draftUid === '') {
+            return new WP_REST_Response(['error' => 'Invalid lesson ID or draft_uid.'], 400);
+        }
+
+        $lessonObj = $this->courseRepo->getLessonById($lessonId);
+        $courseObj = $lessonObj ? $this->courseRepo->getCourseById((int) $lessonObj->course_id) : null;
+        if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+            return new WP_REST_Response([
+                'error'   => 'unpublished',
+                'state'   => 'unpublished',
+                'message' => 'This lesson or course is not published.',
+            ], 403);
+        }
+        if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+            return new WP_REST_Response([
+                'error'   => 'access_removed',
+                'state'   => 'access_removed',
+                'message' => 'Active course entitlement required.',
+            ], 403);
+        }
+
+        try {
+            $deleted = $this->doubtRepo->deleteDraft($lessonId, $currentUserId, $draftUid);
+            return new WP_REST_Response([
+                'success'   => $deleted,
+                'draft_uid' => $draftUid,
+                'drafts'    => $this->doubtRepo->getDraftsForLesson($lessonId, $currentUserId),
+            ], $deleted ? 200 : 404);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to delete private doubt draft right now.', $e, 'deleteLessonDraft');
+        }
+    }
+
+    /**
+     * Authoritative reconciliation endpoint when a submission response was lost after possible server commit.
+     * Distinguishes:
+     * - 'committed' (doubt exists on server matching the operation/payload)
+     * - 'not_found' (submission did not commit on server; safe to retry or keep editing as draft)
+     */
+    public function reconcileDoubt(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response([
+                'error'   => 'session_expired',
+                'state'   => 'session_expired',
+                'message' => 'Authentication required.',
+            ], 401);
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+        if (
+            $currentUserId !== $targetStudentId
+            || $this->auth->isParentOf($currentUserId, $targetStudentId)
+            || $this->auth->hasRole('parent', $currentUserId)
+        ) {
+            return new WP_REST_Response(['error' => 'Forbidden: Cannot reconcile doubt for another student.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $lessonId = (int) ($params['lesson_id'] ?? $params['id'] ?? $request->get_param('lesson_id') ?? $request->get_param('id') ?? 0);
+        $actionId = sanitize_text_field(trim((string) ($params['action_id'] ?? $request->get_param('action_id') ?? '')));
+        $draftUid = isset($params['draft_uid']) ? sanitize_text_field(trim((string) $params['draft_uid'])) : (string) ($request->get_param('draft_uid') ?? '');
+
+        if ($lessonId <= 0 || ($actionId === '' && $draftUid === '')) {
+            return new WP_REST_Response(['error' => 'Valid lesson_id and action_id or draft_uid are required for reconciliation.'], 400);
+        }
+
+        $lessonObj = $this->courseRepo->getLessonById($lessonId);
+        $courseObj = $lessonObj ? $this->courseRepo->getCourseById((int) $lessonObj->course_id) : null;
+        if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+            return new WP_REST_Response([
+                'error'   => 'unpublished',
+                'state'   => 'unpublished',
+                'message' => 'This lesson or course is no longer published.',
+            ], 403);
+        }
+        if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+            return new WP_REST_Response([
+                'error'   => 'access_removed',
+                'state'   => 'access_removed',
+                'message' => 'Your access to this course is no longer active.',
+            ], 403);
+        }
+
+        try {
+            $reconciliation = $this->doubtRepo->reconcileSubmissionStatus(
+                $currentUserId,
+                $lessonId,
+                $actionId !== '' ? $actionId : null,
+                $draftUid !== '' ? $draftUid : null
+            );
+            $isCommitted = !empty($reconciliation['committed']) && !empty($reconciliation['doubt']);
+            $committedDoubt = $isCommitted ? $reconciliation['doubt'] : null;
+
+            return new WP_REST_Response([
+                'success'        => true,
+                'reconciled'     => $isCommitted,
+                'status'         => $isCommitted ? 'committed' : 'not_found',
+                'doubt_id'       => $committedDoubt ? (int) ($committedDoubt['id'] ?? 0) : null,
+                'doubt'          => $committedDoubt,
+                'reconciliation' => $reconciliation,
+                'doubts'         => $this->doubtRepo->getDoubtsForLesson($lessonId, $currentUserId),
+                'drafts'         => $this->doubtRepo->getDraftsForLesson($lessonId, $currentUserId),
+            ], 200);
+        } catch (ActionConflictException $e) {
+            return new WP_REST_Response([
+                'error'    => 'action_conflict',
+                'message'  => $e->getMessage(),
+                'conflict' => $e->getConflictDetails(),
+            ], 409);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to verify submission status right now. Your pending submission is preserved.', $e, 'reconcileDoubt');
+        }
     }
 
     /**
@@ -334,12 +742,16 @@ class DoubtController {
             $filters['lesson_id'] = (int) $request->get_param('lesson_id');
         }
 
-        $doubts = $this->doubtRepo->getDoubtsForStudent($targetStudentId, $filters);
+        try {
+            $doubts = $this->doubtRepo->getDoubtsForStudent($targetStudentId, $filters);
 
-        return new WP_REST_Response([
-            'success' => true,
-            'doubts'  => $doubts,
-        ], 200);
+            return new WP_REST_Response([
+                'success' => true,
+                'doubts'  => $doubts,
+            ], 200);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to load doubts right now.', $e, 'myDoubts');
+        }
     }
 
     /**
@@ -352,24 +764,28 @@ class DoubtController {
             return new WP_REST_Response(['error' => 'Authentication required.'], 401);
         }
 
-        $doubtId = (int) $request->get_param('id');
-        $doubt = $this->doubtRepo->getDoubtById($doubtId);
-        if (!$doubt) {
-            return new WP_REST_Response(['error' => 'Doubt not found.'], 404);
+        try {
+            $doubtId = (int) $request->get_param('id');
+            $doubt = $this->doubtRepo->getDoubtById($doubtId);
+            if (!$doubt) {
+                return new WP_REST_Response(['error' => 'Doubt not found.'], 404);
+            }
+
+            // Privacy: only student owner or authorized staff can access
+            if ($currentUserId !== $doubt['student_id'] && !$this->isStaff($currentUserId)) {
+                return new WP_REST_Response(['error' => 'Forbidden: Cross-student doubt access is denied.'], 403);
+            }
+
+            $replies = $this->doubtRepo->getRepliesForDoubt($doubtId);
+
+            return new WP_REST_Response([
+                'success' => true,
+                'doubt'   => $doubt,
+                'replies' => $replies,
+            ], 200);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to load doubt thread right now.', $e, 'getDoubt');
         }
-
-        // Privacy: only student owner or authorized staff can access
-        if ($currentUserId !== $doubt['student_id'] && !$this->isStaff($currentUserId)) {
-            return new WP_REST_Response(['error' => 'Forbidden: Cross-student doubt access is denied.'], 403);
-        }
-
-        $replies = $this->doubtRepo->getRepliesForDoubt($doubtId);
-
-        return new WP_REST_Response([
-            'success' => true,
-            'doubt'   => $doubt,
-            'replies' => $replies,
-        ], 200);
     }
 
     /**
@@ -399,6 +815,25 @@ class DoubtController {
             return new WP_REST_Response(['error' => 'Forbidden: Unauthorized to reply to this doubt.'], 403);
         }
 
+        if (!$isStaff) {
+            $lessonObj = $this->courseRepo->getLessonById((int) $doubt['lesson_id']);
+            $courseObj = $this->courseRepo->getCourseById((int) $doubt['course_id']);
+            if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+                return new WP_REST_Response([
+                    'error'   => 'unpublished',
+                    'state'   => 'unpublished',
+                    'message' => 'This lesson or course is no longer published.',
+                ], 403);
+            }
+            if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+                return new WP_REST_Response([
+                    'error'   => 'access_removed',
+                    'state'   => 'access_removed',
+                    'message' => 'Your access to this course is no longer active.',
+                ], 403);
+            }
+        }
+
         $params = $this->extractParams($request);
         $content = trim(wp_kses_post((string) ($params['content'] ?? '')));
         $actionId = !empty($params['action_id']) ? sanitize_text_field((string) $params['action_id']) : null;
@@ -417,19 +852,20 @@ class DoubtController {
 
         try {
             $reply = $this->doubtRepo->addReply($doubtId, $currentUserId, $authorRole, $content, $actionId);
+            $updatedDoubt = $this->doubtRepo->getDoubtById($doubtId);
 
             if (!empty($reply['is_replay'])) {
                 $this->entitlementRepo->commitTransaction();
                 return new WP_REST_Response([
                     'success'   => true,
                     'reply'     => $reply,
+                    'doubt'     => $updatedDoubt,
                     'is_replay' => true,
                 ], 200);
             }
 
             // If staff replied, auto-transitioned to answered: enqueue outbox job
             if ($isStaff) {
-                $updatedDoubt = $this->doubtRepo->getDoubtById($doubtId);
                 $this->outboxService->enqueue(
                     $doubt['student_id'],
                     'course_doubt',
@@ -458,6 +894,7 @@ class DoubtController {
             return new WP_REST_Response([
                 'success' => true,
                 'reply'   => $reply,
+                'doubt'   => $updatedDoubt,
             ], 201);
         } catch (ActionConflictException $e) {
             $this->entitlementRepo->rollbackTransaction();
@@ -470,7 +907,7 @@ class DoubtController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Throwable $e) {
             $this->entitlementRepo->rollbackTransaction();
-            return new WP_REST_Response(['error' => 'Failed to add reply: ' . $e->getMessage()], 500);
+            return $this->internalErrorResponse('Unable to post your reply right now. Your text is preserved.', $e, 'replyDoubt');
         }
     }
 
@@ -488,7 +925,11 @@ class DoubtController {
         }
 
         $doubtId = (int) $request->get_param('id');
-        $doubt = $this->doubtRepo->getDoubtById($doubtId);
+        try {
+            $doubt = $this->doubtRepo->getDoubtById($doubtId);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to load doubt right now.', $e, 'resolveDoubt');
+        }
         if (!$doubt) {
             return new WP_REST_Response(['error' => 'Doubt not found.'], 404);
         }
@@ -498,6 +939,25 @@ class DoubtController {
 
         if (!$isOwner && !$isStaff) {
             return new WP_REST_Response(['error' => 'Forbidden: Cannot resolve another student\'s doubt.'], 403);
+        }
+
+        if (!$isStaff) {
+            $lessonObj = $this->courseRepo->getLessonById((int) $doubt['lesson_id']);
+            $courseObj = $this->courseRepo->getCourseById((int) $doubt['course_id']);
+            if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+                return new WP_REST_Response([
+                    'error'   => 'unpublished',
+                    'state'   => 'unpublished',
+                    'message' => 'This lesson or course is no longer published.',
+                ], 403);
+            }
+            if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+                return new WP_REST_Response([
+                    'error'   => 'access_removed',
+                    'state'   => 'access_removed',
+                    'message' => 'Your access to this course is no longer active.',
+                ], 403);
+            }
         }
 
         $params = $this->extractParams($request);
@@ -516,9 +976,10 @@ class DoubtController {
             if (!empty($res['is_replay'])) {
                 $this->entitlementRepo->commitTransaction();
                 return new WP_REST_Response([
-                    'success'   => true,
-                    'doubt'     => $updatedDoubt,
-                    'is_replay' => true,
+                    'success'          => true,
+                    'doubt'            => $updatedDoubt,
+                    'is_replay'        => true,
+                    'already_resolved' => true,
                 ], 200);
             }
 
@@ -561,7 +1022,7 @@ class DoubtController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Throwable $e) {
             $this->entitlementRepo->rollbackTransaction();
-            return new WP_REST_Response(['error' => 'Failed to resolve doubt: ' . $e->getMessage()], 500);
+            return $this->internalErrorResponse('Unable to mark doubt as resolved right now.', $e, 'resolveDoubt');
         }
     }
 
@@ -579,7 +1040,11 @@ class DoubtController {
         }
 
         $doubtId = (int) $request->get_param('id');
-        $doubt = $this->doubtRepo->getDoubtById($doubtId);
+        try {
+            $doubt = $this->doubtRepo->getDoubtById($doubtId);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to load doubt right now.', $e, 'reopenDoubt');
+        }
         if (!$doubt) {
             return new WP_REST_Response(['error' => 'Doubt not found.'], 404);
         }
@@ -589,6 +1054,25 @@ class DoubtController {
 
         if (!$isOwner && !$isStaff) {
             return new WP_REST_Response(['error' => 'Forbidden: Cannot reopen another student\'s doubt.'], 403);
+        }
+
+        if (!$isStaff) {
+            $lessonObj = $this->courseRepo->getLessonById((int) $doubt['lesson_id']);
+            $courseObj = $this->courseRepo->getCourseById((int) $doubt['course_id']);
+            if (!$lessonObj || !$courseObj || $lessonObj->status !== 'published' || $courseObj->status !== 'published') {
+                return new WP_REST_Response([
+                    'error'   => 'unpublished',
+                    'state'   => 'unpublished',
+                    'message' => 'This lesson or course is no longer published.',
+                ], 403);
+            }
+            if (!$this->entitlementRepo->hasAccess($currentUserId, (string) $courseObj->product_code)) {
+                return new WP_REST_Response([
+                    'error'   => 'access_removed',
+                    'state'   => 'access_removed',
+                    'message' => 'Your access to this course is no longer active.',
+                ], 403);
+            }
         }
 
         $params = $this->extractParams($request);
@@ -607,9 +1091,10 @@ class DoubtController {
             if (!empty($res['is_replay'])) {
                 $this->entitlementRepo->commitTransaction();
                 return new WP_REST_Response([
-                    'success'   => true,
-                    'doubt'     => $updatedDoubt,
-                    'is_replay' => true,
+                    'success'          => true,
+                    'doubt'            => $updatedDoubt,
+                    'is_replay'        => true,
+                    'already_resolved' => true,
                 ], 200);
             }
 
@@ -652,7 +1137,7 @@ class DoubtController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Throwable $e) {
             $this->entitlementRepo->rollbackTransaction();
-            return new WP_REST_Response(['error' => 'Failed to reopen doubt: ' . $e->getMessage()], 500);
+            return $this->internalErrorResponse('Unable to reopen doubt right now.', $e, 'reopenDoubt');
         }
     }
 

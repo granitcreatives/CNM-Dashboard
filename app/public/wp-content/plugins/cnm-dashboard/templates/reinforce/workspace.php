@@ -426,6 +426,12 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                                     <span>Score: <?php echo esc_html((string) ($attempt['score_percentage'] ?? 0)); ?>%</span>
                                     <span>Status: <?php echo !empty($attempt['is_passed']) ? '✅ Passed' : '⚠️ Keep Practising'; ?></span>
                                 </div>
+                                <div class="cnm-closed-loop-actions" style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">
+                                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . (int)($lesson['id'] ?? 0))); ?>" class="cnm-btn cnm-btn-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #F4F7FC;">📖 Source Lesson</a>
+                                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/reassessments')); ?>" class="cnm-btn cnm-btn-sm" style="background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #FCA5A5;">🎯 Mistake Queue</a>
+                                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>" class="cnm-btn cnm-btn-sm" style="background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #FCD34D;">🔬 Mock Autopsy</a>
+                                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-sm" style="background: rgba(78,205,196,0.15); border: 1px solid rgba(78,205,196,0.3); color: #4ECDC4;">🗺️ Practice Map</a>
+                                </div>
                             </div>
                         <?php endif; ?>
                     </form>
@@ -804,7 +810,8 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
 
             postRest('submit', {
                 action_id: genActionId('sub'),
-                answers: answers
+                answers: answers,
+                timing_by_q: elapsedByQ
             }).then(function(res) {
                 if (res.ok && res.data && res.data.success) {
                     // Disable all radios
@@ -818,11 +825,18 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                     if (submitBar) {
                         var scorePct = res.data.score_percentage || 0;
                         var isPassed = !!res.data.is_passed;
+                        var lessonUrl = '/dashboard/courses/lesson/' + lessonId;
                         var completedHtml = '<div class="cnm-completed-bar" id="cnmCompletedBar">' +
                             '<div class="cnm-score-summary">' +
                                 '<strong>Practice Set Completed</strong>' +
                                 '<span>Score: ' + scorePct + '%</span>' +
                                 '<span>Status: ' + (isPassed ? '✅ Passed' : '⚠️ Keep Practising') + '</span>' +
+                            '</div>' +
+                            '<div class="cnm-closed-loop-actions" style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">' +
+                                '<a href="' + lessonUrl + '" class="cnm-btn cnm-btn-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #F4F7FC;">📖 Source Lesson</a>' +
+                                '<a href="/dashboard/reinforce/reassessments" class="cnm-btn cnm-btn-sm" style="background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #FCA5A5;">🎯 Mistake Queue</a>' +
+                                '<a href="/dashboard/refocus/mock-autopsy" class="cnm-btn cnm-btn-sm" style="background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #FCD34D;">🔬 Mock Autopsy</a>' +
+                                '<a href="/dashboard/reinforce/map" class="cnm-btn cnm-btn-sm" style="background: rgba(78,205,196,0.15); border: 1px solid rgba(78,205,196,0.3); color: #4ECDC4;">🗺️ Practice Map</a>' +
                             '</div>' +
                         '</div>';
                         submitBar.outerHTML = completedHtml;

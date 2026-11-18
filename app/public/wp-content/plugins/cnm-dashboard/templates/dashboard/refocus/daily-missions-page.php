@@ -23,12 +23,15 @@ $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
 $dmCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-daily-missions.css';
 $dmCssVer = is_file($dmCssDiskPath) ? (string) filemtime($dmCssDiskPath) : '1.0.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $dmJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-daily-missions.js';
 $dmJsVer = is_file($dmJsDiskPath) ? (string) filemtime($dmJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 $dmCssUrl = add_query_arg('ver', $dmCssVer, plugins_url('assets/css/refocus-daily-missions.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $dmJsUrl = add_query_arg('ver', $dmJsVer, plugins_url('assets/js/refocus-daily-missions.js', $pluginMainFile));
 
 $status = (string) ($missions_envelope['status'] ?? 'ok');
@@ -93,6 +96,7 @@ $renderNavIcon = static function (string $key): string {
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($dmCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmDmMainContent">Skip to Daily Missions</a>
@@ -310,6 +314,33 @@ $renderNavIcon = static function (string $key): string {
                         </div>
                     </div>
                 </header>
+
+                <?php
+                $hudOffset = round(138.23 * (1.0 - ($completionPct / 100.0)), 2);
+                ?>
+                <!-- Daily Execution HUD & Single-Domino Focus Mode -->
+                <section class="cnm-dm-execution-hud" id="cnmDmExecutionHud" aria-label="Daily execution HUD and domino focus mode">
+                    <div class="cnm-dm-hud-left">
+                        <div class="cnm-dm-hud-ring-wrap" aria-hidden="true">
+                            <svg class="cnm-dm-hud-ring-svg" viewBox="0 0 54 54">
+                                <circle class="cnm-dm-hud-ring-track" cx="27" cy="27" r="22" />
+                                <circle class="cnm-dm-hud-ring-fill" id="cnmDmHudRingCircle" cx="27" cy="27" r="22"
+                                        stroke-dasharray="138.23" stroke-dashoffset="<?php echo esc_attr((string) $hudOffset); ?>" />
+                            </svg>
+                            <span class="cnm-dm-hud-ring-pct" id="cnmDmHudRingPct"><?php echo esc_html((string) round($completionPct)); ?>%</span>
+                        </div>
+                        <div class="cnm-dm-hud-meta">
+                            <div class="cnm-dm-hud-eyebrow">Daily Execution HUD</div>
+                            <div class="cnm-dm-hud-title" id="cnmDmHudTitle"><?php echo esc_html((string) ($compSum['label'] ?? '0 / 0')); ?> missions finished</div>
+                            <div class="cnm-dm-hud-sub" id="cnmDmHudRemainingMins">Estimating remaining mission time&hellip;</div>
+                        </div>
+                    </div>
+                    <div class="cnm-dm-hud-actions">
+                        <button type="button" class="cnm-dm-domino-btn" id="cnmDmDominoToggle" aria-pressed="false">
+                            &#127919; Single-Domino Focus Mode
+                        </button>
+                    </div>
+                </section>
 
                 <!-- 4-Metric Summary Strip (Allocated, Recorded Study Time, Completed Count, Availability strictly separated) -->
                 <section class="cnm-dm-summary-grid" id="cnmDmSummaryStrip" aria-label="Selected day summary">
@@ -778,5 +809,142 @@ $renderNavIcon = static function (string $key): string {
 
 <script id="cnmDmInitialEnvelope" type="application/json"><?php echo wp_json_encode($missions_envelope, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
 <script src="<?php echo esc_url($dmJsUrl); ?>" defer></script>
+<script>
+(function () {
+    'use strict';
+
+    var hud = document.getElementById('cnmDmExecutionHud');
+    if (!hud) return;
+
+    var dominoBtn = document.getElementById('cnmDmDominoToggle');
+    var ringCircle = document.getElementById('cnmDmHudRingCircle');
+    var ringPct = document.getElementById('cnmDmHudRingPct');
+    var hudTitle = document.getElementById('cnmDmHudTitle');
+    var hudRem = document.getElementById('cnmDmHudRemainingMins');
+    var CIRCUMFERENCE = 138.23;
+
+    if (dominoBtn) {
+        dominoBtn.addEventListener('click', function () {
+            var active = document.body.classList.toggle('cnm-dm-domino-active');
+            dominoBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            dominoBtn.innerHTML = active
+                ? '&#127919; Domino Mode: ON (Exit)'
+                : '&#127919; Single-Domino Focus Mode';
+        });
+    }
+
+    function parseDurationFromPills(container) {
+        if (!container) return { mins: 0, count: 0, untimed: 0 };
+        var cards = container.querySelectorAll('.cnm-dm-mission-card, li, article');
+        if (!cards.length && container.children.length) {
+            cards = container.children;
+        }
+        var seen = new Set();
+        var mins = 0;
+        var count = 0;
+        var untimed = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var c = cards[i];
+            if (seen.has(c)) continue;
+            seen.add(c);
+            var pills = c.querySelectorAll('.cnm-dm-pill');
+            if (!pills.length) continue;
+            count++;
+            var foundMin = 0;
+            for (var p = 0; p < pills.length; p++) {
+                var txt = (pills[p].textContent || '').trim();
+                var mMin = txt.match(/(\d+)\s*min/i);
+                var mHr = txt.match(/(\d+(?:\.\d+)?)\s*h(?:r|our)?/i);
+                if (mMin) {
+                    foundMin = parseInt(mMin[1], 10);
+                    break;
+                } else if (mHr) {
+                    foundMin = Math.round(parseFloat(mHr[1]) * 60);
+                    break;
+                }
+            }
+            if (foundMin > 0) {
+                mins += foundMin;
+            } else {
+                untimed++;
+            }
+        }
+        return { mins: mins, count: count, untimed: untimed };
+    }
+
+    var workspace = document.getElementById('cnmDmWorkspaceBody');
+    var summary = document.getElementById('cnmDmSummaryStrip');
+    var isSyncingHud = false;
+    var obs = null;
+
+    function observeDmSources() {
+        if (!obs) return;
+        if (workspace) obs.observe(workspace, { childList: true, subtree: true, attributes: true });
+        if (summary) obs.observe(summary, { childList: true, subtree: true, characterData: true });
+    }
+
+    function syncHud() {
+        if (isSyncingHud) return;
+        isSyncingHud = true;
+        if (obs) obs.disconnect();
+        try {
+            var pctEl = document.getElementById('cnmDmCompletionPctLabel');
+            var compEl = document.getElementById('cnmDmCompletedValue');
+            var rawPct = pctEl ? parseFloat((pctEl.textContent || '0').replace(/[^0-9.]/g, '')) : 0;
+            if (isNaN(rawPct)) rawPct = 0;
+            rawPct = Math.max(0, Math.min(100, rawPct));
+
+            var offsetStr = (CIRCUMFERENCE * (1 - (rawPct / 100))).toFixed(2);
+            if (ringCircle && ringCircle.getAttribute('stroke-dashoffset') !== offsetStr) {
+                ringCircle.setAttribute('stroke-dashoffset', offsetStr);
+            }
+            var pctStr = Math.round(rawPct) + '%';
+            if (ringPct && ringPct.textContent !== pctStr) {
+                ringPct.textContent = pctStr;
+            }
+            if (hudTitle && compEl) {
+                var nextTitle = (compEl.textContent || '0 / 0').trim() + ' missions finished';
+                if (hudTitle.textContent !== nextTitle) hudTitle.textContent = nextTitle;
+            }
+
+            var nextBox = document.getElementById('cnmDmNextMissionContainer');
+            var remList = document.getElementById('cnmDmRemainingList');
+            var a = parseDurationFromPills(nextBox);
+            var b = parseDurationFromPills(remList);
+            var totalRemCount = a.count + b.count;
+            var totalRemMins = a.mins + b.mins;
+            var totalUntimed = a.untimed + b.untimed;
+
+            if (hudRem) {
+                var nextRemText = '';
+                if (totalRemCount === 0) {
+                    nextRemText = rawPct >= 100
+                        ? 'All scheduled missions finished today'
+                        : 'No unfinished missions left in queue';
+                } else if (totalRemMins > 0) {
+                    var hr = Math.floor(totalRemMins / 60);
+                    var remM = totalRemMins % 60;
+                    var fmt = hr > 0 ? (hr + 'h ' + (remM > 0 ? remM + 'm' : '')) : (remM + 'm');
+                    nextRemText = fmt.trim() + ' estimated left across ' + totalRemCount + (totalRemCount === 1 ? ' mission' : ' missions') + (totalUntimed > 0 ? (' (+' + totalUntimed + ' untimed)') : '');
+                } else {
+                    nextRemText = totalRemCount + (totalRemCount === 1 ? ' mission' : ' missions') + ' left today (untimed)';
+                }
+                if (hudRem.textContent !== nextRemText) hudRem.textContent = nextRemText;
+            }
+        } finally {
+            observeDmSources();
+            isSyncingHud = false;
+        }
+    }
+
+    obs = new MutationObserver(syncHud);
+    observeDmSources();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncHud);
+    }
+    setTimeout(syncHud, 60);
+    setTimeout(syncHud, 400);
+})();
+</script>
 </body>
 </html>

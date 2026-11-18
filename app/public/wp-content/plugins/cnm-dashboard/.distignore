@@ -1,0 +1,16 @@
+# CNM Dashboard — Deployment Package Exclusion Rules (.distignore)
+/scratch
+/tests
+/founder_evidence
+/docs
+/database
+/test_*.php
+/*.zip
+/*.sha256
+/*.diff
+/*.patch
+/*.md
+/*.txt
+/*.ps1
+/.distignore
+/.gitattributes

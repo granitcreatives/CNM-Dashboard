@@ -20,11 +20,14 @@ $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     : (dirname(__DIR__, 3) . '/cnm-dashboard.php');
 $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $bpJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-blueprint.js';
 $bpJsVer = is_file($bpJsDiskPath) ? (string) filemtime($bpJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $bpJsUrl = add_query_arg('ver', $bpJsVer, plugins_url('assets/js/refocus-blueprint.js', $pluginMainFile));
 
 $status = (string) ($page['status'] ?? 'ok');
@@ -58,8 +61,8 @@ $mentorGuidance = is_array($blueprint['mentor_guidance'] ?? null) ? $blueprint['
 $upstreamChanges = is_array($blueprint['upstream_changes'] ?? null) ? $blueprint['upstream_changes'] : [];
 
 $refocusHomeUrl = site_url('/dashboard/refocus');
-$weeklyPlannerUrl = site_url('/dashboard?from=blueprint&refocus_tab=week#plan');
-$weeklyReviewUrl = site_url('/dashboard?refocus_tab=review#plan');
+$weeklyPlannerUrl = site_url('/dashboard/refocus/weekly-planner?from=blueprint');
+$weeklyReviewUrl = site_url('/dashboard/refocus/weekly-review');
 if ($isParentView && $studentId > 0) {
     $refocusHomeUrl = add_query_arg('student_id', $studentId, $refocusHomeUrl);
     $weeklyPlannerUrl = add_query_arg('student_id', $studentId, site_url('/parent'));
@@ -145,6 +148,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
     <title>REFOCUS · 90-Day Blueprint — CNM Student Workspace</title>
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
     <style>
         .cnm-refocus-theme {
             --rh-bg: var(--cnm-refocus-bg);
@@ -1875,6 +1879,59 @@ $renderCriterionIcon = static function (string $iconKind): string {
                     </div>
                 </div>
 
+                <!-- Wave 2: 3-Phase Strategic Horizon Bar & Weekly Capacity Feasibility Gauge -->
+                <?php
+                $horizonSteps = !empty($phasePlans) ? $phasePlans : [
+                    ['phase_num' => 1, 'badge_num' => '01', 'title' => 'Foundation', 'days_label' => 'Days 1–30', 'is_current_phase' => true],
+                    ['phase_num' => 2, 'badge_num' => '02', 'title' => 'Acceleration', 'days_label' => 'Days 31–60', 'is_current_phase' => false],
+                    ['phase_num' => 3, 'badge_num' => '03', 'title' => 'Peak Rehearsal', 'days_label' => 'Days 61–90', 'is_current_phase' => false],
+                ];
+                $feasRatio = max(0.0, min(100.0, round($committedBarPct, 1)));
+                $feasBadgeClass = $isOverloaded ? 'cnm-w2-pill cnm-w2-pill--rose' : ($hasExplicitAvail ? ($feasRatio > 85 ? 'cnm-w2-pill cnm-w2-pill--gold' : 'cnm-w2-pill cnm-w2-pill--emerald') : 'cnm-w2-pill');
+                $feasLabel = $isOverloaded ? 'Overloaded — trim hours' : ($hasExplicitAvail ? ($feasRatio > 85 ? 'High utilization' : 'Sustainable pace') : 'Set study budget');
+                ?>
+                <section class="cnm-w2-hud-card" id="cnmBpHorizonHud" aria-label="3-phase strategic horizon and capacity feasibility">
+                    <div class="cnm-w2-hud-head">
+                        <div>
+                            <div class="cnm-w2-eyebrow">Strategic Horizon &amp; Weekly Capacity Feasibility</div>
+                            <h2 class="cnm-w2-title"><?php echo esc_html((string) ($activePhase['title'] ?? 'Phase 1')); ?> &middot; <?php echo esc_html((string) $totalDays); ?>-day roadmap</h2>
+                        </div>
+                        <span class="<?php echo esc_attr($feasBadgeClass); ?>" id="cnmBpFeasibilityBadge"><?php echo esc_html($feasLabel); ?></span>
+                    </div>
+                    <div class="cnm-bp-phases-grid">
+                        <?php foreach ($horizonSteps as $hStep): ?>
+                            <?php
+                            $hNum = (int) ($hStep['phase_num'] ?? 1);
+                            $hBadge = (string) ($hStep['badge_num'] ?? ('0' . $hNum));
+                            $hTitle = (string) ($hStep['title'] ?? ('Phase ' . $hNum));
+                            $hDays = (string) ($hStep['days_label'] ?? '');
+                            $hDates = (string) ($hStep['date_range_short'] ?? '');
+                            $hCurrent = !empty($hStep['is_current_phase']);
+                            ?>
+                            <button type="button"
+                                    class="cnm-bp-horizon-step <?php echo $hCurrent ? 'is-current' : ''; ?>"
+                                    data-bp-horizon-phase="<?php echo esc_attr((string) $hNum); ?>"
+                                    aria-pressed="<?php echo $hCurrent ? 'true' : 'false'; ?>">
+                                <span class="cnm-bp-horizon-step__top">
+                                    <span>Phase <?php echo esc_html($hBadge); ?></span>
+                                    <span><?php echo $hCurrent ? 'Active' : esc_html($hDays); ?></span>
+                                </span>
+                                <span class="cnm-bp-horizon-step__title"><?php echo esc_html($hTitle); ?></span>
+                                <span class="cnm-bp-horizon-step__meta"><?php echo esc_html($hDates !== '' ? ($hDays . ' · ' . $hDates) : $hDays); ?></span>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="cnm-bp-feas-row">
+                        <div class="cnm-bp-feas-head">
+                            <span>Weekly allocation: <strong><?php echo esc_html($committedLabel); ?></strong> vs sustainable <strong><?php echo esc_html($availableLabel); ?></strong><?php echo $bufferLine !== '' ? (' (' . esc_html($bufferLine) . ')') : ''; ?></span>
+                            <span><?php echo esc_html($hasExplicitAvail ? ($feasRatio . '% utilized') : 'Budget unset'); ?></span>
+                        </div>
+                        <div class="cnm-bp-feas-track" role="progressbar" aria-label="Weekly capacity feasibility" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) $feasRatio); ?>">
+                            <div class="cnm-bp-feas-fill <?php echo $isOverloaded ? 'is-overloaded' : ''; ?>" style="width: <?php echo esc_attr((string) $feasRatio); ?>%;"></div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- Live Action Feedback Toast -->
                 <div class="cnm-bp-banner cnm-bp-banner--success" id="cnmBpLiveNotice" role="status" aria-live="polite" hidden>
                     <div class="cnm-bp-banner__body">
@@ -2788,6 +2845,28 @@ $renderCriterionIcon = static function (string $iconKind): string {
 
                 <script id="cnmBpInitialStateJson" type="application/json"><?php echo wp_json_encode($blueprint, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES); ?></script>
                 <script src="<?php echo esc_url($bpJsUrl); ?>" defer></script>
+                <script>
+                (function () {
+                    'use strict';
+                    var hud = document.getElementById('cnmBpHorizonHud');
+                    if (!hud) return;
+                    var steps = hud.querySelectorAll('[data-bp-horizon-phase]');
+                    for (var i = 0; i < steps.length; i++) {
+                        steps[i].addEventListener('click', function () {
+                            var ph = this.getAttribute('data-bp-horizon-phase');
+                            for (var j = 0; j < steps.length; j++) {
+                                var active = steps[j] === this;
+                                steps[j].classList.toggle('is-current', active);
+                                steps[j].setAttribute('aria-pressed', active ? 'true' : 'false');
+                            }
+                            var targetTab = document.querySelector('[data-bp-action="select-phase"][data-phase-num="' + ph + '"]');
+                            if (targetTab && typeof targetTab.click === 'function') {
+                                targetTab.click();
+                            }
+                        });
+                    }
+                })();
+                </script>
             <?php endif; ?>
 
         </main>

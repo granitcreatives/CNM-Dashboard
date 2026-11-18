@@ -165,21 +165,28 @@ class LocalFixtureMediaProvider implements MediaProviderInterface {
             return null;
         }
 
-        // Base directory: protected_fixtures strictly outside public web root
-        $protectedDir = defined('ABSPATH')
-            ? dirname(untrailingslashit(ABSPATH)) . '/protected_fixtures'
-            : dirname(dirname(dirname(dirname(dirname(__DIR__))))) . '/app/protected_fixtures';
+        // Base directories strictly outside public web root:
+        // 1. protected_resources/videos (author-uploaded lecture videos)
+        // 2. protected_fixtures (test fixture videos)
+        $baseAppDir = defined('ABSPATH')
+            ? dirname(untrailingslashit(ABSPATH))
+            : dirname(dirname(dirname(dirname(dirname(__DIR__))))) . '/app';
+
+        $protectedVideosDir   = $baseAppDir . '/protected_resources/videos';
+        $protectedFixturesDir = $baseAppDir . '/protected_fixtures';
 
         // Explicit candidates for the explicit reference only
         $candidates = [
-            $protectedDir . '/' . $filename,
+            $protectedVideosDir . '/' . $filename,
+            $protectedFixturesDir . '/' . $filename,
         ];
         if (pathinfo($filename, PATHINFO_EXTENSION) === '') {
-            $candidates[] = $protectedDir . '/' . $filename . '.mp4';
+            $candidates[] = $protectedVideosDir . '/' . $filename . '.mp4';
+            $candidates[] = $protectedFixturesDir . '/' . $filename . '.mp4';
         }
 
         foreach ($candidates as $candidate) {
-            if (file_exists($candidate)) {
+            if (file_exists($candidate) && is_file($candidate)) {
                 return $candidate;
             }
         }

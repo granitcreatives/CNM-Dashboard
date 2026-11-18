@@ -63,11 +63,15 @@ class LectureProgressRepository {
             return null;
         }
 
+        $this->wpdb->last_error = '';
         $row = $this->wpdb->get_row($this->wpdb->prepare(
             "SELECT * FROM {$this->tableProgress} WHERE student_id = %d AND lesson_id = %d LIMIT 1",
             $studentId,
             $lessonId
         ));
+        if (!empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Database error reading lecture progress.');
+        }
 
         return $row ?: null;
     }
@@ -291,6 +295,25 @@ class LectureProgressRepository {
     }
 
     /**
+     * Resolve effective authoritative duration for a lesson strictly from trusted server state.
+     * Client telemetry never selects the duration policy; delegates to CourseRepository::resolveAuthoritativeLessonDuration().
+     */
+    protected function resolveEffectiveMediaDuration(object $lesson, ?array $clientTelemetry = null): array {
+        if (method_exists($this->courseRepo, 'resolveAuthoritativeLessonDuration')) {
+            return $this->courseRepo->resolveAuthoritativeLessonDuration($lesson);
+        }
+        $configuredDur = (int) ($lesson->duration_seconds ?? 0);
+        return [
+            'effective_duration'      => $configuredDur > 0 ? $configuredDur : 0,
+            'configured_duration'     => $configuredDur,
+            'verified_media_duration' => null,
+            'actual_media_seconds'    => null,
+            'discrepancy'             => null,
+            'reason'                  => $configuredDur > 0 ? null : 'invalid_configured_duration',
+        ];
+    }
+
+    /**
      * Record playback heartbeat / resume position and server-validated watched coverage.
      *
      * Resume position (last_position_seconds) is always the reported position.
@@ -322,7 +345,9 @@ class LectureProgressRepository {
         }
 
         $courseId = (int) $lesson->course_id;
-        $authDur = (int) $lesson->duration_seconds;
+        $durInfo = $this->resolveEffectiveMediaDuration($lesson, $clientTelemetry);
+        $authDur = (int) $durInfo['effective_duration'];
+        $durDiscrepancy = $durInfo['discrepancy'];
         $now = current_time('mysql');
 
         // Advisory lock per student-lesson to serialize concurrent heartbeats/playback tabs
@@ -336,9 +361,8 @@ class LectureProgressRepository {
             $existing = $this->getProgress($studentId, $lessonId);
             $nowMs = $this->nowMs();
 
-            // Authoritative database lesson duration enforcement:
+            // Authoritative database / verified media lesson duration enforcement:
             // Fail closed for coverage when authoritative duration is unavailable (<= 0).
-            $authDur = (int) $lesson->duration_seconds;
             $pos = max(0.0, $positionSeconds);
             if ($authDur > 0) {
                 $pos = min($pos, (float) $authDur);
@@ -372,12 +396,13 @@ class LectureProgressRepository {
                 'reported_at' => $now,
                 'client_data' => $clientTelemetry ?: [],
                 'server_eval' => [
-                    'credited_segment' => $eval['credited'],
-                    'rejected_reason'  => $eval['reason'],
-                    'jitter_debt'      => $eval['jitter_debt'] ?? 0.0,
-                    'available_jitter' => $eval['available_jitter'] ?? self::MAX_TOLERANCE_BUDGET_SECONDS,
-                    'budget_seconds'   => $eval['budget'] ?? self::MAX_TOLERANCE_BUDGET_SECONDS,
-                    'last_eval_at_ms'  => $nowMs,
+                    'credited_segment'     => $eval['credited'],
+                    'rejected_reason'      => $eval['reason'],
+                    'jitter_debt'          => $eval['jitter_debt'] ?? 0.0,
+                    'available_jitter'     => $eval['available_jitter'] ?? self::MAX_TOLERANCE_BUDGET_SECONDS,
+                    'budget_seconds'       => $eval['budget'] ?? self::MAX_TOLERANCE_BUDGET_SECONDS,
+                    'last_eval_at_ms'      => $nowMs,
+                    'duration_discrepancy' => $durDiscrepancy,
                 ],
             ]);
 
@@ -431,9 +456,10 @@ class LectureProgressRepository {
             $updated = $this->getProgress($studentId, $lessonId);
 
             return $this->formatProgress($studentId, $courseId, $lessonId, $updated, [
-                'credited_segment' => $eval['credited'],
-                'rejected_reason'  => $eval['reason'],
-                'stale'            => false,
+                'credited_segment'     => $eval['credited'],
+                'rejected_reason'      => $eval['reason'],
+                'stale'                => false,
+                'duration_discrepancy' => $durDiscrepancy,
             ]);
         } finally {
             $this->wpdb->query($this->wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockKey));
@@ -501,6 +527,7 @@ class LectureProgressRepository {
             'completion_action_id'      => $row->completion_action_id ?? null,
             'last_played_at'            => $row->last_played_at,
             'coverage'                  => $coverage,
+            'server_eval'               => $coverage,
         ];
     }
 
@@ -546,7 +573,9 @@ class LectureProgressRepository {
         }
 
         $courseId = (int) $lesson->course_id;
-        $authDur = (int) $lesson->duration_seconds;
+        $durInfo = $this->resolveEffectiveMediaDuration($lesson, $clientTelemetry);
+        $authDur = (int) $durInfo['effective_duration'];
+        $durDiscrepancy = $durInfo['discrepancy'];
         $now = current_time('mysql');
 
         // Advisory lock per student-lesson to serialize concurrent completions
@@ -566,11 +595,15 @@ class LectureProgressRepository {
 
             // 1. Idempotency Check: Already completed
             if ($existing && (int) $existing->is_completed === 1) {
-                // Already completed! Return existing record without re-emitting events
+                // Already completed! Return existing record without re-emitting events or resetting completion state
+                $effDur = $authDur > 0 ? $authDur : (int) ($existing->duration_seconds ?? 0);
                 $watchedSec = (float) ($existing->watched_seconds ?? 0);
-                $covPct = ($authDur > 0) ? min(100.0, round(($watchedSec / $authDur) * 100, 2)) : 0.0;
+                $covPct = ($effDur > 0) ? min(100.0, round(($watchedSec / $effDur) * 100, 2)) : 0.0;
                 $hasLegacyCol = isset($existing->legacy_progress_percent) && $existing->legacy_progress_percent !== null;
                 $legacyProgPct = $hasLegacyCol ? (float) $existing->legacy_progress_percent : null;
+                $clampedLastPos = ($effDur > 0)
+                    ? min((int) $existing->last_position_seconds, $effDur)
+                    : (int) $existing->last_position_seconds;
 
                 if (!empty($existing->completion_origin)) {
                     $origin = $existing->completion_origin;
@@ -586,9 +619,12 @@ class LectureProgressRepository {
                     'student_id'                => $studentId,
                     'course_id'                 => $courseId,
                     'lesson_id'                 => $lessonId,
-                    'last_position_seconds'     => (int) $existing->last_position_seconds,
-                    'progress_percent'          => (float) $existing->progress_percent,
+                    'last_position_seconds'     => $clampedLastPos,
+                    'duration_seconds'          => $effDur,
+                    'watched_seconds'           => $watchedSec,
+                    'progress_percent'          => max((float) $existing->progress_percent, $covPct),
                     'coverage_percent'          => $covPct,
+                    'duration_discrepancy'      => $durDiscrepancy,
                     'legacy_progress_percent'   => $legacyProgPct,
                     'completion_origin'         => $origin,
                     'provenance'                => $provenance,
@@ -599,21 +635,25 @@ class LectureProgressRepository {
                 ];
             }
 
-            // 2. Authoritative Database Lesson Duration Enforcement:
+            // 2. Authoritative Database / Verified Media Lesson Duration Enforcement:
             // Fail closed for percentage-based completion when authoritative duration is unavailable (<= 0).
-            // Do not fall back to client duration or position.
-            $authDur = (int) $lesson->duration_seconds;
+            // Do not fall back to unverified client duration or position.
             if ($authDur <= 0) {
                 return [
                     'success'                 => false,
                     'error'                   => 'authoritative_duration_unavailable',
                     'message'                 => "Authoritative lesson duration is unavailable or unconfigured (<= 0). Percentage-based completion fails closed without client fallback.",
+                    'duration_seconds'        => 0,
                     'progress_percent'        => 0.0,
+                    'coverage_percent'        => 0.0,
                     'effective_threshold_pct' => $effectiveThreshold,
                 ];
             }
 
             $pos = max(0, (int) floor($positionSeconds));
+            if ($authDur > 0) {
+                $pos = min($pos, $authDur);
+            }
             $dur = $authDur;
             // 3. Threshold Check: eligibility uses ONLY persisted, server-validated watched coverage.
             // The client-reported position updates the resume point but never adds coverage here.
@@ -783,8 +823,11 @@ class LectureProgressRepository {
                 'course_id'                 => $courseId,
                 'lesson_id'                 => $lessonId,
                 'last_position_seconds'     => $pos,
+                'duration_seconds'          => $dur,
+                'watched_seconds'           => $watchedSeconds,
                 'progress_percent'          => $progressPct,
                 'coverage_percent'          => $progressPct,
+                'duration_discrepancy'      => $durDiscrepancy,
                 'legacy_progress_percent'   => $legacyProgPct !== null ? (float) $legacyProgPct : null,
                 'completion_origin'         => $origin,
                 'provenance'                => ($origin === 'legacy') ? 'legacy_completed' : 'validated_completed',

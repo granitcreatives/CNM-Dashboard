@@ -107,6 +107,31 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
         <span><?php echo esc_html((string) $backWorkspace['label']); ?></span>
     </a>
 
+    <!-- Universal Quick Search & Streak Header in Sidebar -->
+    <div class="cnm-rh-sidebar-hud" style="padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px;">
+        <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search, Quick Actions &amp; Shortcuts (Ctrl+K or /keys)" aria-label="Open Command Palette (Ctrl+K)" style="width: 100%; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; min-height: 36px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span>Search / Jump</span>
+            </span>
+            <kbd class="cnm-kbd" style="display: inline-flex; align-items: center; padding: 1px 5px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; font-family: monospace; font-size: 10px; color: #BBC7D8;">⌘K</kbd>
+        </button>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <a href="<?php echo esc_url(site_url('/dashboard#progress')); ?>"
+               id="cnmShellStreakPill"
+               class="cnm-shell-streak-pill is-hot"
+               aria-label="Daily Streak &amp; Momentum — view progress"
+               title="Daily Streak &amp; Momentum"
+               style="flex: 1; min-height: 32px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; color: #F59E0B; text-decoration: none; font-weight: 700;">
+                <span class="cnm-shell-streak-flame" aria-hidden="true">🔥</span>
+                <span class="cnm-shell-streak-days" id="cnmShellStreakDays">Streak</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="min-height: 32px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 6px; color: #BBC7D8; font-size: 12px; font-weight: 600; text-decoration: none;">
+                Programs <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 10px;">⌵</span>
+            </a>
+        </div>
+    </div>
+
     <div class="cnm-rh-overview-wrap">
         <?php $isOverviewActive = ($curActiveKey === 'overview'); ?>
         <?php if (!empty($overviewNav['accessible'])): ?>
@@ -398,3 +423,48 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
     }
 })();
 </script>
+
+<!-- Mobile Bottom Navigation Bar (Gen-Z Thumb Zone) -->
+<nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item" aria-label="Today">
+        <span class="cnm-mob-nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </span>
+        <span class="cnm-mob-nav-label">Today</span>
+    </a>
+    <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-mob-nav-item" aria-label="Concepts">
+        <span class="cnm-mob-nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </span>
+        <span class="cnm-mob-nav-label">Concepts</span>
+    </a>
+    <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" class="cnm-mob-nav-item" aria-label="Practice">
+        <span class="cnm-mob-nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </span>
+        <span class="cnm-mob-nav-label">Practice</span>
+    </a>
+    <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" class="cnm-mob-nav-item active" aria-label="Deep Work">
+        <span class="cnm-mob-nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </span>
+        <span class="cnm-mob-nav-label">Deep Work</span>
+    </a>
+    <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-mob-nav-item" aria-label="Mindset">
+        <span class="cnm-mob-nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 3.31 2.02 6.16 4.9 7.37L9 22h6l.1-4.63C17.98 16.16 20 13.31 20 10a8 8 0 0 0-8-8z"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+        </span>
+        <span class="cnm-mob-nav-label">Mindset</span>
+    </a>
+</nav>
+
+<!-- Universal Command Palette Component -->
+<?php
+if (!defined('CNM_COMMAND_PALETTE_RENDERED')) {
+    define('CNM_COMMAND_PALETTE_RENDERED', true);
+    if (!function_exists('cnm_view')) {
+        require_once dirname(__DIR__, 2) . '/helpers.php';
+    }
+    echo cnm_view('components/command-palette', ['dto' => $dto ?? null]);
+}
+?>

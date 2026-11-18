@@ -1807,7 +1807,7 @@ class RefocusHomeService
         $planState = ($planSetupStatus === 'created') ? 'done' : ($planSetupStatus === 'draft' ? 'active' : 'pending');
 
         $rankSnapshotUrl = site_url('/dashboard/refocus/rank-snapshot');
-        $setAvailUrl = site_url('/dashboard?open_availability=1&refocus_tab=week#plan');
+        $setAvailUrl = site_url('/dashboard/refocus/weekly-planner?open_availability=1');
         $reviewPlanUrl = site_url('/dashboard/refocus/blueprint');
 
         // Primary action resumes the relevant unfinished step
@@ -1852,7 +1852,7 @@ class RefocusHomeService
                 'url'   => $rankSnapshotUrl,
             ] : [
                 'label' => 'Open weekly planner',
-                'url'   => site_url('/dashboard?refocus_tab=week#plan'),
+                'url'   => site_url('/dashboard/refocus/weekly-planner'),
             ];
         }
 
@@ -1992,7 +1992,7 @@ class RefocusHomeService
             'overdue_count'    => $overdueCount,
             'primary_action'   => [
                 'label' => 'Open weekly planner',
-                'url'   => site_url('/dashboard?refocus_tab=week#plan'),
+                'url'   => site_url('/dashboard/refocus/weekly-planner'),
             ],
             'secondary_action' => [
                 'label' => 'Schedule a mission for today',
@@ -2031,7 +2031,7 @@ class RefocusHomeService
 
         $secondaryAction = [
             'label' => 'Review weekly planner',
-            'url'   => site_url('/dashboard?refocus_tab=week#plan'),
+            'url'   => site_url('/dashboard/refocus/weekly-planner'),
         ];
 
         return [
@@ -2068,8 +2068,8 @@ class RefocusHomeService
         $todayMins = (int) $plannerEval['today_planned_minutes'];
         $todayMissingDurCount = (int) $plannerEval['today_missing_duration_count'];
 
-        $plannerUrl = site_url('/dashboard?refocus_tab=week#plan');
-        $setAvailUrl = site_url('/dashboard?open_availability=1&refocus_tab=week#plan');
+        $plannerUrl = site_url('/dashboard/refocus/weekly-planner');
+        $setAvailUrl = site_url('/dashboard/refocus/weekly-planner?open_availability=1');
         $weekRangeLabel = date('j M', strtotime($mondayStr)) . ' – ' . date('j M', strtotime($sundayStr));
 
         if (!$hasPlan && $weekScheduledCount === 0 && empty($availability['is_set'])) {

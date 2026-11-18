@@ -35,9 +35,10 @@ class JourneyEventFormatter {
      * @return array UI-ready formatted event.
      */
     public function format(array $event): array {
-        $eventType = $event['event_type'] ?? 'UNKNOWN';
-        $category  = $event['category']   ?? 'growth';
-        $payload   = $this->decodePayload($event['payload_json'] ?? '{}');
+        $eventType = (string) ($event['event_type'] ?? 'UNKNOWN');
+        $category  = (string) ($event['category']   ?? 'growth');
+        $rawPayload = $this->decodePayload((string) ($event['payload_json'] ?? '{}'));
+        $payload   = $this->sanitizePresentationPayload($rawPayload);
         $score     = (float) ($event['score'] ?? 0);
         $xp        = (int)   ($event['xp_earned'] ?? 0);
 
@@ -46,32 +47,199 @@ class JourneyEventFormatter {
         [$title, $subtitle, $badge, $actionNext] = $this->buildPresentation($eventType, $payload, $score, $xp);
 
         return [
-            'event_id'             => (int) ($event['event_id'] ?? 0),
-            'event_type'           => $eventType,
-            'category'             => $category,
-            'importance'           => $event['importance'] ?? 'low',
-            'icon'                 => $visual['icon'],
-            'color'                => $visual['color'],
-            'title'                => $title,
-            'subtitle'             => $subtitle,
-            'badge'                => $badge,
-            'action_recommendation'=> $actionNext,
-            'formatted_score'      => $score > 0 ? number_format($score, 1) . '%' : null,
-            'formatted_date'       => $this->formatDate($event['occurred_at'] ?? ''),
-            'occurred_at'          => $event['occurred_at'] ?? '',
-            'correlation_id'       => $event['correlation_id'] ?? null,
-            'xp_earned'            => $xp > 0 ? "+{$xp} XP" : null,
+            'event_id'              => (int) ($event['event_id'] ?? 0),
+            'event_type'            => $eventType,
+            'category'              => $category,
+            'importance'            => (string) ($event['importance'] ?? 'low'),
+            'icon'                  => $visual['icon'],
+            'color'                 => $visual['color'],
+            'title'                 => $title,
+            'subtitle'              => $subtitle,
+            'badge'                 => $badge,
+            'action_recommendation' => $actionNext,
+            'formatted_score'       => $score > 0 ? number_format($score, 1) . '%' : null,
+            'formatted_date'        => $this->formatDate((string) ($event['occurred_at'] ?? '')),
+            'occurred_at'           => (string) ($event['occurred_at'] ?? ''),
+            'correlation_id'        => $event['correlation_id'] ?? null,
+            'xp_earned'             => $xp > 0 ? "+{$xp} XP" : null,
         ];
     }
 
     /**
-     * Format a collection of raw events.
+     * Format a collection of raw events filtered by audience visibility bitmask
+     * and scoped to a single target student.
      *
-     * @param array $events
+     * When `$audienceMask` is null or omitted, resolves the caller's visibility bitmask via
+     * `JourneyEventNormalizer::resolveCallerVisibilityMask()`, which fails closed against
+     * private reflection (`VIS_STUDENT_AI_ONLY = 17`) exposure on parent, mentor, or
+     * unauthenticated endpoints.
+     *
+     * Cross-student isolation invariant:
+     * - When `$expectedStudentId` is provided (`!== null`), any event row with `$expectedStudentId <= 0`
+     *   or `(int) ($event['student_id'] ?? 0) !== $expectedStudentId` is strictly rejected.
+     * - When `$expectedStudentId` is omitted (`=== null`), locks onto the first valid positive
+     *   `student_id` in the batch and rejects any row belonging to a different `student_id`.
+     *
+     * @param array    $events
+     * @param int|null $audienceMask      Optional visibility bitmask to filter by audience.
+     * @param int|null $expectedStudentId Optional authorized student_id to enforce single-student isolation.
      * @return array
      */
-    public function formatMany(array $events): array {
-        return array_map(fn($e) => $this->format($e), $events);
+    public function formatMany(array $events, ?int $audienceMask = null, ?int $expectedStudentId = null): array {
+        if (empty($events)) {
+            return [];
+        }
+
+        if ($expectedStudentId !== null && $expectedStudentId <= 0) {
+            return [];
+        }
+
+        $targetStudentId = $expectedStudentId !== null ? $expectedStudentId : 0;
+        if ($targetStudentId <= 0) {
+            foreach ($events as $candidate) {
+                if (is_array($candidate) && isset($candidate['student_id']) && (int) $candidate['student_id'] > 0) {
+                    $targetStudentId = (int) $candidate['student_id'];
+                    break;
+                }
+            }
+        }
+
+        if ($audienceMask === null) {
+            $effectiveMask = JourneyEventNormalizer::resolveCallerVisibilityMask($targetStudentId);
+        } else {
+            $effectiveMask = $audienceMask;
+        }
+
+        $filtered = array_filter(
+            $events,
+            function ($e) use ($effectiveMask, $expectedStudentId, $targetStudentId): bool {
+                if (!is_array($e)) {
+                    return false;
+                }
+                if ($expectedStudentId !== null) {
+                    if (!isset($e['student_id']) || (int) $e['student_id'] !== $expectedStudentId) {
+                        return false;
+                    }
+                } elseif ($targetStudentId > 0 && isset($e['student_id']) && (int) $e['student_id'] !== $targetStudentId) {
+                    return false;
+                }
+                return $this->isVisibleToAudience($e, $effectiveMask);
+            }
+        );
+        return array_values(array_map(fn(array $e): array => $this->format($e), $filtered));
+    }
+
+    /**
+     * Resolve the effective visibility bitmask of an event row.
+     *
+     * Enforces two fail-closed invariants:
+     * 1. Private event types (`BRAIN_DUMP_WRITTEN`, `REWIRE_SESSION_LOGGED`, `STATE_SAVED`, etc.)
+     *    and events referencing private excluded tools (`identity_audit`, `brain_dump`,
+     *    `fear_deconstructor`, `panic_detector`, `reset_engine`, `bug_tracker`, `operator_profile`)
+     *    are always clamped to `VIS_STUDENT_AI_ONLY` (17), even if the row's `visibility` field
+     *    was corrupted or set to `VIS_ALL` (31).
+     * 2. If `visibility` is missing, null, or non-numeric on an event row, it fails closed to
+     *    `VIS_STUDENT_AI_ONLY` (17), never `VIS_ALL` (31).
+     *
+     * @param array $event
+     * @return int
+     */
+    public function resolveEventVisibility(array $event): int {
+        $eventType = (string) ($event['event_type'] ?? 'UNKNOWN');
+        $rawPayload = $this->decodePayload((string) ($event['payload_json'] ?? '{}'));
+        $canonicalTypeVis = JourneyEventNormalizer::getVisibilityForEventType($eventType, $rawPayload);
+
+        if (!array_key_exists('visibility', $event) || $event['visibility'] === null || $event['visibility'] === '' || !is_numeric($event['visibility'])) {
+            return JourneyEventNormalizer::VIS_STUDENT_AI_ONLY;
+        }
+
+        $rowVis = (int) $event['visibility'];
+        if ($rowVis <= 0) {
+            return 0;
+        }
+
+        // Clamp row visibility by canonical type visibility so private events can never gain parent/mentor bits
+        return $rowVis & $canonicalTypeVis;
+    }
+
+    /**
+     * Check if an event is visible to the specified audience bitmask.
+     *
+     * Requires all bits in `$audienceMask` to be permitted by the event's effective visibility
+     * (`($effectiveVisibility & $audienceMask) === $audienceMask`) and rejects non-positive or
+     * out-of-range masks.
+     *
+     * @param array $event
+     * @param int   $audienceMask
+     * @return bool
+     */
+    public function isVisibleToAudience(array $event, int $audienceMask): bool {
+        if ($audienceMask <= 0 || ($audienceMask & ~JourneyEventNormalizer::VIS_ALL) !== 0) {
+            return false;
+        }
+        $effectiveVisibility = $this->resolveEventVisibility($event);
+        return (($effectiveVisibility & $audienceMask) === $audienceMask);
+    }
+
+    /**
+     * Strip sensitive reflection, note, or PII keys from decoded payload before presentation.
+     *
+     * @param array $payload
+     * @return array
+     */
+    protected function sanitizePresentationPayload(array $payload): array {
+        if (array_is_list($payload)) {
+            $cleanList = [];
+            foreach ($payload as $item) {
+                if (is_array($item)) {
+                    $cleanList[] = $this->sanitizePresentationPayload($item);
+                } elseif (is_string($item)) {
+                    $cleanList[] = $this->safeLabel($item, '');
+                } else {
+                    $cleanList[] = $item;
+                }
+            }
+            return $cleanList;
+        }
+
+        $clean = [];
+        foreach ($payload as $k => $v) {
+            if (JourneyEventNormalizer::isSensitivePayloadKey((string) $k)) {
+                continue;
+            }
+            if (is_array($v)) {
+                $clean[$k] = $this->sanitizePresentationPayload($v);
+            } elseif (is_string($v)) {
+                $clean[$k] = $this->safeLabel($v, '');
+            } else {
+                $clean[$k] = $v;
+            }
+        }
+        return $clean;
+    }
+
+    /**
+     * Sanitize and bound a display label extracted from event payload.
+     *
+     * @param mixed  $value
+     * @param string $fallback
+     * @param int    $maxLen
+     * @return string
+     */
+    protected function safeLabel(mixed $value, string $fallback, int $maxLen = 120): string {
+        if (!is_string($value) && !is_numeric($value)) {
+            return $fallback;
+        }
+        $clean = function_exists('sanitize_text_field')
+            ? sanitize_text_field((string) $value)
+            : trim(strip_tags((string) $value));
+        if ($clean === '') {
+            return $fallback;
+        }
+        if (strlen($clean) > $maxLen) {
+            return substr($clean, 0, $maxLen);
+        }
+        return $clean;
     }
 
     /**
@@ -313,9 +481,9 @@ class JourneyEventFormatter {
             }
 
             case 'SYSTEM_RECOMMENDATION': {
-                $message = $payload['message'] ?? 'Smart AI Insight';
+                $message = $this->safeLabel($payload['message'] ?? null, 'Smart AI Insight');
                 $title   = "💡 AI Coach Insight: {$message}";
-                $subtitle= $payload['reason'] ?? 'Generated from your recent readiness and score telemetry.';
+                $subtitle= $this->safeLabel($payload['reason'] ?? null, 'Generated from your recent readiness and score telemetry.');
                 $badge   = 'AI Recommendation';
                 $next    = "Execute this action today for maximum rank improvement.";
                 return [$title, $subtitle, $badge, $next];

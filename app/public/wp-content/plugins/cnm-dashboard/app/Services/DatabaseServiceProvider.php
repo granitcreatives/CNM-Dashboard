@@ -266,6 +266,8 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddWeeklyReviewMentorshipV1Migration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddStrategySessionsV1Migration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddProgressWinsV1Migration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddProgrammeSpineV1TablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkCanonicalResourceIdentityMigration());
             return $migrator;
         });
 
@@ -629,6 +631,10 @@ class DatabaseServiceProvider extends ServiceProvider {
         try {
             $versionManager = $this->container->make(\CNM\Dashboard\Database\VersionManager::class);
             $targetVersion = \CNM\Dashboard\Database\TableInstaller::TARGET_SCHEMA_VERSION;
+            $spineMigration = new \CNM\Dashboard\Database\Migrations\AddProgrammeSpineV1TablesMigration();
+            if (!$spineMigration->isInstalled()) {
+                \CNM\Dashboard\Database\TableInstaller::install();
+            }
             if ($versionManager->needsUpgrade($targetVersion)) {
                 \CNM\Dashboard\Database\TableInstaller::install();
             }

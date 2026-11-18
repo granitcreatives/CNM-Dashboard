@@ -199,7 +199,9 @@ class DashboardController {
                 'visibility_mask' => \CNM\Dashboard\Journey\JourneyEventNormalizer::VIS_PARENT,
             ], 20);
             $formatter = cnm_app(\CNM\Dashboard\Journey\JourneyEventFormatter::class);
-            $academicJourney = $formatter ? $formatter->formatMany($rawEvents) : $rawEvents;
+            $academicJourney = $formatter
+                ? $formatter->formatMany($rawEvents, \CNM\Dashboard\Journey\JourneyEventNormalizer::VIS_PARENT, $studentId)
+                : [];
         }
 
         echo $this->view->render('dashboard/parent-shell', [
