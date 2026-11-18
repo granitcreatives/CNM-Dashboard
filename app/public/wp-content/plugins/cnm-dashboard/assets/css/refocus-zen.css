@@ -1,0 +1,1977 @@
+/**
+ * REFOCUS Ambient Deep-Work Zen Cockpit & Command Deck Styles
+ * Paired with focus-blocks-page.php and refocus/home.php (zero edits to refocus-theme.css).
+ */
+
+/* 1. Gen-Z Focus Soundscape Synthesizer Bar */
+.cnm-zen-audio-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, rgba(17, 26, 43, 0.94), rgba(11, 18, 32, 0.96));
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(4, 9, 20, 0.34);
+    box-sizing: border-box;
+    max-width: 100%;
+    color: #F8FAFC;
+}
+
+.cnm-zen-audio-bar__left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.cnm-zen-audio-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #E2E8F0;
+    white-space: nowrap;
+}
+
+.cnm-zen-audio-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.cnm-zen-audio-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.72);
+    color: #CBD5E1;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+    box-sizing: border-box;
+}
+
+.cnm-zen-audio-pill:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #F8FAFC;
+    background: rgba(30, 41, 59, 0.85);
+}
+
+.cnm-zen-audio-pill.is-active,
+.cnm-zen-audio-pill[aria-pressed="true"] {
+    border-color: rgba(212, 175, 55, 0.75);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(56, 189, 248, 0.16));
+    color: #FEF3C7;
+    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.25), 0 6px 18px rgba(56, 189, 248, 0.14);
+}
+
+.cnm-zen-audio-pill:focus-visible,
+.cnm-zen-toggle-btn:focus-visible,
+.cnm-zen-distract-chip:focus-visible,
+.cnm-rh-vel-btn:focus-visible {
+    outline: 2px solid #38BDF8;
+    outline-offset: 2px;
+}
+
+.cnm-zen-audio-bar__right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    flex: 0 1 auto;
+}
+
+.cnm-zen-vol-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.cnm-zen-vol-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #94A3B8;
+}
+
+.cnm-zen-vol-slider {
+    width: 88px;
+    min-height: 24px;
+    accent-color: #D4AF37;
+    cursor: pointer;
+}
+
+.cnm-zen-vol-pct {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #E2E8F0;
+    min-width: 34px;
+    text-align: right;
+}
+
+.cnm-zen-audio-status {
+    font-size: 12px;
+    font-weight: 600;
+    color: #38BDF8;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.cnm-zen-audio-status[data-active="false"] {
+    color: #94A3B8;
+}
+
+.cnm-zen-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 9px 15px;
+    border-radius: 11px;
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(212, 175, 55, 0.14));
+    color: #E0F2FE;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    white-space: nowrap;
+}
+
+.cnm-zen-toggle-btn:hover {
+    border-color: rgba(212, 175, 55, 0.72);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.18);
+}
+
+/* 2. Zen Fullscreen Mode & Breathing Radial Gold/Cyan Progress Ring */
+.cnm-zen-momentum-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.cnm-zen-momentum-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: #BAE6FD;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.cnm-zen-momentum-badge[data-state="paused"] {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #FDE68A;
+}
+
+.cnm-zen-momentum-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #38BDF8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+}
+
+.cnm-zen-momentum-badge[data-state="paused"] .cnm-zen-momentum-dot {
+    background: #F59E0B;
+    box-shadow: none;
+}
+
+.cnm-zen-ring-stage {
+    display: none;
+    position: relative;
+    width: 224px;
+    height: 224px;
+    margin: 6px auto 16px;
+    align-items: center;
+    justify-content: center;
+}
+
+.cnm-zen-ring-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.22));
+}
+
+.cnm-zen-ring-track {
+    fill: none;
+    stroke: rgba(148, 163, 184, 0.18);
+    stroke-width: 8;
+}
+
+.cnm-zen-ring-progress {
+    fill: none;
+    stroke: url(#cnmZenRingGrad);
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.65s linear;
+}
+
+.cnm-zen-ring-halo {
+    position: absolute;
+    inset: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.14) 0%, rgba(56, 189, 248, 0.08) 52%, transparent 72%);
+    pointer-events: none;
+    animation: cnmZenBreathe 5.5s ease-in-out infinite;
+}
+
+.cnm-zen-ring-center-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+}
+
+.cnm-zen-ring-pct {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: #F8FAFC;
+}
+
+.cnm-zen-ring-sub {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #D4AF37;
+    margin-top: 2px;
+}
+
+@keyframes cnmZenBreathe {
+    0%, 100% { transform: scale(0.96); opacity: 0.68; }
+    50% { transform: scale(1.06); opacity: 1; }
+}
+
+body.cnm-fb-zen-active {
+    background: radial-gradient(circle at 50% 24%, rgba(56, 189, 248, 0.14), rgba(212, 175, 55, 0.08) 38%, #070E1B 76%) !important;
+    min-height: 100vh;
+}
+
+body.cnm-fb-zen-active .cnm-rh-nav,
+body.cnm-fb-zen-active .cnm-rh-rail,
+body.cnm-fb-zen-active .cnm-rh-mobile-topbar,
+body.cnm-fb-zen-active .cnm-fb-sidebar,
+body.cnm-fb-zen-active .cnm-fb-side-col,
+body.cnm-fb-zen-active .cnm-sidebar-wrap,
+body.cnm-fb-zen-active .cnm-student-header,
+body.cnm-fb-zen-active #cnmFbRecentSection,
+body.cnm-fb-zen-active .cnm-fb-breadcrumb-row,
+body.cnm-fb-zen-active .cnm-fb-page-subtitle,
+body.cnm-fb-zen-active .cnm-fb-linked-activity-card {
+    display: none !important;
+}
+
+body.cnm-fb-zen-active .cnm-rh-main-wrap {
+    margin-left: 0 !important;
+    width: 100% !important;
+}
+
+body.cnm-fb-zen-active .cnm-fb-workspace-grid {
+    display: block !important;
+    max-width: 740px;
+    margin: 0 auto;
+}
+
+body.cnm-fb-zen-active .cnm-fb-main-col {
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+body.cnm-fb-zen-active .cnm-fb-header {
+    max-width: 740px;
+    margin: 0 auto 14px;
+}
+
+body.cnm-fb-zen-active #cnmFbSoundscapeBar {
+    max-width: 740px;
+    margin: 0 auto 18px;
+}
+
+body.cnm-fb-zen-active #cnmFbReadySection {
+    max-width: 740px;
+    margin: 0 auto 20px;
+    border-color: rgba(212, 175, 55, 0.34);
+    box-shadow: 0 16px 48px rgba(2, 6, 23, 0.6), 0 0 0 1px rgba(212, 175, 55, 0.2);
+}
+
+body.cnm-fb-zen-active #cnmFbActiveSection {
+    border-color: rgba(212, 175, 55, 0.34);
+    box-shadow: 0 24px 64px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.18);
+}
+
+body.cnm-fb-zen-active .cnm-zen-ring-stage {
+    display: flex;
+}
+
+body.cnm-fb-zen-active .cnm-fb-timer-box {
+    text-align: center;
+    border-color: rgba(56, 189, 248, 0.24);
+    background: radial-gradient(circle at 50% 35%, rgba(17, 26, 43, 0.94), rgba(8, 15, 29, 0.96));
+}
+
+body.cnm-fb-zen-active .cnm-fb-timer-main-line {
+    justify-content: center;
+}
+
+body.cnm-fb-zen-active .cnm-zen-toggle-btn {
+    border-color: rgba(212, 175, 55, 0.75);
+    background: rgba(212, 175, 55, 0.18);
+    color: #FEF3C7;
+}
+
+/* 3. Quick Micro-Distraction Tag Chips (Inside #cnmFbDistractionForm) */
+.cnm-zen-distract-chips-wrap {
+    margin-bottom: 12px;
+}
+
+.cnm-zen-distract-kicker {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #94A3B8;
+    margin-bottom: 8px;
+}
+
+.cnm-fb-distraction-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cnm-zen-distract-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.8);
+    color: #E2E8F0;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.cnm-zen-distract-chip:hover {
+    border-color: rgba(56, 189, 248, 0.6);
+    background: rgba(30, 41, 59, 0.92);
+}
+
+.cnm-zen-distract-chip.is-selected {
+    border-color: #D4AF37;
+    background: rgba(212, 175, 55, 0.18);
+    color: #FEF3C7;
+}
+
+/* 4. REFOCUS Command Deck — Execution Velocity & Energy Alignment Strip */
+.cnm-rh-velocity-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 18px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(17, 26, 43, 0.96) 0%, rgba(11, 18, 32, 0.98) 100%);
+    border: 1px solid rgba(212, 175, 55, 0.26);
+    box-shadow: 0 14px 34px rgba(3, 8, 18, 0.35);
+    box-sizing: border-box;
+    max-width: 100%;
+    color: #F8FAFC;
+}
+
+.cnm-rh-vel-meta {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.cnm-rh-vel-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #D4AF37;
+    margin-bottom: 6px;
+}
+
+.cnm-rh-vel-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.cnm-rh-vel-headline {
+    font-size: 15px;
+    font-weight: 700;
+    color: #F8FAFC;
+}
+
+.cnm-rh-vel-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: #BAE6FD;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cnm-rh-vel-pill--gold {
+    background: rgba(212, 175, 55, 0.14);
+    border-color: rgba(212, 175, 55, 0.32);
+    color: #FDE68A;
+}
+
+.cnm-rh-vel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex: 0 1 auto;
+}
+
+.cnm-rh-vel-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: rgba(15, 23, 42, 0.78);
+    color: #E2E8F0;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.cnm-rh-vel-btn:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(30, 41, 59, 0.92);
+    color: #FFFFFF;
+}
+
+.cnm-rh-vel-btn--primary {
+    border-color: rgba(212, 175, 55, 0.75);
+    background: linear-gradient(135deg, #D4AF37 0%, #B8941F 100%);
+    color: #080F1D;
+}
+
+.cnm-rh-vel-btn--primary:hover {
+    background: linear-gradient(135deg, #E2BE48 0%, #C6A029 100%);
+    border-color: #FDE68A;
+    color: #080F1D;
+}
+
+/* 5. Responsive Safeguards (390px & 320px zero horizontal overflow) */
+@media (max-width: 640px) {
+    .cnm-zen-audio-bar {
+        padding: 12px;
+        gap: 10px;
+    }
+    .cnm-zen-audio-bar__left,
+    .cnm-zen-audio-bar__right {
+        flex: 1 1 100%;
+    }
+    .cnm-zen-audio-bar__right {
+        justify-content: space-between;
+    }
+    .cnm-zen-audio-pill {
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+        padding: 8px 10px;
+        font-size: 12px;
+        text-align: center;
+    }
+    .cnm-zen-toggle-btn {
+        width: 100%;
+    }
+    .cnm-rh-velocity-strip {
+        padding: 14px;
+        gap: 12px;
+    }
+    .cnm-rh-vel-actions {
+        width: 100%;
+    }
+    .cnm-rh-vel-btn {
+        flex: 1 1 calc(50% - 4px);
+        font-size: 12px;
+        padding: 8px 10px;
+    }
+    .cnm-rh-vel-btn--primary {
+        flex: 1 1 100%;
+    }
+}
+
+@media (max-width: 360px) {
+    .cnm-zen-vol-wrap {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .cnm-zen-vol-slider {
+        flex: 1 1 auto;
+        min-width: 60px;
+    }
+    .cnm-zen-distract-chip,
+    .cnm-rh-vel-btn {
+        flex: 1 1 100%;
+    }
+    .cnm-zen-ring-stage {
+        width: 196px;
+        height: 196px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cnm-zen-ring-halo {
+        animation: none !important;
+    }
+    .cnm-zen-ring-progress,
+    .cnm-dm-hud-ring-fill,
+    .cnm-rs-conf-fill,
+    .cnm-wp-mix-seg {
+        transition: none !important;
+    }
+}
+
+/* =========================================================================
+   WAVE 1D: Daily Missions Domino HUD, Planner Subject-Mix & Rank Filters
+   ========================================================================= */
+
+/* 6. Daily Missions Execution HUD & Single-Domino Focus Mode */
+.cnm-dm-execution-hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 18px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(17, 26, 43, 0.94), rgba(11, 18, 32, 0.97));
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    box-shadow: 0 12px 30px rgba(3, 8, 18, 0.32);
+    box-sizing: border-box;
+    max-width: 100%;
+    color: #F8FAFC;
+}
+
+.cnm-dm-hud-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.cnm-dm-hud-ring-wrap {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    flex: 0 0 54px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cnm-dm-hud-ring-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.cnm-dm-hud-ring-track {
+    fill: none;
+    stroke: rgba(148, 163, 184, 0.2);
+    stroke-width: 5;
+}
+
+.cnm-dm-hud-ring-fill {
+    fill: none;
+    stroke: #D4AF37;
+    stroke-width: 5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.4s ease;
+}
+
+.cnm-dm-hud-ring-pct {
+    position: absolute;
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #FEF3C7;
+}
+
+.cnm-dm-hud-meta {
+    min-width: 0;
+}
+
+.cnm-dm-hud-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #D4AF37;
+    margin-bottom: 3px;
+}
+
+.cnm-dm-hud-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #F8FAFC;
+    line-height: 1.3;
+}
+
+.cnm-dm-hud-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: #94A3B8;
+    margin-top: 2px;
+}
+
+.cnm-dm-hud-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    flex: 0 1 auto;
+}
+
+.cnm-dm-domino-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 16px;
+    border-radius: 11px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    background: rgba(212, 175, 55, 0.12);
+    color: #FDE68A;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    white-space: nowrap;
+}
+
+.cnm-dm-domino-btn:hover {
+    background: rgba(212, 175, 55, 0.22);
+    border-color: rgba(212, 175, 55, 0.8);
+}
+
+.cnm-dm-domino-btn[aria-pressed="true"] {
+    background: linear-gradient(135deg, #D4AF37 0%, #B8941F 100%);
+    border-color: #FEF3C7;
+    color: #080F1D;
+    box-shadow: 0 0 24px rgba(212, 175, 55, 0.35);
+}
+
+.cnm-dm-domino-btn:focus-visible,
+.cnm-rs-filter-pill:focus-visible {
+    outline: 2px solid #38BDF8;
+    outline-offset: 2px;
+}
+
+body.cnm-dm-domino-active #cnmDmNextMissionSection {
+    position: relative;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    background: linear-gradient(180deg, rgba(212, 175, 55, 0.08) 0%, rgba(17, 26, 43, 0.94) 100%);
+    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.24), 0 18px 42px rgba(2, 6, 23, 0.56);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+body.cnm-dm-domino-active #cnmDmRemainingSection,
+body.cnm-dm-domino-active #cnmDmUnscheduledSection,
+body.cnm-dm-domino-active #cnmDmOverdueSection,
+body.cnm-dm-domino-active #cnmDmCompletedSection {
+    opacity: 0.34;
+    filter: saturate(0.55);
+    transition: opacity 0.22s ease, filter 0.22s ease;
+}
+
+body.cnm-dm-domino-active #cnmDmRemainingSection .cnm-dm-mission-list,
+body.cnm-dm-domino-active #cnmDmUnscheduledSection .cnm-dm-card-stack {
+    max-height: 120px;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+}
+
+body.cnm-dm-domino-active #cnmDmRemainingSection:hover,
+body.cnm-dm-domino-active #cnmDmUnscheduledSection:hover,
+body.cnm-dm-domino-active #cnmDmOverdueSection:hover,
+body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
+    opacity: 0.72;
+}
+
+/* 7. Weekly Planner Subject-Mix & Burnout Guard Strip */
+.cnm-wp-balance-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 15px 18px;
+    margin: 14px 0 18px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(17, 26, 43, 0.95), rgba(11, 18, 32, 0.98));
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 12px 28px rgba(3, 8, 18, 0.3);
+    box-sizing: border-box;
+    max-width: 100%;
+    color: #F8FAFC;
+}
+
+.cnm-wp-balance-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.cnm-wp-balance-title-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 12px;
+}
+
+.cnm-wp-balance-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #38BDF8;
+}
+
+.cnm-wp-balance-summary {
+    font-size: 13px;
+    font-weight: 600;
+    color: #CBD5E1;
+}
+
+.cnm-wp-burnout-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.14);
+    color: #A7F3D0;
+}
+
+.cnm-wp-burnout-badge[data-zone="high"] {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.16);
+    color: #FDE68A;
+}
+
+.cnm-wp-burnout-badge[data-zone="burnout"] {
+    border-color: rgba(244, 63, 94, 0.55);
+    background: rgba(244, 63, 94, 0.18);
+    color: #FECDD3;
+}
+
+.cnm-wp-burnout-badge[data-zone="unset"] {
+    border-color: rgba(148, 163, 184, 0.32);
+    background: rgba(148, 163, 184, 0.12);
+    color: #CBD5E1;
+}
+
+.cnm-wp-mix-bar {
+    display: flex;
+    width: 100%;
+    height: 11px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.15);
+}
+
+.cnm-wp-mix-seg {
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.cnm-wp-mix-seg--physics { background: #38BDF8; }
+.cnm-wp-mix-seg--chemistry { background: #10B981; }
+.cnm-wp-mix-seg--maths { background: #A78BFA; }
+.cnm-wp-mix-seg--revision { background: #D4AF37; }
+
+.cnm-wp-mix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.cnm-wp-mix-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #E2E8F0;
+}
+
+.cnm-wp-mix-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* 8. Rank Snapshot High-ROI Filter Chips & Syllabus Confidence Bar */
+.cnm-rs-tactical-hud {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(17, 26, 43, 0.94), rgba(11, 18, 32, 0.96));
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.cnm-rs-conf-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.cnm-rs-conf-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #38BDF8;
+}
+
+.cnm-rs-conf-stat {
+    font-size: 13px;
+    font-weight: 700;
+    color: #F8FAFC;
+    font-variant-numeric: tabular-nums;
+}
+
+.cnm-rs-conf-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.18);
+}
+
+.cnm-rs-conf-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38BDF8 0%, #10B981 55%, #D4AF37 100%);
+    transition: width 0.4s ease;
+}
+
+.cnm-rs-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.cnm-rs-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: rgba(15, 23, 42, 0.78);
+    color: #CBD5E1;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    box-sizing: border-box;
+}
+
+.cnm-rs-filter-pill:hover {
+    border-color: rgba(56, 189, 248, 0.6);
+    color: #F8FAFC;
+}
+
+.cnm-rs-filter-pill.is-active,
+.cnm-rs-filter-pill[aria-pressed="true"] {
+    border-color: #D4AF37;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(56, 189, 248, 0.14));
+    color: #FEF3C7;
+}
+
+.cnm-rs-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.cnm-rs-filter-empty {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px dashed rgba(148, 163, 184, 0.32);
+    color: #CBD5E1;
+    font-size: 13px;
+    text-align: center;
+}
+
+.cnm-rs-row-filtered-out {
+    display: none !important;
+}
+
+@media (max-width: 640px) {
+    .cnm-dm-execution-hud,
+    .cnm-wp-balance-strip,
+    .cnm-rs-tactical-hud {
+        padding: 12px 14px;
+    }
+    .cnm-dm-domino-btn {
+        width: 100%;
+    }
+    .cnm-rs-filter-pill {
+        flex: 1 1 calc(50% - 4px);
+        font-size: 12px;
+        padding: 8px 10px;
+    }
+}
+
+@media (max-width: 360px) {
+    .cnm-rs-filter-pill {
+        flex: 1 1 100%;
+    }
+}
+
+/* =========================================================================
+   WAVE 2: REFOCUS Flagship Suite (Blueprint, Autopsy, Review, Strategy, Wins)
+   ========================================================================= */
+
+.cnm-w2-hud-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(17, 26, 43, 0.96), rgba(8, 15, 29, 0.98));
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 14px 34px rgba(3, 8, 18, 0.34);
+    box-sizing: border-box;
+    max-width: 100%;
+    color: #F8FAFC;
+}
+
+.cnm-w2-hud-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+}
+
+.cnm-w2-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #D4AF37;
+    margin-bottom: 2px;
+}
+
+.cnm-w2-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #F8FAFC;
+}
+
+.cnm-w2-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    background: rgba(56, 189, 248, 0.12);
+    color: #BAE6FD;
+}
+
+.cnm-w2-pill--gold {
+    border-color: rgba(212, 175, 55, 0.42);
+    background: rgba(212, 175, 55, 0.14);
+    color: #FDE68A;
+}
+
+.cnm-w2-pill--emerald {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.14);
+    color: #A7F3D0;
+}
+
+.cnm-w2-pill--rose {
+    border-color: rgba(244, 63, 94, 0.45);
+    background: rgba(244, 63, 94, 0.16);
+    color: #FECDD3;
+}
+
+/* 9. Blueprint: 3-Phase Strategic Horizon Bar & Capacity Feasibility */
+.cnm-bp-phases-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cnm-bp-horizon-step {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(15, 23, 42, 0.72);
+    text-align: left;
+    color: #CBD5E1;
+    font-family: inherit;
+    min-height: 44px;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease;
+    box-sizing: border-box;
+}
+
+.cnm-bp-horizon-step:hover {
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #F8FAFC;
+}
+
+.cnm-bp-horizon-step.is-current {
+    border-color: rgba(212, 175, 55, 0.7);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.16), rgba(56, 189, 248, 0.1));
+    color: #FEF3C7;
+}
+
+.cnm-bp-horizon-step__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #38BDF8;
+}
+
+.cnm-bp-horizon-step.is-current .cnm-bp-horizon-step__top {
+    color: #D4AF37;
+}
+
+.cnm-bp-horizon-step__title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #F8FAFC;
+}
+
+.cnm-bp-horizon-step__meta {
+    font-size: 12px;
+    color: #94A3B8;
+}
+
+.cnm-bp-feas-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 4px;
+}
+
+.cnm-bp-feas-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: #CBD5E1;
+}
+
+.cnm-bp-feas-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.16);
+}
+
+.cnm-bp-feas-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38BDF8 0%, #D4AF37 100%);
+}
+
+.cnm-bp-feas-fill.is-overloaded {
+    background: linear-gradient(90deg, #F59E0B 0%, #F43F5E 100%);
+}
+
+/* 10. Mock Autopsy: Marks-Recovery Conversion Funnel */
+.cnm-ma-funnel-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cnm-ma-funnel-stage {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.74);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-sizing: border-box;
+}
+
+.cnm-ma-funnel-stage__kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #94A3B8;
+    margin-bottom: 4px;
+}
+
+.cnm-ma-funnel-stage__val {
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #F8FAFC;
+    line-height: 1.15;
+}
+
+.cnm-ma-funnel-stage__sub {
+    font-size: 11px;
+    color: #94A3B8;
+    margin-top: 3px;
+}
+
+.cnm-ma-cause-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* 11. Weekly Review: Executive Week-in-Review Telemetry Strip */
+.cnm-wr-exec-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cnm-wr-exec-tile {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.74);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-sizing: border-box;
+}
+
+.cnm-wr-exec-tile__lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #94A3B8;
+    margin-bottom: 4px;
+}
+
+.cnm-wr-exec-tile__val {
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #F8FAFC;
+}
+
+.cnm-wr-exec-tile__sub {
+    font-size: 11px;
+    color: #94A3B8;
+    margin-top: 3px;
+}
+
+/* 12. Strategy Sessions: Masterclass Tactical Deck Header */
+.cnm-ss-hud-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+}
+
+.cnm-ss-cov-wrap {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.cnm-ss-cov-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: #CBD5E1;
+    margin-bottom: 5px;
+}
+
+.cnm-ss-cov-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.18);
+}
+
+.cnm-ss-cov-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38BDF8 0%, #D4AF37 100%);
+}
+
+.cnm-ss-hud-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cnm-ss-hud-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: rgba(15, 23, 42, 0.78);
+    color: #CBD5E1;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.cnm-ss-hud-chip:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #F8FAFC;
+}
+
+.cnm-ss-hud-chip.is-active,
+.cnm-ss-hud-chip[aria-pressed="true"] {
+    border-color: #D4AF37;
+    background: rgba(212, 175, 55, 0.18);
+    color: #FEF3C7;
+}
+
+.cnm-ss-hud-chip:focus-visible,
+.cnm-bp-horizon-step:focus-visible {
+    outline: 2px solid #38BDF8;
+    outline-offset: 2px;
+}
+
+/* 13. Progress & Wins: Evidence-Backed Milestone Badge Showcase */
+.cnm-pw-badges-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.cnm-pw-milestone-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 13px;
+    background: rgba(15, 23, 42, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-sizing: border-box;
+}
+
+.cnm-pw-milestone-card.is-unlocked {
+    border-color: rgba(212, 175, 55, 0.6);
+    background: linear-gradient(145deg, rgba(212, 175, 55, 0.14), rgba(16, 185, 129, 0.08));
+}
+
+.cnm-pw-ms-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cnm-pw-ms-icon {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.cnm-pw-ms-state {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    color: #CBD5E1;
+}
+
+.cnm-pw-milestone-card.is-unlocked .cnm-pw-ms-state {
+    background: rgba(16, 185, 129, 0.18);
+    color: #A7F3D0;
+}
+
+.cnm-pw-ms-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #F8FAFC;
+}
+
+.cnm-pw-ms-desc {
+    font-size: 12px;
+    color: #94A3B8;
+}
+
+.cnm-pw-ms-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cnm-pw-ms-bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #CBD5E1;
+}
+
+.cnm-pw-ms-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.18);
+}
+
+.cnm-pw-ms-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38BDF8 0%, #D4AF37 100%);
+}
+
+.cnm-pw-milestone-card.is-unlocked .cnm-pw-ms-fill {
+    background: linear-gradient(90deg, #10B981 0%, #D4AF37 100%);
+}
+
+@media (max-width: 960px) {
+    .cnm-ma-funnel-grid,
+    .cnm-wr-exec-grid,
+    .cnm-pw-badges-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cnm-bp-phases-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .cnm-w2-hud-card {
+        padding: 13px 14px;
+    }
+    .cnm-ma-funnel-grid,
+    .cnm-wr-exec-grid,
+    .cnm-pw-badges-grid {
+        grid-template-columns: 1fr;
+    }
+    .cnm-ss-hud-chip {
+        flex: 1 1 calc(50% - 4px);
+    }
+}
+
+@media (max-width: 360px) {
+    .cnm-ss-hud-chip {
+        flex: 1 1 100%;
+    }
+}
+
+/* ==========================================================================
+   Wave 2B: Futuristic Gen-Z Auth Portal & Calm Executive Parent Portal
+   ========================================================================== */
+
+.cnm-auth-stage {
+    min-height: 100vh;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background-color: #070E1B;
+    background-image:
+        radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.16), transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.11), transparent 46%),
+        radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.06), transparent 60%);
+    color: #F8FAFC;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow-x: clip;
+}
+
+.cnm-auth-shell {
+    width: 100%;
+    max-width: 1080px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 28px;
+    align-items: stretch;
+    box-sizing: border-box;
+}
+
+.cnm-auth-arch-panel {
+    position: relative;
+    width: auto;
+    inset: auto;
+    z-index: auto;
+    background: linear-gradient(155deg, rgba(17, 26, 43, 0.94), rgba(8, 15, 29, 0.92));
+    border: 1px solid rgba(245, 158, 11, 0.24);
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 24px 64px rgba(2, 6, 23, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(18px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 22px;
+    min-width: 0;
+}
+
+.cnm-auth-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.36);
+    color: #FCD34D;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cnm-auth-arch-title {
+    margin: 12px 0 8px;
+    font-size: clamp(24px, 2.8vw, 31px);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #F8FAFC;
+}
+
+.cnm-auth-arch-sub {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #94A3B8;
+}
+
+.cnm-auth-programs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cnm-auth-program-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: rgba(8, 15, 29, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.cnm-auth-program-row:hover {
+    border-color: rgba(245, 158, 11, 0.35);
+    transform: translateY(-1px);
+}
+
+.cnm-auth-program-badge {
+    flex-shrink: 0;
+    min-width: 92px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #FCD34D;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.cnm-auth-program-desc {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #CBD5E1;
+}
+
+.cnm-auth-arch-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 12px;
+    color: #94A3B8;
+}
+
+.cnm-auth-card {
+    width: 100%;
+    max-width: 100% !important;
+    background: rgba(17, 26, 43, 0.90) !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    border-radius: 20px !important;
+    padding: 36px 32px !important;
+    box-shadow: 0 24px 64px rgba(2, 6, 23, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.cnm-auth-card .cnm-input {
+    min-height: 46px;
+    background: rgba(8, 15, 29, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #F8FAFC;
+    border-radius: 12px;
+    box-sizing: border-box;
+}
+
+.cnm-auth-card .cnm-input:focus {
+    border-color: #F59E0B;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    outline: none;
+}
+
+.cnm-auth-pwd-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.cnm-auth-pwd-input {
+    width: 100%;
+    padding-right: 52px !important;
+}
+
+.cnm-auth-pwd-toggle {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #94A3B8;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.cnm-auth-pwd-toggle:hover,
+.cnm-auth-pwd-toggle:focus-visible {
+    color: #FCD34D;
+    background-color: rgba(245, 158, 11, 0.10);
+    outline: none;
+}
+
+.cnm-auth-submit-btn,
+.cnm-auth-card button[type="submit"] {
+    min-height: 48px !important;
+    font-weight: 700 !important;
+    border-radius: 12px !important;
+}
+
+.cnm-auth-link-hit,
+.cnm-auth-card a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+}
+
+.cnm-parent-exec-shell .cnm-cards-grid {
+    min-width: 0;
+}
+
+.cnm-parent-exec-shell .cnm-cards-grid > .cnm-card {
+    max-width: 100%;
+}
+
+@media (max-width: 960px) {
+    .cnm-parent-exec-shell .cnm-cards-grid > .cnm-card[style*="span 3"] {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+.cnm-auth-card select.cnm-input {
+    min-height: 46px;
+    background-color: rgba(8, 15, 29, 0.88) !important;
+    color: #F8FAFC !important;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+}
+
+.cnm-reg-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.cnm-reg-pwd-strength {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cnm-reg-pwd-bars {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.cnm-reg-pwd-seg {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cnm-reg-pwd-seg.is-weak {
+    background: #F87171;
+}
+
+.cnm-reg-pwd-seg.is-fair {
+    background: #F59E0B;
+}
+
+.cnm-reg-pwd-seg.is-strong {
+    background: #38BDF8;
+}
+
+.cnm-reg-pwd-seg.is-elite {
+    background: #34D399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.4);
+}
+
+.cnm-reg-pwd-label {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: #94A3B8;
+    font-weight: 600;
+}
+
+@media (max-width: 440px) {
+    .cnm-reg-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cnm-onboard-card {
+    width: 100%;
+    max-width: 680px !important;
+    background: rgba(17, 26, 43, 0.92) !important;
+    border: 1px solid rgba(245, 158, 11, 0.24) !important;
+    border-radius: 20px !important;
+    padding: 36px 32px !important;
+    box-shadow: 0 24px 64px rgba(2, 6, 23, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    backdrop-filter: blur(20px);
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.cnm-onboard-launchpad-hdr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.cnm-onboard-stepper-box {
+    background: rgba(8, 15, 29, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+    padding: 16px 18px 14px;
+    margin-bottom: 28px;
+}
+
+.cnm-onboard-stepper-track {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+}
+
+.cnm-onboard-step-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 2;
+    min-width: 44px;
+}
+
+.cnm-onboard-step-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #94A3B8;
+}
+
+.cnm-onboard-choice-card {
+    min-height: 54px;
+    box-sizing: border-box;
+    background: rgba(8, 15, 29, 0.72);
+    border-radius: 12px;
+}
+
+.cnm-onboard-actions button {
+    min-height: 46px !important;
+    border-radius: 12px !important;
+}
+
+/* Calm Executive Parent Observer Portal */
+.cnm-parent-exec-shell {
+    background-color: #070E1B;
+    background-image:
+        radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.08), transparent 36%),
+        radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.07), transparent 42%);
+    overflow-x: clip;
+}
+
+.cnm-parent-exec-shell .cnm-card {
+    background: rgba(17, 26, 43, 0.88);
+    border-color: rgba(148, 163, 184, 0.18);
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
+    backdrop-filter: blur(14px);
+    min-width: 0;
+}
+
+.cnm-parent-exec-shell .cnm-sidebar .cnm-nav-item,
+.cnm-parent-exec-shell .cnm-hamburger-btn {
+    min-height: 44px;
+}
+
+.cnm-parent-guide-strip {
+    background: linear-gradient(135deg, rgba(17, 26, 43, 0.96), rgba(8, 15, 29, 0.92));
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.38);
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.cnm-parent-guide-intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.cnm-parent-guide-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.30);
+    color: #7DD3FC;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cnm-parent-guide-title {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 700;
+    color: #F8FAFC;
+}
+
+.cnm-parent-guide-sub {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: #94A3B8;
+}
+
+.cnm-parent-guide-pill {
+    background: rgba(8, 15, 29, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.cnm-parent-guide-pill-k {
+    font-size: 11px;
+    font-weight: 700;
+    color: #FCD34D;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cnm-parent-guide-pill-v {
+    font-size: 12px;
+    line-height: 1.45;
+    color: #CBD5E1;
+}
+
+@media (max-width: 960px) {
+    .cnm-auth-shell {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    .cnm-parent-guide-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cnm-parent-guide-intro {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 560px) {
+    .cnm-auth-stage {
+        padding: 20px 14px;
+    }
+    .cnm-auth-arch-panel,
+    .cnm-auth-card,
+    .cnm-onboard-card {
+        padding: 22px 18px !important;
+        border-radius: 16px !important;
+    }
+    .cnm-onboard-step-label {
+        display: none;
+    }
+    .cnm-parent-guide-strip {
+        grid-template-columns: 1fr;
+        padding: 14px 14px;
+    }
+}

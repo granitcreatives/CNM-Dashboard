@@ -1,5 +1,50 @@
-<div style="display: flex; min-height: 100vh; align-items: center; justify-content: center; background: radial-gradient(circle at top right, rgba(123, 97, 255, 0.15), transparent), radial-gradient(circle at bottom left, rgba(0, 242, 254, 0.1), transparent); padding: 20px;">
-    <div class="cnm-card cnm-glass-card" style="width: 100%; max-width: 420px; padding: 40px; border-radius: 16px;">
+<?php
+$cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
+$cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
+?>
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<div class="cnm-auth-stage">
+    <div class="cnm-auth-shell">
+        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program System Architecture">
+            <div>
+                <span class="cnm-auth-eyebrow">CNM Operating System · 5-Program Architecture</span>
+                <h2 class="cnm-auth-arch-title">Precision prep without the burnout spiral.</h2>
+                <p class="cnm-auth-arch-sub">One unified command workspace built for focused execution, calm pattern awareness, and measured exam readiness.</p>
+            </div>
+
+            <div class="cnm-auth-programs">
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">RECONNECT</span>
+                    <div class="cnm-auth-program-desc">Master core syllabus concepts through animated video lectures, theory notes, and checkpoint understanding checks.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REINFORCE</span>
+                    <div class="cnm-auth-program-desc">Lock core concepts through spaced retrieval and high-yield PYQ checkpoints.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REFOCUS</span>
+                    <div class="cnm-auth-program-desc">Run distraction-free Pomodoro sprints, daily missions, and calm weekly blueprints.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REWIRE</span>
+                    <div class="cnm-auth-program-desc">Private self-reflection loops to decode test anxiety, procrastination, and energy leaks.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">RISE</span>
+                    <div class="cnm-auth-program-desc">Track verified mock trajectories, error audits, and real exam execution under time pressure.</div>
+                </div>
+            </div>
+
+            <div class="cnm-auth-arch-foot">
+                <span>Private Student Reflection</span>
+                <span>·</span>
+                <span>Verified Exam Telemetry</span>
+                <span>·</span>
+                <span>Zero Distraction Feed</span>
+            </div>
+        </section>
+
+        <div class="cnm-card cnm-glass-card cnm-auth-card" style="padding: 40px; border-radius: 16px;">
         <div style="text-align: center; margin-bottom: 32px;">
             <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">CNM Student OS</h1>
             <p class="cnm-text-body" style="color: var(--text-secondary);">Enter credentials to access your dashboard</p>
@@ -30,9 +75,9 @@
                     <label class="cnm-label-small">Password</label>
                     <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-text-body" style="font-size: 12px; color: var(--primary-gold); text-decoration: none;">Forgot password?</a>
                 </div>
-                <div style="position: relative; display: flex; align-items: center;">
-                    <input type="password" name="pwd" id="login-pwd" class="cnm-input" placeholder="••••••••" required style="width: 100%; padding-right: 40px;">
-                    <button type="button" onclick="togglePasswordVisibility('login-pwd', this)" style="position: absolute; right: 12px; background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); width: 20px; height: 20px;">
+                <div class="cnm-auth-pwd-wrap">
+                    <input type="password" name="pwd" id="login-pwd" class="cnm-input cnm-auth-pwd-input" placeholder="••••••••" required>
+                    <button type="button" class="cnm-auth-pwd-toggle" onclick="togglePasswordVisibility('login-pwd', this)" aria-label="Show or hide password" title="Show or hide password">
                         <svg class="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
@@ -99,7 +144,8 @@
         </script>
 
         <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 24px;">
-            <p class="cnm-text-body" style="font-size: 14px;">Don't have an account? <a href="<?php echo esc_url(home_url('/register')); ?>" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Create an account</a></p>
+            <p class="cnm-text-body" style="font-size: 14px;">Don't have an account? <a href="<?php echo esc_url(home_url('/register')); ?>" class="cnm-auth-link-hit" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Create an account</a></p>
         </div>
+    </div>
     </div>
 </div>

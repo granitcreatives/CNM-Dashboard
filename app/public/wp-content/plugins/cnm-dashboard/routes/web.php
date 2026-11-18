@@ -35,6 +35,20 @@ $router->web('/dashboard/journey', 'CNM\\Dashboard\\Modules\\Dashboard\\Controll
     StudentRoleMiddleware::class
 ]);
 
+// Test Management Scorecard & History Web Routes
+$router->web('/tests/{id}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/dashboard/tests/{id}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/tests/history', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderHistoryPage', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+
 // 4. Enforce login and parent role checks for parent dashboard portal
 $router->web('/parent', 'CNM\\Dashboard\\App\\Controllers\\DashboardController@parentIndex', [
     LoginMiddleware::class,
@@ -133,6 +147,19 @@ $router->put('/courses/lessons/{id}', \CNM\Dashboard\App\Controllers\CourseAdmin
 $router->delete('/courses/lessons/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLesson');
 $router->post('/courses/lessons/{id}/resource', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@uploadLessonResource');
 $router->delete('/courses/lessons/{id}/resource', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLessonResource');
+$router->get('/courses/admin/upload-limits', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getUploadLimits');
+$router->post('/courses/lessons/{id}/publish', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@publishLesson');
+$router->post('/courses/lessons/{id}/unpublish', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@unpublishLesson');
+$router->post('/courses/lessons/{id}/media-upload', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@uploadLessonMedia');
+$router->post('/courses/lessons/{id}/captions', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@uploadLessonCaptions');
+$router->delete('/courses/lessons/{id}/captions', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLessonCaptions');
+$router->post('/courses/lessons/{id}/visuals', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@uploadLessonVisual');
+$router->delete('/courses/lessons/{id}/visuals/{visualId}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLessonVisual');
+$router->post('/courses/lessons/{id}/formula-chart', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@saveLessonFormulaChart');
+$router->delete('/courses/lessons/{id}/formula-chart', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLessonFormulaChart');
+$router->post('/courses/lessons/{id}/handbook', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@saveLessonHandbook');
+$router->delete('/courses/lessons/{id}/handbook', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@deleteLessonHandbook');
+$router->post('/courses/lessons/{id}/outline', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@saveLessonOutline');
 $router->get('/courses/lessons/{id}/checkpoint', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getLessonCheckpoint');
 $router->post('/courses/lessons/{id}/checkpoint', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@saveLessonCheckpoint');
 $router->post('/courses/checkpoints/{id}/publish', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@publishCheckpoint');
@@ -140,8 +167,13 @@ $router->post('/courses/checkpoints/{id}/unpublish', \CNM\Dashboard\App\Controll
 
 // 10. LMS Student Learning API Endpoints
 $router->get('/courses/catalogue', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@catalogue');
+$router->get('/courses/library', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getConceptLibrary');
+$router->get('/courses/revisit', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getRevisitList');
+$router->get('/courses/lessons/{id}/understanding', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonUnderstanding');
+$router->post('/courses/lessons/{id}/understanding', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveLessonUnderstanding');
 $router->get('/courses/{id}', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@courseDetail');
 $router->get('/courses/lessons/{id}', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@lessonView');
+$router->get('/courses/lessons/{id}/supplements', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonSupplements');
 $router->get('/courses/lessons/{id}/resource', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonResource');
 $router->post('/courses/lessons/{id}/session', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@requestPlaybackSession');
 $router->get('/courses/lessons/{id}/media', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@mediaStream');
@@ -151,7 +183,13 @@ $router->get('/courses/lessons/{id}/note', \CNM\Dashboard\App\Controllers\Course
 $router->post('/courses/lessons/{id}/note', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveLessonNote');
 $router->get('/courses/lessons/{id}/bookmarks', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getBookmarks');
 $router->post('/courses/lessons/{id}/bookmarks', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveBookmark');
+$router->post('/courses/lessons/{id}/bookmarks/{bookmarkId}', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@updateBookmark');
 $router->delete('/courses/lessons/{id}/bookmarks/{bookmarkId}', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@deleteBookmark');
+$router->get('/courses/lessons/{id}/exploration', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonExploration');
+$router->post('/courses/lessons/{id}/exploration/predict', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveExplorationPrediction');
+$router->post('/courses/lessons/{id}/exploration/explore', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveExplorationModel');
+$router->post('/courses/lessons/{id}/exploration/explain', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveExplorationExplanation');
+$router->post('/courses/lessons/{id}/exploration/reflect', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveExplorationReflection');
 $router->get('/courses/lessons/{id}/checkpoint/student', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@getLessonCheckpoint');
 $router->post('/courses/checkpoints/{id}/save', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@saveCheckpointProgress');
 $router->post('/courses/checkpoints/{id}/submit', \CNM\Dashboard\App\Controllers\CourseStudentController::class . '@submitCheckpoint');
@@ -170,6 +208,20 @@ $router->web('/dashboard/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseStud
     LoginMiddleware::class,
     StudentRoleMiddleware::class
 ]);
+$router->web('/dashboard/courses/library', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showConceptLibraryWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/dashboard/courses/revisit', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showRevisitListWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/dashboard/courses/lesson/{id}/captions.vtt', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@streamLessonCaptionsWeb', [
+    LoginMiddleware::class
+]);
+$router->web('/dashboard/courses/lesson/{id}/visual/{visualId}', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@streamLessonVisualWeb', [
+    LoginMiddleware::class
+]);
 $router->web('/dashboard/courses/lesson/{id}', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showLessonWeb', [
     LoginMiddleware::class,
     StudentRoleMiddleware::class
@@ -178,6 +230,10 @@ $router->web('/dashboard/courses/lesson/{id}/resource', 'CNM\\Dashboard\\App\\Co
     LoginMiddleware::class
 ]);
 $router->web('/dashboard/courses/{id}', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showCourseOutlineWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/dashboard/courses/view/{id}', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showCourseOutlineWeb', [
     LoginMiddleware::class,
     StudentRoleMiddleware::class
 ]);
@@ -212,8 +268,13 @@ $router->get('/journey/{id}', \CNM\Dashboard\Journey\JourneyController::class . 
 
 // 15. Doubt Resolution REST API & Web Routes
 $router->post('/courses/doubts/submit', \CNM\Dashboard\App\Controllers\DoubtController::class . '@submitDoubt');
+$router->post('/courses/doubts/reconcile', \CNM\Dashboard\App\Controllers\DoubtController::class . '@reconcileDoubt');
 $router->get('/courses/doubts/my', \CNM\Dashboard\App\Controllers\DoubtController::class . '@myDoubts');
 $router->get('/courses/doubts/lesson/{id}', \CNM\Dashboard\App\Controllers\DoubtController::class . '@getDoubtsForLesson');
+$router->get('/courses/lessons/{id}/doubt-drafts', \CNM\Dashboard\App\Controllers\DoubtController::class . '@getLessonDrafts');
+$router->post('/courses/lessons/{id}/doubt-drafts', \CNM\Dashboard\App\Controllers\DoubtController::class . '@saveLessonDraft');
+$router->delete('/courses/lessons/{id}/doubt-drafts/{draftUid}', \CNM\Dashboard\App\Controllers\DoubtController::class . '@deleteLessonDraft');
+$router->post('/courses/lessons/{id}/doubt-drafts/{draftUid}/delete', \CNM\Dashboard\App\Controllers\DoubtController::class . '@deleteLessonDraft');
 $router->get('/courses/doubts/{id}', \CNM\Dashboard\App\Controllers\DoubtController::class . '@getDoubt');
 $router->post('/courses/doubts/{id}/reply', \CNM\Dashboard\App\Controllers\DoubtController::class . '@replyDoubt');
 $router->post('/courses/doubts/{id}/resolve', \CNM\Dashboard\App\Controllers\DoubtController::class . '@resolveDoubt');
@@ -417,6 +478,22 @@ $router->post('/refocus/progress-wins/personal-win/update', \CNM\Dashboard\App\C
 $router->post('/refocus/progress-wins/personal-win/delete', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@deletePersonalWin');
 $router->post('/refocus/progress-wins/favourite', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@setFavourite');
 $router->post('/refocus/progress-wins/private-note', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@savePrivateNote');
+
+// 28. Programme Modular Routes (Isolated per Builder Swarm Agent)
+$cnmRoutesDir = __DIR__;
+if (file_exists($cnmRoutesDir . '/reconnect-authoring.php')) {
+    require_once $cnmRoutesDir . '/reconnect-authoring.php';
+}
+if (file_exists($cnmRoutesDir . '/reinforce.php')) {
+    require_once $cnmRoutesDir . '/reinforce.php';
+}
+if (file_exists($cnmRoutesDir . '/rewire.php')) {
+    require_once $cnmRoutesDir . '/rewire.php';
+}
+if (file_exists($cnmRoutesDir . '/rise.php')) {
+    require_once $cnmRoutesDir . '/rise.php';
+}
+
 
 
 

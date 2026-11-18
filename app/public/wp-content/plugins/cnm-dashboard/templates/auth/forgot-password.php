@@ -1,5 +1,50 @@
-<div style="display: flex; min-height: 100vh; align-items: center; justify-content: center; background: radial-gradient(circle at top right, rgba(123, 97, 255, 0.15), transparent), radial-gradient(circle at bottom left, rgba(0, 242, 254, 0.1), transparent); padding: 20px;">
-    <div class="cnm-card cnm-glass-card" style="width: 100%; max-width: 420px; padding: 40px; border-radius: 16px;">
+<?php
+$cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
+$cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
+?>
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<div class="cnm-auth-stage">
+    <div class="cnm-auth-shell">
+        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program System Architecture">
+            <div>
+                <span class="cnm-auth-eyebrow">CNM Operating System · Secure Account Recovery</span>
+                <h2 class="cnm-auth-arch-title">Resume your workspace without losing momentum.</h2>
+                <p class="cnm-auth-arch-sub">Your rehearsal scores, daily mission records, spaced drill queue, and private REWIRE logs remain securely preserved while you reset access.</p>
+            </div>
+
+            <div class="cnm-auth-programs">
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">RECONNECT</span>
+                    <div class="cnm-auth-program-desc">Master core syllabus concepts through animated video lectures, theory notes, and checkpoint understanding checks.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REINFORCE</span>
+                    <div class="cnm-auth-program-desc">Spaced revision queues and mistake-redemption cards stay synced.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REFOCUS</span>
+                    <div class="cnm-auth-program-desc">Completed Pomodoro focus blocks and weekly blueprints remain logged.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REWIRE</span>
+                    <div class="cnm-auth-program-desc">Personal cognitive resets &amp; private win notes remain strictly encrypted to you.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">RISE</span>
+                    <div class="cnm-auth-program-desc">Timed exam rehearsals and official mock trajectories stay ready to resume.</div>
+                </div>
+            </div>
+
+            <div class="cnm-auth-arch-foot">
+                <span>Zero Data Loss</span>
+                <span>·</span>
+                <span>Nonce-Protected Reset</span>
+                <span>·</span>
+                <span>Instant Re-Entry</span>
+            </div>
+        </section>
+
+        <div class="cnm-card cnm-glass-card cnm-auth-card" style="width: 100%; max-width: 420px; padding: 40px; border-radius: 16px;">
         <div style="text-align: center; margin-bottom: 32px;">
             <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Recover Password</h1>
             <p class="cnm-text-body" style="color: var(--text-secondary);">Enter your email address to receive a password reset link</p>
@@ -51,7 +96,8 @@
         </script>
 
         <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 24px;">
-            <p class="cnm-text-body" style="font-size: 14px;"><a href="<?php echo esc_url(home_url('/login')); ?>" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Return to Sign In</a></p>
+            <p class="cnm-text-body" style="font-size: 14px;"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Return to Sign In</a></p>
+        </div>
         </div>
     </div>
 </div>

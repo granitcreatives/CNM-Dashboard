@@ -76,6 +76,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <?php endif; ?>
                     </div>
                 </div>
+
+                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-signout-btn cnm-btn cnm-btn-secondary" style="margin-left: 12px; font-size: 12px; padding: 6px 12px; min-height: 32px; display: inline-flex; align-items: center; text-decoration: none;" title="Sign Out">
+                    Sign Out
+                </a>
             </div>
         </header>
 
@@ -231,6 +235,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
                 </div>
+
+                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-signout-btn cnm-btn cnm-btn-secondary" style="margin-left: 12px; font-size: 12px; padding: 6px 12px; min-height: 32px; display: inline-flex; align-items: center; text-decoration: none;" title="Sign Out">
+                    Sign Out
+                </a>
             </div>
 
             <!-- Journey Page View (Version 2) -->

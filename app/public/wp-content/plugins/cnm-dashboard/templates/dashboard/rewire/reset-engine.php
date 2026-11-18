@@ -10,7 +10,7 @@
  * - Single reactive state-to-DOM render pipeline with container event delegation.
  * - Fixed height Recent Resets card with vertical scrolling for >3 items.
  */
-include __DIR__ . '/_rewire-shared.php';
+include_once __DIR__ . '/_rewire-shared.php';
 
 $studentId = (int) ($dto->studentId ?? get_current_user_id());
 $analytics = cnm_app(\CNM\Dashboard\Services\ToolAnalyticsService::class);
@@ -41,47 +41,10 @@ $defaultHistory = [
     ['id' => 'h-3', 'date' => date('d M Y', strtotime('-4 days')), 'cause' => 'Low Energy Day',      'mins' => 4, 'type' => 'Thought Dump',   'note' => 'Released mock anxiety', 'timestamp' => strtotime('-4 days')],
 ];
 
-// Permanent Append-Only History Load
-$rawDbHistory = (!empty($reData['history']) && is_array($reData['history'])) ? $reData['history'] : [];
-if (empty($rawDbHistory)) {
-    $history = $defaultHistory;
-} else {
-    $history = $rawDbHistory;
-    foreach ($defaultHistory as $defH) {
-        $exists = false;
-        foreach ($history as $h) {
-            if ((!empty($h['id']) && $h['id'] === $defH['id']) || (!empty($h['timestamp']) && $h['timestamp'] === $defH['timestamp'])) {
-                $exists = true;
-                break;
-            }
-        }
-        if (!$exists) {
-            $history[] = $defH;
-        }
-    }
-}
+// Read-only history load: Pure GET view rendering without side effects.
+// Real session logs are persisted only upon user completion via POST /tools/state.
+$history = (!empty($reData['history']) && is_array($reData['history'])) ? $reData['history'] : [];
 usort($history, fn($a, $b) => ($b['timestamp'] ?? 0) <=> ($a['timestamp'] ?? 0));
-
-// Daily Rollover Engine for Reset Engine
-$stateNeedsSave = false;
-if ($lastSessionDate !== null && $lastSessionDate < $todayStr) {
-    $reData['last_session_date']    = $todayStr;
-    $reData['breathing_cycles']     = 0;
-    $reData['breathing_completed']  = false;
-    $reData['today_reset_completed']= false;
-    $reData['history']              = $history;
-    $stateNeedsSave = true;
-} else if ($lastSessionDate === null) {
-    $reData['last_session_date']    = $todayStr;
-    $reData['history']              = $history;
-    $stateNeedsSave = true;
-} else {
-    $reData['history'] = $history;
-}
-
-if ($stateNeedsSave) {
-    $repo->saveState($studentId, 'reset_engine', 'default', $reData);
-}
 
 // Read source data properties
 $selectedTool            = $reData['selected_tool'] ?? 'breathing';

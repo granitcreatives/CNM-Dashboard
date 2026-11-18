@@ -13,7 +13,7 @@ $restNonce   = wp_create_nonce('wp_rest');
 $siteUrl     = site_url();
 
 global $wpdb;
-$tableAudits = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::ensureIdentityAuditTableSchema($wpdb);
+$tableAudits = $wpdb->prefix . 'cnm_identity_audits';
 $approvedBeliefs = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::getApprovedBeliefLibrary();
 
 // Fetch existing identity audit history for initial server-side render

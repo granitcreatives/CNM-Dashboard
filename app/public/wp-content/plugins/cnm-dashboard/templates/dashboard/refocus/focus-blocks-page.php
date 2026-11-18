@@ -24,12 +24,15 @@ $themeCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-theme.css';
 $themeCssVer = is_file($themeCssDiskPath) ? (string) filemtime($themeCssDiskPath) : '1.1.0';
 $fbCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-focus-blocks.css';
 $fbCssVer = is_file($fbCssDiskPath) ? (string) filemtime($fbCssDiskPath) : '1.0.0';
+$zenCssDiskPath = dirname(__DIR__, 3) . '/assets/css/refocus-zen.css';
+$zenCssVer = is_file($zenCssDiskPath) ? (string) filemtime($zenCssDiskPath) : '1.0.0';
 $fbJsDiskPath = dirname(__DIR__, 3) . '/assets/js/refocus-focus-blocks.js';
 $fbJsVer = is_file($fbJsDiskPath) ? (string) filemtime($fbJsDiskPath) : '1.0.0';
 
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = add_query_arg('ver', $themeCssVer, plugins_url('assets/css/refocus-theme.css', $pluginMainFile));
 $fbCssUrl = add_query_arg('ver', $fbCssVer, plugins_url('assets/css/refocus-focus-blocks.css', $pluginMainFile));
+$zenCssUrl = add_query_arg('ver', $zenCssVer, plugins_url('assets/css/refocus-zen.css', $pluginMainFile));
 $fbJsUrl = add_query_arg('ver', $fbJsVer, plugins_url('assets/js/refocus-focus-blocks.js', $pluginMainFile));
 
 $status = (string) ($focus_envelope['status'] ?? 'ok');
@@ -60,8 +63,14 @@ $weeklyPlannerUrl = (string) ($returnCtx['weekly_planner_url'] ?? ($isParentView
 
 $ready = is_array($vm['ready'] ?? null) ? $vm['ready'] : [];
 $selectedMission = is_array($ready['selected_mission'] ?? null) ? $ready['selected_mission'] : null;
-$suggestedMins = (int) ($ready['suggested_duration_minutes'] ?? 90);
-$suggestionLabel = (string) ($ready['duration_suggestion_label'] ?? '90 min default · Adjust anytime.');
+$rawPreset = isset($_GET['preset']) ? (int) $_GET['preset'] : (isset($_GET['suggested_duration']) ? (int) $_GET['suggested_duration'] : 0);
+if ($rawPreset > 0) {
+    $suggestedMins = $rawPreset;
+    $suggestionLabel = $rawPreset . ' min preset selected · Ready to focus.';
+} else {
+    $suggestedMins = (int) ($ready['suggested_duration_minutes'] ?? 90);
+    $suggestionLabel = (string) ($ready['duration_suggestion_label'] ?? '90 min default · Adjust anytime.');
+}
 $summary = is_array($vm['summary'] ?? null) ? $vm['summary'] : [];
 $recToday = is_array($summary['recorded_today'] ?? null) ? $summary['recorded_today'] : [];
 $sevenAvg = is_array($summary['seven_day_average'] ?? null) ? $summary['seven_day_average'] : [];
@@ -92,6 +101,7 @@ $renderNavIcon = static function (string $key): string {
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($fbCssUrl); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmFbMainContent">Skip to Focus Blocks</a>
@@ -191,6 +201,30 @@ $renderNavIcon = static function (string $key): string {
                         </div>
                     </div>
                 </header>
+
+                <!-- Ambient Deep-Work Soundscape Synthesizer & Zen Mode Control -->
+                <section class="cnm-zen-audio-bar" id="cnmFbSoundscapeBar" aria-label="Ambient focus soundscape and zen mode">
+                    <div class="cnm-zen-audio-bar__left">
+                        <span class="cnm-zen-audio-label">&#127911; Ambient Audio</span>
+                        <div class="cnm-zen-audio-pills" role="group" aria-label="Soundscape preset">
+                            <button type="button" class="cnm-zen-audio-pill is-active" data-zen-audio="off" aria-pressed="true">Off</button>
+                            <button type="button" class="cnm-zen-audio-pill" data-zen-audio="brown" aria-pressed="false">Warm Brown Noise</button>
+                            <button type="button" class="cnm-zen-audio-pill" data-zen-audio="rain" aria-pressed="false">Soft Rain</button>
+                            <button type="button" class="cnm-zen-audio-pill" data-zen-audio="40hz" aria-pressed="false">40Hz Deep Focus Hum</button>
+                        </div>
+                    </div>
+                    <div class="cnm-zen-audio-bar__right">
+                        <div class="cnm-zen-vol-wrap">
+                            <label class="cnm-zen-vol-label" for="cnmZenAudioVolume">Vol</label>
+                            <input type="range" id="cnmZenAudioVolume" class="cnm-zen-vol-slider" min="5" max="100" value="35" aria-label="Ambient audio volume">
+                            <span class="cnm-zen-vol-pct" id="cnmZenAudioVolPct">35%</span>
+                        </div>
+                        <span class="cnm-zen-audio-status" id="cnmZenAudioStatus" data-active="false">Audio off</span>
+                        <button type="button" class="cnm-zen-toggle-btn" id="cnmZenToggleBtn" aria-pressed="false">
+                            &#127756; Zen Fullscreen Mode
+                        </button>
+                    </div>
+                </section>
 
                 <!-- Distinct Recovery, Two-Tab, Uncertain-Interval & Conflict Banners -->
                 <div id="focusActiveRecoveryBanner" class="cnm-fb-banner cnm-fb-banner-recovery" hidden role="status" aria-live="polite">
@@ -365,11 +399,11 @@ $renderNavIcon = static function (string $key): string {
                             <div class="cnm-fb-field">
                                 <span class="cnm-fb-label" id="cnmFbDurationGroupLabel">Focus duration</span>
                                 <div class="cnm-fb-duration-grid" role="group" aria-labelledby="cnmFbDurationGroupLabel">
-                                    <button type="button" class="cnm-fb-dur-btn" id="btnDuration25" data-duration-preset="25">25 min</button>
-                                    <button type="button" class="cnm-fb-dur-btn" id="btnDuration45" data-duration-preset="45">45 min</button>
+                                    <button type="button" class="cnm-fb-dur-btn<?php echo $suggestedMins === 25 ? ' active' : ''; ?>" id="btnDuration25" data-duration-preset="25">25 min</button>
+                                    <button type="button" class="cnm-fb-dur-btn<?php echo in_array($suggestedMins, [45, 50], true) ? ' active' : ''; ?>" id="btnDuration45" data-duration-preset="<?php echo $suggestedMins === 50 ? '50' : '45'; ?>"><?php echo $suggestedMins === 50 ? '50 min' : '45 min'; ?></button>
                                     <button type="button" class="cnm-fb-dur-btn<?php echo $suggestedMins === 60 ? ' active' : ''; ?>" id="btnDuration60" data-duration-preset="60">60 min</button>
-                                    <button type="button" class="cnm-fb-dur-btn<?php echo $suggestedMins === 90 ? ' active' : ''; ?>" id="btnDuration90" data-duration-preset="90">90 min</button>
-                                    <button type="button" class="cnm-fb-dur-btn" id="btnDurationCustom" data-duration-preset="custom">Custom</button>
+                                    <button type="button" class="cnm-fb-dur-btn<?php echo (!in_array($suggestedMins, [25, 45, 50, 60], true) && $suggestedMins === 90) ? ' active' : ''; ?>" id="btnDuration90" data-duration-preset="90">90 min</button>
+                                    <button type="button" class="cnm-fb-dur-btn<?php echo (!in_array($suggestedMins, [25, 45, 50, 60, 90], true)) ? ' active' : ''; ?>" id="btnDurationCustom" data-duration-preset="custom">Custom</button>
                                 </div>
                                 <div class="cnm-fb-custom-dur-wrap" id="cnmFbCustomDurationWrap" hidden>
                                     <label for="cnmFbCustomDurationInput">Custom duration (minutes, 5–300)</label>
@@ -435,8 +469,33 @@ $renderNavIcon = static function (string $key): string {
 
                             <div id="cnmFbMidSessionChangeNotice" class="cnm-fb-inline-notice" hidden role="status"></div>
 
-                            <!-- Typographic Timer Readout (No decorative ring) -->
+                            <!-- Typographic Timer Readout & Zen Mode Breathing Radial Progress Ring -->
                             <div class="cnm-fb-timer-box" id="cnmFbTimerBox">
+                                <div class="cnm-zen-momentum-row">
+                                    <span class="cnm-zen-momentum-badge" id="cnmZenMomentumBadge" data-state="active">
+                                        <span class="cnm-zen-momentum-dot" aria-hidden="true"></span>
+                                        <span id="cnmZenMomentumText">Deep Focus Momentum &middot; Locked In</span>
+                                    </span>
+                                </div>
+                                <div class="cnm-zen-ring-stage" id="cnmZenRingStage" aria-hidden="true">
+                                    <div class="cnm-zen-ring-halo"></div>
+                                    <svg class="cnm-zen-ring-svg" viewBox="0 0 200 200">
+                                        <defs>
+                                            <linearGradient id="cnmZenRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#38BDF8" />
+                                                <stop offset="55%" stop-color="#D4AF37" />
+                                                <stop offset="100%" stop-color="#FDE68A" />
+                                            </linearGradient>
+                                        </defs>
+                                        <circle class="cnm-zen-ring-track" cx="100" cy="100" r="86" />
+                                        <circle class="cnm-zen-ring-progress" id="cnmZenProgressCircle" cx="100" cy="100" r="86"
+                                                stroke-dasharray="540.35" stroke-dashoffset="0" />
+                                    </svg>
+                                    <div class="cnm-zen-ring-center-label">
+                                        <span class="cnm-zen-ring-pct" id="cnmZenRingPct">100%</span>
+                                        <span class="cnm-zen-ring-sub">Deep Work</span>
+                                    </div>
+                                </div>
                                 <div class="cnm-fb-timer-main-line">
                                     <span class="cnm-fb-clock-digits" id="cnmFbRemainingClock">60:00</span>
                                     <span class="cnm-fb-clock-planned" id="cnmFbPlannedLabel">remaining of 60 min</span>
@@ -601,6 +660,15 @@ $renderNavIcon = static function (string $key): string {
             <button type="button" class="cnm-fb-icon-close" id="cnmFbCloseDistractionBtn" aria-label="Close distraction logger">&#10005;</button>
         </div>
         <form id="cnmFbDistractionForm" class="cnm-fb-modal-body">
+            <div class="cnm-zen-distract-chips-wrap">
+                <span class="cnm-zen-distract-kicker">1-Tap Quick Tag (autofills category &amp; note)</span>
+                <div class="cnm-fb-distraction-chips" id="cnmFbDistractionChips" role="group" aria-label="Quick micro-distraction tags">
+                    <button type="button" class="cnm-zen-distract-chip" data-chip-cat="phone" data-chip-note="Phone urge caught &amp; dismissed">&#128241; Phone Urge</button>
+                    <button type="button" class="cnm-zen-distract-chip" data-chip-cat="unrelated_browsing" data-chip-note="Random thought parked for later">&#128173; Random Thought</button>
+                    <button type="button" class="cnm-zen-distract-chip" data-chip-cat="tiredness" data-chip-note="Brief fatigue dip">&#128564; Fatigue</button>
+                    <button type="button" class="cnm-zen-distract-chip" data-chip-cat="difficulty" data-chip-note="Stuck on concept — need quick reset">&#10067; Concept Stuck</button>
+                </div>
+            </div>
             <fieldset class="cnm-fb-fieldset">
                 <legend>What pulled your attention?</legend>
                 <div class="cnm-fb-radio-list">
@@ -746,6 +814,381 @@ $renderNavIcon = static function (string $key): string {
 <script type="application/json" id="cnmFbInitialData"><?php echo wp_json_encode($vm); ?></script>
 <?php if ($status === 'ok' && !empty($vm)): ?>
     <script src="<?php echo esc_url($fbJsUrl); ?>" defer></script>
+    <script>
+    (function () {
+        'use strict';
+
+        var audioPills = document.querySelectorAll('[data-zen-audio]');
+        var volSlider = document.getElementById('cnmZenAudioVolume');
+        var volPctEl = document.getElementById('cnmZenAudioVolPct');
+        var audioStatusEl = document.getElementById('cnmZenAudioStatus');
+        var zenToggleBtn = document.getElementById('cnmZenToggleBtn');
+
+        var ctx = null;
+        var masterGain = null;
+        var activeStoppers = [];
+        var currentPreset = 'off';
+        var currentVol = volSlider ? (Number(volSlider.value || 35) / 100) : 0.35;
+
+        function ensureContext() {
+            var AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!ctx) {
+                ctx = new AudioCtx();
+                masterGain = ctx.createGain();
+                masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+                masterGain.connect(ctx.destination);
+            }
+            if (ctx.state === 'suspended') {
+                ctx.resume().catch(function () {});
+            }
+            return ctx;
+        }
+
+        function cleanupNodes() {
+            while (activeStoppers.length > 0) {
+                var fn = activeStoppers.pop();
+                try { fn(); } catch (e) {}
+            }
+        }
+
+        function createNoiseBuffer(audioCtx, mode) {
+            var length = audioCtx.sampleRate * 3;
+            var buffer = audioCtx.createBuffer(2, length, audioCtx.sampleRate);
+            for (var ch = 0; ch < 2; ch++) {
+                var out = buffer.getChannelData(ch);
+                var lastOut = 0.0;
+                var b0 = 0, b1 = 0, b2 = 0;
+                for (var i = 0; i < length; i++) {
+                    var white = Math.random() * 2 - 1;
+                    if (mode === 'brown') {
+                        lastOut = (lastOut + (0.02 * white)) / 1.02;
+                        out[i] = lastOut * 3.2;
+                    } else {
+                        b0 = 0.99765 * b0 + white * 0.0990460;
+                        b1 = 0.96300 * b1 + white * 0.2965164;
+                        b2 = 0.57000 * b2 + white * 1.0526913;
+                        out[i] = (b0 + b1 + b2 + white * 0.1848) * 0.14;
+                    }
+                }
+            }
+            return buffer;
+        }
+
+        function setPresetUI(preset) {
+            for (var i = 0; i < audioPills.length; i++) {
+                var btn = audioPills[i];
+                var match = btn.getAttribute('data-zen-audio') === preset;
+                btn.classList.toggle('is-active', match);
+                btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+            }
+            if (audioStatusEl) {
+                var labelMap = {
+                    off: 'Audio off',
+                    brown: 'Playing · Warm Brown Noise',
+                    rain: 'Playing · Soft Rain',
+                    '40hz': 'Playing · 40Hz Deep Focus Hum'
+                };
+                audioStatusEl.textContent = labelMap[preset] || 'Audio off';
+                audioStatusEl.setAttribute('data-active', preset === 'off' ? 'false' : 'true');
+            }
+        }
+
+        function stopAudio() {
+            currentPreset = 'off';
+            if (ctx && masterGain) {
+                try {
+                    masterGain.gain.cancelScheduledValues(ctx.currentTime);
+                    masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
+                } catch (e) {}
+            }
+            setTimeout(function () {
+                if (currentPreset === 'off') {
+                    cleanupNodes();
+                }
+            }, 90);
+            setPresetUI('off');
+        }
+
+        function startPreset(preset) {
+            if (preset === 'off') {
+                stopAudio();
+                return;
+            }
+            var audioCtx = ensureContext();
+            if (!audioCtx || !masterGain) {
+                setPresetUI('off');
+                if (audioStatusEl) audioStatusEl.textContent = 'Audio unavailable in browser';
+                return;
+            }
+
+            cleanupNodes();
+            currentPreset = preset;
+            var now = audioCtx.currentTime;
+
+            if (preset === 'brown') {
+                var src = audioCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(audioCtx, 'brown');
+                src.loop = true;
+                var lpf = audioCtx.createBiquadFilter();
+                lpf.type = 'lowpass';
+                lpf.frequency.setValueAtTime(420, now);
+                src.connect(lpf);
+                lpf.connect(masterGain);
+                src.start(now);
+                activeStoppers.push(function () { src.stop(); src.disconnect(); lpf.disconnect(); });
+            } else if (preset === 'rain') {
+                var rainSrc = audioCtx.createBufferSource();
+                rainSrc.buffer = createNoiseBuffer(audioCtx, 'pink');
+                rainSrc.loop = true;
+                var bpf = audioCtx.createBiquadFilter();
+                bpf.type = 'bandpass';
+                bpf.frequency.setValueAtTime(1150, now);
+                bpf.Q.setValueAtTime(0.65, now);
+                var rainGain = audioCtx.createGain();
+                rainGain.gain.setValueAtTime(0.75, now);
+                var lfo = audioCtx.createOscillator();
+                var lfoDepth = audioCtx.createGain();
+                lfo.frequency.setValueAtTime(0.18, now);
+                lfoDepth.gain.setValueAtTime(0.14, now);
+                lfo.connect(lfoDepth);
+                lfoDepth.connect(rainGain.gain);
+                rainSrc.connect(bpf);
+                bpf.connect(rainGain);
+                rainGain.connect(masterGain);
+                rainSrc.start(now);
+                lfo.start(now);
+                activeStoppers.push(function () {
+                    rainSrc.stop(); lfo.stop();
+                    rainSrc.disconnect(); bpf.disconnect(); rainGain.disconnect(); lfo.disconnect(); lfoDepth.disconnect();
+                });
+            } else if (preset === '40hz') {
+                var oscL = audioCtx.createOscillator();
+                var oscR = audioCtx.createOscillator();
+                var oscSub = audioCtx.createOscillator();
+                var merger = audioCtx.createChannelMerger(2);
+                var gBin = audioCtx.createGain();
+                var gSub = audioCtx.createGain();
+                oscL.type = 'sine';
+                oscR.type = 'sine';
+                oscSub.type = 'sine';
+                oscL.frequency.setValueAtTime(200, now);
+                oscR.frequency.setValueAtTime(240, now);
+                oscSub.frequency.setValueAtTime(80, now);
+                gBin.gain.setValueAtTime(0.28, now);
+                gSub.gain.setValueAtTime(0.14, now);
+                oscL.connect(merger, 0, 0);
+                oscR.connect(merger, 0, 1);
+                merger.connect(gBin);
+                gBin.connect(masterGain);
+                oscSub.connect(gSub);
+                gSub.connect(masterGain);
+                oscL.start(now);
+                oscR.start(now);
+                oscSub.start(now);
+                activeStoppers.push(function () {
+                    oscL.stop(); oscR.stop(); oscSub.stop();
+                    oscL.disconnect(); oscR.disconnect(); oscSub.disconnect();
+                    merger.disconnect(); gBin.disconnect(); gSub.disconnect();
+                });
+            }
+
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setTargetAtTime(Math.max(0.02, currentVol * 0.45), now, 0.08);
+            setPresetUI(preset);
+        }
+
+        for (var i = 0; i < audioPills.length; i++) {
+            audioPills[i].addEventListener('click', function () {
+                var target = this.getAttribute('data-zen-audio') || 'off';
+                if (target === 'off' || target === currentPreset) {
+                    stopAudio();
+                } else {
+                    startPreset(target);
+                }
+            });
+        }
+
+        if (volSlider) {
+            volSlider.addEventListener('input', function () {
+                var pct = Math.max(5, Math.min(100, Number(volSlider.value || 35)));
+                currentVol = pct / 100;
+                if (volPctEl) volPctEl.textContent = pct + '%';
+                if (ctx && masterGain && currentPreset !== 'off') {
+                    masterGain.gain.setTargetAtTime(Math.max(0.02, currentVol * 0.45), ctx.currentTime, 0.05);
+                }
+            });
+        }
+
+        function setZenMode(enabled) {
+            document.body.classList.toggle('cnm-fb-zen-active', !!enabled);
+            if (zenToggleBtn) {
+                zenToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+                zenToggleBtn.innerHTML = enabled ? '&#10005; Exit Zen Mode' : '&#127756; Zen Fullscreen Mode';
+            }
+            if (enabled) {
+                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                    try {
+                        var req = document.documentElement.requestFullscreen();
+                        if (req && typeof req.catch === 'function') req.catch(function () {});
+                    } catch (e) {}
+                }
+            } else if (document.fullscreenElement && document.exitFullscreen) {
+                try {
+                    var ex = document.exitFullscreen();
+                    if (ex && typeof ex.catch === 'function') ex.catch(function () {});
+                } catch (e) {}
+            }
+        }
+
+        if (zenToggleBtn) {
+            zenToggleBtn.addEventListener('click', function () {
+                var isOn = document.body.classList.contains('cnm-fb-zen-active');
+                setZenMode(!isOn);
+            });
+        }
+
+        document.addEventListener('fullscreenchange', function () {
+            if (!document.fullscreenElement && document.body.classList.contains('cnm-fb-zen-active')) {
+                setZenMode(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && document.body.classList.contains('cnm-fb-zen-active')) {
+                setZenMode(false);
+            }
+        });
+
+        // Synchronize SVG radial progress ring + Deep Focus Momentum badge + auto-stop audio on pause/end
+        var progressCircle = document.getElementById('cnmZenProgressCircle');
+        var ringPctEl = document.getElementById('cnmZenRingPct');
+        var momentumBadge = document.getElementById('cnmZenMomentumBadge');
+        var momentumText = document.getElementById('cnmZenMomentumText');
+        var activeSection = document.getElementById('cnmFbActiveSection');
+        var remClockEl = document.getElementById('cnmFbRemainingClock');
+        var plannedLabelEl = document.getElementById('cnmFbPlannedLabel');
+        var activeStateBadge = document.getElementById('cnmFbActiveStateBadge');
+        var wasRunning = false;
+        var CIRCUMFERENCE = 540.35;
+
+        function parseClockSeconds(str) {
+            var m = String(str || '').trim().match(/^(\d+):(\d{2})$/);
+            if (!m) return null;
+            return (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+        }
+
+        function parsePlannedSeconds(str) {
+            var m = String(str || '').match(/(\d+)\s*min/i);
+            if (!m) return null;
+            return Math.max(60, parseInt(m[1], 10) * 60);
+        }
+
+        var isSyncingZen = false;
+        var observer = null;
+
+        function observeZenSources() {
+            if (!observer) return;
+            if (activeSection) observer.observe(activeSection, { attributes: true, attributeFilter: ['hidden'] });
+            if (activeStateBadge) observer.observe(activeStateBadge, { attributes: true, attributeFilter: ['data-state'] });
+            if (remClockEl) observer.observe(remClockEl, { childList: true, characterData: true, subtree: true });
+            if (plannedLabelEl) observer.observe(plannedLabelEl, { childList: true, characterData: true, subtree: true });
+        }
+
+        function syncZenTelemetry() {
+            if (isSyncingZen) return;
+            isSyncingZen = true;
+            if (observer) observer.disconnect();
+            try {
+                var isVisible = !!(activeSection && !activeSection.hidden);
+                var st = activeStateBadge ? activeStateBadge.getAttribute('data-state') : 'active';
+                var isRunning = isVisible && st !== 'paused';
+
+                if (wasRunning && !isRunning && currentPreset !== 'off') {
+                    stopAudio();
+                }
+                wasRunning = isRunning;
+
+                if (momentumBadge && momentumText) {
+                    var targetState = st === 'paused' ? 'paused' : 'active';
+                    var targetTxt = st === 'paused'
+                        ? 'Paused · Deep Focus preserved'
+                        : 'Deep Focus Momentum · Locked In';
+                    if (momentumBadge.getAttribute('data-state') !== targetState) {
+                        momentumBadge.setAttribute('data-state', targetState);
+                    }
+                    if (momentumText.textContent !== targetTxt) {
+                        momentumText.textContent = targetTxt;
+                    }
+                }
+
+                if (progressCircle && ringPctEl && remClockEl && plannedLabelEl) {
+                    var rem = parseClockSeconds(remClockEl.textContent);
+                    var total = parsePlannedSeconds(plannedLabelEl.textContent);
+                    if (rem !== null && total !== null && total > 0) {
+                        // Invert to % elapsed so ring fills up as block progresses
+                        var elapsedRatio = Math.max(0, Math.min(1, 1 - (rem / total)));
+                        var offsetStr = (CIRCUMFERENCE * (1 - elapsedRatio)).toFixed(2);
+                        var pctStr = Math.round(elapsedRatio * 100) + '%';
+                        if (progressCircle.getAttribute('stroke-dashoffset') !== offsetStr) {
+                            progressCircle.setAttribute('stroke-dashoffset', offsetStr);
+                        }
+                        if (ringPctEl.textContent !== pctStr) {
+                            ringPctEl.textContent = pctStr;
+                        }
+                    }
+                }
+            } finally {
+                observeZenSources();
+                isSyncingZen = false;
+            }
+        }
+
+        if (activeSection) {
+            observer = new MutationObserver(syncZenTelemetry);
+            syncZenTelemetry();
+        }
+
+        var pauseBtn = document.getElementById('cnmFbPauseBtn');
+        var finishBtn = document.getElementById('cnmFbFinishBtn');
+        if (pauseBtn) pauseBtn.addEventListener('click', stopAudio);
+        if (finishBtn) finishBtn.addEventListener('click', stopAudio);
+        window.addEventListener('pagehide', stopAudio);
+        window.addEventListener('beforeunload', stopAudio);
+
+        // Quick Micro-Distraction Tag Chips autofill
+        var chipButtons = document.querySelectorAll('[data-chip-cat]');
+        var noteInput = document.getElementById('cnmFbDistractionNote');
+        for (var c = 0; c < chipButtons.length; c++) {
+            chipButtons[c].addEventListener('click', function () {
+                var cat = this.getAttribute('data-chip-cat') || 'other';
+                var noteTag = this.getAttribute('data-chip-note') || '';
+                for (var k = 0; k < chipButtons.length; k++) {
+                    chipButtons[k].classList.toggle('is-selected', chipButtons[k] === this);
+                }
+                var radio = document.querySelector('input[name="distraction_category"][value="' + cat + '"]');
+                if (radio) {
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (noteInput && noteTag) {
+                    var existing = (noteInput.value || '').trim();
+                    var isPrevAuto = false;
+                    for (var k2 = 0; k2 < chipButtons.length; k2++) {
+                        if (existing === (chipButtons[k2].getAttribute('data-chip-note') || '').trim()) {
+                            isPrevAuto = true;
+                            break;
+                        }
+                    }
+                    if (!existing || isPrevAuto) {
+                        noteInput.value = noteTag;
+                    }
+                    noteInput.focus();
+                }
+            });
+        }
+    })();
+    </script>
 <?php endif; ?>
 </body>
 </html>

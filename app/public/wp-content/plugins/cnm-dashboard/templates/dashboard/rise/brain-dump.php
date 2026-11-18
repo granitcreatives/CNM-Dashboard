@@ -25,33 +25,7 @@ global $wpdb;
 $tableDumps = $wpdb->prefix . 'cnm_brain_dumps';
 $charset_collate = $wpdb->get_charset_collate();
 
-// Self-healing table check: ensure table exists automatically
-$tableCheck = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $tableDumps));
-if (!$tableCheck) {
-    if (!function_exists('dbDelta')) {
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-    }
-    $sqlCreate = "CREATE TABLE {$tableDumps} (
-        id bigint(20) NOT NULL AUTO_INCREMENT,
-        student_id bigint(20) NOT NULL,
-        subject varchar(100) DEFAULT '',
-        chapter varchar(150) DEFAULT '',
-        dump_category varchar(100) DEFAULT 'Concepts',
-        reflection text NOT NULL,
-        reflection_text text NOT NULL,
-        stress_level varchar(50) DEFAULT 'Medium',
-        recall_confidence int(11) DEFAULT 4,
-        recall_score int(11) DEFAULT 70,
-        energy_level int(11) DEFAULT 3,
-        mood_level int(11) DEFAULT 3,
-        logged_at datetime NOT NULL,
-        created_at datetime DEFAULT CURRENT_TIMESTAMP,
-        updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        PRIMARY KEY  (id),
-        KEY idx_student_dump (student_id, logged_at)
-    ) {$charset_collate};";
-    dbDelta($sqlCreate);
-}
+// Canonical schema managed by versioned migrations.
 
 $rawDumps   = [];
 try {

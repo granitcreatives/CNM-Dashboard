@@ -3,7 +3,7 @@
  * Component: REWIRE -> Progress Radar V1 (Longitudinal Evidence-Based Progress Analytics)
  * Theme: Black / Gold Premium Dashboard (#D6AF36)
  */
-include __DIR__ . '/_rewire-shared.php';
+include_once __DIR__ . '/_rewire-shared.php';
 
 $studentId        = (int) ($dto->studentId ?? get_current_user_id());
 $readModelService = cnm_app(\CNM\Dashboard\Services\ProgressRadarReadModelService::class);

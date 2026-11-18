@@ -62,36 +62,7 @@ global $wpdb;
 $tableReadiness = $wpdb->prefix . 'cnm_exam_readiness';
 $charset_collate = $wpdb->get_charset_collate();
 
-// Self-healing table check: ensure table exists automatically
-$tableCheck = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $tableReadiness));
-if (!$tableCheck) {
-    if (!function_exists('dbDelta')) {
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-    }
-    $sqlCreate = "CREATE TABLE {$tableReadiness} (
-        id bigint(20) NOT NULL AUTO_INCREMENT,
-        student_id bigint(20) NOT NULL,
-        subject varchar(100) NOT NULL,
-        chapter varchar(150) DEFAULT '',
-        syllabus_completion int(11) DEFAULT 50,
-        confidence int(11) DEFAULT 5,
-        questions_solved int(11) DEFAULT 0,
-        accuracy int(11) DEFAULT 50,
-        revision_count int(11) DEFAULT 0,
-        mock_attempted varchar(10) DEFAULT 'No',
-        mock_score int(11) DEFAULT 0,
-        time_management int(11) DEFAULT 5,
-        concept_clarity int(11) DEFAULT 5,
-        stress_level int(11) DEFAULT 3,
-        weak_topic text DEFAULT '',
-        readiness_score int(11) DEFAULT 50,
-        created_at datetime DEFAULT CURRENT_TIMESTAMP,
-        updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        PRIMARY KEY  (id),
-        KEY idx_student_subj (student_id, subject)
-    ) {$charset_collate};";
-    dbDelta($sqlCreate);
-}
+// Canonical schema managed by versioned migrations.
 
 $rawReadiness = [];
 try {

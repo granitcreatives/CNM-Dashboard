@@ -99,4 +99,29 @@ class AssetManager {
     public function enqueueScript(string $handle): void {
         wp_enqueue_script($handle);
     }
+
+    /**
+     * Register self-hosted offline-safe KaTeX math typesetting assets.
+     *
+     * @return void
+     */
+    public function registerMathAssets(): void {
+        $this->registerStyle('katex', 'vendor/katex/katex.min.css', [], 'all');
+        $this->registerScript('katex', 'vendor/katex/katex.min.js', [], true);
+        $this->registerScript('katex-autorender', 'vendor/katex/auto-render.min.js', ['katex'], true);
+        $this->registerScript('cnm-math-render', 'js/cnm-math-render.js', ['katex-autorender'], true);
+    }
+
+    /**
+     * Enqueue self-hosted KaTeX math typesetting bundle.
+     *
+     * @return void
+     */
+    public function enqueueMathAssets(): void {
+        $this->registerMathAssets();
+        $this->enqueueStyle('katex');
+        $this->enqueueScript('katex');
+        $this->enqueueScript('katex-autorender');
+        $this->enqueueScript('cnm-math-render');
+    }
 }

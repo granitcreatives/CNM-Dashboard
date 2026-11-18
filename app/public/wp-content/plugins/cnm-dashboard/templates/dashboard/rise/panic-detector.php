@@ -17,42 +17,7 @@ global $wpdb;
 $table = $wpdb->prefix . 'cnm_panic_trigger_detector';
 
 // Ensure DB table and column schema exist & auto-migrate missing fields
-if (class_exists('\CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController')) {
-    $table = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::ensurePanicDetectorTableSchema($wpdb);
-} elseif (class_exists('\CNM\Dashboard\Controllers\DashboardController')) {
-    $table = \CNM\Dashboard\Controllers\DashboardController::ensurePanicDetectorTableSchema($wpdb);
-} else {
-    if (!function_exists('dbDelta')) {
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-    }
-    $charset_collate = $wpdb->get_charset_collate();
-    $sqlCreate = "CREATE TABLE {$table} (
-        id bigint(20) NOT NULL AUTO_INCREMENT,
-        student_id bigint(20) NOT NULL,
-        panic_score int(11) NOT NULL DEFAULT 72,
-        control_score int(11) NOT NULL DEFAULT 64,
-        primary_trigger varchar(100) NOT NULL DEFAULT 'Exam Pressure',
-        secondary_trigger varchar(100) DEFAULT NULL,
-        trigger_frequency varchar(50) NOT NULL DEFAULT 'Frequent',
-        trigger_categories text,
-        top_situations text,
-        vulnerable_moments text,
-        hidden_thoughts text,
-        reset_protocol text,
-        trigger_progression text,
-        ai_insight text,
-        custom_panic_note text,
-        created_at datetime DEFAULT CURRENT_TIMESTAMP,
-        updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        PRIMARY KEY  (id),
-        KEY idx_student_created (student_id, created_at)
-    ) {$charset_collate};";
-    dbDelta($sqlCreate);
-    $existingColumns = $wpdb->get_col("SHOW COLUMNS FROM {$table}");
-    if (is_array($existingColumns) && !in_array('trigger_progression', $existingColumns, true)) {
-        $wpdb->query("ALTER TABLE {$table} ADD COLUMN trigger_progression text AFTER reset_protocol");
-    }
-}
+$table = $wpdb->prefix . 'cnm_panic_detector'; // Canonical schema managed by versioned migrations.
 
 // Fetch historical snapshots (reverse chronological)
 $history = $wpdb->get_results(

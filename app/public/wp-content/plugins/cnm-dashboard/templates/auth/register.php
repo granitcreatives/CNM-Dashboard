@@ -1,5 +1,50 @@
-<div style="display: flex; min-height: 100vh; align-items: center; justify-content: center; background: radial-gradient(circle at top right, rgba(123, 97, 255, 0.15), transparent), radial-gradient(circle at bottom left, rgba(0, 242, 254, 0.1), transparent); padding: 40px 20px;">
-    <div class="cnm-card cnm-glass-card" style="width: 100%; max-width: 520px; padding: 40px; border-radius: 16px;">
+<?php
+$cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
+$cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
+?>
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<div class="cnm-auth-stage">
+    <div class="cnm-auth-shell">
+        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program System Architecture">
+            <div>
+                <span class="cnm-auth-eyebrow">CNM Operating System · 5-Program Architecture</span>
+                <h2 class="cnm-auth-arch-title">Build daily proof without burnout.</h2>
+                <p class="cnm-auth-arch-sub">Create your student command seat to unlock structured focus blocks, spaced concept drills, private mental resets, and server-timed mock rehearsals.</p>
+            </div>
+
+            <div class="cnm-auth-programs">
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">RECONNECT</span>
+                    <div class="cnm-auth-program-desc">Master core syllabus concepts through animated video lectures, theory notes, and checkpoint understanding checks.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REINFORCE</span>
+                    <div class="cnm-auth-program-desc">Turn weak concepts into reliable marks via spaced retrieval and speed-accuracy drills.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REFOCUS</span>
+                    <div class="cnm-auth-program-desc">Execute calm 25/50m sprints, daily missions, and Sunday weekly retrospectives.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">REWIRE</span>
+                    <div class="cnm-auth-program-desc">Private cognitive reset studio &amp; distraction contract tracker strictly for your eyes only.</div>
+                </div>
+                <div class="cnm-auth-program-row">
+                    <span class="cnm-auth-program-badge">RISE</span>
+                    <div class="cnm-auth-program-desc">Server-authoritative timed CBT rehearsals, score trajectories, and exam-day pacing blueprints.</div>
+                </div>
+            </div>
+
+            <div class="cnm-auth-arch-foot">
+                <span>JEE &amp; NEET Ready</span>
+                <span>·</span>
+                <span>Honest Progress Telemetry</span>
+                <span>·</span>
+                <span>Private Reflections</span>
+            </div>
+        </section>
+
+        <div class="cnm-card cnm-glass-card cnm-auth-card" style="width: 100%; max-width: 520px; padding: 40px; border-radius: 16px;">
         <div style="text-align: center; margin-bottom: 24px;">
             <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Create Account</h1>
             <p class="cnm-text-body" style="color: var(--text-secondary);">Join CNM Student OS to track and accelerate prep</p>
@@ -35,9 +80,9 @@
 
             <div>
                 <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Password</label>
-                <div style="position: relative; display: flex; align-items: center;">
-                    <input type="password" name="password" id="reg-pwd" class="cnm-input" placeholder="Create secure password" required style="width: 100%; padding-right: 40px;">
-                    <button type="button" onclick="togglePasswordVisibility('reg-pwd', this)" style="position: absolute; right: 12px; background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); width: 20px; height: 20px;">
+                <div class="cnm-auth-pwd-wrap">
+                    <input type="password" name="password" id="reg-pwd" class="cnm-input cnm-auth-pwd-input" placeholder="Create secure password" required>
+                    <button type="button" class="cnm-auth-pwd-toggle" onclick="togglePasswordVisibility('reg-pwd', this)" aria-label="Show or hide password" title="Show or hide password">
                         <svg class="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
@@ -48,12 +93,21 @@
                         </svg>
                     </button>
                 </div>
+                <div class="cnm-reg-pwd-strength" id="cnmRegPwdStrength" aria-live="polite">
+                    <div class="cnm-reg-pwd-bars" aria-hidden="true">
+                        <span class="cnm-reg-pwd-seg" id="cnmPwdSeg1"></span>
+                        <span class="cnm-reg-pwd-seg" id="cnmPwdSeg2"></span>
+                        <span class="cnm-reg-pwd-seg" id="cnmPwdSeg3"></span>
+                        <span class="cnm-reg-pwd-seg" id="cnmPwdSeg4"></span>
+                    </div>
+                    <span class="cnm-reg-pwd-label" id="cnmRegPwdStrengthLabel">Min 8 characters — mix uppercase, numbers &amp; symbols</span>
+                </div>
                 <div class="cnm-inline-error" id="error-reg-pwd" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
             </div>
 
             <!-- Student Metadata fields -->
             <div id="student-only-fields" style="display: flex; flex-direction: column; gap: 20px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="cnm-reg-two-col">
                     <div>
                         <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Class prep</label>
                         <select name="class" class="cnm-input" style="width: 100%; background: #000; color: #fff;">
@@ -81,7 +135,8 @@
         </form>
 
         <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 24px;">
-            <p class="cnm-text-body" style="font-size: 14px;">Already have an account? <a href="<?php echo esc_url(home_url('/login')); ?>" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Sign In</a></p>
+            <p class="cnm-text-body" style="font-size: 14px;">Already have an account? <a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Sign In</a></p>
+        </div>
         </div>
     </div>
 </div>
@@ -179,4 +234,43 @@ function validateRegisterForm(form) {
 
     return isValid;
 }
+
+(function() {
+    const pwdInput = document.getElementById('reg-pwd');
+    const labelEl = document.getElementById('cnmRegPwdStrengthLabel');
+    const segs = [
+        document.getElementById('cnmPwdSeg1'),
+        document.getElementById('cnmPwdSeg2'),
+        document.getElementById('cnmPwdSeg3'),
+        document.getElementById('cnmPwdSeg4')
+    ];
+    if (!pwdInput || !labelEl) return;
+
+    function updateStrength() {
+        const val = pwdInput.value || '';
+        let score = 0;
+        if (val.length >= 8) score++;
+        if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+
+        const levels = [
+            { cls: '', text: 'Min 8 characters — mix uppercase, numbers & symbols', color: '#94A3B8' },
+            { cls: 'is-weak', text: 'Weak — reach 8+ characters with letters & numbers', color: '#F87171' },
+            { cls: 'is-fair', text: 'Fair — add uppercase or a symbol to harden', color: '#F59E0B' },
+            { cls: 'is-strong', text: 'Strong — good protection for your dashboard', color: '#38BDF8' },
+            { cls: 'is-elite', text: 'Elite — strong passphrase locked', color: '#34D399' }
+        ];
+        const activeCount = val.length === 0 ? 0 : Math.max(1, score);
+        const cfg = levels[activeCount];
+        segs.forEach((seg, idx) => {
+            if (!seg) return;
+            seg.className = 'cnm-reg-pwd-seg' + (idx < activeCount && cfg.cls ? ' ' + cfg.cls : '');
+        });
+        labelEl.textContent = cfg.text;
+        labelEl.style.color = cfg.color;
+    }
+
+    pwdInput.addEventListener('input', updateStrength);
+})();
 </script>

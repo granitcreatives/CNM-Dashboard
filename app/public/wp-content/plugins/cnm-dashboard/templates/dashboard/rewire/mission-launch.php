@@ -4,7 +4,7 @@
  * Accent Color: Yellow (#fbbf24)
  * Responsibility: Behavioural Preparation & Study Planning (Status: Planned)
  */
-include __DIR__ . '/_rewire-shared.php';
+include_once __DIR__ . '/_rewire-shared.php';
 
 $studentId = (int) ($dto->studentId ?? get_current_user_id());
 $analytics = cnm_app(\CNM\Dashboard\Services\ToolAnalyticsService::class);

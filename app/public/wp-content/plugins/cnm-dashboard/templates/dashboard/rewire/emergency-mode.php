@@ -5,7 +5,7 @@
  * Accent Color: Gold / Amber (#F59E0B) & Emerald (#10B981)
  * Single Source of Truth: UniversalToolManager ('emergency_mode')
  */
-include __DIR__ . '/_rewire-shared.php';
+include_once __DIR__ . '/_rewire-shared.php';
 
 $studentId = (int) (isset($dto->studentId) ? $dto->studentId : get_current_user_id());
 $analytics = cnm_app(\CNM\Dashboard\Services\ToolAnalyticsService::class);

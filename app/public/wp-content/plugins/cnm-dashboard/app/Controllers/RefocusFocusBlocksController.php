@@ -269,10 +269,21 @@ class RefocusFocusBlocksController
      */
     protected function extractViewOptions(array $params, bool $isParentViewer): array
     {
+        $suggestedDuration = 0;
+        if (!empty($params['suggested_duration'])) {
+            $suggestedDuration = (int) $params['suggested_duration'];
+        } elseif (!empty($params['preset'])) {
+            $presetVal = (int) $params['preset'];
+            if ($presetVal > 0) {
+                $suggestedDuration = $presetVal;
+            }
+        }
+
         return [
             'is_parent_viewer'   => $isParentViewer,
             'focus_task_id'      => isset($params['focus_task_id']) ? sanitize_text_field((string) $params['focus_task_id']) : '',
-            'suggested_duration' => isset($params['suggested_duration']) ? (int) $params['suggested_duration'] : 0,
+            'suggested_duration' => $suggestedDuration,
+            'preset'             => isset($params['preset']) ? (int) $params['preset'] : ($suggestedDuration > 0 ? $suggestedDuration : null),
             'return_to'          => isset($params['return_to']) ? sanitize_text_field((string) $params['return_to']) : 'daily_missions',
             'return_date'        => isset($params['return_date']) ? sanitize_text_field((string) $params['return_date']) : '',
             'focus_source'       => isset($params['focus_source']) ? sanitize_text_field((string) $params['focus_source']) : '',

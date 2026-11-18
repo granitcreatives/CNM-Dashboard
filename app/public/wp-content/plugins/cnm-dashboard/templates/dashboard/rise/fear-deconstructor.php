@@ -22,33 +22,7 @@ global $wpdb;
 $table = $wpdb->prefix . 'cnm_fear_deconstructor';
 $charset_collate = $wpdb->get_charset_collate();
 
-// Ensure table schema includes custom_fear & ai_reflection
-$tableCheck = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $table));
-if (!$tableCheck) {
-    if (!function_exists('dbDelta')) {
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-    }
-    $sqlCreate = "CREATE TABLE {$table} (
-        id bigint(20) NOT NULL AUTO_INCREMENT,
-        student_id bigint(20) NOT NULL,
-        primary_fear varchar(100) NOT NULL DEFAULT 'Fear of Failure',
-        fear_score int(11) NOT NULL DEFAULT 72,
-        mental_energy_lost int(11) NOT NULL DEFAULT 35,
-        confidence_loss int(11) NOT NULL DEFAULT 28,
-        fear_dimensions text,
-        top_triggers text,
-        hidden_beliefs text,
-        recovery_status text,
-        ai_diagnosis text,
-        custom_fear text,
-        ai_reflection text,
-        created_at datetime DEFAULT CURRENT_TIMESTAMP,
-        updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        PRIMARY KEY  (id),
-        KEY idx_student_created (student_id, created_at)
-    ) {$charset_collate};";
-    dbDelta($sqlCreate);
-}
+// Canonical schema managed by versioned migrations.
 
 // Fetch historical persistent assessments
 $history = [];

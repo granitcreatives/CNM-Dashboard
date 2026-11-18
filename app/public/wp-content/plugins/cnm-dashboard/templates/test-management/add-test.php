@@ -1,8 +1,12 @@
 <?php
 /**
- * Template: Log Test Result
+ * Template: Log Test Result (Dual-mode: Embedded in #page-add-test or Standalone /tests/add)
  */
+$isEmbedded = !empty($is_embedded);
+$backHref = $isEmbedded ? '#practice' : esc_url(site_url('/dashboard#practice'));
+$historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test-history'));
 ?>
+<?php if (!$isEmbedded): ?>
 <div class="cnm-app-wrapper">
     <!-- Sidebar -->
     <?php echo cnm_view('components/sidebar', ['dto' => $dto, 'active_target' => 'add-test']); ?>
@@ -21,7 +25,6 @@
                 </button>
             </div>
             <div class="cnm-navbar-right">
-                <!-- Profile Pill -->
                 <div class="cnm-profile-pill">
                     <div class="cnm-profile-avatar">
                         <?php echo esc_html(strtoupper(substr($dto->userName, 0, 1))); ?>
@@ -41,43 +44,50 @@
 
         <!-- Dynamic Content Body -->
         <main class="cnm-main-content">
-            <h1 class="cnm-title-dashboard" id="pageTitle" style="margin-bottom: 24px;">Log Test Result</h1>
+<?php endif; ?>
 
-            <div class="cnm-container py-8 max-w-2xl mx-auto" style="padding: 16px;">
-                <div class="mb-6" style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
-                    <a href="<?php echo esc_url(site_url('/dashboard')); ?>" style="color: var(--primary-gold); font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
-                        ← Back to Dashboard
-                    </a>
-                    <a href="<?php echo esc_url(site_url('/tests/history')); ?>" class="cnm-btn" style="background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border-color); text-decoration: none; font-size: 12px; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--button-radius); font-weight: 700; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
-                        ← View History
-                    </a>
+            <div class="cnm-test-mgmt-shell">
+                <div class="cnm-test-mgmt-hero">
+                    <div>
+                        <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">REINFORCE + RISE · ACADEMIC SCORE TELEMETRY</div>
+                        <h1 class="cnm-test-mgmt-title">Log Test Result</h1>
+                        <p class="cnm-test-mgmt-sub">Record offline or external test scores to update your Weakness Radar, Mock Autopsy queue, and RISE rank trajectory.</p>
+                    </div>
+                    <div class="cnm-test-mgmt-actions">
+                        <a href="<?php echo $backHref; ?>" data-target="practice" onclick="if(window.cnmNavigateTo && document.getElementById('page-practice')){window.cnmNavigateTo('practice');return false;}" class="cnm-rh-btn cnm-rh-btn-secondary">
+                            &larr; Practice Hub
+                        </a>
+                        <a href="<?php echo $historyHref; ?>" data-target="test-history" onclick="if(window.cnmNavigateTo && document.getElementById('page-test-history')){window.cnmNavigateTo('test-history');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">
+                            📊 Test History &rarr;
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Status Alert Card -->
-                <div id="add-test-alert" class="hidden mb-6 p-4 rounded-lg border text-sm" style="display: none; padding: 14px; border-radius: var(--card-radius); margin-bottom: 20px; font-size: 13px;"></div>
+                <div id="add-test-alert" class="hidden mb-6 p-4 rounded-lg border text-sm" style="display: none; padding: 14px; border-radius: 12px; margin-bottom: 20px; font-size: 13px;"></div>
 
                 <!-- Unified Log Test Result Card -->
-                <div class="cnm-card cnm-glass-card" style="margin-bottom: 32px; width: 100%; padding: 32px;">
-                    <form id="add-offline-test-form" class="space-y-6" style="display: flex; flex-direction: column; gap: 28px;">
+                <div class="cnm-card cnm-glass-card cnm-test-form-card">
+                    <form id="add-offline-test-form" class="space-y-6" style="display: flex; flex-direction: column; gap: 24px;">
                         
                         <!-- SECTION 1: Test Information -->
-                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
-                            <h3 style="font-size: 14px; font-weight: 800; color: var(--primary-gold); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 8px;">
-                                <span style="display: inline-block; width: 6px; height: 6px; background: var(--primary-gold); border-radius: 50%;"></span>
+                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 22px;">
+                            <h3 style="font-size: 13.5px; font-weight: 800; color: #F2B84B; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 7px; height: 7px; background: #F2B84B; border-radius: 50%;"></span>
                                 1. Test Information
                             </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px;">
+                            <div class="cnm-test-form-grid-3">
                                 <div>
-                                    <label for="offline_test_name" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Test Name</label>
-                                    <input type="text" id="offline_test_name" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. Minor Test 04" required>
+                                    <label for="offline_test_name" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Test Name</label>
+                                    <input type="text" id="offline_test_name" class="cnm-input" placeholder="e.g. Minor Test 04" required>
                                 </div>
                                 <div>
-                                    <label for="offline_test_date" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Attempt Date</label>
-                                    <input type="date" id="offline_test_date" value="<?php echo esc_attr(date('Y-m-d')); ?>" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" required>
+                                    <label for="offline_test_date" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Attempt Date</label>
+                                    <input type="date" id="offline_test_date" value="<?php echo esc_attr(wp_date('Y-m-d')); ?>" class="cnm-input" required>
                                 </div>
                                 <div>
-                                    <label for="test_source" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Test Source</label>
-                                    <select id="test_source" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                    <label for="test_source" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Test Source</label>
+                                    <select id="test_source" class="cnm-input">
                                         <option value="Allen">Allen</option>
                                         <option value="Aakash">Aakash</option>
                                         <option value="PW">PW (PhysicsWallah)</option>
@@ -90,15 +100,15 @@
                         </div>
 
                         <!-- SECTION 2: Test Scope & Details -->
-                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
-                            <h3 style="font-size: 14px; font-weight: 800; color: var(--primary-gold); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 8px;">
-                                <span style="display: inline-block; width: 6px; height: 6px; background: var(--primary-gold); border-radius: 50%;"></span>
-                                2. Test Scope & Selection
+                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 22px;">
+                            <h3 style="font-size: 13.5px; font-weight: 800; color: #F2B84B; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 7px; height: 7px; background: #F2B84B; border-radius: 50%;"></span>
+                                2. Test Scope &amp; Selection
                             </h3>
-                            <div style="display: flex; flex-direction: column; gap: 20px;">
+                            <div style="display: flex; flex-direction: column; gap: 18px;">
                                 <div>
-                                    <label for="test_scope" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Test Scope</label>
-                                    <select id="test_scope" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" required>
+                                    <label for="test_scope" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Test Scope</label>
+                                    <select id="test_scope" class="cnm-input" required>
                                         <option value="full_syllabus">Full Syllabus Test</option>
                                         <option value="subject_test">Subject Test</option>
                                         <option value="chapter_test">Chapter Test</option>
@@ -107,8 +117,8 @@
 
                                 <!-- Subject Stream (Only for Full Syllabus) -->
                                 <div id="wrapper-subject-stream">
-                                    <label for="offline_subject_stream" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Subject Stream</label>
-                                    <select id="offline_subject_stream" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                    <label for="offline_subject_stream" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Subject Stream</label>
+                                    <select id="offline_subject_stream" class="cnm-input">
                                         <option value="JEE">JEE (Physics, Chemistry, Maths)</option>
                                         <option value="NEET">NEET (Physics, Chemistry, Biology)</option>
                                     </select>
@@ -116,25 +126,25 @@
 
                                 <!-- Academic Dropdowns (Conditional) -->
                                 <div id="wrapper-subject-select" style="display:none;">
-                                    <label for="subject_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Subject</label>
-                                    <select id="subject_id" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                    <label for="subject_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Subject</label>
+                                    <select id="subject_id" class="cnm-input">
                                         <option value="">-- Select Subject --</option>
-                                        <?php foreach ($subjects as $subj) : ?>
+                                        <?php foreach (($subjects ?? []) as $subj) : ?>
                                             <option value="<?php echo esc_attr($subj->subject_id); ?>"><?php echo esc_html($subj->subject_name); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
 
                                 <div id="wrapper-topic-select" style="display:none;">
-                                    <label for="topic_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Topic</label>
-                                    <select id="topic_id" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                    <label for="topic_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Topic</label>
+                                    <select id="topic_id" class="cnm-input">
                                         <option value="">-- Select Topic --</option>
                                     </select>
                                 </div>
 
                                 <div id="wrapper-subtopic-select" style="display:none;">
-                                    <label for="sub_topic_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Sub-topic / Chapter</label>
-                                    <select id="sub_topic_id" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;">
+                                    <label for="sub_topic_id" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Sub-topic / Chapter</label>
+                                    <select id="sub_topic_id" class="cnm-input">
                                         <option value="">-- Select Sub-topic --</option>
                                     </select>
                                 </div>
@@ -142,66 +152,69 @@
                         </div>
 
                         <!-- SECTION 3: Marks Entry -->
-                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
-                            <h3 style="font-size: 14px; font-weight: 800; color: var(--primary-gold); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 8px;">
-                                <span style="display: inline-block; width: 6px; height: 6px; background: var(--primary-gold); border-radius: 50%;"></span>
+                        <div class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 22px;">
+                            <h3 style="font-size: 13.5px; font-weight: 800; color: #F2B84B; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 7px; height: 7px; background: #F2B84B; border-radius: 50%;"></span>
                                 3. Marks Entry
                             </h3>
-                            <div style="display: flex; flex-direction: column; gap: 20px;">
+                            <div style="display: flex; flex-direction: column; gap: 18px;">
                                 <!-- Subject-Specific Marks (Only for Full Syllabus) -->
-                                <div id="wrapper-marks-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 16px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                <div id="wrapper-marks-grid" class="cnm-test-form-grid-3 cnm-test-marks-subbox">
                                     <div>
-                                        <label for="offline_physics_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Physics Marks</label>
-                                        <input type="number" step="0.01" id="offline_physics_marks" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                        <label for="offline_physics_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: #BBC7D8;">Physics Marks</label>
+                                        <input type="number" step="0.01" id="offline_physics_marks" class="cnm-input" placeholder="0.00" required>
                                     </div>
                                     <div>
-                                        <label for="offline_chemistry_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Chemistry Marks</label>
-                                        <input type="number" step="0.01" id="offline_chemistry_marks" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                        <label for="offline_chemistry_marks" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: #BBC7D8;">Chemistry Marks</label>
+                                        <input type="number" step="0.01" id="offline_chemistry_marks" class="cnm-input" placeholder="0.00" required>
                                     </div>
                                     <div id="field-math-bio-wrapper">
-                                        <label for="offline_math_bio_marks" id="lbl-math-bio" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: var(--text-secondary);">Mathematics Marks</label>
-                                        <input type="number" step="0.01" id="offline_math_bio_marks" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="0.00" required>
+                                        <label for="offline_math_bio_marks" id="lbl-math-bio" class="cnm-label-small" style="display: block; margin-bottom: 6px; color: #BBC7D8;">Mathematics Marks</label>
+                                        <input type="number" step="0.01" id="offline_math_bio_marks" class="cnm-input" placeholder="0.00" required>
                                     </div>
                                 </div>
 
                                 <!-- Generic Score Obtained (For Subject/Chapter Test) -->
                                 <div id="wrapper-score-obtained" style="display:none;">
-                                    <label for="offline_score_obtained" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Score Obtained</label>
-                                    <input type="number" step="0.01" id="offline_score_obtained" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. 84">
+                                    <label for="offline_score_obtained" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Score Obtained</label>
+                                    <input type="number" step="0.01" id="offline_score_obtained" class="cnm-input" placeholder="e.g. 84">
                                 </div>
 
                                 <!-- Maximum Marks -->
                                 <div>
-                                    <label for="offline_max_marks" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: var(--text-secondary);">Maximum Score</label>
-                                    <input type="number" step="0.01" id="offline_max_marks" min="1" class="cnm-input" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: var(--input-radius); outline: none; transition: border-color 0.2s;" placeholder="e.g. 300" required>
+                                    <label for="offline_max_marks" class="cnm-label-small" style="display: block; margin-bottom: 8px; color: #BBC7D8;">Maximum Score</label>
+                                    <input type="number" step="0.01" id="offline_max_marks" min="1" class="cnm-input" placeholder="e.g. 300" required>
                                 </div>
                             </div>
                         </div>
 
                         <!-- SECTION 4: Knowledge Gaps -->
-                        <div id="wrapper-weakness-selection" class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
-                            <h3 style="font-size: 14px; font-weight: 800; color: #fb7185; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 8px 0; display: flex; align-items: center; gap: 8px;">
-                                <span style="display: inline-block; width: 6px; height: 6px; background: #fb7185; border-radius: 50%;"></span>
+                        <div id="wrapper-weakness-selection" class="cnm-form-section" style="border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 22px;">
+                            <h3 style="font-size: 13.5px; font-weight: 800; color: #FB7185; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 7px; height: 7px; background: #FB7185; border-radius: 50%;"></span>
                                 4. Where Did You Lose Marks?
                             </h3>
-                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">
+                            <p style="font-size: 12.5px; color: #93A3B8; margin-bottom: 14px; line-height: 1.5;">
                                 Select the chapters or concepts where you made mistakes in this test. These concepts will be added to your Weakness Radar for revision tracking.
                             </p>
-                            <div id="weakness-checkbox-container" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: var(--input-radius); padding: 20px; max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+                            <div id="weakness-checkbox-container" class="cnm-test-weakness-box">
                                 <!-- Populated dynamically by JS -->
                             </div>
                         </div>
 
                         <!-- Submit Action -->
-                        <button type="submit" id="btn-submit-test" class="cnm-btn cnm-btn-primary" style="width: 100%; padding: 14px; font-size: 14px; color: #000; font-weight: 800; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; cursor: pointer; border: none; background: var(--primary-gold);">
+                        <button type="submit" id="btn-submit-test" class="cnm-btn cnm-btn-primary" style="width: 100%; min-height: 46px; padding: 12px 18px; font-size: 14px; color: #080F1D; font-weight: 800; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; border: none; background: linear-gradient(135deg, #FFD27A, #F2B84B);">
                             Save Test Result
                         </button>
                     </form>
                 </div>
             </div>
+
+<?php if (!$isEmbedded): ?>
         </main>
     </div>
 </div>
+<?php endif; ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

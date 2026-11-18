@@ -46,7 +46,7 @@
             <div class="cnm-container py-8 max-w-3xl mx-auto" style="padding: 16px;">
                 <!-- Breadcrumbs -->
                 <div class="mb-6" style="margin-bottom: 24px;">
-                    <a href="<?php echo esc_url(site_url('/tests/history')); ?>" style="color: var(--primary-gold); font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
+                    <a href="<?php echo esc_url(site_url('/dashboard#test-history')); ?>" style="color: var(--primary-gold); font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
                         ← Back to Test History
                     </a>
                 </div>

@@ -1,36 +1,63 @@
-<div style="display: flex; min-height: 100vh; align-items: center; justify-content: center; background: radial-gradient(circle at top right, rgba(123, 97, 255, 0.15), transparent), radial-gradient(circle at bottom left, rgba(0, 242, 254, 0.1), transparent); padding: 40px 20px;">
-    <div class="cnm-card cnm-glass-card" style="width: 100%; max-width: 580px; padding: 40px; border-radius: 16px;">
-        
+<?php
+$cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
+$cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
+?>
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>
+<style>
+.cnm-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+.cnm-sr-only:focus-visible + .cnm-card {
+    outline: 2px solid var(--primary-gold, #F2B84B);
+    outline-offset: 3px;
+    box-shadow: 0 0 15px rgba(242, 184, 75, 0.4);
+}
+</style>
+">
+<div class="cnm-auth-stage">
+    <div class="cnm-card cnm-glass-card cnm-onboard-card" id="cnmOnboardLaunchpad" style="width: 100%; max-width: 680px; padding: 40px; border-radius: 16px;">
+
         <!-- Onboarding Header -->
-        <div style="text-align: center; margin-bottom: 32px;">
-            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Welcome to Student OS</h1>
-            <p class="cnm-text-body" style="color: var(--text-secondary);">Set up your preferences to initialize your diagnostics dashboard</p>
+        <div class="cnm-onboard-launchpad-hdr">
+            <span class="cnm-auth-eyebrow" id="cnmOnboardStepBadge">Operator Launchpad · Step 1 of 5 · Profile</span>
+            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: clamp(24px, 3vw, 31px); margin: 0;">Calibrate Your Command Workspace</h1>
+            <p class="cnm-text-body" style="color: #94A3B8; margin: 0; max-width: 520px;">Set up your exam stream, class stage, and rank target to initialize your 5-program preparation OS.</p>
         </div>
 
         <!-- Progress Steps indicator -->
-        <div style="display: flex; justify-content: space-between; margin-bottom: 40px; position: relative;">
-            <div style="position: absolute; top: 12px; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.1); z-index: 1;"></div>
-            <div id="progress-line" style="position: absolute; top: 12px; left: 0; width: 0%; height: 2px; background: var(--primary-gold); z-index: 2; transition: width 0.4s;"></div>
-            
-            <div class="step-indicator active-step" id="ind-1" style="position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center;">
-                <div class="step-dot" style="width: 26px; height: 26px; border-radius: 50%; background: var(--primary-gold); color: #000; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">1</div>
-                <span class="cnm-label-small" style="font-size: 9px; margin-top: 6px;">Profile</span>
-            </div>
-            <div class="step-indicator" id="ind-2" style="position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center;">
-                <div class="step-dot" style="width: 26px; height: 26px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">2</div>
-                <span class="cnm-label-small" style="font-size: 9px; margin-top: 6px; color: var(--text-secondary);">Exam</span>
-            </div>
-            <div class="step-indicator" id="ind-3" style="position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center;">
-                <div class="step-dot" style="width: 26px; height: 26px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">3</div>
-                <span class="cnm-label-small" style="font-size: 9px; margin-top: 6px; color: var(--text-secondary);">Class</span>
-            </div>
-            <div class="step-indicator" id="ind-4" style="position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center;">
-                <div class="step-dot" style="width: 26px; height: 26px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">4</div>
-                <span class="cnm-label-small" style="font-size: 9px; margin-top: 6px; color: var(--text-secondary);">Goal</span>
-            </div>
-            <div class="step-indicator" id="ind-5" style="position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center;">
-                <div class="step-dot" style="width: 26px; height: 26px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">5</div>
-                <span class="cnm-label-small" style="font-size: 9px; margin-top: 6px; color: var(--text-secondary);">Ready</span>
+        <div class="cnm-onboard-stepper-box">
+            <div class="cnm-onboard-stepper-track">
+                <div style="position: absolute; top: 13px; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.1); z-index: 1;"></div>
+                <div id="progress-line" style="position: absolute; top: 13px; left: 0; width: 0%; height: 2px; background: var(--primary-gold); z-index: 2; transition: width 0.4s;"></div>
+
+                <div class="step-indicator active-step cnm-onboard-step-node" id="ind-1" style="position: relative; z-index: 3;">
+                    <div class="step-dot" style="width: 28px; height: 28px; border-radius: 50%; background: var(--primary-gold); color: #000; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">1</div>
+                    <span class="cnm-label-small cnm-onboard-step-label" style="color: var(--primary-gold);">Profile</span>
+                </div>
+                <div class="step-indicator cnm-onboard-step-node" id="ind-2" style="position: relative; z-index: 3;">
+                    <div class="step-dot" style="width: 28px; height: 28px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">2</div>
+                    <span class="cnm-label-small cnm-onboard-step-label">Exam</span>
+                </div>
+                <div class="step-indicator cnm-onboard-step-node" id="ind-3" style="position: relative; z-index: 3;">
+                    <div class="step-dot" style="width: 28px; height: 28px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">3</div>
+                    <span class="cnm-label-small cnm-onboard-step-label">Class</span>
+                </div>
+                <div class="step-indicator cnm-onboard-step-node" id="ind-4" style="position: relative; z-index: 3;">
+                    <div class="step-dot" style="width: 28px; height: 28px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">4</div>
+                    <span class="cnm-label-small cnm-onboard-step-label">Goal</span>
+                </div>
+                <div class="step-indicator cnm-onboard-step-node" id="ind-5" style="position: relative; z-index: 3;">
+                    <div class="step-dot" style="width: 28px; height: 28px; border-radius: 50%; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color);">5</div>
+                    <span class="cnm-label-small cnm-onboard-step-label">Ready</span>
+                </div>
             </div>
         </div>
 
@@ -42,6 +69,7 @@
 
         <!-- Onboarding Form -->
         <form method="POST" action="<?php echo esc_url(home_url('/onboarding')); ?>">
+            <?php wp_nonce_field('cnm_onboarding_action', 'cnm_onboarding_nonce'); ?>
             
             <!-- STEP 1: Profile -->
             <div class="onboard-step" id="step-1" style="display: block;">
@@ -69,14 +97,14 @@
                 <p class="cnm-text-body" style="margin-bottom: 20px;">We customize study trackers, readiness levels, and rank trajectory engines to match your syllabus domain.</p>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                     <label style="cursor: pointer;">
-                        <input type="radio" name="target_exam" value="JEE" checked style="display:none;" onchange="updateRadioSelection('JEE')">
+                        <input type="radio" name="target_exam" value="JEE" checked class="cnm-sr-only" onchange="updateRadioSelection('JEE')">
                         <div id="card-exam-JEE" class="cnm-card cnm-glass-card" style="padding: 24px; text-align: center; border: 2px solid var(--primary-gold); transition: all 0.3s;">
                             <h4 style="font-size: 20px; font-weight:700; color: var(--text-primary); margin-bottom: 6px;">JEE</h4>
                             <span class="cnm-label-small" style="color: var(--primary-gold);">Engineering Track</span>
                         </div>
                     </label>
                     <label style="cursor: pointer;">
-                        <input type="radio" name="target_exam" value="NEET" style="display:none;" onchange="updateRadioSelection('NEET')">
+                        <input type="radio" name="target_exam" value="NEET" class="cnm-sr-only" onchange="updateRadioSelection('NEET')">
                         <div id="card-exam-NEET" class="cnm-card cnm-glass-card" style="padding: 24px; text-align: center; border: 2px solid transparent; transition: all 0.3s; background: rgba(255,255,255,0.01);">
                             <h4 style="font-size: 20px; font-weight:700; color: var(--text-primary); margin-bottom: 6px;">NEET</h4>
                             <span class="cnm-label-small" style="color: var(--text-secondary);">Medical Track</span>
@@ -91,21 +119,21 @@
                 <p class="cnm-text-body" style="margin-bottom: 20px;">Choose the syllabus prep timeline corresponding to your class state.</p>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
                     <label style="cursor: pointer;">
-                        <input type="radio" name="class" value="11" style="display:none;" onchange="updateClassSelection('11')">
+                        <input type="radio" name="class" value="11" class="cnm-sr-only" onchange="updateClassSelection('11')">
                         <div id="card-class-11" class="cnm-card cnm-glass-card" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border: 2px solid transparent; background: rgba(255,255,255,0.01); transition: all 0.3s;">
                             <span class="cnm-text-body" style="font-weight: 700;">Class 11 Prep</span>
                             <span class="cnm-label-small">2-Year Syllabus Scale</span>
                         </div>
                     </label>
                     <label style="cursor: pointer;">
-                        <input type="radio" name="class" value="12" checked style="display:none;" onchange="updateClassSelection('12')">
+                        <input type="radio" name="class" value="12" checked class="cnm-sr-only" onchange="updateClassSelection('12')">
                         <div id="card-class-12" class="cnm-card cnm-glass-card" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border: 2px solid var(--primary-gold); transition: all 0.3s;">
                             <span class="cnm-text-body" style="font-weight: 700;">Class 12 Prep</span>
                             <span class="cnm-label-small" style="color: var(--primary-gold);">1-Year Syllabus Scale</span>
                         </div>
                     </label>
                     <label style="cursor: pointer;">
-                        <input type="radio" name="class" value="Dropper" style="display:none;" onchange="updateClassSelection('Dropper')">
+                        <input type="radio" name="class" value="Dropper" class="cnm-sr-only" onchange="updateClassSelection('Dropper')">
                         <div id="card-class-Dropper" class="cnm-card cnm-glass-card" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border: 2px solid transparent; background: rgba(255,255,255,0.01); transition: all 0.3s;">
                             <span class="cnm-text-body" style="font-weight: 700;">Dropper Preparation</span>
                             <span class="cnm-label-small">Repeater Focus Track</span>
@@ -142,10 +170,10 @@
             </div>
 
             <!-- Footer navigation -->
-            <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 24px; margin-top: 32px;">
-                <button type="button" id="btn-prev" class="cnm-btn cnm-btn-secondary" style="visibility: hidden; height: 42px; width: 100px;" onclick="navigateStep(-1)">Back</button>
-                <button type="button" id="btn-next" class="cnm-btn cnm-btn-primary" style="height: 42px; width: 120px;" onclick="navigateStep(1)">Next Step</button>
-                <button type="submit" id="btn-submit" class="cnm-btn cnm-btn-primary" style="display: none; height: 42px; width: 160px; background: var(--primary-emerald); color: #000; border-color: var(--primary-emerald);">Complete Setup</button>
+            <div class="cnm-onboard-actions" style="display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 24px; margin-top: 32px;">
+                <button type="button" id="btn-prev" class="cnm-btn cnm-btn-secondary" style="visibility: hidden; min-height: 46px; width: 112px;" onclick="navigateStep(-1)">Back</button>
+                <button type="button" id="btn-next" class="cnm-btn cnm-btn-primary" style="min-height: 46px; width: 136px;" onclick="navigateStep(1)">Next Step</button>
+                <button type="submit" id="btn-submit" class="cnm-btn cnm-btn-primary" style="display: none; min-height: 46px; width: 176px; background: var(--primary-emerald); color: #000; border-color: var(--primary-emerald);">Complete Setup</button>
             </div>
         </form>
     </div>
@@ -192,6 +220,12 @@ function navigateStep(direction) {
     // Update progress bar width
     const progressPercent = ((currentStep - 1) / (totalSteps - 1)) * 100;
     document.getElementById('progress-line').style.width = `${progressPercent}%`;
+
+    const stepNames = ['Profile', 'Exam', 'Class', 'Goal', 'Ready'];
+    const stepBadge = document.getElementById('cnmOnboardStepBadge');
+    if (stepBadge) {
+        stepBadge.textContent = `Operator Launchpad · Step ${currentStep} of ${totalSteps} · ${stepNames[currentStep - 1] || 'Setup'}`;
+    }
 
     // Update steps dots colors
     for (let i = 1; i <= totalSteps; i++) {

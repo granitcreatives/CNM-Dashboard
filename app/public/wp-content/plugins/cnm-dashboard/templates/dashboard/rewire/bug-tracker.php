@@ -5,7 +5,7 @@
  * Visual Baseline: 100% match to Production Reference Specification
  * Architecture: UniversalToolManager ('bug_tracker') single source of truth.
  */
-include __DIR__ . '/_rewire-shared.php';
+include_once __DIR__ . '/_rewire-shared.php';
 
 $studentId = (int) ($dto->studentId ?? get_current_user_id());
 $analytics = cnm_app(\CNM\Dashboard\Services\ToolAnalyticsService::class);

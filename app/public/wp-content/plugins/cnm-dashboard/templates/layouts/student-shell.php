@@ -21,6 +21,7 @@ $authz = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Services\Auth\Autho
 
 $currentUser = get_userdata($targetStudentId);
 $studentDisplayName = $currentUser ? $currentUser->display_name : 'Student';
+$studentInitials = strtoupper(substr(trim($studentDisplayName), 0, 2)) ?: 'ST';
 
 $dto = (object) [
     'studentId'        => $targetStudentId,
@@ -37,11 +38,75 @@ $dto = (object) [
     ],
 ];
 $dto->entitledCount = count(array_filter($dto->entitledPrograms));
+
+// Live Streak & Level micro-pill hydration (read-only; safe fallback when the pulse service is unavailable)
+$shellPulse = [
+    'available'        => false,
+    'streak_days'      => 0,
+    'level'            => 1,
+    'vibe_mode'        => 'flow',
+    'unlockable_marks' => 0,
+];
+$pulseSnap = null;
+$shellPulseClass = '\\CNM\\Dashboard\\App\\Services\\Intelligence\\StudentPulseService';
+if ($targetStudentId > 0 && class_exists($shellPulseClass)) {
+    try {
+        $shellPulseService = new $shellPulseClass();
+        if (method_exists($shellPulseService, 'getPulseSnapshot')) {
+            $pulseSnap = $shellPulseService->getPulseSnapshot($targetStudentId);
+        }
+    } catch (\Throwable $shellPulseError) {
+        $pulseSnap = null;
+        if (function_exists('error_log')) {
+            error_log('[CNM Shell Pulse] ' . $shellPulseError->getMessage());
+        }
+    }
+}
+if (is_array($pulseSnap)) {
+    $shellXp = is_array($pulseSnap['xp_boost'] ?? null) ? $pulseSnap['xp_boost'] : [];
+    $shellVibe = strtolower((string) ($pulseSnap['vibe_mode'] ?? 'flow'));
+    $shellPulse = [
+        'available'        => true,
+        'streak_days'      => max(0, (int) ($shellXp['streak_days'] ?? 0)),
+        'level'            => max(1, (int) ($shellXp['current_level'] ?? $shellXp['level'] ?? 1)),
+        'vibe_mode'        => in_array($shellVibe, ['beast', 'flow', 'mvd'], true) ? $shellVibe : 'flow',
+        'unlockable_marks' => max(0, (int) ($pulseSnap['unlockable_marks'] ?? 0)),
+    ];
+}
+
+$shellCurrentUserId = (int) get_current_user_id();
+$shellUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
+$shellRoles = ($shellUser && isset($shellUser->roles)) ? (array) $shellUser->roles : [];
+$shellIsAdmin = current_user_can('manage_options');
+$shellIsParentRole = !$shellIsAdmin && (
+    in_array('parent', $shellRoles, true)
+    || in_array('cnm_parent', $shellRoles, true)
+    || current_user_can('cnm_view_parent_dashboard')
+);
+$shellIsReadOnly = !empty($isParentViewer)
+    || !empty($isParentObserver)
+    || $shellIsParentRole
+    || ($shellCurrentUserId > 0 && $targetStudentId > 0 && $targetStudentId !== $shellCurrentUserId);
+$shellStreakIsHot = $shellPulse['streak_days'] >= 3;
+$shellPillLabel = sprintf(
+    'Streak %d %s, Level %d — view progress',
+    $shellPulse['streak_days'],
+    $shellPulse['streak_days'] === 1 ? 'day' : 'days',
+    $shellPulse['level']
+);
 $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
 $themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
+$reconnectAuthoringCssUrl = plugins_url('assets/css/reconnect-authoring.css', $pluginMainFile);
+$reinforceCssUrl          = plugins_url('assets/css/reinforce.css', $pluginMainFile);
+$rewireCssUrl             = plugins_url('assets/css/rewire.css', $pluginMainFile);
+$riseCssUrl               = plugins_url('assets/css/rise.css', $pluginMainFile);
+$katexCssUrl              = plugins_url('assets/vendor/katex/katex.min.css', $pluginMainFile);
+$katexJsUrl               = plugins_url('assets/vendor/katex/katex.min.js', $pluginMainFile);
+$katexAutoRenderJsUrl     = plugins_url('assets/vendor/katex/auto-render.min.js', $pluginMainFile);
+$katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginMainFile);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -54,27 +119,113 @@ $themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
     <!-- Standalone SaaS Asset Isolation -->
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($app_css_url); ?>?ver=<?php echo esc_attr($version); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($reconnectAuthoringCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($reinforceCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($rewireCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($riseCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
+    <!-- Self-Hosted Offline-Safe KaTeX Typesetting Engine -->
+    <link rel="stylesheet" href="<?php echo esc_url($katexCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <script>
         window.wpApiSettings = window.wpApiSettings || {};
         window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
         window.wpApiSettings.nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
         window.wpApiSettings.student_id = <?php echo (int) $targetStudentId; ?>;
+        window.CNM_SHELL_PULSE = <?php echo wp_json_encode([
+            'available'       => (bool) $shellPulse['available'],
+            'studentId'       => (int) $targetStudentId,
+            'streakDays'      => (int) $shellPulse['streak_days'],
+            'level'           => (int) $shellPulse['level'],
+            'vibeMode'        => (string) $shellPulse['vibe_mode'],
+            'unlockableMarks' => (int) $shellPulse['unlockable_marks'],
+            'isReadOnly'      => (bool) $shellIsReadOnly,
+        ]); ?>;
+        window.CNM_PULSE_CONFIG = window.CNM_PULSE_CONFIG || <?php echo wp_json_encode([
+            'restBase'        => esc_url_raw(rest_url('cnm-dashboard/v1')),
+            'nonce'           => wp_create_nonce('wp_rest'),
+            'isReadOnly'      => (bool) $shellIsReadOnly,
+            'targetStudentId' => (int) $targetStudentId,
+            'currentUserId'   => (int) $shellCurrentUserId,
+        ]); ?>;
     </script>
 </head>
 <body class="cnm-dashboard-theme cnm-refocus-theme">
     <div class="cnm-app-wrapper">
         <!-- Sidebar Navigation -->
-        <?php echo cnm_view('components/sidebar', ['dto' => $dto, 'active_target' => $active_target ?? 'learn']); ?>
+        <?php
+        $inferredContext = 'dashboard';
+        $activeTgt = (string) ($active_target ?? 'learn');
+        if (in_array($activeTgt, ['courses', 'home', 'chapter_map', 'library', 'revisit'], true)) {
+            $inferredContext = 'reconnect';
+        } elseif (in_array($activeTgt, ['reinforce', 'reinforce_home', 'reinforce_map', 'drills', 'reassessments', 'resources', 'problem_workspace'], true)) {
+            $inferredContext = 'reinforce';
+        } elseif (in_array($activeTgt, ['rewire', 'rewire_home', 'logs', 'contracts', 'reset'], true)) {
+            $inferredContext = 'rewire';
+        } elseif (in_array($activeTgt, ['rise', 'rise_home', 'rehearsal', 'analytics', 'autopsy', 'exam_plan'], true)) {
+            $inferredContext = 'rise';
+        }
+        $sidebarContext = $context ?? $inferredContext;
+        $mobActiveNav = 'today';
+        if ($sidebarContext === 'reconnect') {
+            $mobActiveNav = 'concepts';
+        } elseif (in_array($sidebarContext, ['reinforce', 'rise'], true)) {
+            $mobActiveNav = 'practice';
+        } elseif ($sidebarContext === 'refocus') {
+            $mobActiveNav = 'deepwork';
+        } elseif ($sidebarContext === 'rewire') {
+            $mobActiveNav = 'mindset';
+        }
+        echo cnm_view('components/sidebar', [
+            'dto'             => $dto,
+            'active_target'   => $active_target ?? 'learn',
+            'context'         => $sidebarContext,
+            'course'          => $course ?? null,
+            'chapter_map_url' => $chapter_map_url ?? null,
+        ]);
+        ?>
 
         <!-- Workspace Shell -->
         <div class="cnm-workspace">
-            <!-- Top Navbar -->
-            <header>
-                <button id="menu" aria-label="Toggle navigation">☰</button>
-                <span id="breadcrumb"><?php echo esc_html($breadcrumb ?? 'Workspace / Learn'); ?></span>
-                <div class="header-right">
-                    <span class="sample">STUDENT OS · ACTIVE WORKSPACE</span>
-                    <a href="/dashboard#profile-settings" class="btn text" style="font-size: 11px;">Account ↗</a>
+            <!-- Top Navbar (Canonical Non-Overlapping Header) -->
+            <header class="cnm-header-bar <?php echo ($sidebarContext === 'reconnect') ? 'cnm-header-reconnect' : ''; ?>" style="height: 56px; min-height: 56px; border-bottom: 1px solid #23354E; background: rgba(7, 14, 27, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100;">
+                <div class="cnm-header-left" style="display: flex; align-items: center; gap: 14px; min-width: 0;">
+                    <button id="menu" class="hamburger" type="button" aria-label="Toggle navigation" aria-controls="cnmSidebar" aria-expanded="false" style="min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none; color: #BBC7D8; font-size: 20px; cursor: pointer;">☰</button>
+                    <?php if ($sidebarContext === 'reconnect'): ?>
+                        <div class="cnm-reconnect-mobile-brand" style="display: none; align-items: center; gap: 6px; font-weight: 800; font-size: 16px; flex-shrink: 0;">
+                            <span style="color: #F4F7FC;">CNM</span>
+                            <span style="color: #F2B84B;">RECONNECT</span>
+                        </div>
+                    <?php endif; ?>
+                    <span id="breadcrumb" style="font-size: 13.5px; font-weight: 600; color: #BBC7D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?php echo esc_html($breadcrumb ?? 'Workspace / Learn'); ?></span>
+                </div>
+                <div class="header-right cnm-header-right" style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
+                    <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search, Quick Actions &amp; Shortcuts (Ctrl+K or /keys)" aria-label="Open Command Palette (Ctrl+K)" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; min-height: 36px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <span class="cnm-header-search-label">Search or jump to...</span>
+                        <kbd class="cnm-kbd" style="display: inline-flex; align-items: center; padding: 1px 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; font-family: monospace; font-size: 10.5px; color: #BBC7D8;">⌘K</kbd>
+                    </button>
+                    <a href="<?php echo esc_url(site_url('/dashboard#progress')); ?>"
+                       id="cnmShellStreakPill"
+                       class="cnm-shell-streak-pill<?php echo $shellStreakIsHot ? ' is-hot' : ''; ?><?php echo $shellPulse['available'] ? '' : ' is-calibrating'; ?>"
+                       aria-label="<?php echo esc_attr($shellPillLabel); ?>"
+                       title="<?php echo esc_attr($shellPillLabel); ?>">
+                        <span class="cnm-shell-streak-flame" aria-hidden="true">🔥</span>
+                        <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo esc_html((string) $shellPulse['streak_days']); ?>d</span>
+                        <span class="cnm-shell-streak-sep" aria-hidden="true">·</span>
+                        <span class="cnm-shell-streak-level" id="cnmShellStreakLevel">LVL <?php echo esc_html((string) $shellPulse['level']); ?></span>
+                    </a>
+                    <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
+                        <?php echo esc_html($dto->targetExam ?: 'JEE'); ?>
+                    </span>
+                    <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 36px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
+                        Programs <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px;">⌵</span>
+                    </a>
+                    <a href="<?php echo esc_url(site_url('/dashboard#profile-settings')); ?>" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($studentDisplayName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 36px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 20px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0; transition: all 0.15s ease;">
+                        <span class="cnm-header-avatar" style="width: 24px; height: 24px; border-radius: 50%; background: rgba(242, 184, 75, 0.2); color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;"><?php echo esc_html($studentInitials); ?></span>
+                        <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px; color: #BBC7D8;">⌵</span>
+                    </a>
+                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn" aria-label="Sign Out" title="Sign Out of Student OS" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 36px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #fca5a5; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
+                        <span aria-hidden="true">🚪</span> Sign Out
+                    </a>
                 </div>
             </header>
 
@@ -85,19 +236,49 @@ $themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
                 </div>
             </main>
         </div>
+
+        <!-- Mobile Bottom Navigation Bar (Gen-Z Thumb Zone) -->
+        <nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation">
+            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'today') ? 'active' : ''; ?>" aria-label="Today">
+                <span class="cnm-mob-nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </span>
+                <span class="cnm-mob-nav-label">Today</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'concepts') ? 'active' : ''; ?>" aria-label="Concepts">
+                <span class="cnm-mob-nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                </span>
+                <span class="cnm-mob-nav-label">Concepts</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'practice') ? 'active' : ''; ?>" aria-label="Practice">
+                <span class="cnm-mob-nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </span>
+                <span class="cnm-mob-nav-label">Practice</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'deepwork') ? 'active' : ''; ?>" aria-label="Deep Work">
+                <span class="cnm-mob-nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <span class="cnm-mob-nav-label">Deep Work</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'mindset') ? 'active' : ''; ?>" aria-label="Mindset">
+                <span class="cnm-mob-nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 3.31 2.02 6.16 4.9 7.37L9 22h6l.1-4.63C17.98 16.16 20 13.31 20 10a8 8 0 0 0-8-8z"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+                </span>
+                <span class="cnm-mob-nav-label">Mindset</span>
+            </a>
+        </nav>
+
+        <!-- Universal Command Palette Component (handles command-palette.js internally) -->
+        <?php echo cnm_view('components/command-palette', ['dto' => $dto]); ?>
     </div>
 
-    <!-- Scripts -->
+    <!-- Scripts (KaTeX offline math typesetting + App bundle) -->
+    <script src="<?php echo esc_url($katexJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
+    <script src="<?php echo esc_url($katexAutoRenderJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
+    <script src="<?php echo esc_url($katexHelperJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($app_js_url); ?>?ver=<?php echo esc_attr($version); ?>"></script>
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        var menuBtn = document.getElementById('menu');
-        if (menuBtn) {
-            menuBtn.addEventListener('click', function() {
-                document.body.classList.toggle('menu-open');
-            });
-        }
-    });
-    </script>
 </body>
 </html>

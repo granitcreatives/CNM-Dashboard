@@ -4,7 +4,7 @@
  * CNM Deep Work Command Center — Full Width Standalone
  * "What do I need to control in the next 90 minutes?"
  */
-include __DIR__ . '/_rewire-shared.php';
+include_once __DIR__ . '/_rewire-shared.php';
 
 $studentId = (int) ($dto->studentId ?? get_current_user_id());
 $repo      = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
