@@ -382,6 +382,11 @@ try {
         'metadata'           => ['session_id' => $focusIdMon, 'study_date' => '2026-11-02'],
     ]);
     $xpService->awardXP($studentA, 50, 'focus_blocks', "focus_session_{$focusIdMon}");
+    $wpdb->update(
+        $wpdb->prefix . 'cnm_xp_transactions',
+        ['earned_at' => '2026-11-02 10:00:00'],
+        ['student_id' => $studentA, 'source_id' => "focus_session_{$focusIdMon}"]
+    );
 
     // 2B. Canonical Planner & Daily Missions (`power_planner/default`):
     // - Task 1 (`t_mon_1`, 2026-11-02): completed (Objective v1), manual_reported_minutes = 45 (no linked focus block)
@@ -527,6 +532,11 @@ try {
         ));
     }
     $xpService->awardXP($studentA, 25, 'daily_missions', 'mission_complete_t_mon_1_v1');
+    $wpdb->update(
+        $wpdb->prefix . 'cnm_xp_transactions',
+        ['earned_at' => '2026-11-02 11:15:00'],
+        ['student_id' => $studentA, 'source_id' => 'mission_complete_t_mon_1_v1']
+    );
 
     // 2C. Practice & Question Engagement (Independent vs Assisted vs Solution-viewed):
     // 5 questions in attempt:
@@ -795,6 +805,7 @@ try {
         'mission_complete_t_mon_1_v1',
         'Mission completion retracted after review'
     );
+    $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}cnm_xp_transactions SET earned_at = '2026-11-04 10:00:00' WHERE student_id = %d AND xp_amount < 0", $studentA));
     assert_pw(
         !empty($revResult['reversed'])
         && (int) ($revResult['reversal_amount'] ?? 0) === -25
@@ -810,6 +821,7 @@ try {
         'mission_complete_t_mon_1_v1',
         'Mission completion retracted after review'
     );
+    $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}cnm_xp_transactions SET earned_at = '2026-11-04 10:00:00' WHERE student_id = %d AND xp_amount < 0", $studentA));
     assert_pw(
         !empty($revResultRepeat['already_reversed'])
         && (int) ($revResultRepeat['net_xp'] ?? -1) === 50,

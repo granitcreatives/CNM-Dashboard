@@ -380,16 +380,6 @@ $restNonce = wp_create_nonce('wp_rest');
                 max-width: 100% !important;
                 width: 100% !important;
             }
-            .cnm-feedback-trigger-btn {
-                bottom: 12px !important;
-                right: 12px !important;
-                padding: 6px 12px !important;
-                font-size: 11.5px !important;
-                opacity: 0.85;
-            }
-            .cnm-feedback-trigger-btn:hover {
-                opacity: 1;
-            }
         }
     </style>
 

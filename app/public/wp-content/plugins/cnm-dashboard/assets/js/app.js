@@ -478,6 +478,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Keep SPA page state synchronized when hash changes via absolute /dashboard#<tab> links or browser history
+    window.addEventListener('hashchange', () => {
+        if (!isSPAPage) return;
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        if (hash && (ALLOWED_ROUTES.includes(hash) || document.getElementById('page-' + hash))) {
+            navigateTo(hash);
+        }
+    });
+
     // 2. Sidebar Navigation: Desktop Collapse & Accessible Mobile Drawer
     const mobileToggleBtn = document.getElementById('mobileToggle');
     const menuBtn = document.getElementById('menu');
@@ -708,6 +717,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', (e) => {
         const checkBtn = e.target.closest('button.check[data-task-id]');
         if (!checkBtn || checkBtn.closest('#cnm-refocus-hub') || checkBtn.classList.contains('cnm-task-toggle-btn')) return;
+        if (checkBtn.disabled || (window.CNM_PULSE_CONFIG && window.CNM_PULSE_CONFIG.isReadOnly)) {
+            e.preventDefault();
+            return;
+        }
         
         e.preventDefault();
         const taskId = checkBtn.getAttribute('data-task-id');
@@ -1021,6 +1034,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', (e) => {
         const adjustBtn = e.target.closest('[data-action="adjust"]');
         if (!adjustBtn || !dialog) return;
+        if (window.CNM_PULSE_CONFIG && window.CNM_PULSE_CONFIG.isReadOnly) return;
 
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);

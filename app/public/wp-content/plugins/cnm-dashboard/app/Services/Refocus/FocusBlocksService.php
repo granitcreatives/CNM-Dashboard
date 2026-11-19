@@ -181,7 +181,14 @@ class FocusBlocksService
     {
         $isParentViewer = !empty($options['is_parent_viewer']);
         $requestedTaskId = trim((string) ($options['focus_task_id'] ?? ''));
-        $requestedSuggestedMins = isset($options['suggested_duration']) ? (int) $options['suggested_duration'] : 0;
+        $requestedPreset = isset($options['preset']) && is_numeric($options['preset']) ? (int) $options['preset'] : 0;
+        $requestedSuggestedMins = isset($options['suggested_duration']) && is_numeric($options['suggested_duration']) ? (int) $options['suggested_duration'] : 0;
+
+        $explicitPreset = 0;
+        if ($requestedPreset >= self::MIN_DURATION_MINUTES && $requestedPreset <= self::MAX_DURATION_MINUTES) {
+            $explicitPreset = $requestedPreset;
+        }
+
         $returnTo = trim((string) ($options['return_to'] ?? 'daily_missions'));
         $returnDate = trim((string) ($options['return_date'] ?? ''));
         $focusSource = trim((string) ($options['focus_source'] ?? ''));
@@ -223,12 +230,15 @@ class FocusBlocksService
         }
 
         $missionDuration = (int) ($selectedMission['duration_minutes'] ?? 0);
-        if ($missionDuration > 0) {
+        if ($missionDuration <= 0 && $requestedSuggestedMins > 0) {
+            $missionDuration = $requestedSuggestedMins;
+        }
+        if ($explicitPreset > 0) {
+            $suggestedMinutes = $explicitPreset;
+            $isMissionSuggestion = false;
+            $suggestionLabel = "{$explicitPreset} min preset selected";
+        } elseif ($missionDuration > 0) {
             $suggestedMinutes = max(self::MIN_DURATION_MINUTES, min(self::MAX_DURATION_MINUTES, $missionDuration));
-            $isMissionSuggestion = true;
-            $suggestionLabel = "{$suggestedMinutes} min suggested from your mission.";
-        } elseif ($requestedSuggestedMins > 0 && $selectedMission !== null) {
-            $suggestedMinutes = max(self::MIN_DURATION_MINUTES, min(self::MAX_DURATION_MINUTES, $requestedSuggestedMins));
             $isMissionSuggestion = true;
             $suggestionLabel = "{$suggestedMinutes} min suggested from your mission.";
         } else {
@@ -290,7 +300,8 @@ class FocusBlocksService
                 'default_duration_minutes'   => self::DEFAULT_DURATION_MINUTES,
                 'is_mission_suggestion'      => $isMissionSuggestion,
                 'duration_suggestion_label'  => $suggestionLabel,
-                'duration_presets'           => [25, 45, 60, 90],
+                'requested_preset_minutes'   => $explicitPreset > 0 ? $explicitPreset : null,
+                'duration_presets'           => [25, 45, 50, 60, 90],
                 'subjects'                   => ['Physics', 'Chemistry', 'Mathematics', 'Biology', 'General'],
             ],
             'active_session'          => $activeSession,

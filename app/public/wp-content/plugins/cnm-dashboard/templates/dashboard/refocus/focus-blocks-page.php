@@ -64,9 +64,15 @@ $weeklyPlannerUrl = (string) ($returnCtx['weekly_planner_url'] ?? ($isParentView
 $ready = is_array($vm['ready'] ?? null) ? $vm['ready'] : [];
 $selectedMission = is_array($ready['selected_mission'] ?? null) ? $ready['selected_mission'] : null;
 $rawPreset = isset($_GET['preset']) ? (int) $_GET['preset'] : (isset($_GET['suggested_duration']) ? (int) $_GET['suggested_duration'] : 0);
-if ($rawPreset > 0) {
+if ($rawPreset >= 15 && $rawPreset <= 180) {
     $suggestedMins = $rawPreset;
     $suggestionLabel = $rawPreset . ' min preset selected · Ready to focus.';
+    if (!isset($vm['ready']) || !is_array($vm['ready'])) {
+        $vm['ready'] = [];
+    }
+    $vm['ready']['suggested_duration_minutes'] = $suggestedMins;
+    $vm['ready']['duration_suggestion_label'] = $suggestionLabel;
+    $vm['ready']['requested_preset_minutes'] = $suggestedMins;
 } else {
     $suggestedMins = (int) ($ready['suggested_duration_minutes'] ?? 90);
     $suggestionLabel = (string) ($ready['duration_suggestion_label'] ?? '90 min default · Adjust anytime.');

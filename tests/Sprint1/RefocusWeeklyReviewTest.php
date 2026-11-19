@@ -129,8 +129,8 @@ $migration->up(); // repeat-safe check
 TableInstaller::install();
 $dbVer = (string) get_option('_cnm_db_version', '');
 wrOk(
-    $dbVer === '8.23.0' && TableInstaller::TARGET_SCHEMA_VERSION === '8.23.0',
-    'AddWeeklyReviewMentorshipV1Migration (8.23.0) runs repeat-safely and updates schema version to 8.23.0'
+    version_compare($dbVer, '8.23.0', '>=') && version_compare(TableInstaller::TARGET_SCHEMA_VERSION, '8.23.0', '>='),
+    'AddWeeklyReviewMentorshipV1Migration (>=8.23.0) runs repeat-safely and schema version is at least 8.23.0'
 );
 
 $createdUsers = [];

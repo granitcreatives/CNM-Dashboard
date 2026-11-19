@@ -145,7 +145,7 @@
 
         var pill = document.createElement('div');
         pill.className = 'cnm-floating-xp-pill';
-        pill.textContent = xpText || '+25 XP ⚡';
+        pill.textContent = xpText || '✓ Saved';
         pill.style.left = originX + 'px';
         pill.style.top = originY + 'px';
         container.appendChild(pill);
@@ -220,7 +220,7 @@
         }
         if (vibeStatusBadge) {
             var labels = {
-                beast: '⚡ Beast Mode · 1.5x Momentum',
+                beast: '⚡ Beast Mode · High-Focus Sprint',
                 flow: '🌊 Flow State · Balanced Pace',
                 mvd: '🛡️ Zero-Guilt MVD · 1 Anchor Move'
             };
@@ -320,23 +320,39 @@
         var dreamCollege = String(target.dream_college || 'IIT BOMBAY (CSE)').toUpperCase();
         var targetAir = parseInt(target.target_air, 10);
         if (isNaN(targetAir) || targetAir < 1) targetAir = 500;
+        var isNeet = norm.examType.indexOf('NEET') !== -1;
 
         var examEl = document.getElementById('cnmHudTargetExam');
         var collegeEl = document.getElementById('cnmHudDreamCollege');
         var airEl = document.getElementById('cnmHudProjectedAir');
         var targetBadgeEl = document.getElementById('cnmHudTargetAirBadge');
+        var pageToday = document.getElementById('page-today');
+        var isCalibrating = (airEl && airEl.getAttribute('data-calibrating') === '1')
+            || (pageToday && pageToday.getAttribute('data-calibrating') === '1');
 
         if (examEl) examEl.textContent = norm.examLabel;
         if (collegeEl) collegeEl.textContent = dreamCollege;
-        if (airEl && target.projected_air_label) {
-            airEl.textContent = String(target.projected_air_label);
-        } else if (airEl && targetAir > 0) {
-            var low = Math.max(1, Math.round(targetAir * 0.7));
-            var high = Math.max(low + 50, Math.round(targetAir * 1.25));
-            airEl.textContent = low + ' - ' + high;
+        if (airEl && !isCalibrating) {
+            if (target.projected_air_label) {
+                airEl.textContent = String(target.projected_air_label);
+            } else if (targetAir > 0) {
+                var low = Math.max(1, Math.round(targetAir * 0.7));
+                var high = Math.max(low + 50, Math.round(targetAir * 1.25));
+                airEl.textContent = low + ' - ' + high;
+            }
         }
         if (targetBadgeEl) {
             targetBadgeEl.textContent = 'Goal: AIR ≤ ' + targetAir;
+        }
+
+        // Keep header exam tag, Today page tag, and Study Rhythm 3rd subject label in NEET/JEE parity
+        var headerExamTags = document.querySelectorAll('.cnm-header-target-tag, #page-today .title-row .date .tag');
+        headerExamTags.forEach(function (tagEl) {
+            tagEl.textContent = norm.examLabel;
+        });
+        var thirdSubjEl = document.getElementById('cnmStudyRhythmThirdSubject');
+        if (thirdSubjEl) {
+            thirdSubjEl.textContent = isNeet ? 'Biology' : 'Mathematics';
         }
 
         var examInput = document.getElementById('cnmTargetExamInput');
@@ -359,30 +375,48 @@
         var yearInput = document.getElementById('cnmTargetYearInput');
         var collegeInput = document.getElementById('cnmDreamCollegeInput');
         var airInput = document.getElementById('cnmTargetAirInput');
+        var lastFocusedOpener = null;
 
         if (!openBtn || !modal) return;
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
 
-        function openModal() {
+        function getModalFocusables() {
+            var box = modal.querySelector('.cnm-target-customizer-box') || modal;
+            return Array.prototype.slice.call(
+                box.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+            ).filter(function (el) { return el.offsetParent !== null; });
+        }
+
+        function openModal(triggerEl) {
             if (getConfig().isReadOnly) {
                 showToast('Read-only observer view.');
                 return;
             }
-            if (modal.parentElement && modal.parentElement.id !== 'cnm-dashboard-root' && modal.parentElement !== document.body) {
-                // Hoist modal out of specific sub-tab into global root so it renders across all tabs
+            lastFocusedOpener = triggerEl || document.activeElement || openBtn;
+            if (modal.parentElement !== document.body) {
                 document.body.appendChild(modal);
             }
             modal.hidden = false;
             modal.classList.add('is-open');
             modal.setAttribute('aria-hidden', 'false');
-            if (collegeInput) collegeInput.focus();
+            document.body.style.overflow = 'hidden';
+            if (collegeInput) {
+                collegeInput.focus();
+            } else {
+                var focusables = getModalFocusables();
+                if (focusables.length) focusables[0].focus();
+            }
         }
 
         function closeModal() {
             modal.classList.remove('is-open');
             modal.setAttribute('aria-hidden', 'true');
             modal.hidden = true;
-            if (openBtn && openBtn.offsetParent !== null) {
-                openBtn.focus();
+            document.body.style.overflow = '';
+            var restoreTarget = (lastFocusedOpener && lastFocusedOpener.offsetParent !== null) ? lastFocusedOpener : openBtn;
+            if (restoreTarget && restoreTarget.offsetParent !== null) {
+                restoreTarget.focus();
             }
         }
 
@@ -395,7 +429,7 @@
             if (modal.classList.contains('is-open')) {
                 closeModal();
             } else {
-                openModal();
+                openModal(openBtn);
             }
         });
 
@@ -407,8 +441,24 @@
         });
 
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+            if (!modal.classList.contains('is-open')) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
                 closeModal();
+                return;
+            }
+            if (e.key === 'Tab') {
+                var focusables = getModalFocusables();
+                if (!focusables.length) return;
+                var first = focusables[0];
+                var last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
             }
         });
 
@@ -460,7 +510,7 @@
 
                 var saveBtn = document.getElementById('cnmSaveDreamTargetBtn') || openBtn;
                 playHarmonicChime('levelup');
-                triggerDopamineBurst(saveBtn, '🎯 Target Locked! +25 XP');
+                triggerDopamineBurst(saveBtn, '🎯 Dream Target saved');
                 closeModal();
 
                 fetch(cfg.restBase.replace(/\/$/, '') + '/pulse/dream-target', {
@@ -525,16 +575,13 @@
         if (!taskList) return;
 
         taskList.addEventListener('click', function (e) {
+            if (getConfig().isReadOnly) return;
             var checkBtn = e.target.closest('.check');
-            if (!checkBtn) return;
+            if (!checkBtn || checkBtn.disabled) return;
             var wasDone = checkBtn.classList.contains('done');
             if (!wasDone) {
                 playHarmonicChime('levelup');
-                var activeVibe = (document.getElementById('page-today') || {}).getAttribute
-                    ? document.getElementById('page-today').getAttribute('data-active-vibe')
-                    : 'flow';
-                var xpGain = activeVibe === 'beast' ? '+40 XP 🔥 (1.5x)' : '+25 XP ⚡';
-                triggerDopamineBurst(checkBtn, xpGain);
+                triggerDopamineBurst(checkBtn, '✓ Done');
             }
         });
     }
@@ -565,6 +612,15 @@
                 var snap = (payload && payload.data) ? payload.data : payload;
                 if (!snap || typeof snap !== 'object') return;
 
+                if (snap.is_calibrating === true) {
+                    var ptEl = document.getElementById('page-today');
+                    var airNode = document.getElementById('cnmHudProjectedAir');
+                    if (ptEl) ptEl.setAttribute('data-calibrating', '1');
+                    if (airNode) {
+                        airNode.setAttribute('data-calibrating', '1');
+                        airNode.textContent = String(snap.calibration_message || 'Calibrating — complete 1 mock or 3 study days to unlock trajectory');
+                    }
+                }
                 if (snap.dream_target) {
                     applyDreamTargetToDom(snap.dream_target);
                 }
@@ -607,6 +663,10 @@
      */
     function safeHref(raw) {
         var url = String(raw || '').trim();
+        var spaMatch = url.match(/^(?:https?:\/\/[^\/]+)?\/dashboard(\#[a-z0-9_-]+)$/i);
+        if (spaMatch) {
+            return spaMatch[1];
+        }
         if (/^https?:\/\//i.test(url) || url.charAt(0) === '/' || url.charAt(0) === '#') {
             return url;
         }
@@ -948,7 +1008,7 @@
                 if (btns[idx]) {
                     e.preventDefault();
                     playHarmonicChime('chime');
-                    triggerDopamineBurst(btns[idx], idx === 0 ? '+15 XP · +7d+' : (idx === 1 ? '+10 XP · +3d' : '+5 XP · +1d'));
+                    triggerDopamineBurst(btns[idx], idx === 0 ? '+7d+ Interval' : (idx === 1 ? '+3d Interval' : '+1d Interval'));
                     btns[idx].click();
                 }
             }
@@ -982,7 +1042,6 @@
                 streak: parseInt(openBtn.getAttribute('data-streak'), 10) || 0,
                 level: parseInt(openBtn.getAttribute('data-level'), 10) || 1,
                 xp: parseInt(openBtn.getAttribute('data-xp'), 10) || 0,
-                multiplier: String(openBtn.getAttribute('data-multiplier') || '1.0x'),
                 focusMins: parseInt(openBtn.getAttribute('data-focus-mins'), 10) || 0,
                 activeDays: parseInt(openBtn.getAttribute('data-active-days'), 10) || 0,
                 consistency: parseInt(openBtn.getAttribute('data-consistency'), 10) || 0
@@ -1069,13 +1128,13 @@
 
             ctx.fillStyle = '#BBC7D8';
             ctx.font = '600 22px Inter, system-ui, sans-serif';
-            ctx.fillText('Level ' + t.level + ' Operator  ·  ' + t.xp + ' XP Earned  ·  ' + t.multiplier + ' Boost', 136, 436);
+            ctx.fillText('Level ' + t.level + '  ·  ' + t.xp + ' XP Earned  ·  ' + t.streak + '-Day Streak', 136, 436);
 
             // 4. 2x2 Telemetry Stat Cards
             var cards = [
-                { x: 96, y: 510, kicker: '🔥 EXECUTION STREAK', val: t.streak + ' DAYS', sub: 'Consistency Index: ' + t.consistency + '%', accent: '#F2B84B' },
-                { x: 556, y: 510, kicker: '⏱ DEEP FOCUS LOGGED', val: t.focusMins + ' MINS', sub: t.activeDays + ' Active Study Days (84d)', accent: '#38BDF8' },
-                { x: 96, y: 790, kicker: '🏆 OPERATOR LEVEL', val: 'LVL ' + t.level, sub: t.xp + ' Total XP · ' + t.multiplier + ' Multiplier', accent: '#4ADE80' },
+                { x: 96, y: 510, kicker: '🔥 STUDY STREAK', val: t.streak + ' DAYS', sub: t.activeDays + ' Active Study Days (84d)', accent: '#F2B84B' },
+                { x: 556, y: 510, kicker: '⏱ FOCUS TIME LOGGED', val: t.focusMins + ' MINS', sub: 'Recorded Focus Blocks', accent: '#38BDF8' },
+                { x: 96, y: 790, kicker: '🏆 PROGRESS LEVEL', val: 'LVL ' + t.level, sub: t.xp + ' Total XP Earned', accent: '#4ADE80' },
                 { x: 556, y: 790, kicker: '🚀 TARGET BENCHMARK', val: 'AIR ≤ ' + t.targetAir, sub: t.targetExam, accent: '#C084FC' }
             ];
 

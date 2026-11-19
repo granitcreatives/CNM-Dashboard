@@ -2088,7 +2088,10 @@ class BlueprintReadModelService {
             ];
         }
 
-        $nowKolkata = new DateTimeImmutable('now', $this->timezone);
+        $simIso = !empty(get_user_meta($studentId, 'cnm_is_test_fixture', true))
+            ? (string) get_user_meta($studentId, 'cnm_test_simulated_now_iso', true)
+            : '';
+        $nowKolkata = new DateTimeImmutable($simIso ?: 'now', $this->timezone);
         $todayStr = $nowKolkata->format('Y-m-d');
 
         // Fetch student's resolved blueprint assumptions (honoring Power Planner availability prefill when Blueprint has no saved override)

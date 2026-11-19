@@ -513,7 +513,7 @@ try {
         'lesson_id'          => $practiceLessonId,
         'student_id'         => $studentA,
         'attempt_number'     => 1,
-        'status'             => 'completed',
+        'status'             => 'in_progress',
         'checkpoint_version' => 1,
         'score_percentage'   => 25.00,
         'score_obtained'     => 2.00,
@@ -532,6 +532,8 @@ try {
     // Record solution_viewed engagement on Q4 (correct answer that was assisted, not independent!)
     $practiceRepo->recordEvent($studentA, $practiceLessonId, $chkId, 1, $qIds[3], PracticeLoopRepository::EVENT_SOLUTION, 'ma_q4_sol_' . $ts, null, true);
     $practiceRepo->recordEvent($studentA, $practiceLessonId, $chkId, 1, $qIds[3], PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ma_q4_ans_' . $ts, 'a');
+
+    $wpdb->update($p . 'cnm_checkpoint_attempts', ['status' => 'completed'], ['id' => $attemptAId]);
 
     // In-progress attempt (must be rejected with 400 and zero solution leak)
     $wpdb->insert($p . 'cnm_checkpoint_attempts', [
@@ -1075,7 +1077,7 @@ try {
         'lesson_id'          => $practiceLessonId,
         'student_id'         => $studentA,
         'attempt_number'     => 2,
-        'status'             => 'completed',
+        'status'             => 'in_progress',
         'checkpoint_version' => 1,
         'score_percentage'   => 100.00,
         'score_obtained'     => 16.00,
@@ -1089,10 +1091,11 @@ try {
         ]),
         'created_at'         => current_time('mysql'),
         'updated_at'         => current_time('mysql'),
-        'submitted_at'       => current_time('mysql'),
+        'submitted_at'       => null,
     ]);
     $practiceRepo->recordEvent($studentA, $practiceLessonId, $chkId, 2, $qIds[0], PracticeLoopRepository::EVENT_HINT, 'reass_hint_' . $ts);
     $practiceRepo->recordEvent($studentA, $practiceLessonId, $chkId, 2, $qIds[0], PracticeLoopRepository::EVENT_FIRST_ANSWER, 'reass_ans2_' . $ts, 'b');
+    $wpdb->update($p . 'cnm_checkpoint_attempts', ['status' => 'completed', 'submitted_at' => current_time('mysql')], ['action_id' => 'fx_att_later2_' . $ts]);
 
     $ftAfterAssisted = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attemptAId]))->get_data()['workspace']['follow_through'] ?? [];
 
@@ -1780,7 +1783,7 @@ try {
         'lesson_id'          => $practiceLessonId,
         'student_id'         => $studentVer,
         'attempt_number'     => 2,
-        'status'             => 'completed',
+        'status'             => 'in_progress',
         'checkpoint_version' => 2,
         'score_percentage'   => 100.00,
         'score_obtained'     => 4.00,
@@ -1794,9 +1797,10 @@ try {
         ]),
         'created_at'         => current_time('mysql'),
         'updated_at'         => current_time('mysql'),
-        'submitted_at'       => current_time('mysql'),
+        'submitted_at'       => null,
     ]);
     $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 2, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v2_ind_' . $ts, 'a');
+    $wpdb->update($p . 'cnm_checkpoint_attempts', ['status' => 'completed', 'submitted_at' => current_time('mysql')], ['action_id' => 'fx_ver_att2_v2ok_' . $ts]);
 
     $wsV1AfterV2Pass = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV1Id]))->get_data()['workspace'] ?? [];
     $ftV1AfterV2Pass = $wsV1AfterV2Pass['follow_through'] ?? [];
@@ -1816,7 +1820,7 @@ try {
         'lesson_id'          => $practiceLessonId,
         'student_id'         => $studentVer,
         'attempt_number'     => 3,
-        'status'             => 'completed',
+        'status'             => 'in_progress',
         'checkpoint_version' => 1,
         'score_percentage'   => 100.00,
         'score_obtained'     => 4.00,
@@ -1830,10 +1834,11 @@ try {
         ]),
         'created_at'         => current_time('mysql'),
         'updated_at'         => current_time('mysql'),
-        'submitted_at'       => current_time('mysql'),
+        'submitted_at'       => null,
     ]);
     $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 3, $verQId, PracticeLoopRepository::EVENT_SOLUTION, 'ver_v1_sol_' . $ts, null, true);
     $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 3, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v1_sol_ans_' . $ts, 'b');
+    $wpdb->update($p . 'cnm_checkpoint_attempts', ['status' => 'completed', 'submitted_at' => current_time('mysql')], ['action_id' => 'fx_ver_att3_v1sol_' . $ts]);
 
     $wsV1AfterSol = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV1Id]))->get_data()['workspace'] ?? [];
     $ftV1AfterSol = $wsV1AfterSol['follow_through'] ?? [];
@@ -1845,7 +1850,7 @@ try {
         'lesson_id'          => $practiceLessonId,
         'student_id'         => $studentVer,
         'attempt_number'     => 4,
-        'status'             => 'completed',
+        'status'             => 'in_progress',
         'checkpoint_version' => 1,
         'score_percentage'   => 100.00,
         'score_obtained'     => 4.00,
@@ -1859,10 +1864,11 @@ try {
         ]),
         'created_at'         => current_time('mysql'),
         'updated_at'         => current_time('mysql'),
-        'submitted_at'       => current_time('mysql'),
+        'submitted_at'       => null,
     ]);
     $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 4, $verQId, PracticeLoopRepository::EVENT_HINT, 'ver_v1_hint_' . $ts);
     $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 4, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v1_hint_ans_' . $ts, 'b');
+    $wpdb->update($p . 'cnm_checkpoint_attempts', ['status' => 'completed', 'submitted_at' => current_time('mysql')], ['action_id' => 'fx_ver_att4_v1hint_' . $ts]);
 
     $wsV1AfterHint = $ctrl->getAttemptData(maReq('GET', '/refocus/mock-autopsy/attempt', ['attempt_id' => $attV1Id]))->get_data()['workspace'] ?? [];
     $ftV1AfterHint = $wsV1AfterHint['follow_through'] ?? [];
@@ -1886,7 +1892,7 @@ try {
         'lesson_id'          => $practiceLessonId,
         'student_id'         => $studentVer,
         'attempt_number'     => 5,
-        'status'             => 'completed',
+        'status'             => 'in_progress',
         'checkpoint_version' => 1,
         'score_percentage'   => 100.00,
         'score_obtained'     => 4.00,
@@ -1900,9 +1906,10 @@ try {
         ]),
         'created_at'         => current_time('mysql'),
         'updated_at'         => current_time('mysql'),
-        'submitted_at'       => current_time('mysql'),
+        'submitted_at'       => null,
     ]);
     $practiceRepo->recordEvent($studentVer, $practiceLessonId, $verChkId, 5, $verQId, PracticeLoopRepository::EVENT_FIRST_ANSWER, 'ver_v1_ind5_' . $ts, 'b');
+    $wpdb->update($p . 'cnm_checkpoint_attempts', ['status' => 'completed', 'submitted_at' => current_time('mysql')], ['action_id' => 'fx_ver_att5_v1ind_' . $ts]);
 
     // Create a failed V2 attempt (#6) and enqueue V2 reassessment alongside V1
     $wpdb->insert($p . 'cnm_checkpoint_attempts', [

@@ -227,9 +227,9 @@ try {
     echo "\n--- 3. Ready Screen Zero Side-Effects, Scheduled vs Unscheduled & Standalone ---\n";
     wp_set_current_user($studentId);
     $tz = new DateTimeZone('Asia/Kolkata');
-    $todayStr = (new DateTimeImmutable('now', $tz))->format('Y-m-d');
+    $todayStr = '2026-10-31';
 
-    $emptyVmRes = fbtRest('GET', '/refocus/focus-blocks');
+    $emptyVmRes = fbtRest('GET', '/refocus/focus-blocks', ['now_utc' => '2026-10-31 05:00:00']);
     $emptyVm = $emptyVmRes['data']['focus_view'] ?? [];
     $activeRowsAfterGet = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_focus_sessions_active WHERE student_id = %d", $studentId));
     $histRowsAfterGet = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$p}cnm_focus_sessions WHERE student_id = %d", $studentId));
@@ -274,7 +274,7 @@ try {
     $unschedTaskId = (string) ($unschedCreate['data']['created_task']['id'] ?? ($unschedCreate['data']['task']['id'] ?? ''));
     fbtOk($schedTaskId !== '' && $unschedTaskId !== '', "Created scheduled mission ({$schedTaskId}) and unscheduled mission ({$unschedTaskId})");
 
-    $readyWithMission = fbtRest('GET', '/refocus/focus-blocks', ['focus_task_id' => $schedTaskId])['data']['focus_view'] ?? [];
+    $readyWithMission = fbtRest('GET', '/refocus/focus-blocks', ['focus_task_id' => $schedTaskId, 'now_utc' => '2026-10-31 05:00:00'])['data']['focus_view'] ?? [];
     $selM = $readyWithMission['ready']['selected_mission'] ?? [];
     fbtOk(
         ($selM['id'] ?? '') === $schedTaskId
@@ -287,7 +287,7 @@ try {
         '60-minute mission suggests 60 min (labelled as suggestion), distinguishes scheduled vs unscheduled tasks, and links lesson with return_to=focus_blocks'
     );
 
-    $missingVm = fbtRest('GET', '/refocus/focus-blocks', ['focus_task_id' => 'deleted_task_xyz'])['data']['focus_view'] ?? [];
+    $missingVm = fbtRest('GET', '/refocus/focus-blocks', ['focus_task_id' => 'deleted_task_xyz', 'now_utc' => '2026-10-31 05:00:00'])['data']['focus_view'] ?? [];
     fbtOk(!empty($missingVm['ready']['missing_mission_notice']), 'Missing/deleted focus_task_id produces clear missing_mission_notice without crashing');
 
     // Standalone "Study something else" short 10-minute early-finished session: creates 0 planner tasks & contributes 10m without XP/Win/streak
@@ -861,7 +861,7 @@ try {
         'manual_reported_minutes'    => 0,
     ]);
 
-    $fbAfter15And45 = fbtRest('GET', '/refocus/focus-blocks')['data']['focus_view']['ready'] ?? [];
+    $fbAfter15And45 = fbtRest('GET', '/refocus/focus-blocks', ['now_utc' => '2026-10-31 07:00:00'])['data']['focus_view']['ready'] ?? [];
     $schedById = [];
     foreach (($fbAfter15And45['scheduled_today'] ?? []) as $item) {
         $schedById[(string) ($item['id'] ?? '')] = $item;
@@ -895,7 +895,7 @@ try {
         'manual_reported_minutes' => 0,
     ]);
 
-    $fbAfterUntimed = fbtRest('GET', '/refocus/focus-blocks')['data']['focus_view']['ready'] ?? [];
+    $fbAfterUntimed = fbtRest('GET', '/refocus/focus-blocks', ['now_utc' => '2026-10-31 07:00:00'])['data']['focus_view']['ready'] ?? [];
     $allAfterUntimed = [];
     foreach (array_merge($fbAfterUntimed['scheduled_today'] ?? [], $fbAfterUntimed['unscheduled'] ?? []) as $item) {
         $allAfterUntimed[(string) ($item['id'] ?? '')] = $item;

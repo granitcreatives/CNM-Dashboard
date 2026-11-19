@@ -98,14 +98,16 @@ $feedbackNonce = wp_create_nonce('wp_rest');
 /* Mobile & Overlay Suppression to prevent covering tasks, buttons or dialogs */
 @media (max-width: 768px) {
     .cnm-feedback-trigger-btn {
-        bottom: 12px;
-        right: 12px;
-        width: 38px;
-        height: 38px;
-        padding: 0;
+        bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+        right: 12px !important;
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        padding: 0 !important;
         justify-content: center;
         border-radius: 50%;
-        opacity: 0.9;
+        opacity: 0.92;
     }
     .cnm-feedback-trigger-btn .cnm-feedback-trigger-text {
         display: none;
@@ -115,6 +117,7 @@ $feedbackNonce = wp_create_nonce('wp_rest');
 body.menu-open .cnm-feedback-trigger-btn,
 dialog[open] ~ .cnm-feedback-trigger-btn,
 body:has(dialog[open]) .cnm-feedback-trigger-btn,
+body:has(#cnmDreamTargetModal:not([hidden])) .cnm-feedback-trigger-btn,
 body:has(.cnm-modal-overlay[style*="display: flex"]) .cnm-feedback-trigger-btn,
 body:has(#cnmFeedbackModal[style*="display: flex"]) .cnm-feedback-trigger-btn {
     display: none !important;

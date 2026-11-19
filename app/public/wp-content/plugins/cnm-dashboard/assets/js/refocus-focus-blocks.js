@@ -54,13 +54,32 @@
         }
     }
 
+    function resolveInitialPresetMins() {
+        try {
+            const params = new URLSearchParams(window.location.search || '');
+            const raw = parseInt(params.get('preset') || '', 10);
+            if (!isNaN(raw) && raw >= 15 && raw <= 180) return raw;
+        } catch (e) {}
+        if (initialVm.ready && initialVm.ready.requested_preset_minutes && !(initialVm.ready.selected_mission)) {
+            const req = Number(initialVm.ready.requested_preset_minutes);
+            if (req >= 15 && req <= 180) return req;
+        }
+        return 0;
+    }
+
+    const initialRequestedPreset = resolveInitialPresetMins();
+    const initialDurationMins = initialRequestedPreset > 0
+        ? initialRequestedPreset
+        : ((initialVm.ready && initialVm.ready.suggested_duration_minutes) ? Number(initialVm.ready.suggested_duration_minutes) : 90);
+
     const state = {
         vm: initialVm,
         tabId: resolveTabId(),
         serverOffsetMs: 0,
         readyMode: (initialVm.ready && initialVm.ready.selected_mission) ? 'mission' : 'standalone',
         selectedMissionId: (initialVm.ready && initialVm.ready.selected_mission) ? initialVm.ready.selected_mission.id : '',
-        selectedDurationMins: (initialVm.ready && initialVm.ready.suggested_duration_minutes) ? Number(initialVm.ready.suggested_duration_minutes) : 90,
+        selectedDurationMins: initialDurationMins,
+        requestedPresetMins: initialRequestedPreset,
         isCustomDuration: false,
         savedSessionReceipt: null,
         committedConflictSession: null,
@@ -539,19 +558,21 @@
     }
 
     function updateDurationPresetButtons() {
-        const presets = [25, 45, 60, 90];
-        presets.forEach(function (mins) {
-            const btn = document.getElementById('btnDuration' + mins);
-            if (!btn) return;
+        const presetBtns = document.querySelectorAll('[data-duration-preset]');
+        let matchedPreset = false;
+        presetBtns.forEach(function (btn) {
+            const mins = Number(btn.getAttribute('data-duration-preset'));
             const isAct = !state.isCustomDuration && Number(state.selectedDurationMins) === mins;
+            if (isAct) matchedPreset = true;
             btn.classList.toggle('active', isAct);
             btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
         });
         const customBtn = document.getElementById('btnDurationCustom');
         const customWrap = document.getElementById('cnmFbCustomDurationWrap');
+        const customActive = state.isCustomDuration || (!matchedPreset && Number(state.selectedDurationMins) > 0 && presetBtns.length > 0 && ![25, 45, 50, 60, 90].includes(Number(state.selectedDurationMins)));
         if (customBtn) {
-            customBtn.classList.toggle('active', state.isCustomDuration);
-            customBtn.setAttribute('aria-pressed', state.isCustomDuration ? 'true' : 'false');
+            customBtn.classList.toggle('active', customActive);
+            customBtn.setAttribute('aria-pressed', customActive ? 'true' : 'false');
         }
         if (customWrap) {
             customWrap.hidden = !state.isCustomDuration;
@@ -620,9 +641,13 @@
                 }
             }
             if (durHint) {
-                durHint.textContent = selMission.duration_minutes > 0
-                    ? (selMission.duration_minutes + ' min suggested from your mission. Adjust anytime.')
-                    : '90 min default · Adjust anytime.';
+                if (selMission.duration_minutes > 0) {
+                    durHint.textContent = selMission.duration_minutes + ' min suggested from your mission. Adjust anytime.';
+                } else if (state.requestedPresetMins > 0 && Number(state.selectedDurationMins) === state.requestedPresetMins) {
+                    durHint.textContent = state.requestedPresetMins + ' min preset selected · Ready to focus.';
+                } else {
+                    durHint.textContent = ready.duration_suggestion_label || (Number(state.selectedDurationMins) + ' min block · Adjust anytime.');
+                }
             }
         } else {
             state.readyMode = 'standalone';
@@ -636,7 +661,15 @@
             const stSubj = document.getElementById('cnmFbStandaloneSubject');
             applySubjectPill(subjPill, stSubj ? stSubj.value : 'Physics');
             if (actLink) actLink.hidden = true;
-            if (durHint) durHint.textContent = '90 min default · Standalone block (no planner task created).';
+            if (durHint) {
+                if (state.requestedPresetMins > 0 && Number(state.selectedDurationMins) === state.requestedPresetMins) {
+                    durHint.textContent = state.requestedPresetMins + ' min preset selected · Standalone block (no planner task created).';
+                } else if (ready.duration_suggestion_label) {
+                    durHint.textContent = ready.duration_suggestion_label;
+                } else {
+                    durHint.textContent = Number(state.selectedDurationMins) + ' min block · Standalone block (no planner task created).';
+                }
+            }
         }
 
         if (objInput && objMirror && state.readyMode === 'standalone') {

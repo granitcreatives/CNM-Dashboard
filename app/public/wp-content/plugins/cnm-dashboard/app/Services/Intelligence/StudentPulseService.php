@@ -89,14 +89,55 @@ class StudentPulseService {
         $xpBoost = $this->computeXpBoost($studentId);
         $chapterBundle = $this->computeChapterMasteryAndWeakestLink($studentId, $benchmarkSec);
 
-        $hasAnyActivity = (
-            (int) $velocity['questions_solved'] > 0
-            || (int) $dnaAndMarks['unlockable_marks'] > 0
-            || (int) $dnaAndMarks['error_dna']['total'] > 0
-            || (int) $heatmapBundle['summary']['active_days_84d'] > 0
-            || (int) $xpBoost['total_xp'] > 0
-            || (int) $xpBoost['streak_days'] > 0
-        );
+        $p = $this->wpdb->prefix;
+        $testsCompleted = 0;
+        if ($this->tableExists('cnm_test_scores')) {
+            $testsCompleted = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_test_scores WHERE student_id = %d",
+                $studentId
+            ));
+        }
+        if ($this->tableExists('cnm_rise_rehearsal_attempts')) {
+            $testsCompleted += (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_rise_rehearsal_attempts WHERE student_id = %d AND status IN ('submitted', 'expired', 'completed')",
+                $studentId
+            ));
+        }
+
+        $activeDays = (int) ($heatmapBundle['summary']['active_days_84d'] ?? 0);
+        $isCalibrating = ($testsCompleted === 0 && $activeDays < 3);
+        $calibrationMessage = 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
+        $hasErrorDna = ((int) ($dnaAndMarks['error_dna']['total'] ?? 0)) > 0;
+
+        $overdueReviewLabel = 'Queue clear';
+        if ($this->tableExists('cnm_review_items')) {
+            $firstDue = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT next_review_date FROM {$p}cnm_review_items
+                 WHERE student_id = %d AND is_archived = 0 AND next_review_date <= %s
+                 ORDER BY next_review_date ASC, id ASC LIMIT 1",
+                $studentId,
+                $nowIst->format('Y-m-d')
+            ), ARRAY_A);
+            if (!empty($firstDue['next_review_date'])) {
+                $d = (string) $firstDue['next_review_date'];
+                if ($d < $nowIst->format('Y-m-d')) {
+                    $overdueReviewLabel = 'Due now (overdue since ' . wp_date('j M', strtotime($d)) . ')';
+                } else {
+                    $overdueReviewLabel = 'Due today (' . wp_date('j M', strtotime($d)) . ')';
+                }
+            } else {
+                $firstUpcoming = $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT next_review_date FROM {$p}cnm_review_items
+                     WHERE student_id = %d AND is_archived = 0 AND next_review_date > %s
+                     ORDER BY next_review_date ASC, id ASC LIMIT 1",
+                    $studentId,
+                    $nowIst->format('Y-m-d')
+                ), ARRAY_A);
+                if (!empty($firstUpcoming['next_review_date'])) {
+                    $overdueReviewLabel = 'Scheduled for ' . wp_date('j M', strtotime((string) $firstUpcoming['next_review_date']));
+                }
+            }
+        }
 
         $smartNextMove = $this->computeSmartNextMove(
             $studentId,
@@ -107,7 +148,12 @@ class StudentPulseService {
 
         return [
             'student_id'                 => $studentId,
-            'is_calibrating'             => !$hasAnyActivity,
+            'is_calibrating'             => $isCalibrating,
+            'tests_completed'            => $testsCompleted,
+            'active_days'                => $activeDays,
+            'calibration_message'        => $calibrationMessage,
+            'has_error_dna'              => $hasErrorDna,
+            'overdue_review_label'       => $overdueReviewLabel,
             'generated_at'               => $nowIst->format('Y-m-d H:i:s'),
             'dream_target'               => $dreamTarget,
             'vibe_mode'                  => $vibeMode,
@@ -140,6 +186,12 @@ class StudentPulseService {
                 'subheadline'           => 'Sign in as a student to compute live retention alerts and speed telemetry.',
                 'readiness_trend_label' => 'Calibrating Trend',
                 'forgetting_curve_due'  => 0,
+                'overdue_review_label'  => 'Queue clear',
+                'is_calibrating'        => true,
+                'tests_completed'       => 0,
+                'active_days'           => 0,
+                'calibration_message'   => 'Calibrating — complete 1 mock or 3 study days to unlock trajectory',
+                'has_error_dna'         => false,
                 'three_moves'           => [
                     [
                         'rank'        => 1,
@@ -156,7 +208,7 @@ class StudentPulseService {
                         'title'       => 'Execute Priority Daily Mission',
                         'reason'      => 'Anchor your top high-leverage syllabus block first.',
                         'est_minutes' => 25,
-                        'roi_badge'   => '+35 XP Mission',
+                        'roi_badge'   => 'Daily Mission',
                         'url'         => site_url('/dashboard/refocus/daily-missions'),
                     ],
                     [
@@ -237,9 +289,10 @@ class StudentPulseService {
         // 2. Forgetting-Curve Due Count (spaced recall + due mistake reassessments)
         $dueReviewsCount = 0;
         $firstDueReviewTitle = '';
+        $firstDueReviewDate = '';
         if ($this->tableExists('cnm_review_items')) {
             $dueReviewRows = $this->wpdb->get_results($this->wpdb->prepare(
-                "SELECT concept_title FROM {$p}cnm_review_items
+                "SELECT concept_title, next_review_date FROM {$p}cnm_review_items
                  WHERE student_id = %d AND is_archived = 0 AND next_review_date <= %s
                  ORDER BY next_review_date ASC, id ASC",
                 $studentId,
@@ -248,8 +301,49 @@ class StudentPulseService {
             $dueReviewsCount = count($dueReviewRows);
             if ($dueReviewsCount > 0) {
                 $firstDueReviewTitle = (string) ($dueReviewRows[0]['concept_title'] ?? '');
+                $firstDueReviewDate = (string) ($dueReviewRows[0]['next_review_date'] ?? '');
             }
         }
+
+        $overdueReviewLabel = 'Queue clear';
+        if ($dueReviewsCount > 0 && $firstDueReviewDate !== '') {
+            if ($firstDueReviewDate < $today) {
+                $overdueReviewLabel = 'Due now (overdue since ' . wp_date('j M', strtotime($firstDueReviewDate)) . ')';
+            } else {
+                $overdueReviewLabel = 'Due today (' . wp_date('j M', strtotime($firstDueReviewDate)) . ')';
+            }
+        } elseif ($this->tableExists('cnm_review_items')) {
+            $firstUpcoming = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT next_review_date FROM {$p}cnm_review_items
+                 WHERE student_id = %d AND is_archived = 0 AND next_review_date > %s
+                 ORDER BY next_review_date ASC, id ASC LIMIT 1",
+                $studentId,
+                $today
+            ), ARRAY_A);
+            if (!empty($firstUpcoming['next_review_date'])) {
+                $overdueReviewLabel = 'Scheduled for ' . wp_date('j M', strtotime((string) $firstUpcoming['next_review_date']));
+            }
+        }
+
+        $testsCompleted = 0;
+        if ($this->tableExists('cnm_test_scores')) {
+            $testsCompleted = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_test_scores WHERE student_id = %d",
+                $studentId
+            ));
+        }
+        if ($this->tableExists('cnm_rise_rehearsal_attempts')) {
+            $testsCompleted += (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_rise_rehearsal_attempts WHERE student_id = %d AND status IN ('submitted', 'expired', 'completed')",
+                $studentId
+            ));
+        }
+
+        $hb = $this->computeHeatmap84d($studentId, $nowIst);
+        $activeDays = (int) ($hb['summary']['active_days_84d'] ?? 0);
+        $isCalibrating = ($testsCompleted === 0 && $activeDays < 3);
+        $calibrationMessage = 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
+        $hasErrorDna = ((int) ($dnaAndMarks['error_dna']['total'] ?? 0)) > 0;
 
         $dueReassessCount = 0;
         $upcomingReassessCount = 0;
@@ -370,14 +464,15 @@ class StudentPulseService {
         } elseif ($dueReviewsCount > 0) {
             $roi = min(16, $dueReviewsCount * 4);
             $suffix = $firstDueReviewTitle !== '' ? ': ' . $this->truncateText($firstDueReviewTitle, 32) : '';
+            $badge = ($overdueReviewLabel !== 'Queue clear' && $overdueReviewLabel !== '') ? $overdueReviewLabel : "+{$roi} Marks Retention";
             $move1 = [
                 'rank'        => 1,
                 'program'     => 'REFOCUS',
                 'title'       => "Clear {$dueReviewsCount} Due Spaced Recall" . $suffix,
                 'reason'      => '2-minute retrieval right at decay threshold protects exam recall.',
                 'est_minutes' => min(20, max(6, $dueReviewsCount * 4)),
-                'roi_badge'   => "+{$roi} Marks Retention",
-                'url'         => site_url('/dashboard/refocus/daily-missions'),
+                'roi_badge'   => $badge,
+                'url'         => site_url('/dashboard#revision'),
             ];
         } elseif ($autopsyMarks > 0) {
             $dnaNote = $dominantDnaLabel !== ''
@@ -423,7 +518,7 @@ class StudentPulseService {
                 'title'       => 'Execute: ' . $this->truncateText($topMissionTitle, 44),
                 'reason'      => 'Highest-priority unfinished mission scheduled in your daily execution plan.',
                 'est_minutes' => $topMissionMinutes,
-                'roi_badge'   => '+35 XP Mission',
+                'roi_badge'   => 'Daily Mission',
                 'url'         => site_url('/dashboard/refocus/daily-missions'),
             ];
         } elseif ($activeDrillUid !== '') {
@@ -497,7 +592,7 @@ class StudentPulseService {
                 'title'       => '25-Min Deep Work Focus Lock',
                 'reason'      => 'Calm nervous system noise and sustain zero-distraction execution.',
                 'est_minutes' => 25,
-                'roi_badge'   => '+40 XP Deep Work',
+                'roi_badge'   => 'Focus Block',
                 'url'         => site_url('/dashboard/refocus/focus-blocks'),
             ];
         }
@@ -529,6 +624,12 @@ class StudentPulseService {
             'subheadline'           => $subheadline,
             'readiness_trend_label' => $readinessTrendLabel,
             'forgetting_curve_due'  => $forgettingCurveDue,
+            'overdue_review_label'  => $overdueReviewLabel,
+            'is_calibrating'        => $isCalibrating,
+            'tests_completed'       => $testsCompleted,
+            'active_days'           => $activeDays,
+            'calibration_message'   => $calibrationMessage,
+            'has_error_dna'         => $hasErrorDna,
             'three_moves'           => [$move1, $move2, $move3],
         ];
     }
@@ -664,6 +765,8 @@ class StudentPulseService {
         ];
 
         update_user_meta($studentId, self::META_DREAM_TARGET, $payload);
+        $normalizedExam = $isNeet ? 'NEET' : 'JEE';
+        update_user_meta($studentId, 'cnm_target_exam', $normalizedExam);
 
         return $this->getDreamTarget($studentId);
     }
@@ -1668,7 +1771,7 @@ class StudentPulseService {
                 'title'           => 'Drill: ' . $this->truncateText((string) $weakestLink['title'], 50),
                 'reason'          => (string) $weakestLink['reason'],
                 'est_minutes'     => 20,
-                'roi_marks_label' => '+50 XP · Pace Calibration',
+                'roi_marks_label' => 'Pace Calibration',
                 'url'             => (string) $weakestLink['url'],
             ];
         }
@@ -1805,9 +1908,14 @@ class StudentPulseService {
         }
 
         return [
-            'student_id'     => $studentId,
-            'is_calibrating' => true,
-            'generated_at'   => $nowIst->format('Y-m-d H:i:s'),
+            'student_id'          => $studentId,
+            'is_calibrating'      => true,
+            'tests_completed'     => 0,
+            'active_days'         => 0,
+            'calibration_message' => 'Calibrating — complete 1 mock or 3 study days to unlock trajectory',
+            'has_error_dna'       => false,
+            'overdue_review_label'=> 'Queue clear',
+            'generated_at'        => $nowIst->format('Y-m-d H:i:s'),
             'dream_target'   => [
                 'exam_type'         => 'JEE',
                 'exam_stream'       => 'JEE',

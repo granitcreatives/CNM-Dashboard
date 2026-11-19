@@ -269,13 +269,19 @@ class RefocusFocusBlocksController
      */
     protected function extractViewOptions(array $params, bool $isParentViewer): array
     {
+        $preset = null;
+        if (isset($params['preset']) && is_numeric($params['preset'])) {
+            $p = (int) $params['preset'];
+            if ($p >= 15 && $p <= 180) {
+                $preset = $p;
+            }
+        }
+
         $suggestedDuration = 0;
-        if (!empty($params['suggested_duration'])) {
-            $suggestedDuration = (int) $params['suggested_duration'];
-        } elseif (!empty($params['preset'])) {
-            $presetVal = (int) $params['preset'];
-            if ($presetVal > 0) {
-                $suggestedDuration = $presetVal;
+        if (!empty($params['suggested_duration']) && is_numeric($params['suggested_duration'])) {
+            $sd = (int) $params['suggested_duration'];
+            if ($sd >= 15 && $sd <= 180) {
+                $suggestedDuration = $sd;
             }
         }
 
@@ -283,7 +289,7 @@ class RefocusFocusBlocksController
             'is_parent_viewer'   => $isParentViewer,
             'focus_task_id'      => isset($params['focus_task_id']) ? sanitize_text_field((string) $params['focus_task_id']) : '',
             'suggested_duration' => $suggestedDuration,
-            'preset'             => isset($params['preset']) ? (int) $params['preset'] : ($suggestedDuration > 0 ? $suggestedDuration : null),
+            'preset'             => $preset,
             'return_to'          => isset($params['return_to']) ? sanitize_text_field((string) $params['return_to']) : 'daily_missions',
             'return_date'        => isset($params['return_date']) ? sanitize_text_field((string) $params['return_date']) : '',
             'focus_source'       => isset($params['focus_source']) ? sanitize_text_field((string) $params['focus_source']) : '',

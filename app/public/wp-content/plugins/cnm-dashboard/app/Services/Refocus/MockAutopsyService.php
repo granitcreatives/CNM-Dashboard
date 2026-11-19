@@ -301,7 +301,10 @@ class MockAutopsyService
      */
     public function getHomeViewModel(int $studentId, array $options = []): array
     {
-        $isParentViewer = !empty($options['is_parent_viewer']);
+        $isParentViewer = !empty($options['is_parent_viewer'])
+            || !empty($params['is_parent_view'])
+            || !empty($params['is_parent_viewer'])
+            || (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true));
         $isAdmin = !empty($options['is_admin']);
 
         $plannerLookup = $this->loadPlannerTasksLookupReadOnly($studentId);
@@ -763,7 +766,10 @@ class MockAutopsyService
      */
     public function getAttemptWorkspace(int $studentId, array $params, array $options = []): array
     {
-        $isParentViewer = !empty($options['is_parent_viewer']);
+        $isParentViewer = !empty($options['is_parent_viewer'])
+            || !empty($params['is_parent_view'])
+            || !empty($params['is_parent_viewer'])
+            || (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true));
         $isAdmin = !empty($options['is_admin']);
         $selector = $this->parseAttemptSelector($params);
 
@@ -3913,6 +3919,7 @@ class MockAutopsyService
                 $q['note'] = '';
                 $q['proposed_correction_note'] = '';
                 $q['doubt_url'] = null;
+                $q['saved_item'] = null;
             }
             unset($q);
         }
@@ -4504,14 +4511,9 @@ class MockAutopsyService
 
         if ($selector['source_type'] === 'rise_rehearsal') {
             $tRiseAttempts = $this->wpdb->prefix . 'cnm_rise_rehearsal_attempts';
-            $tRisePapers = $this->wpdb->prefix . 'cnm_rise_mock_papers';
             $attemptUid = (string) ($selector['rise_uid'] ?? $selector['id']);
             $row = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT att.*, p.title AS paper_title
-                 FROM {$tRiseAttempts} att
-                 LEFT JOIN {$tRisePapers} p ON att.paper_uid = p.paper_uid
-                 WHERE att.attempt_uid = %s
-                 LIMIT 1",
+                "SELECT * FROM {$tRiseAttempts} WHERE attempt_uid = %s LIMIT 1",
                 $attemptUid
             ), ARRAY_A);
 
@@ -4965,13 +4967,9 @@ class MockAutopsyService
 
         if ($selector['source_type'] === 'rise_rehearsal') {
             $tRiseAttempts = $this->wpdb->prefix . 'cnm_rise_rehearsal_attempts';
-            $tRisePapers = $this->wpdb->prefix . 'cnm_rise_mock_papers';
             $attemptUid = (string) ($selector['rise_uid'] ?? $selector['id']);
             $row = $this->wpdb->get_row($this->wpdb->prepare(
-                "SELECT att.attempt_uid, att.student_id, att.status, p.title AS paper_title
-                 FROM {$tRiseAttempts} att
-                 LEFT JOIN {$tRisePapers} p ON att.paper_uid = p.paper_uid
-                 WHERE att.attempt_uid = %s LIMIT 1",
+                "SELECT attempt_uid, student_id, status, title FROM {$tRiseAttempts} WHERE attempt_uid = %s LIMIT 1",
                 $attemptUid
             ), ARRAY_A);
             if (!$row) {

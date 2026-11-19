@@ -1020,6 +1020,12 @@ abstract class AbstractUniversalToolController {
 
         $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
         $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+        if (!$isSelfOrAdmin) {
+            return new WP_REST_Response([
+                'error'      => 'Forbidden: You cannot modify another student\'s review queue.',
+                'error_code' => 'forbidden'
+            ], 403);
+        }
 
         // Entitlement Check: Permit either REFOCUS or RECONNECT (for formula recall items from courses/library)
         $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST');
@@ -1036,7 +1042,10 @@ abstract class AbstractUniversalToolController {
         }
 
         if (!$hasAccess) {
-            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS or RECONNECT entitlement required.'], 403);
+            return new WP_REST_Response([
+                'error'      => 'Permission denied: active REFOCUS or RECONNECT entitlement required.',
+                'error_code' => 'entitlement_required'
+            ], 403);
         }
 
         $repo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
@@ -1097,6 +1106,12 @@ abstract class AbstractUniversalToolController {
 
         $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
         $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+        if (!$isSelfOrAdmin) {
+            return new WP_REST_Response([
+                'error'      => 'Forbidden: You cannot modify another student\'s review queue.',
+                'error_code' => 'forbidden'
+            ], 403);
+        }
 
         // Entitlement Check: Permit either REFOCUS or RECONNECT (for formula recall items from courses/library)
         $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST');
@@ -1113,7 +1128,10 @@ abstract class AbstractUniversalToolController {
         }
 
         if (!$hasAccess) {
-            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS or RECONNECT entitlement required.'], 403);
+            return new WP_REST_Response([
+                'error'      => 'Permission denied: active REFOCUS or RECONNECT entitlement required.',
+                'error_code' => 'entitlement_required'
+            ], 403);
         }
 
         $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
@@ -1159,6 +1177,12 @@ abstract class AbstractUniversalToolController {
 
         $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
         $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+        if (!$isSelfOrAdmin) {
+            return new WP_REST_Response([
+                'error'      => 'Forbidden: You cannot modify another student\'s review queue.',
+                'error_code' => 'forbidden'
+            ], 403);
+        }
 
         // Entitlement Check: Permit either REFOCUS or RECONNECT (for formula recall items from courses/library)
         $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST');
@@ -1175,7 +1199,10 @@ abstract class AbstractUniversalToolController {
         }
 
         if (!$hasAccess) {
-            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS or RECONNECT entitlement required.'], 403);
+            return new WP_REST_Response([
+                'error'      => 'Permission denied: active REFOCUS or RECONNECT entitlement required.',
+                'error_code' => 'entitlement_required'
+            ], 403);
         }
 
         $submissionId = !empty($params['submission_id']) ? substr(sanitize_text_field($params['submission_id']), 0, 64) : null;
@@ -1228,13 +1255,22 @@ abstract class AbstractUniversalToolController {
 
         $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
         $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+        if (!$isSelfOrAdmin) {
+            return new WP_REST_Response([
+                'error'      => 'Forbidden: You cannot modify another student\'s review queue.',
+                'error_code' => 'forbidden'
+            ], 403);
+        }
 
         // Entitlement Check: Scheduling planner tasks strictly requires REFOCUS entitlement (never reconnect-only)
         $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')
             && ($this->auth && method_exists($this->auth, 'hasStudentProductAccess') ? $this->auth->hasStudentProductAccess($targetStudentId, 'refocus') : true);
 
         if (!$hasAccess) {
-            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS entitlement required to schedule planner tasks.'], 403);
+            return new WP_REST_Response([
+                'error'      => 'Permission denied: active REFOCUS entitlement required to schedule planner tasks.',
+                'error_code' => 'entitlement_required'
+            ], 403);
         }
 
         $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;

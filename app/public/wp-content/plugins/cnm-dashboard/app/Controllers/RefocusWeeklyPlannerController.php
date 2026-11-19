@@ -355,6 +355,7 @@ class RefocusWeeklyPlannerController
             return new WP_REST_Response([
                 'status'       => 'ok',
                 'planner_view' => $vm,
+                'header_meta'  => $this->buildStudentHeaderMeta($targetStudentId, $isParentViewer),
             ], 200);
         } catch (Throwable $e) {
             return new WP_REST_Response([
@@ -924,7 +925,7 @@ class RefocusWeeklyPlannerController
      *
      * @return array<string, mixed>
      */
-    protected function buildStudentHeaderMeta(int $studentId, bool $isParentViewer): array
+    public function buildStudentHeaderMeta(int $studentId, bool $isParentViewer): array
     {
         $userObj = $studentId > 0 ? get_userdata($studentId) : null;
         $displayName = ($userObj && !empty($userObj->display_name))

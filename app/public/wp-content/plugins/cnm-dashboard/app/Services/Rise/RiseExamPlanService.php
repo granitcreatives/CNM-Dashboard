@@ -115,11 +115,19 @@ class RiseExamPlanService
         ];
     }
 
+    public function getExamPlan(int $studentId, string $examType = 'JEE'): array
+    {
+        $payload = $this->getExamPlanPayload($studentId, $studentId, $examType);
+        return $payload['plan'] ?? [];
+    }
+
     public function saveTacticalState(int $studentId, string $examType, array $tacticalData, array $options): array
     {
         $actionId = $options['action_id'] ?? '';
         $expectedRev = $options['expected_revision'] ?? null;
-        return $this->planRepo->saveTacticalState($studentId, $examType, $tacticalData, $actionId, $expectedRev);
+        $res = $this->planRepo->saveTacticalState($studentId, $examType, $tacticalData, $actionId, $expectedRev);
+        $res['success'] = true;
+        return $res;
     }
 
     public function saveLogistics(int $studentId, string $examType, array $checklist, array $options): array

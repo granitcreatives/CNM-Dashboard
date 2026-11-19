@@ -46,21 +46,32 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <span>Search or jump to...</span>
                     <kbd class="cnm-kbd" style="display: inline-flex; align-items: center; padding: 1px 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; font-family: monospace; font-size: 10.5px; color: #BBC7D8;">⌘K</kbd>
                 </button>
+                <?php
+                $hdrDreamMeta = function_exists('get_user_meta') ? get_user_meta($targetStudentId, 'cnm_dream_target', true) : [];
+                $hdrMetaExam = function_exists('get_user_meta') ? (string) get_user_meta($targetStudentId, 'cnm_target_exam', true) : '';
+                $hdrExamRaw = (is_array($hdrDreamMeta) && !empty($hdrDreamMeta['exam_label']))
+                    ? strtoupper(trim((string) $hdrDreamMeta['exam_label']))
+                    : ((is_array($hdrDreamMeta) && !empty($hdrDreamMeta['exam_type']))
+                        ? strtoupper(trim((string) $hdrDreamMeta['exam_type']))
+                        : ($hdrMetaExam !== '' ? strtoupper(trim($hdrMetaExam)) : strtoupper(trim((string) ($dto->targetExam ?? 'JEE ADVANCED')))));
+                if ($hdrExamRaw === 'NEET') { $hdrExamRaw = 'NEET UG'; }
+                elseif ($hdrExamRaw === 'JEE') { $hdrExamRaw = 'JEE ADVANCED'; }
+                ?>
                 <?php if (!empty($switchedStudentId)): ?>
                     <span class="sample" style="color: var(--gold);">ADMIN PREVIEW · <?php echo esc_html($dto->userName); ?></span>
                 <?php else: ?>
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
-                        <?php echo esc_html($dto->targetExam ?? 'JEE'); ?>
+                        <?php echo esc_html($hdrExamRaw); ?>
                     </span>
                 <?php endif; ?>
-                <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 36px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none;">
+                <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none;">
                     Programs <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px;">⌵</span>
                 </a>
-                <a href="#profile-settings" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($dto->userName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 36px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 20px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0;">
+                <a href="#profile-settings" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($dto->userName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0;">
                     <span class="cnm-header-avatar" style="width: 24px; height: 24px; border-radius: 50%; background: rgba(242, 184, 75, 0.2); color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;"><?php echo esc_html(strtoupper(substr(trim($dto->userName ?? 'Student'), 0, 2)) ?: 'ST'); ?></span>
                     <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px; color: #BBC7D8;">⌵</span>
                 </a>
-                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-signout-btn" aria-label="Sign Out" title="Sign Out" style="display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; min-height: 36px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12px; font-weight: 600; text-decoration: none; flex-shrink: 0;">
+                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-signout-btn" aria-label="Sign Out" title="Sign Out" style="display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12px; font-weight: 600; text-decoration: none; flex-shrink: 0;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                     <span>Sign Out</span>
                 </a>
@@ -99,17 +110,18 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 $pulseSnapshot = [];
             }
 
-            $isNeet = (stripos($dto->targetExam ?? '', 'NEET') !== false);
             $rawDreamMeta = is_array($pulseSnapshot['dream_target'] ?? null)
                 ? $pulseSnapshot['dream_target']
                 : (function_exists('get_user_meta') ? get_user_meta($targetStudentId, 'cnm_dream_target', true) : []);
             if (!is_array($rawDreamMeta)) {
                 $rawDreamMeta = [];
             }
-
+            $savedMetaExam = function_exists('get_user_meta') ? (string) get_user_meta($targetStudentId, 'cnm_target_exam', true) : '';
             $rawExamTypeStr = !empty($rawDreamMeta['exam_type'])
                 ? strtoupper(trim((string) $rawDreamMeta['exam_type']))
-                : (!empty($dto->targetExam) ? strtoupper(trim((string) $dto->targetExam)) : ($isNeet ? 'NEET UG' : 'JEE ADVANCED'));
+                : ($savedMetaExam !== ''
+                    ? strtoupper(trim($savedMetaExam))
+                    : (!empty($dto->targetExam) ? strtoupper(trim((string) $dto->targetExam)) : 'JEE ADVANCED'));
             $targetExamYear = !empty($rawDreamMeta['target_year']) ? (int) $rawDreamMeta['target_year'] : 2027;
             if (preg_match('/^(.*?)\s*(20\d{2})$/', $rawExamTypeStr, $examYearMatch)) {
                 $rawExamTypeStr = trim($examYearMatch[1]);
@@ -122,6 +134,9 @@ if (current_user_can('manage_options') && $switchedStudentId):
             } elseif ($rawExamTypeStr === 'NEET') {
                 $rawExamTypeStr = 'NEET UG';
             }
+            $isNeet = (stripos($rawExamTypeStr, 'NEET') !== false)
+                || (stripos((string) ($rawDreamMeta['exam_label'] ?? ''), 'NEET') !== false)
+                || ($rawExamTypeStr === '' && stripos((string) ($dto->targetExam ?? ''), 'NEET') !== false);
             $cleanExamType = in_array($rawExamTypeStr, ['JEE ADVANCED', 'JEE MAIN', 'NEET UG'], true)
                 ? $rawExamTypeStr
                 : ($isNeet ? 'NEET UG' : 'JEE ADVANCED');
@@ -144,15 +159,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
             $currentLevel = isset($xpBoost['current_level'])
                 ? max(1, (int) $xpBoost['current_level'])
                 : (isset($xpBoost['level']) ? max(1, (int) $xpBoost['level']) : max(1, (int) floor(max(300, $totalXpVal) / 300)));
-            if (!empty($xpBoost['multiplier_label'])) {
-                $xpMultiplier = (string) $xpBoost['multiplier_label'];
-            } elseif (!empty($xpBoost['multiplier'])) {
-                $xpMultiplier = is_numeric($xpBoost['multiplier'])
-                    ? (number_format((float) $xpBoost['multiplier'], ((float) $xpBoost['multiplier'] == (int) $xpBoost['multiplier'] ? 1 : 2)) . 'x')
-                    : (string) $xpBoost['multiplier'];
-            } else {
-                $xpMultiplier = $streakDays >= 7 ? '1.5x' : ($streakDays >= 3 ? '1.25x' : '1.0x');
-            }
 
             $solvingVel = is_array($pulseSnapshot['solving_velocity'] ?? null) ? $pulseSnapshot['solving_velocity'] : [];
             $avgSecPerQ = isset($solvingVel['avg_seconds_per_q'])
@@ -164,19 +170,34 @@ if (current_user_can('manage_options') && $switchedStudentId):
             $hasTimingData = array_key_exists('has_timing_data', $solvingVel) ? (bool) $solvingVel['has_timing_data'] : ($avgSecPerQ > 0);
             $isVelCalibrating = array_key_exists('is_calibrating', $solvingVel) ? (bool) $solvingVel['is_calibrating'] : !$hasTimingData;
 
-            $testsCompleted = (int) ($dto->testsCount ?? 0);
+            $testsCompleted = isset($pulseSnapshot['tests_completed'])
+                ? (int) $pulseSnapshot['tests_completed']
+                : (int) ($dto->testsCount ?? 0);
+            $activeDaysCount = isset($pulseSnapshot['active_days'])
+                ? (int) $pulseSnapshot['active_days']
+                : (int) ($dto->activeStudyDays ?? ($dto->weeklyPracticeDays ?? 0));
+            $isCalibrating = array_key_exists('is_calibrating', $pulseSnapshot)
+                ? (bool) $pulseSnapshot['is_calibrating']
+                : ($testsCompleted === 0 && $activeDaysCount < 3);
+            $calibrationMessage = !empty($pulseSnapshot['calibration_message'])
+                ? (string) $pulseSnapshot['calibration_message']
+                : 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
             $readinessPct = (int) ($dto->readinessScore > 0 ? $dto->readinessScore : ($accuracyPct > 0 ? $accuracyPct : 0));
 
-            if ($streakDays >= 7 || $testsCompleted >= 3) {
-                $velocityPace = 'Top 0.5% Pace';
+            if ($isCalibrating) {
+                $velocityPace = 'Building baseline';
+                $projectedRank = $calibrationMessage;
+                $consistencyIndex = 0;
+            } elseif ($streakDays >= 7 || $testsCompleted >= 3) {
+                $velocityPace = 'Strong Pace';
                 $projectedRank = !empty($rawDreamMeta['projected_air_label']) ? (string) $rawDreamMeta['projected_air_label'] : (max(1, (int) round($targetAirGoal * 0.6)) . ' - ' . max(50, (int) round($targetAirGoal * 1.2)));
                 $consistencyIndex = min(99, 85 + $streakDays);
             } elseif ($streakDays >= 3 || $testsCompleted >= 1) {
-                $velocityPace = 'Top 1.5% Pace';
+                $velocityPace = 'Steady Pace';
                 $projectedRank = !empty($rawDreamMeta['projected_air_label']) ? (string) $rawDreamMeta['projected_air_label'] : (max(1, (int) round($targetAirGoal * 0.8)) . ' - ' . max(100, (int) round($targetAirGoal * 1.6)));
                 $consistencyIndex = min(95, 74 + ($streakDays * 3));
             } else {
-                $velocityPace = $streakDays > 0 ? 'Steady Climb Pace' : 'Calibrating Pace';
+                $velocityPace = 'Steady Pace';
                 $projectedRank = !empty($rawDreamMeta['projected_air_label']) ? (string) $rawDreamMeta['projected_air_label'] : ('Target ≤ ' . $targetAirGoal);
                 $consistencyIndex = max(35, min(85, 45 + ($streakDays * 8) + ($testsCompleted * 10)));
             }
@@ -223,15 +244,18 @@ if (current_user_can('manage_options') && $switchedStudentId):
             }
             $tbAllowedPrograms = ['REINFORCE', 'RECONNECT', 'REFOCUS', 'REWIRE', 'RISE'];
             $tbDueCount = count($dto->dueReviewItems ?? []);
+            $tbOverdueLabel = !empty($pulseSnapshot['overdue_review_label'])
+                ? (string) $pulseSnapshot['overdue_review_label']
+                : (!empty($tacticalBriefing['overdue_review_label']) ? (string) $tacticalBriefing['overdue_review_label'] : 'Due Recall');
             $tbFallbackMoves = [
                 [
                     'rank' => 1,
-                    'program' => $tbDueCount > 0 ? 'REINFORCE' : strtoupper($smartMoveProgram),
+                    'program' => $tbDueCount > 0 ? 'REFOCUS' : strtoupper($smartMoveProgram),
                     'title' => $tbDueCount > 0 ? ('Clear ' . $tbDueCount . ' due recall item' . ($tbDueCount === 1 ? '' : 's')) : $smartMoveTitle,
                     'reason' => $tbDueCount > 0 ? 'Reviewing before you forget is the quickest way to keep marks you already earned.' : $smartMoveReason,
                     'est_minutes' => $tbDueCount > 0 ? min(30, max(10, $tbDueCount * 4)) : $smartMoveMins,
-                    'roi_badge' => $tbDueCount > 0 ? '+4 to +8 Marks' : $smartMoveRoi,
-                    'url' => $tbDueCount > 0 ? site_url('/dashboard/reinforce/reassessments') : $smartMoveUrl,
+                    'roi_badge' => $tbDueCount > 0 ? $tbOverdueLabel : $smartMoveRoi,
+                    'url' => $tbDueCount > 0 ? '#revision' : $smartMoveUrl,
                 ],
                 [
                     'rank' => 2,
@@ -239,8 +263,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     'title' => 'Lock one 25-minute focus sprint',
                     'reason' => 'One protected block on your top mission keeps today moving.',
                     'est_minutes' => 25,
-                    'roi_badge' => 'Momentum',
-                    'url' => site_url('/dashboard/refocus/focus-blocks'),
+                    'roi_badge' => 'Focus Sprint',
+                    'url' => site_url('/dashboard/refocus/focus-blocks?preset=25'),
                 ],
                 [
                     'rank' => 3,
@@ -265,7 +289,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     'reason' => (string) ($tbMove['reason'] ?? ''),
                     'est_minutes' => max(0, (int) ($tbMove['est_minutes'] ?? 0)),
                     'roi_badge' => (string) ($tbMove['roi_badge'] ?? ''),
-                    'url' => (string) ($tbMove['url'] ?? site_url('/dashboard')),
+                    'url' => (string) preg_replace('#^(?:https?://[^/]+)?/dashboard(\#[a-z0-9_-]+)$#i', '$1', (string) ($tbMove['url'] ?? site_url('/dashboard'))),
                 ];
                 if (count($tbMoves) >= 3) {
                     break;
@@ -293,30 +317,24 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 : $tbDueCount;
             $tbTotalMinutes = array_sum(array_map(static fn($m) => (int) $m['est_minutes'], $tbMoves));
 
-            // 84-Day Heatmap array (fallback to 84 deterministic calendar days if service calibrating)
+            // 84-Day Heatmap array — honest empty calendar cells when no real activity exists (zero synthetic data)
             $heatmap84d = is_array($pulseSnapshot['heatmap_84d'] ?? null) ? $pulseSnapshot['heatmap_84d'] : [];
             if (count($heatmap84d) < 28) {
                 $heatmap84d = [];
-                $activeDaysBudget = max((int) ($dto->activeStudyDays ?? 0), $streakDays);
                 for ($dIdx = 83; $dIdx >= 0; $dIdx--) {
-                    $dayStr = gmdate('Y-m-d', strtotime("-{$dIdx} days"));
-                    $isRecentActive = ($dIdx < $streakDays) || ($activeDaysBudget > 0 && ($dIdx % 3 === 0) && $dIdx < ($activeDaysBudget * 3));
-                    $fMins = $isRecentActive ? (25 + (($dIdx % 3) * 20)) : 0;
-                    $pSolved = $isRecentActive ? (4 + ($dIdx % 6)) : 0;
-                    $tDone = $isRecentActive ? (1 + ($dIdx % 3)) : 0;
-                    $iLevel = !$isRecentActive ? 0 : min(4, max(1, (int) ceil($fMins / 20)));
+                    $dayStr = function_exists('wp_date') ? wp_date('Y-m-d', strtotime("-{$dIdx} days")) : gmdate('Y-m-d', strtotime("-{$dIdx} days"));
                     $heatmap84d[] = [
                         'date'              => $dayStr,
-                        'focus_minutes'     => $fMins,
-                        'problems_solved'   => $pSolved,
-                        'tasks_completed'   => $tDone,
-                        'intensity_level'   => $iLevel,
+                        'focus_minutes'     => 0,
+                        'problems_solved'   => 0,
+                        'tasks_completed'   => 0,
+                        'intensity_level'   => 0,
                     ];
                 }
             }
             $heatmap28d = array_slice($heatmap84d, -28);
             ?>
-            <div class="cnm-content-page active" id="page-today" data-active-vibe="<?php echo esc_attr($activeVibeMode); ?>">
+            <div class="cnm-content-page active" id="page-today" data-active-vibe="<?php echo esc_attr($activeVibeMode); ?>" data-calibrating="<?php echo $isCalibrating ? '1' : '0'; ?>">
                 <?php
                 $isFirstUse = (
                     empty($dto->dueReviewItems) &&
@@ -365,7 +383,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                     <div class="date">
                         <?php echo esc_html($dto->configuredDateFormatted); ?><br>
-                        <span class="tag"><?php echo esc_html($dto->targetExam ?? 'JEE Main 2027'); ?> &middot; Your pace</span>
+                        <span class="tag"><?php echo esc_html($targetExamLabel); ?> &middot; Your pace</span>
                     </div>
                 </div>
 
@@ -374,7 +392,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-vibe-switcher-meta">
                         <span class="cnm-vibe-eyebrow">DAILY ENERGY MODE</span>
                         <span class="cnm-vibe-active-pill" id="cnmActiveVibeBadge">
-                            <?php echo $activeVibeMode === 'beast' ? '⚡ Beast Mode · 1.5x Momentum' : ($activeVibeMode === 'mvd' ? '🛡️ Zero-Guilt MVD · 1 Anchor Move' : '🌊 Flow State · Balanced Pace'); ?>
+                            <?php echo $activeVibeMode === 'beast' ? '⚡ Beast Mode · High-Focus Sprint' : ($activeVibeMode === 'mvd' ? '🛡️ Zero-Guilt MVD · 1 Anchor Move' : '🌊 Flow State · Balanced Pace'); ?>
                         </span>
                     </div>
                     <div class="cnm-vibe-pills-group" role="radiogroup" aria-label="Select Today's Study Vibe">
@@ -396,17 +414,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </button>
                 </div>
 
-                <!-- Wave 2: Tactical Coach Briefing — 3 Moves to Win Today -->
+                <!-- Primary Hero Card: Your #1 Move Right Now (Single Authoritative Action + 2 Compact Secondary Actions) -->
                 <section class="cnm-tactical-briefing" id="cnmTacticalBriefingCard" aria-labelledby="cnmTbHeadline">
                     <div class="cnm-tb-head">
                         <div class="cnm-tb-head-copy">
-                            <span class="cnm-tb-eyebrow">🧭 TACTICAL COACH BRIEFING</span>
+                            <span class="cnm-tb-eyebrow">YOUR #1 MOVE RIGHT NOW</span>
                             <h2 class="cnm-tb-headline" id="cnmTbHeadline"><?php echo esc_html($tbHeadline); ?></h2>
                             <p class="cnm-tb-subheadline" id="cnmTbSubheadline"><?php echo esc_html($tbSubheadline); ?></p>
                         </div>
                         <div class="cnm-tb-meta">
                             <span class="cnm-tb-pill cnm-tb-pill--trend" id="cnmTbTrend">📈 <?php echo esc_html($tbTrendLabel); ?></span>
-                            <span class="cnm-tb-pill cnm-tb-pill--due" id="cnmTbForgettingDue">🧠 <?php echo (int) $tbForgettingDue; ?> due before you forget</span>
                             <span class="cnm-tb-pill" id="cnmTbTotalMins">⏱ ~<?php echo (int) $tbTotalMinutes; ?> min total</span>
                         </div>
                     </div>
@@ -465,13 +482,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <!-- Projection & Velocity Row -->
                             <div class="cnm-velocity-projection">
                                 <div>
-                                    <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #BBC7D8; margin-bottom: 2px;">Projected Trajectory Band</div>
-                                    <div class="cnm-velocity-air">AIR <strong id="cnmHudProjectedAir"><?php echo esc_html($projectedRank); ?></strong></div>
+                                    <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #BBC7D8; margin-bottom: 2px;">Trajectory Status</div>
+                                    <div class="cnm-velocity-air" <?php echo $isCalibrating ? 'style="font-size: 14px; font-weight: 600; color: #BBC7D8; line-height: 1.4;"' : ''; ?>>
+                                        <?php if (!$isCalibrating): ?>AIR <?php endif; ?><strong id="cnmHudProjectedAir" data-calibrating="<?php echo $isCalibrating ? '1' : '0'; ?>"><?php echo esc_html($projectedRank); ?></strong>
+                                    </div>
                                 </div>
                                 <div class="cnm-velocity-index">
                                     <span><strong><?php echo esc_html($velocityPace); ?></strong></span>
-                                    <span>&bull;</span>
-                                    <span>Consistency: <strong><?php echo (int)$consistencyIndex; ?>/100</strong></span>
+                                    <?php if (!$isCalibrating): ?>
+                                        <span>&bull;</span>
+                                        <span>Consistency: <strong><?php echo (int)$consistencyIndex; ?>/100</strong></span>
+                                    <?php endif; ?>
                                 </div>
                             </div>
 
@@ -479,141 +500,63 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div class="cnm-velocity-bar">
                                 <div class="cnm-velocity-bar-fill" style="width: <?php echo esc_attr($consistencyIndex); ?>%;"></div>
                             </div>
-
-                            <!-- Footer: 1-Click Dopamine Boost & Streak Multiplier -->
-                            <div class="cnm-velocity-footer">
-                                <div class="cnm-velocity-streak" style="display: flex; align-items: center; gap: 8px;">
-                                    <span style="font-size: 16px;">🔥</span>
-                                    <span style="font-size: 13px; font-weight: 600; color: #F4F7FC;">
-                                        <strong style="color: #F2B84B;"><?php echo (int) $streakDays; ?>-Day Streak</strong> &middot; <span style="color: #4ADE80; font-weight: 700;"><?php echo esc_html($xpMultiplier); ?> XP Multiplier</span>
-                                    </span>
-                                </div>
-                            </div>
                         </section>
 
-                        <!-- Live "Marks on the Table" Unlock Vault & Diagnostic Signals -->
+                        <?php
+                        $hasErrorDnaSignal = array_key_exists('has_error_dna', $pulseSnapshot)
+                            ? (!empty($pulseSnapshot['has_error_dna']) && $dnaTotalCount > 0)
+                            : ($dnaTotalCount > 0);
+                        ?>
+                        <?php if ($recoverableMarks > 0 || $hasErrorDnaSignal): ?>
+                        <!-- Compact "Marks You Can Recover" Card (Only shown when real mistake/recovery data exists) -->
                         <section class="cnm-rh-card cnm-unlock-vault-card" id="cnmUnlockVaultCard">
                             <div class="cnm-unlock-vault-header">
                                 <div>
-                                    <div class="cnm-rh-card-eyebrow" style="color: #4ADE80; margin-bottom: 4px;">HIGH-ROI SCORE RECOVERY ENGINE</div>
-                                    <h3 class="cnm-rh-card-title-sm" style="margin: 0;">Marks on the Table &amp; Diagnostic Signals</h3>
+                                    <div class="cnm-rh-card-eyebrow" style="color: #4ADE80; margin-bottom: 4px;">MARKS YOU CAN RECOVER</div>
+                                    <h3 class="cnm-rh-card-title-sm" style="margin: 0;">Recoverable Marks &amp; Mistake Patterns</h3>
                                 </div>
                                 <span class="cnm-unlock-marks-badge" id="cnmUnlockableMarksBadge">
-                                    <?php echo $recoverableMarks > 0 ? ('+' . (int) $recoverableMarks . ' Marks Recoverable') : 'Calibrating Error DNA'; ?>
+                                    +<?php echo (int) $recoverableMarks; ?> Marks Recoverable
                                 </span>
                             </div>
 
-                            <div class="cnm-error-dna-mini-strip" aria-label="Error DNA Leak Breakdown">
-                                <span class="cnm-dna-mini-pill cnm-dna-mini-pill--concept">
-                                    <span>🧠 Concept Gap:</span> <strong><?php echo (int) $dnaConceptGap; ?></strong>
-                                </span>
-                                <span class="cnm-dna-mini-pill cnm-dna-mini-pill--formula">
-                                    <span>📐 Formula Slip:</span> <strong><?php echo (int) $dnaFormulaSlip; ?></strong>
-                                </span>
-                                <span class="cnm-dna-mini-pill cnm-dna-mini-pill--calc">
-                                    <span>🔢 Calc Trap:</span> <strong><?php echo (int) $dnaCalcTrap; ?></strong>
-                                </span>
-                                <span class="cnm-dna-mini-pill cnm-dna-mini-pill--panic">
-                                    <span>⏱️ Time Panic:</span> <strong><?php echo (int) $dnaTimePanic; ?></strong>
-                                </span>
-                            </div>
-                        </section>
-
-                        <!-- a) Primary Focus Hero Card -->
-                        <section class="cnm-rh-card cnm-rh-card--hero">
-                            <?php
-                            $isYesterdayMistake = !empty($dueReview['is_yesterday_attempt']);
-                            $dueSubject = !empty($dueReview['subject']) ? $dueReview['subject'] : (!empty($dto->savedLessonProgress['subject']) ? $dto->savedLessonProgress['subject'] : '');
-                            ?>
-                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
-                                <?php if ($dueReview && empty($dueReview['latest_recall_result'])): ?>
-                                    <div class="cnm-rh-card-eyebrow">YOUR NEXT STEP &middot; REFOCUS</div>
-                                <?php elseif ($recentReview || ($dueReview && !empty($dueReview['latest_recall_result']))): ?>
-                                    <div class="cnm-rh-card-eyebrow">YOUR NEXT STEP &middot; REFOCUS</div>
-                                <?php elseif (!empty($dto->savedLessonProgress)): ?>
-                                    <div class="cnm-rh-card-eyebrow">YOUR NEXT STEP &middot; RECONNECT</div>
-                                <?php else: ?>
-                                    <div class="cnm-rh-card-eyebrow">RECONNECT &middot; START HERE</div>
-                                <?php endif; ?>
-
-                                <?php if (!empty($dueSubject)): ?>
-                                    <span class="cnm-matrix-program-badge cnm-matrix-program-badge--reinforce" style="font-size: 11px;"><?php echo esc_html(strtoupper($dueSubject)); ?></span>
-                                <?php endif; ?>
-                            </div>
-
-                            <?php if ($dueReview && empty($dueReview['latest_recall_result'])): ?>
-                                <h2 class="cnm-rh-card-title"><?php echo $isYesterdayMistake ? 'Turn yesterday’s mistake<br>into today’s understanding.' : 'Turn your practice mistake<br>into today’s understanding.'; ?></h2>
-                                <p class="cnm-rh-card-sub">You missed a practice question<?php echo $isYesterdayMistake ? ' yesterday' : ''; ?> in <?php echo esc_html($dueReview['subject']); ?> (<?php echo esc_html($dueReview['concept_title']); ?>). A short active recall test will cement the mental model.</p>
-                                <div class="cnm-rh-done-box">
-                                    <span class="cnm-rh-done-label">What done looks like</span>
-                                    <p class="cnm-rh-done-text">Review the core principle for <?php echo esc_html($dueReview['concept_title']); ?>, attempt the recall prompt without looking at notes, and record your confidence rating.</p>
-                                </div>
-                                <div class="cnm-rh-actions">
-                                    <a class="cnm-rh-btn cnm-rh-btn-primary" href="#revision">Review <?php echo esc_html($dueReview['subject']); ?> recall &rarr;</a>
-                                </div>
-                            <?php elseif ($recentReview || ($dueReview && !empty($dueReview['latest_recall_result']))): 
-                                $revDisplay = $recentReview ?: $dueReview;
-                                $rawNextDate = $revDisplay['scheduled_next_date'] ?? $revDisplay['next_review_date'] ?? '';
-                                $formattedNextDate = '3 days';
-                                if (!empty($rawNextDate)) {
-                                    $nextTs = strtotime($rawNextDate);
-                                    $formattedNextDate = ($nextTs !== false) ? wp_date('j F', $nextTs) : $rawNextDate;
-                                }
-                            ?>
-                                <h2 class="cnm-rh-card-title">Review recorded.<br>Keep the learning going.</h2>
-                                <p class="cnm-rh-card-sub">You reviewed <?php echo esc_html($revDisplay['concept_title']); ?>. Your next spaced interval is scheduled for <?php echo esc_html($formattedNextDate); ?>. Continue your active curriculum when you’re ready.</p>
-                                <div class="cnm-rh-done-box">
-                                    <span class="cnm-rh-done-label">What done looks like</span>
-                                    <p class="cnm-rh-done-text">Recall recorded. Complete at least one 25-minute study block or video lesson today to keep your streak momentum unbroken.</p>
-                                </div>
-                                <div class="cnm-rh-actions">
-                                    <a class="cnm-rh-btn cnm-rh-btn-primary" href="<?php echo !empty($dto->savedLessonProgress) ? ('/dashboard/courses/lesson/' . (int)$dto->savedLessonProgress['lesson_id']) : '/dashboard/courses'; ?>">Continue learning &rarr;</a>
-                                </div>
-                            <?php elseif (!empty($dto->savedLessonProgress)): 
-                                $isLessonCompleted = !empty($dto->savedLessonProgress['is_completed']);
-                            ?>
-                                <?php if ($isLessonCompleted): ?>
-                                    <h2 class="cnm-rh-card-title">Completed <?php echo esc_html($dto->savedLessonProgress['lesson_title']); ?>.<br>Keep advancing.</h2>
-                                    <p class="cnm-rh-card-sub">You completed this lecture in <?php echo esc_html($dto->savedLessonProgress['course_title'] ?? 'your course'); ?>. Continue with your course or review the lesson.</p>
-                                    <div class="cnm-rh-done-box">
-                                        <span class="cnm-rh-done-label">What done looks like</span>
-                                        <p class="cnm-rh-done-text">Review lecture summary notes or practice checkpoint problems to verify long-term retention.</p>
-                                    </div>
-                                    <div class="cnm-rh-actions">
-                                        <a class="cnm-rh-btn cnm-rh-btn-primary" href="/dashboard/courses/lesson/<?php echo (int)$dto->savedLessonProgress['lesson_id']; ?>">Review lesson &rarr;</a>
-                                    </div>
-                                <?php else: ?>
-                                    <h2 class="cnm-rh-card-title">Continue <?php echo esc_html($dto->savedLessonProgress['lesson_title']); ?></h2>
-                                    <p class="cnm-rh-card-sub">Resume where you left off in <?php echo esc_html($dto->savedLessonProgress['course_title'] ?? 'your course'); ?>.</p>
-                                    <div class="cnm-rh-done-box">
-                                        <span class="cnm-rh-done-label">What done looks like</span>
-                                        <p class="cnm-rh-done-text">Watch the active video lecture and complete the accompanying checkpoint exercise independently.</p>
-                                    </div>
-                                    <div class="cnm-rh-actions">
-                                        <a class="cnm-rh-btn cnm-rh-btn-primary" href="/dashboard/courses/lesson/<?php echo (int)$dto->savedLessonProgress['lesson_id']; ?>">Continue lesson &rarr;</a>
-                                    </div>
-                                <?php endif; ?>
-                            <?php else: ?>
-                                <h2 class="cnm-rh-card-title">Start with one concept.<br>Build from there.</h2>
-                                <p class="cnm-rh-card-sub">Your first lesson introduces core foundations. Explore the explanation, then try a short checkpoint.</p>
-                                <div class="cnm-rh-done-box">
-                                    <span class="cnm-rh-done-label">What done looks like</span>
-                                    <p class="cnm-rh-done-text">Watch the foundational concept lecture and solve the first 3 checkpoint problems independently.</p>
-                                </div>
-                                <div class="cnm-rh-actions">
-                                    <a class="cnm-rh-btn cnm-rh-btn-primary" href="/dashboard/courses">Explore your first lesson &rarr;</a>
+                            <?php if ($hasErrorDnaSignal): ?>
+                                <div class="cnm-error-dna-mini-strip" aria-label="Mistake Pattern Breakdown">
+                                    <?php if ($dnaConceptGap > 0): ?>
+                                        <span class="cnm-dna-mini-pill cnm-dna-mini-pill--concept">
+                                            <span>🧠 Concept Gap:</span> <strong><?php echo (int) $dnaConceptGap; ?></strong>
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php if ($dnaFormulaSlip > 0): ?>
+                                        <span class="cnm-dna-mini-pill cnm-dna-mini-pill--formula">
+                                            <span>📐 Formula Slip:</span> <strong><?php echo (int) $dnaFormulaSlip; ?></strong>
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php if ($dnaCalcTrap > 0): ?>
+                                        <span class="cnm-dna-mini-pill cnm-dna-mini-pill--calc">
+                                            <span>🔢 Calc Trap:</span> <strong><?php echo (int) $dnaCalcTrap; ?></strong>
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php if ($dnaTimePanic > 0): ?>
+                                        <span class="cnm-dna-mini-pill cnm-dna-mini-pill--panic">
+                                            <span>⏱️ Time Panic:</span> <strong><?php echo (int) $dnaTimePanic; ?></strong>
+                                        </span>
+                                    <?php endif; ?>
                                 </div>
                             <?php endif; ?>
                         </section>
+                        <?php endif; ?>
 
-                        <!-- b) Today's Focused Strategic Queue -->
+                        <!-- b) Today's Plan -->
                         <section class="cnm-rh-card" id="cnmStrategicQueueCard">
                             <div class="section-head" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                                 <div>
-                                    <div class="cnm-rh-card-eyebrow">Strategic Execution</div>
-                                    <h2 class="cnm-rh-card-title-sm" style="margin: 0;">Today’s Focused Strategic Queue</h2>
+                                    <div class="cnm-rh-card-eyebrow">TODAY'S PLAN</div>
+                                    <h2 class="cnm-rh-card-title-sm" style="margin: 0;">Today’s Plan</h2>
                                 </div>
-                                <button type="button" class="btn text" data-action="adjust" style="font-size: 13px; color: var(--cnm-refocus-gold, #F2B84B); background: transparent; border: none; cursor: pointer; font-weight: 600;">Adjust today &#8599;</button>
+                                <?php if (!$isParentObserver): ?>
+                                    <button type="button" class="btn text" data-action="adjust" style="font-size: 13px; color: var(--cnm-refocus-gold, #F2B84B); background: transparent; border: none; cursor: pointer; font-weight: 600;">Adjust today &#8599;</button>
+                                <?php endif; ?>
                             </div>
 
                             <!-- Supportive Zero-Guilt MVD Banner (Visible when Vibe Mode = mvd) -->
@@ -635,6 +578,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                                     data-task-source="<?php echo esc_attr($t['source'] ?? 'planner'); ?>"
                                                     <?php if (!empty($t['item_uid'])): ?>data-item-uid="<?php echo esc_attr($t['item_uid']); ?>"<?php endif; ?>
                                                     <?php if (isset($t['slot'])): ?>data-slot="<?php echo esc_attr($t['slot']); ?>"<?php endif; ?>
+                                                    <?php if ($isParentObserver): ?>disabled aria-disabled="true"<?php endif; ?>
                                                     aria-label="<?php echo !empty($t['done']) ? 'Reopen' : 'Complete'; ?> <?php echo esc_attr($t['title']); ?>">
                                                 <?php echo !empty($t['done']) ? '&#10003;' : ''; ?>
                                             </button>
@@ -654,7 +598,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                                         <strong>Done means:</strong> <?php echo esc_html($t['completion_criterion']); ?>
                                                     </div>
                                                 <?php endif; ?>
-                                                <?php if (!empty($t['done']) && !empty($t['completion_note'])): ?>
+                                                <?php if (!$isParentObserver && !empty($t['done']) && !empty($t['completion_note'])): ?>
                                                     <div class="mini" style="font-size: 11px; color: var(--cnm-refocus-success, #4ADE80); margin-top: 3px;">
                                                         &#10003; <strong>Self-reported:</strong> <?php echo esc_html($t['completion_note']); ?>
                                                     </div>
@@ -667,7 +611,9 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <?php else: ?>
                                     <div class="empty" style="padding: 24px; text-align: center; background: rgba(7, 14, 27, 0.5); border: 1px dashed var(--cnm-refocus-border, #2B3B52); border-radius: 8px;">
                                         <p class="mini" style="color: var(--cnm-refocus-text-secondary, #BBC7D8); margin: 0 0 10px;">No tasks scheduled for today.</p>
-                                        <button type="button" class="btn text" data-action="adjust" style="font-size: 13px; color: var(--cnm-refocus-gold, #F2B84B);">Adjust today or add from Weekly Planner &rarr;</button>
+                                        <?php if (!$isParentObserver): ?>
+                                            <button type="button" class="btn text" data-action="adjust" style="font-size: 13px; color: var(--cnm-refocus-gold, #F2B84B);">Adjust today or add from Weekly Planner &rarr;</button>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -675,12 +621,12 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <!-- Beast Mode Bonus Stretch Drill CTA (Visible when Vibe Mode = beast) -->
                             <div class="cnm-vibe-beast-bonus" id="cnmVibeBeastBonusCard" <?php echo $activeVibeMode === 'beast' ? '' : 'hidden style="display:none;"'; ?>>
                                 <div class="cnm-vibe-beast-info">
-                                    <span class="cnm-vibe-beast-tag">⚡ BEAST MODE BONUS STRETCH (1.5x MOMENTUM)</span>
-                                    <strong>10-Minute Timed Speed Blitz (+75 XP)</strong>
-                                    <span>Lock in sub-benchmark solving velocity on high-yield exam questions.</span>
+                                    <span class="cnm-vibe-beast-tag">⚡ BEAST MODE · TIMED STRETCH</span>
+                                    <strong>10-Minute Timed Speed Sprint</strong>
+                                    <span>Build steady exam pacing on high-yield practice questions.</span>
                                 </div>
                                 <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>" class="cnm-rh-btn cnm-rh-btn-primary">
-                                    Launch Speed Blitz &rarr;
+                                    Launch Speed Sprint &rarr;
                                 </a>
                             </div>
 
@@ -758,14 +704,14 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         <div style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: rgba(168, 85, 247, 0.12); color: #A855F7; font-size: 11px; font-weight: 700; margin-bottom: 8px;">
                                             <span>Vibe: <?php echo esc_html(strtoupper($activeVibeMode)); ?></span>
                                             <span>&bull;</span>
-                                            <span>Streak: <?php echo (int) $streakDays; ?> Days</span>
+                                            <span>Reset &amp; MVD</span>
                                         </div>
                                         <p class="cnm-matrix-card-desc">
                                             Minimum Viable Day habit floors, cognitive clarity reflection, and weekly performance contracts.
                                         </p>
                                     </div>
                                     <span class="cnm-matrix-card-action">
-                                        <?php echo (int) $streakDays > 0 ? esc_html((int) $streakDays . '-Day Consistency &rarr;') : 'Open REWIRE &rarr;'; ?>
+                                        Open REWIRE &rarr;
                                     </span>
                                 </a>
 
@@ -813,13 +759,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div class="cnm-rh-subject-dist">
                                 <div class="cnm-rh-subject-item"><span class="cnm-rh-subject-dot" style="background: #38BDF8;"></span>Physics</div>
                                 <div class="cnm-rh-subject-item"><span class="cnm-rh-subject-dot" style="background: #4ADE80;"></span>Chemistry</div>
-                                <div class="cnm-rh-subject-item"><span class="cnm-rh-subject-dot" style="background: #F2B84B;"></span><?php echo $isNeet ? 'Biology' : 'Mathematics'; ?></div>
+                                <div class="cnm-rh-subject-item"><span class="cnm-rh-subject-dot" style="background: #F2B84B;"></span><span id="cnmStudyRhythmThirdSubject"><?php echo $isNeet ? 'Biology' : 'Mathematics'; ?></span></div>
                             </div>
                         </section>
 
-                        <!-- b) Deep Work Focus Launcher -->
+                        <!-- b) Focus Sprint Launcher -->
                         <section class="cnm-rh-card">
-                            <div class="cnm-rh-card-eyebrow">Deep Work Engine</div>
+                            <div class="cnm-rh-card-eyebrow">Focus Sprint</div>
                             <h3 class="cnm-rh-card-title-sm">Focus Block Launcher</h3>
                             <?php if (!empty($dto->hasActiveSession)): ?>
                                 <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 12px 14px; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
@@ -833,30 +779,35 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <p class="cnm-rh-card-sub" style="margin-top: 6px; margin-bottom: 0; font-size: 13px;">
                                     Eliminate cognitive friction. Choose a structured timebox for uninterrupted deliberate practice.
                                 </p>
+                                <?php
+                                $fbBaseUrl = $isParentObserver
+                                    ? add_query_arg('student_id', $targetStudentId, site_url('/dashboard/refocus/focus-blocks'))
+                                    : site_url('/dashboard/refocus/focus-blocks');
+                                ?>
                                 <div class="cnm-rh-focus-presets">
-                                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks?preset=25')); ?>" class="cnm-rh-focus-preset-btn" style="text-decoration: none;">
+                                    <a href="<?php echo esc_url(add_query_arg('preset', '25', $fbBaseUrl)); ?>" class="cnm-rh-focus-preset-btn" style="text-decoration: none;">
                                         <span class="cnm-rh-focus-preset-mins">25m</span>
                                         <span class="cnm-rh-focus-preset-label">Sprint</span>
                                     </a>
-                                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks?preset=50')); ?>" class="cnm-rh-focus-preset-btn is-selected" style="text-decoration: none;">
+                                    <a href="<?php echo esc_url(add_query_arg('preset', '50', $fbBaseUrl)); ?>" class="cnm-rh-focus-preset-btn is-selected" style="text-decoration: none;">
                                         <span class="cnm-rh-focus-preset-mins">50m</span>
                                         <span class="cnm-rh-focus-preset-label">Standard</span>
                                     </a>
-                                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks?preset=90')); ?>" class="cnm-rh-focus-preset-btn" style="text-decoration: none;">
+                                    <a href="<?php echo esc_url(add_query_arg('preset', '90', $fbBaseUrl)); ?>" class="cnm-rh-focus-preset-btn" style="text-decoration: none;">
                                         <span class="cnm-rh-focus-preset-mins">90m</span>
                                         <span class="cnm-rh-focus-preset-label">Deep Dive</span>
                                     </a>
                                 </div>
-                                <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" class="cnm-rh-btn cnm-rh-btn-outline-gold cnm-rh-btn-full" style="width: 100%;">
+                                <a href="<?php echo esc_url($fbBaseUrl); ?>" class="cnm-rh-btn cnm-rh-btn-outline-gold cnm-rh-btn-full" style="width: 100%;">
                                     Launch Focus Block &rarr;
                                 </a>
                             <?php endif; ?>
                         </section>
 
-                        <!-- c) Momentum & Consistency + 28-Day Neon Mini-Strip -->
+                        <!-- c) Study Rhythm & Consistency + 28-Day Consistency Mini-Strip -->
                         <section class="cnm-rh-card">
-                            <div class="cnm-rh-card-eyebrow">Academic Telemetry</div>
-                            <h3 class="cnm-rh-card-title-sm">Momentum &amp; Consistency</h3>
+                            <div class="cnm-rh-card-eyebrow">Study Rhythm &amp; Consistency</div>
+                            <h3 class="cnm-rh-card-title-sm">Study Rhythm &amp; Consistency</h3>
                             <div class="cnm-rh-momentum-grid">
                                 <div class="cnm-rh-momentum-stat">
                                     <span class="cnm-rh-stat-num cnm-rh-stat-num--gold"><?php echo (int) $streakDays; ?></span>
@@ -902,7 +853,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                                 aria-label="<?php echo esc_attr($hmTip); ?>"></button>
                                     <?php endforeach; ?>
                                 </div>
-                                <div class="cnm-heatmap-readout-mini" id="cnmTodayHeatmapReadout">Tap or hover any day to inspect focus &amp; problem telemetry.</div>
+                                <div class="cnm-heatmap-readout-mini" id="cnmTodayHeatmapReadout">Tap or hover any day to see your study log.</div>
                             </div>
                             <?php if (($overviewDoubtSummary['total_submitted_count'] ?? 0) > 0): ?>
                                 <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cnm-refocus-border, #2B3B52); display: flex; justify-content: space-between; align-items: center;">
@@ -1000,8 +951,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </script>
                     <div class="grid cnm-revision-deck-grid">
                         <div class="card cnm-tactile-flashcard" id="revisionCard" data-item-uid="<?php echo esc_attr($revItem['item_uid']); ?>" data-due-date="<?php echo esc_attr($revItem['next_review_date']); ?>">
+                            <?php
+                            $revTagTodayIso = function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d');
+                            $revTagNextRaw = trim((string) ($revItem['next_review_date'] ?? ''));
+                            $revTagPrefix = 'DUE TODAY';
+                            if ($revTagNextRaw !== '' && strtotime($revTagNextRaw) !== false && substr($revTagNextRaw, 0, 10) < $revTagTodayIso) {
+                                $revTagPrefix = 'DUE NOW (OVERDUE SINCE ' . strtoupper(wp_date('j M', strtotime($revTagNextRaw))) . ')';
+                            }
+                            ?>
                             <div class="cnm-flashcard-top-bar">
-                                <span class="tag gold" id="revisionSubjectTag">DUE TODAY · <?php echo esc_html(strtoupper($revItem['subject'])); ?></span>
+                                <span class="tag gold" id="revisionSubjectTag"><?php echo esc_html($revTagPrefix . ' · ' . strtoupper($revItem['subject'])); ?></span>
                                 <span class="cnm-flashcard-mode-badge">⚡ Active Retrieval Prompt</span>
                             </div>
                             <h2 id="revisionConceptTitle" style="margin-top: 18px;"><?php echo esc_html($revItem['concept_title']); ?></h2>
@@ -1013,9 +972,20 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <?php if ($isAlreadyReviewed): ?>
                                     <div class="feedback">
                                         <?php
-                                        $readableNextDate = !empty($revItem['next_review_date']) ? wp_date('j F', strtotime($revItem['next_review_date'])) : 'in spaced interval';
+                                        $revTodayIso = function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d');
+                                        $rawRevNext = trim((string) ($revItem['next_review_date'] ?? ''));
+                                        if ($rawRevNext !== '' && strtotime($rawRevNext) !== false) {
+                                            $rawRevIso = substr($rawRevNext, 0, 10);
+                                            if ($rawRevIso < $revTodayIso) {
+                                                $readableNextDate = 'Due now (overdue since ' . wp_date('j M', strtotime($rawRevNext)) . ')';
+                                            } else {
+                                                $readableNextDate = wp_date('j F', strtotime($rawRevNext));
+                                            }
+                                        } else {
+                                            $readableNextDate = 'in spaced interval';
+                                        }
                                         ?>
-                                        Review recorded as self-reported recall. Next review date: <strong><?php echo esc_html($readableNextDate); ?></strong>.
+                                        Review recorded as self-reported recall. Next review: <strong><?php echo esc_html($readableNextDate); ?></strong>.
                                     </div>
                                     <a class="btn primary" href="#today" style="margin-top: 14px;">Back to your day →</a>
                                 <?php else: ?>
@@ -1109,7 +1079,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <?php if (!$isParentObserver): ?>
                 <!-- Interactive Dream Rank & College Customizer Popover/Modal (Hoisted outside #page-today for global profile access) -->
-                <div class="cnm-target-customizer-popover" id="cnmDreamTargetModal" role="dialog" aria-modal="false" aria-labelledby="cnmDreamTargetModalTitle" aria-hidden="true" hidden>
+                <div class="cnm-target-customizer-popover" id="cnmDreamTargetModal" role="dialog" aria-modal="true" aria-labelledby="cnmDreamTargetModalTitle" aria-hidden="true" hidden>
                     <div class="cnm-target-customizer-box">
                         <div class="cnm-target-customizer-head">
                             <div>
@@ -1349,7 +1319,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             data-streak="<?php echo (int) $streakDays; ?>"
                             data-level="<?php echo (int) $currentLevel; ?>"
                             data-xp="<?php echo (int) $totalXpVal; ?>"
-                            data-multiplier="<?php echo esc_attr($xpMultiplier); ?>"
                             data-focus-mins="<?php echo (int) $totalFocusMins84d; ?>"
                             data-active-days="<?php echo (int) ($dto->activeStudyDays ?? 0); ?>"
                             data-consistency="<?php echo (int) $consistencyIndex; ?>">
