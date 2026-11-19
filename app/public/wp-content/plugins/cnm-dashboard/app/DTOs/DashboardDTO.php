@@ -53,6 +53,7 @@ class DashboardDTO {
     public bool $predictedRankUnlocked;
     public bool $potentialRankUnlocked;
     public int $activeStudyDays;
+    public ?string $targetExam = null;
     public CalibrationStatusDTO $calibrationStatus;
 
     public function __construct(array $data) {
@@ -104,6 +105,7 @@ class DashboardDTO {
         $this->predictedRankUnlocked = (bool) ($data['predictedRankUnlocked'] ?? false);
         $this->potentialRankUnlocked = (bool) ($data['potentialRankUnlocked'] ?? false);
         $this->activeStudyDays = (int) ($data['activeStudyDays'] ?? 0);
+        $this->targetExam = isset($data['targetExam']) ? (string) $data['targetExam'] : ($data['target_exam'] ?? null);
 
         $this->calibrationStatus = $data['calibrationStatus'] ?? new CalibrationStatusDTO([
             'confidenceScore' => $this->confidenceScore,
@@ -155,6 +157,7 @@ class DashboardDTO {
             'predictedRankUnlocked' => $this->predictedRankUnlocked,
             'potentialRankUnlocked' => $this->potentialRankUnlocked,
             'activeStudyDays' => $this->activeStudyDays,
+            'targetExam' => $this->targetExam,
             'calibrationStatus' => $this->calibrationStatus,
             'totalXp' => $this->totalXp,
             'lastActivity' => $this->lastActivity,

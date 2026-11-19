@@ -72,7 +72,9 @@ class DashboardController {
         // Authoritative Phase 1: Shared Shell + Today Properties
         $dto->configuredDate = wp_date('Y-m-d');
         $dto->configuredDateFormatted = wp_date('l, j F');
-        $dto->targetExam = get_user_meta($studentId, 'cnm_target_exam', true) ?: null;
+        $pulseService = new \CNM\Dashboard\App\Services\Intelligence\StudentPulseService();
+        $dreamTarget = $pulseService->getDreamTarget($studentId);
+        $dto->targetExam = !empty($dreamTarget['exam_label']) ? $dreamTarget['exam_label'] : ($dreamTarget['exam_stream'] ?? 'JEE');
         $dto->academicClass = get_user_meta($studentId, 'cnm_academic_class', true) ?: null;
         $assignedMentorInfo = (new \CNM\Dashboard\Services\Mentoring\MentorWorkflowService())->getAssignedMentorForStudent($studentId);
         $dto->mentorName = $assignedMentorInfo['mentor_name'] ?? (get_user_meta($studentId, 'cnm_mentor_name', true) ?: null);
@@ -264,13 +266,17 @@ class DashboardController {
         // Authoritative Today Planned Tasks (Power Planner, Daily Missions, Due Revision)
         try {
             $plannedTasks = [];
-            $stateRow = $wpdb->get_row($wpdb->prepare("
-                SELECT data FROM {$wpdb->prefix}cnm_universal_tool_states
-                WHERE student_id = %d AND tool_type = 'power_planner' AND status = 'active'
-                LIMIT 1
-            ", $studentId));
-            if ($stateRow && !empty($stateRow->data)) {
-                $pData = json_decode($stateRow->data, true);
+            $toolRepo = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
+            $stateRow = $toolRepo ? $toolRepo->getCurrentState($studentId, 'power_planner', 'default') : null;
+            if (!$stateRow) {
+                $stateRow = $wpdb->get_row($wpdb->prepare("
+                    SELECT data FROM {$wpdb->prefix}cnm_universal_tool_states
+                    WHERE student_id = %d AND tool_type = 'power_planner' AND tool_key = 'default' AND (status IS NULL OR status != 'deleted')
+                    ORDER BY id DESC LIMIT 1
+                ", $studentId));
+            }
+            if ($stateRow && (!empty($stateRow->data) || !empty($stateRow->data_decoded))) {
+                $pData = is_array($stateRow->data_decoded ?? null) ? $stateRow->data_decoded : json_decode($stateRow->data, true);
                 if (isset($pData['planner'][$dto->configuredDate]['blocks'])) {
                     foreach ($pData['planner'][$dto->configuredDate]['blocks'] as $blk) {
                         $isDone = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
@@ -415,10 +421,23 @@ class DashboardController {
             ", $studentId, $monday . ' 00:00:00', $sunday . ' 23:59:59')) ?: [];
             foreach ($lecDays as $d) $activeDaysMap[$d] = true;
             
+            $focusDays = $wpdb->get_results($wpdb->prepare("
+                SELECT DATE(completed_at) as study_date, duration_seconds FROM {$wpdb->prefix}cnm_focus_sessions
+                WHERE student_id = %d AND (completion_status = 'completed' OR completion_status = 'fully') AND completed_at BETWEEN %s AND %s
+            ", $studentId, $monday . ' 00:00:00', $sunday . ' 23:59:59')) ?: [];
+            $focusSecondsThisWeek = 0;
+            foreach ($focusDays as $fd) {
+                if (!empty($fd->study_date)) {
+                    $activeDaysMap[$fd->study_date] = true;
+                }
+                $focusSecondsThisWeek += (int) ($fd->duration_seconds ?? 0);
+            }
+            $dto->weeklyScheduledHours = round($focusSecondsThisWeek / 3600, 1);
+            
             $weeklyPlannedSessions = 0;
             $weeklyCompletedSessions = 0;
-            if (!empty($stateRow) && !empty($stateRow->data)) {
-                $pData = json_decode($stateRow->data, true);
+            if (!empty($stateRow)) {
+                $pData = is_array($stateRow->data_decoded ?? null) ? $stateRow->data_decoded : (is_string($stateRow->data ?? null) ? json_decode($stateRow->data, true) : null);
                 if (!empty($pData['planner']) && is_array($pData['planner'])) {
                     foreach ($pData['planner'] as $pDate => $pDay) {
                         if ($pDate >= $monday && $pDate <= $sunday && !empty($pDay['blocks'])) {
@@ -434,16 +453,46 @@ class DashboardController {
                     }
                 }
             }
+
+            // Credit today's completed tasks into weekly completed sessions & ensure active days includes today
+            $todayCompletedTasks = 0;
+            $todayTotalTasks = count($dto->todayPlannedTasks ?? []);
+            foreach ($dto->todayPlannedTasks ?? [] as $t) {
+                if (!empty($t['done'])) {
+                    $todayCompletedTasks++;
+                }
+            }
+            if ($todayCompletedTasks > 0) {
+                $activeDaysMap[$dto->configuredDate] = true;
+                if ($weeklyCompletedSessions < $todayCompletedTasks) {
+                    $weeklyCompletedSessions = $todayCompletedTasks;
+                }
+            }
+            if ($weeklyPlannedSessions < max($weeklyCompletedSessions, $todayTotalTasks)) {
+                $weeklyPlannedSessions = max($weeklyCompletedSessions, $todayTotalTasks);
+            }
             
             $dto->weeklyPracticeDays = count($activeDaysMap);
             $dto->weeklyTotalDays = 7;
             $dto->weeklyPlannedSessions = $weeklyPlannedSessions;
             $dto->weeklyCompletedSessions = $weeklyCompletedSessions;
+            $dto->weeklyCompleted = $weeklyCompletedSessions;
+            $dto->weeklyPlanned = $weeklyPlannedSessions > 0 ? $weeklyPlannedSessions : 7;
+
+            $stream = (string) ($dreamTarget['exam_stream'] ?? 'JEE');
+            $subjectMixData = $pulseService->computeWeeklySubjectMix($studentId, $currentDateDt, $stream);
+            $dto->weeklySubjectMix = $subjectMixData['mix'] ?? [];
+            $dto->weeklySubjectTotalMinutes = (int) ($subjectMixData['total_minutes'] ?? 0);
         } catch (\Throwable $e) {
             $dto->weeklyPracticeDays = 0;
             $dto->weeklyTotalDays = 7;
             $dto->weeklyPlannedSessions = 0;
             $dto->weeklyCompletedSessions = 0;
+            $dto->weeklyCompleted = 0;
+            $dto->weeklyPlanned = 7;
+            $dto->weeklyScheduledHours = 0.0;
+            $dto->weeklySubjectMix = [];
+            $dto->weeklySubjectTotalMinutes = 0;
         }
 
 

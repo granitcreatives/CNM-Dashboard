@@ -104,6 +104,14 @@ class StudentPulseService {
             ));
         }
 
+        $days28 = array_slice((array) ($heatmapBundle['days'] ?? []), -28);
+        $activeDays28d = 0;
+        foreach ($days28 as $dCell) {
+            if ((int) ($dCell['intensity_level'] ?? 0) > 0) {
+                $activeDays28d++;
+            }
+        }
+
         $activeDays = (int) ($heatmapBundle['summary']['active_days_84d'] ?? 0);
         $isCalibrating = ($testsCompleted === 0 && $activeDays < 3);
         $calibrationMessage = 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
@@ -146,27 +154,34 @@ class StudentPulseService {
             $chapterBundle['weakest_link']
         );
 
+        $subjectMix = $this->computeWeeklySubjectMix($studentId, $nowIst, (string) ($dreamTarget['exam_stream'] ?? 'JEE'));
+        $heatmapSummary = $heatmapBundle['summary'] ?? [];
+        $heatmapSummary['active_days_28d'] = $activeDays28d;
+
         return [
-            'student_id'                 => $studentId,
-            'is_calibrating'             => $isCalibrating,
-            'tests_completed'            => $testsCompleted,
-            'active_days'                => $activeDays,
-            'calibration_message'        => $calibrationMessage,
-            'has_error_dna'              => $hasErrorDna,
-            'overdue_review_label'       => $overdueReviewLabel,
-            'generated_at'               => $nowIst->format('Y-m-d H:i:s'),
-            'dream_target'               => $dreamTarget,
-            'vibe_mode'                  => $vibeMode,
-            'solving_velocity'           => $velocity,
-            'unlockable_marks'           => (int) $dnaAndMarks['unlockable_marks'],
-            'unlockable_marks_breakdown' => $dnaAndMarks['unlockable_marks_breakdown'],
-            'error_dna'                  => $dnaAndMarks['error_dna'],
-            'chapter_mastery'            => $chapterBundle['chapters'],
-            'weakest_link'               => $chapterBundle['weakest_link'],
-            'heatmap_84d'                => $heatmapBundle['days'],
-            'heatmap_summary'            => $heatmapBundle['summary'],
-            'xp_boost'                   => $xpBoost,
-            'smart_next_move'            => $smartNextMove,
+            'student_id'                   => $studentId,
+            'is_calibrating'               => $isCalibrating,
+            'tests_completed'              => $testsCompleted,
+            'active_days'                  => $activeDays,
+            'active_days_28d'              => $activeDays28d,
+            'calibration_message'          => $calibrationMessage,
+            'has_error_dna'                => $hasErrorDna,
+            'overdue_review_label'         => $overdueReviewLabel,
+            'generated_at'                 => $nowIst->format('Y-m-d H:i:s'),
+            'dream_target'                 => $dreamTarget,
+            'vibe_mode'                    => $vibeMode,
+            'solving_velocity'             => $velocity,
+            'unlockable_marks'             => (int) $dnaAndMarks['unlockable_marks'],
+            'unlockable_marks_breakdown'   => $dnaAndMarks['unlockable_marks_breakdown'],
+            'error_dna'                    => $dnaAndMarks['error_dna'],
+            'chapter_mastery'              => $chapterBundle['chapters'],
+            'weakest_link'                 => $chapterBundle['weakest_link'],
+            'heatmap_84d'                  => $heatmapBundle['days'],
+            'heatmap_summary'              => $heatmapSummary,
+            'weekly_subject_mix'           => $subjectMix['mix'],
+            'weekly_subject_total_minutes' => $subjectMix['total_minutes'],
+            'xp_boost'                     => $xpBoost,
+            'smart_next_move'              => $smartNextMove,
         ];
     }
 
@@ -182,17 +197,25 @@ class StudentPulseService {
 
         if ($studentId <= 0) {
             return [
-                'headline'              => 'Calibrate Your Daily 3-Move Plan',
-                'subheadline'           => 'Sign in as a student to compute live retention alerts and speed telemetry.',
-                'readiness_trend_label' => 'Calibrating Trend',
-                'forgetting_curve_due'  => 0,
-                'overdue_review_label'  => 'Queue clear',
-                'is_calibrating'        => true,
-                'tests_completed'       => 0,
-                'active_days'           => 0,
-                'calibration_message'   => 'Calibrating — complete 1 mock or 3 study days to unlock trajectory',
-                'has_error_dna'         => false,
-                'three_moves'           => [
+                'headline'                     => 'Calibrate Your Daily 3-Move Plan',
+                'subheadline'                  => 'Sign in as a student to compute live retention alerts and solving speed.',
+                'readiness_trend_label'        => 'Calibrating Baseline',
+                'readiness_tone'               => 'neutral',
+                'forgetting_curve_due'         => 0,
+                'overdue_review_label'         => 'Queue clear',
+                'is_calibrating'               => true,
+                'tests_completed'              => 0,
+                'active_days'                  => 0,
+                'active_days_28d'              => 0,
+                'calibration_message'          => 'Calibrating — complete 1 mock or 3 study days to unlock trajectory',
+                'has_error_dna'                => false,
+                'weekly_subject_mix'           => [
+                    ['subject' => 'Physics', 'minutes' => 0, 'sessions' => 0, 'pct' => 0],
+                    ['subject' => 'Chemistry', 'minutes' => 0, 'sessions' => 0, 'pct' => 0],
+                    ['subject' => 'Mathematics', 'minutes' => 0, 'sessions' => 0, 'pct' => 0],
+                ],
+                'weekly_subject_total_minutes' => 0,
+                'three_moves'                  => [
                     [
                         'rank'        => 1,
                         'program'     => 'REINFORCE',
@@ -272,18 +295,45 @@ class StudentPulseService {
             }
         }
 
-        if ($scoreDeltaLabel !== '' && $readinessScore !== null) {
-            $readinessTrendLabel = "Readiness {$readinessScore}% · {$scoreDeltaLabel}";
-        } elseif ($readinessScore !== null) {
-            $stateText = $readinessState !== '' ? " ({$readinessState})" : '';
-            $readinessTrendLabel = "Readiness {$readinessScore}%{$stateText}";
+        $testsCompleted = 0;
+        if ($this->tableExists('cnm_test_scores')) {
+            $testsCompleted = (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_test_scores WHERE student_id = %d",
+                $studentId
+            ));
+        }
+        if ($this->tableExists('cnm_rise_rehearsal_attempts')) {
+            $testsCompleted += (int) $this->wpdb->get_var($this->wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}cnm_rise_rehearsal_attempts WHERE student_id = %d AND status IN ('submitted', 'expired', 'completed')",
+                $studentId
+            ));
+        }
+
+        $hb = $this->computeHeatmap84d($studentId, $nowIst);
+        $days28 = array_slice((array) ($hb['days'] ?? []), -28);
+        $activeDays28d = 0;
+        foreach ($days28 as $dCell) {
+            if ((int) ($dCell['intensity_level'] ?? 0) > 0) {
+                $activeDays28d++;
+            }
+        }
+        $activeDays = (int) ($hb['summary']['active_days_84d'] ?? 0);
+        $isCalibrating = ($testsCompleted === 0 && $activeDays < 3);
+        $calibrationMessage = 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
+        $hasErrorDna = ((int) ($dnaAndMarks['error_dna']['total'] ?? 0)) > 0;
+
+        if ($readinessScore === null || $readinessScore <= 0 || $isCalibrating) {
+            $readinessTrendLabel = 'Calibrating Baseline';
+            $readinessTone = 'neutral';
         } elseif ($scoreDeltaLabel !== '') {
-            $readinessTrendLabel = $scoreDeltaLabel;
-        } elseif (!empty($velocity['has_accuracy_data'])) {
-            $accPct = round((float) ($velocity['accuracy_pct'] ?? 0), 1);
-            $readinessTrendLabel = "Practice Accuracy {$accPct}%";
+            $readinessTrendLabel = "Readiness {$readinessScore}% · {$scoreDeltaLabel}";
+            $readinessTone = ($readinessScore >= 60 ? 'positive' : 'amber');
+        } elseif ($readinessState !== '') {
+            $readinessTrendLabel = "Readiness {$readinessScore}% ({$readinessState})";
+            $readinessTone = ($readinessScore >= 60 ? 'positive' : 'amber');
         } else {
-            $readinessTrendLabel = 'Calibrating Readiness Baseline';
+            $readinessTrendLabel = "Readiness {$readinessScore}%";
+            $readinessTone = ($readinessScore >= 60 ? 'positive' : 'amber');
         }
 
         // 2. Forgetting-Curve Due Count (spaced recall + due mistake reassessments)
@@ -324,26 +374,6 @@ class StudentPulseService {
                 $overdueReviewLabel = 'Scheduled for ' . wp_date('j M', strtotime((string) $firstUpcoming['next_review_date']));
             }
         }
-
-        $testsCompleted = 0;
-        if ($this->tableExists('cnm_test_scores')) {
-            $testsCompleted = (int) $this->wpdb->get_var($this->wpdb->prepare(
-                "SELECT COUNT(*) FROM {$p}cnm_test_scores WHERE student_id = %d",
-                $studentId
-            ));
-        }
-        if ($this->tableExists('cnm_rise_rehearsal_attempts')) {
-            $testsCompleted += (int) $this->wpdb->get_var($this->wpdb->prepare(
-                "SELECT COUNT(*) FROM {$p}cnm_rise_rehearsal_attempts WHERE student_id = %d AND status IN ('submitted', 'expired', 'completed')",
-                $studentId
-            ));
-        }
-
-        $hb = $this->computeHeatmap84d($studentId, $nowIst);
-        $activeDays = (int) ($hb['summary']['active_days_84d'] ?? 0);
-        $isCalibrating = ($testsCompleted === 0 && $activeDays < 3);
-        $calibrationMessage = 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
-        $hasErrorDna = ((int) ($dnaAndMarks['error_dna']['total'] ?? 0)) > 0;
 
         $dueReassessCount = 0;
         $upcomingReassessCount = 0;
@@ -562,7 +592,7 @@ class StudentPulseService {
                 'title'       => 'Revisit Bookmark: ' . $this->truncateText($recentBookmarkTitle, 36),
                 'reason'      => 'Re-anchor your saved concept moment and test formulas in active recall.',
                 'est_minutes' => 12,
-                'roi_badge'   => 'Concept Lock',
+                'roi_badge'   => 'Saved Bookmark',
                 'url'         => site_url('/dashboard/courses/revisit'),
             ];
         } elseif ($activeContractTitle !== '' && !in_array(site_url('/dashboard/rewire/contracts'), $usedUrls, true)) {
@@ -619,18 +649,24 @@ class StudentPulseService {
         }
         $subheadline = implode(' · ', $subParts);
 
+        $subjectMix = $this->computeWeeklySubjectMix($studentId, $nowIst, (string) ($dreamTarget['exam_stream'] ?? 'JEE'));
+
         return [
-            'headline'              => $headline,
-            'subheadline'           => $subheadline,
-            'readiness_trend_label' => $readinessTrendLabel,
-            'forgetting_curve_due'  => $forgettingCurveDue,
-            'overdue_review_label'  => $overdueReviewLabel,
-            'is_calibrating'        => $isCalibrating,
-            'tests_completed'       => $testsCompleted,
-            'active_days'           => $activeDays,
-            'calibration_message'   => $calibrationMessage,
-            'has_error_dna'         => $hasErrorDna,
-            'three_moves'           => [$move1, $move2, $move3],
+            'headline'                     => $headline,
+            'subheadline'                  => $subheadline,
+            'readiness_trend_label'        => $readinessTrendLabel,
+            'readiness_tone'               => $readinessTone,
+            'forgetting_curve_due'         => $forgettingCurveDue,
+            'overdue_review_label'         => $overdueReviewLabel,
+            'is_calibrating'               => $isCalibrating,
+            'tests_completed'              => $testsCompleted,
+            'active_days'                  => $activeDays,
+            'active_days_28d'              => $activeDays28d,
+            'calibration_message'          => $calibrationMessage,
+            'has_error_dna'                => $hasErrorDna,
+            'weekly_subject_mix'           => $subjectMix['mix'],
+            'weekly_subject_total_minutes' => $subjectMix['total_minutes'],
+            'three_moves'                  => [$move1, $move2, $move3],
         ];
     }
 
@@ -802,6 +838,146 @@ class StudentPulseService {
         update_user_meta($studentId, self::META_VIBE_MODE, $normalized);
 
         return $normalized;
+    }
+
+    /**
+     * Compute real read-only weekly subject mix from cnm_focus_sessions and canonical power_planner.
+     *
+     * @param int $studentId
+     * @param \DateTimeImmutable $nowIst
+     * @param string $examStream 'NEET' or 'JEE'
+     * @return array{mix: array<int, array{subject: string, minutes: int, sessions: int, pct: int}>, total_minutes: int}
+     */
+    public function computeWeeklySubjectMix(int $studentId, \DateTimeImmutable $nowIst, string $examStream = 'JEE'): array {
+        $isNeet = (stripos($examStream, 'NEET') !== false);
+        $thirdSubject = $isNeet ? 'Biology' : 'Mathematics';
+        $canonicalSubjects = ['Physics', 'Chemistry', $thirdSubject];
+
+        $minutes = [
+            'Physics'      => 0,
+            'Chemistry'    => 0,
+            $thirdSubject  => 0,
+        ];
+        $sessions = [
+            'Physics'      => 0,
+            'Chemistry'    => 0,
+            $thirdSubject  => 0,
+        ];
+
+        $p = $this->wpdb->prefix;
+        $monday = $nowIst->modify('this week monday')->format('Y-m-d');
+        $sunday = $nowIst->modify('this week sunday')->format('Y-m-d');
+
+        // 1. Authoritative timer minutes from completed focus sessions this week
+        if ($this->tableExists('cnm_focus_sessions')) {
+            $startWeek = $monday . ' 00:00:00';
+            $endWeek = $sunday . ' 23:59:59';
+            $hasAcademicSubjects = $this->tableExists('cnm_academic_subjects');
+            if ($hasAcademicSubjects) {
+                $rows = $this->wpdb->get_results($this->wpdb->prepare("
+                    SELECT COALESCE(sub.subject_name, fs.subject_label, '') as subject_name,
+                           COALESCE(SUM(fs.duration_seconds), 0) as total_sec,
+                           COUNT(*) as count
+                    FROM {$p}cnm_focus_sessions fs
+                    LEFT JOIN {$p}cnm_academic_subjects sub ON fs.subject_id = sub.subject_id
+                    WHERE fs.student_id = %d 
+                      AND (fs.completion_status = 'completed' OR fs.completion_status = 'fully')
+                      AND fs.completed_at BETWEEN %s AND %s
+                    GROUP BY subject_name
+                ", $studentId, $startWeek, $endWeek), ARRAY_A) ?: [];
+            } else {
+                $rows = $this->wpdb->get_results($this->wpdb->prepare("
+                    SELECT COALESCE(fs.subject_label, '') as subject_name,
+                           COALESCE(SUM(fs.duration_seconds), 0) as total_sec,
+                           COUNT(*) as count
+                    FROM {$p}cnm_focus_sessions fs
+                    WHERE fs.student_id = %d 
+                      AND (fs.completion_status = 'completed' OR fs.completion_status = 'fully')
+                      AND fs.completed_at BETWEEN %s AND %s
+                    GROUP BY fs.subject_label
+                ", $studentId, $startWeek, $endWeek), ARRAY_A) ?: [];
+            }
+
+            foreach ($rows as $r) {
+                $subj = $this->mapToCanonicalSubject((string) ($r['subject_name'] ?? ''), $isNeet);
+                if ($subj !== null) {
+                    $sec = (int) ($r['total_sec'] ?? 0);
+                    $minutes[$subj] += (int) round($sec / 60);
+                    $sessions[$subj] += (int) ($r['count'] ?? 0);
+                }
+            }
+        }
+
+        // 2. Also inspect canonical power_planner completed blocks this week to credit session count
+        if ($this->tableExists('cnm_universal_tool_states')) {
+            $plannerRow = $this->wpdb->get_row($this->wpdb->prepare("
+                SELECT data FROM {$p}cnm_universal_tool_states
+                WHERE student_id = %d AND tool_type = 'power_planner' AND tool_key = 'default' AND (status IS NULL OR status != 'deleted')
+                ORDER BY id DESC LIMIT 1
+            ", $studentId));
+            if ($plannerRow && !empty($plannerRow->data)) {
+                $pData = json_decode($plannerRow->data, true);
+                if (is_array($pData) && !empty($pData['planner']) && is_array($pData['planner'])) {
+                    foreach ($pData['planner'] as $pDate => $pDay) {
+                        if ($pDate >= $monday && $pDate <= $sunday && !empty($pDay['blocks']) && is_array($pDay['blocks'])) {
+                            foreach ($pDay['blocks'] as $blk) {
+                                $isCompleted = in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true) || !empty($blk['is_completed']);
+                                if ($isCompleted) {
+                                    $subj = $this->mapToCanonicalSubject((string) ($blk['subject'] ?? ''), $isNeet);
+                                    if ($subj !== null) {
+                                        $sessions[$subj]++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $totalMinutes = $minutes['Physics'] + $minutes['Chemistry'] + $minutes[$thirdSubject];
+        $mix = [];
+        foreach ($canonicalSubjects as $subj) {
+            $m = $minutes[$subj];
+            $pct = $totalMinutes > 0 ? (int) round(($m / $totalMinutes) * 100) : 0;
+            $mix[] = [
+                'subject'  => $subj,
+                'minutes'  => $m,
+                'sessions' => $sessions[$subj],
+                'pct'      => $pct,
+            ];
+        }
+
+        return [
+            'mix'           => $mix,
+            'total_minutes' => $totalMinutes,
+        ];
+    }
+
+    /**
+     * Map arbitrary subject string to one of the 3 canonical exam subjects.
+     */
+    protected function mapToCanonicalSubject(string $raw, bool $isNeet): ?string {
+        $clean = trim($raw);
+        if ($clean === '') {
+            return null;
+        }
+        if (stripos($clean, 'Phys') !== false) {
+            return 'Physics';
+        }
+        if (stripos($clean, 'Chem') !== false) {
+            return 'Chemistry';
+        }
+        if ($isNeet) {
+            if (stripos($clean, 'Bio') !== false || stripos($clean, 'Botan') !== false || stripos($clean, 'Zool') !== false) {
+                return 'Biology';
+            }
+        } else {
+            if (stripos($clean, 'Math') !== false) {
+                return 'Mathematics';
+            }
+        }
+        return null;
     }
 
     /**
@@ -1384,10 +1560,19 @@ class StudentPulseService {
             $totalTasks += $cell['tasks_completed'];
         }
 
+        $days28 = array_slice($daily, -28);
+        $activeDays28d = 0;
+        foreach ($days28 as $dCell) {
+            if ((int) ($dCell['intensity_level'] ?? 0) > 0) {
+                $activeDays28d++;
+            }
+        }
+
         return [
             'days' => array_values($daily),
             'summary' => [
                 'active_days_84d'     => $activeDays,
+                'active_days_28d'     => $activeDays28d,
                 'total_focus_minutes' => $totalFocus,
                 'total_problems_84d'  => $totalProblems,
                 'total_tasks_84d'     => $totalTasks,
@@ -1629,7 +1814,7 @@ class StudentPulseService {
                         'accuracy_pct' => null,
                         'avg_sec'      => null,
                         'url'          => site_url('/dashboard/reinforce/workspace/' . $lid),
-                        'reason'       => 'Resume active practice set to complete chapter telemetry.',
+                        'reason'       => 'Finish your in-progress practice set to see your chapter accuracy.',
                     ];
                 }
             } elseif ($firstUnstarted === null) {
@@ -1781,9 +1966,9 @@ class StudentPulseService {
             'program'         => 'RECONNECT',
             'badge'           => 'CALIBRATE BASELINE',
             'title'           => 'Start First Concept Lesson & Checkpoint',
-            'reason'          => 'Complete one lesson checkpoint to activate real speed, Error DNA, and ROI telemetry.',
+            'reason'          => 'Complete one lesson checkpoint to activate real speed, Error DNA, and accuracy insights.',
             'est_minutes'     => 20,
-            'roi_marks_label' => 'Activate Intelligence Spine',
+            'roi_marks_label' => 'Activate Core Baseline',
             'url'             => site_url('/dashboard/courses'),
         ];
     }
@@ -1961,10 +2146,17 @@ class StudentPulseService {
             'heatmap_84d'     => [],
             'heatmap_summary' => [
                 'active_days_84d'     => 0,
+                'active_days_28d'     => 0,
                 'total_focus_minutes' => 0,
                 'total_problems_84d'  => 0,
                 'total_tasks_84d'     => 0,
             ],
+            'weekly_subject_mix' => [
+                ['subject' => 'Physics', 'minutes' => 0, 'sessions' => 0, 'pct' => 0],
+                ['subject' => 'Chemistry', 'minutes' => 0, 'sessions' => 0, 'pct' => 0],
+                ['subject' => 'Mathematics', 'minutes' => 0, 'sessions' => 0, 'pct' => 0],
+            ],
+            'weekly_subject_total_minutes' => 0,
             'xp_boost' => [
                 'total_xp'           => 0,
                 'current_level'      => 1,
@@ -1982,11 +2174,16 @@ class StudentPulseService {
                 'program'         => 'RECONNECT',
                 'badge'           => 'CALIBRATE BASELINE',
                 'title'           => 'Start First Concept Lesson & Checkpoint',
-                'reason'          => 'Complete one lesson checkpoint to activate real speed, Error DNA, and ROI telemetry.',
+                'reason'          => 'Complete one lesson checkpoint to activate real speed, Error DNA, and accuracy insights.',
                 'est_minutes'     => 20,
-                'roi_marks_label' => 'Activate Intelligence Spine',
+                'roi_marks_label' => 'Activate Core Baseline',
                 'url'             => site_url('/dashboard/courses'),
             ],
         ];
     }
 }
+
+if (!class_exists('CNM\\Dashboard\\Services\\Intelligence\\StudentPulseService', false)) {
+    class_alias('CNM\\Dashboard\\App\\Services\\Intelligence\\StudentPulseService', 'CNM\\Dashboard\\Services\\Intelligence\\StudentPulseService');
+}
+

@@ -30,7 +30,20 @@ $entitledPrograms = $dto->entitledPrograms ?? [
 $entitledCount = $dto->entitledCount ?? count(array_filter($entitledPrograms));
 $studentName = (string) ($dto->userName ?? 'Student');
 $initials = strtoupper(substr(trim($studentName), 0, 2)) ?: 'ST';
-$targetExam = (string) ($dto->targetExam ?? get_user_meta($targetStudentId, 'cnm_target_exam', true));
+$sbDreamMeta = function_exists('get_user_meta') ? get_user_meta($targetStudentId, 'cnm_dream_target', true) : [];
+$sbMetaExam = function_exists('get_user_meta') ? (string) get_user_meta($targetStudentId, 'cnm_target_exam', true) : '';
+if (is_array($sbDreamMeta) && !empty($sbDreamMeta['exam_label'])) {
+    $targetExam = strtoupper(trim((string) $sbDreamMeta['exam_label']));
+} elseif (is_array($sbDreamMeta) && !empty($sbDreamMeta['exam_type'])) {
+    $sbYr = !empty($sbDreamMeta['target_year']) ? (' ' . (int) $sbDreamMeta['target_year']) : '';
+    $targetExam = strtoupper(trim((string) $sbDreamMeta['exam_type'])) . $sbYr;
+} elseif ($sbMetaExam !== '') {
+    $targetExam = strtoupper(trim($sbMetaExam));
+} else {
+    $targetExam = strtoupper(trim((string) ($dto->targetExam ?? '')));
+}
+if ($targetExam === 'NEET') { $targetExam = 'NEET UG'; }
+elseif ($targetExam === 'JEE') { $targetExam = 'JEE ADVANCED'; }
 $academicClass = (string) ($dto->academicClass ?? get_user_meta($targetStudentId, 'cnm_academic_class', true));
 $mentorName = !empty($dto->mentorName) ? (string) $dto->mentorName : (get_user_meta($targetStudentId, 'cnm_mentor_name', true) ?: null);
 
@@ -503,7 +516,7 @@ $sbProgramAccent = match ($sbProgramKey) {
             <div class="profile-details">
                 <span class="profile-name"><?php echo esc_html($studentName); ?></span>
                 <?php if (!empty($targetExam) || !empty($academicClass)): ?>
-                    <small class="profile-meta"><?php echo esc_html(implode(' · ', array_filter([$targetExam, $academicClass]))); ?></small>
+                    <small class="profile-meta" id="cnmSidebarProfileMeta" data-academic-class="<?php echo esc_attr($academicClass); ?>"><?php echo esc_html(implode(' · ', array_filter([$targetExam, $academicClass]))); ?></small>
                 <?php endif; ?>
             </div>
         </div>

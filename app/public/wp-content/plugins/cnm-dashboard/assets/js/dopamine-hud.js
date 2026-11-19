@@ -213,6 +213,25 @@
         if (mvdBanner) {
             mvdBanner.hidden = cleanMode !== 'mvd';
             mvdBanner.style.display = cleanMode === 'mvd' ? 'flex' : 'none';
+            if (cleanMode === 'mvd') {
+                var taskListForMvd = document.getElementById('todayTaskList');
+                var allTasks = taskListForMvd ? taskListForMvd.querySelectorAll('.cnm-rh-task-item') : [];
+                var doneTasks = taskListForMvd ? taskListForMvd.querySelectorAll('.cnm-rh-task-item .check.done') : [];
+                var mvdStrong = mvdBanner.querySelector('strong');
+                var mvdSpan = mvdBanner.querySelector('.cnm-vibe-mvd-copy span');
+                if (mvdStrong && mvdSpan) {
+                    if (allTasks.length === 1 && doneTasks.length === 1) {
+                        mvdStrong.textContent = 'Anchor move complete — streak protected for today.';
+                        mvdSpan.textContent = 'Rest guilt-free or add a short bonus sprint if energy returns.';
+                    } else if (allTasks.length <= 1) {
+                        mvdStrong.textContent = 'Low energy day? Complete this 1 anchor move (15–25 min) — zero guilt.';
+                        mvdSpan.textContent = 'Finish this single priority move to protect today’s consistency.';
+                    } else {
+                        mvdStrong.textContent = 'Low energy day? Protect the streak with this 1 move — zero guilt.';
+                        mvdSpan.textContent = 'Secondary tasks are safely dimmed below so you can focus 100% on your single anchor win (15–25 min).';
+                    }
+                }
+            }
         }
         if (beastBonus) {
             beastBonus.hidden = cleanMode !== 'beast';
@@ -353,6 +372,11 @@
         var thirdSubjEl = document.getElementById('cnmStudyRhythmThirdSubject');
         if (thirdSubjEl) {
             thirdSubjEl.textContent = isNeet ? 'Biology' : 'Mathematics';
+        }
+        var sidebarMetaEl = document.getElementById('cnmSidebarProfileMeta');
+        if (sidebarMetaEl) {
+            var cls = (sidebarMetaEl.getAttribute('data-academic-class') || '').trim();
+            sidebarMetaEl.textContent = cls ? (norm.examLabel + ' · ' + cls) : norm.examLabel;
         }
 
         var examInput = document.getElementById('cnmTargetExamInput');
@@ -701,7 +725,23 @@
         var total = document.getElementById('cnmTbTotalMins');
         if (headline && data.headline) headline.textContent = String(data.headline);
         if (sub && data.subheadline) sub.textContent = String(data.subheadline);
-        if (trend && data.readiness_trend_label) trend.textContent = '📈 ' + String(data.readiness_trend_label);
+        if (trend && data.readiness_trend_label) {
+            var tone = String(data.readiness_tone || '').toLowerCase();
+            if (!tone) {
+                tone = /calibrat|0%/i.test(String(data.readiness_trend_label)) ? 'neutral' : 'positive';
+            }
+            trend.classList.remove('cnm-tb-pill--trend', 'cnm-tb-pill--neutral', 'cnm-tb-pill--amber');
+            if (tone === 'neutral') {
+                trend.classList.add('cnm-tb-pill--neutral');
+                trend.textContent = String(data.readiness_trend_label);
+            } else if (tone === 'amber') {
+                trend.classList.add('cnm-tb-pill--amber');
+                trend.textContent = '📈 ' + String(data.readiness_trend_label);
+            } else {
+                trend.classList.add('cnm-tb-pill--trend');
+                trend.textContent = '📈 ' + String(data.readiness_trend_label);
+            }
+        }
         if (due && data.forgetting_curve_due !== undefined) {
             due.textContent = '🧠 ' + Math.max(0, parseInt(data.forgetting_curve_due, 10) || 0) + ' due before you forget';
         }
@@ -725,6 +765,12 @@
 
             var body = document.createElement('div');
             body.className = 'cnm-tb-move-body';
+            if (idx === 1) {
+                var mvdHint = document.createElement('div');
+                mvdHint.className = 'cnm-tb-mvd-optional-hint';
+                mvdHint.textContent = 'Optional if energy returns';
+                body.appendChild(mvdHint);
+            }
             var tags = document.createElement('div');
             tags.className = 'cnm-tb-move-tags';
             var prog = document.createElement('span');
@@ -1303,6 +1349,27 @@
         initOperatorSettingsHub();
         initRevisionRecallDeck();
         initStudyFlexCardGenerator();
+
+        // Focus Sprint Preset Selector (25m | 50m | 90m) -> updates single CTA label & href
+        var focusPresetBtns = document.querySelectorAll('[data-focus-preset]');
+        var launchFocusBtn = document.getElementById('cnmLaunchFocusBlockBtn');
+        if (focusPresetBtns.length && launchFocusBtn) {
+            focusPresetBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var mins = String(btn.getAttribute('data-focus-preset') || '50');
+                    focusPresetBtns.forEach(function (b) {
+                        var active = b === btn;
+                        b.classList.toggle('is-selected', active);
+                        b.setAttribute('aria-checked', active ? 'true' : 'false');
+                    });
+                    var baseUrl = launchFocusBtn.getAttribute('data-base-url') || launchFocusBtn.getAttribute('href') || '/dashboard/refocus/focus-blocks';
+                    var sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
+                    launchFocusBtn.setAttribute('href', baseUrl.replace(/([?&])preset=\d+(&?)/, function (m, p1, p2) { return p2 ? p1 : ''; }) + sep + 'preset=' + encodeURIComponent(mins));
+                    launchFocusBtn.textContent = 'Launch ' + mins + 'm Focus Block \u2192';
+                });
+            });
+        }
+
         hydrateFromLiveTelemetry();
         hydrateTacticalBriefing();
     }

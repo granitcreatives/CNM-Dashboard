@@ -107,7 +107,12 @@ class DashboardAssembler {
         $meaningfulDays = $studyActivityService->getMeaningfulStudyDays($userId);
         $activeStudyDays = count($meaningfulDays);
 
+        $pulseService = new \CNM\Dashboard\App\Services\Intelligence\StudentPulseService();
+        $dreamTarget = $pulseService->getDreamTarget($userId);
+        $targetExam = !empty($dreamTarget['exam_label']) ? $dreamTarget['exam_label'] : ($dreamTarget['exam_stream'] ?? 'JEE');
+
         return new DashboardDTO([
+            'targetExam' => $targetExam,
             'userName' => $userName,
             'userRoleLabel' => $userRoleLabel,
             'greeting' => $greeting,

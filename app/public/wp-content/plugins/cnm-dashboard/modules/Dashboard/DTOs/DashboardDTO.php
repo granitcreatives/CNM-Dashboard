@@ -112,6 +112,11 @@ class DashboardDTO {
     public int $weeklyTotalDays = 7;
     public int $weeklyPlannedSessions = 0;
     public int $weeklyCompletedSessions = 0;
+    public int $weeklyCompleted = 0;
+    public int $weeklyPlanned = 7;
+    public float $weeklyScheduledHours = 0.0;
+    public ?array $weeklySubjectMix = null;
+    public int $weeklySubjectTotalMinutes = 0;
 
     /**
      * Constructor.
@@ -231,6 +236,15 @@ class DashboardDTO {
         $this->targetExam = $data['target_exam'] ?? null;
         $this->academicClass = isset($data['academic_class']) ? (string)$data['academic_class'] : null;
         $this->mentorName = isset($data['mentor_name']) ? (string)$data['mentor_name'] : null;
+        $this->weeklyPracticeDays = (int) ($data['weekly_practice_days'] ?? 0);
+        $this->weeklyTotalDays = (int) ($data['weekly_total_days'] ?? 7);
+        $this->weeklyPlannedSessions = (int) ($data['weekly_planned_sessions'] ?? 0);
+        $this->weeklyCompletedSessions = (int) ($data['weekly_completed_sessions'] ?? 0);
+        $this->weeklyCompleted = (int) ($data['weekly_completed'] ?? 0);
+        $this->weeklyPlanned = (int) ($data['weekly_planned'] ?? 7);
+        $this->weeklyScheduledHours = (float) ($data['weekly_scheduled_hours'] ?? 0.0);
+        $this->weeklySubjectMix = isset($data['weekly_subject_mix']) ? (array) $data['weekly_subject_mix'] : null;
+        $this->weeklySubjectTotalMinutes = (int) ($data['weekly_subject_total_minutes'] ?? 0);
         
         $this->calibrationStatus = $data['calibration_status'] ?? new \CNM\Dashboard\DTOs\CalibrationStatusDTO([
             'confidenceScore' => $this->confidenceScore,
@@ -323,6 +337,15 @@ class DashboardDTO {
             'active_study_days' => $this->activeStudyDays,
             'total_xp' => $this->totalXp,
             'calibration_status' => $this->calibrationStatus,
+            'weekly_practice_days' => $this->weeklyPracticeDays,
+            'weekly_total_days' => $this->weeklyTotalDays,
+            'weekly_planned_sessions' => $this->weeklyPlannedSessions,
+            'weekly_completed_sessions' => $this->weeklyCompletedSessions,
+            'weekly_completed' => $this->weeklyCompleted,
+            'weekly_planned' => $this->weeklyPlanned,
+            'weekly_scheduled_hours' => $this->weeklyScheduledHours,
+            'weekly_subject_mix' => $this->weeklySubjectMix,
+            'weekly_subject_total_minutes' => $this->weeklySubjectTotalMinutes,
         ];
     }
 }
