@@ -245,6 +245,15 @@ class ReinforceWorkspaceService {
                 $sanitizedItem['explanation'] = $rawSolution;
             }
 
+            if ($isParentView) {
+                $sanitizedItem['selected_choice'] = null;
+                $sanitizedItem['hint_text'] = null;
+                $sanitizedItem['solution_text'] = null;
+                $sanitizedItem['is_hint_revealed'] = false;
+                $sanitizedItem['is_solution_revealed'] = false;
+                unset($sanitizedItem['correct_choice_id'], $sanitizedItem['is_correct'], $sanitizedItem['explanation']);
+            }
+
             $sanitizedQuestions[] = $sanitizedItem;
         }
 
@@ -262,7 +271,7 @@ class ReinforceWorkspaceService {
             'total_questions'  => $totalQuestions,
             'score_percentage' => $attempt ? (float) ($attempt['score_percentage'] ?? 0.0) : 0.0,
             'is_passed'        => $attempt ? (bool) ($attempt['is_passed'] ?? false) : false,
-            'saved_answers'    => $savedAnswers,
+            'saved_answers'    => $isParentView ? [] : $savedAnswers,
         ];
 
         return [
@@ -585,12 +594,22 @@ class ReinforceWorkspaceService {
         }
 
         // Submit attempt via canonical CheckpointRepository
+        $sanitizedTiming = [];
+        foreach ($timingByQ as $k => $v) {
+            $sanitizedTiming[(int) $k] = max(0, (int) $v);
+        }
+        $telemetry = [];
+        if (!empty($sanitizedTiming)) {
+            $telemetry['timing_by_q'] = $sanitizedTiming;
+        }
+
         $submission = $this->checkpointRepo->submitAttempt(
             $studentId,
             $checkpointId,
             $finalAnswers,
             $actionId,
-            $attemptNumber
+            $attemptNumber,
+            $telemetry
         );
 
         $detailedResults = $submission['results'] ?? [];

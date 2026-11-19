@@ -14,6 +14,16 @@ $completedLessons = (int) ($course['completed_lessons'] ?? 0);
 $progressPct = (float) ($course['overall_progress_percent'] ?? 0.0);
 $sections = $course['sections'] ?? [];
 $unsectioned = $course['unsectioned_lessons'] ?? [];
+$outlineUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
+$outlineRoles = ($outlineUser && isset($outlineUser->roles)) ? (array) $outlineUser->roles : [];
+$isParentReadOnly = !empty($isParentReadOnly)
+    || !empty($is_parent_read_only)
+    || !empty($isParentView)
+    || (!current_user_can('manage_options') && (
+        in_array('parent', $outlineRoles, true)
+        || in_array('cnm_parent', $outlineRoles, true)
+        || current_user_can('cnm_view_parent_dashboard')
+    ));
 ?>
 <div class="cnm-lms-outline-container">
     <div class="title-row">
@@ -42,7 +52,7 @@ $unsectioned = $course['unsectioned_lessons'] ?? [];
                 <?php
                 $lessonGlobalIndex = 1;
 
-                $renderLessonRow = function(array $lesson, int $index) {
+                $renderLessonRow = function(array $lesson, int $index) use ($course, $isParentReadOnly) {
                     $isCompleted = !empty($lesson['is_completed']);
                     $pos = (int) ($lesson['last_position_seconds'] ?? 0);
                     $dur = (int) ($lesson['duration_seconds'] ?? 0);
@@ -79,14 +89,19 @@ $unsectioned = $course['unsectioned_lessons'] ?? [];
                             <a class="btn <?php echo (!$isCompleted && $pos > 0) ? 'primary' : ''; ?>" href="<?php echo esc_url($lessonUrl); ?>" style="padding: 7px 14px; font-size: 12px; white-space: nowrap;">
                                 <?php if ($isCompleted): ?>Review →<?php elseif ($pos > 0): ?>Resume →<?php else: ?>Start →<?php endif; ?>
                             </a>
+                            <?php if (empty($isParentReadOnly)): ?>
                             <button type="button" class="btn sm cnm-add-to-plan-btn"
                                     data-task-title="<?php echo esc_attr('Study: ' . ($lesson['title'] ?? 'Lesson')); ?>"
                                     data-task-subject="<?php echo esc_attr(strtolower($course['subject'] ?? 'physics')); ?>"
                                     data-task-duration="<?php echo max(15, (int) round(($lesson['duration_seconds'] ?? 900) / 60)); ?>"
-                                    style="padding: 6px 10px; font-size: 11px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
+                                    data-source-id="<?php echo esc_attr('lesson_' . (int) ($lesson['id'] ?? 0)); ?>"
+                                    data-source-url="<?php echo esc_url($lessonUrl); ?>"
+                                    data-completion-criterion="<?php echo esc_attr('Complete lesson: ' . ($lesson['title'] ?? 'Lesson')); ?>"
+                                    style="min-height: 44px; padding: 6px 12px; font-size: 12px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
                                     title="Add to Weekly Plan">
                                 + Plan
                             </button>
+                            <?php endif; ?>
                         </div>
                     </div>
                     <?php
@@ -103,14 +118,19 @@ $unsectioned = $course['unsectioned_lessons'] ?? [];
                                     <p class="mini" style="margin: 4px 0 0;"><?php echo esc_html(wp_strip_all_tags($section['description'])); ?></p>
                                 <?php endif; ?>
                             </div>
+                            <?php if (empty($isParentReadOnly)): ?>
                             <button type="button" class="btn sm cnm-add-to-plan-btn"
                                     data-task-title="<?php echo esc_attr('Chapter Study: ' . ($section['title'] ?? 'Chapter')); ?>"
                                     data-task-subject="<?php echo esc_attr(strtolower($course['subject'] ?? 'physics')); ?>"
                                     data-task-duration="45"
-                                    style="padding: 6px 12px; font-size: 11px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
+                                    data-source-id="<?php echo esc_attr('course_' . (int) ($course['id'] ?? 0) . '_section_' . (int) ($section['id'] ?? 0)); ?>"
+                                    data-source-url="<?php echo esc_url(site_url('/dashboard/courses/' . (int) ($course['id'] ?? 0))); ?>"
+                                    data-completion-criterion="<?php echo esc_attr('Complete chapter: ' . ($section['title'] ?? 'Chapter')); ?>"
+                                    style="min-height: 44px; padding: 6px 12px; font-size: 12px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
                                     title="Add chapter to Weekly Plan">
                                 + Plan Chapter
                             </button>
+                            <?php endif; ?>
                         </div>
                         <div>
                             <?php if (empty($section['lessons'])): ?>
@@ -162,9 +182,17 @@ document.addEventListener('DOMContentLoaded', function() {
         btn.addEventListener('click', async function(e) {
             e.preventDefault();
             e.stopPropagation();
+            if (btn.disabled || btn.dataset.added === '1') return;
             var title = btn.getAttribute('data-task-title') || 'Study Session';
             var subject = btn.getAttribute('data-task-subject') || 'physics';
-            var duration = parseInt(btn.getAttribute('data-task-duration'), 10) || 30;
+            var duration = Math.max(10, parseInt(btn.getAttribute('data-task-duration'), 10) || 30);
+            var sourceId = btn.getAttribute('data-source-id') || '';
+            var sourceUrl = btn.getAttribute('data-source-url') || '';
+            var completionCriterion = btn.getAttribute('data-completion-criterion') || ('Complete ' + title);
+            if (!btn.dataset.actionId) {
+                btn.dataset.actionId = 'plan_lesson_' + (sourceId || subject) + '_' + duration;
+            }
+            var actionId = btn.dataset.actionId;
             var originalText = btn.textContent;
             btn.disabled = true;
             btn.textContent = 'Adding...';
@@ -182,23 +210,28 @@ document.addEventListener('DOMContentLoaded', function() {
                     body: JSON.stringify({
                         title: title,
                         subject: subject,
-                        duration_minutes: duration
+                        duration: duration,
+                        action_id: actionId,
+                        source: 'lesson',
+                        source_id: sourceId,
+                        source_url: sourceUrl,
+                        completion_criterion: completionCriterion
                     })
                 });
                 if (res.ok) {
-                    btn.textContent = '✓ Added';
+                    btn.dataset.added = '1';
+                    btn.textContent = '✓ Added to Plan';
                     btn.style.color = '#34d399';
                     btn.style.borderColor = 'rgba(52, 211, 153, 0.4)';
-                    setTimeout(function() {
-                        btn.textContent = originalText;
-                        btn.disabled = false;
-                        btn.style.color = 'var(--muted)';
-                        btn.style.borderColor = 'var(--border)';
-                    }, 2500);
+                    btn.disabled = true;
                 } else {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
                     window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
                 }
             } catch (err) {
+                btn.textContent = originalText;
+                btn.disabled = false;
                 window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
             }
         });

@@ -51,7 +51,11 @@ abstract class AbstractUniversalToolController {
             }
         }
 
-        if (!$target && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+        $isAdmin = user_can($currentUserId, 'manage_options')
+            || current_user_can('manage_options')
+            || ($this->auth && method_exists($this->auth, 'hasRole') && $this->auth->hasRole('administrator'));
+
+        if (!$target && $isAdmin && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
             $target = (int) $_COOKIE['cnm_admin_switched_student_id'];
         }
 
@@ -1002,8 +1006,37 @@ abstract class AbstractUniversalToolController {
 
         $params = $this->extractRequestParams($request);
         $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
-        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
-            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+
+        // Strict Parent Protection: Parents are strictly read-only and forbidden from mutating review items
+        $isParentCaller = (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true))
+            || ($this->auth && method_exists($this->auth, 'hasRole') && $this->auth->hasRole('parent'))
+            || ($this->auth && method_exists($this->auth, 'isParentOf') && $this->auth->isParentOf($studentId, $targetStudentId));
+        if ($isParentCaller) {
+            return new WP_REST_Response([
+                'error'      => 'Parents are strictly forbidden from mutating review queue items.',
+                'error_code' => 'parent_write_forbidden'
+            ], 403);
+        }
+
+        $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
+        $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+
+        // Entitlement Check: Permit either REFOCUS or RECONNECT (for formula recall items from courses/library)
+        $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST');
+        if (!$hasAccess && $isSelfOrAdmin) {
+            $isFormulaRecall = !empty($params['source_key'])
+                || (!empty($params['subject']) && stripos((string)$params['subject'], 'Formula') !== false)
+                || (!empty($params['item_type']) && $params['item_type'] === 'formula');
+
+            if ($isFormulaRecall && $this->auth && method_exists($this->auth, 'hasStudentProductAccess')) {
+                if ($this->auth->hasStudentProductAccess($targetStudentId, 'reconnect') || $this->auth->hasStudentProductAccess($targetStudentId, 'refocus')) {
+                    $hasAccess = true;
+                }
+            }
+        }
+
+        if (!$hasAccess) {
+            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS or RECONNECT entitlement required.'], 403);
         }
 
         $repo = cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class);
@@ -1050,8 +1083,37 @@ abstract class AbstractUniversalToolController {
 
         $params = $this->extractRequestParams($request);
         $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
-        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
-            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+
+        // Strict Parent Protection: Parents are strictly read-only and forbidden from mutating review items
+        $isParentCaller = (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true))
+            || ($this->auth && method_exists($this->auth, 'hasRole') && $this->auth->hasRole('parent'))
+            || ($this->auth && method_exists($this->auth, 'isParentOf') && $this->auth->isParentOf($studentId, $targetStudentId));
+        if ($isParentCaller) {
+            return new WP_REST_Response([
+                'error'      => 'Parents are strictly forbidden from mutating review queue items.',
+                'error_code' => 'parent_write_forbidden'
+            ], 403);
+        }
+
+        $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
+        $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+
+        // Entitlement Check: Permit either REFOCUS or RECONNECT (for formula recall items from courses/library)
+        $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST');
+        if (!$hasAccess && $isSelfOrAdmin) {
+            $isFormulaRecall = !empty($params['source_key'])
+                || (!empty($params['subject']) && stripos((string)$params['subject'], 'Formula') !== false)
+                || (!empty($params['item_type']) && $params['item_type'] === 'formula');
+
+            if ($isFormulaRecall && $this->auth && method_exists($this->auth, 'hasStudentProductAccess')) {
+                if ($this->auth->hasStudentProductAccess($targetStudentId, 'reconnect') || $this->auth->hasStudentProductAccess($targetStudentId, 'refocus')) {
+                    $hasAccess = true;
+                }
+            }
+        }
+
+        if (!$hasAccess) {
+            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS or RECONNECT entitlement required.'], 403);
         }
 
         $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
@@ -1083,8 +1145,37 @@ abstract class AbstractUniversalToolController {
 
         $params = $this->extractRequestParams($request);
         $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
-        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
-            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+
+        // Strict Parent Protection: Parents are strictly read-only and forbidden from mutating review items
+        $isParentCaller = (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true))
+            || ($this->auth && method_exists($this->auth, 'hasRole') && $this->auth->hasRole('parent'))
+            || ($this->auth && method_exists($this->auth, 'isParentOf') && $this->auth->isParentOf($studentId, $targetStudentId));
+        if ($isParentCaller) {
+            return new WP_REST_Response([
+                'error'      => 'Parents are strictly forbidden from mutating review queue items.',
+                'error_code' => 'parent_write_forbidden'
+            ], 403);
+        }
+
+        $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
+        $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+
+        // Entitlement Check: Permit either REFOCUS or RECONNECT (for formula recall items from courses/library)
+        $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST');
+        if (!$hasAccess && $isSelfOrAdmin) {
+            $isFormulaRecall = !empty($params['source_key'])
+                || (!empty($params['subject']) && stripos((string)$params['subject'], 'Formula') !== false)
+                || (!empty($params['item_type']) && $params['item_type'] === 'formula');
+
+            if ($isFormulaRecall && $this->auth && method_exists($this->auth, 'hasStudentProductAccess')) {
+                if ($this->auth->hasStudentProductAccess($targetStudentId, 'reconnect') || $this->auth->hasStudentProductAccess($targetStudentId, 'refocus')) {
+                    $hasAccess = true;
+                }
+            }
+        }
+
+        if (!$hasAccess) {
+            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS or RECONNECT entitlement required.'], 403);
         }
 
         $submissionId = !empty($params['submission_id']) ? substr(sanitize_text_field($params['submission_id']), 0, 64) : null;
@@ -1123,8 +1214,27 @@ abstract class AbstractUniversalToolController {
 
         $params = $this->extractRequestParams($request);
         $targetStudentId = $this->resolveTargetStudentId($request, $studentId);
-        if (!$this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')) {
-            return new WP_REST_Response(['error' => 'Permission denied.'], 403);
+
+        // Strict Parent Protection: Parents are strictly read-only and forbidden from mutating review items
+        $isParentCaller = (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true))
+            || ($this->auth && method_exists($this->auth, 'hasRole') && $this->auth->hasRole('parent'))
+            || ($this->auth && method_exists($this->auth, 'isParentOf') && $this->auth->isParentOf($studentId, $targetStudentId));
+        if ($isParentCaller) {
+            return new WP_REST_Response([
+                'error'      => 'Parents are strictly forbidden from mutating review queue items.',
+                'error_code' => 'parent_write_forbidden'
+            ], 403);
+        }
+
+        $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
+        $isSelfOrAdmin = ($studentId === $targetStudentId || $isAdmin);
+
+        // Entitlement Check: Scheduling planner tasks strictly requires REFOCUS entitlement (never reconnect-only)
+        $hasAccess = $this->checkAccess($studentId, $targetStudentId, 'review_queue', 'POST')
+            && ($this->auth && method_exists($this->auth, 'hasStudentProductAccess') ? $this->auth->hasStudentProductAccess($targetStudentId, 'refocus') : true);
+
+        if (!$hasAccess) {
+            return new WP_REST_Response(['error' => 'Permission denied: active REFOCUS entitlement required to schedule planner tasks.'], 403);
         }
 
         $itemUid = !empty($params['item_uid']) ? sanitize_text_field($params['item_uid']) : null;
@@ -1198,7 +1308,31 @@ abstract class AbstractUniversalToolController {
 
         try {
             $repo = cnm_app(\CNM\Dashboard\Database\MockAutopsyRepository::class);
-            $detail = $repo->getAutopsyDetail($scoreId, $targetStudentId);
+            $detail = method_exists($repo, 'getAutopsyDetailReadOnly')
+                ? $repo->getAutopsyDetailReadOnly($scoreId, $targetStudentId)
+                : $repo->getAutopsyDetail($scoreId, $targetStudentId, true);
+
+            // Redact private notes and question reflections for parent viewers
+            $isParentCaller = ($studentId !== $targetStudentId) && (
+                ($this->auth && method_exists($this->auth, 'isParentOf') && $this->auth->isParentOf($studentId, $targetStudentId)) ||
+                ($this->auth && method_exists($this->auth, 'hasRole') && $this->auth->hasRole('parent')) ||
+                (wp_get_current_user() && in_array('parent', (array) wp_get_current_user()->roles, true))
+            );
+
+            if ($isParentCaller) {
+                if (isset($detail['autopsy']['notes'])) {
+                    $detail['autopsy']['notes'] = '';
+                }
+                if (!empty($detail['items']) && is_array($detail['items'])) {
+                    foreach ($detail['items'] as &$item) {
+                        $item['what_happened'] = '';
+                        $item['corrective_action'] = '';
+                        $item['unattempted_reason'] = '';
+                    }
+                    unset($item);
+                }
+            }
+
             return new WP_REST_Response(array_merge(['success' => true], $detail), 200);
         } catch (\Exception $e) {
             $code = $e->getCode() === 403 ? 403 : 500;

@@ -591,9 +591,15 @@ wp_enqueue_style(
             }
         } catch (err) {
             if (modalContentArea) {
-                modalContentArea.innerHTML = '<div style="padding:1.5rem;margin:1rem 0;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:#fca5a5;"><strong style="display:block;margin-bottom:0.25rem;">Unable to display full resource preview</strong><span>' + (err.message || 'Please check your connection and try again.') + '</span></div>';
+                modalContentArea.innerHTML = '<div style="padding:1.5rem;margin:1rem 0;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:#fca5a5;"><strong style="display:block;margin-bottom:0.25rem;">Unable to display full resource preview</strong><span>' + escapeHtml((err && err.message) ? err.message : 'Please check your connection and try again.') + '</span></div>';
             }
         }
+    }
+
+    function isSafeResourceUrl(url) {
+        if (!url || typeof url !== 'string') return false;
+        const trimmed = url.trim();
+        return /^(https?:\/\/|\/)/i.test(trimmed) && !/^\/\//.test(trimmed);
     }
 
     function renderModalResourceDetail(resource) {
@@ -616,7 +622,7 @@ wp_enqueue_style(
         // Content body / sections / formulas
         const content = resource.content || {};
         if (typeof content === 'string') {
-            html += '<div class="cnm-resource-prose" style="line-height:1.7;color:var(--cnm-text,#f1f5f9);">' + content + '</div>';
+            html += '<div class="cnm-resource-prose" style="line-height:1.7;color:var(--cnm-text,#f1f5f9);white-space:pre-line;">' + escapeHtml(content) + '</div>';
         } else if (Array.isArray(content.formulas) && content.formulas.length > 0) {
             html += '<div class="cnm-formulas-grid" style="display:grid;gap:0.75rem;">';
             content.formulas.forEach(f => {
@@ -645,9 +651,9 @@ wp_enqueue_style(
             html += '<p style="line-height:1.7;color:var(--cnm-text,#f1f5f9);margin:0;">' + escapeHtml(resource.summary) + '</p>';
         }
 
-        // External file link if present
-        if (resource.file_url) {
-            html += '<div style="margin-top:0.5rem;"><a href="' + escapeHtml(resource.file_url) + '" target="_blank" rel="noopener noreferrer" class="cnm-btn cnm-btn-secondary" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.85rem;"><span>📄</span> Open Verified Attachment / Sheet &rarr;</a></div>';
+        // External file link if present (strict scheme allowlist)
+        if (resource.file_url && isSafeResourceUrl(resource.file_url)) {
+            html += '<div style="margin-top:0.5rem;"><a href="' + escapeHtml(resource.file_url.trim()) + '" target="_blank" rel="noopener noreferrer" class="cnm-btn cnm-btn-secondary" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.85rem;"><span>📄</span> Open Verified Attachment / Sheet &rarr;</a></div>';
         }
 
         html += '</div>';
@@ -708,14 +714,20 @@ wp_enqueue_style(
                     const data = await res.json();
                     if (res.ok) {
                         this.classList.toggle('is-bookmarked');
+                        const nowBookmarked = this.classList.contains('is-bookmarked');
                         const icon = this.querySelector('.cnm-bookmark-icon');
                         const txt = this.querySelector('.cnm-bookmark-text');
-                        if (this.classList.contains('is-bookmarked')) {
+                        if (nowBookmarked) {
                             if (icon) icon.textContent = '★';
                             if (txt) txt.textContent = 'Saved';
                         } else {
                             if (icon) icon.textContent = '☆';
                             if (txt) txt.textContent = 'Save';
+                        }
+                        const statEl = document.getElementById('cnm-stat-bookmarks');
+                        if (statEl) {
+                            const curCount = parseInt(statEl.textContent, 10) || 0;
+                            statEl.textContent = String(Math.max(0, curCount + (nowBookmarked ? 1 : -1)));
                         }
                     }
                 } catch (e) {

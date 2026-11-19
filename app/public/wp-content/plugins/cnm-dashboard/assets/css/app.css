@@ -2,8 +2,8 @@
 /* ==========================================================================
    CNM STUDENT OS — UNIFIED NAVY & GOLD DESIGN SYSTEM
    Visual Reference: REFOCUS Mock Autopsy v1
+   Note: refocus-theme.css is loaded directly by dashboard.php & student-shell.php.
    ========================================================================== */
-@import url('refocus-theme.css');
 :root {
     --bg: #070E1B;
     --panel: #111A2B;

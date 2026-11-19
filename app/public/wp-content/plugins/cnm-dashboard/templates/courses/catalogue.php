@@ -37,6 +37,16 @@ $recentBookmarks = $recentBookmarks ?? [];
 $recentDoubts = $recentDoubts ?? [];
 $bookmarksStatus = $bookmarks_status ?? 'ok';
 $doubtsStatus = $doubts_status ?? 'ok';
+$catCurrentUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
+$catRoles = ($catCurrentUser && isset($catCurrentUser->roles)) ? (array) $catCurrentUser->roles : [];
+$isParentReadOnly = !empty($isParentReadOnly)
+    || !empty($is_parent_read_only)
+    || !empty($isParentView)
+    || (!current_user_can('manage_options') && (
+        in_array('parent', $catRoles, true)
+        || in_array('cnm_parent', $catRoles, true)
+        || current_user_can('cnm_view_parent_dashboard')
+    ));
 $firstCourseId = !empty($courses) ? (int) $courses[0]['id'] : 0;
 $chapterMapUrl = !empty($chapter_map_url)
     ? $chapter_map_url
@@ -783,24 +793,26 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <?php endforeach; ?>
                 <?php endif; ?>
 
-                <?php if ($doubtsStatus === 'unavailable'): ?>
-                    <div style="padding: 12px 14px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; color: #fbbf24; font-size: 13px;">
-                        Recent doubts temporarily unavailable.
-                    </div>
-                <?php elseif (!empty($recentDoubts)): ?>
-                    <?php foreach (array_slice($recentDoubts, 0, 2) as $dt):
-                        $dtSec = (int) ($dt['timestamp_seconds'] ?? 0);
-                        $dtUrl = site_url('/dashboard/courses/lesson/' . (int) $dt['lesson_id'] . '?t=' . $dtSec . '&open_drawer=doubts');
-                    ?>
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; gap: 12px; flex-wrap: wrap;">
-                            <div>
-                                <span style="color: #38bdf8; margin-right: 8px; display: inline-flex; align-items: center; vertical-align: middle;"><?php echo $renderReconnectSvg('question'); ?></span>
-                                <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html(wp_trim_words((string) ($dt['question_text'] ?? 'Concept doubt'), 8)); ?></strong>
-                                <span class="mini" style="margin-left: 8px; color: #F2B84B;">You marked Still unclear · <?php echo esc_html($formatMmSs($dtSec)); ?></span>
-                            </div>
-                            <a href="<?php echo esc_url($dtUrl); ?>" class="btn" style="min-height: 40px; padding: 8px 14px; font-size: 13px;">Revisit concept &rsaquo;</a>
+                <?php if (empty($isParentReadOnly)): ?>
+                    <?php if ($doubtsStatus === 'unavailable'): ?>
+                        <div style="padding: 12px 14px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; color: #fbbf24; font-size: 13px;">
+                            Recent doubts temporarily unavailable.
                         </div>
-                    <?php endforeach; ?>
+                    <?php elseif (!empty($recentDoubts)): ?>
+                        <?php foreach (array_slice($recentDoubts, 0, 2) as $dt):
+                            $dtSec = (int) ($dt['timestamp_seconds'] ?? 0);
+                            $dtUrl = site_url('/dashboard/courses/lesson/' . (int) $dt['lesson_id'] . '?t=' . $dtSec . '&open_drawer=doubts');
+                        ?>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; gap: 12px; flex-wrap: wrap;">
+                                <div>
+                                    <span style="color: #38bdf8; margin-right: 8px; display: inline-flex; align-items: center; vertical-align: middle;"><?php echo $renderReconnectSvg('question'); ?></span>
+                                    <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html(wp_trim_words((string) ($dt['question_text'] ?? 'Concept doubt'), 8)); ?></strong>
+                                    <span class="mini" style="margin-left: 8px; color: #F2B84B;">You marked Still unclear · <?php echo esc_html($formatMmSs($dtSec)); ?></span>
+                                </div>
+                                <a href="<?php echo esc_url($dtUrl); ?>" class="btn" style="min-height: 44px; padding: 8px 14px; font-size: 13px;">Revisit concept &rsaquo;</a>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 <?php endif; ?>
 
                 <?php if ($bookmarksStatus === 'ok' && $doubtsStatus === 'ok' && empty($recentBookmarks) && empty($recentDoubts)): ?>

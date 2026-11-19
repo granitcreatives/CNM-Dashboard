@@ -440,6 +440,9 @@ $homeUrl = site_url('/dashboard/reinforce') . (!empty($homeUrlParams) ? '?' . ht
                                                                 data-task-title="<?php echo esc_attr('Practice: ' . ($set['title'] ?? 'Set')); ?>"
                                                                 data-task-subject="<?php echo esc_attr(strtolower($subj['key'] ?? 'physics')); ?>"
                                                                 data-task-duration="<?php echo (int) ($set['duration_minutes'] ?? 30); ?>"
+                                                                data-source-id="<?php echo esc_attr('practice_set_' . (int) ($set['id'] ?? 0)); ?>"
+                                                                data-source-url="<?php echo esc_url((string) ($set['url'] ?? '')); ?>"
+                                                                data-completion-criterion="<?php echo esc_attr('Complete practice set: ' . ($set['title'] ?? 'Set')); ?>"
                                                                 title="Add to Weekly Plan">
                                                             + Add to plan
                                                         </button>
@@ -653,13 +656,21 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Add to Plan buttons
+    // Add to Plan buttons (idempotent, retry-stable action_id, student-only)
     document.querySelectorAll('.cnm-add-to-plan-btn').forEach(btn => {
         btn.addEventListener('click', async function(e) {
             e.preventDefault();
+            if (btn.disabled || btn.dataset.added === '1') return;
             const title = btn.getAttribute('data-task-title') || 'Practice';
             const subject = btn.getAttribute('data-task-subject') || 'physics';
-            const duration = parseInt(btn.getAttribute('data-task-duration'), 10) || 30;
+            const duration = Math.max(10, parseInt(btn.getAttribute('data-task-duration'), 10) || 30);
+            const sourceId = btn.getAttribute('data-source-id') || '';
+            const sourceUrl = btn.getAttribute('data-source-url') || '';
+            const completionCriterion = btn.getAttribute('data-completion-criterion') || ('Complete ' + title);
+            if (!btn.dataset.actionId) {
+                btn.dataset.actionId = 'plan_practice_' + (sourceId || subject) + '_' + duration;
+            }
+            const actionId = btn.dataset.actionId;
             const originalText = btn.textContent;
             btn.disabled = true;
             btn.textContent = 'Adding...';
@@ -677,21 +688,27 @@ document.addEventListener('DOMContentLoaded', function() {
                     body: JSON.stringify({
                         title: title,
                         subject: subject,
-                        duration_minutes: duration
+                        duration: duration,
+                        action_id: actionId,
+                        source: 'practice',
+                        source_id: sourceId,
+                        source_url: sourceUrl,
+                        completion_criterion: completionCriterion
                     })
                 });
                 if (res.ok) {
+                    btn.dataset.added = '1';
                     btn.textContent = '✓ Added to Plan';
                     btn.classList.add('cnm-btn-success');
-                    setTimeout(() => {
-                        btn.textContent = originalText;
-                        btn.disabled = false;
-                        btn.classList.remove('cnm-btn-success');
-                    }, 2500);
+                    btn.disabled = true;
                 } else {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
                     window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
                 }
             } catch (err) {
+                btn.textContent = originalText;
+                btn.disabled = false;
                 window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
             }
         });

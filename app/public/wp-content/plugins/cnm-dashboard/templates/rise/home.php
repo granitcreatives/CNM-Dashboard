@@ -36,41 +36,23 @@ foreach ($history as $hItem) {
     }
 }
 
-global $wpdb;
 $simTestScoreCount = 0;
 $simAutopsySlipMarks = 0.0;
 $simAutopsySlipCount = 0;
-if (isset($wpdb) && $wpdb instanceof \wpdb) {
-    $scoresTbl = $wpdb->prefix . 'cnm_test_scores';
-    $autItemsTbl = $wpdb->prefix . 'cnm_mock_autopsy_items';
-    if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $scoresTbl)) === $scoresTbl) {
-        $latestScore = $wpdb->get_row($wpdb->prepare(
-            "SELECT score_obtained, max_marks, incorrect_count, unattempted_count FROM {$scoresTbl} WHERE student_id = %d ORDER BY attempt_date DESC, score_id DESC LIMIT 1",
-            (int)$studentId
-        ), ARRAY_A);
-        if ($latestScore && (float)$latestScore['max_marks'] > 0) {
-            $simTestScoreCount = 1;
-            if ($simCompletedCount === 0 || (float)$latestScore['max_marks'] >= $simMaxScore) {
-                $simBaseScore = (float)$latestScore['score_obtained'];
-                $simMaxScore  = (float)$latestScore['max_marks'];
-                $simIncorrectCount = max($simIncorrectCount, (int)($latestScore['incorrect_count'] ?? 0));
-                $simUnattemptedCount = max($simUnattemptedCount, (int)($latestScore['unattempted_count'] ?? 0));
-            }
-        }
+$latestScore = is_array($external_latest_score ?? null) ? $external_latest_score : null;
+if ($latestScore && (float)($latestScore['max_marks'] ?? 0) > 0) {
+    $simTestScoreCount = 1;
+    if ($simCompletedCount === 0 || (float)$latestScore['max_marks'] >= $simMaxScore) {
+        $simBaseScore = (float)($latestScore['score_obtained'] ?? 0);
+        $simMaxScore  = (float)$latestScore['max_marks'];
+        $simIncorrectCount = max($simIncorrectCount, (int)($latestScore['incorrect_count'] ?? 0));
+        $simUnattemptedCount = max($simUnattemptedCount, (int)($latestScore['unattempted_count'] ?? 0));
     }
-    if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $autItemsTbl)) === $autItemsTbl) {
-        $slipRow = $wpdb->get_row($wpdb->prepare(
-            "SELECT COUNT(*) AS cnt, COALESCE(SUM(marks_difference), 0) AS total_loss FROM {$autItemsTbl} WHERE student_id = %d AND (primary_cause LIKE %s OR primary_cause LIKE %s OR primary_cause LIKE %s)",
-            (int)$studentId,
-            '%Slip%',
-            '%Calc%',
-            '%Misread%'
-        ), ARRAY_A);
-        if ($slipRow && (int)$slipRow['cnt'] > 0) {
-            $simAutopsySlipCount = (int)$slipRow['cnt'];
-            $simAutopsySlipMarks = (float)$slipRow['total_loss'];
-        }
-    }
+}
+$slipRow = is_array($external_slip_summary ?? null) ? $external_slip_summary : null;
+if ($slipRow && (int)($slipRow['cnt'] ?? 0) > 0) {
+    $simAutopsySlipCount = (int)$slipRow['cnt'];
+    $simAutopsySlipMarks = (float)($slipRow['total_loss'] ?? 0);
 }
 
 $simIsCalibration = ($simCompletedCount === 0 && $simTestScoreCount === 0 && $simAutopsySlipCount === 0);
@@ -102,30 +84,20 @@ foreach ($history as $hItem) {
         ];
     }
 }
-if (isset($wpdb) && $wpdb instanceof \wpdb) {
-    $scoresTbl = $wpdb->prefix . 'cnm_test_scores';
-    if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $scoresTbl)) === $scoresTbl) {
-        $scoreRows = $wpdb->get_results($wpdb->prepare(
-            "SELECT score_id, test_name_custom, attempt_date, score_obtained, max_marks FROM {$scoresTbl} WHERE student_id = %d AND max_marks > 0 ORDER BY attempt_date ASC, score_id ASC LIMIT 12",
-            (int)$studentId
-        ), ARRAY_A);
-        if (is_array($scoreRows)) {
-            foreach ($scoreRows as $sr) {
-                $obt = (float)($sr['score_obtained'] ?? 0);
-                $mx  = (float)($sr['max_marks'] ?? 0);
-                if ($mx > 0) {
-                    $dt = (string)($sr['attempt_date'] ?? '');
-                    $trajPoints[] = [
-                        'ts'       => $dt !== '' ? (strtotime($dt) ?: 0) : 0,
-                        'label'    => (!empty($sr['test_name_custom']) ? (string)$sr['test_name_custom'] : ('Test Attempt #' . (int)($sr['score_id'] ?? 0))),
-                        'date'     => $dt !== '' ? substr($dt, 0, 10) : 'Mock',
-                        'obtained' => $obt,
-                        'max'      => $mx,
-                        'pct'      => round(max(0.0, min(100.0, ($obt / $mx) * 100.0)), 1),
-                    ];
-                }
-            }
-        }
+$scoreRows = is_array($score_trend_rows ?? null) ? $score_trend_rows : [];
+foreach ($scoreRows as $sr) {
+    $obt = (float)($sr['score_obtained'] ?? 0);
+    $mx  = (float)($sr['max_marks'] ?? 0);
+    if ($mx > 0) {
+        $dt = (string)($sr['attempt_date'] ?? '');
+        $trajPoints[] = [
+            'ts'       => $dt !== '' ? (strtotime($dt) ?: 0) : 0,
+            'label'    => (!empty($sr['test_name_custom']) ? (string)$sr['test_name_custom'] : ('Test Attempt #' . (int)($sr['score_id'] ?? 0))),
+            'date'     => $dt !== '' ? substr($dt, 0, 10) : 'Mock',
+            'obtained' => $obt,
+            'max'      => $mx,
+            'pct'      => round(max(0.0, min(100.0, ($obt / $mx) * 100.0)), 1),
+        ];
     }
 }
 usort($trajPoints, static function ($a, $b) {

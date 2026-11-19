@@ -3165,6 +3165,31 @@ class ProgressWinsService
             'blueprint_planning' => $studentReportedData['blueprint_planning'],
         ];
 
+        $lifetimeFocusCount = count($focusData['all_eligible_sessions'] ?? []);
+        $lifetimeAutopsiesCount = 0;
+        foreach (($practiceData['autopsy_summaries'] ?? []) as $aSumm) {
+            if (($aSumm['status'] ?? '') === 'completed') {
+                $lifetimeAutopsiesCount++;
+            }
+        }
+        $lifetimeCompletedTasksCount = 0;
+        foreach (($plannerData['tasks_by_id'] ?? []) as $tItem) {
+            if (($tItem['status'] ?? '') === 'completed') {
+                $lifetimeCompletedTasksCount++;
+            }
+        }
+        $lifetimeMilestones = [
+            'focus_sessions'      => $lifetimeFocusCount,
+            'completed_autopsies' => $lifetimeAutopsiesCount,
+            'completed_tasks'     => $lifetimeCompletedTasksCount,
+            'current_streak'      => (int) ($consistencyData['current_streak_days'] ?? 0),
+            'longest_streak'      => (int) ($consistencyData['longest_streak_days'] ?? 0),
+            'focus'               => $lifetimeFocusCount,
+            'autopsy'             => $lifetimeAutopsiesCount,
+            'planner'             => $lifetimeCompletedTasksCount,
+            'streak'              => (int) ($consistencyData['current_streak_days'] ?? 0),
+        ];
+
         $vm = [
             'status'                  => $workspaceState === self::STATE_UNAVAILABLE ? 'unavailable' : 'ok',
             'workspace_state'         => $workspaceState,
@@ -3172,6 +3197,7 @@ class ProgressWinsService
             'can_edit'                => !$isParentViewer,
             'is_parent_view'          => $isParentViewer,
             'version'                 => (int) $pwState['version'],
+            'lifetime_milestones'     => $lifetimeMilestones,
             'student'                 => [
                 'id'             => $studentId,
                 'display_name'   => $studentName,
@@ -3242,6 +3268,7 @@ class ProgressWinsService
                     'transactions'      => $rewardsData['status'] === 'available' ? array_slice((array) ($rewardsData['transactions'] ?? []), 0, 15) : [],
                     'policy_note'       => $rewardsData['policy_note'] ?? '',
                 ],
+                'lifetime_milestones'    => $lifetimeMilestones,
             ],
             'win_vault'               => [
                 'status'           => $winVaultData['status'] ?? 'available',

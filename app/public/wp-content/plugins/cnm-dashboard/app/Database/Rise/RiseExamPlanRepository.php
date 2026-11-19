@@ -253,6 +253,32 @@ class RiseExamPlanRepository
     }
 
     /**
+     * In-memory default exam plan projection without performing any database insert.
+     * Enforces strictly read-only behaviour on GET requests (version => 0).
+     */
+    public function buildDefaultPlanInMemory(int $studentId, string $examType = 'JEE'): array
+    {
+        $uid = 'pln_' . substr(hash('sha256', $studentId . '|' . $examType . '|default'), 0, 32);
+        return [
+            'id'                       => 0,
+            'plan_uid'                 => $uid,
+            'student_id'               => $studentId,
+            'exam_type'                => $examType,
+            'logistics_checklist_json' => wp_json_encode($this->getDefaultLogistics($examType)),
+            'section_strategy_json'    => wp_json_encode($this->getDefaultStrategy($examType)),
+            'calm_protocol_json'       => wp_json_encode($this->getDefaultCalmProtocol()),
+            'recall_exercises_json'    => wp_json_encode($this->getDefaultRecallExercises($examType)),
+            'linked_planner_tasks_json'=> wp_json_encode([]),
+            'version'                  => 0,
+            'action_id'                => 'init_' . $uid,
+            'action_ledger_json'       => wp_json_encode([]),
+            'is_test_fixture'          => 0,
+            'created_at'               => null,
+            'updated_at'               => null,
+        ];
+    }
+
+    /**
      * Get or initialize the student's exam plan for the given exam type.
      */
     public function getOrCreatePlan(int $studentId, string $examType = 'JEE', bool $isFixture = false): array
@@ -289,13 +315,55 @@ class RiseExamPlanRepository
      */
     public function present(array $row, bool $isParentView = false): array
     {
+        $rawLogistics = json_decode((string)($row['logistics_checklist_json'] ?? ''), true) ?: [];
+        $rawStrategy  = json_decode((string)($row['section_strategy_json'] ?? ''), true) ?: [];
+
+        $logisticsChecklist = [];
+        $readinessChecklist = [];
+        $threeRoundBudget   = ['r1' => 55, 'r2' => 85, 'r3' => 40];
+        $guardrails         = ['max_guess_risk' => 'low', 'unflag_limit' => 5, 'notes' => ''];
+
+        if (is_array($rawLogistics)) {
+            if (isset($rawLogistics['checklist']) && is_array($rawLogistics['checklist'])) {
+                $logisticsChecklist = $rawLogistics['checklist'];
+                if (isset($rawLogistics['readiness_checklist'])) {
+                    $readinessChecklist = (array) $rawLogistics['readiness_checklist'];
+                }
+                if (isset($rawLogistics['three_round_budget'])) {
+                    $threeRoundBudget = (array) $rawLogistics['three_round_budget'];
+                }
+                if (isset($rawLogistics['guardrails'])) {
+                    $guardrails = (array) $rawLogistics['guardrails'];
+                }
+            } elseif (array_is_list($rawLogistics)) {
+                $logisticsChecklist = $rawLogistics;
+            } else {
+                $logisticsChecklist = $rawLogistics['checklist'] ?? $rawLogistics;
+            }
+        }
+
+        if (is_array($rawStrategy)) {
+            if (isset($rawStrategy['three_round_budget'])) {
+                $threeRoundBudget = (array) $rawStrategy['three_round_budget'];
+            }
+            if (isset($rawStrategy['guardrails'])) {
+                $guardrails = (array) $rawStrategy['guardrails'];
+            }
+            if (isset($rawStrategy['readiness_checklist'])) {
+                $readinessChecklist = (array) $rawStrategy['readiness_checklist'];
+            }
+        }
+
         $data = [
             'plan_uid'            => (string)$row['plan_uid'],
             'student_id'          => (int)$row['student_id'],
             'exam_type'           => (string)$row['exam_type'],
             'version'             => (int)$row['version'],
-            'logistics_checklist' => json_decode((string)($row['logistics_checklist_json'] ?? ''), true) ?: [],
-            'section_strategy'    => json_decode((string)($row['section_strategy_json'] ?? ''), true) ?: [],
+            'logistics_checklist' => $logisticsChecklist,
+            'readiness_checklist' => $readinessChecklist,
+            'three_round_budget'  => $threeRoundBudget,
+            'guardrails'          => $guardrails,
+            'section_strategy'    => $rawStrategy,
             'linked_planner_tasks'=> json_decode((string)($row['linked_planner_tasks_json'] ?? ''), true) ?: [],
             'created_at'          => $row['created_at'],
             'updated_at'          => $row['updated_at'],
@@ -338,7 +406,13 @@ class RiseExamPlanRepository
         return $this->withLock("cnm_rise_plan_{$studentId}_{$examType}", function () use (
             $studentId, $examType, $checklist, $actionId, $hash, $expectedRevision
         ) {
-            $row = $this->getOrCreatePlan($studentId, $examType);
+            $row = $this->getPlanRow($studentId, $examType);
+            $isInitialCreate = false;
+            if (!$row) {
+                $this->getOrCreatePlan($studentId, $examType);
+                $row = $this->getPlanRow($studentId, $examType);
+                $isInitialCreate = true;
+            }
 
             // Replay check
             $entry = $this->findLedger($row, $actionId);
@@ -350,17 +424,102 @@ class RiseExamPlanRepository
             }
 
             // Revision check
-            if ($expectedRevision !== null && $expectedRevision !== (int)$row['version']) {
-                throw new RuntimeException('Stale exam plan revision. Please reload.', 409);
+            if ($expectedRevision !== null) {
+                if ($isInitialCreate) {
+                    if ($expectedRevision !== 0 && $expectedRevision !== (int)$row['version']) {
+                        throw new RuntimeException('Stale exam plan revision. Please reload.', 409);
+                    }
+                } else {
+                    if ($expectedRevision !== (int)$row['version']) {
+                        throw new RuntimeException('Stale exam plan revision. Please reload.', 409);
+                    }
+                }
             }
 
             $now = $this->now();
-            $newVersion = (int)$row['version'] + 1;
+            $newVersion = ($isInitialCreate && $expectedRevision === 0) ? 1 : ((int)$row['version'] + 1);
             $ledger = $this->ledger($row);
             $ledger[] = ['action_id' => $actionId, 'op' => 'logistics', 'hash' => $hash, 'at' => $this->utc($now)];
 
             $this->wpdb->update($this->table, [
                 'logistics_checklist_json' => wp_json_encode($checklist),
+                'version'                  => $newVersion,
+                'action_id'                => $actionId,
+                'action_ledger_json'       => wp_json_encode($ledger),
+            ], [
+                'id' => (int)$row['id'],
+            ]);
+
+            return [
+                'plan'              => $this->getPlanRow($studentId, $examType),
+                'idempotent_replay' => false,
+            ];
+        });
+    }
+
+    public function saveTacticalState(
+        int $studentId,
+        string $examType,
+        array $tacticalData,
+        string $actionId,
+        ?int $expectedRevision = null
+    ): array {
+        $this->assertSchema();
+        $actionId = $this->validateActionId($actionId);
+        $hash = self::payloadHash('tactical_state', $tacticalData);
+
+        return $this->withLock("cnm_rise_plan_{$studentId}_{$examType}", function () use (
+            $studentId, $examType, $tacticalData, $actionId, $hash, $expectedRevision
+        ) {
+            $row = $this->getPlanRow($studentId, $examType);
+            $isInitialCreate = false;
+            if (!$row) {
+                $this->getOrCreatePlan($studentId, $examType);
+                $row = $this->getPlanRow($studentId, $examType);
+                $isInitialCreate = true;
+            }
+
+            // Replay check
+            $entry = $this->findLedger($row, $actionId);
+            if ($entry) {
+                if (($entry['hash'] ?? '') !== $hash) {
+                    throw new RuntimeException('Replay conflict: action_id already used with different tactical payload.', 409);
+                }
+                return ['plan' => $row, 'idempotent_replay' => true];
+            }
+
+            // Revision check
+            if ($expectedRevision !== null) {
+                if ($isInitialCreate) {
+                    if ($expectedRevision !== 0 && $expectedRevision !== (int)$row['version']) {
+                        throw new RuntimeException('Stale exam plan revision. Please reload.', 409);
+                    }
+                } else {
+                    if ($expectedRevision !== (int)$row['version']) {
+                        throw new RuntimeException('Stale exam plan revision. Please reload.', 409);
+                    }
+                }
+            }
+
+            $rawStrategy = json_decode((string)($row['section_strategy_json'] ?? ''), true) ?: [];
+
+            if (isset($tacticalData['three_round_budget'])) {
+                $rawStrategy['three_round_budget'] = $tacticalData['three_round_budget'];
+            }
+            if (isset($tacticalData['guardrails'])) {
+                $rawStrategy['guardrails'] = $tacticalData['guardrails'];
+            }
+            if (isset($tacticalData['readiness_checklist'])) {
+                $rawStrategy['readiness_checklist'] = $tacticalData['readiness_checklist'];
+            }
+
+            $now = $this->now();
+            $newVersion = ($isInitialCreate && $expectedRevision === 0) ? 1 : ((int)$row['version'] + 1);
+            $ledger = $this->ledger($row);
+            $ledger[] = ['action_id' => $actionId, 'op' => 'tactical_state', 'hash' => $hash, 'at' => $this->utc($now)];
+
+            $this->wpdb->update($this->table, [
+                'section_strategy_json'    => wp_json_encode($rawStrategy),
                 'version'                  => $newVersion,
                 'action_id'                => $actionId,
                 'action_ledger_json'       => wp_json_encode($ledger),

@@ -261,15 +261,19 @@ class RewireContractsService extends RewireWorkspaceService
      * Mentor view: only immutable snapshots shared with this mentor, only while still assigned.
      * Non-mentors fall through to the owner path (which 403s parents/other students).
      */
-    public function listMentorShares(int $currentUserId, int $targetStudentId, int $studentFilter = 0): array
+    public function listMentorShares(int $currentUserId, int $targetStudentId, int $studentFilter = 0, string $context = ''): array
     {
         $isAdmin = function_exists('current_user_can') && current_user_can('manage_options');
-        if (!$isAdmin && $currentUserId !== $targetStudentId && $this->isMentorUser($currentUserId)) {
-            return ['view' => 'mentor', 'shares' => $this->mentorSafeShares($currentUserId, $studentFilter)];
-        }
-        if (!$isAdmin && $currentUserId === $targetStudentId && $this->isMentorUser($currentUserId)) {
-            // Mentor browsing their own id: show only what was shared with them.
-            return ['view' => 'mentor', 'shares' => $this->mentorSafeShares($currentUserId, $studentFilter)];
+        $isMentor = $this->isMentorUser($currentUserId);
+        $isNonSelf = ($currentUserId !== $targetStudentId);
+
+        if ($isMentor || ($isAdmin && ($isNonSelf || $context === 'mentor'))) {
+            $mentorId = $isMentor ? $currentUserId : (int) get_user_meta($targetStudentId, 'cnm_assigned_mentor_id', true);
+            $effectiveFilter = $studentFilter > 0 ? $studentFilter : ($isNonSelf ? $targetStudentId : 0);
+            return [
+                'view'   => 'mentor',
+                'shares' => $this->mentorSafeShares($mentorId, $effectiveFilter, $isAdmin),
+            ];
         }
 
         $this->assertAccess($currentUserId, $targetStudentId, 'read');
@@ -283,25 +287,39 @@ class RewireContractsService extends RewireWorkspaceService
         ];
     }
 
-    protected function mentorSafeShares(int $mentorId, int $studentFilter): array
+    protected function mentorSafeShares(int $mentorId, int $studentFilter, bool $isAdmin = false): array
     {
         $out = [];
-        foreach ($this->contracts->listSnapshotRowsForMentor($mentorId, $studentFilter) as $row) {
-            $studentId = (int) $row['student_id'];
-            // Authoritative assignment must still point at this mentor (reassignment revokes access).
-            if ((int) get_user_meta($studentId, 'cnm_assigned_mentor_id', true) !== $mentorId) {
+        $rows = [];
+        if ($mentorId > 0) {
+            $rows = $this->contracts->listSnapshotRowsForMentor($mentorId, $studentFilter);
+        } elseif ($isAdmin && $studentFilter > 0) {
+            $rows = $this->contracts->listSnapshotsForStudent($studentFilter);
+        }
+
+        foreach ($rows as $row) {
+            $studentId = (int) ($row['student_id'] ?? 0);
+            if (($row['status'] ?? '') !== 'shared') {
                 continue;
             }
+            if (!$isAdmin) {
+                // Authoritative assignment must still point at this mentor (reassignment revokes access).
+                if ((int) get_user_meta($studentId, 'cnm_assigned_mentor_id', true) !== $mentorId) {
+                    continue;
+                }
+            }
             $student = get_userdata($studentId);
+            $sections = (array) (is_string($row['included_sections_json'] ?? null) ? json_decode((string) $row['included_sections_json'], true) : ($row['sections'] ?? []));
+            $snapshot = is_string($row['snapshot_json'] ?? null) ? json_decode((string) $row['snapshot_json'], true) : ($row['snapshot'] ?? []);
+
             $out[] = [
-                'snapshot_uid'  => (string) $row['snapshot_uid'],
+                'snapshot_uid'  => (string) ($row['snapshot_uid'] ?? ''),
                 'student_id'    => $studentId,
                 'student_name'  => $student ? (string) $student->display_name : '',
-                'share_version' => (int) $row['share_version'],
-                'shared_at'     => (string) $row['shared_at'],
-                'sections'      => (array) json_decode((string) $row['included_sections_json'], true),
-                'student_note'  => (string) ($row['student_note'] ?? ''),
-                'snapshot'      => json_decode((string) $row['snapshot_json'], true),
+                'share_version' => (int) ($row['share_version'] ?? 1),
+                'shared_at'     => (string) ($row['shared_at'] ?? ''),
+                'sections'      => $sections,
+                'snapshot'      => $snapshot,
             ];
         }
         return $out;

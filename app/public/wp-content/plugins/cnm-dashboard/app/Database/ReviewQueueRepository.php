@@ -176,6 +176,35 @@ class ReviewQueueRepository extends BaseRepository {
         $chapterLink = trim(sanitize_text_field($data['chapter_link'] ?? ''));
         $recallPrompt = trim(sanitize_textarea_field($data['recall_prompt'] ?? ''));
         $shortNote = trim(sanitize_textarea_field($data['short_note'] ?? ''));
+        $sourceKey = trim(sanitize_text_field((string) ($data['source_key'] ?? ($data['action_id'] ?? ''))));
+
+        $table = $this->getTableName();
+
+        // Idempotent deduplication: avoid duplicate rows on repeated "Review Again" clicks
+        if ($sourceKey !== '') {
+            $existingRow = $this->db->get_row($this->db->prepare(
+                "SELECT * FROM {$table} WHERE student_id = %d AND (chapter_link = %s OR chapter_link LIKE %s OR (concept_title = %s AND subject = %s)) ORDER BY id DESC LIMIT 1",
+                $studentId,
+                $sourceKey,
+                '%' . $this->db->esc_like($sourceKey) . '%',
+                $conceptTitle,
+                $subject
+            ), ARRAY_A);
+
+            if ($existingRow) {
+                if (!empty($existingRow['is_archived'])) {
+                    $this->db->update($table, [
+                        'is_archived'      => 0,
+                        'next_review_date' => $now->modify('+1 day')->format('Y-m-d'),
+                        'updated_at'       => $nowMysql,
+                    ], ['id' => (int) $existingRow['id']]);
+                }
+                return $this->getItemByUid((string) $existingRow['item_uid'], $studentId);
+            }
+            if ($chapterLink === '') {
+                $chapterLink = $sourceKey;
+            }
+        }
 
         // Next review date: default tomorrow in Asia/Kolkata
         $nextDate = $now->modify('+1 day')->format('Y-m-d');

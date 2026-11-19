@@ -29,33 +29,24 @@ $causeBuckets = [
     'time'    => ['label' => 'Time Pressure Guess', 'color' => '#9D8DF1', 'items' => 0, 'marks' => 0.0, 'cta_label' => 'Spaced Timed Review', 'cta_url' => site_url('/dashboard/refocus/daily-missions')],
 ];
 $autopsyItemTotal = 0;
-global $wpdb;
-if (isset($wpdb) && $wpdb instanceof \wpdb) {
-    $autItemsTbl = $wpdb->prefix . 'cnm_mock_autopsy_items';
-    if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $autItemsTbl)) === $autItemsTbl) {
-        $causeRows = $wpdb->get_results($wpdb->prepare(
-            "SELECT primary_cause, COUNT(*) AS cnt, COALESCE(SUM(marks_difference), 0) AS loss FROM {$autItemsTbl} WHERE student_id = %d GROUP BY primary_cause",
-            (int)$studentId
-        ), ARRAY_A) ?: [];
-        foreach ($causeRows as $cr) {
-            $cause = strtolower((string)($cr['primary_cause'] ?? ''));
-            $cnt = (int)($cr['cnt'] ?? 0);
-            $loss = (float)($cr['loss'] ?? 0);
-            $autopsyItemTotal += $cnt;
-            if (strpos($cause, 'calc') !== false || strpos($cause, 'slip') !== false || strpos($cause, 'silly') !== false) {
-                $causeBuckets['calc']['items'] += $cnt;
-                $causeBuckets['calc']['marks'] += $loss;
-            } elseif (strpos($cause, 'misread') !== false || strpos($cause, 'trick') !== false || strpos($cause, 'unit') !== false) {
-                $causeBuckets['misread']['items'] += $cnt;
-                $causeBuckets['misread']['marks'] += $loss;
-            } elseif (strpos($cause, 'time') !== false || strpos($cause, 'rush') !== false || strpos($cause, 'panic') !== false) {
-                $causeBuckets['time']['items'] += $cnt;
-                $causeBuckets['time']['marks'] += $loss;
-            } else {
-                $causeBuckets['concept']['items'] += $cnt;
-                $causeBuckets['concept']['marks'] += $loss;
-            }
-        }
+$causeRows = is_array($cause_breakdown ?? null) ? $cause_breakdown : [];
+foreach ($causeRows as $cr) {
+    $cause = strtolower((string)($cr['primary_cause'] ?? ''));
+    $cnt = (int)($cr['cnt'] ?? 0);
+    $loss = (float)($cr['loss'] ?? 0);
+    $autopsyItemTotal += $cnt;
+    if (strpos($cause, 'calc') !== false || strpos($cause, 'slip') !== false || strpos($cause, 'silly') !== false) {
+        $causeBuckets['calc']['items'] += $cnt;
+        $causeBuckets['calc']['marks'] += $loss;
+    } elseif (strpos($cause, 'misread') !== false || strpos($cause, 'trick') !== false || strpos($cause, 'unit') !== false) {
+        $causeBuckets['misread']['items'] += $cnt;
+        $causeBuckets['misread']['marks'] += $loss;
+    } elseif (strpos($cause, 'time') !== false || strpos($cause, 'rush') !== false || strpos($cause, 'panic') !== false) {
+        $causeBuckets['time']['items'] += $cnt;
+        $causeBuckets['time']['marks'] += $loss;
+    } else {
+        $causeBuckets['concept']['items'] += $cnt;
+        $causeBuckets['concept']['marks'] += $loss;
     }
 }
 ?>

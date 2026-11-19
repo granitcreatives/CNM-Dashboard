@@ -85,7 +85,8 @@ class ReinforceResourceService {
 
         // Fetch all unfiltered published resources to calculate facets
         $allPublished = $this->resourceRepo->getResources($studentId, [], $includeFixtures, $isParentView);
-        $filtered = $this->resourceRepo->getResources($studentId, $filters, $includeFixtures, $isParentView);
+        $filteredRaw = $this->resourceRepo->getResources($studentId, $filters, $includeFixtures, $isParentView);
+        $filtered = array_map([$this, 'sanitizeResource'], $filteredRaw);
 
         // Compute facets
         $subjectsFacet = [];
@@ -217,7 +218,7 @@ class ReinforceResourceService {
             $resource['is_bookmarked'] = in_array($uid, $bookmarkedUids, true);
         }
 
-        return $resource;
+        return $this->sanitizeResource($resource);
     }
 
     /**
@@ -324,16 +325,57 @@ class ReinforceResourceService {
         }
 
         $p = $this->wpdb->prefix;
-        $deleted = $this->wpdb->delete(
-            $p . 'cnm_lesson_bookmarks',
-            [
-                'student_id' => $studentId,
-                'source_id'  => $resourceUid,
-            ],
-            ['%d', '%s']
-        );
+        $deleted = $this->wpdb->query($this->wpdb->prepare(
+            "DELETE FROM {$p}cnm_lesson_bookmarks WHERE student_id = %d AND source_id = %s AND reference_type IN ('formula_resource', 'concept_visual', 'handbook_section')",
+            $studentId,
+            $resourceUid
+        ));
 
         return $deleted !== false && $deleted > 0;
+    }
+
+    /**
+     * Sanitize resource HTML content using wp_kses_post when top-level content is a string.
+     * When content is a structured array, preserve structured values (such as LaTeX formulas containing '<')
+     * without running wp_kses_post recursively, as templates escape them safely.
+     */
+    public function sanitizeResourceContent(mixed $content): mixed {
+        if (is_string($content)) {
+            return wp_kses_post($content);
+        }
+        return $content;
+    }
+
+    /**
+     * Validate file_url scheme (only http://, https://, or relative / allowed).
+     */
+    public function validateFileUrl(?string $fileUrl): ?string {
+        if ($fileUrl === null || trim($fileUrl) === '') {
+            return null;
+        }
+        $fileUrl = trim($fileUrl);
+        // Valid schemes: relative / or http/https
+        if (str_starts_with($fileUrl, '/') && !str_starts_with($fileUrl, '//')) {
+            return esc_url_raw($fileUrl);
+        }
+        $scheme = parse_url($fileUrl, PHP_URL_SCHEME);
+        if ($scheme === 'http' || $scheme === 'https') {
+            return esc_url_raw($fileUrl);
+        }
+        return null;
+    }
+
+    /**
+     * Sanitize resource payload (both content and file_url).
+     */
+    public function sanitizeResource(array $res): array {
+        if (isset($res['content'])) {
+            $res['content'] = $this->sanitizeResourceContent($res['content']);
+        }
+        if (isset($res['file_url'])) {
+            $res['file_url'] = $this->validateFileUrl($res['file_url']);
+        }
+        return $res;
     }
 
     /**

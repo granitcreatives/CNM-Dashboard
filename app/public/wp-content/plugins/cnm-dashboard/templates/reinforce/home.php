@@ -158,6 +158,105 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
             </div>
         </section>
 
+        <?php
+        $drillsUrl = site_url('/dashboard/reinforce/drills') . $buildScopeQuery();
+        $recoverUrl = site_url(((int) ($stats['reassessments_pending'] ?? 0) > 0) ? '/dashboard/reinforce/reassessments' : '/dashboard/refocus/mock-autopsy') . $buildScopeQuery();
+        $resourcesUrl = site_url('/dashboard/reinforce/resources') . $buildScopeQuery();
+        ?>
+
+        <!-- Quick Program Jump Navigation -->
+        <div class="cnm-reinforce-quick-nav" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                🗺️ Topic &amp; Practice Map
+            </a>
+            <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                ⚡ Timed Sectional Drills
+            </a>
+            <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                📖 Cheat-Sheet &amp; Formula Vault
+            </a>
+            <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                🎯 Mistake Redemption Arena
+            </a>
+        </div>
+
+        <!-- 1. Suggested Next Action (Authoritative Primary Action — rendered even if pulseSnapshot is unavailable) -->
+        <?php if ($suggestedAction): ?>
+            <section class="cnm-reinforce-suggested-section" aria-label="Suggested Next Practice" style="margin-bottom: 24px;">
+                <div class="cnm-suggested-card" id="cnm-reinforce-suggested-action">
+                    <div class="cnm-suggested-header">
+                        <div class="cnm-suggested-badge">
+                            <span class="cnm-spark-icon" aria-hidden="true">⚡</span>
+                            <span>SUGGESTED NEXT ACTION</span>
+                        </div>
+                        <span class="cnm-suggested-reason-pill">
+                            <?php echo esc_html($suggestedAction['reason_badge'] ?? 'Recommended'); ?>
+                        </span>
+                    </div>
+
+                    <div class="cnm-suggested-body">
+                        <div class="cnm-suggested-info">
+                            <span class="cnm-suggested-sub"><?php echo esc_html($suggestedAction['subject_name'] ?? ''); ?> · <?php echo esc_html($suggestedAction['chapter_name'] ?? ''); ?></span>
+                            <h2 class="cnm-suggested-title"><?php echo esc_html($suggestedAction['title'] ?? ''); ?></h2>
+                            <p class="cnm-suggested-rationale">
+                                <?php echo esc_html($suggestedAction['reason'] ?? 'Recommended next practice set based on your curriculum pace.'); ?>
+                            </p>
+                            <div class="cnm-suggested-meta">
+                                <span class="cnm-meta-item">📝 <?php echo (int) ($suggestedAction['total_questions'] ?? 0); ?> Questions</span>
+                                <span class="cnm-meta-item">⏱️ ~<?php echo max(10, (int) ($suggestedAction['total_questions'] ?? 5) * 2); ?> mins</span>
+                            </div>
+                        </div>
+
+                        <div class="cnm-suggested-cta">
+                            <?php if ($isParentView): ?>
+                                <span class="cnm-badge-observer" id="cnm-observer-suggested">Observer Mode (Read-Only)</span>
+                            <?php else: ?>
+                                <a href="<?php echo esc_url($suggestedAction['url'] ?? '#'); ?>" class="cnm-btn cnm-btn-primary cnm-btn-lg" id="cnm-btn-start-suggested-action">
+                                    <span><?php echo esc_html($suggestedAction['cta_label'] ?? 'Start Practice Set'); ?></span>
+                                    <span class="cnm-cta-arrow" aria-hidden="true">→</span>
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <!-- 2. Continue In-Progress Practice (rendered even if pulseSnapshot is unavailable) -->
+        <?php if (!empty($continueSets)): ?>
+            <section class="cnm-reinforce-section" id="cnm-reinforce-continue-section" aria-label="Continue Practice" style="margin-bottom: 24px;">
+                <div class="cnm-section-header">
+                    <h2 class="cnm-section-title">Continue Practice</h2>
+                    <span class="cnm-section-count"><?php echo count($continueSets); ?> In Progress</span>
+                </div>
+                <div class="cnm-practice-grid">
+                    <?php foreach ($continueSets as $cs): ?>
+                        <div class="cnm-practice-card cnm-card-in-progress" id="cnm-continue-card-<?php echo (int) $cs['lesson_id']; ?>">
+                            <div class="cnm-card-top">
+                                <span class="cnm-card-subject"><?php echo esc_html($cs['subject_name']); ?></span>
+                                <span class="cnm-card-status-pill cnm-status-progress">Attempt #<?php echo (int) $cs['attempt_number']; ?></span>
+                            </div>
+                            <h3 class="cnm-card-title"><?php echo esc_html($cs['title']); ?></h3>
+                            <div class="cnm-card-sub"><?php echo esc_html($cs['chapter_name']); ?></div>
+                            <div class="cnm-card-meta">
+                                <span>📝 <?php echo (int) $cs['total_questions']; ?> Questions</span>
+                                <span>⭐ Current: <?php echo (int) $cs['score']; ?> correct</span>
+                            </div>
+                            <div class="cnm-card-action">
+                                <?php if ($isParentView): ?>
+                                    <span class="cnm-badge-observer">In Progress (Observer)</span>
+                                <?php else: ?>
+                                    <a href="<?php echo esc_url($cs['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-primary" id="cnm-btn-continue-<?php echo (int) $cs['lesson_id']; ?>">
+                                        Resume Set →
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
         <?php if (is_array($pulseSnapshot)): ?>
             <?php
             $sv = $pulseSnapshot['solving_velocity'] ?? [];
@@ -186,103 +285,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                     $blitzUrl = $rawUrl;
                 }
             }
-            $drillsUrl = site_url('/dashboard/reinforce/drills') . $buildScopeQuery();
-            $recoverUrl = site_url(((int) ($stats['reassessments_pending'] ?? 0) > 0) ? '/dashboard/reinforce/reassessments' : '/dashboard/refocus/mock-autopsy') . $buildScopeQuery();
-            $resourcesUrl = site_url('/dashboard/reinforce/resources') . $buildScopeQuery();
             ?>
-
-            <!-- Quick Program Jump Navigation -->
-            <div class="cnm-reinforce-quick-nav" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                    🗺️ Topic &amp; Practice Map
-                </a>
-                <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                    ⚡ Timed Sectional Drills
-                </a>
-                <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                    📖 Cheat-Sheet &amp; Formula Vault
-                </a>
-                <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                    🎯 Mistake Redemption Arena
-                </a>
-            </div>
-
-            <!-- 1. Suggested Next Action (Authoritative Primary Action) -->
-            <?php if ($suggestedAction): ?>
-                <section class="cnm-reinforce-suggested-section" aria-label="Suggested Next Practice" style="margin-bottom: 24px;">
-                    <div class="cnm-suggested-card" id="cnm-reinforce-suggested-action">
-                        <div class="cnm-suggested-header">
-                            <div class="cnm-suggested-badge">
-                                <span class="cnm-spark-icon" aria-hidden="true">⚡</span>
-                                <span>SUGGESTED NEXT ACTION</span>
-                            </div>
-                            <span class="cnm-suggested-reason-pill">
-                                <?php echo esc_html($suggestedAction['reason_badge'] ?? 'Recommended'); ?>
-                            </span>
-                        </div>
-
-                        <div class="cnm-suggested-body">
-                            <div class="cnm-suggested-info">
-                                <span class="cnm-suggested-sub"><?php echo esc_html($suggestedAction['subject_name'] ?? ''); ?> · <?php echo esc_html($suggestedAction['chapter_name'] ?? ''); ?></span>
-                                <h2 class="cnm-suggested-title"><?php echo esc_html($suggestedAction['title'] ?? ''); ?></h2>
-                                <p class="cnm-suggested-rationale">
-                                    <?php echo esc_html($suggestedAction['reason'] ?? 'Recommended next practice set based on your curriculum pace.'); ?>
-                                </p>
-                                <div class="cnm-suggested-meta">
-                                    <span class="cnm-meta-item">📝 <?php echo (int) ($suggestedAction['total_questions'] ?? 0); ?> Questions</span>
-                                    <span class="cnm-meta-item">⏱️ ~<?php echo max(10, (int) ($suggestedAction['total_questions'] ?? 5) * 2); ?> mins</span>
-                                </div>
-                            </div>
-
-                            <div class="cnm-suggested-cta">
-                                <?php if ($isParentView): ?>
-                                    <span class="cnm-badge-observer" id="cnm-observer-suggested">Observer Mode (Read-Only)</span>
-                                <?php else: ?>
-                                    <a href="<?php echo esc_url($suggestedAction['url'] ?? '#'); ?>" class="cnm-btn cnm-btn-primary cnm-btn-lg" id="cnm-btn-start-suggested-action">
-                                        <span><?php echo esc_html($suggestedAction['cta_label'] ?? 'Start Practice Set'); ?></span>
-                                        <span class="cnm-cta-arrow" aria-hidden="true">→</span>
-                                    </a>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            <?php endif; ?>
-
-            <!-- 2. Continue In-Progress Practice -->
-            <?php if (!empty($continueSets)): ?>
-                <section class="cnm-reinforce-section" id="cnm-reinforce-continue-section" aria-label="Continue Practice" style="margin-bottom: 24px;">
-                    <div class="cnm-section-header">
-                        <h2 class="cnm-section-title">Continue Practice</h2>
-                        <span class="cnm-section-count"><?php echo count($continueSets); ?> In Progress</span>
-                    </div>
-                    <div class="cnm-practice-grid">
-                        <?php foreach ($continueSets as $cs): ?>
-                            <div class="cnm-practice-card cnm-card-in-progress" id="cnm-continue-card-<?php echo (int) $cs['lesson_id']; ?>">
-                                <div class="cnm-card-top">
-                                    <span class="cnm-card-subject"><?php echo esc_html($cs['subject_name']); ?></span>
-                                    <span class="cnm-card-status-pill cnm-status-progress">Attempt #<?php echo (int) $cs['attempt_number']; ?></span>
-                                </div>
-                                <h3 class="cnm-card-title"><?php echo esc_html($cs['title']); ?></h3>
-                                <div class="cnm-card-sub"><?php echo esc_html($cs['chapter_name']); ?></div>
-                                <div class="cnm-card-meta">
-                                    <span>📝 <?php echo (int) $cs['total_questions']; ?> Questions</span>
-                                    <span>⭐ Current: <?php echo (int) $cs['score']; ?> correct</span>
-                                </div>
-                                <div class="cnm-card-action">
-                                    <?php if ($isParentView): ?>
-                                        <span class="cnm-badge-observer">In Progress (Observer)</span>
-                                    <?php else: ?>
-                                        <a href="<?php echo esc_url($cs['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-primary" id="cnm-btn-continue-<?php echo (int) $cs['lesson_id']; ?>">
-                                            Resume Set →
-                                        </a>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </section>
-            <?php endif; ?>
 
             <!-- 3. Futuristic Speed-Lab Intelligence Deck -->
             <section class="cnm-speed-lab-deck" id="cnmSpeedLabDeck" aria-label="REINFORCE Speed-Lab Telemetry">
@@ -539,158 +542,46 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
             ],
         ];
 
-        $battleStudentId = (int) ($student['id'] ?? ($studentId ?? 0));
-        if ($battleStudentId > 0 && isset($GLOBALS['wpdb']) && $GLOBALS['wpdb'] instanceof \wpdb) {
-            try {
-                $bWpdb = $GLOBALS['wpdb'];
-                $bp = $bWpdb->prefix;
-                $bTableExists = static function (string $suffix) use ($bWpdb, $bp): bool {
-                    $tbl = $bp . $suffix;
-                    return $bWpdb->get_var($bWpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl;
-                };
-
-                $metaSubjLookup = [];
-                $resolveLessonSubject = static function (int $lid, string $fallbackText = '') use (&$battleLessonSubject, &$metaSubjLookup, $battleNormalizeSubject, $bWpdb, $bp, $bTableExists): string {
-                    if ($lid > 0 && isset($battleLessonSubject[$lid])) {
-                        return $battleLessonSubject[$lid];
-                    }
-                    if ($lid > 0 && !array_key_exists($lid, $metaSubjLookup)) {
-                        $resolved = '';
-                        if ($bTableExists('cnm_course_lesson_meta') && $bTableExists('cnm_academic_subjects')) {
-                            $subjName = $bWpdb->get_var($bWpdb->prepare(
-                                "SELECT s.subject_name
-                                 FROM {$bp}cnm_course_lesson_meta m
-                                 INNER JOIN {$bp}cnm_academic_subjects s ON s.subject_id = CAST(m.meta_value AS UNSIGNED)
-                                 WHERE m.lesson_id = %d AND m.meta_key = 'subject_id'
-                                 LIMIT 1",
-                                $lid
-                            ));
-                            $resolved = $battleNormalizeSubject($subjName);
-                        }
-                        $metaSubjLookup[$lid] = $resolved;
-                    }
-                    $fromMeta = $lid > 0 ? ($metaSubjLookup[$lid] ?? '') : '';
-                    if ($fromMeta !== '') {
-                        $battleLessonSubject[$lid] = $fromMeta;
-                        return $fromMeta;
-                    }
-                    return $battleNormalizeSubject($fallbackText);
-                };
-
-                if ($bTableExists('cnm_checkpoint_attempts') && $bTableExists('cnm_checkpoints') && $bTableExists('cnm_course_lessons') && $bTableExists('cnm_courses')) {
-                    $attRows = $bWpdb->get_results($bWpdb->prepare(
-                        "SELECT a.correct_count, a.incorrect_count, a.total_questions, a.created_at, a.submitted_at, a.detailed_results,
-                                l.id AS lesson_id, l.title AS lesson_title, c.title AS course_title
-                         FROM {$bp}cnm_checkpoint_attempts a
-                         INNER JOIN {$bp}cnm_checkpoints chk ON chk.id = a.checkpoint_id
-                         INNER JOIN {$bp}cnm_course_lessons l ON l.id = chk.lesson_id
-                         INNER JOIN {$bp}cnm_courses c ON c.id = l.course_id
-                         WHERE a.student_id = %d
-                           AND a.attempt_number = 1
-                           AND a.status = 'completed'
-                           AND LOWER(c.product_code) = 'reinforce'
-                           AND COALESCE(c.is_test_fixture, 0) = 0",
-                        $battleStudentId
-                    ), ARRAY_A) ?: [];
-
-                    foreach ($attRows as $ar) {
-                        $sk = $resolveLessonSubject((int) ($ar['lesson_id'] ?? 0), (string) ($ar['course_title'] ?? '') . ' ' . (string) ($ar['lesson_title'] ?? ''));
-                        if ($sk === '' || !isset($battleMatrix[$sk])) {
-                            continue;
-                        }
-                        $qCorrect = max(0, (int) ($ar['correct_count'] ?? 0));
-                        $qWrong = max(0, (int) ($ar['incorrect_count'] ?? 0));
-                        $qAns = $qCorrect + $qWrong;
-                        $qTotal = $qAns > 0 ? $qAns : max(0, (int) ($ar['total_questions'] ?? 0));
-                        $battleMatrix[$sk]['attempts']++;
-                        $battleMatrix[$sk]['correct'] += $qCorrect;
-                        $battleMatrix[$sk]['answered'] += $qTotal;
-
-                        $foundItemTiming = false;
-                        $det = !empty($ar['detailed_results']) ? json_decode((string) $ar['detailed_results'], true) : null;
-                        if (is_array($det)) {
-                            foreach ($det as $item) {
-                                if (is_array($item) && isset($item['time_spent_seconds']) && is_numeric($item['time_spent_seconds'])) {
-                                    $itemSec = (int) $item['time_spent_seconds'];
-                                    if ($itemSec > 0 && $itemSec <= 1800) {
-                                        $battleMatrix[$sk]['timed_sec'] += $itemSec;
-                                        $battleMatrix[$sk]['timed_q']++;
-                                        $foundItemTiming = true;
-                                    }
-                                }
-                            }
-                        }
-                        if (!$foundItemTiming && $qAns > 0 && !empty($ar['submitted_at']) && !empty($ar['created_at'])) {
-                            $tStart = strtotime((string) $ar['created_at']);
-                            $tEnd = strtotime((string) $ar['submitted_at']);
-                            if ($tStart !== false && $tEnd !== false && $tEnd > $tStart) {
-                                $delta = $tEnd - $tStart;
-                                if ($delta >= $qAns && $delta <= 7200) {
-                                    $battleMatrix[$sk]['timed_sec'] += $delta;
-                                    $battleMatrix[$sk]['timed_q'] += $qAns;
-                                }
-                            }
-                        }
+        // Hydrate Subject Battleground Matrix purely from precomputed controller/service view-model data (zero SQL in template)
+        $bgPayload = is_array($battleground ?? null)
+            ? $battleground
+            : (is_array($data['battleground'] ?? null) ? $data['battleground'] : []);
+        $bgSubjects = is_array($bgPayload['subjects'] ?? null) ? $bgPayload['subjects'] : [];
+        foreach ($bgSubjects as $bgSubj) {
+            $sk = $battleNormalizeSubject((string) ($bgSubj['subject_key'] ?? $bgSubj['subject_name'] ?? ''));
+            if ($sk === '' || !isset($battleMatrix[$sk])) {
+                continue;
+            }
+            $setsList = is_array($bgSubj['sets'] ?? null) ? $bgSubj['sets'] : [];
+            $battleMatrix[$sk]['sets_available'] = max($battleMatrix[$sk]['sets_available'], count($setsList));
+            foreach ($setsList as $setRow) {
+                $att = is_array($setRow['attempt'] ?? null) ? $setRow['attempt'] : null;
+                if ($att && (($att['status'] ?? '') === 'completed')) {
+                    $qCorrect = max(0, (int) ($att['score'] ?? $att['correct_count'] ?? 0));
+                    $qTotal = max($qCorrect, (int) ($att['total_questions'] ?? $setRow['total_questions'] ?? 0));
+                    $battleMatrix[$sk]['attempts']++;
+                    $battleMatrix[$sk]['correct'] += $qCorrect;
+                    $battleMatrix[$sk]['answered'] += $qTotal;
+                    $durSec = (int) ($att['time_spent_seconds'] ?? $att['elapsed_seconds'] ?? 0);
+                    if ($durSec > 0 && $qTotal > 0) {
+                        $battleMatrix[$sk]['timed_sec'] += $durSec;
+                        $battleMatrix[$sk]['timed_q'] += $qTotal;
                     }
                 }
-
-                if ($bTableExists('cnm_reinforce_drills')) {
-                    $drillRows = $bWpdb->get_results($bWpdb->prepare(
-                        "SELECT lesson_id, subject_key, title, correct_count, incorrect_count, elapsed_seconds
-                         FROM {$bp}cnm_reinforce_drills
-                         WHERE student_id = %d
-                           AND status IN ('completed', 'expired', 'timed_out')
-                           AND COALESCE(is_test_fixture, 0) = 0",
-                        $battleStudentId
-                    ), ARRAY_A) ?: [];
-
-                    foreach ($drillRows as $dr) {
-                        $sk = $battleNormalizeSubject((string) ($dr['subject_key'] ?? ''));
-                        if ($sk === '') {
-                            $sk = $resolveLessonSubject((int) ($dr['lesson_id'] ?? 0), (string) ($dr['title'] ?? ''));
-                        }
-                        if ($sk === '' || !isset($battleMatrix[$sk])) {
-                            continue;
-                        }
-                        $dc = max(0, (int) ($dr['correct_count'] ?? 0));
-                        $di = max(0, (int) ($dr['incorrect_count'] ?? 0));
-                        $dans = $dc + $di;
-                        $battleMatrix[$sk]['attempts']++;
-                        $battleMatrix[$sk]['correct'] += $dc;
-                        $battleMatrix[$sk]['answered'] += $dans;
-                        $dSec = (int) ($dr['elapsed_seconds'] ?? 0);
-                        if ($dans > 0 && $dSec > 0 && $dSec <= 7200) {
-                            $battleMatrix[$sk]['timed_sec'] += $dSec;
-                            $battleMatrix[$sk]['timed_q'] += $dans;
-                        }
+            }
+        }
+        if (is_array($pulseSnapshot ?? null) && is_array($pulseSnapshot['chapter_mastery'] ?? null)) {
+            foreach ($pulseSnapshot['chapter_mastery'] as $cmRow) {
+                $sk = $battleNormalizeSubject((string) ($cmRow['subject'] ?? $cmRow['subject_key'] ?? ''));
+                if ($sk !== '' && isset($battleMatrix[$sk]) && $battleMatrix[$sk]['attempts'] === 0) {
+                    $cmTotal = max(0, (int) ($cmRow['total_attempts'] ?? $cmRow['questions_answered'] ?? 0));
+                    $cmAcc = (float) ($cmRow['accuracy_pct'] ?? 0.0);
+                    if ($cmTotal > 0) {
+                        $battleMatrix[$sk]['attempts'] += 1;
+                        $battleMatrix[$sk]['answered'] += $cmTotal;
+                        $battleMatrix[$sk]['correct'] += (int) round(($cmAcc / 100.0) * $cmTotal);
                     }
                 }
-
-                if ($bTableExists('cnm_practice_reassessments') && $bTableExists('cnm_course_lessons') && $bTableExists('cnm_courses')) {
-                    $todayIst = function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d');
-                    $reRows = $bWpdb->get_results($bWpdb->prepare(
-                        "SELECT r.lesson_id, l.title AS lesson_title, c.title AS course_title
-                         FROM {$bp}cnm_practice_reassessments r
-                         INNER JOIN {$bp}cnm_course_lessons l ON l.id = r.lesson_id
-                         INNER JOIN {$bp}cnm_courses c ON c.id = l.course_id
-                         WHERE r.student_id = %d
-                           AND r.status <> 'passed'
-                           AND r.due_date <= %s
-                           AND LOWER(c.product_code) = 'reinforce'
-                           AND COALESCE(c.is_test_fixture, 0) = 0",
-                        $battleStudentId,
-                        $todayIst
-                    ), ARRAY_A) ?: [];
-
-                    foreach ($reRows as $rr) {
-                        $sk = $resolveLessonSubject((int) ($rr['lesson_id'] ?? 0), (string) ($rr['course_title'] ?? '') . ' ' . (string) ($rr['lesson_title'] ?? ''));
-                        if ($sk !== '' && isset($battleMatrix[$sk])) {
-                            $battleMatrix[$sk]['due_reassessments']++;
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Keep calibrated zero-state matrix safely on query errors.
             }
         }
         ?>

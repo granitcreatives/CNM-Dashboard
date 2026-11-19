@@ -34,45 +34,51 @@ class OnboardingController {
         $error = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $exam = isset($_POST['target_exam']) ? sanitize_text_field($_POST['target_exam']) : 'JEE';
-            $class = isset($_POST['class']) ? sanitize_text_field($_POST['class']) : '12';
-            $rank = isset($_POST['target_rank']) ? (int) $_POST['target_rank'] : 1000;
-            $mobile = isset($_POST['mobile']) ? sanitize_text_field($_POST['mobile']) : '';
-
-            if (empty($mobile)) {
-                $error = 'Mobile number is required to complete profile registration.';
+            $nonce = isset($_POST['cnm_onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['cnm_onboarding_nonce'])) : '';
+            if (!wp_verify_nonce($nonce, 'cnm_onboarding_action')) {
+                $error = 'Security check failed. Please refresh the page and try again.';
             } else {
-                $mobile = preg_replace('/\s+/', '', $mobile); // Strip spaces
-                if (!cnm_is_valid_indian_mobile($mobile)) {
-                    $error = 'Please enter a valid 10-digit Indian mobile number (must start with 6-9, and cannot be a test/placeholder number).';
-                } else {
-                    // Check duplicate phone number
-                    $existing_phone = get_users([
-                        'meta_key'   => 'cnm_mobile_number',
-                        'meta_value' => $mobile,
-                        'exclude'    => [$userId],
-                        'number'     => 1,
-                        'fields'     => 'ID'
-                    ]);
-                    if (!empty($existing_phone)) {
-                        $error = 'A user is already registered with this mobile number.';
-                    } else {
-                        try {
-                            global $wpdb;
-                            $journeyService = new OnboardingJourneyService($wpdb);
-                            $actionId = "onboarding_sub_{$userId}";
-                            $journeyService->submitOnboarding($userId, [
-                                'exam'   => $exam,
-                                'class'  => $class,
-                                'rank'   => $rank,
-                                'mobile' => $mobile,
-                            ], $actionId);
+                $exam = isset($_POST['target_exam']) ? sanitize_text_field($_POST['target_exam']) : 'JEE';
+                $class = isset($_POST['class']) ? sanitize_text_field($_POST['class']) : '12';
+                $rank = isset($_POST['target_rank']) ? (int) $_POST['target_rank'] : 1000;
+                $mobile = isset($_POST['mobile']) ? sanitize_text_field($_POST['mobile']) : '';
 
-                            // Redirect to the dashboard
-                            wp_redirect(home_url('/dashboard'));
-                            exit;
-                        } catch (\Throwable $e) {
-                            $error = $e->getMessage();
+                if (empty($mobile)) {
+                    $error = 'Mobile number is required to complete profile registration.';
+                } else {
+                    $mobile = preg_replace('/\s+/', '', $mobile); // Strip spaces
+                    if (!cnm_is_valid_indian_mobile($mobile)) {
+                        $error = 'Please enter a valid 10-digit Indian mobile number (must start with 6-9, and cannot be a test/placeholder number).';
+                    } else {
+                        // Check duplicate phone number
+                        $existing_phone = get_users([
+                            'meta_key'   => 'cnm_mobile_number',
+                            'meta_value' => $mobile,
+                            'exclude'    => [$userId],
+                            'number'     => 1,
+                            'fields'     => 'ID'
+                        ]);
+                        if (!empty($existing_phone)) {
+                            $error = 'A user is already registered with this mobile number.';
+                        } else {
+                            try {
+                                global $wpdb;
+                                $journeyService = new OnboardingJourneyService($wpdb);
+                                $actionId = "onboarding_sub_{$userId}";
+                                $journeyService->submitOnboarding($userId, [
+                                    'exam'   => $exam,
+                                    'class'  => $class,
+                                    'rank'   => $rank,
+                                    'mobile' => $mobile,
+                                ], $actionId);
+
+                                // Redirect to the dashboard
+                                wp_redirect(home_url('/dashboard'));
+                                exit;
+                            } catch (\Throwable $e) {
+                                error_log('[Onboarding Submission Error] ' . $e->getMessage());
+                                $error = 'An unexpected error occurred while completing your profile. Please try again.';
+                            }
                         }
                     }
                 }
@@ -120,7 +126,8 @@ class OnboardingController {
             $checklist = $journeyService->getStudentChecklist($studentId);
             return new WP_REST_Response($checklist, 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            error_log('[Onboarding Checklist Error] ' . $e->getMessage());
+            return new WP_REST_Response(['error' => 'An unexpected error occurred while loading your onboarding checklist.'], 500);
         }
     }
 }

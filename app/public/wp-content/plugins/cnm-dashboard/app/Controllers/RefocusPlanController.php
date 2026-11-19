@@ -84,6 +84,37 @@ class RefocusPlanController {
             }
         }
 
+        // Role verification for self caller: must have student/subscriber or administrator rights
+        if ($isSelf && !$isAdmin) {
+            $isStudentOrSub = in_array('student', (array)$user->roles, true) || in_array('subscriber', (array)$user->roles, true);
+            if (!$isStudentOrSub) {
+                return [0, new WP_REST_Response(['error' => 'Access denied: student account required.'], 403), false];
+            }
+        }
+
+        // Enforce active REFOCUS product entitlement on target student for non-admins
+        if (!$isAdmin) {
+            $hasRefocus = false;
+            if ($this->auth && method_exists($this->auth, 'hasStudentProductAccess')) {
+                $hasRefocus = $this->auth->hasStudentProductAccess($targetStudentId, 'refocus');
+            } elseif (class_exists(\CNM\Dashboard\Database\EntitlementRepository::class)) {
+                $entRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class) : new \CNM\Dashboard\Database\EntitlementRepository();
+                $hasRefocus = $entRepo->hasAccess($targetStudentId, 'refocus');
+            }
+
+            if (!$hasRefocus) {
+                return [
+                    $targetStudentId,
+                    new WP_REST_Response([
+                        'status'     => 'restricted',
+                        'error_code' => 'entitlement_required',
+                        'error'      => 'Active REFOCUS program entitlement is required to access planning tools.',
+                    ], 403),
+                    $isParent && !$isSelf
+                ];
+            }
+        }
+
         // Double-check: Parents are strictly read-only
         if ($isParent && $actionType === 'write') {
             return [0, new WP_REST_Response(['error' => 'Parent accounts have read-only visibility into student planning.'], 403), true];

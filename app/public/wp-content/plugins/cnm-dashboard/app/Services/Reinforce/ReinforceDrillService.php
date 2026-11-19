@@ -135,8 +135,8 @@ class ReinforceDrillService {
         return $this->drillRepo->reassessmentQueue($studentId, $isParentView);
     }
 
-    public function answerReassessment(int $studentId, int $reassessmentId, string $choiceId, string $actionId): array {
-        return $this->drillRepo->answerReassessment($studentId, $reassessmentId, $choiceId, $actionId);
+    public function answerReassessment(int $studentId, int $reassessmentId, string $choiceId, string $actionId, string $confidenceLevel = 'unspecified'): array {
+        return $this->drillRepo->answerReassessment($studentId, $reassessmentId, $choiceId, $actionId, $confidenceLevel);
     }
 
     public function drillUrl(string $uid, bool $isParentView, int $studentId, ?string $returnTo): string {

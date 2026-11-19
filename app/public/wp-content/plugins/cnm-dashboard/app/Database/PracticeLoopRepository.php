@@ -606,7 +606,7 @@ class PracticeLoopRepository {
      *
      * @throws RuntimeException with code 409 for not-due/conflict, 404 for unknown, 500 for DB failure
      */
-    public function submitReassessment(int $studentId, int $reassessmentId, string $choiceId, string $actionId, ?string $today = null): array {
+    public function submitReassessment(int $studentId, int $reassessmentId, string $choiceId, string $actionId, ?string $today = null, string $confidenceLevel = 'unspecified'): array {
         $actionId = trim($actionId);
         $choiceId = trim($choiceId);
         if ($actionId === '' || strlen($actionId) > 128) {
@@ -615,9 +615,12 @@ class PracticeLoopRepository {
         if ($choiceId === '') {
             throw new InvalidArgumentException('A choice is required.');
         }
+        if (!in_array($confidenceLevel, ['high', 'medium', 'low', 'unspecified'], true)) {
+            $confidenceLevel = 'unspecified';
+        }
         $today = $today ?: wp_date('Y-m-d');
 
-        return $this->withLock("cnm_reassess_attempt_{$studentId}_{$reassessmentId}", function () use ($studentId, $reassessmentId, $choiceId, $actionId, $today) {
+        return $this->withLock("cnm_reassess_attempt_{$studentId}_{$reassessmentId}", function () use ($studentId, $reassessmentId, $choiceId, $actionId, $today, $confidenceLevel) {
             RuntimeEngine::beginTransaction();
             try {
                 $item = $this->wpdb->get_row($this->wpdb->prepare(
@@ -639,7 +642,7 @@ class PracticeLoopRepository {
                         throw new RuntimeException('Replay conflict: action_id was already used for a different reassessment answer.', 409);
                     }
                     RuntimeEngine::commit();
-                    return $this->formatReassessmentResult($item, (bool) $prior['is_correct'], $choiceId, true, $today);
+                    return $this->formatReassessmentResult($item, (bool) $prior['is_correct'], $choiceId, true, $today, $confidenceLevel);
                 }
 
                 if ($item['status'] === 'passed') {
@@ -659,14 +662,18 @@ class PracticeLoopRepository {
                 }
                 $isCorrect = ($choiceId === (string) ($snap['correct_choice_id'] ?? ''));
 
-                $ok = $this->wpdb->insert($this->tableReassessAttempts, [
+                $attemptData = [
                     'reassessment_id' => $reassessmentId,
                     'student_id'      => $studentId,
                     'action_id'       => $actionId,
                     'choice_id'       => $choiceId,
                     'is_correct'      => $isCorrect ? 1 : 0,
                     'created_at'      => current_time('mysql'),
-                ]);
+                ];
+                if ($this->columnExists($this->tableReassessAttempts, 'confidence_level')) {
+                    $attemptData['confidence_level'] = $confidenceLevel;
+                }
+                $ok = $this->wpdb->insert($this->tableReassessAttempts, $attemptData);
                 if ($ok === false || (int) $this->wpdb->insert_id <= 0 || !empty($this->wpdb->last_error)) {
                     throw new RuntimeException('Failed to record reassessment answer.', 500);
                 }
@@ -726,7 +733,7 @@ class PracticeLoopRepository {
                         // Non-fatal
                     }
                 }
-                return $this->formatReassessmentResult($freshItem, $isCorrect, $choiceId, false, $today);
+                return $this->formatReassessmentResult($freshItem, $isCorrect, $choiceId, false, $today, $confidenceLevel);
             } catch (Throwable $e) {
                 RuntimeEngine::rollback();
                 throw $e;
@@ -734,7 +741,17 @@ class PracticeLoopRepository {
         });
     }
 
-    protected function formatReassessmentResult(array $item, bool $isCorrect, string $choiceId, bool $replayed, ?string $today = null): array {
+    protected function columnExists(string $table, string $column): bool {
+        static $cache = [];
+        $key = "{$table}.{$column}";
+        if (!isset($cache[$key])) {
+            $col = $this->wpdb->get_var($this->wpdb->prepare("SHOW COLUMNS FROM `{$table}` LIKE %s", $column));
+            $cache[$key] = !empty($col);
+        }
+        return $cache[$key];
+    }
+
+    protected function formatReassessmentResult(array $item, bool $isCorrect, string $choiceId, bool $replayed, ?string $today = null, string $confidenceLevel = 'unspecified'): array {
         $today = $today ?: wp_date('Y-m-d');
         $snap = json_decode((string) $item['question_snapshot'], true) ?: [];
         $dueDate = (string) ($item['due_date'] ?? '');
@@ -745,6 +762,7 @@ class PracticeLoopRepository {
             'question_id'       => (int) $item['question_id'],
             'mode'              => self::MODE_INDEPENDENT,
             'is_correct'        => $isCorrect,
+            'confidence_level'  => $confidenceLevel,
             'status'            => (string) $item['status'],
             'due_date'          => $dueDate,
             'is_due'            => ($dueDate !== '' && $dueDate <= $today),

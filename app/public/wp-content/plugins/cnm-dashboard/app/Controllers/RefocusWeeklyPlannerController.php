@@ -947,6 +947,7 @@ class RefocusWeeklyPlannerController
             'display_name'   => $displayName,
             'initials'       => $initials,
             'is_parent_view' => $isParentViewer,
+            'target_exam'    => (string) get_user_meta($studentId, 'cnm_target_exam', true),
         ];
     }
 

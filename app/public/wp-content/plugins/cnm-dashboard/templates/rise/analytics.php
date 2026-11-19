@@ -39,56 +39,29 @@ $simMaxScore  = (float)($analytics['total_max_score'] ?? 0);
 $simIncorrectCount = (int)($analytics['total_incorrect'] ?? 0);
 $simUnattemptedCount = (int)($analytics['total_unattempted'] ?? 0);
 
-global $wpdb;
 $simTestScoreCount = 0;
-$simAutopsySlipMarks = 0.0;
-$simAutopsySlipCount = 0;
-$latestScoreRow = null;
+$simAutopsySlipMarks = (float)($slip_loss ?? 0.0);
+$simAutopsySlipCount = (int)($slip_count ?? 0);
+$latestScoreRow = is_array($external_test_score ?? null) ? $external_test_score : null;
 $autopsySubjectStats = [];
-if (isset($wpdb) && $wpdb instanceof \wpdb) {
-    $scoresTbl = $wpdb->prefix . 'cnm_test_scores';
-    $autItemsTbl = $wpdb->prefix . 'cnm_mock_autopsy_items';
-    if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $scoresTbl)) === $scoresTbl) {
-        $latestScoreRow = $wpdb->get_row($wpdb->prepare(
-            "SELECT score_obtained, max_marks, incorrect_count, unattempted_count, physics_marks, chemistry_marks, math_bio_marks, time_taken_seconds FROM {$scoresTbl} WHERE student_id = %d ORDER BY attempt_date DESC, score_id DESC LIMIT 1",
-            (int)$studentId
-        ), ARRAY_A);
-        if ($latestScoreRow && (float)$latestScoreRow['max_marks'] > 0) {
-            $simTestScoreCount = 1;
-            if ($totalCompleted === 0 || (float)$latestScoreRow['max_marks'] >= $simMaxScore) {
-                $simBaseScore = (float)$latestScoreRow['score_obtained'];
-                $simMaxScore  = (float)$latestScoreRow['max_marks'];
-                $simIncorrectCount = max($simIncorrectCount, (int)($latestScoreRow['incorrect_count'] ?? 0));
-                $simUnattemptedCount = max($simUnattemptedCount, (int)($latestScoreRow['unattempted_count'] ?? 0));
-            }
-        }
+if ($latestScoreRow && (float)($latestScoreRow['max_marks'] ?? 0) > 0) {
+    $simTestScoreCount = 1;
+    if ($totalCompleted === 0 || (float)$latestScoreRow['max_marks'] >= $simMaxScore) {
+        $simBaseScore = (float)($latestScoreRow['score_obtained'] ?? 0);
+        $simMaxScore  = (float)$latestScoreRow['max_marks'];
+        $simIncorrectCount = max($simIncorrectCount, (int)($latestScoreRow['incorrect_count'] ?? 0));
+        $simUnattemptedCount = max($simUnattemptedCount, (int)($latestScoreRow['unattempted_count'] ?? 0));
     }
-    if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $autItemsTbl)) === $autItemsTbl) {
-        $slipRow = $wpdb->get_row($wpdb->prepare(
-            "SELECT COUNT(*) AS cnt, COALESCE(SUM(marks_difference), 0) AS total_loss FROM {$autItemsTbl} WHERE student_id = %d AND (primary_cause LIKE %s OR primary_cause LIKE %s OR primary_cause LIKE %s)",
-            (int)$studentId,
-            '%Slip%',
-            '%Calc%',
-            '%Misread%'
-        ), ARRAY_A);
-        if ($slipRow && (int)$slipRow['cnt'] > 0) {
-            $simAutopsySlipCount = (int)$slipRow['cnt'];
-            $simAutopsySlipMarks = (float)$slipRow['total_loss'];
-        }
-        $subRows = $wpdb->get_results($wpdb->prepare(
-            "SELECT subject, COUNT(*) AS items, AVG(NULLIF(time_spent_seconds, 0)) AS avg_sec, SUM(marks_difference) AS loss FROM {$autItemsTbl} WHERE student_id = %d GROUP BY subject",
-            (int)$studentId
-        ), ARRAY_A) ?: [];
-        foreach ($subRows as $sr) {
-            $key = ucfirst(strtolower(trim((string)($sr['subject'] ?? ''))));
-            if ($key !== '') {
-                $autopsySubjectStats[$key] = [
-                    'items' => (int)$sr['items'],
-                    'avg_sec' => (int)round((float)($sr['avg_sec'] ?? 0)),
-                    'loss' => (float)($sr['loss'] ?? 0),
-                ];
-            }
-        }
+}
+$subRows = is_array($subject_mistakes ?? null) ? $subject_mistakes : [];
+foreach ($subRows as $sr) {
+    $key = ucfirst(strtolower(trim((string)($sr['subject'] ?? ''))));
+    if ($key !== '') {
+        $autopsySubjectStats[$key] = [
+            'items' => (int)($sr['items'] ?? 0),
+            'avg_sec' => (int)round((float)($sr['avg_sec'] ?? 0)),
+            'loss' => (float)($sr['loss'] ?? 0),
+        ];
     }
 }
 

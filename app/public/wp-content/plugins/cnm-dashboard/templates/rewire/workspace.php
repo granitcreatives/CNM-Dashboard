@@ -657,7 +657,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     const restRoot = (window.wpApiSettings && window.wpApiSettings.root) ? window.wpApiSettings.root.replace(/\/$/, '') : '/wp-json';
     const restNonce = (window.wpApiSettings && window.wpApiSettings.nonce) ? window.wpApiSettings.nonce : '';
 
-    // Sync MVD toggle directly to window.CNM_PULSE_CONFIG and POST /pulse/vibe
+    // Sync MVD toggle directly to window.CNM_PULSE_CONFIG and POST /pulse/vibe-mode
     const mvdToggleEl = document.getElementById('mvd-toggle-active');
     if (mvdToggleEl) {
         mvdToggleEl.addEventListener('change', async function() {
@@ -667,7 +667,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                 window.CNM_PULSE_CONFIG.active_vibe_mode = vibeMode;
             }
             try {
-                await fetch(`${restRoot}/cnm-dashboard/v1/pulse/vibe`, {
+                await fetch(`${restRoot}/cnm-dashboard/v1/pulse/vibe-mode`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

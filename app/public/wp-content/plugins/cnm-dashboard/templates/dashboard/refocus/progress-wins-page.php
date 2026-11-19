@@ -203,19 +203,34 @@ $bootPayload = [
                 $pwMissions = is_array($pwOv['daily_missions'] ?? null) ? $pwOv['daily_missions'] : [];
                 $pwWle = is_array($pwOv['work_learning_evidence'] ?? null) ? $pwOv['work_learning_evidence'] : [];
                 $pwCr = is_array($pwWle['correction_reassessment'] ?? null) ? $pwWle['correction_reassessment'] : [];
+                $pwLifetime = is_array($pwOv['lifetime_milestones'] ?? null)
+                    ? $pwOv['lifetime_milestones']
+                    : (is_array($workspace['lifetime_milestones'] ?? null) ? $workspace['lifetime_milestones'] : []);
 
-                $streakActual = ($pwCons['status'] ?? '') === 'available'
-                    ? max((int) ($pwCons['current_streak'] ?? 0), (int) ($pwCons['best_streak'] ?? 0))
-                    : 0;
-                $focusActual = ($pwFocus['status'] ?? '') === 'available'
-                    ? (int) ($pwFocus['eligible_session_count'] ?? 0)
-                    : 0;
-                $autopsyActual = ($pwCr['status'] ?? '') === 'available'
-                    ? ((int) ($pwCr['autopsies_completed_in_range'] ?? 0) + (int) ($pwCr['reassessments_passed_in_rng'] ?? 0))
-                    : 0;
-                $plannerActual = ($pwMissions['status'] ?? '') === 'available'
-                    ? (int) ($pwMissions['completed_count'] ?? 0)
-                    : 0;
+                $streakActual = isset($pwLifetime['streak']) || isset($pwLifetime['longest_streak']) || isset($pwLifetime['current_streak'])
+                    ? max(
+                        (int) ($pwLifetime['streak'] ?? 0),
+                        (int) ($pwLifetime['current_streak'] ?? 0),
+                        (int) ($pwLifetime['longest_streak'] ?? 0)
+                    )
+                    : (($pwCons['status'] ?? '') === 'available'
+                        ? max((int) ($pwCons['current_streak'] ?? 0), (int) ($pwCons['best_streak'] ?? 0))
+                        : 0);
+                $focusActual = isset($pwLifetime['focus']) || isset($pwLifetime['focus_sessions'])
+                    ? (int) ($pwLifetime['focus'] ?? $pwLifetime['focus_sessions'] ?? 0)
+                    : (($pwFocus['status'] ?? '') === 'available'
+                        ? (int) ($pwFocus['eligible_session_count'] ?? 0)
+                        : 0);
+                $autopsyActual = isset($pwLifetime['autopsy']) || isset($pwLifetime['completed_autopsies'])
+                    ? (int) ($pwLifetime['autopsy'] ?? $pwLifetime['completed_autopsies'] ?? 0)
+                    : (($pwCr['status'] ?? '') === 'available'
+                        ? ((int) ($pwCr['autopsies_completed_in_range'] ?? 0) + (int) ($pwCr['reassessments_passed_in_rng'] ?? 0))
+                        : 0);
+                $plannerActual = isset($pwLifetime['planner']) || isset($pwLifetime['completed_tasks'])
+                    ? (int) ($pwLifetime['planner'] ?? $pwLifetime['completed_tasks'] ?? 0)
+                    : (($pwMissions['status'] ?? '') === 'available'
+                        ? (int) ($pwMissions['completed_count'] ?? 0)
+                        : 0);
 
                 $milestones = [
                     [

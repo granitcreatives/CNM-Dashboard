@@ -774,7 +774,7 @@ window.CNM_MENTORING_BOOT = {
         renderSharedReview(detail);
         renderSeparatedEvidence(detail.learning_evidence || {});
         renderContextualDoubts((detail.learning_evidence || {}).contextual_doubts || {});
-        renderRewireShares(detail.student ? detail.student.id : activeStudentId);
+        renderRewireShares(detail.student ? detail.student.student_id : selectedStudentId);
         renderFeedbackSection(detail);
     }
 
@@ -878,47 +878,90 @@ window.CNM_MENTORING_BOOT = {
         discWrap.appendChild(threadList);
 
         // Discussion Thread Inline Reply Input
-        var replyBox = el('div', { style: 'margin-top:12px; display:flex; gap:8px;' });
+        var replyBox = el('div', { style: 'margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;' });
         var replyInput = el('input', {
             type: 'text',
             id: 'mentor-disc-reply-input',
             className: 'field-input',
             placeholder: 'Write follow-up guidance for student...',
-            style: 'flex:1; min-height:36px;'
+            style: 'flex:1; min-width:200px; min-height:44px;'
         });
         var replyBtn = el('button', {
             type: 'button',
             id: 'mentor-disc-reply-btn',
             className: 'btn btn-primary',
-            style: 'min-height:36px; white-space:nowrap;'
+            style: 'min-height:44px; white-space:nowrap;'
         }, 'Reply to Student');
+        var replyStatus = el('div', {
+            id: 'mentor-disc-reply-status',
+            role: 'alert',
+            'aria-live': 'polite',
+            style: 'margin-top:8px; font-size:12.5px; display:none;'
+        });
+        var discActionStorageKey = 'cnm_mentor_disc_aid_' + String(sr.share_id || '0');
+        replyInput.addEventListener('input', function() {
+            try { window.sessionStorage.removeItem(discActionStorageKey); } catch (e) {}
+            replyStatus.style.display = 'none';
+        });
         replyBtn.addEventListener('click', function() {
             var txt = replyInput.value.trim();
-            if (!txt) return;
+            if (!txt) {
+                replyStatus.style.display = 'block';
+                replyStatus.style.color = '#fbbf24';
+                replyStatus.textContent = 'Please enter a message before sending.';
+                return;
+            }
+            var actionId = '';
+            try {
+                var saved = JSON.parse(window.sessionStorage.getItem(discActionStorageKey) || 'null');
+                if (saved && saved.txt === txt && saved.aid) {
+                    actionId = saved.aid;
+                }
+            } catch (e) {}
+            if (!actionId) {
+                actionId = 'disc_' + String(sr.share_id || '0') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+                try { window.sessionStorage.setItem(discActionStorageKey, JSON.stringify({ txt: txt, aid: actionId })); } catch (e) {}
+            }
             replyBtn.disabled = true;
-            fetch('/wp-json/cnm-dashboard/v1/mentoring/mentor/reviews/' + sr.share_id + '/discussion', {
+            replyStatus.style.display = 'none';
+            fetch('/wp-json/cnm-dashboard/v1/mentoring/mentor/reviews/' + encodeURIComponent(sr.share_id) + '/discussion', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
-                body: JSON.stringify({ message: txt, action_id: 'disc_' + Date.now() })
-            }).then(function(r) { return r.json(); }).then(function(res) {
+                body: JSON.stringify({ message: txt, action_id: actionId })
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(data) {
+                    return { ok: r.ok, status: r.status, data: data };
+                });
+            }).then(function(res) {
                 replyBtn.disabled = false;
-                if (res && res.success !== false) {
+                var payload = res.data || {};
+                if (res.ok && payload.status !== 'error' && payload.success !== false) {
+                    try { window.sessionStorage.removeItem(discActionStorageKey); } catch (e) {}
                     replyInput.value = '';
                     var newItem = el('div', { style: 'font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--border);' });
                     newItem.appendChild(el('strong', { style: 'color:var(--gold);' }, 'You (Mentor, Just now): '));
                     newItem.appendChild(el('span', null, txt));
                     threadList.appendChild(newItem);
+                    replyStatus.style.display = 'block';
+                    replyStatus.style.color = '#34d399';
+                    replyStatus.textContent = 'Reply sent to student.';
                 } else {
-                    alert('Could not post reply: ' + (res.error || 'Server error'));
+                    replyStatus.style.display = 'block';
+                    replyStatus.style.color = '#f87171';
+                    replyStatus.textContent = 'Could not post reply: ' + (payload.message || payload.error || ('HTTP ' + res.status));
                 }
             }).catch(function() {
                 replyBtn.disabled = false;
-                alert('Network error posting reply.');
+                replyStatus.style.display = 'block';
+                replyStatus.style.color = '#f87171';
+                replyStatus.textContent = 'Network error posting reply. Click Reply again to retry safely.';
             });
         });
         replyBox.appendChild(replyInput);
         replyBox.appendChild(replyBtn);
         discWrap.appendChild(replyBox);
+        discWrap.appendChild(replyStatus);
 
         body.appendChild(discWrap);
     }
@@ -929,13 +972,21 @@ window.CNM_MENTORING_BOOT = {
         if (!host || !studentId) return;
         host.textContent = 'Loading shared REWIRE contracts...';
 
-        fetch('/wp-json/cnm-dashboard/v1/rewire/mentor-shares?student_id=' + studentId, {
+        fetch('/wp-json/cnm-dashboard/v1/rewire/mentor-shares?student_id=' + encodeURIComponent(studentId), {
+            credentials: 'same-origin',
             headers: { 'X-WP-Nonce': nonce }
         })
-        .then(function(res) { return res.json(); })
         .then(function(res) {
+            return res.json().catch(function() { return {}; }).then(function(data) {
+                return { ok: res.ok, data: data };
+            });
+        })
+        .then(function(resp) {
             host.textContent = '';
-            var shares = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+            var res = resp.data || {};
+            var shares = (resp.ok && res && res.data && Array.isArray(res.data.shares))
+                ? res.data.shares
+                : ((resp.ok && res && Array.isArray(res.data)) ? res.data : []);
             if (!shares.length) {
                 if (badge) { badge.className = 'badge badge-muted'; badge.textContent = 'No Shares'; }
                 host.appendChild(el('div', {
@@ -948,22 +999,48 @@ window.CNM_MENTORING_BOOT = {
                 var card = el('div', {
                     style: 'background: var(--bg-inset); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px;'
                 });
-                var topRow = el('div', { style: 'display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;' });
-                topRow.appendChild(el('strong', { style: 'color: var(--gold); font-size: 13.5px;' }, 'Snapshot v' + (sh.version || 1) + ' · ' + (sh.shared_at || sh.created_at || 'Recently')));
+                var topRow = el('div', { style: 'display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;' });
+                topRow.appendChild(el('strong', { style: 'color: var(--gold); font-size: 13.5px;' }, 'Snapshot v' + (sh.share_version || sh.version || 1) + ' · ' + (sh.shared_at || sh.created_at || 'Recently')));
                 topRow.appendChild(el('span', { className: 'badge ' + (sh.status === 'revoked' ? 'badge-muted' : 'badge-green') }, sh.status === 'revoked' ? 'Revoked' : 'Active Share'));
                 card.appendChild(topRow);
 
+                if (sh.student_note) {
+                    var noteBox = el('div', { style: 'font-size: 12.5px; color: var(--text); margin-bottom: 8px;' });
+                    noteBox.appendChild(el('strong', null, 'Student note: '));
+                    noteBox.appendChild(el('span', null, String(sh.student_note)));
+                    card.appendChild(noteBox);
+                }
+
                 var snap = sh.snapshot || {};
-                if (snap.circle_of_control) {
+                var snapSections = (snap && typeof snap.sections === 'object' && snap.sections) ? snap.sections : snap;
+                var cocSection = snapSections.circle_of_control || null;
+                if (cocSection) {
                     var coc = el('div', { style: 'font-size: 12.5px; margin-bottom: 6px;' });
                     coc.appendChild(el('strong', null, 'Circle of Control: '));
-                    coc.appendChild(el('span', { style: 'color: var(--text);' }, (Array.isArray(snap.circle_of_control.in_my_control) ? snap.circle_of_control.in_my_control.join(', ') : 'None listed')));
+                    if (Array.isArray(cocSection.worries) && cocSection.worries.length) {
+                        var grouped = { control: [], influence: [], outside: [] };
+                        cocSection.worries.forEach(function(w) {
+                            var b = (w && w.bucket && grouped[w.bucket]) ? w.bucket : 'control';
+                            var label = (w && (w.text || w.worry || w.title)) ? String(w.text || w.worry || w.title) : '';
+                            if (label) grouped[b].push(label);
+                        });
+                        var parts = [];
+                        if (grouped.control.length) parts.push('In control: ' + grouped.control.join(', '));
+                        if (grouped.influence.length) parts.push('Influence: ' + grouped.influence.join(', '));
+                        if (grouped.outside.length) parts.push('Outside: ' + grouped.outside.join(', '));
+                        coc.appendChild(el('span', { style: 'color: var(--text);' }, parts.length ? parts.join(' | ') : 'None listed'));
+                    } else if (Array.isArray(cocSection.in_my_control)) {
+                        coc.appendChild(el('span', { style: 'color: var(--text);' }, cocSection.in_my_control.join(', ') || 'None listed'));
+                    } else {
+                        coc.appendChild(el('span', { style: 'color: var(--muted);' }, 'None listed'));
+                    }
                     card.appendChild(coc);
                 }
-                if (Array.isArray(snap.study_bugs) && snap.study_bugs.length) {
+                var studyBugs = Array.isArray(snapSections.study_bugs) ? snapSections.study_bugs : (Array.isArray(snap.study_bugs) ? snap.study_bugs : []);
+                if (studyBugs.length) {
                     var bugs = el('div', { style: 'font-size: 12.5px; margin-top: 6px;' });
-                    bugs.appendChild(el('strong', null, 'Tracked Study Bugs (' + snap.study_bugs.length + '): '));
-                    var bugList = snap.study_bugs.map(function(b) { return (b.title || b.pattern) + ' [' + (b.status || 'open') + ']'; }).join(' · ');
+                    bugs.appendChild(el('strong', null, 'Tracked Study Bugs (' + studyBugs.length + '): '));
+                    var bugList = studyBugs.map(function(b) { return (b.title || b.pattern || 'Pattern') + ' [' + (b.status || 'open') + ']'; }).join(' · ');
                     bugs.appendChild(el('span', { style: 'color: var(--muted);' }, bugList));
                     card.appendChild(bugs);
                 }

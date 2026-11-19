@@ -705,8 +705,8 @@ class ReinforceDrillRepository {
         ];
     }
 
-    public function answerReassessment(int $studentId, int $reassessmentId, string $choiceId, string $actionId): array {
-        $res = $this->loopRepo->submitReassessment($studentId, $reassessmentId, $choiceId, $actionId);
+    public function answerReassessment(int $studentId, int $reassessmentId, string $choiceId, string $actionId, string $confidenceLevel = 'unspecified'): array {
+        $res = $this->loopRepo->submitReassessment($studentId, $reassessmentId, $choiceId, $actionId, null, $confidenceLevel);
         return $res;
     }
 }

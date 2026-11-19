@@ -535,7 +535,10 @@ class RefocusMockAutopsyController
         $studentMeta = $this->buildStudentHeaderMeta($targetStudentId, $isParentViewer);
         $navigation = $this->homeService->buildProgramNavigation($targetStudentId, $isParentViewer, 'mock_autopsy');
 
-        $hasAttemptSelector = !empty($_GET['attempt_id']) || !empty($_GET['score_id']) || !empty($_GET['attempt_key']);
+        if (!empty($_GET['rise_uid']) && empty($_GET['attempt_key'])) {
+            $_GET['attempt_key'] = 'rise_' . sanitize_text_field((string)$_GET['rise_uid']);
+        }
+        $hasAttemptSelector = !empty($_GET['attempt_id']) || !empty($_GET['score_id']) || !empty($_GET['attempt_key']) || !empty($_GET['rise_uid']);
         $httpStatus = 200;
         $simReadErr = $this->consumeFixtureFailureIfArmed($targetStudentId, 'read');
 

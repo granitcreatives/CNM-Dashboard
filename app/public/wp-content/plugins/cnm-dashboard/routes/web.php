@@ -37,16 +37,13 @@ $router->web('/dashboard/journey', 'CNM\\Dashboard\\Modules\\Dashboard\\Controll
 
 // Test Management Scorecard & History Web Routes
 $router->web('/tests/{id}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
-    LoginMiddleware::class,
-    StudentRoleMiddleware::class
+    LoginMiddleware::class
 ]);
 $router->web('/dashboard/tests/{id}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
-    LoginMiddleware::class,
-    StudentRoleMiddleware::class
+    LoginMiddleware::class
 ]);
 $router->web('/tests/history', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderHistoryPage', [
-    LoginMiddleware::class,
-    StudentRoleMiddleware::class
+    LoginMiddleware::class
 ]);
 
 // 4. Enforce login and parent role checks for parent dashboard portal
@@ -343,7 +340,7 @@ $router->post('/mentoring/suggestions/{id}/add-to-plan', \CNM\Dashboard\App\Cont
 $router->get('/mentoring/mentor/students', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@listAssignedStudents');
 $router->get('/mentoring/mentor/students/{id}', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@getAssignedStudentDetail');
 $router->post('/mentoring/mentor/reviews/{id}/feedback', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@submitFeedback');
-$router->post('/mentoring/mentor/reviews/{id}/discussion', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@postDiscussion');
+$router->post('/mentoring/mentor/reviews/{id}/discussion', \CNM\Dashboard\App\Controllers\MentorWorkflowController::class . '@postMentorDiscussion');
 
 $router->web('/admin/mentoring', 'CNM\\Dashboard\\App\\Controllers\\MentorWorkflowController@showMentorWorkspaceWeb', [
     LoginMiddleware::class,

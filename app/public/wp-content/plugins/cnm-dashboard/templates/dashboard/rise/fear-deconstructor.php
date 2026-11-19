@@ -176,9 +176,7 @@ if ($validTasksCount < 5 || $needsHealing) {
             'history_count'   => count($history),
         ];
         $recoveryStatus = \CNM\Dashboard\Controllers\DashboardController::buildDynamicProtocol($pFear, $sFear, $healContext);
-        if (!empty($latest['id'])) {
-            $wpdb->update($table, ['recovery_status' => json_encode($recoveryStatus)], ['id' => $latest['id']]);
-        }
+        // Derived protocol kept purely in memory on GET (never mutate DB on read).
     }
 }
 

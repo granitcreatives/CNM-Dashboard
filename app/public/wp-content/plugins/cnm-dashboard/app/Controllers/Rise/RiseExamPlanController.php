@@ -176,10 +176,45 @@ class RiseExamPlanController
             exit;
         }
 
+        $scoresTbl = $GLOBALS['wpdb']->prefix . 'cnm_test_scores';
+        $autItemsTbl = $GLOBALS['wpdb']->prefix . 'cnm_mock_autopsy_items';
+        $externalScore = null;
+        $slipCount = 0;
+        $slipLoss = 0.0;
+        $subjectMistakes = [];
+
+        try {
+            $externalScore = $GLOBALS['wpdb']->get_row($GLOBALS['wpdb']->prepare(
+                "SELECT score_obtained, max_marks, incorrect_count, unattempted_count, physics_marks, chemistry_marks, math_bio_marks, time_taken_seconds FROM {$scoresTbl} WHERE student_id = %d ORDER BY attempt_date DESC, score_id DESC LIMIT 1",
+                $targetStudentId
+            ), ARRAY_A);
+
+            $slipRow = $GLOBALS['wpdb']->get_row($GLOBALS['wpdb']->prepare(
+                "SELECT COUNT(*) AS cnt, COALESCE(SUM(marks_difference), 0) AS total_loss FROM {$autItemsTbl} WHERE student_id = %d AND (primary_cause LIKE %s OR primary_cause LIKE %s OR primary_cause LIKE %s)",
+                $targetStudentId,
+                '%calculation%', '%formula%', '%misread%'
+            ), ARRAY_A);
+            if ($slipRow) {
+                $slipCount = (int)$slipRow['cnt'];
+                $slipLoss = (float)$slipRow['total_loss'];
+            }
+
+            $subjectMistakes = $GLOBALS['wpdb']->get_results($GLOBALS['wpdb']->prepare(
+                "SELECT subject, COUNT(*) AS items, AVG(NULLIF(time_spent_seconds, 0)) AS avg_sec, SUM(marks_difference) AS loss FROM {$autItemsTbl} WHERE student_id = %d GROUP BY subject",
+                $targetStudentId
+            ), ARRAY_A) ?: [];
+        } catch (Throwable $dbErr) {
+            // Non-fatal
+        }
+
         $innerContent = $this->view->render('rise/analytics', [
-            'payload'        => $payload,
-            'studentId'      => $targetStudentId,
-            'is_parent_view' => $isParent,
+            'payload'             => $payload,
+            'studentId'           => $targetStudentId,
+            'is_parent_view'      => $isParent,
+            'external_test_score' => $externalScore,
+            'slip_count'          => $slipCount,
+            'slip_loss'           => $slipLoss,
+            'subject_mistakes'    => $subjectMistakes,
         ]);
 
         $html = $this->view->render('layouts/student-shell', [
@@ -210,7 +245,9 @@ class RiseExamPlanController
         $targetStudentId = $this->resolveTargetStudentId(null, $currentUserId);
         $user = get_userdata($currentUserId);
         $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
-        $examType = isset($_GET['exam_type']) ? sanitize_text_field((string)$_GET['exam_type']) : 'JEE';
+        $targetExamMeta = (string) get_user_meta($targetStudentId, 'cnm_target_exam', true);
+        $defaultExam = (stripos($targetExamMeta, 'NEET') !== false) ? 'NEET' : 'JEE';
+        $examType = isset($_GET['exam_type']) ? sanitize_text_field((string)$_GET['exam_type']) : $defaultExam;
 
         try {
             $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
@@ -266,10 +303,22 @@ class RiseExamPlanController
             exit;
         }
 
+        $autItemsTbl = $GLOBALS['wpdb']->prefix . 'cnm_mock_autopsy_items';
+        $causeRows = [];
+        try {
+            $causeRows = $GLOBALS['wpdb']->get_results($GLOBALS['wpdb']->prepare(
+                "SELECT primary_cause, COUNT(*) AS cnt, COALESCE(SUM(marks_difference), 0) AS loss FROM {$autItemsTbl} WHERE student_id = %d GROUP BY primary_cause",
+                $targetStudentId
+            ), ARRAY_A) ?: [];
+        } catch (Throwable $dbErr) {
+            // Non-fatal
+        }
+
         $innerContent = $this->view->render('rise/autopsy', [
             'analyticsPayload' => $analyticsPayload,
             'studentId'        => $targetStudentId,
             'is_parent_view'   => $isParent,
+            'cause_breakdown'  => $causeRows,
         ]);
 
         $html = $this->view->render('layouts/student-shell', [
@@ -322,7 +371,10 @@ class RiseExamPlanController
             $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
             $user = get_userdata($currentUserId);
             $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
-            $examType = sanitize_text_field((string)($request->get_param('exam_type') ?: 'JEE'));
+
+            $targetExamMeta = (string) get_user_meta($targetStudentId, 'cnm_target_exam', true);
+            $defaultExam = (stripos($targetExamMeta, 'NEET') !== false) ? 'NEET' : 'JEE';
+            $examType = sanitize_text_field((string)($request->get_param('exam_type') ?: $defaultExam));
 
             $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
             $data = $this->service->getExamPlanPayload($currentUserId, $targetStudentId, $examType, $isParent);
@@ -358,6 +410,62 @@ class RiseExamPlanController
 
             $options = $this->extractMutationOptions($request, $body);
             $result = $this->service->saveLogistics($targetStudentId, $examType, $checklist, $options);
+
+            // Also support optional three_round_budget, guardrails, and readiness_checklist if provided
+            if (isset($body['three_round_budget']) || isset($body['guardrails']) || isset($body['readiness_checklist'])) {
+                $tacticalData = [];
+                if (isset($body['three_round_budget'])) {
+                    $tacticalData['three_round_budget'] = (array) $body['three_round_budget'];
+                }
+                if (isset($body['guardrails'])) {
+                    $tacticalData['guardrails'] = (array) $body['guardrails'];
+                }
+                if (isset($body['readiness_checklist'])) {
+                    $tacticalData['readiness_checklist'] = (array) $body['readiness_checklist'];
+                }
+                $tacticalOptions = $options;
+                $tacticalOptions['action_id'] = ($options['action_id'] ?? 'act_tactical') . '_tactical';
+                $result = $this->service->saveTacticalState($targetStudentId, $examType, $tacticalData, $tacticalOptions);
+            }
+
+            return $this->buildMutationResponse($result, $options, 200);
+        } catch (Throwable $e) {
+            return $this->fail($e);
+        }
+    }
+
+    /**
+     * POST /wp-json/cnm-dashboard/v1/rise/exam-plan/tactical-state
+     * Persist 3-Round Paper Time Allocator, Negative-Marking Guardrails & Readiness Checklist.
+     */
+    public function saveTacticalState(WP_REST_Request $request): WP_REST_Response
+    {
+        try {
+            $currentUserId = get_current_user_id();
+            $targetStudentId = $this->resolveTargetStudentId($request, $currentUserId);
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'write');
+
+            $json = $request->get_json_params();
+            $params = $request->get_params();
+            $body = is_array($json) && !empty($json) ? $json : $params;
+
+            $targetExamMeta = (string) get_user_meta($targetStudentId, 'cnm_target_exam', true);
+            $defaultExam = (stripos($targetExamMeta, 'NEET') !== false) ? 'NEET' : 'JEE';
+            $examType = sanitize_text_field((string)($body['exam_type'] ?? $request->get_param('exam_type') ?? $defaultExam));
+
+            $tacticalData = [];
+            if (isset($body['three_round_budget'])) {
+                $tacticalData['three_round_budget'] = (array) $body['three_round_budget'];
+            }
+            if (isset($body['guardrails'])) {
+                $tacticalData['guardrails'] = (array) $body['guardrails'];
+            }
+            if (isset($body['readiness_checklist'])) {
+                $tacticalData['readiness_checklist'] = (array) $body['readiness_checklist'];
+            }
+
+            $options = $this->extractMutationOptions($request, $body);
+            $result = $this->service->saveTacticalState($targetStudentId, $examType, $tacticalData, $options);
 
             return $this->buildMutationResponse($result, $options, 200);
         } catch (Throwable $e) {

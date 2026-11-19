@@ -38,7 +38,7 @@ $cpTargetExam = '';
 if (is_object($dto ?? null) && !empty($dto->targetExam)) {
     $cpTargetExam = strtoupper((string) $dto->targetExam);
 } else {
-    $cpTargetExam = strtoupper((string) get_user_meta($cpTargetStudentId, 'target_exam', true));
+    $cpTargetExam = strtoupper((string) (get_user_meta($cpTargetStudentId, 'cnm_target_exam', true) ?: get_user_meta($cpTargetStudentId, 'target_exam', true)));
 }
 $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
 ?>

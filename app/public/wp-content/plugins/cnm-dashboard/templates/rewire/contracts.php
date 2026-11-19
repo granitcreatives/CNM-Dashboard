@@ -253,9 +253,9 @@ $statusLabels = ['open' => 'Open', 'watching' => 'Watching', 'resolved' => 'Reso
             <p style="font-size: 12px; color: #64748b; margin: 0 0 20px;">
                 🔒 Privacy Guarantee: Your Inner Study Script, Self-Definition, and personal reflections can NEVER be viewed by anyone else.
             </p>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" id="btnCancelSharePreview" class="cnm-rewire-btn cnm-rewire-btn-ghost">Cancel</button>
-                <button type="button" id="btnConfirmShareSnapshot" class="cnm-rewire-btn cnm-rewire-btn-primary">Confirm &amp; Share</button>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="btnCancelSharePreview" class="cnm-rewire-btn cnm-rewire-btn-ghost" style="min-height: 44px;">Cancel</button>
+                <button type="button" id="btnConfirmShareSnapshot" class="cnm-rewire-btn cnm-rewire-btn-primary" style="min-height: 44px;">Confirm &amp; Share</button>
             </div>
         </div>
     </div>
@@ -267,9 +267,9 @@ $statusLabels = ['open' => 'Open', 'watching' => 'Watching', 'resolved' => 'Reso
             <p style="color: #94a3b8; font-size: 13.5px; margin: 0 0 20px;">
                 Are you sure you want to stop sharing this snapshot? Your mentor will no longer be able to view this review or its contract notes.
             </p>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" id="btnCancelRevoke" class="cnm-rewire-btn cnm-rewire-btn-ghost">Keep Sharing</button>
-                <button type="button" id="btnConfirmRevoke" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">Stop Sharing</button>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="btnCancelRevoke" class="cnm-rewire-btn cnm-rewire-btn-ghost" style="min-height: 44px;">Keep Sharing</button>
+                <button type="button" id="btnConfirmRevoke" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px; background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">Stop Sharing</button>
             </div>
         </div>
     </div>
@@ -505,10 +505,21 @@ $statusLabels = ['open' => 'Open', 'watching' => 'Watching', 'resolved' => 'Reso
             });
             if (picked.length === 0) { C.toast('Tick at least one section to share.'); return; }
             if (previewSections) {
-                previewSections.innerHTML = '<strong>Selected Sections (' + picked.length + '):</strong><ul style="margin:6px 0 0 16px; padding:0;">' +
-                    pickedLabels.map(function(l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+                previewSections.textContent = '';
+                const strong = document.createElement('strong');
+                strong.textContent = 'Selected Sections (' + picked.length + '):';
+                previewSections.appendChild(strong);
+                const ul = document.createElement('ul');
+                ul.style.cssText = 'margin:6px 0 0 16px; padding:0;';
+                pickedLabels.forEach(function(l) {
+                    const li = document.createElement('li');
+                    li.textContent = l;
+                    ul.appendChild(li);
+                });
+                previewSections.appendChild(ul);
             }
             shareModal.style.display = 'flex';
+            if (confirmShareBtn) { confirmShareBtn.focus(); }
         });
 
         if (cancelShareBtn) {
@@ -577,6 +588,17 @@ $statusLabels = ['open' => 'Open', 'watching' => 'Watching', 'resolved' => 'Reso
             pendingRevokeUid = null;
         });
     }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape') return;
+        if (shareModal && shareModal.style.display === 'flex') {
+            shareModal.style.display = 'none';
+        }
+        if (revokeModal && revokeModal.style.display === 'flex') {
+            revokeModal.style.display = 'none';
+            pendingRevokeUid = null;
+        }
+    });
 })();
 </script>
 

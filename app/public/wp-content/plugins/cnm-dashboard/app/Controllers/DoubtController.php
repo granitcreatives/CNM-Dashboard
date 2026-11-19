@@ -90,7 +90,8 @@ class DoubtController {
         $params = $this->extractParams($request);
         $target = isset($params['student_id']) ? (int) $params['student_id'] : 0;
 
-        if (!$target && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+        $isAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+        if (!$target && $isAdmin && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
             $target = (int) $_COOKIE['cnm_admin_switched_student_id'];
         }
 

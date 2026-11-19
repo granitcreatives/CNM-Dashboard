@@ -198,7 +198,24 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
     if (!root) return;
     var restNonce = (window.wpApiSettings && window.wpApiSettings.nonce) ? window.wpApiSettings.nonce : '<?php echo esc_js(wp_create_nonce('wp_rest')); ?>';
     var msg = document.getElementById('cnm-queue-message');
-    function aid() { return 'reassess_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9); }
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+    function getCardActionId(item, choiceId) {
+        if (!item) return 'reassess_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        var key = String(choiceId || '');
+        if (item.dataset.pendingChoiceId !== key || !item.dataset.pendingActionId) {
+            item.dataset.pendingChoiceId = key;
+            item.dataset.pendingActionId = 'reassess_' + (item.getAttribute('data-reassessment-id') || '0') + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        }
+        return item.dataset.pendingActionId;
+    }
     function say(t, redeemed) {
         if (!msg) return;
         msg.textContent = t;
@@ -392,14 +409,16 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
             var id = item.getAttribute('data-reassessment-id');
             var lessonId = parseInt(item.getAttribute('data-lesson-id'), 10) || 0;
             var group = item.querySelectorAll('.cnm-queue-choice');
+            var choiceId = btn.getAttribute('data-choice-id');
+            var actionId = getCardActionId(item, choiceId);
             Array.prototype.forEach.call(group, function (b) { b.disabled = true; });
             fetch('/wp-json/cnm-dashboard/v1/reinforce/reassessments/' + encodeURIComponent(id) + '/answer', {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
                 body: JSON.stringify({
-                    choice_id: btn.getAttribute('data-choice-id'),
-                    action_id: aid(),
+                    choice_id: choiceId,
+                    action_id: actionId,
                     confidence_level: activeConfidence || 'unspecified'
                 })
             }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
@@ -409,6 +428,8 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                       Array.prototype.forEach.call(group, function (b) { b.disabled = false; });
                       return;
                   }
+                  delete item.dataset.pendingActionId;
+                  delete item.dataset.pendingChoiceId;
                   var passed = !!(res.data.result && (res.data.result.is_correct || res.data.result.status === 'passed'));
                   var verdict = buildCalibrationVerdict(activeConfidence, passed);
                   renderCalibrationInsight(verdict);
@@ -436,23 +457,26 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                       item.appendChild(feedbackWrap);
                   }
 
-                  var explanationText = (res.data.result && res.data.result.explanation) ? res.data.result.explanation : '';
+                  var explanationText = (res.data.result && res.data.result.explanation) ? String(res.data.result.explanation) : '';
+                  var safeExplanationHtml = explanationText ? escapeHtml(explanationText) : '';
                   if (passed) {
                       item.classList.add('is-redeemed-flash');
+                      basePassed = basePassed + 1;
                       try {
                           sessionStreak = sessionStreak + 1;
                           window.sessionStorage.setItem('cnm_reassess_streak', String(sessionStreak));
                       } catch (e) {}
                       if (streakEl) {
-                          streakEl.textContent = '🔥 ' + (basePassed + 1) + ' Redeemed · ' + sessionStreak + 'x Session Streak';
+                          streakEl.textContent = '🔥 ' + basePassed + ' Redeemed · ' + sessionStreak + 'x Session Streak';
                       }
                       say('🏆 Mistake Redeemed! ' + verdict.label + ' — Passed independently; no mission was auto-completed.', true);
 
                       feedbackWrap.innerHTML = '<div style="margin-top: 12px; padding: 12px; border-radius: 8px; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3); color: #34D399;">' +
                           '<strong>✓ Passed Independently!</strong>' +
-                          (explanationText ? '<div style="font-size: 13px; color: #F4F7FC; margin-top: 4px;">' + explanationText + '</div>' : '') +
+                          (safeExplanationHtml ? '<div style="font-size: 13px; color: #F4F7FC; margin-top: 4px;">' + safeExplanationHtml + '</div>' : '') +
                       '</div>';
                   } else {
+                      sessionStreak = 0;
                       try { window.sessionStorage.setItem('cnm_reassess_streak', '0'); } catch (e) {}
                       say('⚠️ ' + verdict.label + ' — Review the idea and try again when the question reopens.', false);
 
@@ -463,7 +487,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                       feedbackWrap.innerHTML = '<div style="margin-top: 12px; padding: 12px; border-radius: 8px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #F87171;">' +
                           '<strong>⚠️ Needs Revision</strong>' +
                           '<div style="font-size: 13px; color: #F4F7FC; margin-top: 4px;">' +
-                              (explanationText || 'Blind spot captured. Review the concept and formula before this question re-opens for your next spaced attempt.') +
+                              (safeExplanationHtml || 'Blind spot captured. Review the concept and formula before this question re-opens for your next spaced attempt.') +
                           '</div>' +
                           lessonLinkHtml +
                       '</div>';

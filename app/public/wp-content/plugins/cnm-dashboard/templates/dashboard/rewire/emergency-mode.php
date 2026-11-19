@@ -247,17 +247,15 @@ if ($lastSessionDate !== null && $lastSessionDate < $todayStr) {
         $emData['last_archived_date'] = $lastSessionDate;
     }
 
-    // Reset ONLY today's session data
+    // Reset ONLY today's session data in memory (never persist on GET)
     $emData['last_session_date']   = $todayStr;
     $emData['mvd_tasks']           = $defaultMvdTasks;
     $emData['breathing_cycles']     = 0;
     $emData['breathing_completed']  = false;
     $emData['mvd_completed']        = false;
     $emData['history']              = $history;
-
-    $stateNeedsSave = true;
 } else if ($lastSessionDate === null) {
-    // Initial setup: Populate complete active state to prevent data loss
+    // Initial display defaults in memory (persist only on explicit POST/REST actions)
     $emData['last_session_date']   = $todayStr;
     $emData['mvd_tasks']           = (!empty($emData['mvd_tasks']) && is_array($emData['mvd_tasks'])) ? $emData['mvd_tasks'] : $defaultMvdTasks;
     $emData['breathing_cycles']     = (int) ($emData['breathing_cycles'] ?? 0);
@@ -268,16 +266,9 @@ if ($lastSessionDate !== null && $lastSessionDate < $todayStr) {
     $emData['consistency']          = $consistency;
     $emData['energy_level']         = $energyLevel;
     $emData['motivation_level']     = $motivationLevel;
-
-    $stateNeedsSave = true;
 } else {
-    // Ensure history is always updated in emData
+    // Keep derived history in memory for display only (no GET-time DB write)
     $emData['history'] = $history;
-    $stateNeedsSave = true;
-}
-
-if ($stateNeedsSave) {
-    $repo->saveState($studentId, 'emergency_mode', 'default', $emData);
 }
 
 // Hydrate current daily state from loaded database array

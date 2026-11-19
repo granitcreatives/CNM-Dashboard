@@ -338,20 +338,23 @@ $debriefCardPayload = [
         </p>
 
         <?php if ($isParent): ?>
-            <!-- Parent view of debrief reflection -->
-            <div class="cnm-rise-debrief-parent-view">
-                <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-title">Self-Reported Pressure Level</span>
-                    <span class="cnm-rise-metric-num"><?php echo (int)($debrief['pressure_rating'] ?? 3); ?> / 5</span>
+            <!-- Parent read-only view: private self-reflection ratings & notes are redacted -->
+            <?php
+                $hasDebriefSubmission = !empty($debrief) && (
+                    !empty($debrief['submitted_at']) ||
+                    !empty($debrief['updated_at']) ||
+                    (isset($debrief['pressure_rating']) && $debrief['pressure_rating'] !== null && $debrief['pressure_rating'] !== '') ||
+                    (isset($debrief['focus_rating']) && $debrief['focus_rating'] !== null && $debrief['focus_rating'] !== '') ||
+                    (!empty($debrief['pacing_reflection']))
+                );
+            ?>
+            <div class="cnm-rise-debrief-parent-view" style="padding: 16px; border-radius: 10px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.2);">
+                <div style="font-weight: 700; color: #F4F7FC; margin-bottom: 6px;">
+                    <?php echo $hasDebriefSubmission ? 'Student Debrief Status: Submitted (Private)' : 'Student Debrief Status: Not submitted yet'; ?>
                 </div>
-                <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-title">Focus Level</span>
-                    <span class="cnm-rise-metric-num"><?php echo (int)($debrief['focus_rating'] ?? 3); ?> / 5</span>
-                </div>
-                <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-title">Pacing Assessment</span>
-                    <span class="cnm-rise-metric-num" style="font-size: 18px;"><?php echo esc_html(ucfirst(str_replace('_', ' ', $debrief['pacing_reflection'] ?? 'balanced'))); ?></span>
-                </div>
+                <p style="margin: 0; font-size: 13.5px; color: #94A3B8; line-height: 1.5;">
+                    Personal pressure ratings, focus ratings, and pacing reflections are private to the student in parent read-only view.
+                </p>
             </div>
         <?php else: ?>
             <!-- Interactive Student Reflection Form -->

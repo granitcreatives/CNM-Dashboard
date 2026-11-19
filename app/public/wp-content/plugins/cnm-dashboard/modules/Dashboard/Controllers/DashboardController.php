@@ -5719,7 +5719,8 @@ class DashboardController {
     public static function resolveStudentId($studentId = 0): int {
         $sid = (int)$studentId;
         if (!$sid) {
-            if (isset($_COOKIE['cnm_admin_switched_student_id']) && (int)$_COOKIE['cnm_admin_switched_student_id'] > 0) {
+            $isAdmin = current_user_can('manage_options');
+            if ($isAdmin && isset($_COOKIE['cnm_admin_switched_student_id']) && (int)$_COOKIE['cnm_admin_switched_student_id'] > 0) {
                 $sid = (int)$_COOKIE['cnm_admin_switched_student_id'];
             } elseif (isset($_GET['student_id']) && (int)$_GET['student_id'] > 0) {
                 $sid = (int)$_GET['student_id'];

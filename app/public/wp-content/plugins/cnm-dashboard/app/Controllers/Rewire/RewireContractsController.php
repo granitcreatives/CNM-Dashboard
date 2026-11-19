@@ -222,8 +222,9 @@ class RewireContractsController extends RewireWorkspaceController
             return new WP_REST_Response(['success' => false, 'error' => 'Unauthorized.'], 401);
         }
         $target = $this->resolveTargetStudentId($request, $currentUserId);
+        $context = sanitize_text_field((string) ($request->get_param('context') ?? ''));
         try {
-            $data = $this->contracts->listMentorShares($currentUserId, $target, (int) ($request->get_param('student_id') ?: 0));
+            $data = $this->contracts->listMentorShares($currentUserId, $target, (int) ($request->get_param('student_id') ?: 0), $context);
             return new WP_REST_Response(['success' => true, 'data' => $data], 200);
         } catch (Throwable $e) {
             return $this->fail($e);

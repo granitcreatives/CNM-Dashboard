@@ -40,6 +40,17 @@ $hasSearchQuery = ($activeQuery !== '');
 $restoredItem = trim((string) ($restored_item_key ?? ''));
 $targetStudentId = (int) ($studentId ?? get_current_user_id());
 $isPreviewMode = !empty($isAdminPreview);
+$libCurrentUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
+$libRoles = ($libCurrentUser && isset($libCurrentUser->roles)) ? (array) $libCurrentUser->roles : [];
+$isParentReadOnly = !empty($isParentReadOnly)
+    || !empty($is_parent_read_only)
+    || !empty($isParentView)
+    || $isPreviewMode
+    || (!current_user_can('manage_options') && (
+        in_array('parent', $libRoles, true)
+        || in_array('cnm_parent', $libRoles, true)
+        || current_user_can('cnm_view_parent_dashboard')
+    ));
 
 $splitFormulaExpression = static function (string $expr, string $fallbackName = ''): array {
     $trimmed = trim($expr);
@@ -59,6 +70,7 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
 
 <div id="cnm-concept-library-root"
      data-student-id="<?php echo esc_attr((string) $targetStudentId); ?>"
+     data-read-only="<?php echo !empty($isParentReadOnly) ? '1' : '0'; ?>"
      data-library-status="<?php echo esc_attr($libStatus); ?>"
      data-bookmarks-status="<?php echo esc_attr($bookmarksStatus); ?>"
      data-active-subject="<?php echo esc_attr($activeSubject); ?>"
@@ -2046,7 +2058,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     saveOcclusionState();
                     syncLibraryOcclusionDom();
 
-                    // Wire persistence to Review Queue
+                    var isReadOnlyViewer = rootEl.getAttribute('data-read-only') === '1';
+                    if (isReadOnlyViewer) {
+                        return;
+                    }
+                    if (revAgainBtn.disabled || aItem.dataset.rqInFlight === '1') {
+                        return;
+                    }
+
+                    // Wire idempotent persistence to Review Queue
                     var card = aItem.closest('.cnm-library-resource-card');
                     var titleEl = card ? card.querySelector('.cnm-library-resource-card__title') : null;
                     var subjectEl = card ? card.querySelector('.cnm-rcx-badge-subject, .badge') : null;
@@ -2054,6 +2074,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     var conceptTitle = (titleEl ? titleEl.textContent.trim() : 'Formula Recall') + ' — ' + (aKey.indexOf('::sum') !== -1 ? 'Summary Recall' : 'Formula Card');
                     var recallPrompt = exprEl ? exprEl.textContent.trim() : (titleEl ? titleEl.textContent.trim() : 'Active recall');
                     var subject = subjectEl ? subjectEl.textContent.trim() : 'General';
+                    var sourceKey = 'library_occlusion:' + String(studentId) + ':' + aKey;
+                    var actionId = 'rq_' + sourceKey.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+
+                    aItem.dataset.rqInFlight = '1';
+                    revAgainBtn.disabled = true;
+                    var origBtnText = revAgainBtn.textContent;
+                    revAgainBtn.textContent = 'Queuing...';
 
                     fetch(apiBase + '/review-queue/items', {
                         method: 'POST',
@@ -2066,9 +2093,44 @@ document.addEventListener('DOMContentLoaded', function() {
                             concept_title: conceptTitle,
                             subject: subject,
                             recall_prompt: recallPrompt,
-                            short_note: 'Queued via Occlusion Self-Test (Review Again ↻)'
+                            short_note: 'Queued via Occlusion Self-Test (Review Again ↻)',
+                            source_key: sourceKey,
+                            action_id: actionId
                         })
+                    }).then(function(r) {
+                        return r.json().catch(function() { return {}; }).then(function(d) {
+                            return { ok: r.ok, status: r.status, data: d };
+                        });
+                    }).then(function(res) {
+                        delete aItem.dataset.rqInFlight;
+                        revAgainBtn.disabled = false;
+                        if (res.ok && res.data && res.data.status !== 'error' && res.data.success !== false) {
+                            revAgainBtn.textContent = '✓ Queued for Review';
+                        } else {
+                            revAgainBtn.textContent = origBtnText || 'Review Again ↻';
+                            var fb = aItem.querySelector('.cnm-rcx-rq-feedback');
+                            if (!fb) {
+                                fb = document.createElement('div');
+                                fb.className = 'cnm-rcx-rq-feedback';
+                                fb.setAttribute('role', 'status');
+                                fb.style.cssText = 'font-size:12px;color:#fbbf24;margin-top:6px;';
+                                aItem.appendChild(fb);
+                            }
+                            fb.textContent = (res.data && res.data.message) ? res.data.message : 'Review queue temporarily unavailable.';
+                        }
                     }).catch(function(err) {
+                        delete aItem.dataset.rqInFlight;
+                        revAgainBtn.disabled = false;
+                        revAgainBtn.textContent = origBtnText || 'Review Again ↻';
+                        var fb = aItem.querySelector('.cnm-rcx-rq-feedback');
+                        if (!fb) {
+                            fb = document.createElement('div');
+                            fb.className = 'cnm-rcx-rq-feedback';
+                            fb.setAttribute('role', 'status');
+                            fb.style.cssText = 'font-size:12px;color:#fbbf24;margin-top:6px;';
+                            aItem.appendChild(fb);
+                        }
+                        fb.textContent = 'Could not reach review queue. Click Review Again to retry.';
                         console.warn('[ReviewQueue Save Warning]', err);
                     });
                 }

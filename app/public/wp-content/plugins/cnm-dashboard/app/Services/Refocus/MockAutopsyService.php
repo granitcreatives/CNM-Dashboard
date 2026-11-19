@@ -551,6 +551,8 @@ class MockAutopsyService
             $riseRows = [];
         }
 
+        $hasRiseEntitlement = $isAdmin || ($this->entitlementRepo && $this->entitlementRepo->hasAccess($studentId, 'rise'));
+
         foreach (($riseRows ?: []) as $rRow) {
             $rUid = (string) $rRow['attempt_uid'];
             $attemptKey = 'rise_' . $rUid;
@@ -585,7 +587,8 @@ class MockAutopsyService
                 'rise_attempt_uid'         => $rUid,
                 'is_aggregate_only'        => false,
                 'is_self_reported'         => false,
-                'source_content_available' => true,
+                'source_content_available' => $hasRiseEntitlement,
+                'restriction_reason'       => $hasRiseEntitlement ? null : 'Active RISE entitlement is required to view question-level rehearsal review.',
                 'source_badge'             => 'RISE ' . strtoupper((string) ($rRow['exam_type'] ?? 'CBT')) . ' Rehearsal',
                 'test_title'               => $title,
                 'course_title'             => 'RISE CBT Exam-Hall',
@@ -698,7 +701,29 @@ class MockAutopsyService
                     'attempt_key' => 'score_' . $id,
                 ];
             }
-            throw new InvalidArgumentException('Invalid attempt_key format. Expected chk_{id} or score_{id}.');
+            if (preg_match('/^rise_([a-zA-Z0-9_-]+)$/', $rawKey, $m)) {
+                $uid = (string) $m[1];
+                if ($uid === '') {
+                    throw new InvalidArgumentException('Invalid RISE rehearsal attempt identifier.');
+                }
+                return [
+                    'source_type' => 'rise_rehearsal',
+                    'id'          => $uid,
+                    'rise_uid'    => $uid,
+                    'attempt_key' => 'rise_' . $uid,
+                ];
+            }
+            throw new InvalidArgumentException('Invalid attempt_key format. Expected chk_{id}, score_{id}, or rise_{uid}.');
+        }
+
+        if (isset($params['rise_uid']) && $params['rise_uid'] !== '' && $params['rise_uid'] !== null) {
+            $uid = sanitize_text_field((string)$params['rise_uid']);
+            return [
+                'source_type' => 'rise_rehearsal',
+                'id'          => $uid,
+                'rise_uid'    => $uid,
+                'attempt_key' => 'rise_' . $uid,
+            ];
         }
 
         if (isset($params['attempt_id']) && $params['attempt_id'] !== '' && $params['attempt_id'] !== null) {
@@ -757,6 +782,16 @@ class MockAutopsyService
                 $reviewQueueLookup,
                 $rankRatings
             );
+        } elseif ($selector['source_type'] === 'rise_rehearsal') {
+            $workspace = $this->buildRiseRehearsalWorkspace(
+                $studentId,
+                (string) $selector['id'],
+                $isAdmin,
+                $plannerLookup,
+                $reassessLookup,
+                $reviewQueueLookup,
+                $rankRatings
+            );
         } else {
             $workspace = $this->buildAggregateScoreWorkspace(
                 $studentId,
@@ -788,6 +823,330 @@ class MockAutopsyService
         }
 
         return $workspace;
+    }
+
+    /**
+     * Build workspace for a RISE Timed Rehearsal attempt (read-only from wp_cnm_rise_rehearsal_attempts).
+     */
+    protected function buildRiseRehearsalWorkspace(
+        int $studentId,
+        string $attemptUid,
+        bool $isAdmin,
+        array $plannerLookup,
+        array $reassessLookup,
+        array $reviewQueueLookup,
+        array $rankRatings
+    ): array {
+        $tRise = $this->wpdb->prefix . 'cnm_rise_rehearsal_attempts';
+        $row = $this->runCheckedDbRead('rise_rehearsal_attempt_detail', function () use ($tRise, $attemptUid) {
+            return $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$tRise} WHERE attempt_uid = %s LIMIT 1",
+                $attemptUid
+            ), ARRAY_A);
+        }, 'Unable to read RISE rehearsal attempt record');
+
+        if (!$row) {
+            throw new MockAutopsyConflictException('Rehearsal attempt not found.', 'attempt_not_found', [], 404);
+        }
+
+        if ((int) $row['student_id'] !== $studentId) {
+            throw new MockAutopsyConflictException('Forbidden: you do not have access to this test attempt.', 'attempt_ownership_denied', [], 403);
+        }
+
+        if (!in_array((string) ($row['status'] ?? ''), ['submitted', 'expired', 'completed'], true)) {
+            throw new InvalidArgumentException('Only submitted or completed test attempts can be analysed in Mock Autopsy.');
+        }
+
+        $hasRiseEntitlement = $isAdmin || ($this->entitlementRepo && $this->entitlementRepo->hasAccess($studentId, 'rise'));
+        $sourceContentAvailable = $hasRiseEntitlement;
+        $contentRestricted = !$sourceContentAvailable;
+        $restrictionReason = $contentRestricted ? 'Active RISE program entitlement is required to view question prompts and worked solutions.' : null;
+
+        $snapshotQuestions = !empty($row['questions_snapshot_json']) ? (json_decode((string) $row['questions_snapshot_json'], true) ?: []) : [];
+        $answers = !empty($row['responses_json']) ? (json_decode((string) $row['responses_json'], true) ?: []) : (!empty($row['answers_json']) ? (json_decode((string) $row['answers_json'], true) ?: []) : []);
+        $scoreSummary = !empty($row['score_summary_json']) ? (json_decode((string) $row['score_summary_json'], true) ?: []) : [];
+
+        // Load saved autopsy if one exists
+        $autopsiesData = $this->loadStudentAutopsiesReadOnly($studentId);
+        $autopsy = $autopsiesData['by_rise'][$attemptUid] ?? null;
+        if ($autopsy === null) {
+            $autopsy = $this->loadAutopsyForRiseAttemptReadOnly($studentId, $attemptUid);
+        }
+
+        $savedItemsByQid = [];
+        $savedItemsByRef = [];
+        $savedItemsRaw = [];
+        if ($autopsy !== null) {
+            $savedItemsRaw = $this->loadAutopsyItemsByUidReadOnly($studentId, (string) $autopsy['autopsy_uid']);
+            foreach ($savedItemsRaw as $it) {
+                $qKey = (int) ($it['question_id'] ?? 0);
+                if ($qKey > 0) {
+                    $savedItemsByQid[$qKey] = $it;
+                }
+                $qRef = trim((string) ($it['question_ref'] ?? ''));
+                if ($qRef !== '') {
+                    $savedItemsByRef[strtoupper($qRef)] = $it;
+                }
+            }
+        }
+
+        $scheme = [
+            'available'         => true,
+            'label'             => 'Standard Marking (+4 / -1)',
+            'correct_marks'     => 4.0,
+            'incorrect_marks'   => -1.0,
+            'unattempted_marks' => 0.0,
+            'score_obtained'    => (float) $row['score_obtained'],
+            'max_marks'         => (float) $row['max_score'],
+        ];
+
+        $questions = [];
+        $filterSubjects = [];
+        $filterDifficulties = [];
+        $qIndex = 0;
+
+        foreach ($snapshotQuestions as $sq) {
+            $qIndex++;
+            $qId = (int) ($sq['id'] ?? $qIndex);
+            $userAns = $answers[$qId] ?? ($answers[(string) $qId] ?? ($answers[$qIndex - 1] ?? null));
+            $userChoice = is_array($userAns)
+                ? ($userAns['choice_id'] ?? ($userAns['selected_choice'] ?? ($userAns['user_choice'] ?? null)))
+                : (is_string($userAns) ? $userAns : null);
+            $correctChoice = (string) ($sq['correct_choice_id'] ?? '');
+
+            $isUnattempted = ($userChoice === null || $userChoice === '' || (!empty($userAns['status']) && $userAns['status'] === 'unattempted'));
+            $isCorrect = (!$isUnattempted && $userChoice === $correctChoice);
+            $outcome = $isUnattempted ? 'unattempted' : ($isCorrect ? 'correct' : 'incorrect');
+
+            $subj = trim((string) ($sq['subject'] ?? 'General'));
+            $diff = 'medium';
+            $difficultyKey = 'medium';
+            $difficultyLabel = 'Medium';
+            $topicLabel = $subj !== '' ? $subj : 'General';
+            $topicFilterKey = sanitize_key($topicLabel);
+
+            $filterDifficulties[$difficultyKey] = $difficultyLabel;
+            $filterSubjects[$topicFilterKey] = $topicLabel;
+
+            $savedItem = $savedItemsByQid[$qId] ?? ($savedItemsByRef['Q' . $qIndex] ?? null);
+
+            $pts = $this->computeQuestionMarks($outcome, $scheme);
+            $difficultyKey = 'medium';
+            $difficultyLabel = 'Medium';
+            $topicLabel = $subj;
+            $topicFilterKey = sanitize_key($subj);
+            $hasTiming = is_array($userAns) && isset($userAns['time_spent_seconds']);
+            $timeSeconds = $hasTiming ? (int) $userAns['time_spent_seconds'] : null;
+            $timingLabel = $hasTiming ? ($timeSeconds . 's') : 'Timing unavailable';
+            $userAnswerLabel = $isUnattempted ? 'Unanswered' : ($userChoice ?? '—');
+            $correctAnswerLabel = $sourceContentAvailable ? $correctChoice : 'Restricted';
+
+            $isConfirmed = ($savedItem !== null && !empty($savedItem['is_classification_confirmed']));
+            $savedCause = $savedItem !== null ? (string) ($savedItem['primary_cause'] ?? '') : '';
+            $savedContrib = ($isConfirmed && !empty($savedItem['contributing_causes']))
+                ? array_values(array_filter(array_map('trim', explode(',', (string) $savedItem['contributing_causes']))))
+                : [];
+            $isFlagged = ($savedItem !== null && !empty($savedItem['is_flagged_for_review']));
+            $proposedCorrection = ($savedItem !== null && !empty($savedItem['proposed_correction_json']))
+                ? (json_decode((string) $savedItem['proposed_correction_json'], true) ?: [])
+                : [];
+
+            $safeChoices = [];
+            if ($sourceContentAvailable && !empty($sq['choices']) && is_array($sq['choices'])) {
+                foreach ($sq['choices'] as $c) {
+                    $safeChoices[] = [
+                        'id'   => (string) ($c['id'] ?? ''),
+                        'text' => (string) ($c['text'] ?? ''),
+                    ];
+                }
+            }
+
+            $questions[] = [
+                'question_id'                 => $qId,
+                'question_version'            => 1,
+                'question_number'             => $qIndex,
+                'question_ref'                => 'Q' . $qIndex,
+                'entry_uid'                   => $savedItem['entry_uid'] ?? null,
+                'outcome'                     => $outcome,
+                'outcome_label'               => match ($outcome) {
+                    'correct'     => 'Correct',
+                    'unattempted' => 'Unanswered',
+                    default       => 'Incorrect',
+                },
+                'points_awarded'              => $pts['awarded'],
+                'max_points'                  => $pts['max'],
+                'missed_positive_marks'       => $pts['missed_positive'],
+                'negative_penalty_marks'      => $pts['negative_penalty'],
+                'points_display'              => $pts['display'],
+                'difficulty_tagged'           => true,
+                'difficulty_key'              => $difficultyKey,
+                'difficulty_label'            => $difficultyLabel,
+                'topic_mapped'                => true,
+                'subject_id'                  => null,
+                'topic_id'                    => null,
+                'sub_topic_id'                => null,
+                'subject_name'                => $subj,
+                'topic_name'                  => (string) ($sq['topic'] ?? ''),
+                'sub_topic_name'              => '',
+                'topic_label'                 => $topicLabel,
+                'topic_filter_key'            => $topicFilterKey,
+                'timing_available'            => $hasTiming,
+                'time_spent_seconds'          => $timeSeconds,
+                'timing_label'                => $timingLabel,
+                'attempt_context'             => 'rehearsal',
+                'attempt_context_label'       => 'Timed Rehearsal',
+                'is_independent_success'      => $isCorrect,
+                'content_restricted'          => $contentRestricted,
+                'restriction_reason'          => $restrictionReason,
+                'question_text'               => $sourceContentAvailable ? (string) ($sq['question_text'] ?? '') : '[Question text available with RISE entitlement]',
+                'choices'                     => $safeChoices,
+                'user_choice_id'              => $isUnattempted ? null : $userChoice,
+                'user_answer_label'           => $userAnswerLabel,
+                'correct_choice_id'           => $sourceContentAvailable ? $correctChoice : null,
+                'correct_answer_label'        => $correctAnswerLabel,
+                'explanation'                 => $sourceContentAvailable ? (string) ($sq['explanation'] ?? '') : '',
+                'solution_released'           => $sourceContentAvailable,
+                'review_status'               => $isConfirmed ? 'reviewed' : 'not_reviewed',
+                'review_status_label'         => $isConfirmed ? 'Reviewed' : 'Not reviewed',
+                'is_classification_confirmed' => $isConfirmed,
+                'is_flagged_for_review'       => (bool) $isFlagged,
+                'primary_cause'               => $savedCause,
+                'primary_cause_label'         => $savedCause !== '' ? (self::CAUSE_LABELS[$savedCause] ?? $savedCause) : '',
+                'contributing_causes'         => $savedContrib,
+                'suggestion'                  => null,
+                'note'                        => $savedItem !== null ? (string) ($savedItem['what_happened'] ?? '') : '',
+                'proposed_correction_type'    => (string) ($proposedCorrection['action_type'] ?? ''),
+                'proposed_correction_note'    => (string) ($proposedCorrection['custom_title'] ?? ($savedItem['corrective_action'] ?? '')),
+                'doubt_url'                   => null,
+                'review_item_uid'             => $savedItem['review_item_uid'] ?? null,
+                'reassessment'                => null,
+            ];
+        }
+
+        $maxScore = (float) $row['max_score'];
+        $scoreObtained = (float) $row['score_obtained'];
+        $scorePct = $maxScore > 0 ? round(($scoreObtained / $maxScore) * 100, 1) : 0.0;
+        $totalQ = count($questions);
+        $correctCount = (int) ($scoreSummary['correct_count'] ?? 0);
+        $incorrectCount = (int) ($scoreSummary['incorrect_count'] ?? 0);
+        $unattemptedCount = (int) ($scoreSummary['unattempted_count'] ?? max(0, $totalQ - $correctCount - $incorrectCount));
+        $attemptedCount = $correctCount + $incorrectCount;
+        $attemptedAcc = $attemptedCount > 0 ? round(($correctCount / $attemptedCount) * 100, 1) : null;
+
+        $testTitle = trim((string) ($row['title'] ?? '')) ?: ('RISE ' . ucfirst((string) ($row['rehearsal_type'] ?? 'Mock')));
+        $dateRaw = !empty($row['submitted_at']) ? (string) $row['submitted_at'] : (string) ($row['created_at'] ?? '');
+
+        $reviewInfo = $this->deriveReviewStatusAndAction($autopsy, $savedItemsRaw, $totalQ);
+
+        $historicalGapCounts = $this->loadHistoricalTopicConceptGapsReadOnly($studentId, (string) ($autopsy['autopsy_uid'] ?? ''));
+        $lessonLinks = ['current_lesson' => null, 'concept_lesson' => null, 'practice_lesson' => null];
+
+        $insights = $this->buildInsightsAndPriorities(
+            $studentId,
+            $questions,
+            $scheme,
+            $correctCount,
+            $incorrectCount,
+            $unattemptedCount,
+            $rankRatings,
+            $historicalGapCounts,
+            $lessonLinks
+        );
+
+        $corrections = [];
+        if ($autopsy !== null && !empty($autopsy['selected_corrections_json'])) {
+            $dec = json_decode((string) $autopsy['selected_corrections_json'], true);
+            if (is_array($dec)) {
+                $corrections = $dec;
+            }
+        }
+
+        $followThrough = $this->computeFollowThroughSummary(
+            $autopsy,
+            $savedItemsRaw,
+            0,
+            1,
+            0,
+            false,
+            $plannerLookup,
+            $reassessLookup,
+            $corrections
+        );
+
+        return [
+            'status'          => 'ok',
+            'attempt'         => [
+                'attempt_key'              => 'rise_' . $attemptUid,
+                'source_type'              => 'rise_rehearsal',
+                'rise_attempt_uid'         => $attemptUid,
+                'checkpoint_attempt_id'    => null,
+                'checkpoint_id'            => null,
+                'checkpoint_version'       => 1,
+                'lesson_id'                => null,
+                'score_id'                 => null,
+                'is_aggregate_only'        => false,
+                'is_self_reported'         => false,
+                'source_content_available' => $sourceContentAvailable,
+                'content_restricted'       => $contentRestricted,
+                'restriction_reason'       => $restrictionReason,
+                'source_badge'             => 'RISE ' . strtoupper((string) ($row['exam_type'] ?? 'CBT')) . ' Rehearsal',
+                'test_title'               => $testTitle,
+                'course_title'             => 'RISE Timed Rehearsals',
+                'lesson_title'             => $testTitle,
+                'lesson_url'               => null,
+                'attempt_number'           => 1,
+                'attempt_date_iso'         => $dateRaw,
+                'attempt_date_label'       => $this->formatDateLabel($dateRaw),
+                'score_obtained'           => $scoreObtained,
+                'max_marks'                => $maxScore,
+                'score_display'            => $this->formatNumber($scoreObtained) . ' / ' . $this->formatNumber($maxScore),
+                'score_percentage'         => $scorePct,
+                'total_questions'          => $totalQ,
+                'correct_count'            => $correctCount,
+                'incorrect_count'          => $incorrectCount,
+                'unattempted_count'        => $unattemptedCount,
+                'attempted_count'          => $attemptedCount,
+                'attempted_accuracy_pct'   => $attemptedAcc,
+                'attempted_accuracy_label' => $attemptedCount > 0
+                    ? sprintf('%d / %d (%.1f%%)', $correctCount, $attemptedCount, $attemptedAcc)
+                    : '0 / 0 (—)',
+                'marking_scheme'           => $scheme,
+                'marking_scheme_label'     => $scheme['label'],
+                'practice_engagement'      => [
+                    'independent_correct'     => $correctCount,
+                    'assisted_correct'        => 0,
+                    'solution_viewed_correct' => 0,
+                ],
+            ],
+            'autopsy'         => [
+                'autopsy_uid'              => $autopsy['autopsy_uid'] ?? null,
+                'version'                  => $autopsy ? (int) ($autopsy['version'] ?? 1) : 0,
+                'review_status'            => $reviewInfo['review_status'],
+                'review_status_label'      => $reviewInfo['review_status_label'],
+                'current_step'             => $reviewInfo['current_step'],
+                'reviewed_questions_count' => $reviewInfo['reviewed_questions_count'],
+                'notes'                    => (string) ($autopsy['notes'] ?? ''),
+                'reviewed_at'              => $autopsy['reviewed_at'] ?? null,
+                'updated_at'               => $autopsy['updated_at'] ?? null,
+                'pending_operation'        => null,
+            ],
+            'filters_meta'    => [
+                'counts' => [
+                    'all'         => $totalQ,
+                    'incorrect'   => $incorrectCount,
+                    'unattempted' => $unattemptedCount,
+                    'correct'     => $correctCount,
+                    'flagged'     => count(array_filter($questions, static fn(array $q): bool => !empty($q['is_flagged_for_review']))),
+                ],
+                'difficulties' => $filterDifficulties,
+                'topics'       => $filterSubjects,
+            ],
+            'questions'       => $questions,
+            'insights'        => $insights,
+            'corrections'     => $corrections,
+            'planner_context' => $plannerLookup['context'] ?? ['active_week_key' => ''],
+            'follow_through'  => $followThrough,
+        ];
     }
 
     /**
@@ -2406,7 +2765,9 @@ class MockAutopsyService
 
             $autopsy = $selector['source_type'] === 'checkpoint_attempt'
                 ? $this->loadAutopsyForCheckpointAttemptReadOnly($studentId, $selector['id'])
-                : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']);
+                : ($selector['source_type'] === 'rise_rehearsal'
+                    ? $this->loadAutopsyForRiseAttemptReadOnly($studentId, (string) ($selector['rise_uid'] ?? $selector['id']))
+                    : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']));
 
             // 1. Check idempotent action_ledger_json BEFORE expected_version check so lost-response retries succeed cleanly
             $replay = $this->checkAutopsyActionLedger($studentId, $autopsy, $actionId, $payloadHash, $selector);
@@ -2467,7 +2828,7 @@ class MockAutopsyService
                         ],
                     ];
 
-                    $ins = $this->wpdb->insert($tAutopsies, [
+                    $rowData = [
                         'autopsy_uid'           => $autopsyUid,
                         'student_id'            => $studentId,
                         'score_id'              => $selector['source_type'] === 'test_score' ? $selector['id'] : null,
@@ -2475,13 +2836,17 @@ class MockAutopsyService
                         'checkpoint_attempt_id' => $selector['source_type'] === 'checkpoint_attempt' ? $selector['id'] : null,
                         'status'                => 'in_progress',
                         'current_step'          => 1,
-                        'notes'                 => '',
+                        'notes'                 => $selector['source_type'] === 'rise_rehearsal' ? ('rise_' . ($selector['rise_uid'] ?? $selector['id'])) : '',
                         'action_ledger_json'    => wp_json_encode($ledger),
                         'version'               => $nextVersion,
                         'is_test_fixture'       => $isFixture,
                         'created_at'            => $now,
                         'updated_at'            => $now,
-                    ]);
+                    ];
+                    if ($selector['source_type'] === 'rise_rehearsal' && $this->hasRiseAttemptUidColumn()) {
+                        $rowData['rise_attempt_uid'] = (string) ($selector['rise_uid'] ?? $selector['id']);
+                    }
+                    $ins = $this->wpdb->insert($tAutopsies, $rowData);
                     if ($ins === false) {
                         throw new RuntimeException('Failed to create Mock Autopsy draft record: ' . $this->wpdb->last_error);
                     }
@@ -2524,13 +2889,14 @@ class MockAutopsyService
 
                 // Upsert wp_cnm_mock_autopsy_items
                 $existingItem = null;
-                if ($selector['source_type'] === 'checkpoint_attempt') {
+                if (in_array($selector['source_type'], ['checkpoint_attempt', 'rise_rehearsal'], true)) {
                     $existingItem = $this->wpdb->get_row($this->wpdb->prepare(
                         "SELECT * FROM {$tItems} WHERE autopsy_uid = %s AND question_id = %d LIMIT 1",
                         $autopsyUid,
                         $questionId
                     ), ARRAY_A);
-                } elseif (!empty($attemptCtx['question_ref'])) {
+                }
+                if ($existingItem === null && !empty($attemptCtx['question_ref'])) {
                     $existingItem = $this->wpdb->get_row($this->wpdb->prepare(
                         "SELECT * FROM {$tItems} WHERE autopsy_uid = %s AND question_ref = %s LIMIT 1",
                         $autopsyUid,
@@ -2580,7 +2946,7 @@ class MockAutopsyService
                         'student_id'            => $studentId,
                         'score_id'              => $selector['source_type'] === 'test_score' ? $selector['id'] : null,
                         'checkpoint_attempt_id' => $selector['source_type'] === 'checkpoint_attempt' ? $selector['id'] : null,
-                        'question_id'           => $selector['source_type'] === 'checkpoint_attempt' ? $questionId : null,
+                        'question_id'           => in_array($selector['source_type'], ['checkpoint_attempt', 'rise_rehearsal'], true) ? $questionId : null,
                         'question_ref'          => $attemptCtx['question_ref'],
                         'question_type'         => 'MCQ Single',
                         'time_spent_seconds'    => (int) ($attemptCtx['time_spent_seconds'] ?? 0),
@@ -2680,7 +3046,9 @@ class MockAutopsyService
 
             $autopsy = $selector['source_type'] === 'checkpoint_attempt'
                 ? $this->loadAutopsyForCheckpointAttemptReadOnly($studentId, $selector['id'])
-                : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']);
+                : ($selector['source_type'] === 'rise_rehearsal'
+                    ? $this->loadAutopsyForRiseAttemptReadOnly($studentId, (string) ($selector['rise_uid'] ?? $selector['id']))
+                    : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']));
 
             $replay = $this->checkAutopsyActionLedger($studentId, $autopsy, $actionId, $payloadHash, $selector, $isAdmin);
             if ($replay !== null) {
@@ -2734,7 +3102,7 @@ class MockAutopsyService
                         'committed_summary' => ['current_step' => $step, 'notes' => $notes ?? ''],
                     ],
                 ];
-                $ins = $this->wpdb->insert($tAutopsies, [
+                $rowData = [
                     'autopsy_uid'               => $autopsyUid,
                     'student_id'                => $studentId,
                     'score_id'                  => $selector['source_type'] === 'test_score' ? $selector['id'] : null,
@@ -2742,14 +3110,18 @@ class MockAutopsyService
                     'checkpoint_attempt_id'     => $selector['source_type'] === 'checkpoint_attempt' ? $selector['id'] : null,
                     'status'                    => 'in_progress',
                     'current_step'              => $step,
-                    'notes'                     => $notes ?? '',
+                    'notes'                     => $notes !== null ? $notes : ($selector['source_type'] === 'rise_rehearsal' ? ('rise_' . ($selector['rise_uid'] ?? $selector['id'])) : ''),
                     'selected_corrections_json' => $sanitizedCorrections !== null ? wp_json_encode($sanitizedCorrections) : null,
                     'action_ledger_json'        => wp_json_encode($ledger),
                     'version'                   => $nextVersion,
                     'is_test_fixture'           => $isFixture,
                     'created_at'                => $now,
                     'updated_at'                => $now,
-                ]);
+                ];
+                if ($selector['source_type'] === 'rise_rehearsal' && $this->hasRiseAttemptUidColumn()) {
+                    $rowData['rise_attempt_uid'] = (string) ($selector['rise_uid'] ?? $selector['id']);
+                }
+                $ins = $this->wpdb->insert($tAutopsies, $rowData);
                 if ($ins === false) {
                     throw new RuntimeException('Failed to create Mock Autopsy draft: ' . $this->wpdb->last_error);
                 }
@@ -2889,7 +3261,9 @@ class MockAutopsyService
 
             $autopsy = $selector['source_type'] === 'checkpoint_attempt'
                 ? $this->loadAutopsyForCheckpointAttemptReadOnly($studentId, $selector['id'])
-                : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']);
+                : ($selector['source_type'] === 'rise_rehearsal'
+                    ? $this->loadAutopsyForRiseAttemptReadOnly($studentId, (string) ($selector['rise_uid'] ?? $selector['id']))
+                    : $this->loadAutopsyForScoreIdReadOnly($studentId, $selector['id']));
 
             $currentVersion = $autopsy !== null ? (int) $autopsy['version'] : 0;
             $ledger = $this->decodeActionLedger($autopsy);
@@ -3842,7 +4216,7 @@ class MockAutopsyService
                 'checkpoint_attempt_id'     => $selector['source_type'] === 'checkpoint_attempt' ? $selector['id'] : null,
                 'status'                    => 'in_progress',
                 'current_step'              => 3,
-                'notes'                     => '',
+                'notes'                     => $selector['source_type'] === 'rise_rehearsal' ? ('rise_' . ($selector['rise_uid'] ?? $selector['id'])) : '',
                 'selected_corrections_json' => null,
                 'action_ledger_json'        => wp_json_encode($ledger),
                 'reviewed_at'               => null,
@@ -3851,6 +4225,9 @@ class MockAutopsyService
                 'created_at'                => $nowSql,
                 'updated_at'                => $nowSql,
             ];
+            if ($selector['source_type'] === 'rise_rehearsal' && $this->hasRiseAttemptUidColumn()) {
+                $rowData['rise_attempt_uid'] = (string) ($selector['rise_uid'] ?? $selector['id']);
+            }
             $ins = $this->wpdb->insert($tAutopsies, $rowData);
             if ($ins === false) {
                 throw new RuntimeException('Failed to create durable Mock Autopsy operation record: ' . $this->wpdb->last_error);
@@ -4125,6 +4502,64 @@ class MockAutopsyService
             ];
         }
 
+        if ($selector['source_type'] === 'rise_rehearsal') {
+            $tRiseAttempts = $this->wpdb->prefix . 'cnm_rise_rehearsal_attempts';
+            $tRisePapers = $this->wpdb->prefix . 'cnm_rise_mock_papers';
+            $attemptUid = (string) ($selector['rise_uid'] ?? $selector['id']);
+            $row = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT att.*, p.title AS paper_title
+                 FROM {$tRiseAttempts} att
+                 LEFT JOIN {$tRisePapers} p ON att.paper_uid = p.paper_uid
+                 WHERE att.attempt_uid = %s
+                 LIMIT 1",
+                $attemptUid
+            ), ARRAY_A);
+
+            if (!$row) {
+                throw new MockAutopsyConflictException('Rehearsal attempt not found.', 'attempt_not_found', [], 404);
+            }
+            if ((int) $row['student_id'] !== $studentId) {
+                throw new MockAutopsyConflictException('Forbidden: you cannot modify another student\'s test analysis.', 'attempt_ownership_denied', [], 403);
+            }
+            if (!in_array((string) ($row['status'] ?? ''), ['submitted', 'expired', 'completed'], true)) {
+                throw new InvalidArgumentException('Only submitted or completed test attempts can be analysed in Mock Autopsy.');
+            }
+
+            $hasRiseEntitlement = $isAdmin || ($this->entitlementRepo && $this->entitlementRepo->hasAccess($studentId, 'rise'));
+            $sourceContentAvailable = $hasRiseEntitlement;
+
+            $snapshotQuestions = !empty($row['questions_snapshot_json']) ? (json_decode((string) $row['questions_snapshot_json'], true) ?: []) : [];
+
+            $questionsById = [];
+            $qIdx = 0;
+            foreach ($snapshotQuestions as $sq) {
+                $qIdx++;
+                $qId = (int) ($sq['id'] ?? $qIdx);
+                $questionsById[$qId] = [
+                    'question_id'      => $qId,
+                    'prompt'           => (string) ($sq['prompt'] ?? ''),
+                    'subject_name'     => (string) ($sq['subject'] ?? 'General'),
+                    'sub_topic_name'   => '',
+                    'topic_label'      => (string) ($sq['subject'] ?? 'General'),
+                    'topic_id'         => null,
+                    'sub_topic_id'     => null,
+                ];
+            }
+
+            $paperTitle = trim((string) ($row['paper_title'] ?? ''));
+            $testTitle = $paperTitle !== '' ? $paperTitle : ('RISE Rehearsal ' . substr($attemptUid, 0, 8));
+
+            return [
+                'source_type'              => 'rise_rehearsal',
+                'attempt_id'               => $attemptUid,
+                'rise_uid'                 => $attemptUid,
+                'test_title'               => $testTitle,
+                'source_content_available' => $sourceContentAvailable,
+                'questions_by_id'          => $questionsById,
+                'lesson_links'             => ['current_lesson' => null, 'concept_lesson' => null, 'practice_lesson' => null],
+            ];
+        }
+
         // Aggregate test_score source
         $tScores = $this->wpdb->prefix . 'cnm_test_scores';
         $tRecords = $this->wpdb->prefix . 'cnm_test_records';
@@ -4380,7 +4815,52 @@ class MockAutopsyService
                 continue;
             }
 
-            // C. Aggregate score self-reported reflection corrections: never permitted to claim question, lesson, or revision provenance
+            // C. RISE rehearsal attempt corrections
+            if ($selector['source_type'] === 'rise_rehearsal') {
+                $qId = $cor['question_id'] !== null ? (int) $cor['question_id'] : 0;
+                $riseUid = (string) ($selector['rise_uid'] ?? $selector['id']);
+                $expectedUid = sprintf('cor_rise_%s_q%d_%s', $riseUid, $qId, $actionType);
+                $generalUid = sprintf('cor_rise_%s_general', $riseUid);
+
+                if ($cUid === $generalUid || $qId <= 0) {
+                    $cor['is_custom'] = false;
+                    $cor['question_id'] = null;
+                    $cor['question_ref'] = 'Overall';
+                    $cor['subject_name'] = 'General';
+                    $cor['topic_label'] = 'General RISE Rehearsal Review';
+                    $cor['topic_id'] = null;
+                    $cor['sub_topic_id'] = null;
+                    $cor['lesson_id'] = null;
+                    $cor['destination_url'] = null;
+                    $cor['is_resource_mapped'] = false;
+                    $cor['resource_label'] = 'RISE Rehearsal Action';
+                    $cor['enqueue_revision'] = false;
+                    $resolved[] = $cor;
+                    continue;
+                }
+
+                if (!isset($attemptCtx['questions_by_id'][$qId])) {
+                    throw new InvalidArgumentException('Correction question_id does not belong to the selected rehearsal attempt.');
+                }
+                $qAuth = $attemptCtx['questions_by_id'][$qId];
+
+                $cor['is_custom'] = false;
+                $cor['question_id'] = $qId;
+                $cor['question_ref'] = 'Q' . $qId;
+                $cor['subject_name'] = (string) ($qAuth['subject_name'] ?? 'General');
+                $cor['topic_label'] = (string) ($qAuth['topic_label'] ?? $testTitle);
+                $cor['topic_id'] = null;
+                $cor['sub_topic_id'] = null;
+                $cor['lesson_id'] = null;
+                $cor['destination_url'] = null;
+                $cor['is_resource_mapped'] = false;
+                $cor['resource_label'] = 'RISE Rehearsal Review';
+                $cor['enqueue_revision'] = false;
+                $resolved[] = $cor;
+                continue;
+            }
+
+            // D. Aggregate score self-reported reflection corrections: never permitted to claim question, lesson, or revision provenance
             if ($cor['question_id'] !== null) {
                 throw new InvalidArgumentException('Aggregate score corrections cannot claim question_id provenance.');
             }
@@ -4483,6 +4963,33 @@ class MockAutopsyService
             ];
         }
 
+        if ($selector['source_type'] === 'rise_rehearsal') {
+            $tRiseAttempts = $this->wpdb->prefix . 'cnm_rise_rehearsal_attempts';
+            $tRisePapers = $this->wpdb->prefix . 'cnm_rise_mock_papers';
+            $attemptUid = (string) ($selector['rise_uid'] ?? $selector['id']);
+            $row = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT att.attempt_uid, att.student_id, att.status, p.title AS paper_title
+                 FROM {$tRiseAttempts} att
+                 LEFT JOIN {$tRisePapers} p ON att.paper_uid = p.paper_uid
+                 WHERE att.attempt_uid = %s LIMIT 1",
+                $attemptUid
+            ), ARRAY_A);
+            if (!$row) {
+                throw new MockAutopsyConflictException('Rehearsal attempt not found.', 'attempt_not_found', [], 404);
+            }
+            if ((int) $row['student_id'] !== $studentId) {
+                throw new MockAutopsyConflictException('Forbidden: you cannot modify another student\'s test analysis.', 'attempt_ownership_denied', [], 403);
+            }
+            if (!in_array((string) ($row['status'] ?? ''), ['submitted', 'expired', 'completed'], true)) {
+                throw new InvalidArgumentException('Only submitted or completed test attempts can be analysed in Mock Autopsy.');
+            }
+            $paperTitle = trim((string) ($row['paper_title'] ?? ''));
+            return [
+                'test_title' => $paperTitle !== '' ? $paperTitle : ('RISE Rehearsal ' . substr($attemptUid, 0, 8)),
+                'lesson_id'  => 0,
+            ];
+        }
+
         $tScores = $this->wpdb->prefix . 'cnm_test_scores';
         $tRecords = $this->wpdb->prefix . 'cnm_test_records';
         $sRow = $this->wpdb->get_row($this->wpdb->prepare(
@@ -4579,6 +5086,81 @@ class MockAutopsyService
                 'missed_positive_marks'  => $pts['missed_positive'],
                 'negative_penalty_marks' => $pts['negative_penalty'],
                 'time_spent_seconds'     => isset($matchedRes['time_spent_seconds']) && is_numeric($matchedRes['time_spent_seconds']) ? (int) $matchedRes['time_spent_seconds'] : 0,
+            ];
+        }
+
+        if ($selector['source_type'] === 'rise_rehearsal') {
+            $tRiseAttempts = $this->wpdb->prefix . 'cnm_rise_rehearsal_attempts';
+            $attemptUid = (string) ($selector['rise_uid'] ?? $selector['id']);
+            $row = $this->wpdb->get_row($this->wpdb->prepare(
+                "SELECT * FROM {$tRiseAttempts} WHERE attempt_uid = %s LIMIT 1",
+                $attemptUid
+            ), ARRAY_A);
+            if (!$row) {
+                throw new MockAutopsyConflictException('Rehearsal attempt not found.', 'attempt_not_found', [], 404);
+            }
+            if ((int) $row['student_id'] !== $studentId) {
+                throw new MockAutopsyConflictException('Forbidden: attempt belongs to another student.', 'attempt_ownership_denied', [], 403);
+            }
+            if (!in_array((string) ($row['status'] ?? ''), ['submitted', 'expired', 'completed'], true)) {
+                throw new InvalidArgumentException('Only submitted or completed test attempts can be analysed in Mock Autopsy.');
+            }
+
+            $snapshotQuestions = !empty($row['questions_snapshot_json']) ? (json_decode((string) $row['questions_snapshot_json'], true) ?: []) : [];
+            $answers = !empty($row['responses_json']) ? (json_decode((string) $row['responses_json'], true) ?: []) : (!empty($row['answers_json']) ? (json_decode((string) $row['answers_json'], true) ?: []) : []);
+
+            $scheme = [
+                'label'             => 'Standard Marking (+4 / -1)',
+                'correct_marks'     => 4.0,
+                'incorrect_marks'   => -1.0,
+                'unattempted_marks' => 0.0,
+                'score_obtained'    => (float) ($row['score_obtained'] ?? 0),
+                'max_marks'         => (float) ($row['max_score'] ?? 0),
+            ];
+
+            $qIdx = 0;
+            $matchedSq = null;
+            $matchedQid = 0;
+            foreach ($snapshotQuestions as $sq) {
+                $qIdx++;
+                $sqId = (int) ($sq['id'] ?? $qIdx);
+                if ($sqId === $questionId || ($questionId === 0 && $questionRefInput === ('Q' . $qIdx))) {
+                    $matchedSq = $sq;
+                    $matchedQid = $sqId;
+                    break;
+                }
+            }
+
+            if ($matchedSq === null) {
+                throw new InvalidArgumentException('Question #' . $questionId . ' does not belong to this rehearsal attempt.');
+            }
+
+            $userAns = $answers[$matchedQid] ?? ($answers[(string) $matchedQid] ?? ($answers[$qIdx - 1] ?? null));
+            $userChoice = is_array($userAns)
+                ? ($userAns['choice_id'] ?? ($userAns['selected_choice'] ?? ($userAns['user_choice'] ?? null)))
+                : (is_string($userAns) ? $userAns : null);
+            $correctChoice = (string) ($matchedSq['correct_choice_id'] ?? '');
+
+            $isUnattempted = ($userChoice === null || $userChoice === '' || (!empty($userAns['status']) && $userAns['status'] === 'unattempted'));
+            $isCorrect = (!$isUnattempted && $userChoice === $correctChoice);
+            $outcome = $isUnattempted ? 'unattempted' : ($isCorrect ? 'correct' : 'incorrect');
+
+            $pts = $this->computeQuestionMarks($outcome, $scheme);
+            $subj = trim((string) ($matchedSq['subject'] ?? 'General'));
+            $timeSpent = is_array($userAns) && isset($userAns['time_spent_seconds']) ? (int) $userAns['time_spent_seconds'] : 0;
+
+            return [
+                'question_ref'           => 'Q' . $qIdx,
+                'outcome'                => $outcome,
+                'subject_name'           => $subj !== '' ? $subj : 'General',
+                'topic_mapped'           => true,
+                'topic_label'            => $subj !== '' ? $subj : 'General',
+                'has_marking_data'       => true,
+                'max_marks'              => $pts['max'],
+                'awarded_marks'          => $pts['awarded'],
+                'missed_positive_marks'  => $pts['missed_positive'],
+                'negative_penalty_marks' => $pts['negative_penalty'],
+                'time_spent_seconds'     => $timeSpent,
             ];
         }
 
@@ -5913,6 +6495,14 @@ class MockAutopsyService
             }
             if (!empty($a['rise_attempt_uid'])) {
                 $byRise[(string) $a['rise_attempt_uid']] = $a;
+            } elseif (!empty($a['source_type']) && $a['source_type'] === 'rise_rehearsal') {
+                $rUid = (string) ($a['rise_attempt_uid'] ?? '');
+                if ($rUid === '' && !empty($a['notes']) && preg_match('/rise_([a-zA-Z0-9_-]+)/', (string) $a['notes'], $rm)) {
+                    $rUid = $rm[1];
+                }
+                if ($rUid !== '') {
+                    $byRise[$rUid] = $a;
+                }
             }
         }
 
@@ -5930,6 +6520,44 @@ class MockAutopsyService
             'by_rise'          => $byRise,
             'items_by_autopsy' => $itemsByAutopsy,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    protected function loadAutopsyForRiseAttemptReadOnly(int $studentId, string $attemptUid): ?array
+    {
+        $tAutopsies = $this->wpdb->prefix . 'cnm_mock_autopsies';
+        $hasCol = $this->hasRiseAttemptUidColumn($tAutopsies);
+        if ($hasCol) {
+            $row = $this->runCheckedDbRead('autopsy_rise', function () use ($tAutopsies, $studentId, $attemptUid) {
+                return $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$tAutopsies} WHERE student_id = %d AND (rise_attempt_uid = %s OR notes LIKE %s) LIMIT 1",
+                    $studentId,
+                    $attemptUid,
+                    '%rise_' . $this->wpdb->esc_like($attemptUid) . '%'
+                ), ARRAY_A);
+            }, 'Unable to read Mock Autopsy state for RISE attempt');
+        } else {
+            $row = $this->runCheckedDbRead('autopsy_rise', function () use ($tAutopsies, $studentId, $attemptUid) {
+                return $this->wpdb->get_row($this->wpdb->prepare(
+                    "SELECT * FROM {$tAutopsies} WHERE student_id = %d AND notes LIKE %s LIMIT 1",
+                    $studentId,
+                    '%rise_' . $this->wpdb->esc_like($attemptUid) . '%'
+                ), ARRAY_A);
+            }, 'Unable to read Mock Autopsy state for RISE attempt');
+        }
+        return is_array($row) ? $row : null;
+    }
+
+    protected function hasRiseAttemptUidColumn(?string $table = null): bool {
+        static $cached = null;
+        if ($cached === null) {
+            $table = $table ?: ($this->wpdb->prefix . 'cnm_mock_autopsies');
+            $col = $this->wpdb->get_var($this->wpdb->prepare("SHOW COLUMNS FROM `{$table}` LIKE %s", 'rise_attempt_uid'));
+            $cached = !empty($col);
+        }
+        return $cached;
     }
 
     /**

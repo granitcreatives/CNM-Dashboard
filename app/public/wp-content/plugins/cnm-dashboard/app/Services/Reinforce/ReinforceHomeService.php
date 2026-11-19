@@ -86,6 +86,11 @@ class ReinforceHomeService {
             $setsBySubject[$sKey]['sets'][] = $set;
         }
 
+        $battleground = [
+            'subjects' => array_values($setsBySubject),
+            'stats'    => $stats,
+        ];
+
         return [
             'has_access'       => true,
             'student'          => [
@@ -98,6 +103,7 @@ class ReinforceHomeService {
             'continue_sets'    => $continueSets,
             'published_sets'   => $publishedSets,
             'sets_by_subject'  => array_values($setsBySubject),
+            'battleground'     => $battleground,
             'is_parent_view'   => $isParentView,
             'return_to'        => $returnTo,
         ];

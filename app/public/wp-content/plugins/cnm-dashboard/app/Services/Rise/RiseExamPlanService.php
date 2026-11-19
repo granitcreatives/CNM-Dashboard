@@ -101,7 +101,10 @@ class RiseExamPlanService
     public function getExamPlanPayload(int $currentUserId, int $targetStudentId, string $examType = 'JEE', bool $isParent = false): array
     {
         $this->assertAccess($currentUserId, $targetStudentId, 'read');
-        $planRow = $this->planRepo->getOrCreatePlan($targetStudentId, $examType);
+        $planRow = $this->planRepo->getPlanRow($targetStudentId, $examType);
+        if (!$planRow) {
+            $planRow = $this->planRepo->buildDefaultPlanInMemory($targetStudentId, $examType);
+        }
         $planData = $this->planRepo->present($planRow, $isParent);
 
         return [
@@ -110,6 +113,13 @@ class RiseExamPlanService
             'exam_type'      => $examType,
             'is_parent_view' => $isParent,
         ];
+    }
+
+    public function saveTacticalState(int $studentId, string $examType, array $tacticalData, array $options): array
+    {
+        $actionId = $options['action_id'] ?? '';
+        $expectedRev = $options['expected_revision'] ?? null;
+        return $this->planRepo->saveTacticalState($studentId, $examType, $tacticalData, $actionId, $expectedRev);
     }
 
     public function saveLogistics(int $studentId, string $examType, array $checklist, array $options): array

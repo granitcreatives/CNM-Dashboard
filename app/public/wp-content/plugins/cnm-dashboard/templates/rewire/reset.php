@@ -107,9 +107,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                 <p class="cnm-rw-bio-instruction" id="cnmRwBioInstruction">Choose a protocol, then press Start. About one minute.</p>
                 <p class="cnm-rw-bio-meta" id="cnmRwBioMeta">Round 0 of 4</p>
                 <div class="cnm-rw-bio-actions">
-                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmRwBioStart">Start</button>
-                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary" id="cnmRwBioPause" disabled>Pause</button>
-                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-ghost" id="cnmRwBioStop" disabled>Stop</button>
+                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-ghost" id="cnmRwBioStop" style="min-height: 44px;" disabled>Reset Pacer</button>
                 </div>
             </div>
         </div>
@@ -145,10 +143,10 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             <?php endforeach; ?>
         </ol>
 
-        <div class="cnm-rw7-actions" style="display: flex; gap: 10px; align-items: center;">
-            <button type="button" id="btn-reset-start" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="display: none;"><?php echo ($status === 'paused') ? 'Resume' : (($status === 'in_progress') ? 'Continue' : 'Begin'); ?></button>
-            <button type="button" id="btn-reset-pause" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="display: none;">Pause</button>
-            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-primary" style="min-width: 180px;">✓ Finish &amp; Log Reset</button>
+        <div class="cnm-rw7-actions" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+            <button type="button" id="btn-reset-start" class="cnm-rewire-btn cnm-rewire-btn-primary" style="min-height: 44px;"><?php echo ($status === 'paused') ? 'Resume' : (($status === 'in_progress') ? 'Continue' : 'Begin'); ?></button>
+            <button type="button" id="btn-reset-pause" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px;">Pause</button>
+            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px; min-width: 180px;">✓ Finish &amp; Log Reset</button>
         </div>
 
         <div class="cnm-rewire-form-group" style="margin-top: 16px;">
@@ -248,13 +246,24 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             sessionId = '';
             stepEls.forEach(function(li) { li.querySelector('.rw7-step-done').checked = false; });
         }
+        if (window.CNMRewireBioPacer && typeof window.CNMRewireBioPacer.start === 'function') {
+            window.CNMRewireBioPacer.start();
+        }
         save('in_progress', startBtn);
     });
     document.getElementById('btn-reset-pause').addEventListener('click', function() {
         if (state === 'idle') { C.toast('Nothing to pause yet. Press Begin first.'); return; }
+        if (window.CNMRewireBioPacer && typeof window.CNMRewireBioPacer.pause === 'function') {
+            window.CNMRewireBioPacer.pause();
+        }
         save('paused', this);
     });
-    document.getElementById('btn-reset-complete').addEventListener('click', function() { save('completed', this); });
+    document.getElementById('btn-reset-complete').addEventListener('click', function() {
+        if (window.CNMRewireBioPacer && typeof window.CNMRewireBioPacer.stop === 'function') {
+            window.CNMRewireBioPacer.stop();
+        }
+        save('completed', this);
+    });
 
     paint();
 })();
@@ -306,8 +315,6 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
     var countEl = document.getElementById('cnmRwBioCount');
     var instrEl = document.getElementById('cnmRwBioInstruction');
     var metaEl = document.getElementById('cnmRwBioMeta');
-    var startBtn = document.getElementById('cnmRwBioStart');
-    var pauseBtn = document.getElementById('cnmRwBioPause');
     var stopBtn = document.getElementById('cnmRwBioStop');
     var soundBtn = document.getElementById('cnmRwBioSoundToggle');
 
@@ -363,9 +370,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         countEl.textContent = '✓';
         instrEl.textContent = 'Nice. Take that steadier feeling into your next small step.';
         setOrb('rest', 1);
-        startBtn.textContent = 'Go again';
-        pauseBtn.disabled = true;
-        stopBtn.disabled = true;
+        if (stopBtn) { stopBtn.disabled = true; }
         engine.classList.remove('is-running');
         engine.classList.add('is-complete');
         chime('done');
@@ -401,13 +406,10 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         var p = PROTOCOLS[current];
         phaseEl.textContent = 'Ready';
         countEl.textContent = String(Math.round(totalSecs(p))) + 's';
-        instrEl.textContent = 'Press Start when you are ready. You can pause or stop at any point.';
+        instrEl.textContent = 'Press Begin below when you are ready. You can pause or stop at any point.';
         metaEl.textContent = p.rounds > 1 ? ('Round 0 of ' + p.rounds) : ('Step 0 of ' + p.phases.length);
         setOrb('rest', 0.6);
-        startBtn.textContent = 'Start';
-        pauseBtn.disabled = true;
-        pauseBtn.textContent = 'Pause';
-        stopBtn.disabled = true;
+        if (stopBtn) { stopBtn.disabled = true; }
         engine.classList.remove('is-running', 'is-complete', 'is-paused');
     }
     function start() {
@@ -416,17 +418,8 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         running = true;
         engine.classList.add('is-running');
         engine.classList.remove('is-paused');
-        pauseBtn.disabled = false;
-        pauseBtn.textContent = 'Pause';
-        stopBtn.disabled = false;
-        startBtn.textContent = 'Running…';
-
-        // Harmonize with session tracking
-        var sessStartBtn = document.getElementById('btn-reset-start');
-        if (sessStartBtn && sessStartBtn.textContent === 'Begin') {
-            sessStartBtn.click();
-        }
-
+        if (stopBtn) { stopBtn.disabled = false; }
+        if (orb) { orb.style.transform = ''; }
         enterPhase();
         timer = setInterval(tick, 1000);
     }
@@ -435,25 +428,11 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             stopTimer();
             running = false;
             engine.classList.add('is-paused');
-            pauseBtn.textContent = 'Resume';
-            startBtn.textContent = 'Paused';
             phaseEl.textContent = 'Paused';
             if (orb) {
                 orb.style.transitionDuration = '0s';
                 orb.style.transform = window.getComputedStyle(orb).transform;
             }
-            var sessPauseBtn = document.getElementById('btn-reset-pause');
-            if (sessPauseBtn) { sessPauseBtn.click(); }
-        } else if (engine.classList.contains('is-paused')) {
-            running = true;
-            engine.classList.remove('is-paused');
-            pauseBtn.textContent = 'Pause';
-            startBtn.textContent = 'Running…';
-            if (orb) { orb.style.transform = ''; }
-            var sessStartBtn = document.getElementById('btn-reset-start');
-            if (sessStartBtn) { sessStartBtn.click(); }
-            enterPhase();
-            timer = setInterval(tick, 1000);
         }
     }
 
@@ -469,9 +448,8 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             resetState();
         });
     });
-    startBtn.addEventListener('click', start);
-    pauseBtn.addEventListener('click', pause);
-    stopBtn.addEventListener('click', resetState);
+    if (stopBtn) { stopBtn.addEventListener('click', resetState); }
+    window.CNMRewireBioPacer = { start: start, pause: pause, stop: resetState };
     if (soundBtn) {
         soundBtn.addEventListener('click', function () {
             soundOn = !soundOn;

@@ -241,11 +241,16 @@ class ReinforceDrillController extends ReinforceWorkspaceController {
             return $err;
         }
         try {
+            $confidence = sanitize_text_field((string) ($request->get_param('confidence_level') ?: 'unspecified'));
+            if (!in_array($confidence, ['high', 'medium', 'low', 'unspecified'], true)) {
+                $confidence = 'unspecified';
+            }
             $data = $this->drillService->answerReassessment(
                 $sid,
                 (int) ($request->get_param('id') ?: 0),
                 (string) ($request->get_param('choice_id') ?: ''),
-                $this->actionId($request)
+                $this->actionId($request),
+                $confidence
             );
             return new WP_REST_Response(['status' => 'success', 'result' => $data, 'missions_auto_completed' => false], 200);
         } catch (Throwable $e) {

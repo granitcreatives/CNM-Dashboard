@@ -89,7 +89,8 @@ class CourseStudentController {
         $params = $this->extractParams($request);
         $target = isset($params['student_id']) ? (int) $params['student_id'] : 0;
 
-        if (!$target && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+        $isAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+        if (!$target && $isAdmin && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
             $target = (int) $_COOKIE['cnm_admin_switched_student_id'];
         }
 
@@ -1600,7 +1601,8 @@ class CourseStudentController {
 
     protected function resolveWebTargetStudentId(int $currentUserId, array $queryParams = []): int {
         $target = isset($queryParams['student_id']) ? (int) $queryParams['student_id'] : (isset($_GET['student_id']) ? (int) $_GET['student_id'] : 0);
-        if (!$target && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+        $isAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+        if (!$target && $isAdmin && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
             $target = (int) $_COOKIE['cnm_admin_switched_student_id'];
         }
         if (!$target) {

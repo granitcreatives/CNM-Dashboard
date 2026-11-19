@@ -59,6 +59,7 @@ if (isset($router)) {
     $router->get('/rise/analytics', RiseExamPlanController::class . '@getAnalytics');
     $router->get('/rise/exam-plan', RiseExamPlanController::class . '@getExamPlan');
     $router->post('/rise/exam-plan/logistics', RiseExamPlanController::class . '@saveLogistics');
+    $router->post('/rise/exam-plan/tactical-state', RiseExamPlanController::class . '@saveTacticalState');
     $router->post('/rise/exam-plan/strategy', RiseExamPlanController::class . '@saveSectionStrategy');
     $router->post('/rise/exam-plan/calm', RiseExamPlanController::class . '@saveCalmProtocol');
     $router->post('/rise/exam-plan/recall', RiseExamPlanController::class . '@saveRecallExercises');

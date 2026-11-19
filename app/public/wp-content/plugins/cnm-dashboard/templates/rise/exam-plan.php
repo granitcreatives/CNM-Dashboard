@@ -22,6 +22,14 @@ $strategy   = $plan['section_strategy'] ?? [];
 $calm       = $plan['calm_protocol'] ?? [];
 $recall     = $plan['recall_exercises'] ?? [];
 $tasks      = $plan['linked_planner_tasks'] ?? [];
+$serverThreeRound = is_array($plan['three_round_budget'] ?? null) ? $plan['three_round_budget'] : [];
+$serverGuardrails = is_array($plan['guardrails'] ?? null) ? $plan['guardrails'] : [];
+$serverReadiness  = is_array($plan['readiness_checklist'] ?? null) ? $plan['readiness_checklist'] : [];
+$serverTacticalJson = wp_json_encode([
+    'three_round_budget'  => $serverThreeRound,
+    'guardrails'          => $serverGuardrails,
+    'readiness_checklist' => $serverReadiness,
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $analytics  = $analyticsPayload['analytics'] ?? [];
 $totalDone  = (int)($analytics['total_completed_rehearsals'] ?? 0);
@@ -293,17 +301,17 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
         <!-- Negative-Marking Guardrail Checklist -->
         <div style="margin-top: 18px;">
             <label class="cnm-rise-label">Negative-Marking Guardrail Checklist (-1 / -0.25 Protection)</label>
-            <div class="cnm-rise-checklist-group">
+            <div class="cnm-rise-checklist-group" id="cnmRiseGuardrailsGroup">
                 <label class="cnm-rise-checkbox-label">
-                    <input type="checkbox" class="cnm-rise-checkbox" checked <?php disabled($isParent); ?>>
+                    <input type="checkbox" class="cnm-rise-checkbox cnm-rise-guardrail-chk" data-guardrail-id="ego_trap_90s" checked <?php disabled($isParent); ?>>
                     <span><strong>90-Second Ego-Trap Gate:</strong> Flag and advance immediately if solution path is unclear at 90s.</span>
                 </label>
                 <label class="cnm-rise-checkbox-label">
-                    <input type="checkbox" class="cnm-rise-checkbox" checked <?php disabled($isParent); ?>>
+                    <input type="checkbox" class="cnm-rise-checkbox cnm-rise-guardrail-chk" data-guardrail-id="stem_unit_audit" checked <?php disabled($isParent); ?>>
                     <span><strong>Stem &amp; Unit Audit:</strong> Re-read &ldquo;INCORRECT / NOT&rdquo; wording and SI units before locking choice.</span>
                 </label>
                 <label class="cnm-rise-checkbox-label">
-                    <input type="checkbox" class="cnm-rise-checkbox" checked <?php disabled($isParent); ?>>
+                    <input type="checkbox" class="cnm-rise-checkbox cnm-rise-guardrail-chk" data-guardrail-id="zero_blind_guessing" checked <?php disabled($isParent); ?>>
                     <span><strong>Zero Blind Guessing:</strong> Never click an option unless &ge; 2 distractors are eliminated logically.</span>
                 </label>
             </div>
@@ -613,45 +621,49 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     const isParent = <?php echo $isParent ? 'true' : 'false'; ?>;
 
     // -------------------------------------------------------------------------
-    // 1. Logistics Checklist Saving & Local Persistence
+    // 1. Logistics Checklist Saving & Version-Guarded Draft Persistence
     // -------------------------------------------------------------------------
     const saveLogisticsBtn = document.getElementById('cnmSaveLogisticsBtn');
     const logisticsStatus = document.getElementById('cnmLogisticsStatus');
     const checklistStorageKey = 'cnm_rise_checklist_' + studentId + '_' + examType;
     const logisticsCheckboxes = document.querySelectorAll('.cnm-logistics-item-chk');
+    let pendingLogisticsActionId = null;
 
+    // Only restore unsaved local draft if its planVersion matches current server planVersion (never overwrite newer server state)
     try {
         const savedChecklist = localStorage.getItem(checklistStorageKey);
         if (savedChecklist) {
             const parsed = JSON.parse(savedChecklist);
-            logisticsCheckboxes.forEach(chk => {
-                const id = chk.getAttribute('data-id');
-                if (id && parsed[id] !== undefined) {
-                    chk.checked = !!parsed[id];
-                    const label = chk.closest('label');
-                    const text = label ? label.querySelector('.cnm-rise-chk-text') : null;
-                    if (text) {
-                        if (chk.checked) text.classList.add('checked-item');
-                        else text.classList.remove('checked-item');
+            if (parsed && parsed.dirty === true && parseInt(parsed.version, 10) === planVersion && parsed.items && typeof parsed.items === 'object') {
+                logisticsCheckboxes.forEach(chk => {
+                    const id = chk.getAttribute('data-id');
+                    if (id && parsed.items[id] !== undefined) {
+                        chk.checked = !!parsed.items[id];
+                        const label = chk.closest('label');
+                        const text = label ? label.querySelector('.cnm-rise-chk-text') : null;
+                        if (text) {
+                            text.classList.toggle('checked-item', chk.checked);
+                        }
                     }
-                }
-            });
+                });
+            }
         }
     } catch(e) {}
 
     logisticsCheckboxes.forEach(chk => {
         chk.addEventListener('change', function() {
+            if (isParent) return;
+            pendingLogisticsActionId = null;
             const state = {};
             logisticsCheckboxes.forEach(c => {
                 const id = c.getAttribute('data-id');
                 if (id) state[id] = c.checked;
             });
-            try { localStorage.setItem(checklistStorageKey, JSON.stringify(state)); } catch(e) {}
+            try { localStorage.setItem(checklistStorageKey, JSON.stringify({ version: planVersion, dirty: true, items: state })); } catch(e) {}
             const label = chk.closest('label');
             const text = label ? label.querySelector('.cnm-rise-chk-text') : null;
             if (text) {
-                if (chk.checked) text.classList.add('checked-item');
-                else text.classList.remove('checked-item');
+                text.classList.toggle('checked-item', chk.checked);
             }
         });
     });
@@ -672,7 +684,10 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
             saveLogisticsBtn.disabled = true;
             if (logisticsStatus) logisticsStatus.textContent = 'Saving checklist...';
 
-            const actionId = 'log_' + Math.random().toString(36).substring(2, 12);
+            if (!pendingLogisticsActionId) {
+                pendingLogisticsActionId = 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+            }
+            const actionId = pendingLogisticsActionId;
 
             const headers = {
                 'Content-Type': 'application/json',
@@ -696,13 +711,26 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
 
                 const data = await res.json();
                 if (res.ok && data.status === 'success') {
+                    pendingLogisticsActionId = null;
                     if (logisticsStatus) {
                         logisticsStatus.style.color = '#4ECDC4';
                         logisticsStatus.textContent = 'Checklist saved successfully.';
                     }
-                    if (data.data && data.data.plan && data.data.plan.version) {
+                    if (data.data && data.data.plan && data.data.plan.version !== undefined) {
                         planVersion = parseInt(data.data.plan.version, 10);
                         root.setAttribute('data-plan-version', planVersion.toString());
+                    }
+                    try { localStorage.removeItem(checklistStorageKey); } catch(e) {}
+                } else if (res.status === 409) {
+                    const serverVer = (data && data.data && (data.data.current_version || (data.data.plan && data.data.plan.version)));
+                    if (serverVer !== undefined && serverVer !== null) {
+                        planVersion = parseInt(serverVer, 10);
+                        root.setAttribute('data-plan-version', planVersion.toString());
+                    }
+                    pendingLogisticsActionId = null;
+                    if (logisticsStatus) {
+                        logisticsStatus.style.color = '#F59E0B';
+                        logisticsStatus.textContent = 'Plan was updated in another tab (synced to v' + planVersion + '). Click Save again to apply.';
                     }
                 } else {
                     if (logisticsStatus) {
@@ -862,7 +890,12 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
             handoffBtn.disabled = true;
             if (handoffStatus) handoffStatus.textContent = 'Scheduling in REFOCUS planner...';
 
-            const actionId = 'tsk_' + Math.random().toString(36).substring(2, 12);
+            const handoffKey = title + '|' + focus + '|' + targetDate;
+            if (!handoffBtn.dataset.pendingActionId || handoffBtn.dataset.pendingKey !== handoffKey) {
+                handoffBtn.dataset.pendingKey = handoffKey;
+                handoffBtn.dataset.pendingActionId = 'tsk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+            }
+            const actionId = handoffBtn.dataset.pendingActionId;
 
             const headers = {
                 'Content-Type': 'application/json',
@@ -890,35 +923,64 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
 
                 const data = await res.json();
                 if (res.ok && data.status === 'success') {
+                    delete handoffBtn.dataset.pendingActionId;
+                    delete handoffBtn.dataset.pendingKey;
                     if (handoffStatus) {
                         handoffStatus.style.color = '#4ECDC4';
                         handoffStatus.textContent = 'Scheduled in REFOCUS planner!';
                     }
                     if (handoffTitle) handoffTitle.value = '';
 
-                    if (data.data && data.data.plan && data.data.plan.version) {
+                    if (data.data && data.data.plan && data.data.plan.version !== undefined) {
                         planVersion = parseInt(data.data.plan.version, 10);
                         root.setAttribute('data-plan-version', planVersion.toString());
                     }
 
-                    // Dynamically prepend new task to list
+                    // Dynamically prepend new task to list using safe DOM nodes (no innerHTML interpolation)
                     if (emptyTasks) emptyTasks.style.display = 'none';
                     if (tasksList && data.data && data.data.task) {
                         const t = data.data.task;
                         const item = document.createElement('div');
                         item.className = 'cnm-rise-task-item';
-                        item.id = 'task_' + t.task_id;
-                        item.innerHTML = `
-                            <div class="cnm-rise-task-main">
-                                <span class="cnm-rise-task-bullet">&#10003;</span>
-                                <div>
-                                    <strong>${t.title}</strong>
-                                    <div class="cnm-rise-subtle-hint">Focus: ${t.focus_area} · Target Date: ${t.target_date}</div>
-                                </div>
-                            </div>
-                            <span class="cnm-rise-type-pill">REFOCUS Planner</span>
-                        `;
+                        item.id = 'task_' + String(t.task_id || '');
+
+                        const mainDiv = document.createElement('div');
+                        mainDiv.className = 'cnm-rise-task-main';
+
+                        const bullet = document.createElement('span');
+                        bullet.className = 'cnm-rise-task-bullet';
+                        bullet.textContent = '\u2713';
+
+                        const textWrap = document.createElement('div');
+                        const titleStrong = document.createElement('strong');
+                        titleStrong.textContent = String(t.title || '');
+                        const hintDiv = document.createElement('div');
+                        hintDiv.className = 'cnm-rise-subtle-hint';
+                        hintDiv.textContent = 'Focus: ' + String(t.focus_area || '') + ' \u00b7 Target Date: ' + String(t.target_date || '');
+
+                        textWrap.appendChild(titleStrong);
+                        textWrap.appendChild(hintDiv);
+                        mainDiv.appendChild(bullet);
+                        mainDiv.appendChild(textWrap);
+
+                        const pill = document.createElement('span');
+                        pill.className = 'cnm-rise-type-pill';
+                        pill.textContent = 'REFOCUS Planner';
+
+                        item.appendChild(mainDiv);
+                        item.appendChild(pill);
                         tasksList.insertBefore(item, tasksList.firstChild);
+                    }
+                } else if (res.status === 409) {
+                    const serverVer = (data && data.data && (data.data.current_version || (data.data.plan && data.data.plan.version)));
+                    if (serverVer !== undefined && serverVer !== null) {
+                        planVersion = parseInt(serverVer, 10);
+                        root.setAttribute('data-plan-version', planVersion.toString());
+                    }
+                    delete handoffBtn.dataset.pendingActionId;
+                    if (handoffStatus) {
+                        handoffStatus.style.color = '#F59E0B';
+                        handoffStatus.textContent = 'Plan was updated in another tab (synced to v' + planVersion + '). Click Schedule again to apply.';
                     }
                 } else {
                     if (handoffStatus) {
@@ -994,39 +1056,166 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     }
 
     const threeRoundKey = 'cnm_rise_three_round_budget_' + studentId + '_' + examType;
+    const guardrailsKey = 'cnm_rise_guardrails_' + studentId + '_' + examType;
+    const serverTactical = <?php echo $serverTacticalJson ?: '{}'; ?>;
+    const guardrailChecks = Array.from(document.querySelectorAll('.cnm-rise-guardrail-chk'));
+    let tacticalSaveTimer = null;
+    let pendingTacticalActionId = null;
+
+    function collectThreeRoundBudget() {
+        const r1 = r1Slider ? (parseInt(r1Slider.value, 10) || 55) : 55;
+        const r2 = r2Slider ? (parseInt(r2Slider.value, 10) || 85) : 85;
+        const r3 = Math.max(10, 180 - r1 - r2);
+        return { r1: r1, r2: r2, r3: r3 };
+    }
+
+    function collectGuardrails() {
+        const out = {};
+        guardrailChecks.forEach(chk => {
+            const gid = chk.getAttribute('data-guardrail-id');
+            if (gid) out[gid] = !!chk.checked;
+        });
+        return out;
+    }
+
+    function collectReadinessChecklist() {
+        const out = {};
+        document.querySelectorAll('.cnm-rise-bio-chk').forEach(chk => {
+            const rid = chk.getAttribute('data-readiness-id');
+            if (rid) out[rid] = !!chk.checked;
+        });
+        return out;
+    }
+
+    async function syncTacticalStateToServer(immediate) {
+        if (isParent) return;
+        const runSync = async () => {
+            if (!pendingTacticalActionId) {
+                pendingTacticalActionId = 'tac_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+            }
+            const actionId = pendingTacticalActionId;
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-Action-ID': actionId,
+                'X-Expected-Revision': planVersion.toString()
+            };
+            if (window.wpApiSettings && window.wpApiSettings.nonce) {
+                headers['X-WP-Nonce'] = window.wpApiSettings.nonce;
+            }
+            try {
+                const res = await fetch('/wp-json/cnm-dashboard/v1/rise/exam-plan/tactical-state', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: headers,
+                    body: JSON.stringify({
+                        student_id: studentId,
+                        exam_type: examType,
+                        three_round_budget: collectThreeRoundBudget(),
+                        guardrails: collectGuardrails(),
+                        readiness_checklist: collectReadinessChecklist(),
+                        action_id: actionId,
+                        expected_revision: planVersion
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.status === 'success') {
+                    pendingTacticalActionId = null;
+                    if (data.data && data.data.plan && data.data.plan.version !== undefined) {
+                        planVersion = parseInt(data.data.plan.version, 10);
+                        root.setAttribute('data-plan-version', planVersion.toString());
+                    }
+                } else if (res.status === 409) {
+                    const serverVer = (data && data.data && (data.data.current_version || (data.data.plan && data.data.plan.version)));
+                    if (serverVer !== undefined && serverVer !== null) {
+                        planVersion = parseInt(serverVer, 10);
+                        root.setAttribute('data-plan-version', planVersion.toString());
+                    }
+                    pendingTacticalActionId = null;
+                }
+            } catch (e) {
+                // Keep versioned localStorage draft for offline/retry fallback
+            }
+        };
+        if (tacticalSaveTimer) clearTimeout(tacticalSaveTimer);
+        if (immediate) {
+            runSync();
+        } else {
+            tacticalSaveTimer = setTimeout(runSync, 350);
+        }
+    }
 
     function persistThreeRound() {
-        if (!r1Slider || !r2Slider) return;
+        if (isParent || !r1Slider || !r2Slider) return;
+        pendingTacticalActionId = null;
         try {
             localStorage.setItem(threeRoundKey, JSON.stringify({
+                version: planVersion,
                 r1: parseInt(r1Slider.value, 10) || 55,
                 r2: parseInt(r2Slider.value, 10) || 85
             }));
         } catch(e) {}
+        syncTacticalStateToServer(false);
     }
 
     if (r1Slider && r2Slider) {
-        try {
-            const savedThreeRound = localStorage.getItem(threeRoundKey);
-            if (savedThreeRound) {
-                const parsed = JSON.parse(savedThreeRound);
-                if (parsed.r1 && parsed.r2) {
-                    r1Slider.value = String(parsed.r1);
-                    r2Slider.value = String(parsed.r2);
+        const srvBudget = (serverTactical && serverTactical.three_round_budget) ? serverTactical.three_round_budget : null;
+        if (srvBudget && srvBudget.r1 && srvBudget.r2) {
+            r1Slider.value = String(srvBudget.r1);
+            r2Slider.value = String(srvBudget.r2);
+        } else if (!isParent) {
+            try {
+                const savedThreeRound = localStorage.getItem(threeRoundKey);
+                if (savedThreeRound) {
+                    const parsed = JSON.parse(savedThreeRound);
+                    if (parsed && parsed.r1 && parsed.r2 && (parsed.version === undefined || parseInt(parsed.version, 10) === planVersion)) {
+                        r1Slider.value = String(parsed.r1);
+                        r2Slider.value = String(parsed.r2);
+                    }
                 }
+            } catch(e) {}
+        }
+
+        const srvGuard = (serverTactical && serverTactical.guardrails) ? serverTactical.guardrails : null;
+        let fallbackGuard = null;
+        if (!srvGuard || Object.keys(srvGuard).length === 0) {
+            try {
+                const rawGuard = localStorage.getItem(guardrailsKey);
+                if (rawGuard) {
+                    const parsedGuard = JSON.parse(rawGuard);
+                    if (parsedGuard && (parsedGuard.version === undefined || parseInt(parsedGuard.version, 10) === planVersion)) {
+                        fallbackGuard = parsedGuard.items || parsedGuard;
+                    }
+                }
+            } catch(e) {}
+        }
+        guardrailChecks.forEach(chk => {
+            const gid = chk.getAttribute('data-guardrail-id');
+            if (gid && srvGuard && srvGuard[gid] !== undefined) {
+                chk.checked = !!srvGuard[gid];
+            } else if (gid && fallbackGuard && fallbackGuard[gid] !== undefined) {
+                chk.checked = !!fallbackGuard[gid];
             }
-        } catch(e) {}
+            chk.addEventListener('change', function() {
+                if (isParent) return;
+                pendingTacticalActionId = null;
+                try { localStorage.setItem(guardrailsKey, JSON.stringify({ version: planVersion, items: collectGuardrails() })); } catch(e) {}
+                syncTacticalStateToServer(true);
+            });
+        });
 
         r1Slider.addEventListener('input', () => {
+            if (isParent) return;
             updateThreeRoundBudget('r1');
             persistThreeRound();
         });
         r2Slider.addEventListener('input', () => {
+            if (isParent) return;
             updateThreeRoundBudget('r2');
             persistThreeRound();
         });
         document.querySelectorAll('.cnm-round-preset-btn').forEach(btn => {
             btn.addEventListener('click', function() {
+                if (isParent) return;
                 document.querySelectorAll('.cnm-round-preset-btn').forEach(b => b.classList.remove('is-selected'));
                 this.classList.add('is-selected');
                 r1Slider.value = this.getAttribute('data-r1') || '55';
@@ -1178,7 +1367,10 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
             }
         }
 
-        const initialBioState = loadBioState();
+        const srvReadiness = (serverTactical && serverTactical.readiness_checklist && Object.keys(serverTactical.readiness_checklist).length > 0)
+            ? serverTactical.readiness_checklist
+            : null;
+        const initialBioState = srvReadiness || loadBioState();
         bioChecks.forEach(chk => {
             const id = chk.getAttribute('data-readiness-id');
             if (id && initialBioState && initialBioState[id] === true) {
@@ -1189,6 +1381,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                     chk.checked = !!(initialBioState && initialBioState[id]);
                     return;
                 }
+                pendingTacticalActionId = null;
                 const nextState = {};
                 bioChecks.forEach(c => {
                     const cid = c.getAttribute('data-readiness-id');
@@ -1196,14 +1389,17 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                 });
                 saveBioState(nextState);
                 renderBioRing();
+                syncTacticalStateToServer(true);
             });
         });
 
         if (bioResetBtn && !isParent) {
             bioResetBtn.addEventListener('click', function() {
+                pendingTacticalActionId = null;
                 bioChecks.forEach(c => { c.checked = false; });
                 saveBioState({});
                 renderBioRing();
+                syncTacticalStateToServer(true);
             });
         }
 

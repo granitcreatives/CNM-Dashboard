@@ -2,7 +2,7 @@
 $cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
 $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
 <style>
 .cnm-sr-only {
     position: absolute;
@@ -21,7 +21,6 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
     box-shadow: 0 0 15px rgba(242, 184, 75, 0.4);
 }
 </style>
-">
 <div class="cnm-auth-stage">
     <div class="cnm-card cnm-glass-card cnm-onboard-card" id="cnmOnboardLaunchpad" style="width: 100%; max-width: 680px; padding: 40px; border-radius: 16px;">
 

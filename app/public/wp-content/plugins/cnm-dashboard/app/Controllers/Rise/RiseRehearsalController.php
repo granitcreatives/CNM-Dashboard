@@ -182,10 +182,39 @@ class RiseRehearsalController
             exit;
         }
 
+        $scoresTbl = $GLOBALS['wpdb']->prefix . 'cnm_test_scores';
+        $autItemsTbl = $GLOBALS['wpdb']->prefix . 'cnm_mock_autopsy_items';
+        $latestScore = null;
+        $slipSummary = null;
+        $scoreTrend = [];
+
+        try {
+            $latestScore = $GLOBALS['wpdb']->get_row($GLOBALS['wpdb']->prepare(
+                "SELECT score_obtained, max_marks, incorrect_count, unattempted_count FROM {$scoresTbl} WHERE student_id = %d ORDER BY attempt_date DESC, score_id DESC LIMIT 1",
+                $targetStudentId
+            ), ARRAY_A);
+
+            $slipSummary = $GLOBALS['wpdb']->get_row($GLOBALS['wpdb']->prepare(
+                "SELECT COUNT(*) AS cnt, COALESCE(SUM(marks_difference), 0) AS total_loss FROM {$autItemsTbl} WHERE student_id = %d AND (primary_cause LIKE %s OR primary_cause LIKE %s OR primary_cause LIKE %s)",
+                $targetStudentId,
+                '%calculation%', '%formula%', '%misread%'
+            ), ARRAY_A);
+
+            $scoreTrend = $GLOBALS['wpdb']->get_results($GLOBALS['wpdb']->prepare(
+                "SELECT score_id, test_name_custom, attempt_date, score_obtained, max_marks FROM {$scoresTbl} WHERE student_id = %d AND max_marks > 0 ORDER BY attempt_date ASC, score_id ASC LIMIT 12",
+                $targetStudentId
+            ), ARRAY_A) ?: [];
+        } catch (Throwable $e) {
+            // Non-fatal
+        }
+
         $innerContent = $this->view->render('rise/home', [
-            'payload'        => $payload,
-            'studentId'      => $targetStudentId,
-            'is_parent_view' => $isParent,
+            'payload'                => $payload,
+            'studentId'              => $targetStudentId,
+            'is_parent_view'         => $isParent,
+            'external_latest_score'  => $latestScore,
+            'external_slip_summary'  => $slipSummary,
+            'score_trend_rows'       => $scoreTrend,
         ]);
 
         $html = $this->view->render('layouts/student-shell', [

@@ -196,25 +196,51 @@ class MockAutopsyRepository extends BaseRepository {
     }
 
     /**
+     * Read-only lookup for an existing autopsy without inserting.
+     */
+    public function getAutopsy(int $scoreId, int $studentId): ?array {
+        $autopsiesTable = $this->db->prefix . 'cnm_mock_autopsies';
+        $row = $this->db->get_row($this->db->prepare(
+            "SELECT * FROM {$autopsiesTable} WHERE score_id = %d AND student_id = %d",
+            $scoreId,
+            $studentId
+        ), ARRAY_A);
+        return $row ?: null;
+    }
+
+    /**
      * Fetch complete autopsy details, question items, marks arithmetic,
      * deterministic observations, reconciliation status and followups.
+     * Strictly read-only by default (zero DB writes on GET).
      */
-    public function getAutopsyDetail(int $scoreId, int $studentId): array {
+    public function getAutopsyDetail(int $scoreId, int $studentId, bool $readOnly = true): array {
         $test = $this->getTestScore($scoreId, $studentId);
         if (!$test) {
             throw new Exception("Unauthorized: Test attempt #{$scoreId} does not belong to student.", 403);
         }
 
-        $autopsy = $this->getOrCreateAutopsy($scoreId, $studentId);
+        $autopsy = $readOnly ? $this->getAutopsy($scoreId, $studentId) : $this->getOrCreateAutopsy($scoreId, $studentId);
+        if (!$autopsy) {
+            $autopsy = [
+                'autopsy_uid' => '',
+                'student_id'  => $studentId,
+                'score_id'    => $scoreId,
+                'status'      => 'not_started',
+                'version'     => 0,
+                'notes'       => '',
+                'created_at'  => null,
+                'updated_at'  => null,
+            ];
+        }
         $itemsTable = $this->db->prefix . 'cnm_mock_autopsy_items';
         $followupsTable = $this->db->prefix . 'cnm_mock_autopsy_followups';
 
         // Load question entries
-        $items = $this->db->get_results($this->db->prepare(
+        $items = (!empty($autopsy['autopsy_uid'])) ? ($this->db->get_results($this->db->prepare(
             "SELECT * FROM {$itemsTable} WHERE autopsy_uid = %s AND student_id = %d ORDER BY id ASC",
             $autopsy['autopsy_uid'],
             $studentId
-        ), ARRAY_A) ?: [];
+        ), ARRAY_A) ?: []) : [];
 
         foreach ($items as &$item) {
             $item['id'] = (int) $item['id'];
@@ -235,11 +261,11 @@ class MockAutopsyRepository extends BaseRepository {
         unset($item);
 
         // Load follow-up practice records
-        $followups = $this->db->get_results($this->db->prepare(
+        $followups = (!empty($autopsy['autopsy_uid'])) ? ($this->db->get_results($this->db->prepare(
             "SELECT * FROM {$followupsTable} WHERE autopsy_uid = %s AND student_id = %d ORDER BY practice_date DESC, id DESC",
             $autopsy['autopsy_uid'],
             $studentId
-        ), ARRAY_A) ?: [];
+        ), ARRAY_A) ?: []) : [];
 
         foreach ($followups as &$f) {
             $f['id'] = (int) $f['id'];
@@ -263,6 +289,13 @@ class MockAutopsyRepository extends BaseRepository {
             'observations'   => $computed['observations'],
             'suggested'      => $computed['suggested_actions']
         ];
+    }
+
+    /**
+     * Explicit read-only helper for Mock Autopsy detail.
+     */
+    public function getAutopsyDetailReadOnly(int $scoreId, int $studentId): array {
+        return $this->getAutopsyDetail($scoreId, $studentId, true);
     }
 
     /**

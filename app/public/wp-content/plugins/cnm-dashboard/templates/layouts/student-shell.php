@@ -198,7 +198,7 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
                     <span id="breadcrumb" style="font-size: 13.5px; font-weight: 600; color: #BBC7D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?php echo esc_html($breadcrumb ?? 'Workspace / Learn'); ?></span>
                 </div>
                 <div class="header-right cnm-header-right" style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
-                    <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search, Quick Actions &amp; Shortcuts (Ctrl+K or /keys)" aria-label="Open Command Palette (Ctrl+K)" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; min-height: 36px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
+                    <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search, Quick Actions &amp; Shortcuts (Ctrl+K or /keys)" aria-label="Open Command Palette (Ctrl+K)" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <span class="cnm-header-search-label">Search or jump to...</span>
                         <kbd class="cnm-kbd" style="display: inline-flex; align-items: center; padding: 1px 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; font-family: monospace; font-size: 10.5px; color: #BBC7D8;">⌘K</kbd>
@@ -207,7 +207,8 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
                        id="cnmShellStreakPill"
                        class="cnm-shell-streak-pill<?php echo $shellStreakIsHot ? ' is-hot' : ''; ?><?php echo $shellPulse['available'] ? '' : ' is-calibrating'; ?>"
                        aria-label="<?php echo esc_attr($shellPillLabel); ?>"
-                       title="<?php echo esc_attr($shellPillLabel); ?>">
+                       title="<?php echo esc_attr($shellPillLabel); ?>"
+                       style="min-height: 44px; border-radius: 8px;">
                         <span class="cnm-shell-streak-flame" aria-hidden="true">🔥</span>
                         <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo esc_html((string) $shellPulse['streak_days']); ?>d</span>
                         <span class="cnm-shell-streak-sep" aria-hidden="true">·</span>
@@ -216,14 +217,14 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
                         <?php echo esc_html($dto->targetExam ?: 'JEE'); ?>
                     </span>
-                    <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 36px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
+                    <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
                         Programs <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px;">⌵</span>
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard#profile-settings')); ?>" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($studentDisplayName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 36px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 20px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0; transition: all 0.15s ease;">
+                    <a href="<?php echo esc_url(site_url('/dashboard#profile-settings')); ?>" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($studentDisplayName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0; transition: all 0.15s ease;">
                         <span class="cnm-header-avatar" style="width: 24px; height: 24px; border-radius: 50%; background: rgba(242, 184, 75, 0.2); color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;"><?php echo esc_html($studentInitials); ?></span>
                         <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px; color: #BBC7D8;">⌵</span>
                     </a>
-                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn" aria-label="Sign Out" title="Sign Out of Student OS" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 36px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #fca5a5; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
+                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn" aria-label="Sign Out" title="Sign Out of Student OS" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #fca5a5; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
                         <span aria-hidden="true">🚪</span> Sign Out
                     </a>
                 </div>

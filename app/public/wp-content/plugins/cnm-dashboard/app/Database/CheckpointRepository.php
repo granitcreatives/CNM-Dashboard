@@ -1490,6 +1490,9 @@ class CheckpointRepository {
                     $q['explanation_timestamp_seconds'] ?? ($q['video_timestamp_seconds'] ?? null)
                 );
 
+                $qTiming = isset($telemetry['timing_by_q'][$qId]) ? (int) $telemetry['timing_by_q'][$qId] : (isset($telemetry['timing_by_q'][(string)$qId]) ? (int) $telemetry['timing_by_q'][(string)$qId] : null);
+                $hasTiming = ($qTiming !== null);
+
                 $detailedResults[] = [
                     'question_id'                   => $qId,
                     'question_version'              => $qVer,
@@ -1499,6 +1502,8 @@ class CheckpointRepository {
                     'correct_choice'                => $correctChoice,
                     'is_correct'                    => $isCorrect,
                     'is_unattempted'                => $isUnattempted,
+                    'time_spent_seconds'            => $qTiming,
+                    'has_timing'                    => $hasTiming,
                     'explanation'                   => $q['explanation'],
                     'explanation_timestamp_seconds' => $expTs,
                     'video_timestamp_seconds'       => $expTs,
@@ -1534,6 +1539,9 @@ class CheckpointRepository {
                 'solution_exposed_count'       => $solutionExposedCount,
                 'recorded_at'                  => $now,
             ];
+            if (!empty($telemetry['timing_by_q']) && is_array($telemetry['timing_by_q'])) {
+                $snapshotData['submitted_evidence']['timing_by_q'] = $telemetry['timing_by_q'];
+            }
 
             // 4. Atomic Transaction: Attempt Completion + Outbox Event + Learning Ledger
             RuntimeEngine::beginTransaction();
