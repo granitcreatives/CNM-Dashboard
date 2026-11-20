@@ -146,11 +146,11 @@ class StaffTaskRepository {
             $whereClauses[] = 'student_id = %d';
             $params[] = (int)$filter['student_id'];
         }
-        if (!empty($filter['status'])) {
+        if (!empty($filter['status']) && $filter['status'] !== 'all') {
             $whereClauses[] = 'status = %s';
             $params[] = (string)$filter['status'];
         }
-        if (!empty($filter['task_type'])) {
+        if (!empty($filter['task_type']) && $filter['task_type'] !== 'all') {
             $whereClauses[] = 'task_type = %s';
             $params[] = (string)$filter['task_type'];
         }
@@ -170,7 +170,146 @@ class StaffTaskRepository {
         $prepared = $this->wpdb->prepare($sql, $params);
         $rows = $this->wpdb->get_results($prepared, ARRAY_A);
 
-        return array_map([$this, 'normalizeRow'], $rows ?: []);
+        $normalized = array_map([$this, 'normalizeRow'], $rows ?: []);
+        return $this->enrichTaskRows($normalized);
+    }
+
+    /**
+     * Count total tasks matching optional filters.
+     *
+     * @param array $filter
+     * @return int
+     */
+    public function countTasks(array $filter = []): int {
+        $whereClauses = ['1=1'];
+        $params = [];
+
+        if (!empty($filter['student_id'])) {
+            $whereClauses[] = 'student_id = %d';
+            $params[] = (int)$filter['student_id'];
+        }
+        if (!empty($filter['status']) && $filter['status'] !== 'all') {
+            $whereClauses[] = 'status = %s';
+            $params[] = (string)$filter['status'];
+        }
+        if (!empty($filter['task_type']) && $filter['task_type'] !== 'all') {
+            $whereClauses[] = 'task_type = %s';
+            $params[] = (string)$filter['task_type'];
+        }
+        if (!empty($filter['owner_id'])) {
+            $whereClauses[] = 'owner_id = %d';
+            $params[] = (int)$filter['owner_id'];
+        }
+
+        $whereSql = implode(' AND ', $whereClauses);
+        $sql = "SELECT COUNT(*) FROM {$this->tableName} WHERE {$whereSql}";
+        if (!empty($params)) {
+            $sql = $this->wpdb->prepare($sql, $params);
+        }
+
+        return (int)$this->wpdb->get_var($sql);
+    }
+
+    /**
+     * Get aggregate queue summary counts for dashboard KPI cards.
+     *
+     * @return array{pending_total: int, unassigned_total: int, completed_total: int, due_soon_total: int}
+     */
+    public function getQueueSummaryCounts(): array {
+        $now = current_time('mysql');
+        $sql = "SELECT 
+            COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_total,
+            COUNT(CASE WHEN status = 'pending' AND (owner_id IS NULL OR owner_id = 0) THEN 1 END) AS unassigned_total,
+            COUNT(CASE WHEN status = 'completed' THEN 1 END) AS completed_total,
+            COUNT(CASE WHEN status = 'pending' AND due_date IS NOT NULL AND due_date <= DATE_ADD(%s, INTERVAL 24 HOUR) THEN 1 END) AS due_soon_total
+        FROM {$this->tableName}";
+
+        $row = $this->wpdb->get_row($this->wpdb->prepare($sql, $now), ARRAY_A);
+
+        return [
+            'pending_total'    => (int)($row['pending_total'] ?? 0),
+            'unassigned_total' => (int)($row['unassigned_total'] ?? 0),
+            'completed_total'  => (int)($row['completed_total'] ?? 0),
+            'due_soon_total'   => (int)($row['due_soon_total'] ?? 0),
+        ];
+    }
+
+    /**
+     * Enrich task rows in a single batch lookup against wp_users and wp_cnm_identities.
+     * Guarantees zero N+1 database queries.
+     *
+     * @param array<int, array> $tasks
+     * @return array<int, array>
+     */
+    protected function enrichTaskRows(array $tasks): array {
+        if (empty($tasks)) {
+            return [];
+        }
+
+        $studentIds = array_values(array_filter(array_unique(array_map('intval', array_column($tasks, 'student_id')))));
+        $ownerIds = array_values(array_filter(array_unique(array_map('intval', array_column($tasks, 'owner_id')))));
+        $allUserIds = array_values(array_unique(array_merge($studentIds, $ownerIds)));
+
+        $usersById = [];
+        if (!empty($allUserIds)) {
+            $inClause = implode(',', array_map('intval', $allUserIds));
+            $userRows = $this->wpdb->get_results(
+                "SELECT ID, display_name, user_email FROM {$this->wpdb->users} WHERE ID IN ({$inClause})",
+                ARRAY_A
+            );
+            foreach ($userRows ?: [] as $u) {
+                $usersById[(int)$u['ID']] = [
+                    'display_name' => (string)($u['display_name'] ?? ''),
+                    'user_email'   => (string)($u['user_email'] ?? ''),
+                ];
+            }
+        }
+
+        $identitiesByUserId = [];
+        if (!empty($studentIds)) {
+            $identTable = $this->wpdb->prefix . 'cnm_identities';
+            $inClause = implode(',', array_map('intval', $studentIds));
+            $identRows = $this->wpdb->get_results(
+                "SELECT wp_user_id, unified_id, display_name, email FROM {$identTable} WHERE wp_user_id IN ({$inClause})",
+                ARRAY_A
+            );
+            foreach ($identRows ?: [] as $i) {
+                $identitiesByUserId[(int)$i['wp_user_id']] = [
+                    'unified_id'   => (string)($i['unified_id'] ?? ''),
+                    'display_name' => (string)($i['display_name'] ?? ''),
+                    'email'        => (string)($i['email'] ?? ''),
+                ];
+            }
+        }
+
+        foreach ($tasks as &$task) {
+            $sId = (int)($task['student_id'] ?? 0);
+            $wpUser = $usersById[$sId] ?? null;
+            $identity = $identitiesByUserId[$sId] ?? null;
+
+            $task['student_name'] = !empty($identity['display_name'])
+                ? $identity['display_name']
+                : (!empty($wpUser['display_name']) ? $wpUser['display_name'] : "Student #{$sId}");
+            $task['student_email'] = !empty($identity['email'])
+                ? $identity['email']
+                : ($wpUser['user_email'] ?? '');
+            $task['student_unified_id'] = !empty($identity['unified_id'])
+                ? $identity['unified_id']
+                : '';
+
+            $oId = !empty($task['owner_id']) ? (int)$task['owner_id'] : null;
+            if ($oId) {
+                $ownerUser = $usersById[$oId] ?? null;
+                $task['owner_name'] = !empty($ownerUser['display_name'])
+                    ? $ownerUser['display_name']
+                    : "Staff #{$oId}";
+            } else {
+                $task['owner_name'] = '';
+            }
+        }
+        unset($task);
+
+        return $tasks;
     }
 
     /**

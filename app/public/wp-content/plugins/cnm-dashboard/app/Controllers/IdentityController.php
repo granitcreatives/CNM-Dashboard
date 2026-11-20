@@ -873,6 +873,9 @@ class IdentityController {
         if ($request->get_param('task_type')) {
             $filter['task_type'] = sanitize_text_field((string)$request->get_param('task_type'));
         }
+        if ($request->get_param('owner_id') !== null && $request->get_param('owner_id') !== '') {
+            $filter['owner_id'] = (int)$request->get_param('owner_id');
+        }
 
         $limit = (int)($request->get_param('limit') ?: 50);
         $offset = (int)($request->get_param('offset') ?: 0);
@@ -880,7 +883,12 @@ class IdentityController {
         try {
             $taskRepo = new \CNM\Dashboard\Database\StaffTaskRepository();
             $tasks = $taskRepo->listTasks($filter, $limit, $offset);
-            return new WP_REST_Response(['success' => true, 'tasks' => $tasks], 200);
+            $totalCount = $taskRepo->countTasks($filter);
+            return new WP_REST_Response([
+                'success'     => true,
+                'tasks'       => $tasks,
+                'total_count' => $totalCount,
+            ], 200);
         } catch (\Throwable $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 500);
         }
@@ -895,10 +903,64 @@ class IdentityController {
             wp_die('Unauthorized: manage_cnm_crm capability required.', 403);
         }
 
+        global $wpdb;
+        $tableIdentities = $wpdb->prefix . 'cnm_identities';
+        $tableBatches = $wpdb->prefix . 'cnm_identity_import_batches';
+        $tableTasks = $wpdb->prefix . 'cnm_staff_tasks';
+
+        $identStats = $wpdb->get_row("SELECT 
+            COUNT(*) AS identities_total,
+            COUNT(CASE WHEN identity_type = 'student' THEN 1 END) AS identities_students,
+            COUNT(CASE WHEN identity_type = 'parent' THEN 1 END) AS identities_parents,
+            COUNT(CASE WHEN identity_type = 'lead' THEN 1 END) AS identities_leads
+        FROM {$tableIdentities}", ARRAY_A);
+
+        $batchStats = $wpdb->get_row("SELECT 
+            COUNT(*) AS batches_total,
+            COUNT(CASE WHEN status = 'committed' THEN 1 END) AS batches_committed,
+            COUNT(CASE WHEN status = 'preview' THEN 1 END) AS batches_preview
+        FROM {$tableBatches}", ARRAY_A);
+
+        $taskStats = $wpdb->get_row("SELECT 
+            COUNT(CASE WHEN status = 'pending' THEN 1 END) AS queue_pending_count,
+            COUNT(CASE WHEN status = 'pending' AND (owner_id IS NULL OR owner_id = 0) THEN 1 END) AS queue_unassigned_count
+        FROM {$tableTasks}", ARRAY_A);
+
+        $overviewStats = [
+            'identities_total'       => (int)($identStats['identities_total'] ?? 0),
+            'identities_students'    => (int)($identStats['identities_students'] ?? 0),
+            'identities_parents'     => (int)($identStats['identities_parents'] ?? 0),
+            'identities_leads'       => (int)($identStats['identities_leads'] ?? 0),
+            'batches_total'          => (int)($batchStats['batches_total'] ?? 0),
+            'batches_committed'      => (int)($batchStats['batches_committed'] ?? 0),
+            'batches_preview'        => (int)($batchStats['batches_preview'] ?? 0),
+            'queue_pending_count'    => (int)($taskStats['queue_pending_count'] ?? 0),
+            'queue_unassigned_count' => (int)($taskStats['queue_unassigned_count'] ?? 0),
+        ];
+
+        $staffUsers = get_users([
+            'role__in' => ['administrator', 'tutor', 'cnm_tutor', 'mentor', 'editor', 'author'],
+            'orderby'  => 'display_name',
+            'number'   => 100,
+            'fields'   => ['ID', 'display_name', 'user_email'],
+        ]);
+        $staffMentors = [];
+        foreach ($staffUsers as $su) {
+            $staffMentors[] = [
+                'ID'           => (int)$su->ID,
+                'display_name' => (string)$su->display_name,
+                'user_email'   => (string)$su->user_email,
+            ];
+        }
+
         echo $this->view->render('admin/identity-manager', [
-            'title'        => 'CRM Identity Integration & Workbook Import - CNM Staff',
-            'current_user' => wp_get_current_user(),
-            'rest_nonce'   => wp_create_nonce('wp_rest'),
+            'title'          => 'CRM Identity Integration & Workbook Import - CNM Staff',
+            'current_user'   => wp_get_current_user(),
+            'rest_nonce'     => wp_create_nonce('wp_rest'),
+            'overviewStats'  => $overviewStats,
+            'overview_stats' => $overviewStats,
+            'staffMentors'   => $staffMentors,
+            'staff_mentors'  => $staffMentors,
         ]);
     }
 }

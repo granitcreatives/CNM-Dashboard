@@ -12,6 +12,17 @@
  */
 
 $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
+$overviewStats = is_array($overviewStats ?? null) ? $overviewStats : [];
+$staffMentors = is_array($staffMentors ?? null) ? $staffMentors : [];
+$ovIdentitiesTotal = (int) ($overviewStats['identities_total'] ?? 0);
+$ovStudents = (int) ($overviewStats['identities_students'] ?? 0);
+$ovParents = (int) ($overviewStats['identities_parents'] ?? 0);
+$ovLeads = (int) ($overviewStats['identities_leads'] ?? 0);
+$ovBatchesTotal = (int) ($overviewStats['batches_total'] ?? 0);
+$ovBatchesCommitted = (int) ($overviewStats['batches_committed'] ?? 0);
+$ovBatchesPreview = (int) ($overviewStats['batches_preview'] ?? 0);
+$ovQueuePending = (int) ($overviewStats['queue_pending_count'] ?? 0);
+$ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -21,60 +32,108 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
     <title><?php echo esc_html($title ?? 'CRM Identity Integration - CNM Staff'); ?></title>
     <style>
         :root {
-            --bg-dark: #0b1120;
-            --bg-card: #1e293b;
-            --bg-card-alt: #162032;
-            --border: rgba(255, 255, 255, 0.1);
-            --gold: #D6AF36;
-            --text-light: #f1f5f9;
-            --text-muted: #94a3b8;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --info: #3b82f6;
-            --danger: #ef4444;
-            --purple: #a855f7;
+            --bg-dark: #070E1B;
+            --bg-card: #111A2B;
+            --bg-card-alt: #0B1322;
+            --border: #23354E;
+            --gold: #F2B84B;
+            --text-light: #F4F7FC;
+            --text-muted: #94A3B8;
+            --success: #34D399;
+            --warning: #FBBF24;
+            --info: #38BDF8;
+            --danger: #F87171;
+            --purple: #C084FC;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background-color: var(--bg-dark);
             color: var(--text-light);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 24px 20px;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
         }
-        .container { max-width: 1360px; margin: 0 auto; }
+        .cnm-identities-shell {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 26px 24px 56px;
+        }
+        .tabular { font-variant-numeric: tabular-nums; }
         .header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
+            align-items: flex-start;
+            margin-bottom: 20px;
             padding-bottom: 16px;
             border-bottom: 1px solid var(--border);
             flex-wrap: wrap;
             gap: 16px;
         }
-        .header-title { font-size: 22px; font-weight: 700; color: #fff; }
+        .header-eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12.5px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .header-eyebrow a { color: #94A3B8; text-decoration: none; }
+        .header-eyebrow a:hover { color: #F4F7FC; }
+        .header-title { font-size: 25px; font-weight: 800; color: #fff; margin: 0 0 4px 0; letter-spacing: -0.01em; }
+        .header-sub { font-size: 13.5px; color: var(--text-muted); }
+        .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+        /* 4-Card Executive KPI Strip */
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: linear-gradient(145deg, #111A2B 0%, #0B1322 100%);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            text-align: left;
+            color: inherit;
+            font-family: inherit;
+            transition: border-color 0.16s ease, transform 0.16s ease;
+        }
+        .kpi-card:hover { border-color: rgba(242, 184, 75, 0.5); transform: translateY(-1px); }
+        .kpi-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #9FB0C7; }
+        .kpi-val { font-size: 24px; font-weight: 800; color: #F4F7FC; line-height: 1.15; font-variant-numeric: tabular-nums; }
+        .kpi-val.is-gold { color: #F2B84B; }
+        .kpi-val.is-emerald { color: #34D399; }
+        .kpi-val.is-amber { color: #FBBF24; }
+        .kpi-sub { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
         .nav-tabs {
             display: flex;
             gap: 8px;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
             border-bottom: 1px solid var(--border);
             padding-bottom: 12px;
+            flex-wrap: wrap;
         }
         .tab-btn {
-            background: rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.04);
             color: var(--text-muted);
             border: 1px solid var(--border);
-            padding: 8px 18px;
-            border-radius: 6px;
+            padding: 8px 16px;
+            border-radius: 7px;
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.16s ease;
         }
-        .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+        .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
         .tab-btn.active {
-            background: var(--gold);
-            color: #000;
+            background: rgba(242, 184, 75, 0.14);
+            color: var(--gold);
             border-color: var(--gold);
             font-weight: 700;
         }
@@ -83,24 +142,24 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
         .card {
             background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-bottom: 18px;
         }
         .card-title {
-            font-size: 16px;
+            font-size: 15.5px;
             font-weight: 700;
-            margin-bottom: 16px;
-            color: var(--gold);
+            margin-bottom: 14px;
+            color: #F4F7FC;
             display: flex;
             align-items: center;
             gap: 8px;
         }
         .btn {
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
-            border: 1px solid var(--border);
-            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #CBD5E1;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 14px;
             border-radius: 6px;
             font-size: 13px;
             font-weight: 600;
@@ -108,19 +167,39 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: all 0.2s;
+            text-decoration: none;
+            transition: all 0.16s ease;
+            white-space: nowrap;
         }
-        .btn:hover { background: rgba(255, 255, 255, 0.15); }
-        .btn-gold { background: var(--gold); color: #000; border: none; font-weight: 700; }
-        .btn-gold:hover { background: #e5c158; }
-        .btn-danger { background: var(--danger); color: #fff; border: none; }
-        .btn-success { background: var(--success); color: #fff; border: none; }
+        .btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; border-color: rgba(255, 255, 255, 0.24); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-gold { background: var(--gold); color: #070E1B; border: none; font-weight: 700; }
+        .btn-gold:hover { background: #F5C76B; color: #070E1B; }
+        .btn-gold-outline,
+        .btn.btn-gold.btn-gold-outline {
+            background: rgba(242, 184, 75, 0.12);
+            color: #F2B84B;
+            border: 1px solid rgba(242, 184, 75, 0.38);
+            font-weight: 700;
+        }
+        .btn-gold-outline:hover,
+        .btn.btn-gold.btn-gold-outline:hover { background: rgba(242, 184, 75, 0.22); border-color: #F2B84B; color: #FEF3C7; }
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.04);
+            color: #CBD5E1;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+        }
+        .btn-ghost:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.22); color: #fff; }
+        .btn-outline { background: transparent; color: #CBD5E1; border: 1px solid rgba(255, 255, 255, 0.16); }
+        .btn-danger { background: var(--danger); color: #070E1B; border: none; font-weight: 700; }
+        .btn-success { background: var(--success); color: #070E1B; border: none; font-weight: 700; }
         .btn-sm { padding: 5px 10px; font-size: 12px; }
+
         .form-row {
             display: flex;
             gap: 12px;
             flex-wrap: wrap;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             align-items: flex-end;
         }
         .form-group {
@@ -128,22 +207,74 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
             flex-direction: column;
             gap: 6px;
             flex: 1;
-            min-width: 200px;
+            min-width: 190px;
         }
-        .form-label { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+        .form-label { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
         .input-text, .select-input {
             background: var(--bg-dark);
             border: 1px solid var(--border);
             color: #fff;
             padding: 8px 12px;
-            border-radius: 6px;
+            border-radius: 7px;
             font-size: 13px;
             width: 100%;
+            min-height: 36px;
         }
         .input-text:focus, .select-input:focus {
             outline: none;
             border-color: var(--gold);
         }
+
+        .toolbar-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .toolbar-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .toolbar-controls .select-input,
+        .toolbar-controls .input-text {
+            width: auto;
+            min-width: 150px;
+            padding: 6px 10px;
+            font-size: 12.5px;
+        }
+        .toggle-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 11px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: #CBD5E1;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+        .toggle-pill input { accent-color: var(--gold); cursor: pointer; }
+
+        .bulk-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            background: rgba(242, 184, 75, 0.10);
+            border: 1px solid rgba(242, 184, 75, 0.34);
+        }
+
         .table-responsive { width: 100%; overflow-x: auto; }
         .table {
             width: 100%;
@@ -152,48 +283,81 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
             text-align: left;
         }
         .table th {
-            background: rgba(0, 0, 0, 0.3);
-            color: var(--text-muted);
+            background: rgba(7, 14, 27, 0.65);
+            color: #9FB0C7;
             padding: 10px 12px;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 11px;
             text-transform: uppercase;
+            letter-spacing: 0.05em;
             border-bottom: 1px solid var(--border);
+            white-space: nowrap;
         }
         .table td {
-            padding: 12px;
-            border-bottom: 1px solid var(--border);
+            padding: 11px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
             vertical-align: middle;
         }
-        .table tr:hover { background: rgba(255, 255, 255, 0.02); }
-        .badge {
-            display: inline-block;
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
+        .table tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+        .pagination-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            font-size: 12.5px;
+            color: var(--text-muted);
         }
-        .badge-success { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-        .badge-info { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
-        .badge-warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-        .badge-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-        .badge-muted { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+        .badge-success { background: rgba(52, 211, 153, 0.14); color: #34D399; border: 1px solid rgba(52, 211, 153, 0.30); }
+        .badge-info { background: rgba(56, 189, 248, 0.14); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.30); }
+        .badge-warning { background: rgba(251, 191, 36, 0.14); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.32); }
+        .badge-danger { background: rgba(248, 113, 113, 0.14); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.32); }
+        .badge-muted { background: rgba(148, 163, 184, 0.14); color: #9FB0C7; border: 1px solid rgba(148, 163, 184, 0.28); }
+        .badge-gold { background: rgba(242, 184, 75, 0.14); color: #F2B84B; border: 1px solid rgba(242, 184, 75, 0.32); }
+        .uid-pill {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            color: #9FB0C7;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            padding: 1px 6px;
+            margin-top: 3px;
+        }
+
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             gap: 12px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
         .stat-card {
             background: var(--bg-card-alt);
             border: 1px solid var(--border);
             padding: 14px 16px;
-            border-radius: 8px;
+            border-radius: 10px;
             text-align: center;
         }
-        .stat-value { font-size: 24px; font-weight: 700; margin-top: 4px; }
-        .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+        .stat-value { font-size: 24px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+        .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
         .conflict-box {
             background: rgba(245, 158, 11, 0.08);
             border: 1px solid rgba(245, 158, 11, 0.3);
@@ -201,34 +365,54 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
             padding: 16px;
             margin-bottom: 16px;
         }
-        .conflict-title { font-weight: 700; color: #fbbf24; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .conflict-title { font-weight: 700; color: #FBBF24; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
         .resolution-options {
             display: flex;
-            gap: 16px;
+            gap: 14px;
             margin-top: 10px;
             flex-wrap: wrap;
-            background: rgba(0, 0, 0, 0.2);
+            background: rgba(0, 0, 0, 0.25);
             padding: 10px 14px;
             border-radius: 6px;
             align-items: center;
         }
-        .resolution-option {
-            display: flex;
+        .resolution-option { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.5; }
+        .alert-info { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #BAE6FD; }
+        .alert-warning { background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #FEF08A; }
+        .alert-success { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); color: #A7F3D0; }
+        .alert-danger { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #FECACA; }
+
+        .confirm-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 9, 18, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 11000;
             align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            cursor: pointer;
+            justify-content: center;
+            padding: 16px;
         }
-        .alert {
-            padding: 12px 16px;
-            border-radius: 6px;
-            margin-bottom: 16px;
-            font-size: 13px;
+        .confirm-card {
+            background: #111A2B;
+            border: 1px solid rgba(242, 184, 75, 0.42);
+            border-radius: 12px;
+            max-width: 440px;
+            width: 100%;
+            padding: 22px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
         }
-        .alert-info { background: rgba(59, 130, 246, 0.15); border: 1px solid var(--info); color: #93c5fd; }
-        .alert-warning { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--warning); color: #fde68a; }
-        .alert-success { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); color: #a7f3d0; }
-        .alert-danger { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); color: #fca5a5; }
+
+        @media (max-width: 1024px) {
+            .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .cnm-identities-shell { padding: 16px 12px 48px; }
+            .kpi-strip { grid-template-columns: minmax(0, 1fr); }
+            .toolbar-controls .select-input,
+            .toolbar-controls .input-text { width: 100%; }
+        }
     </style>
 </head>
 <body>
@@ -236,26 +420,57 @@ $restNonce = $rest_nonce ?? wp_create_nonce('wp_rest');
 $activeTab = 'identities';
 include __DIR__ . '/nav-header.php';
 ?>
-<div class="container">
+<div class="cnm-identities-shell container">
     <div class="header">
         <div class="header-left">
-            <h1 class="header-title">Unified CRM Identity & Workbook Import</h1>
+            <div class="header-eyebrow">
+                <a href="<?php echo esc_url(home_url('/admin')); ?>">&larr; Admin Portal</a>
+                <span style="color: #475569;">|</span>
+                <span style="color: #F2B84B; font-weight: 700;">CRM &amp; Admissions Pipeline &middot; Schema 8.8.0</span>
+            </div>
+            <h1 class="header-title">Unified CRM Identity &amp; Workbook Import</h1>
+            <p class="header-sub">Search unified student/parent records, reconcile workbook imports, and clear staff onboarding queues.</p>
         </div>
-        <div>
-            <span class="badge badge-info">LMS Schema 8.8.0</span>
+        <div class="header-actions">
+            <button type="button" class="btn btn-ghost" onclick="switchTab('queue')">Staff Queue</button>
+            <button type="button" class="btn btn-gold" onclick="switchTab('import')">+ Import Workbook</button>
         </div>
     </div>
 
+    <!-- 4-Card Executive KPI Strip -->
+    <section class="kpi-strip" aria-label="CRM Identity & Queue Summary">
+        <button type="button" class="kpi-card" onclick="switchTab('lookup')">
+            <span class="kpi-eyebrow">Total Identities</span>
+            <span class="kpi-val is-gold"><?php echo $ovIdentitiesTotal; ?></span>
+            <span class="kpi-sub"><?php echo $ovStudents; ?> students &middot; <?php echo $ovParents; ?> parents &middot; <?php echo $ovLeads; ?> leads</span>
+        </button>
+        <button type="button" class="kpi-card" onclick="switchTab('batches')">
+            <span class="kpi-eyebrow">Import Batches</span>
+            <span class="kpi-val"><?php echo $ovBatchesTotal; ?></span>
+            <span class="kpi-sub"><?php echo $ovBatchesCommitted; ?> committed &middot; <?php echo $ovBatchesPreview; ?> preview</span>
+        </button>
+        <button type="button" class="kpi-card" onclick="switchTab('queue')">
+            <span class="kpi-eyebrow">Pending Queue Tasks</span>
+            <span class="kpi-val <?php echo $ovQueuePending > 0 ? 'is-amber' : 'is-emerald'; ?>"><?php echo $ovQueuePending; ?></span>
+            <span class="kpi-sub">Actionable staff follow-ups</span>
+        </button>
+        <button type="button" class="kpi-card" onclick="switchTab('queue')">
+            <span class="kpi-eyebrow">Unassigned Tasks</span>
+            <span class="kpi-val <?php echo $ovQueueUnassigned > 0 ? 'is-amber' : 'is-emerald'; ?>"><?php echo $ovQueueUnassigned; ?></span>
+            <span class="kpi-sub">Needs mentor / staff owner</span>
+        </button>
+    </section>
+
     <!-- Navigation Tabs -->
     <div class="nav-tabs">
-        <button class="tab-btn active" id="tabBtnLookup" onclick="switchTab('lookup')">Identity Lookup & Search</button>
-        <button class="tab-btn" id="tabBtnImport" onclick="switchTab('import')">CRM Workbook Import & Preview</button>
+        <button class="tab-btn active" id="tabBtnLookup" onclick="switchTab('lookup')">Identity Lookup &amp; Search</button>
+        <button class="tab-btn" id="tabBtnImport" onclick="switchTab('import')">CRM Workbook Import &amp; Preview</button>
         <button class="tab-btn" id="tabBtnBatches" onclick="switchTab('batches')">Import Batches History</button>
         <button class="tab-btn" id="tabBtnQueue" onclick="switchTab('queue')">Staff Action Queue</button>
     </div>
 
     <!-- Notification Bar -->
-    <div id="adminNotification" style="display: none;" class="alert"></div>
+    <div id="adminNotification" style="display: none;" class="alert" role="status" aria-live="polite"></div>
 
     <!-- TAB 1: IDENTITY LOOKUP & DIRECTORY -->
     <div id="tab-lookup" class="tab-content active">
@@ -410,23 +625,31 @@ include __DIR__ . '/nav-header.php';
     <!-- TAB 3: IMPORT BATCHES HISTORY -->
     <div id="tab-batches" class="tab-content">
         <div class="card">
-            <h2 class="card-title">Recent Import Batches</h2>
+            <div class="toolbar-row">
+                <h2 class="card-title" style="margin: 0;">Import Batches History <span id="batchesCountBadge" class="badge badge-muted tabular" style="margin-left: 6px;">0</span></h2>
+                <div class="toolbar-controls">
+                    <label class="toggle-pill" title="Hide automated test batches (browser_crm_test.csv)">
+                        <input type="checkbox" id="batchesHideTestToggle" onchange="renderBatchesTable()">
+                        <span id="batchesHideTestLabel">Hide Test Batches</span>
+                    </label>
+                    <button type="button" class="btn btn-sm btn-ghost" onclick="loadBatches()">↻ Refresh</button>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Batch UID</th>
-                            <th>Filename</th>
+                            <th>Workbook &amp; Batch UID</th>
                             <th>Status</th>
                             <th>Total Rows</th>
                             <th>Imported</th>
                             <th>Conflicts</th>
-                            <th>Date</th>
+                            <th>Created</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody id="batchesTbody">
-                        <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading batches...</td></tr>
+                        <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading batches...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -436,41 +659,93 @@ include __DIR__ . '/nav-header.php';
     <!-- TAB 4: CONSOLIDATED STAFF ACTION QUEUE -->
     <div id="tab-queue" class="tab-content">
         <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-                <h2 class="card-title" style="margin: 0;">Consolidated Staff Action Queue</h2>
-                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                    <select id="queueTaskTypeFilter" class="select-input" style="font-size: 12px; padding: 6px 10px;" onchange="loadStaffQueue()">
+            <div class="toolbar-row">
+                <h2 class="card-title" style="margin: 0;">Consolidated Staff Action Queue <span id="queueTotalBadge" class="badge badge-muted tabular" style="margin-left: 6px;">0</span></h2>
+                <div class="toolbar-controls">
+                    <select id="queueTaskTypeFilter" class="select-input" onchange="queuePage=1; loadStaffQueue()">
                         <option value="">All Task Types</option>
                         <option value="mentor_assignment">Mentor Assignment</option>
-                        <option value="onboarding_followup">Onboarding Followup</option>
+                        <option value="onboarding_followup">Onboarding Follow-up</option>
                         <option value="diagnostic_review">Diagnostic Review</option>
                         <option value="first_mission_review">First Mission Review</option>
                     </select>
-                    <select id="queueStatusFilter" class="select-input" style="font-size: 12px; padding: 6px 10px;" onchange="loadStaffQueue()">
+                    <select id="queueStatusFilter" class="select-input" onchange="queuePage=1; loadStaffQueue()">
                         <option value="">All Statuses</option>
                         <option value="pending" selected>Pending</option>
                         <option value="completed">Completed</option>
                     </select>
-                    <button class="btn btn-sm btn-outline" onclick="loadStaffQueue()">↻ Refresh</button>
+                    <input type="search" id="queueSearchInput" class="input-text" placeholder="Search Student / #ID..." aria-label="Search queue by student or ID" oninput="renderStaffQueuePage()">
+                    <button type="button" class="btn btn-sm btn-ghost" onclick="loadStaffQueue()">↻ Refresh</button>
                 </div>
             </div>
+
+            <!-- Bulk Assign Selected Bar -->
+            <div id="queueBulkBar" class="bulk-bar">
+                <span id="queueBulkCount" style="font-size: 13px; font-weight: 700; color: #F2B84B;">0 tasks selected</span>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <select id="queueBulkMentorSelect" class="select-input" style="width: auto; min-width: 200px; padding: 5px 10px; font-size: 12px;">
+                        <option value="">-- Select Staff / Mentor Owner --</option>
+                        <?php foreach ($staffMentors as $sm):
+                            $smId = is_array($sm) ? (int) ($sm['ID'] ?? 0) : (int) ($sm->ID ?? 0);
+                            $smName = is_array($sm) ? (string) ($sm['display_name'] ?? '') : (string) ($sm->display_name ?? '');
+                            if ($smId <= 0) continue;
+                        ?>
+                            <option value="<?php echo esc_attr($smId); ?>">#<?php echo esc_html((string) $smId); ?> — <?php echo esc_html($smName); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-gold-outline" id="queueBulkAssignBtn" onclick="bulkAssignSelectedTasks()">Assign Selected</button>
+                    <button type="button" class="btn btn-sm btn-ghost" onclick="clearQueueSelection()">Clear</button>
+                </div>
+            </div>
+
+            <datalist id="cnmStaffMentorList">
+                <?php foreach ($staffMentors as $sm):
+                    $smId = is_array($sm) ? (int) ($sm['ID'] ?? 0) : (int) ($sm->ID ?? 0);
+                    $smName = is_array($sm) ? (string) ($sm['display_name'] ?? '') : (string) ($sm->display_name ?? '');
+                    if ($smId <= 0) continue;
+                ?>
+                    <option value="<?php echo esc_attr($smId); ?>"><?php echo esc_html($smName . ' (#' . $smId . ')'); ?></option>
+                <?php endforeach; ?>
+            </datalist>
+
             <div class="table-responsive">
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Task ID</th>
-                            <th>Student ID</th>
+                            <th style="width: 32px;"><input type="checkbox" id="queueSelectAll" aria-label="Select all visible tasks" onchange="toggleSelectAllQueue(this.checked)"></th>
+                            <th>Task</th>
+                            <th>Student</th>
                             <th>Task Type</th>
                             <th>Due Date</th>
                             <th>Status</th>
-                            <th>Owner ID</th>
+                            <th>Owner</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="staffQueueTbody">
-                        <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading staff queue...</td></tr>
+                        <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading staff queue...</td></tr>
                     </tbody>
                 </table>
+            </div>
+            <div id="queuePaginationBar" class="pagination-bar" style="display: none;">
+                <span id="queuePaginationSummary" class="tabular"></span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <button type="button" class="btn btn-sm btn-ghost" id="queuePrevBtn" onclick="changeQueuePage(-1)">&larr; Prev</button>
+                    <span id="queuePageIndicator" class="tabular" style="font-weight: 700; color: #F4F7FC;">Page 1 of 1</span>
+                    <button type="button" class="btn btn-sm btn-ghost" id="queueNextBtn" onclick="changeQueuePage(1)">Next &rarr;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accessible Confirmation Modal -->
+    <div id="cnmConfirmCommitModal" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnmConfirmCommitTitle" aria-describedby="cnmConfirmCommitMsg">
+        <div class="confirm-card">
+            <h3 id="cnmConfirmCommitTitle" style="margin: 0 0 8px 0; color: #F4F7FC; font-size: 17px; font-weight: 700;">Confirm Action</h3>
+            <p id="cnmConfirmCommitMsg" style="margin: 0 0 18px 0; color: #BBC7D8; font-size: 13.5px; line-height: 1.5;"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="cnmConfirmCommitCancel" class="btn btn-ghost">Cancel</button>
+                <button type="button" id="cnmConfirmCommitOk" class="btn btn-gold">Confirm</button>
             </div>
         </div>
     </div>
@@ -641,23 +916,25 @@ async function searchIdentities() {
                 relSummary = id.relationships.map(r => {
                     const name = r.parent_name || r.student_name || 'Relative';
                     const uid = r.parent_unified_id || r.student_unified_id || '';
-                    return `${name} (${uid})`;
+                    return `${escapeHtml(name)} (${escapeHtml(uid)})`;
                 }).join(', ');
             }
 
-            const wpDisplay = id.wp_user_id ? `<span class="badge badge-info">#${id.wp_user_id}</span>` : '<span style="color:var(--text-muted);">-</span>';
+            const wpDisplay = id.wp_user_id ? `<span class="badge badge-info tabular">#${escapeHtml(id.wp_user_id)}</span>` : '<span style="color:var(--text-muted);">-</span>';
+            const typeCls = id.identity_type === 'student' ? 'info' : (id.identity_type === 'parent' ? 'success' : 'muted');
+            const statusCls = (id.status === 'active' || id.status === 'enrolled') ? 'success' : 'muted';
 
             tr.innerHTML = `
-                <td><strong>${id.unified_id}</strong></td>
-                <td><span class="badge badge-${id.identity_type === 'student' ? 'info' : (id.identity_type === 'parent' ? 'success' : 'muted')}">${id.identity_type}</span></td>
-                <td><strong>${id.display_name || '-'}</strong></td>
-                <td>${id.phone || '-'}</td>
-                <td>${id.email || '-'}</td>
+                <td><strong class="tabular">${escapeHtml(id.unified_id)}</strong></td>
+                <td><span class="badge badge-${typeCls}">${escapeHtml(id.identity_type)}</span></td>
+                <td><strong>${escapeHtml(id.display_name || '-')}</strong></td>
+                <td class="tabular">${escapeHtml(id.phone || '-')}</td>
+                <td>${escapeHtml(id.email || '-')}</td>
                 <td>${wpDisplay}</td>
                 <td style="font-size: 12px; color: #cbd5e1;">${relSummary}</td>
-                <td>${id.lead_id || '-'}</td>
-                <td><span class="badge badge-${id.status === 'active' || id.status === 'enrolled' ? 'success' : 'muted'}">${id.status}</span></td>
-                <td><button class="btn btn-sm btn-gold btn-identity-profile" onclick="openIdentityDetail(${id.id})">Profile</button></td>
+                <td class="tabular">${escapeHtml(id.lead_id || '-')}</td>
+                <td><span class="badge badge-${statusCls}">${escapeHtml(id.status)}</span></td>
+                <td><button class="btn btn-sm btn-gold-outline btn-identity-profile" onclick="openIdentityDetail(${parseInt(id.id, 10) || 0})">Profile</button></td>
             `;
             tbody.appendChild(tr);
         });
@@ -738,7 +1015,7 @@ function renderPreview(preview) {
             if (item.candidates && item.candidates.length > 0) {
                 candidatesHtml = '<div style="margin-top: 6px; font-size: 12px; color: var(--text-muted);">' +
                     '<strong>Student Database Match(es):</strong> ' +
-                    item.candidates.map(c => `${c.display_name} (Unified ID: ${c.unified_id || '-'}, WP User #${c.wp_user_id || 'none'}, Phone: ${c.phone || '-'})`).join('; ') +
+                    item.candidates.map(c => `${escapeHtml(c.display_name)} (Unified ID: ${escapeHtml(c.unified_id || '-')}, WP User #${escapeHtml(c.wp_user_id || 'none')}, Phone: ${escapeHtml(c.phone || '-')})`).join('; ') +
                     '</div>';
             }
 
@@ -746,29 +1023,30 @@ function renderPreview(preview) {
             if (item.parent_candidates && item.parent_candidates.length > 0) {
                 parentCandidatesHtml = '<div style="margin-top: 6px; font-size: 12px; color: var(--text-muted);">' +
                     '<strong>Parent Database Match(es):</strong> ' +
-                    item.parent_candidates.map(c => `${c.display_name} (Unified ID: ${c.unified_id || '-'}, ID: #${c.id}, Phone: ${c.phone || '-'})`).join('; ') +
+                    item.parent_candidates.map(c => `${escapeHtml(c.display_name)} (Unified ID: ${escapeHtml(c.unified_id || '-')}, ID: #${escapeHtml(c.id)}, Phone: ${escapeHtml(c.phone || '-')})`).join('; ') +
                     '</div>';
             }
 
+            const itemIdNum = parseInt(item.id, 10) || 0;
             let parentSectionHtml = '';
             if (item.parent_match_classification === 'conflict') {
                 parentSectionHtml = `
                     <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.15);">
-                        <div style="font-weight: 600; color: #fbbf24; font-size: 13px;">Parent Conflict: ${item.parent_name || 'Unnamed Parent'} (${item.parent_phone || '-'})</div>
-                        <div style="font-size: 12px; color: #cbd5e1; margin-top: 2px;">${item.parent_conflict_reason || 'Parent conflict detected'}</div>
+                        <div style="font-weight: 600; color: #fbbf24; font-size: 13px;">Parent Conflict: ${escapeHtml(item.parent_name || 'Unnamed Parent')} (${escapeHtml(item.parent_phone || '-')})</div>
+                        <div style="font-size: 12px; color: #cbd5e1; margin-top: 2px;">${escapeHtml(item.parent_conflict_reason || 'Parent conflict detected')}</div>
                         ${parentCandidatesHtml}
                         <div class="resolution-options" style="margin-top: 8px;">
                             <label class="resolution-option">
-                                <input type="radio" name="parent_res_${item.id}" value="create_new" checked> Create Distinct New Parent
+                                <input type="radio" name="parent_res_${itemIdNum}" value="create_new" checked> Create Distinct New Parent
                             </label>
                             <label class="resolution-option">
-                                <input type="radio" name="parent_res_${item.id}" value="link_existing"> Link to Existing Parent
+                                <input type="radio" name="parent_res_${itemIdNum}" value="link_existing"> Link to Existing Parent
                             </label>
                             <label class="resolution-option">
-                                <input type="radio" name="parent_res_${item.id}" value="no_parent"> Do Not Link Parent
+                                <input type="radio" name="parent_res_${itemIdNum}" value="no_parent"> Do Not Link Parent
                             </label>
-                            <input type="number" id="target_parent_${item.id}" class="input-text" style="width: 140px; padding: 4px 8px; font-size: 12px;" placeholder="Target Parent ID" value="${item.parent_candidates[0]?.id || ''}">
-                            <select id="rel_type_${item.id}" class="select-input" style="width: 110px; padding: 4px 8px; font-size: 12px;">
+                            <input type="number" id="target_parent_${itemIdNum}" class="input-text" style="width: 140px; padding: 4px 8px; font-size: 12px;" placeholder="Target Parent ID" value="${escapeHtml(item.parent_candidates[0]?.id || '')}">
+                            <select id="rel_type_${itemIdNum}" class="select-input" style="width: 110px; padding: 4px 8px; font-size: 12px;">
                                 <option value="parent">Parent</option>
                                 <option value="father">Father</option>
                                 <option value="mother">Mother</option>
@@ -780,25 +1058,25 @@ function renderPreview(preview) {
             }
 
             div.innerHTML = `
-                <div class="conflict-title">Row #${item.row_index}: Student ${item.student_name || 'Unnamed Lead'} (Phone: ${item.student_phone || '-'})</div>
-                <div style="font-size: 13px; color: #fff;">Reason: ${item.conflict_reason || (item.parent_conflict_reason ? 'Parent conflict' : 'Ambiguous match')}</div>
+                <div class="conflict-title">Row #${escapeHtml(item.row_index)}: Student ${escapeHtml(item.student_name || 'Unnamed Lead')} (Phone: ${escapeHtml(item.student_phone || '-')})</div>
+                <div style="font-size: 13px; color: #fff;">Reason: ${escapeHtml(item.conflict_reason || (item.parent_conflict_reason ? 'Parent conflict' : 'Ambiguous match'))}</div>
                 ${candidatesHtml}
                 <div class="resolution-options">
                     <label class="resolution-option">
-                        <input type="radio" name="res_${item.id}" value="create_new" ${item.match_classification === 'new_lead' || item.match_classification === 'conflict' ? 'checked' : ''}> Create Distinct New Lead
+                        <input type="radio" name="res_${itemIdNum}" value="create_new" ${item.match_classification === 'new_lead' || item.match_classification === 'conflict' ? 'checked' : ''}> Create Distinct New Lead
                     </label>
                     <label class="resolution-option">
-                        <input type="radio" name="res_${item.id}" value="link_existing"> Link to Existing Student
+                        <input type="radio" name="res_${itemIdNum}" value="link_existing"> Link to Existing Student
                     </label>
                     <label class="resolution-option">
-                        <input type="radio" name="res_${item.id}" value="ignore"> Skip / Ignore Row
+                        <input type="radio" name="res_${itemIdNum}" value="ignore"> Skip / Ignore Row
                     </label>
-                    <input type="number" id="target_user_${item.id}" class="input-text" style="width: 140px; padding: 4px 8px; font-size: 12px;" placeholder="Target WP User ID" value="${item.candidates[0]?.wp_user_id || ''}">
+                    <input type="number" id="target_user_${itemIdNum}" class="input-text" style="width: 140px; padding: 4px 8px; font-size: 12px;" placeholder="Target WP User ID" value="${escapeHtml(item.candidates[0]?.wp_user_id || '')}">
                 </div>
                 ${parentSectionHtml}
                 <div style="margin-top: 10px;">
-                    <button class="btn btn-sm btn-gold" onclick="resolveItem(${item.id})">Save Resolution</button>
-                    <span id="res_status_${item.id}" style="font-size: 12px; color: var(--success); display: none; margin-left: 10px;">Saved</span>
+                    <button class="btn btn-sm btn-gold btn-gold-outline" onclick="resolveItem(${itemIdNum})">Save Resolution</button>
+                    <span id="res_status_${itemIdNum}" style="font-size: 12px; color: var(--success); display: none; margin-left: 10px;">Saved</span>
                 </div>
             `;
             conflictsList.appendChild(div);
@@ -823,15 +1101,15 @@ function renderPreview(preview) {
         if (item.parent_match_classification === 'conflict') pBadgeClass = 'badge-warning';
 
         tr.innerHTML = `
-            <td>#${item.row_index}</td>
-            <td><span class="badge ${badgeClass}">${item.match_classification}</span></td>
-            <td>${item.external_lead_id || '-'}</td>
-            <td><strong>${item.student_name || '-'}</strong></td>
-            <td>${item.student_phone || '-'}</td>
-            <td>${item.parent_name || '-'}</td>
-            <td>${item.parent_phone || '-'}</td>
-            <td><span class="badge ${pBadgeClass}">${item.parent_match_classification || 'none'}</span></td>
-            <td style="font-size: 12px; color: var(--text-muted);">${item.conflict_reason || item.parent_conflict_reason || (item.resolution_status !== 'none' ? item.resolution_status : 'Ready')}</td>
+            <td class="tabular">#${escapeHtml(item.row_index)}</td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(item.match_classification)}</span></td>
+            <td class="tabular">${escapeHtml(item.external_lead_id || '-')}</td>
+            <td><strong>${escapeHtml(item.student_name || '-')}</strong></td>
+            <td class="tabular">${escapeHtml(item.student_phone || '-')}</td>
+            <td>${escapeHtml(item.parent_name || '-')}</td>
+            <td class="tabular">${escapeHtml(item.parent_phone || '-')}</td>
+            <td><span class="badge ${pBadgeClass}">${escapeHtml(item.parent_match_classification || 'none')}</span></td>
+            <td style="font-size: 12px; color: var(--text-muted);">${escapeHtml(item.conflict_reason || item.parent_conflict_reason || (item.resolution_status !== 'none' ? item.resolution_status : 'Ready'))}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -888,15 +1166,44 @@ async function resolveItem(itemId) {
     }
 }
 
+let pendingConfirmCallback = null;
+function openIdentityConfirm(title, message, okLabel, onConfirm) {
+    if (window.__auto_confirm) {
+        if (typeof onConfirm === 'function') onConfirm();
+        return;
+    }
+    const modal = document.getElementById('cnmConfirmCommitModal');
+    if (!modal) {
+        if (typeof onConfirm === 'function') onConfirm();
+        return;
+    }
+    document.getElementById('cnmConfirmCommitTitle').textContent = title || 'Confirm Action';
+    document.getElementById('cnmConfirmCommitMsg').textContent = message || '';
+    document.getElementById('cnmConfirmCommitOk').textContent = okLabel || 'Confirm';
+    pendingConfirmCallback = onConfirm;
+    modal.style.display = 'flex';
+    document.getElementById('cnmConfirmCommitCancel').focus();
+}
+function closeIdentityConfirm() {
+    const modal = document.getElementById('cnmConfirmCommitModal');
+    if (modal) modal.style.display = 'none';
+    pendingConfirmCallback = null;
+}
+
 async function commitImport() {
     if (!currentBatchId) {
         showNotification('No active import preview.', 'warning');
         return;
     }
-    if (!window.__auto_confirm && typeof confirm === 'function') {
-        if (!confirm('Execute import? Verified payments and entitlements will NOT be affected.')) return;
-    }
+    openIdentityConfirm(
+        'Commit Workbook Import?',
+        'Execute this CRM import batch? Verified gateway payments and student entitlements will NOT be modified.',
+        'Execute Import',
+        executeCommitImport
+    );
+}
 
+async function executeCommitImport() {
     const btn = document.getElementById('btnCommit');
     btn.disabled = true;
     btn.textContent = 'Committing Import...';
@@ -928,37 +1235,70 @@ async function commitImport() {
     }
 }
 
+let cachedBatches = [];
+function isTestBatchRow(b) {
+    const fn = String((b && b.filename) || '').toLowerCase();
+    return fn.indexOf('browser_crm_test') !== -1 || /^test[_-]/.test(fn) || fn.indexOf('fixture') !== -1;
+}
+
 async function loadBatches() {
     try {
         const res = await fetch('/wp-json/cnm-dashboard/v1/courses/admin/identities/import/batches', {
             headers: { 'X-WP-Nonce': REST_NONCE }
         });
         const data = await res.json();
-        const tbody = document.getElementById('batchesTbody');
-        tbody.innerHTML = '';
-
-        if (!data.batches || data.batches.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">No batches found.</td></tr>';
-            return;
+        cachedBatches = data.batches || [];
+        const testCount = cachedBatches.filter(isTestBatchRow).length;
+        const realCount = cachedBatches.length - testCount;
+        const toggle = document.getElementById('batchesHideTestToggle');
+        const lbl = document.getElementById('batchesHideTestLabel');
+        if (lbl) lbl.textContent = `Hide Test Batches (${testCount})`;
+        if (toggle && !toggle.dataset.userTouched) {
+            toggle.checked = (realCount > 0 && testCount > 0);
         }
-
-        data.batches.forEach(b => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><strong>${b.batch_uid}</strong></td>
-                <td>${b.filename}</td>
-                <td><span class="badge ${b.status === 'committed' ? 'badge-success' : 'badge-warning'}">${b.status}</span></td>
-                <td>${b.total_rows}</td>
-                <td>${b.imported_count}</td>
-                <td>${b.conflicts_count}</td>
-                <td>${b.created_at}</td>
-                <td><button class="btn btn-sm btn-gold" onclick="viewBatch(${b.id})">Inspect</button></td>
-            `;
-            tbody.appendChild(tr);
-        });
+        renderBatchesTable();
     } catch (e) {
         console.error(e);
     }
+}
+
+function renderBatchesTable() {
+    const tbody = document.getElementById('batchesTbody');
+    const toggle = document.getElementById('batchesHideTestToggle');
+    const countBadge = document.getElementById('batchesCountBadge');
+    if (!tbody) return;
+    const hideTests = !!(toggle && toggle.checked);
+    const visible = hideTests ? cachedBatches.filter(b => !isTestBatchRow(b)) : cachedBatches;
+    if (countBadge) countBadge.textContent = String(visible.length);
+
+    tbody.innerHTML = '';
+    if (visible.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--text-muted);">No matching import batches found.</td></tr>';
+        return;
+    }
+
+    visible.forEach(b => {
+        const tr = document.createElement('tr');
+        const isCommitted = b.status === 'committed';
+        const conflictsNum = parseInt(b.conflicts_count || 0, 10);
+        const conflictBadge = conflictsNum > 0
+            ? `<span class="badge badge-warning tabular">${conflictsNum} conflict${conflictsNum === 1 ? '' : 's'}</span>`
+            : `<span class="badge badge-success tabular">✓ 0</span>`;
+        const actionLabel = isCommitted ? 'Inspect' : 'Resume Preview';
+        tr.innerHTML = `
+            <td>
+                <div style="font-weight: 700; color: #F4F7FC;">${escapeHtml(b.filename || 'Workbook')}</div>
+                <span class="uid-pill">${escapeHtml(b.batch_uid)}</span>
+            </td>
+            <td><span class="badge ${isCommitted ? 'badge-success' : 'badge-warning'}">${escapeHtml(b.status)}</span></td>
+            <td class="tabular">${escapeHtml(b.total_rows)}</td>
+            <td class="tabular">${escapeHtml(b.imported_count)}</td>
+            <td>${conflictBadge}</td>
+            <td class="tabular" style="font-size: 12px; color: var(--text-muted);">${escapeHtml(b.created_at)}</td>
+            <td><button class="btn btn-sm btn-ghost" onclick="viewBatch(${parseInt(b.id, 10) || 0})">${actionLabel}</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
 }
 
 async function viewBatch(batchId) {
@@ -1048,37 +1388,41 @@ async function openIdentityDetail(identityId) {
                 div.style.borderRadius = '6px';
                 div.style.marginBottom = '8px';
 
-                let actionHtml = `<div style="font-size: 13px; font-weight: bold; margin-bottom: 4px;">${act.type} (Status: <span class="op-status-val">${act.status}</span>)</div>`;
-                actionHtml += `<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">${act.reason || ''}</div>`;
+                let actionHtml = `<div style="font-size: 13px; font-weight: bold; margin-bottom: 4px;">${escapeHtml(act.type)} (Status: <span class="op-status-val">${escapeHtml(act.status)}</span>)</div>`;
+                actionHtml += `<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">${escapeHtml(act.reason || '')}</div>`;
 
+                const safeIdentityId = parseInt(id.id, 10) || 0;
                 if (act.type === 'ambiguous_lead_match' && act.status === 'pending_resolution') {
                     actionHtml += '<div style="margin-bottom: 8px; font-size: 12px;"><strong>Candidate Leads:</strong> ';
                     if (act.candidates && act.candidates.length > 0) {
-                        actionHtml += act.candidates.map(c => `${c.display_name} (${c.unified_id}, Lead: ${c.lead_id || '-'})`).join('; ');
+                        actionHtml += act.candidates.map(c => `${escapeHtml(c.display_name)} (${escapeHtml(c.unified_id)}, Lead: ${escapeHtml(c.lead_id || '-')})`).join('; ');
                     }
                     actionHtml += '</div>';
 
-                    actionHtml += `<div style="display: flex; gap: 8px;">
-                        <button class="btn btn-sm btn-outline btn-resolve-separate" onclick="resolveAmbiguousAction(${id.id}, '${act.id}', 'confirm_separate')">Confirm as Separate Identity</button>`;
+                    const safeActId = escapeHtml(String(act.id || '')).replace(/'/g, '&#039;');
+                    actionHtml += `<div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn btn-sm btn-ghost btn-resolve-separate" onclick="resolveAmbiguousAction(${safeIdentityId}, '${safeActId}', 'confirm_separate')">Confirm as Separate Identity</button>`;
                     if (act.candidates && act.candidates.length > 0) {
-                        actionHtml += `<button class="btn btn-sm btn-gold btn-resolve-lead" onclick="resolveAmbiguousAction(${id.id}, '${act.id}', 'link_to_lead', ${act.candidates[0].id})">Link to Lead (${act.candidates[0].unified_id})</button>`;
+                        const candId = parseInt(act.candidates[0].id, 10) || 0;
+                        actionHtml += `<button class="btn btn-sm btn-gold-outline btn-resolve-lead" onclick="resolveAmbiguousAction(${safeIdentityId}, '${safeActId}', 'link_to_lead', ${candId})">Link to Lead (${escapeHtml(act.candidates[0].unified_id)})</button>`;
                     }
                     actionHtml += '</div>';
                 } else if (act.task_id) {
-                    // Staff Action Queue Task
-                    actionHtml += `<div style="font-size: 11px; color: var(--gold); margin-bottom: 6px;">Due: ${act.due_date ? act.due_date : 'No deadline (Pending prerequisite)'}</div>`;
+                    const safeTaskId = parseInt(act.task_id, 10) || 0;
+                    actionHtml += `<div style="font-size: 11px; color: var(--gold); margin-bottom: 6px;">Due: ${act.due_date ? escapeHtml(act.due_date) : 'No deadline (Pending prerequisite)'}</div>`;
                     if (act.task_type === 'mentor_assignment') {
                         actionHtml += `<div style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
-                            <input type="number" id="inputMentorId_${act.task_id}" placeholder="Mentor User ID" style="padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: #fff; width: 140px; font-size: 12px;">
-                            <button class="btn btn-sm btn-gold btn-assign-mentor" onclick="assignMentorAction(${id.id}, ${act.task_id})">Assign Mentor</button>
+                            <input type="number" id="inputMentorId_${safeTaskId}" list="cnmStaffMentorList" placeholder="Mentor User ID" style="padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: #fff; width: 150px; font-size: 12px;">
+                            <button class="btn btn-sm btn-gold-outline btn-assign-mentor" onclick="assignMentorAction(${safeIdentityId}, ${safeTaskId})">Assign Mentor</button>
                         </div>`;
                     } else {
-                        actionHtml += `<button class="btn btn-sm btn-outline btn-complete-task" onclick="completeStaffTaskAction(${id.id}, ${act.task_id})">Mark Task Completed</button>`;
+                        actionHtml += `<button class="btn btn-sm btn-ghost btn-complete-task" onclick="completeStaffTaskAction(${safeIdentityId}, ${safeTaskId})">Mark Task Completed</button>`;
                     }
                 } else if (act.job_id) {
-                    actionHtml += `<div style="font-size: 11px; color: #fca5a5; margin-bottom: 6px;">Error: ${act.last_error || 'Execution failed'} (Attempts: ${act.attempts})</div>`;
+                    const safeJobId = parseInt(act.job_id, 10) || 0;
+                    actionHtml += `<div style="font-size: 11px; color: #fca5a5; margin-bottom: 6px;">Error: ${escapeHtml(act.last_error || 'Execution failed')} (Attempts: ${escapeHtml(act.attempts)})</div>`;
                     if (act.status === 'failed' || act.status === 'retryable') {
-                        actionHtml += `<button class="btn btn-sm btn-gold btn-retry-crm" onclick="retryCrmSyncAction(${act.job_id})">Retry CRM Sync</button>`;
+                        actionHtml += `<button class="btn btn-sm btn-gold-outline btn-retry-crm" onclick="retryCrmSyncAction(${safeJobId})">Retry CRM Sync</button>`;
                     } else if (act.status === 'pending') {
                         actionHtml += `<span class="badge badge-info op-job-pending" style="font-size: 11px;">Pending Worker Pickup</span>`;
                     }
@@ -1114,19 +1458,19 @@ async function openIdentityDetail(identityId) {
                 const note = isDone ? (item.completed_at ? ('Done: ' + item.completed_at.slice(0, 10)) : 'Verified') : (item.missing_note || 'Pending');
                 chkHtml += `
                     <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center; border: 1px solid ${isDone ? 'rgba(34,197,94,0.3)' : 'rgba(255,255,255,0.08)'};">
-                        <div style="font-size: 11px; color: var(--text-muted);">${m.label}</div>
+                        <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(m.label)}</div>
                         <div style="font-weight: bold; margin: 4px 0; color: ${isDone ? 'var(--success)' : 'var(--gold)'};">${isDone ? '✓ Completed' : '⏳ Pending'}</div>
-                        <div style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${note}">${note}</div>
+                        <div style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(note)}">${escapeHtml(note)}</div>
                     </div>
                 `;
             });
 
-            // Readiness Honest Evidence Banner below
             const read = chk.academic_readiness || {};
+            const scoreStr = (typeof read.score === 'number') ? read.score.toFixed(2) + '%' : '0.00%';
             chkHtml += `
                 <div style="grid-column: 1 / -1; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 6px; font-size: 11px; display: flex; justify-content: space-between; align-items: center;">
-                    <span><strong>Academic Readiness:</strong> ${read.score !== undefined ? read.score.toFixed(2) + '%' : '0.00%'} (${read.state || 'Collecting Data'}) - <em>${read.risk_summary || 'Insufficient evidence'}</em></span>
-                    <span class="badge ${read.is_unlocked ? 'badge-success' : 'badge-outline'}" style="font-size: 10px;">${read.is_unlocked ? 'Unlocked' : 'Locked / Baseline'}</span>
+                    <span><strong>Academic Readiness:</strong> ${escapeHtml(scoreStr)} (${escapeHtml(read.state || 'Collecting Data')}) - <em>${escapeHtml(read.risk_summary || 'Insufficient evidence')}</em></span>
+                    <span class="badge ${read.is_unlocked ? 'badge-success' : 'badge-muted'}" style="font-size: 10px;">${read.is_unlocked ? 'Unlocked' : 'Locked / Baseline'}</span>
                 </div>
             `;
             obGrid.innerHTML = chkHtml;
@@ -1138,19 +1482,19 @@ async function openIdentityDetail(identityId) {
                 </div>
                 <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
                     <div style="font-size: 11px; color: var(--text-muted);">Target Exam</div>
-                    <div style="font-weight: bold;">${ob.target_exam || 'N/A'}</div>
+                    <div style="font-weight: bold;">${escapeHtml(ob.target_exam || 'N/A')}</div>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
                     <div style="font-size: 11px; color: var(--text-muted);">Tool States</div>
-                    <div style="font-weight: bold; color: var(--gold);">${ob.tool_states || 0}</div>
+                    <div style="font-weight: bold; color: var(--gold);">${escapeHtml(ob.tool_states || 0)}</div>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
                     <div style="font-size: 11px; color: var(--text-muted);">Test Scores</div>
-                    <div style="font-weight: bold;">${ob.test_scores || 0}</div>
+                    <div style="font-weight: bold;">${escapeHtml(ob.test_scores || 0)}</div>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
                     <div style="font-size: 11px; color: var(--text-muted);">Readiness</div>
-                    <div style="font-weight: bold; font-size: 12px;">${ob.readiness_state || 'Not Started'}</div>
+                    <div style="font-weight: bold; font-size: 12px;">${escapeHtml(ob.readiness_state || 'Not Started')}</div>
                 </div>
             `;
         } else {
@@ -1165,12 +1509,12 @@ async function openIdentityDetail(identityId) {
             orders.forEach(o => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${o.order_number}</strong></td>
-                    <td><span class="badge badge-info">${o.product_code || o.offer_code}</span></td>
-                    <td>${(o.amount / 100).toFixed(2)} ${o.currency}</td>
-                    <td><span class="badge badge-${o.payment_status === 'captured' ? 'success' : 'muted'}">${o.payment_status}</span></td>
-                    <td><span class="badge badge-${o.admission_status === 'admitted' ? 'success' : 'danger'}">${o.admission_status}</span></td>
-                    <td style="color: var(--text-muted); font-size: 11px;">${o.created_at}</td>
+                    <td><strong class="tabular">${escapeHtml(o.order_number)}</strong></td>
+                    <td><span class="badge badge-info">${escapeHtml(o.product_code || o.offer_code)}</span></td>
+                    <td class="tabular">${escapeHtml(((o.amount || 0) / 100).toFixed(2))} ${escapeHtml(o.currency)}</td>
+                    <td><span class="badge badge-${o.payment_status === 'captured' ? 'success' : 'muted'}">${escapeHtml(o.payment_status)}</span></td>
+                    <td><span class="badge badge-${o.admission_status === 'admitted' ? 'success' : 'danger'}">${escapeHtml(o.admission_status)}</span></td>
+                    <td class="tabular" style="color: var(--text-muted); font-size: 11px;">${escapeHtml(o.created_at)}</td>
                 `;
                 ordersTbody.appendChild(tr);
             });
@@ -1186,12 +1530,12 @@ async function openIdentityDetail(identityId) {
             ents.forEach(e => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${e.product_code ? e.product_code.toUpperCase() : '-'}</strong></td>
-                    <td>${e.source || 'order_purchase'}</td>
-                    <td style="font-family: monospace;">${e.reference_id || '-'}</td>
-                    <td style="font-size: 11px; color: var(--text-muted);">${e.starts_at || 'Immediate'}</td>
-                    <td style="font-size: 11px; color: var(--text-muted);">${e.expires_at || (e.is_unlimited ? 'Unlimited' : '-')}</td>
-                    <td><span class="badge badge-${e.status === 'active' ? 'success' : 'muted'}">${e.status}</span></td>
+                    <td><strong>${escapeHtml(e.product_code ? e.product_code.toUpperCase() : '-')}</strong></td>
+                    <td>${escapeHtml(e.source || 'order_purchase')}</td>
+                    <td style="font-family: monospace;">${escapeHtml(e.reference_id || '-')}</td>
+                    <td class="tabular" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(e.starts_at || 'Immediate')}</td>
+                    <td class="tabular" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(e.expires_at || (e.is_unlimited ? 'Unlimited' : '-'))}</td>
+                    <td><span class="badge badge-${e.status === 'active' ? 'success' : 'muted'}">${escapeHtml(e.status)}</span></td>
                 `;
                 entTbody.appendChild(tr);
             });
@@ -1210,38 +1554,41 @@ function closeIdentityDetail() {
 }
 
 async function resolveAmbiguousAction(identityId, actionId, decision, targetLeadId = null) {
-    if (!confirm(`Are you sure you want to resolve this action with decision: ${decision}?`)) {
-        return;
-    }
+    openIdentityConfirm(
+        'Resolve Ambiguous Identity?',
+        `Are you sure you want to resolve this action with decision: ${decision}?`,
+        'Confirm Resolution',
+        async function() {
+            try {
+                const payload = {
+                    action_id: actionId,
+                    resolution: decision,
+                    target_lead_id: targetLeadId,
+                    notes: 'Resolved via identity manager admin profile'
+                };
 
-    try {
-        const payload = {
-            action_id: actionId,
-            resolution: decision,
-            target_lead_id: targetLeadId,
-            notes: 'Resolved via identity manager admin profile'
-        };
+                const res = await fetch(`/wp-json/cnm-dashboard/v1/courses/admin/identities/${encodeURIComponent(identityId)}/resolve-ambiguous-lead`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': REST_NONCE
+                    },
+                    body: JSON.stringify(payload)
+                });
 
-        const res = await fetch(`/wp-json/cnm-dashboard/v1/courses/admin/identities/${identityId}/resolve-ambiguous-lead`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-WP-Nonce': REST_NONCE
-            },
-            body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-        if (data.success) {
-            showNotification('Ambiguous lead resolved successfully!', 'success');
-            openIdentityDetail(identityId);
-            searchIdentities();
-        } else {
-            showNotification('Resolution failed: ' + (data.error || 'Unknown error'), 'danger');
+                const data = await res.json();
+                if (data.success) {
+                    showNotification('Ambiguous lead resolved successfully!', 'success');
+                    openIdentityDetail(identityId);
+                    searchIdentities();
+                } else {
+                    showNotification('Resolution failed: ' + (data.error || 'Unknown error'), 'danger');
+                }
+            } catch (e) {
+                showNotification('Error: ' + e.message, 'danger');
+            }
         }
-    } catch (e) {
-        showNotification('Error: ' + e.message, 'danger');
-    }
+    );
 }
 
 async function retryCrmSyncAction(jobId) {
@@ -1320,10 +1667,97 @@ async function completeStaffTaskAction(identityId, taskId) {
     }
 }
 
+let queueTasksCache = [];
+let queueTotalCount = 0;
+let queuePage = 1;
+const QUEUE_PAGE_SIZE = 25;
+const selectedQueueTaskIds = new Set();
+
+function formatTaskTypeLabel(rawType) {
+    const map = {
+        mentor_assignment: { label: 'Mentor Assignment', cls: 'badge-gold' },
+        onboarding_followup: { label: 'Onboarding Follow-up', cls: 'badge-info' },
+        diagnostic_review: { label: 'Diagnostic Review', cls: 'badge-warning' },
+        first_mission_review: { label: 'First Mission Review', cls: 'badge-success' }
+    };
+    if (map[rawType]) return map[rawType];
+    const clean = String(rawType || 'Staff Task').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    return { label: clean, cls: 'badge-muted' };
+}
+
+function updateQueueBulkBar() {
+    const bar = document.getElementById('queueBulkBar');
+    const countEl = document.getElementById('queueBulkCount');
+    const n = selectedQueueTaskIds.size;
+    if (bar) bar.style.display = n > 0 ? 'flex' : 'none';
+    if (countEl) countEl.textContent = n + (n === 1 ? ' task selected' : ' tasks selected');
+}
+
+function toggleQueueTaskSelect(taskId, checked) {
+    const idStr = String(taskId);
+    if (checked) selectedQueueTaskIds.add(idStr);
+    else selectedQueueTaskIds.delete(idStr);
+    updateQueueBulkBar();
+}
+
+function toggleSelectAllQueue(checked) {
+    document.querySelectorAll('.queue-row-checkbox').forEach(cb => {
+        cb.checked = checked;
+        const tid = cb.getAttribute('data-task-id');
+        if (tid) {
+            if (checked) selectedQueueTaskIds.add(String(tid));
+            else selectedQueueTaskIds.delete(String(tid));
+        }
+    });
+    updateQueueBulkBar();
+}
+
+function clearQueueSelection() {
+    selectedQueueTaskIds.clear();
+    const selAll = document.getElementById('queueSelectAll');
+    if (selAll) selAll.checked = false;
+    document.querySelectorAll('.queue-row-checkbox').forEach(cb => { cb.checked = false; });
+    updateQueueBulkBar();
+}
+
+async function bulkAssignSelectedTasks() {
+    const mentorSel = document.getElementById('queueBulkMentorSelect');
+    const ownerId = mentorSel ? parseInt(mentorSel.value, 10) : 0;
+    if (!ownerId || isNaN(ownerId)) {
+        showNotification('Please select a staff/mentor owner for bulk assignment.', 'warning');
+        return;
+    }
+    const ids = Array.from(selectedQueueTaskIds);
+    if (!ids.length) return;
+    const btn = document.getElementById('queueBulkAssignBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Assigning...'; }
+    let okCount = 0;
+    for (const tid of ids) {
+        try {
+            const res = await fetch(`/wp-json/cnm-dashboard/v1/courses/admin/staff-tasks/${encodeURIComponent(tid)}/assign-owner`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': REST_NONCE },
+                body: JSON.stringify({ owner_id: ownerId })
+            });
+            const d = await res.json();
+            if (d.success) okCount++;
+        } catch (err) {}
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'Assign Selected'; }
+    clearQueueSelection();
+    showNotification(`Assigned ${okCount} of ${ids.length} selected task(s) to owner #${ownerId}.`, okCount > 0 ? 'success' : 'danger');
+    loadStaffQueue();
+}
+
+function changeQueuePage(delta) {
+    queuePage = Math.max(1, queuePage + delta);
+    renderStaffQueuePage();
+}
+
 async function loadStaffQueue() {
     const tbody = document.getElementById('staffQueueTbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading staff tasks...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading staff tasks...</td></tr>';
 
     const typeFilter = document.getElementById('queueTaskTypeFilter') ? document.getElementById('queueTaskTypeFilter').value : '';
     const statusFilter = document.getElementById('queueStatusFilter') ? document.getElementById('queueStatusFilter').value : '';
@@ -1331,55 +1765,122 @@ async function loadStaffQueue() {
     const params = new URLSearchParams();
     if (typeFilter) params.append('task_type', typeFilter);
     if (statusFilter) params.append('status', statusFilter);
+    params.append('limit', '200');
 
     try {
         const res = await fetch('/wp-json/cnm-dashboard/v1/courses/admin/staff-tasks?' + params.toString(), {
             headers: { 'X-WP-Nonce': REST_NONCE }
         });
         const data = await res.json();
-        const tasks = data.tasks || [];
-
-        if (tasks.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No staff tasks found matching criteria.</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = tasks.map(t => {
-            const isCompleted = t.status === 'completed';
-            const statusBadge = isCompleted ? '<span class="badge badge-success">Completed</span>' : '<span class="badge badge-warning">Pending</span>';
-            const dueDateFormatted = t.due_date ? t.due_date.replace('T', ' ').slice(0, 16) : 'None';
-            const ownerDisplay = t.owner_id ? `#${t.owner_id}` : '<span style="color: var(--text-muted);">Unassigned</span>';
-
-            return `<tr>
-                <td><strong>#${t.id}</strong></td>
-                <td>Student #${t.student_id}</td>
-                <td><code style="color: #60a5fa;">${escapeHtml(t.task_type)}</code></td>
-                <td>${escapeHtml(dueDateFormatted)}</td>
-                <td>${statusBadge}</td>
-                <td>
-                    <div style="display: flex; gap: 4px; align-items: center;">
-                        <span>${ownerDisplay}</span>
-                        ${!isCompleted ? `
-                            <input type="number" id="inputOwner_${t.id}" placeholder="UID" style="width: 55px; padding: 2px 4px; font-size: 11px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 3px;">
-                            <button class="btn btn-sm btn-outline" style="padding: 2px 6px; font-size: 11px;" onclick="assignTaskOwnerAction(${t.id})">Set</button>
-                        ` : ''}
-                    </div>
-                </td>
-                <td>
-                    <div style="display: flex; gap: 6px; align-items: center;">
-                        ${!isCompleted && t.task_type === 'mentor_assignment' ? `
-                            <button class="btn btn-sm btn-primary" style="padding: 3px 8px; font-size: 11px;" onclick="openIdentityDetailByStudentId(${t.student_id})">Assign Mentor</button>
-                        ` : ''}
-                        ${!isCompleted && t.task_type !== 'mentor_assignment' ? `
-                            <button class="btn btn-sm btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="completeTaskDirectAction(${t.id})">Mark Done</button>
-                        ` : ''}
-                        <button class="btn btn-sm btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="openIdentityDetailByStudentId(${t.student_id})">View Profile</button>
-                    </div>
-                </td>
-            </tr>`;
-        }).join('');
+        queueTasksCache = (data.tasks || []).slice().sort((a, b) => (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0));
+        queueTotalCount = typeof data.total_count === 'number' ? data.total_count : queueTasksCache.length;
+        renderStaffQueuePage();
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--danger);">Error loading staff queue: ${escapeHtml(e.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--danger);">Error loading staff queue: ${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+function renderStaffQueuePage() {
+    const tbody = document.getElementById('staffQueueTbody');
+    const searchEl = document.getElementById('queueSearchInput');
+    const totalBadge = document.getElementById('queueTotalBadge');
+    const pagBar = document.getElementById('queuePaginationBar');
+    const pagSummary = document.getElementById('queuePaginationSummary');
+    const pagInd = document.getElementById('queuePageIndicator');
+    const prevBtn = document.getElementById('queuePrevBtn');
+    const nextBtn = document.getElementById('queueNextBtn');
+    if (!tbody) return;
+
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    const filtered = !q ? queueTasksCache : queueTasksCache.filter(t => {
+        const hay = [
+            '#' + t.id,
+            'student #' + t.student_id,
+            t.student_name || '',
+            t.student_email || '',
+            t.student_unified_id || '',
+            t.owner_name || '',
+            t.task_type || ''
+        ].join(' ').toLowerCase();
+        return hay.indexOf(q) !== -1;
+    });
+
+    const totalVisible = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(totalVisible / QUEUE_PAGE_SIZE));
+    if (queuePage > totalPages) queuePage = totalPages;
+    const startIdx = (queuePage - 1) * QUEUE_PAGE_SIZE;
+    const pageItems = filtered.slice(startIdx, startIdx + QUEUE_PAGE_SIZE);
+
+    if (totalBadge) totalBadge.textContent = String(q ? totalVisible : Math.max(queueTotalCount, totalVisible));
+
+    if (pageItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted);">No staff tasks found matching criteria.</td></tr>';
+        if (pagBar) pagBar.style.display = 'none';
+        return;
+    }
+
+    tbody.innerHTML = pageItems.map(t => {
+        const taskId = parseInt(t.id, 10) || 0;
+        const studentId = parseInt(t.student_id, 10) || 0;
+        const isCompleted = t.status === 'completed';
+        const statusBadge = isCompleted
+            ? '<span class="badge badge-success">Completed</span>'
+            : '<span class="badge badge-warning">Pending</span>';
+        const dueDateHtml = t.due_date
+            ? `<span class="tabular">${escapeHtml(String(t.due_date).replace('T', ' ').slice(0, 16))}</span>`
+            : '<span style="color: var(--text-muted);">No due date</span>';
+        const ownerDisplay = t.owner_id
+            ? `<span style="font-size: 12px; color: #E2E8F0;">${escapeHtml(t.owner_name ? (t.owner_name + ' (#' + t.owner_id + ')') : ('#' + t.owner_id))}</span>`
+            : '<span style="color: var(--text-muted); font-size: 12px;">Unassigned</span>';
+        const taskPill = formatTaskTypeLabel(t.task_type);
+        const studentDisplayName = t.student_name ? `<div style="font-weight: 700; color: #F4F7FC;">${escapeHtml(t.student_name)}</div>` : '';
+        const studentEmail = t.student_email ? ` &middot; ${escapeHtml(t.student_email)}` : '';
+        const isChecked = selectedQueueTaskIds.has(String(taskId)) ? 'checked' : '';
+
+        return `<tr>
+            <td>${!isCompleted ? `<input type="checkbox" class="queue-row-checkbox" data-task-id="${taskId}" ${isChecked} aria-label="Select task #${taskId}" onchange="toggleQueueTaskSelect(${taskId}, this.checked)">` : ''}</td>
+            <td><strong class="tabular">#${taskId}</strong></td>
+            <td>
+                ${studentDisplayName}
+                <div style="font-size: 12px; color: var(--text-muted);" class="tabular">Student #${studentId}${studentEmail}</div>
+            </td>
+            <td><span class="badge ${taskPill.cls}">${escapeHtml(taskPill.label)}</span></td>
+            <td>${dueDateHtml}</td>
+            <td>${statusBadge}</td>
+            <td>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                    ${ownerDisplay}
+                    ${!isCompleted ? `
+                        <div style="display: inline-flex; gap: 4px; align-items: center;">
+                            <input type="number" id="inputOwner_${taskId}" list="cnmStaffMentorList" placeholder="UID" style="width: 68px; padding: 3px 6px; font-size: 11.5px; background: var(--bg-dark); border: 1px solid var(--border); color: #fff; border-radius: 4px;">
+                            <button class="btn btn-sm btn-ghost" style="padding: 3px 8px; font-size: 11px;" onclick="assignTaskOwnerAction(${taskId})">Set</button>
+                        </div>
+                    ` : ''}
+                </div>
+            </td>
+            <td>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                    ${!isCompleted && t.task_type === 'mentor_assignment' ? `
+                        <button class="btn btn-sm btn-gold-outline" style="padding: 4px 9px; font-size: 11.5px;" onclick="openIdentityDetailByStudentId(${studentId})">Assign Mentor</button>
+                    ` : ''}
+                    ${!isCompleted && t.task_type !== 'mentor_assignment' ? `
+                        <button class="btn btn-sm btn-ghost" style="padding: 4px 9px; font-size: 11.5px;" onclick="completeTaskDirectAction(${taskId})">Mark Done</button>
+                    ` : ''}
+                    <button class="btn btn-sm btn-ghost" style="padding: 4px 9px; font-size: 11.5px;" onclick="openIdentityDetailByStudentId(${studentId})">View Profile</button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+
+    if (pagBar) {
+        pagBar.style.display = 'flex';
+        const showFrom = startIdx + 1;
+        const showTo = Math.min(totalVisible, startIdx + pageItems.length);
+        const totalLabel = q ? totalVisible : Math.max(queueTotalCount, totalVisible);
+        if (pagSummary) pagSummary.textContent = `Showing ${showFrom}–${showTo} of ${totalLabel} tasks`;
+        if (pagInd) pagInd.textContent = `Page ${queuePage} of ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = (queuePage <= 1);
+        if (nextBtn) nextBtn.disabled = (queuePage >= totalPages);
     }
 }
 
@@ -1450,8 +1951,35 @@ async function openIdentityDetailByStudentId(studentId) {
     }
 }
 
-// Auto-run initial search on tab load
+// Auto-run initial search on tab load & wire modal/toggle handlers
 document.addEventListener('DOMContentLoaded', () => {
+    const cCancel = document.getElementById('cnmConfirmCommitCancel');
+    const cOk = document.getElementById('cnmConfirmCommitOk');
+    const cModal = document.getElementById('cnmConfirmCommitModal');
+    if (cCancel) cCancel.addEventListener('click', closeIdentityConfirm);
+    if (cOk) {
+        cOk.addEventListener('click', () => {
+            const cb = pendingConfirmCallback;
+            closeIdentityConfirm();
+            if (typeof cb === 'function') cb();
+        });
+    }
+    if (cModal) {
+        cModal.addEventListener('click', (e) => {
+            if (e.target === cModal) closeIdentityConfirm();
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (cModal && cModal.style.display === 'flex') closeIdentityConfirm();
+            const dModal = document.getElementById('identityDetailModal');
+            if (dModal && dModal.style.display === 'block') closeIdentityDetail();
+        }
+    });
+    const hideTestToggle = document.getElementById('batchesHideTestToggle');
+    if (hideTestToggle) {
+        hideTestToggle.addEventListener('change', () => { hideTestToggle.dataset.userTouched = '1'; });
+    }
     searchIdentities();
 });
 </script>
