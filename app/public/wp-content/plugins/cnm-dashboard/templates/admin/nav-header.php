@@ -123,10 +123,17 @@ if ($isAdmin) {
 ?>
 <style>
 /* CNM Admin Shell Navigation Styles */
+header.cnm-admin-shell-header,
 .cnm-admin-shell-header {
-    background: #141715;
-    border-bottom: 1px solid #2c302c;
-    color: #f1f0e9;
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    align-items: stretch;
+    justify-content: flex-start;
+    background: #0B1220 !important;
+    border-bottom: 1px solid #1E2D45 !important;
+    color: #F4F7FC;
     font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     margin-bottom: 24px;
     position: relative;
@@ -137,7 +144,7 @@ if ($isAdmin) {
     justify-content: space-between;
     align-items: center;
     padding: 12px 24px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid #1E2D45;
     flex-wrap: wrap;
     gap: 12px;
 }
@@ -151,8 +158,8 @@ if ($isAdmin) {
 .cnm-admin-monogram {
     width: 32px;
     height: 32px;
-    border: 1px solid #dfc182;
-    color: #dfc182;
+    border: 1px solid #F2B84B;
+    color: #F2B84B;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -160,20 +167,21 @@ if ($isAdmin) {
     font-weight: 700;
     font-size: 18px;
     border-radius: 4px;
-    background: rgba(223, 193, 130, 0.08);
+    background: rgba(242, 184, 75, 0.12);
 }
 .cnm-admin-brand-text {
     font-family: 'Manrope', 'DM Sans', sans-serif;
     font-weight: 800;
     font-size: 16px;
     letter-spacing: 0.5px;
-    color: #f1f0e9;
+    color: #F4F7FC;
 }
 .cnm-admin-brand-sub {
     font-size: 10px;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    color: #dfc182;
+    color: #F2B84B;
+    font-weight: 700;
     display: block;
 }
 .cnm-admin-user-meta {
@@ -190,61 +198,64 @@ if ($isAdmin) {
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
-    background: #2a3028;
-    color: #b3cfac;
-    border: 1px solid #3c483a;
+    background: #111A2B;
+    color: #9FB0C7;
+    border: 1px solid #2B3B52;
 }
 .cnm-admin-role-badge.admin {
-    background: #373123;
-    color: #dfc182;
-    border-color: #554830;
+    background: rgba(242, 184, 75, 0.12);
+    color: #F2B84B;
+    border-color: rgba(242, 184, 75, 0.35);
 }
 .cnm-admin-user-name {
     font-size: 13px;
-    color: #a3aaa1;
+    color: #CBD5E1;
     font-weight: 500;
 }
 .cnm-admin-signout-btn {
     font-size: 12px;
-    color: #ef4444;
+    font-weight: 600;
+    color: #CBD5E1;
     text-decoration: none;
-    padding: 5px 10px;
-    border-radius: 4px;
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
     transition: all 0.18s ease;
 }
 .cnm-admin-signout-btn:hover,
 .cnm-admin-signout-btn:focus-visible {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: #ef4444;
-    outline: 2px solid #dfc182;
+    background: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+    outline: 2px solid #F2B84B;
     outline-offset: 2px;
 }
 .cnm-admin-nav-bar {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     padding: 0 20px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
-    scrollbar-color: #2c302c transparent;
+    scrollbar-color: #1E2D45 transparent;
 }
 .cnm-admin-nav-bar::-webkit-scrollbar {
     height: 4px;
 }
 .cnm-admin-nav-bar::-webkit-scrollbar-thumb {
-    background: #2c302c;
+    background: #1E2D45;
     border-radius: 2px;
 }
 .cnm-admin-nav-item {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 16px;
+    padding: 11px 14px;
     font-size: 13px;
     font-weight: 500;
-    color: #a3aaa1;
+    color: #9FB0C7;
     text-decoration: none;
     white-space: nowrap;
     border-bottom: 2px solid transparent;
@@ -252,23 +263,23 @@ if ($isAdmin) {
     border-radius: 4px 4px 0 0;
 }
 .cnm-admin-nav-item:hover {
-    color: #f1f0e9;
-    background: rgba(255, 255, 255, 0.03);
+    color: #F4F7FC;
+    background: rgba(255, 255, 255, 0.04);
 }
 .cnm-admin-nav-item:focus-visible {
-    outline: 2px solid #dfc182;
+    outline: 2px solid #F2B84B;
     outline-offset: -2px;
-    color: #dfc182;
+    color: #F2B84B;
 }
 .cnm-admin-nav-item.active {
-    color: #dfc182;
+    color: #F2B84B;
     font-weight: 700;
-    border-bottom-color: #dfc182;
-    background: #222721;
+    border-bottom-color: #F2B84B;
+    background: rgba(242, 184, 75, 0.08);
 }
 .cnm-admin-nav-item .nav-icon {
     font-size: 14px;
-    opacity: 0.8;
+    opacity: 0.85;
 }
 @media (max-width: 768px) {
     .cnm-admin-topbar {

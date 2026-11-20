@@ -194,14 +194,19 @@ include __DIR__ . '/nav-header.php';
         <div class="cnm-adm-health-card">
             <span class="cnm-adm-health-eyebrow">Attention Queue</span>
             <div class="cnm-adm-attn-chips">
-                <button type="button" class="cnm-adm-attn-chip is-danger" data-attn-filter="video_pending">
-                    Video Pending: <?php echo (int) $stats['real_video_pending']; ?>
+                <?php
+                $vidPend = (int) $stats['real_video_pending'];
+                $mapPend = (int) $stats['real_mapping_pending'];
+                $unsecPend = (int) $stats['real_unsectioned_lessons'];
+                ?>
+                <button type="button" class="cnm-adm-attn-chip <?php echo $vidPend > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="video_pending">
+                    <?php echo $vidPend === 0 ? '✓ ' : ''; ?>Video Pending: <?php echo $vidPend; ?>
                 </button>
-                <button type="button" class="cnm-adm-attn-chip" data-attn-filter="mapping_pending">
-                    Mapping Pending: <?php echo (int) $stats['real_mapping_pending']; ?>
+                <button type="button" class="cnm-adm-attn-chip <?php echo $mapPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="mapping_pending">
+                    <?php echo $mapPend === 0 ? '✓ ' : ''; ?>Mapping Pending: <?php echo $mapPend; ?>
                 </button>
-                <button type="button" class="cnm-adm-attn-chip" data-attn-filter="unsectioned">
-                    Unsectioned: <?php echo (int) $stats['real_unsectioned_lessons']; ?>
+                <button type="button" class="cnm-adm-attn-chip <?php echo $unsecPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="unsectioned">
+                    <?php echo $unsecPend === 0 ? '✓ ' : ''; ?>Unsectioned: <?php echo $unsecPend; ?>
                 </button>
             </div>
             <div class="cnm-adm-health-sub">Click any chip to isolate courses needing action.</div>
@@ -766,13 +771,13 @@ include __DIR__ . '/nav-header.php';
                     'refocus'   => 'REFOCUS',
                     'rewire'    => 'REWIRE',
                     'rise'      => 'RISE',
-                    'full_cnm'  => 'FULL_CNM',
+                    'full_cnm'  => 'Full CNM',
                 ];
                 foreach ($programs as $code => $label):
                     $realCount = (int) ($stats['program_real_counts'][$code] ?? 0);
                     $allCount = (int) ($stats['program_all_counts'][$code] ?? 0);
                 ?>
-                    <button type="button" class="cnm-filter-pill" data-filter="<?php echo esc_attr($code); ?>" data-label="<?php echo esc_attr($label); ?>" data-real-count="<?php echo $realCount; ?>" data-all-count="<?php echo $allCount; ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                    <button type="button" class="cnm-filter-pill<?php echo $realCount === 0 ? ' is-zero' : ''; ?>" data-filter="<?php echo esc_attr($code); ?>" data-label="<?php echo esc_attr($label); ?>" data-real-count="<?php echo $realCount; ?>" data-all-count="<?php echo $allCount; ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
                         <?php echo esc_html($label); ?> (<?php echo $realCount; ?>)
                     </button>
                 <?php endforeach; ?>
@@ -815,7 +820,13 @@ include __DIR__ . '/nav-header.php';
     </div>
 
     <?php
-    $renderAdminLessonRow = static function (array $les, array $c) use ($formatAdminDuration): void {
+    $splitDemoTag = static function (string $rawTitle): array {
+        $isDemo = (bool) preg_match('/\s*\[Founder\s+Demo\]\s*$/i', $rawTitle);
+        $clean = trim((string) preg_replace('/\s*\[Founder\s+Demo\]\s*$/i', '', $rawTitle));
+        return ['title' => $clean !== '' ? $clean : $rawTitle, 'is_demo' => $isDemo];
+    };
+
+    $renderAdminLessonRow = static function (array $les, array $c) use ($formatAdminDuration, $splitDemoTag): void {
         $isLesPublished = ($les['status'] ?? 'draft') === 'published';
         $hasPdf = !empty($les['has_resource']);
         $hasCaptions = !empty($les['has_captions']);
@@ -825,12 +836,16 @@ include __DIR__ . '/nav-header.php';
         $mediaAvailable = !empty($les['media_exists']) || !empty($les['media_available']);
         $pCodeLower = strtolower((string) ($c['product_code'] ?? ''));
         $isReconnectCourse = ($pCodeLower === 'reconnect');
+        $lesTitleSplit = $splitDemoTag((string) ($les['title'] ?? ''));
         ?>
         <div class="cnm-lesson-row" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; padding: 10px 14px; flex-wrap: wrap; gap: 10px;">
             <div style="min-width: 0; flex: 1 1 320px;">
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span class="cnm-adm-tabular" style="color: #D6AF36; font-weight: 700; font-size: 12px;">#<?php echo esc_html($les['sort_order'] ?? 0); ?></span>
-                    <strong style="color: #fff; font-size: 14px;"><?php echo esc_html($les['title']); ?></strong>
+                    <span class="cnm-lesson-order-pill">#<?php echo esc_html($les['sort_order'] ?? 0); ?></span>
+                    <strong style="color: #fff; font-size: 14px;"><?php echo esc_html($lesTitleSplit['title']); ?></strong>
+                    <?php if ($lesTitleSplit['is_demo']): ?>
+                        <span class="cnm-badge-demo">FOUNDER DEMO</span>
+                    <?php endif; ?>
                     <span class="cnm-adm-tabular" style="color: #64748b; font-size: 12px;">(<?php echo esc_html($formatAdminDuration((int) ($les['duration_seconds'] ?? 0))); ?>)</span>
                     <?php if ($mediaAvailable): ?>
                         <span style="font-size: 10.5px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.28); padding: 1px 6px; border-radius: 4px; font-weight: 600;">🎬 <?php echo esc_html($les['media_reference']); ?></span>
@@ -859,11 +874,10 @@ include __DIR__ . '/nav-header.php';
                 <!-- Taxonomy Breadcrumb & Crosslink -->
                 <div style="font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <?php
-                    $taxParts = array_values(array_filter([
-                        trim((string) ($les['subject_name'] ?? '')),
-                        trim((string) ($les['topic_name'] ?? '')),
-                        trim((string) ($les['sub_topic_name'] ?? '')),
-                    ]));
+                    $lesSubjName = trim((string) ($les['subject_name'] ?? ''));
+                    $lesTopicName = trim((string) ($les['topic_name'] ?? ''));
+                    $lesSubTopicName = trim((string) ($les['sub_topic_name'] ?? ''));
+                    $taxParts = array_values(array_filter([$lesSubjName, $lesTopicName, $lesSubTopicName]));
                     ?>
                     <?php if (!empty($taxParts)): ?>
                         <span>📚 <?php
@@ -879,6 +893,9 @@ include __DIR__ . '/nav-header.php';
                                 }
                             }
                         ?></span>
+                        <?php if ($lesSubjName !== '' && $lesTopicName === ''): ?>
+                            <span class="cnm-topic-pending-hint">&middot; Topic pending</span>
+                        <?php endif; ?>
                     <?php else: ?>
                         <span style="color: #fbbf24; font-weight: 600;">Mapping pending</span>
                     <?php endif; ?>
@@ -892,23 +909,23 @@ include __DIR__ . '/nav-header.php';
                 </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <?php if ($isReconnectCourse): ?>
                     <a href="<?php echo esc_url(site_url('/admin/reconnect-authoring?lesson_id=' . (int) $les['id'])); ?>" class="cnm-studio-bridge-link">
                         7-Tab Studio &nearr;
                     </a>
                 <?php endif; ?>
-                <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $les['id'] . '?preview=1')); ?>" target="_blank" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none;">
-                    👁 Preview
-                </a>
-                <button type="button" class="cnm-toggle-lesson-status-btn" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-current-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="background: <?php echo $isLesPublished ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'; ?>; color: <?php echo $isLesPublished ? '#34d399' : '#f87171'; ?>; border: 1px solid <?php echo $isLesPublished ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'; ?>; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 4px; cursor: pointer;">
+                <button type="button" class="cnm-toggle-lesson-status-btn" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-current-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="background: <?php echo $isLesPublished ? 'rgba(16,185,129,0.14)' : 'rgba(148,163,184,0.12)'; ?>; color: <?php echo $isLesPublished ? '#34d399' : '#cbd5e1'; ?>; border: 1px solid <?php echo $isLesPublished ? 'rgba(16,185,129,0.32)' : 'rgba(148,163,184,0.28)'; ?>; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 5px; cursor: pointer;">
                     <?php echo $isLesPublished ? '● Published' : '○ Draft'; ?>
                 </button>
-                <button type="button" class="cnm-btn-edit-lesson" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr($pCodeLower); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
+                <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $les['id'] . '?preview=1')); ?>" target="_blank" class="cnm-adm-btn-ghost">
+                    Preview
+                </a>
+                <button type="button" class="cnm-btn-edit-lesson cnm-adm-btn-ghost" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr($pCodeLower); ?>">
                     Edit &amp; Supplements
                 </button>
-                <button type="button" class="cnm-btn-manage-checkpoint" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>" style="background: rgba(214,175,54,0.12); color: #D6AF36; border: 1px solid rgba(214,175,54,0.3); font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer; font-weight: 600;">🎯 Checkpoint</button>
-                <button type="button" class="cnm-btn-delete-lesson" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11px; padding: 4px 7px; border-radius: 4px; cursor: pointer;" aria-label="Delete Lesson">
+                <button type="button" class="cnm-btn-manage-checkpoint cnm-adm-btn-ghost" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>">Checkpoint</button>
+                <button type="button" class="cnm-btn-delete-lesson cnm-adm-btn-danger-quiet" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>" aria-label="Delete Lesson">
                     🗑
                 </button>
             </div>
@@ -972,8 +989,28 @@ include __DIR__ . '/nav-header.php';
                 $unsectionedCount = count($unsectioned);
 
                 $courseMeta = $c['course_meta'] ?? ($c['meta'] ?? []);
-                $examStream = $courseMeta['exam_stream'] ?? ($c['exam_stream'] ?? 'JEE');
-                $classLevel = $courseMeta['class_level'] ?? ($c['class_level'] ?? '11 & 12');
+                $rawExamStream = trim((string) ($courseMeta['exam_stream'] ?? ($c['exam_stream'] ?? '')));
+                if ($rawExamStream === '') {
+                    $titleSlugHay = (string) ($c['title'] ?? '') . ' ' . (string) ($c['slug'] ?? '');
+                    $hasNeetHint = (bool) preg_match('/\bneet\b/i', $titleSlugHay);
+                    $hasJeeHint = (bool) preg_match('/\bjee\b/i', $titleSlugHay);
+                    if ($hasNeetHint && !$hasJeeHint) {
+                        $examStream = 'NEET';
+                    } elseif ($hasJeeHint && !$hasNeetHint) {
+                        $examStream = 'JEE';
+                    } else {
+                        $examStream = 'NEET & JEE';
+                    }
+                } else {
+                    $examStream = $rawExamStream;
+                }
+                $rawClassLevel = trim((string) ($courseMeta['class_level'] ?? ($c['class_level'] ?? '')));
+                $classLevelDisplay = '';
+                if ($rawClassLevel !== '') {
+                    $classLevelDisplay = preg_match('/^class\b/i', $rawClassLevel) ? $rawClassLevel : ('Class ' . $rawClassLevel);
+                }
+                $streamBadgeText = $classLevelDisplay !== '' ? ($examStream . ' · ' . $classLevelDisplay) : $examStream;
+
                 $courseSubjectName = trim((string) ($c['subject_name'] ?? ''));
                 if ($courseSubjectName === '' && !empty($sections)) {
                     $secSubjs = array_unique(array_filter(array_map(static fn($s) => trim((string) ($s['subject_name'] ?? '')), $sections)));
@@ -984,6 +1021,8 @@ include __DIR__ . '/nav-header.php';
                 $courseTaxStatus = ($c['taxonomy_status'] ?? ($courseMeta['taxonomy_status'] ?? '')) ?: ($courseSubjectName !== '' ? 'mapped' : 'mapping_pending');
                 $readinessClass = $totalLessons === 0 ? 'is-empty' : ($readyLessons >= $totalLessons ? '' : 'is-partial');
                 $searchHaystack = strtolower(implode(' ', $searchTokens));
+                $courseTitleSplit = $splitDemoTag((string) ($c['title'] ?? ''));
+                $secCountNum = count($sections);
             ?>
                 <div class="cnm-course-admin-row"
                      data-course-id="<?php echo esc_attr($c['id']); ?>"
@@ -997,9 +1036,9 @@ include __DIR__ . '/nav-header.php';
                      data-unsectioned="<?php echo $unsectionedCount > 0 ? '1' : '0'; ?>"
                      data-search="<?php echo esc_attr($searchHaystack); ?>"
                      style="<?php echo $isFixture ? 'display: none;' : ''; ?>">
-                    <!-- Course Header Bar -->
+                    <!-- Course Header Bar (Deterministic 2-Line Stack) -->
                     <div class="cnm-course-header-bar">
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; flex: 1 1 380px;">
+                        <div class="cnm-course-header-left">
                             <button type="button"
                                     class="cnm-course-accordion-btn"
                                     data-course-id="<?php echo esc_attr($c['id']); ?>"
@@ -1007,44 +1046,53 @@ include __DIR__ . '/nav-header.php';
                                     aria-label="Toggle chapters for <?php echo esc_attr($c['title']); ?>">
                                 <svg class="cnm-course-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                             </button>
-                            <span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px; background: rgba(214,175,54,0.15); color: #D6AF36; border: 1px solid rgba(214,175,54,0.3); text-transform: uppercase;">
-                                <?php echo esc_html($c['product_code'] ?? 'GENERAL'); ?>
-                            </span>
-                            <span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.25);">
-                                <?php echo esc_html($examStream . ' • Class ' . $classLevel); ?>
-                            </span>
-                            <span style="font-weight: 700; font-size: 16.5px; color: #fff;">
-                                <?php echo esc_html($c['title']); ?>
-                            </span>
-                            <span class="cnm-adm-tabular" style="font-size: 12.5px; color: #8A99AD;">
-                                (#<?php echo esc_html($c['id']); ?> &bull; <?php echo count($sections); ?> Chapters &bull; <?php echo $totalLessons; ?> Lessons)
-                            </span>
-                            <span class="cnm-readiness-pill <?php echo esc_attr($readinessClass); ?>">
-                                <?php echo (int) $readyLessons; ?>/<?php echo (int) $totalLessons; ?> Ready
-                            </span>
-                            <?php if ($courseTaxStatus === 'mapped' && $courseSubjectName !== ''): ?>
-                                <span class="cnm-badge-mapped">Mapped: <?php echo esc_html($courseSubjectName); ?></span>
-                            <?php else: ?>
-                                <span class="cnm-badge-pending">Mapping pending</span>
-                            <?php endif; ?>
-                            <?php if ($isFixture): ?>
-                                <span class="cnm-badge-fixture">[TEST FIXTURE]</span>
-                            <?php endif; ?>
+                            <div class="cnm-course-title-stack">
+                                <div class="cnm-course-title-row">
+                                    <span style="font-weight: 700; font-size: 16px; color: #F4F7FC; line-height: 1.3;">
+                                        <?php echo esc_html($courseTitleSplit['title']); ?>
+                                    </span>
+                                    <?php if ($courseTitleSplit['is_demo']): ?>
+                                        <span class="cnm-badge-demo">FOUNDER DEMO</span>
+                                    <?php endif; ?>
+                                    <?php if ($isFixture): ?>
+                                        <span class="cnm-badge-fixture">[TEST FIXTURE]</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="cnm-course-meta-row">
+                                    <span style="font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: rgba(214,175,54,0.14); color: #F2B84B; border: 1px solid rgba(214,175,54,0.3); text-transform: uppercase;">
+                                        <?php echo esc_html($c['product_code'] ?? 'GENERAL'); ?>
+                                    </span>
+                                    <span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(56,189,248,0.10); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.24);">
+                                        <?php echo esc_html($streamBadgeText); ?>
+                                    </span>
+                                    <span class="cnm-adm-tabular" style="font-size: 12px; color: #8A99AD;">
+                                        #<?php echo esc_html($c['id']); ?> &middot; <?php echo $secCountNum; ?> <?php echo $secCountNum === 1 ? 'Chapter' : 'Chapters'; ?> &middot; <?php echo $totalLessons; ?> <?php echo $totalLessons === 1 ? 'Lesson' : 'Lessons'; ?>
+                                    </span>
+                                    <span class="cnm-readiness-pill <?php echo esc_attr($readinessClass); ?>">
+                                        <?php echo (int) $readyLessons; ?>/<?php echo (int) $totalLessons; ?> Ready
+                                    </span>
+                                    <?php if ($courseTaxStatus === 'mapped' && $courseSubjectName !== ''): ?>
+                                        <span class="cnm-badge-mapped">Mapped: <?php echo esc_html($courseSubjectName); ?></span>
+                                    <?php else: ?>
+                                        <span class="cnm-badge-pending">Mapping pending</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <a href="<?php echo esc_url(site_url('/dashboard/courses/view/' . $c['id'] . '?preview=1')); ?>" target="_blank" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 5px; text-decoration: none;">
-                                👁 Preview Map
-                            </a>
-                            <button type="button" class="cnm-toggle-course-status-btn" data-course-id="<?php echo esc_attr($c['id']); ?>" data-current-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>" style="background: <?php echo $isPublished ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'; ?>; color: <?php echo $isPublished ? '#34d399' : '#f87171'; ?>; border: 1px solid <?php echo $isPublished ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'; ?>; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
+                        <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+                            <button type="button" class="cnm-toggle-course-status-btn" data-course-id="<?php echo esc_attr($c['id']); ?>" data-current-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>" style="background: <?php echo $isPublished ? 'rgba(16,185,129,0.14)' : 'rgba(148,163,184,0.12)'; ?>; color: <?php echo $isPublished ? '#34d399' : '#cbd5e1'; ?>; border: 1px solid <?php echo $isPublished ? 'rgba(16,185,129,0.32)' : 'rgba(148,163,184,0.28)'; ?>; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
                                 <?php echo $isPublished ? '● Published' : '○ Draft'; ?>
                             </button>
-                            <button type="button" class="cnm-btn-add-section" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>" style="background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
+                            <button type="button" class="cnm-btn-add-section cnm-adm-btn-gold-outline" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>">
                                 + Add Chapter
                             </button>
-                            <button type="button" class="cnm-btn-edit-course" data-course-id="<?php echo esc_attr($c['id']); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
+                            <a href="<?php echo esc_url(site_url('/dashboard/courses/view/' . $c['id'] . '?preview=1')); ?>" target="_blank" class="cnm-adm-btn-ghost">
+                                Preview Map
+                            </a>
+                            <button type="button" class="cnm-btn-edit-course cnm-adm-btn-ghost" data-course-id="<?php echo esc_attr($c['id']); ?>">
                                 Edit Course
                             </button>
-                            <button type="button" class="cnm-btn-delete-course" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11.5px; padding: 5px 9px; border-radius: 5px; cursor: pointer;" aria-label="Delete Course">
+                            <button type="button" class="cnm-btn-delete-course cnm-adm-btn-danger-quiet" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>" aria-label="Delete Course">
                                 🗑
                             </button>
                         </div>
@@ -1058,10 +1106,14 @@ include __DIR__ . '/nav-header.php';
                             <div style="display: flex; flex-direction: column; gap: 14px;">
                                 <?php foreach ($sections as $sec):
                                     $lessons = $sec['lessons'] ?? [];
+                                    $secLesCount = count($lessons);
                                     $secMeta = $sec['section_meta'] ?? ($sec['meta'] ?? []);
                                     $secTaxStatus = $secMeta['taxonomy_status'] ?? ($sec['taxonomy_status'] ?? 'mapping_pending');
-                                    $secChapterKey = $secMeta['chapter_key'] ?? ($sec['chapter_key'] ?? '');
+                                    $secChapterKey = trim((string) ($secMeta['chapter_key'] ?? ($sec['chapter_key'] ?? '')));
+                                    $secTopicName = trim((string) ($sec['topic_name'] ?? ''));
+                                    $secSubjectName = trim((string) ($sec['subject_name'] ?? ''));
                                     $secPrereqNote = $secMeta['prerequisite_note'] ?? ($sec['prerequisite_note'] ?? '');
+                                    $secMappedLabel = $secTopicName !== '' ? $secTopicName : $secChapterKey;
                                 ?>
                                     <div class="cnm-section-card" data-section-id="<?php echo esc_attr($sec['id']); ?>" style="background: #0B1220; border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 14px 18px;">
                                         <!-- Section Header -->
@@ -1072,14 +1124,18 @@ include __DIR__ . '/nav-header.php';
                                                     <?php echo esc_html($sec['title']); ?>
                                                 </span>
                                                 <span class="cnm-adm-tabular" style="color: #8A99AD; font-size: 12px;">
-                                                    (Order: <?php echo esc_html($sec['sort_order'] ?? 0); ?> &bull; <?php echo count($lessons); ?> Lessons)
+                                                    (Order: <?php echo esc_html($sec['sort_order'] ?? 0); ?> &bull; <?php echo $secLesCount; ?> <?php echo $secLesCount === 1 ? 'Lesson' : 'Lessons'; ?>)
                                                 </span>
-                                                <?php if ($secTaxStatus === 'mapped' && !empty($secChapterKey)): ?>
-                                                    <span style="font-size: 11px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.28); padding: 2px 7px; border-radius: 4px; font-weight: 600;">
-                                                        Mapped: <?php echo esc_html($secChapterKey); ?>
+                                                <?php if ($secTaxStatus === 'mapped' && $secMappedLabel !== ''): ?>
+                                                    <span class="cnm-badge-mapped">
+                                                        Mapped: <?php echo esc_html($secMappedLabel); ?>
+                                                    </span>
+                                                <?php elseif ($secSubjectName !== ''): ?>
+                                                    <span class="cnm-badge-subj-partial">
+                                                        Subject: <?php echo esc_html($secSubjectName); ?> &middot; Topic pending
                                                     </span>
                                                 <?php else: ?>
-                                                    <span style="font-size: 11px; background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); padding: 2px 7px; border-radius: 4px; font-weight: 600;">
+                                                    <span class="cnm-badge-pending">
                                                         Mapping pending
                                                     </span>
                                                 <?php endif; ?>
@@ -1087,14 +1143,14 @@ include __DIR__ . '/nav-header.php';
                                                     <span style="font-size: 11px; color: #60a5fa;">&bull; Prerequisite: <?php echo esc_html($secPrereqNote); ?></span>
                                                 <?php endif; ?>
                                             </div>
-                                            <div style="display: flex; align-items: center; gap: 8px;">
-                                                <button type="button" class="cnm-btn-add-lesson" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>" data-section-id="<?php echo esc_attr($sec['id']); ?>" style="background: #D6AF36; color: #000; border: none; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
+                                            <div style="display: flex; align-items: center; gap: 7px;">
+                                                <button type="button" class="cnm-btn-add-lesson cnm-adm-btn-gold-outline" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>" data-section-id="<?php echo esc_attr($sec['id']); ?>">
                                                     + Add Lesson
                                                 </button>
-                                                <button type="button" class="cnm-btn-edit-section" data-section-id="<?php echo esc_attr($sec['id']); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+                                                <button type="button" class="cnm-btn-edit-section cnm-adm-btn-ghost" data-section-id="<?php echo esc_attr($sec['id']); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>">
                                                     Edit Chapter
                                                 </button>
-                                                <button type="button" class="cnm-btn-delete-section" data-section-id="<?php echo esc_attr($sec['id']); ?>" data-section-title="<?php echo esc_attr($sec['title']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11px; padding: 4px 7px; border-radius: 4px; cursor: pointer;" aria-label="Delete Chapter">
+                                                <button type="button" class="cnm-btn-delete-section cnm-adm-btn-danger-quiet" data-section-id="<?php echo esc_attr($sec['id']); ?>" data-section-title="<?php echo esc_attr($sec['title']); ?>" aria-label="Delete Chapter">
                                                     🗑
                                                 </button>
                                             </div>
@@ -1352,6 +1408,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var cnt = showFixtures ? b.getAttribute('data-all-count') : b.getAttribute('data-real-count');
             if (lbl && cnt !== null) {
                 b.textContent = lbl + ' (' + cnt + ')';
+                b.classList.toggle('is-zero', parseInt(cnt, 10) === 0);
             }
         });
     }

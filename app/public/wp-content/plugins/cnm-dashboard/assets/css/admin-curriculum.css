@@ -131,6 +131,23 @@
     color: #FEE2E2;
 }
 
+.cnm-adm-attn-chip.is-clear {
+    background: rgba(52, 211, 153, 0.08);
+    border-color: rgba(52, 211, 153, 0.25);
+    color: #6EE7B7;
+}
+
+.cnm-adm-attn-chip.is-clear:hover,
+.cnm-adm-attn-chip.is-clear.is-active {
+    background: rgba(52, 211, 153, 0.16);
+    border-color: #34D399;
+    color: #ECFDF5;
+}
+
+.cnm-filter-pill.is-zero {
+    opacity: 0.58;
+}
+
 /* 2. Collapsible Server Limits <details> */
 .cnm-adm-limits-details {
     background: #111A2B;
@@ -312,7 +329,150 @@
     background: rgba(255, 255, 255, 0.025);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     flex-wrap: wrap;
+    gap: 12px 16px;
+}
+
+.cnm-course-header-left {
+    display: flex;
+    align-items: flex-start;
     gap: 12px;
+    min-width: 0;
+    flex: 1 1 420px;
+}
+
+.cnm-course-title-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+}
+
+.cnm-course-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cnm-course-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.cnm-badge-demo {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #9FB0C7;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    text-transform: uppercase;
+}
+
+.cnm-badge-subj-partial {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.10);
+    color: #7DD3FC;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.cnm-topic-pending-hint {
+    color: #FBBF24;
+    font-weight: 600;
+    font-size: 11.5px;
+}
+
+.cnm-lesson-order-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(242, 184, 75, 0.10);
+    color: #F2B84B;
+    font-weight: 700;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+}
+
+/* Calm 3-Tier Action Button Hierarchy */
+.cnm-adm-btn-gold-outline {
+    background: rgba(242, 184, 75, 0.10);
+    color: #F2B84B;
+    border: 1px solid rgba(242, 184, 75, 0.35);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 5px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.cnm-adm-btn-gold-outline:hover,
+.cnm-adm-btn-gold-outline:focus-visible {
+    background: rgba(242, 184, 75, 0.20);
+    border-color: #F2B84B;
+    color: #FEF3C7;
+}
+
+.cnm-adm-btn-ghost {
+    background: rgba(255, 255, 255, 0.04);
+    color: #CBD5E1;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.cnm-adm-btn-ghost:hover,
+.cnm-adm-btn-ghost:focus-visible {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #F4F7FC;
+}
+
+.cnm-adm-btn-danger-quiet {
+    background: transparent;
+    color: #94A3B8;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 11.5px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.cnm-adm-btn-danger-quiet:hover,
+.cnm-adm-btn-danger-quiet:focus-visible {
+    background: rgba(239, 68, 68, 0.14);
+    color: #FCA5A5;
+    border-color: rgba(239, 68, 68, 0.40);
 }
 
 .cnm-course-accordion-btn {
