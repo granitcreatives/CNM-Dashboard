@@ -458,14 +458,18 @@
     background: transparent;
     color: #94A3B8;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 11.5px;
-    padding: 5px 8px;
+    width: 28px;
+    height: 26px;
+    min-width: 28px;
+    min-height: 26px;
+    padding: 0;
     border-radius: 5px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     transition: all 0.15s ease;
+    box-sizing: border-box;
 }
 
 .cnm-adm-btn-danger-quiet:hover,
@@ -535,6 +539,31 @@
     background: rgba(148, 163, 184, 0.12);
     color: #94A3B8;
     border-color: rgba(148, 163, 184, 0.24);
+}
+
+.cnm-readiness-pill.is-empty-published {
+    background: rgba(245, 158, 11, 0.10);
+    color: #FBBF24;
+    border-color: rgba(245, 158, 11, 0.34);
+}
+
+.cnm-empty-course-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px dashed rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+}
+
+.cnm-adm-inline-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.25;
 }
 
 .cnm-badge-mapped {

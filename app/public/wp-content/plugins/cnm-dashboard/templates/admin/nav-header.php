@@ -65,49 +65,49 @@ $allNavItems = [
         'label' => 'Overview',
         'url' => home_url('/admin'),
         'visible' => $isAdmin,
-        'icon' => '&#9638;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>',
     ],
     'curriculum' => [
         'label' => 'Curriculum',
         'url' => home_url('/admin/courses'),
         'visible' => $isAdmin,
-        'icon' => '&#128218;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>',
     ],
     'identities' => [
         'label' => 'Identities & Import',
         'url' => home_url('/admin/identities'),
         'visible' => $canCrm,
-        'icon' => '&#128101;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
     ],
     'orders' => [
         'label' => 'Orders & Admissions',
         'url' => home_url('/admin/orders'),
         'visible' => $isAdmin,
-        'icon' => '&#128179;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>',
     ],
     'doubts' => [
         'label' => 'Doubt Desk',
         'url' => home_url('/admin/doubts'),
         'visible' => $canDoubts,
-        'icon' => '&#128172;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
     ],
     'mentoring' => [
         'label' => 'Mentoring',
         'url' => home_url('/admin/mentoring'),
         'visible' => $canMentoring,
-        'icon' => '&#127891;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>',
     ],
     'live-sessions' => [
         'label' => 'Live Sessions',
         'url' => home_url('/admin/live-sessions'),
         'visible' => $isAdmin,
-        'icon' => '&#127916;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>',
     ],
     'beta' => [
         'label' => 'Beta Operations',
         'url' => home_url('/admin/beta'),
         'visible' => $isAdmin,
-        'icon' => '&#9881;',
+        'icon' => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>',
     ],
 ];
 
@@ -122,7 +122,7 @@ if ($isAdmin) {
 }
 ?>
 <style>
-/* CNM Admin Shell Navigation Styles */
+/* CNM Admin Shell Navigation Styles — Unified Navy/Gold Executive Studio */
 header.cnm-admin-shell-header,
 .cnm-admin-shell-header {
     display: block !important;
@@ -134,73 +134,88 @@ header.cnm-admin-shell-header,
     background: #0B1220 !important;
     border-bottom: 1px solid #1E2D45 !important;
     color: #F4F7FC;
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    margin-bottom: 24px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    margin-bottom: 0;
     position: relative;
     z-index: 100;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 .cnm-admin-topbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 24px;
+    padding: 9px 24px;
     border-bottom: 1px solid #1E2D45;
     flex-wrap: wrap;
     gap: 12px;
+    box-sizing: border-box;
+    max-width: 100%;
 }
 .cnm-admin-brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 12px;
     text-decoration: none;
     color: inherit;
+    min-width: 0;
 }
 .cnm-admin-monogram {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border: 1px solid #F2B84B;
     color: #F2B84B;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: Georgia, serif;
-    font-weight: 700;
-    font-size: 18px;
-    border-radius: 4px;
-    background: rgba(242, 184, 75, 0.12);
-}
-.cnm-admin-brand-text {
-    font-family: 'Manrope', 'DM Sans', sans-serif;
+    font-family: 'Inter', 'Manrope', sans-serif;
     font-weight: 800;
     font-size: 16px;
-    letter-spacing: 0.5px;
+    border-radius: 6px;
+    background: rgba(242, 184, 75, 0.12);
+    flex-shrink: 0;
+}
+.cnm-admin-brand-text {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 800;
+    font-size: 15.5px;
+    letter-spacing: -0.01em;
     color: #F4F7FC;
+    line-height: 1.2;
+    display: block;
 }
 .cnm-admin-brand-sub {
     font-size: 10px;
-    letter-spacing: 1.5px;
+    letter-spacing: 1.4px;
     text-transform: uppercase;
     color: #F2B84B;
     font-weight: 700;
     display: block;
+    line-height: 1.25;
+    margin-top: 1px;
 }
 .cnm-admin-user-meta {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
 }
 .cnm-admin-role-badge {
     display: inline-flex;
     align-items: center;
-    padding: 3px 8px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     background: #111A2B;
     color: #9FB0C7;
     border: 1px solid #2B3B52;
+    white-space: nowrap;
 }
 .cnm-admin-role-badge.admin {
     background: rgba(242, 184, 75, 0.12);
@@ -210,18 +225,28 @@ header.cnm-admin-shell-header,
 .cnm-admin-user-name {
     font-size: 13px;
     color: #CBD5E1;
-    font-weight: 500;
+    font-weight: 600;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .cnm-admin-signout-btn {
-    font-size: 12px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
     font-weight: 600;
     color: #CBD5E1;
     text-decoration: none;
-    padding: 5px 12px;
-    border-radius: 6px;
+    padding: 0 13px;
+    border-radius: 7px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.04);
     transition: all 0.18s ease;
+    box-sizing: border-box;
+    white-space: nowrap;
 }
 .cnm-admin-signout-btn:hover,
 .cnm-admin-signout-btn:focus-visible {
@@ -240,6 +265,8 @@ header.cnm-admin-shell-header,
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     scrollbar-color: #1E2D45 transparent;
+    box-sizing: border-box;
+    max-width: 100%;
 }
 .cnm-admin-nav-bar::-webkit-scrollbar {
     height: 4px;
@@ -248,53 +275,125 @@ header.cnm-admin-shell-header,
     background: #1E2D45;
     border-radius: 2px;
 }
+nav.cnm-admin-nav-bar a.cnm-admin-nav-item,
+.cnm-admin-nav-bar a.cnm-admin-nav-item,
 .cnm-admin-nav-item {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 11px 14px;
+    gap: 7px;
+    margin: 0 !important;
+    padding: 10px 13px;
     font-size: 13px;
     font-weight: 500;
     color: #9FB0C7;
     text-decoration: none;
     white-space: nowrap;
-    border-bottom: 2px solid transparent;
+    border-top: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 6px 6px 0 0 !important;
     transition: all 0.18s ease;
-    border-radius: 4px 4px 0 0;
+    flex-shrink: 0;
+    box-sizing: border-box;
 }
+.cnm-admin-nav-bar a.cnm-admin-nav-item:hover,
 .cnm-admin-nav-item:hover {
     color: #F4F7FC;
     background: rgba(255, 255, 255, 0.04);
 }
+.cnm-admin-nav-bar a.cnm-admin-nav-item:focus-visible,
 .cnm-admin-nav-item:focus-visible {
     outline: 2px solid #F2B84B;
     outline-offset: -2px;
     color: #F2B84B;
 }
+nav.cnm-admin-nav-bar a.cnm-admin-nav-item.active,
+.cnm-admin-nav-bar a.cnm-admin-nav-item.active,
 .cnm-admin-nav-item.active {
-    color: #F2B84B;
+    color: #F2B84B !important;
     font-weight: 700;
-    border-bottom-color: #F2B84B;
-    background: rgba(242, 184, 75, 0.08);
+    border-left: 0 !important;
+    border-bottom: 2px solid #F2B84B !important;
+    background: linear-gradient(180deg, rgba(242, 184, 75, 0.03) 0%, rgba(242, 184, 75, 0.11) 100%) !important;
 }
 .cnm-admin-nav-item .nav-icon {
-    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
     opacity: 0.85;
+    line-height: 1;
+}
+.cnm-admin-nav-item.active .nav-icon {
+    opacity: 1;
 }
 @media (max-width: 768px) {
     .cnm-admin-topbar {
-        padding: 10px 14px;
+        padding: 9px 14px;
+        gap: 8px;
     }
     .cnm-admin-brand-text {
         font-size: 14px;
+    }
+    .cnm-admin-user-meta {
+        gap: 8px;
+    }
+    .cnm-admin-user-name {
+        max-width: 140px;
+        font-size: 12px;
+    }
+    .cnm-admin-signout-btn {
+        min-height: 36px;
+        padding: 0 11px;
+        font-size: 12px;
     }
     .cnm-admin-nav-bar {
         padding: 0 10px;
         gap: 2px;
     }
+    .cnm-admin-nav-bar a.cnm-admin-nav-item,
     .cnm-admin-nav-item {
         padding: 10px 12px;
         font-size: 12px;
+        gap: 6px;
+    }
+}
+@media (max-width: 380px) {
+    .cnm-admin-topbar {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+    .cnm-admin-brand {
+        gap: 8px;
+    }
+    .cnm-admin-monogram {
+        width: 28px;
+        height: 28px;
+        font-size: 16px;
+    }
+    .cnm-admin-brand-text {
+        font-size: 13.5px;
+    }
+    .cnm-admin-brand-sub {
+        font-size: 9px;
+        letter-spacing: 1.1px;
+    }
+    .cnm-admin-user-meta {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .cnm-admin-user-name {
+        max-width: 108px;
+        font-size: 11.5px;
+    }
+    .cnm-admin-signout-btn {
+        min-height: 36px;
+        padding: 0 10px;
+        font-size: 11.5px;
     }
 }
 </style>
