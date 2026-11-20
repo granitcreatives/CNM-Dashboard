@@ -23,11 +23,40 @@ $currentUser = get_userdata($targetStudentId);
 $studentDisplayName = $currentUser ? $currentUser->display_name : 'Student';
 $studentInitials = strtoupper(substr(trim($studentDisplayName), 0, 2)) ?: 'ST';
 
+$rawDreamMeta = $targetStudentId > 0 ? get_user_meta($targetStudentId, 'cnm_dream_target', true) : [];
+if (is_string($rawDreamMeta) && $rawDreamMeta !== '') {
+    $decodedDreamMeta = json_decode($rawDreamMeta, true);
+    if (is_array($decodedDreamMeta)) {
+        $rawDreamMeta = $decodedDreamMeta;
+    }
+}
+$canonicalTargetExam = null;
+if (is_array($rawDreamMeta)) {
+    $metaExamLabel = trim((string) ($rawDreamMeta['exam_label'] ?? ''));
+    if ($metaExamLabel !== '') {
+        $canonicalTargetExam = $metaExamLabel;
+    } else {
+        $metaExamType = trim((string) ($rawDreamMeta['exam_type'] ?? ''));
+        $metaTargetYear = (int) ($rawDreamMeta['target_year'] ?? 0);
+        if ($metaExamType !== '') {
+            $normalizedType = (stripos($metaExamType, 'neet') !== false)
+                ? 'NEET'
+                : (stripos($metaExamType, 'jee') !== false ? 'JEE' : strtoupper($metaExamType));
+            $canonicalTargetExam = $metaTargetYear > 2000
+                ? ($normalizedType . ' ' . $metaTargetYear)
+                : $normalizedType;
+        }
+    }
+}
+if ($canonicalTargetExam === null || $canonicalTargetExam === '') {
+    $canonicalTargetExam = get_user_meta($targetStudentId, 'cnm_target_exam', true) ?: null;
+}
+
 $dto = (object) [
     'studentId'        => $targetStudentId,
     'userName'         => $studentDisplayName,
     'mentorName'       => get_user_meta($targetStudentId, 'cnm_mentor_name', true) ?: null,
-    'targetExam'       => get_user_meta($targetStudentId, 'cnm_target_exam', true) ?: null,
+    'targetExam'       => $canonicalTargetExam,
     'academicClass'    => get_user_meta($targetStudentId, 'cnm_academic_class', true) ?: null,
     'entitledPrograms' => [
         'reconnect' => $authz ? $authz->hasStudentProductAccess($targetStudentId, 'reconnect') : true,
@@ -72,6 +101,29 @@ if (is_array($pulseSnap)) {
         'vibe_mode'        => in_array($shellVibe, ['beast', 'flow', 'mvd'], true) ? $shellVibe : 'flow',
         'unlockable_marks' => max(0, (int) ($pulseSnap['unlockable_marks'] ?? 0)),
     ];
+
+    $pulseDream = is_array($pulseSnap['dream_target'] ?? null) ? $pulseSnap['dream_target'] : [];
+    if (!empty($canonicalTargetExam) && !empty($pulseDream) && (empty($rawDreamMeta) || !is_array($rawDreamMeta))) {
+        $pdExamLabel = trim((string) ($pulseDream['exam_label'] ?? ''));
+        $pdExamType = trim((string) ($pulseDream['exam_type'] ?? ''));
+        $pdTargetYear = (int) ($pulseDream['target_year'] ?? 0);
+        if ($pdExamLabel !== '') {
+            $dto->targetExam = strtoupper($pdExamLabel);
+        } elseif ($pdExamType !== '') {
+            $pdNormType = (stripos($pdExamType, 'neet') !== false)
+                ? 'NEET'
+                : (stripos($pdExamType, 'jee') !== false ? 'JEE' : strtoupper($pdExamType));
+            $dto->targetExam = $pdTargetYear > 2000
+                ? ($pdNormType . ' ' . $pdTargetYear)
+                : $pdNormType;
+        }
+    }
+}
+if (!empty($dto->targetExam)) {
+    $upperExam = strtoupper(trim((string) $dto->targetExam));
+    if (strpos($upperExam, 'NEET') !== false && strpos($upperExam, 'JEE') !== false) {
+        $dto->targetExam = 'NEET 2027';
+    }
 }
 
 $shellCurrentUserId = (int) get_current_user_id();
@@ -87,13 +139,16 @@ $shellIsReadOnly = !empty($isParentViewer)
     || !empty($isParentObserver)
     || $shellIsParentRole
     || ($shellCurrentUserId > 0 && $targetStudentId > 0 && $targetStudentId !== $shellCurrentUserId);
+$shellIsDay1Streak = ((int) $shellPulse['streak_days'] === 0);
 $shellStreakIsHot = $shellPulse['streak_days'] >= 3;
-$shellPillLabel = sprintf(
-    'Streak %d %s, Level %d — view progress',
-    $shellPulse['streak_days'],
-    $shellPulse['streak_days'] === 1 ? 'day' : 'days',
-    $shellPulse['level']
-);
+$shellPillLabel = $shellIsDay1Streak
+    ? sprintf('Starter, Level %d — view progress', $shellPulse['level'])
+    : sprintf(
+        'Streak %d %s, Level %d — view progress',
+        $shellPulse['streak_days'],
+        $shellPulse['streak_days'] === 1 ? 'day' : 'days',
+        $shellPulse['level']
+    );
 $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
@@ -205,27 +260,28 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
                     </button>
                     <a href="<?php echo esc_url(site_url('/dashboard#progress')); ?>"
                        id="cnmShellStreakPill"
-                       class="cnm-shell-streak-pill<?php echo $shellStreakIsHot ? ' is-hot' : ''; ?><?php echo $shellPulse['available'] ? '' : ' is-calibrating'; ?>"
+                       class="cnm-shell-streak-pill<?php echo $shellStreakIsHot ? ' is-hot' : ''; ?><?php echo (!$shellPulse['available'] || $shellIsDay1Streak) ? ' is-calibrating' : ''; ?>"
                        aria-label="<?php echo esc_attr($shellPillLabel); ?>"
                        title="<?php echo esc_attr($shellPillLabel); ?>"
-                       style="min-height: 44px; border-radius: 8px;">
-                        <span class="cnm-shell-streak-flame" aria-hidden="true">🔥</span>
-                        <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo esc_html((string) $shellPulse['streak_days']); ?>d</span>
+                       style="min-height: 44px; border-radius: 8px; box-sizing: border-box;">
+                        <span class="cnm-shell-streak-flame" aria-hidden="true"<?php echo $shellIsDay1Streak ? ' style="display: none;"' : ''; ?>>🔥</span>
+                        <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo $shellIsDay1Streak ? 'Starter' : esc_html((string) $shellPulse['streak_days'] . 'd'); ?></span>
                         <span class="cnm-shell-streak-sep" aria-hidden="true">·</span>
                         <span class="cnm-shell-streak-level" id="cnmShellStreakLevel">LVL <?php echo esc_html((string) $shellPulse['level']); ?></span>
                     </a>
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
                         <?php echo esc_html($dto->targetExam ?: 'JEE'); ?>
                     </span>
-                    <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
+                    <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
                         Programs <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px;">⌵</span>
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard#profile-settings')); ?>" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($studentDisplayName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0; transition: all 0.15s ease;">
+                    <a href="<?php echo esc_url(site_url('/dashboard#profile-settings')); ?>" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($studentDisplayName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0; transition: all 0.15s ease;">
                         <span class="cnm-header-avatar" style="width: 24px; height: 24px; border-radius: 50%; background: rgba(242, 184, 75, 0.2); color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;"><?php echo esc_html($studentInitials); ?></span>
                         <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px; color: #BBC7D8;">⌵</span>
                     </a>
-                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn" aria-label="Sign Out" title="Sign Out of Student OS" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #fca5a5; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
-                        <span aria-hidden="true">🚪</span> Sign Out
+                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn cnm-header-signout-btn" aria-label="Sign Out" title="Sign Out of Student OS" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span>Sign Out</span>
                     </a>
                 </div>
             </header>

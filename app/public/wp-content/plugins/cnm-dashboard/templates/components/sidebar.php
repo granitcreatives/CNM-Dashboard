@@ -31,16 +31,28 @@ $entitledCount = $dto->entitledCount ?? count(array_filter($entitledPrograms));
 $studentName = (string) ($dto->userName ?? 'Student');
 $initials = strtoupper(substr(trim($studentName), 0, 2)) ?: 'ST';
 $sbDreamMeta = function_exists('get_user_meta') ? get_user_meta($targetStudentId, 'cnm_dream_target', true) : [];
+if (is_string($sbDreamMeta) && $sbDreamMeta !== '') {
+    $decodedSbDream = json_decode($sbDreamMeta, true);
+    if (is_array($decodedSbDream)) {
+        $sbDreamMeta = $decodedSbDream;
+    }
+}
 $sbMetaExam = function_exists('get_user_meta') ? (string) get_user_meta($targetStudentId, 'cnm_target_exam', true) : '';
+$sbDtoExam = strtoupper(trim((string) ($dto->targetExam ?? '')));
 if (is_array($sbDreamMeta) && !empty($sbDreamMeta['exam_label'])) {
     $targetExam = strtoupper(trim((string) $sbDreamMeta['exam_label']));
 } elseif (is_array($sbDreamMeta) && !empty($sbDreamMeta['exam_type'])) {
     $sbYr = !empty($sbDreamMeta['target_year']) ? (' ' . (int) $sbDreamMeta['target_year']) : '';
     $targetExam = strtoupper(trim((string) $sbDreamMeta['exam_type'])) . $sbYr;
+} elseif ($sbDtoExam !== '') {
+    $targetExam = $sbDtoExam;
 } elseif ($sbMetaExam !== '') {
     $targetExam = strtoupper(trim($sbMetaExam));
 } else {
-    $targetExam = strtoupper(trim((string) ($dto->targetExam ?? '')));
+    $targetExam = '';
+}
+if (strpos($targetExam, 'NEET') !== false && strpos($targetExam, 'JEE') !== false) {
+    $targetExam = 'NEET 2027';
 }
 if ($targetExam === 'NEET') { $targetExam = 'NEET UG'; }
 elseif ($targetExam === 'JEE') { $targetExam = 'JEE ADVANCED'; }

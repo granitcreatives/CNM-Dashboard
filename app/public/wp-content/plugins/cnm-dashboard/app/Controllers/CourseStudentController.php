@@ -979,12 +979,29 @@ class CourseStudentController {
         $studentId = get_current_user_id();
 
         $hasReconnectEntitlement = $this->entitlementRepo->hasAccess($studentId, 'reconnect') || $this->entitlementRepo->hasAccess($studentId, 'full_cnm');
-        $targetExam = strtoupper(trim((string) get_user_meta($studentId, 'cnm_target_exam', true)));
+        $targetExam = $this->resolveCanonicalExamStream($studentId);
 
         $catalogueStatus = 'ok';
         $courses = [];
         try {
-            $courses = $this->courseRepo->getAccessibleCourses($studentId);
+            $rawCourses = $this->courseRepo->getAccessibleCourses($studentId);
+            $courses = array_values(array_filter($rawCourses, function ($c) {
+                $productCode = strtolower(trim((string) ($c['product_code'] ?? 'reconnect')));
+                if ($productCode !== 'reconnect') {
+                    return false;
+                }
+                if ($this->isAdminPreviewRequested()) {
+                    return true;
+                }
+                $title = (string) ($c['title'] ?? '');
+                $slug = (string) ($c['slug'] ?? '');
+                $haystack = $title . ' ' . $slug;
+                if (preg_match('/^(?:rf\d+[a-z]?|qa\d*|test[-_\s]*\d*)\b|\b(?:debug\s+course|vertical\s+slice|test\s+fixture)\b/i', $haystack)) {
+                    // Do not exclude legitimate test courses like 'Chemical Thermodynamics & Gas Laws for NEET', 'Rotational Motion & Mechanics', or 'Advanced Physics: Modern Physics'
+                    return false;
+                }
+                return true;
+            }));
         } catch (\Throwable $e) {
             $catalogueStatus = 'unavailable';
         }
@@ -1079,8 +1096,16 @@ class CourseStudentController {
         if ($isReturning) {
             try {
                 $continueLearning = $this->courseRepo->getMostRecentAccessedLessonForStudent($studentId, $accessibleCourseIds);
-                if ($continueLearning && !empty($continueLearning['id'])) {
-                    $linkedMission = $this->resolveLinkedTodayMission($studentId, (int) $continueLearning['id']);
+                if ($continueLearning && is_array($continueLearning)) {
+                    if (!empty($continueLearning['title'])) {
+                        $continueLearning['title'] = $this->sanitizeReconnectDisplayTitle((string) $continueLearning['title'], 'Concept Lesson');
+                    }
+                    if (!empty($continueLearning['section_title'])) {
+                        $continueLearning['section_title'] = $this->sanitizeReconnectDisplayTitle((string) $continueLearning['section_title'], 'Concept Chapter', true);
+                    }
+                    if (!empty($continueLearning['id'])) {
+                        $linkedMission = $this->resolveLinkedTodayMission($studentId, (int) $continueLearning['id']);
+                    }
                 }
             } catch (\Throwable $e) {
                 $resumeStatus = 'unavailable';
@@ -1097,7 +1122,22 @@ class CourseStudentController {
         $recentBookmarks = [];
         $bookmarksStatus = 'ok';
         try {
-            $recentBookmarks = $this->getBookmarkRepo()->getBookmarksForStudent($studentId, 20);
+            $rawBookmarks = $this->getBookmarkRepo()->getBookmarksForStudent($studentId, 20);
+            if (!$this->isAdminPreviewRequested()) {
+                $rawBookmarks = array_values(array_filter($rawBookmarks, function ($bm) {
+                    return strtolower((string) ($bm['product_code'] ?? 'reconnect')) === 'reconnect';
+                }));
+            }
+            foreach ($rawBookmarks as &$bm) {
+                $bmTitle = trim((string) ($bm['title'] ?? ''));
+                if (preg_match('/^Moment\s+at\s+([0-9:]+)$/i', $bmTitle, $m) && !empty($bm['lesson_title'])) {
+                    $bm['display_title'] = $this->sanitizeReconnectDisplayTitle((string) $bm['lesson_title'], 'Concept Lesson') . ' · ' . $m[1];
+                } else {
+                    $bm['display_title'] = $this->sanitizeReconnectDisplayTitle($bmTitle, 'Saved moment');
+                }
+            }
+            unset($bm);
+            $recentBookmarks = $rawBookmarks;
         } catch (\Throwable $e) {
             $bookmarksStatus = 'unavailable';
         }
@@ -1108,7 +1148,7 @@ class CourseStudentController {
         try {
             $doubtRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\DoubtRepository::class) : null;
             if ($doubtRepo) {
-                $recentDoubts = $doubtRepo->getDoubtsForStudent($studentId, 20);
+                $recentDoubts = $doubtRepo->getDoubtsForStudent($studentId, [], 20);
             }
         } catch (\Throwable $e) {
             $doubtsStatus = 'unavailable';
@@ -1243,10 +1283,80 @@ class CourseStudentController {
     }
 
     /**
+     * Resolve canonical exam stream for student (NEET, JEE, or empty string if not configured).
+     *
+     * @param int $studentId
+     * @return string 'NEET', 'JEE', or ''
+     */
+    protected function resolveCanonicalExamStream(int $studentId): string {
+        // 1. Check explicit cnm_dream_target user meta
+        $dt = get_user_meta($studentId, 'cnm_dream_target', true);
+        if (is_array($dt) && (!empty($dt['exam_type']) || !empty($dt['exam_label']))) {
+            $raw = strtoupper(trim(($dt['exam_type'] ?? '') . ' ' . ($dt['exam_label'] ?? '')));
+            $hasNeet = (strpos($raw, 'NEET') !== false);
+            $hasJee  = (strpos($raw, 'JEE') !== false);
+            if ($hasNeet) {
+                return 'NEET';
+            }
+            if ($hasJee) {
+                return 'JEE';
+            }
+        }
+
+        // 2. Next check cnm_target_exam user meta
+        $metaExam = strtoupper(trim((string) get_user_meta($studentId, 'cnm_target_exam', true)));
+        if ($metaExam !== '') {
+            $hasNeet = (strpos($metaExam, 'NEET') !== false);
+            $hasJee  = (strpos($metaExam, 'JEE') !== false);
+            if ($hasNeet) {
+                return 'NEET';
+            }
+            if ($hasJee) {
+                return 'JEE';
+            }
+        }
+
+        // 3. Otherwise return empty string (CRITICAL: do NOT manufacture subjects when both metas are empty)
+        return '';
+    }
+
+    /**
+     * Sanitize student-facing display title for RECONNECT.
+     *
+     * @param string $raw
+     * @param string $fallback
+     * @param bool   $stripSectionPrefix
+     * @return string
+     */
+    protected function sanitizeReconnectDisplayTitle(string $raw, string $fallback = '', bool $stripSectionPrefix = false): string {
+        $clean = trim(sanitize_text_field($raw));
+        // Strip QA markers
+        $clean = (string) preg_replace('/\s*\[[^\]]*(?:Founder|Demo|QA|Test)[^\]]*\]\s*/i', ' ', $clean);
+        $clean = (string) preg_replace('/\s*\([^)]*(?:Founder|Demo|QA|Test)[^)]*\)\s*/i', ' ', $clean);
+        // Strip internal code prefixes
+        $clean = (string) preg_replace('/^(?:RF\d+[A-Z]?|QA\d*|TEST[-_\s]*\d*)[\s:._-]+/i', '', trim($clean));
+        if ($stripSectionPrefix) {
+            $clean = (string) preg_replace('/^Section\s+\d+\s*:\s*/i', '', trim($clean));
+        }
+        $clean = trim($clean);
+
+        // Check for short internal codes
+        if (preg_match('/^(?:[A-Z]{1,3}\d{1,3}|P\d+|C\d+|B\d+|M\d+)$/i', $clean) || (strlen($clean) < 4 && $fallback !== '')) {
+            return $fallback;
+        }
+
+        if ($clean === '' || preg_match('/^(?:drill\s+lesson|test\s+lesson|sample\s+lesson|debug\s+course|test\s+course|sample\s+course|lesson\s*\d*)$/i', $clean) || preg_match('/\b(?:debug|fixture|dummy)\b/i', $clean)) {
+            return $fallback;
+        }
+
+        return $clean;
+    }
+
+    /**
      * Get canonical subjects for student based on target exam and accessible courses.
      */
     protected function getCanonicalSubjectsForStudent(int $studentId, array $accessibleCourses): array {
-        $exam = strtoupper(trim((string) get_user_meta($studentId, 'cnm_target_exam', true)));
+        $exam = $this->resolveCanonicalExamStream($studentId);
         $isNeet = ($exam === 'NEET');
         $isJee = ($exam === 'JEE');
 
@@ -1490,7 +1600,7 @@ class CourseStudentController {
      * Separates canonical mapped subjects from courses awaiting academic mapping.
      */
     protected function buildTruthfulSubjectMap(int $studentId, array $courses, array $courseOutlines): array {
-        $exam = strtoupper(trim((string) get_user_meta($studentId, 'cnm_target_exam', true)));
+        $exam = $this->resolveCanonicalExamStream($studentId);
         $isNeet = ($exam === 'NEET');
         $isJee = ($exam === 'JEE');
 
@@ -1532,17 +1642,43 @@ class CourseStudentController {
             $outline = $courseOutlines[$cid] ?? $c;
             $subjName = trim((string) ($outline['subject_name'] ?? $c['subject_name'] ?? ''));
 
+            // If an unmapped course has 100% of its published sections mapped to a single canonical subject_name, map it to that subject
+            if (($subjName === '' || ($outline['taxonomy_status'] ?? '') === 'mapping_pending') && !empty($outline['sections']) && is_array($outline['sections'])) {
+                $sectionSubjects = [];
+                foreach ($outline['sections'] as $sec) {
+                    $sSubj = trim((string) ($sec['subject_name'] ?? ''));
+                    if ($sSubj !== '') {
+                        $sectionSubjects[$sSubj] = true;
+                    }
+                }
+                if (count($sectionSubjects) === 1) {
+                    $subjName = array_key_first($sectionSubjects);
+                }
+            }
+
             if ($subjName === '' || ($outline['taxonomy_status'] ?? '') === 'mapping_pending') {
+                $secCount = count($outline['sections'] ?? []);
+                $lesCount = (int) ($c['total_lessons'] ?? 0);
+                $contentPublished = !empty($outline['sections']) || !empty($outline['unsectioned_lessons']) || $lesCount > 0;
+
+                // Skip unmapped courses that have ZERO published content unless admin preview
+                if (!$this->isAdminPreviewRequested() && empty($contentPublished) && $secCount === 0 && $lesCount === 0) {
+                    continue;
+                }
+
+                $rawTitle = (string) ($c['title'] ?? 'Course ' . $cid);
+                $cleanTitle = $this->sanitizeReconnectDisplayTitle($rawTitle, 'Foundational Concept Module');
+
                 // Course is accessible, but has no academic subject taxonomy mapping yet
                 $unmappedCourses[] = [
                     'id'                => $cid,
-                    'title'             => (string) ($c['title'] ?? 'Course ' . $cid),
+                    'title'             => $cleanTitle,
                     'primary_course'    => $c,
-                    'chapters_count'    => count($outline['sections'] ?? []),
-                    'lessons_count'     => (int) ($c['total_lessons'] ?? 0),
+                    'chapters_count'    => $secCount,
+                    'lessons_count'     => $lesCount,
                     'taxonomy_status'   => 'mapping_pending',
                     'icon_key'          => 'unmapped',
-                    'content_published' => !empty($outline['sections']) || !empty($outline['unsectioned_lessons']) || (int)($c['total_lessons'] ?? 0) > 0,
+                    'content_published' => $contentPublished,
                     'course_url'        => site_url('/dashboard/courses/' . $cid),
                 ];
                 continue;
