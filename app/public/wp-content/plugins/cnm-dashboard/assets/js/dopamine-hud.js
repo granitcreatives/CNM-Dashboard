@@ -364,8 +364,8 @@
             targetBadgeEl.textContent = 'Goal: AIR ≤ ' + targetAir;
         }
 
-        // Keep header exam tag, Today page tag, and Study Rhythm 3rd subject label in NEET/JEE parity
-        var headerExamTags = document.querySelectorAll('.cnm-header-target-tag, #page-today .title-row .date .tag');
+        // Keep header exam tag and Study Rhythm 3rd subject label in NEET/JEE parity
+        var headerExamTags = document.querySelectorAll('.cnm-header-target-tag');
         headerExamTags.forEach(function (tagEl) {
             tagEl.textContent = norm.examLabel;
         });
@@ -570,6 +570,9 @@
 
         function formatCellSummary(cell) {
             var date = cell.getAttribute('data-date') || '';
+            if (cell.classList.contains('cnm-heatmap-cell--future')) {
+                return date + ' · Upcoming';
+            }
             var mins = parseInt(cell.getAttribute('data-focus-mins') || '0', 10);
             var probs = parseInt(cell.getAttribute('data-problems') || '0', 10);
             var tasks = parseInt(cell.getAttribute('data-tasks') || '0', 10);
@@ -1363,8 +1366,28 @@
                         b.setAttribute('aria-checked', active ? 'true' : 'false');
                     });
                     var baseUrl = launchFocusBtn.getAttribute('data-base-url') || launchFocusBtn.getAttribute('href') || '/dashboard/refocus/focus-blocks';
-                    var sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
-                    launchFocusBtn.setAttribute('href', baseUrl.replace(/([?&])preset=\d+(&?)/, function (m, p1, p2) { return p2 ? p1 : ''; }) + sep + 'preset=' + encodeURIComponent(mins));
+                    var focusTopic = launchFocusBtn.getAttribute('data-focus-topic') || '';
+                    try {
+                        var parsedUrl = new URL(baseUrl, window.location.origin);
+                        parsedUrl.searchParams.set('preset', mins);
+                        if (focusTopic) {
+                            parsedUrl.searchParams.set('topic', focusTopic);
+                        } else {
+                            var curHref = launchFocusBtn.getAttribute('href') || '';
+                            var curParsed = new URL(curHref, window.location.origin);
+                            if (curParsed.searchParams.get('topic')) {
+                                parsedUrl.searchParams.set('topic', curParsed.searchParams.get('topic'));
+                            }
+                        }
+                        launchFocusBtn.setAttribute('href', parsedUrl.pathname + parsedUrl.search + parsedUrl.hash);
+                    } catch (err) {
+                        var sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
+                        var rebuilt = baseUrl.replace(/([?&])preset=\d+(&?)/, function (m, p1, p2) { return p2 ? p1 : ''; }) + sep + 'preset=' + encodeURIComponent(mins);
+                        if (focusTopic && rebuilt.indexOf('topic=') === -1) {
+                            rebuilt += '&topic=' + encodeURIComponent(focusTopic);
+                        }
+                        launchFocusBtn.setAttribute('href', rebuilt);
+                    }
                     launchFocusBtn.textContent = 'Launch ' + mins + 'm Focus Block \u2192';
                 });
             });

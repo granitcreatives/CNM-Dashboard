@@ -147,10 +147,24 @@ class StudentPulseService {
             }
         }
 
+        $pendingReassess = (int) ($dnaAndMarks['unlockable_marks_breakdown']['pending_reassessments'] ?? 0);
+        $autopsyMarks = (int) ($dnaAndMarks['unlockable_marks_breakdown']['autopsy_marks'] ?? 0);
+        $unlockableMarks = (int) ($dnaAndMarks['unlockable_marks'] ?? 0);
+
+        if ($pendingReassess > 0 && $autopsyMarks === 0) {
+            $recoverableSourceLabel = "{$pendingReassess} unredeemed practice reassessment" . ($pendingReassess > 1 ? 's' : '') . " (+{$unlockableMarks} marks) — or tag mock slips in Autopsy to unlock Error DNA.";
+        } elseif ($autopsyMarks > 0 && $pendingReassess > 0) {
+            $recoverableSourceLabel = "Combined from mock exam slips (+{$autopsyMarks} marks) and {$pendingReassess} practice reassessment" . ($pendingReassess > 1 ? 's' : '') . ".";
+        } elseif ($autopsyMarks > 0) {
+            $recoverableSourceLabel = "From untagged mock exam slips (+{$autopsyMarks} marks) in Mock Autopsy.";
+        } else {
+            $recoverableSourceLabel = "";
+        }
+
         $smartNextMove = $this->computeSmartNextMove(
             $studentId,
-            (int) $dnaAndMarks['unlockable_marks_breakdown']['pending_reassessments'],
-            (int) $dnaAndMarks['unlockable_marks_breakdown']['autopsy_marks'],
+            $pendingReassess,
+            $autopsyMarks,
             $chapterBundle['weakest_link']
         );
 
@@ -159,29 +173,32 @@ class StudentPulseService {
         $heatmapSummary['active_days_28d'] = $activeDays28d;
 
         return [
-            'student_id'                   => $studentId,
-            'is_calibrating'               => $isCalibrating,
-            'tests_completed'              => $testsCompleted,
-            'active_days'                  => $activeDays,
-            'active_days_28d'              => $activeDays28d,
-            'calibration_message'          => $calibrationMessage,
-            'has_error_dna'                => $hasErrorDna,
-            'overdue_review_label'         => $overdueReviewLabel,
-            'generated_at'                 => $nowIst->format('Y-m-d H:i:s'),
-            'dream_target'                 => $dreamTarget,
-            'vibe_mode'                    => $vibeMode,
-            'solving_velocity'             => $velocity,
-            'unlockable_marks'             => (int) $dnaAndMarks['unlockable_marks'],
-            'unlockable_marks_breakdown'   => $dnaAndMarks['unlockable_marks_breakdown'],
-            'error_dna'                    => $dnaAndMarks['error_dna'],
-            'chapter_mastery'              => $chapterBundle['chapters'],
-            'weakest_link'                 => $chapterBundle['weakest_link'],
-            'heatmap_84d'                  => $heatmapBundle['days'],
-            'heatmap_summary'              => $heatmapSummary,
-            'weekly_subject_mix'           => $subjectMix['mix'],
-            'weekly_subject_total_minutes' => $subjectMix['total_minutes'],
-            'xp_boost'                     => $xpBoost,
-            'smart_next_move'              => $smartNextMove,
+            'student_id'                          => $studentId,
+            'is_calibrating'                      => $isCalibrating,
+            'tests_completed'                     => $testsCompleted,
+            'active_days'                         => $activeDays,
+            'active_days_28d'                     => $activeDays28d,
+            'calibration_message'                 => $calibrationMessage,
+            'has_error_dna'                       => $hasErrorDna,
+            'overdue_review_label'                => $overdueReviewLabel,
+            'generated_at'                        => $nowIst->format('Y-m-d H:i:s'),
+            'dream_target'                        => $dreamTarget,
+            'vibe_mode'                           => $vibeMode,
+            'solving_velocity'                    => $velocity,
+            'unlockable_marks'                    => (int) $dnaAndMarks['unlockable_marks'],
+            'unlockable_marks_breakdown'          => $dnaAndMarks['unlockable_marks_breakdown'],
+            'recoverable_autopsy_marks'           => $autopsyMarks,
+            'recoverable_pending_reassessments'   => $pendingReassess,
+            'recoverable_source_label'            => $recoverableSourceLabel,
+            'error_dna'                           => $dnaAndMarks['error_dna'],
+            'chapter_mastery'                     => $chapterBundle['chapters'],
+            'weakest_link'                        => $chapterBundle['weakest_link'],
+            'heatmap_84d'                         => $heatmapBundle['days'],
+            'heatmap_summary'                     => $heatmapSummary,
+            'weekly_subject_mix'                  => $subjectMix['mix'],
+            'weekly_subject_total_minutes'        => $subjectMix['total_minutes'],
+            'xp_boost'                            => $xpBoost,
+            'smart_next_move'                     => $smartNextMove,
         ];
     }
 
@@ -197,16 +214,19 @@ class StudentPulseService {
 
         if ($studentId <= 0) {
             return [
-                'headline'                     => 'Calibrate Your Daily 3-Move Plan',
-                'subheadline'                  => 'Sign in as a student to compute live retention alerts and solving speed.',
-                'readiness_trend_label'        => 'Calibrating Baseline',
-                'readiness_tone'               => 'neutral',
-                'forgetting_curve_due'         => 0,
-                'overdue_review_label'         => 'Queue clear',
-                'is_calibrating'               => true,
-                'tests_completed'              => 0,
-                'active_days'                  => 0,
-                'active_days_28d'              => 0,
+                'headline'                            => 'Calibrate Your Daily 3-Move Plan',
+                'subheadline'                         => 'Sign in as a student to compute live retention alerts and solving speed.',
+                'readiness_trend_label'               => 'Calibrating Baseline',
+                'readiness_tone'                      => 'neutral',
+                'forgetting_curve_due'                => 0,
+                'overdue_review_label'                => 'Queue clear',
+                'recoverable_autopsy_marks'           => 0,
+                'recoverable_pending_reassessments'   => 0,
+                'recoverable_source_label'            => '',
+                'is_calibrating'                      => true,
+                'tests_completed'                     => 0,
+                'active_days'                         => 0,
+                'active_days_28d'                     => 0,
                 'calibration_message'          => 'Calibrating — complete 1 mock or 3 study days to unlock trajectory',
                 'has_error_dna'                => false,
                 'weekly_subject_mix'           => [
@@ -259,6 +279,16 @@ class StudentPulseService {
         $pendingReassess = (int) ($dnaAndMarks['unlockable_marks_breakdown']['pending_reassessments'] ?? 0);
         $unlockableMarks = (int) ($dnaAndMarks['unlockable_marks'] ?? 0);
         $dominantDnaLabel = (string) ($dnaAndMarks['error_dna']['dominant_label'] ?? '');
+
+        if ($pendingReassess > 0 && $autopsyMarks === 0) {
+            $recoverableSourceLabel = "{$pendingReassess} unredeemed practice reassessment" . ($pendingReassess > 1 ? 's' : '') . " (+{$unlockableMarks} marks) — or tag mock slips in Autopsy to unlock Error DNA.";
+        } elseif ($autopsyMarks > 0 && $pendingReassess > 0) {
+            $recoverableSourceLabel = "Combined from mock exam slips (+{$autopsyMarks} marks) and {$pendingReassess} practice reassessment" . ($pendingReassess > 1 ? 's' : '') . ".";
+        } elseif ($autopsyMarks > 0) {
+            $recoverableSourceLabel = "From untagged mock exam slips (+{$autopsyMarks} marks) in Mock Autopsy.";
+        } else {
+            $recoverableSourceLabel = "";
+        }
 
         // 1. Real Readiness & Recent Mock Delta
         $readinessScore = null;
@@ -398,11 +428,13 @@ class StudentPulseService {
         // 3. Today's Top Unfinished Mission (power_planner read-only) & Active Drill
         $topMissionTitle = '';
         $topMissionMinutes = 25;
+        $todayCompletedCount = 0;
+        $todayUnfinishedCount = 0;
         if ($this->tableExists('cnm_universal_tool_states')) {
             $plannerJson = $this->wpdb->get_var($this->wpdb->prepare(
                 "SELECT data FROM {$p}cnm_universal_tool_states
-                 WHERE student_id = %d AND tool_type = 'power_planner' AND tool_key = 'default' AND status != 'deleted'
-                 LIMIT 1",
+                 WHERE student_id = %d AND tool_type = 'power_planner' AND tool_key = 'default' AND (status IS NULL OR status != 'deleted')
+                 ORDER BY id DESC LIMIT 1",
                 $studentId
             ));
             if (is_string($plannerJson) && $plannerJson !== '') {
@@ -412,14 +444,18 @@ class StudentPulseService {
                         if (!is_array($blk)) {
                             continue;
                         }
-                        $isDone = !empty($blk['is_completed']) || (($blk['status'] ?? '') === 'Completed');
-                        if (!$isDone && !empty($blk['title'])) {
-                            $topMissionTitle = trim((string) $blk['title']);
-                            $mins = (int) ($blk['duration_minutes'] ?? $blk['minutes'] ?? 25);
-                            if ($mins >= 10 && $mins <= 90) {
-                                $topMissionMinutes = $mins;
+                        $isDone = !empty($blk['is_completed']) || in_array(strtolower($blk['status'] ?? ''), ['completed', 'done', 'complete'], true);
+                        if ($isDone) {
+                            $todayCompletedCount++;
+                        } else {
+                            $todayUnfinishedCount++;
+                            if ($topMissionTitle === '' && !empty($blk['title'])) {
+                                $topMissionTitle = trim((string) $blk['title']);
+                                $mins = (int) ($blk['duration_minutes'] ?? $blk['minutes'] ?? 25);
+                                if ($mins >= 10 && $mins <= 90) {
+                                    $topMissionMinutes = $mins;
+                                }
                             }
-                            break;
                         }
                     }
                 }
@@ -456,7 +492,15 @@ class StudentPulseService {
                    ORDER BY updated_at DESC, id DESC LIMIT 1";
             $bmRow = $this->wpdb->get_row($this->wpdb->prepare($bmSql, $studentId), ARRAY_A);
             if (is_array($bmRow)) {
-                $recentBookmarkTitle = trim((string) ($bmRow['bm_title'] ?: $bmRow['lesson_title'] ?: ''));
+                $rawBmTitle = trim((string) ($bmRow['bm_title'] ?? ''));
+                $rawLTitle  = trim((string) ($bmRow['lesson_title'] ?? ''));
+                if (preg_match('/^Moment\s+at\s+([0-9:]+)/i', $rawBmTitle, $matches)) {
+                    $timestamp = $matches[1];
+                    $cleanLTitle = $this->sanitizeStudentFacingLabel($rawLTitle, '');
+                    $recentBookmarkTitle = $cleanLTitle !== '' ? "{$cleanLTitle} ({$timestamp})" : "Lecture Moment ({$timestamp})";
+                } else {
+                    $recentBookmarkTitle = $rawBmTitle ?: $this->sanitizeStudentFacingLabel($rawLTitle, 'Saved Bookmark');
+                }
             }
         }
 
@@ -493,12 +537,14 @@ class StudentPulseService {
             ];
         } elseif ($dueReviewsCount > 0) {
             $roi = min(16, $dueReviewsCount * 4);
-            $suffix = $firstDueReviewTitle !== '' ? ': ' . $this->truncateText($firstDueReviewTitle, 32) : '';
             $badge = ($overdueReviewLabel !== 'Queue clear' && $overdueReviewLabel !== '') ? $overdueReviewLabel : "+{$roi} Marks Retention";
+            $m1Title = $firstDueReviewTitle !== ''
+                ? "Spaced Recall: " . $this->truncateText($firstDueReviewTitle, 68)
+                : "Clear {$dueReviewsCount} Due Spaced Recall" . ($dueReviewsCount > 1 ? 's' : '');
             $move1 = [
                 'rank'        => 1,
                 'program'     => 'REFOCUS',
-                'title'       => "Clear {$dueReviewsCount} Due Spaced Recall" . $suffix,
+                'title'       => $m1Title,
                 'reason'      => '2-minute retrieval right at decay threshold protects exam recall.',
                 'est_minutes' => min(20, max(6, $dueReviewsCount * 4)),
                 'roi_badge'   => $badge,
@@ -552,20 +598,22 @@ class StudentPulseService {
                 'url'         => site_url('/dashboard/refocus/daily-missions'),
             ];
         } elseif ($activeDrillUid !== '') {
+            $cleanDrillTitle = $this->sanitizeStudentFacingLabel($activeDrillTitle, 'Timed Speed-Lab Drill');
             $move2 = [
                 'rank'        => 2,
                 'program'     => 'REINFORCE',
-                'title'       => 'Finish Drill: ' . $this->truncateText($activeDrillTitle, 38),
+                'title'       => 'Finish Drill: ' . $this->truncateText($cleanDrillTitle, 38),
                 'reason'      => 'Complete your active timed drill to calibrate real speed vs benchmark.',
                 'est_minutes' => 15,
                 'roi_badge'   => '+8 Speed Momentum',
                 'url'         => site_url('/dashboard/reinforce/drills?drill=' . rawurlencode($activeDrillUid)),
             ];
         } elseif (is_array($weakestLink) && !empty($weakestLink['url'])) {
+            $cleanWlTitle = $this->sanitizeStudentFacingLabel((string) ($weakestLink['title'] ?? ''), (string) ($weakestLink['chapter_name'] ?? 'Practice Set'));
             $move2 = [
                 'rank'        => 2,
                 'program'     => 'REINFORCE',
-                'title'       => 'Weakest-Link Sprint: ' . $this->truncateText((string) $weakestLink['title'], 36),
+                'title'       => 'Weakest-Link Sprint: ' . $this->truncateText($cleanWlTitle, 36),
                 'reason'      => (string) ($weakestLink['reason'] ?? 'Raise accuracy floor on your weakest chapter.'),
                 'est_minutes' => 20,
                 'roi_badge'   => '+4 to +8 Marks',
@@ -589,7 +637,7 @@ class StudentPulseService {
             $move3 = [
                 'rank'        => 3,
                 'program'     => 'RECONNECT',
-                'title'       => 'Revisit Bookmark: ' . $this->truncateText($recentBookmarkTitle, 36),
+                'title'       => 'Revisit Bookmark: ' . $this->truncateText($recentBookmarkTitle, 56),
                 'reason'      => 'Re-anchor your saved concept moment and test formulas in active recall.',
                 'est_minutes' => 12,
                 'roi_badge'   => 'Saved Bookmark',
@@ -627,7 +675,10 @@ class StudentPulseService {
             ];
         }
 
-        if ($forgettingCurveDue > 0) {
+        $todayPlannedAllDone = ($todayCompletedCount > 0 && $todayUnfinishedCount === 0);
+        if ($todayPlannedAllDone && $forgettingCurveDue > 0 && $topMissionTitle === '') {
+            $headline = "Clear {$forgettingCurveDue} Due Retention Item" . ($forgettingCurveDue > 1 ? 's' : '') . " to Lock Today's Win";
+        } elseif ($forgettingCurveDue > 0) {
             $headline = "Clear {$forgettingCurveDue} Due Retention Item" . ($forgettingCurveDue > 1 ? 's' : '') . ", Then Execute Today's Sprint";
         } elseif ($unlockableMarks > 0) {
             $headline = "Unlock +{$unlockableMarks} Recoverable Marks Across 3 Moves";
@@ -642,7 +693,7 @@ class StudentPulseService {
         if (!empty($velocity['has_timing_data']) && !empty($velocity['avg_seconds_per_q'])) {
             $subParts[] = "Pace {$velocity['avg_seconds_per_q']}s vs {$benchmarkSec}s/Q target";
         } else {
-            $subParts[] = "Target pace <= {$benchmarkSec}s/Q";
+            $subParts[] = "Target pace ≤ {$benchmarkSec}s/Q";
         }
         if ($pendingReassess > 0) {
             $subParts[] = "{$pendingReassess} pending reassessment" . ($pendingReassess > 1 ? 's' : '');
@@ -662,11 +713,14 @@ class StudentPulseService {
             'tests_completed'              => $testsCompleted,
             'active_days'                  => $activeDays,
             'active_days_28d'              => $activeDays28d,
-            'calibration_message'          => $calibrationMessage,
-            'has_error_dna'                => $hasErrorDna,
-            'weekly_subject_mix'           => $subjectMix['mix'],
-            'weekly_subject_total_minutes' => $subjectMix['total_minutes'],
-            'three_moves'                  => [$move1, $move2, $move3],
+            'calibration_message'                 => $calibrationMessage,
+            'has_error_dna'                       => $hasErrorDna,
+            'recoverable_autopsy_marks'           => $autopsyMarks,
+            'recoverable_pending_reassessments'   => $pendingReassess,
+            'recoverable_source_label'            => $recoverableSourceLabel,
+            'weekly_subject_mix'                  => $subjectMix['mix'],
+            'weekly_subject_total_minutes'        => $subjectMix['total_minutes'],
+            'three_moves'                         => [$move1, $move2, $move3],
         ];
     }
 
@@ -1760,8 +1814,15 @@ class StudentPulseService {
             $subjId = $lMeta[$lid]['subject_id'] ?? 0;
             $topId = $lMeta[$lid]['topic_id'] ?? 0;
 
-            $subjectName = $subjectMap[$subjId] ?? (string) ($set['course_title'] ?: 'Practice');
-            $chapterName = $topicMap[$topId] ?? (string) ($set['section_title'] ?: $set['lesson_title']);
+            $rawSubject = (string) ($subjectMap[$subjId] ?? ($set['course_title'] ?? ''));
+            $subjectName = $this->sanitizeStudentFacingLabel($rawSubject, 'Core Concept');
+            $cleanCourse = $this->sanitizeStudentFacingLabel((string) ($set['course_title'] ?? ''), '');
+            $cleanTopic = $this->sanitizeStudentFacingLabel($topicMap[$topId] ?? '', '');
+            $cleanSection = $this->sanitizeStudentFacingLabel((string) ($set['section_title'] ?? ''), '');
+            $fallbackChapter = $cleanCourse ?: "{$subjectName} Practice Set";
+            $cleanChapterName = $cleanTopic ?: ($cleanSection ?: $fallbackChapter);
+            $chapterName = $cleanChapterName;
+            $lessonTitle = $this->sanitizeStudentFacingLabel((string) $set['lesson_title'], $cleanChapterName);
 
             $att = $attemptsByChk[$chkId] ?? null;
             $status = 'untested';
@@ -1792,7 +1853,7 @@ class StudentPulseService {
                     $lowestScore = $rankScore;
                     $weakestCandidate = [
                         'lesson_id'    => $lid,
-                        'title'        => (string) $set['lesson_title'],
+                        'title'        => $lessonTitle,
                         'subject_name' => $subjectName,
                         'chapter_name' => $chapterName,
                         'accuracy_pct' => $accuracyPct,
@@ -1808,7 +1869,7 @@ class StudentPulseService {
                 if ($firstUnstarted === null) {
                     $firstUnstarted = [
                         'lesson_id'    => $lid,
-                        'title'        => (string) $set['lesson_title'],
+                        'title'        => $lessonTitle,
                         'subject_name' => $subjectName,
                         'chapter_name' => $chapterName,
                         'accuracy_pct' => null,
@@ -1820,7 +1881,7 @@ class StudentPulseService {
             } elseif ($firstUnstarted === null) {
                 $firstUnstarted = [
                     'lesson_id'    => $lid,
-                    'title'        => (string) $set['lesson_title'],
+                    'title'        => $lessonTitle,
                     'subject_name' => $subjectName,
                     'chapter_name' => $chapterName,
                     'accuracy_pct' => null,
@@ -1832,7 +1893,7 @@ class StudentPulseService {
 
             $chapters[] = [
                 'lesson_id'    => $lid,
-                'title'        => (string) $set['lesson_title'],
+                'title'        => $lessonTitle,
                 'subject_name' => $subjectName,
                 'chapter_name' => $chapterName,
                 'status'       => $status,
@@ -1915,10 +1976,11 @@ class StudentPulseService {
                 $studentId
             ), ARRAY_A);
             if (is_array($activeDrill) && !empty($activeDrill['drill_uid'])) {
+                $cleanDrillTitle = $this->sanitizeStudentFacingLabel((string) ($activeDrill['title'] ?? ''), 'Speed Drill');
                 return [
                     'program'         => 'REINFORCE',
                     'badge'           => 'RESUME TIMED DRILL',
-                    'title'           => 'Finish: ' . $this->truncateText((string) ($activeDrill['title'] ?: 'Speed Drill'), 48),
+                    'title'           => 'Finish: ' . $this->truncateText($cleanDrillTitle, 48),
                     'reason'          => 'Lock in your live timed drill before expiry to update velocity metrics.',
                     'est_minutes'     => 12,
                     'roi_marks_label' => '+8 Speed Momentum',
@@ -1950,10 +2012,11 @@ class StudentPulseService {
 
         // 5. Weakest-link or next REINFORCE practice set
         if (is_array($weakestLink) && !empty($weakestLink['url'])) {
+            $cleanWlTitle = $this->sanitizeStudentFacingLabel((string) ($weakestLink['title'] ?? ''), (string) ($weakestLink['chapter_name'] ?? 'Practice Set'));
             return [
                 'program'         => 'REINFORCE',
                 'badge'           => $weakestLink['accuracy_pct'] !== null ? 'WEAKEST-LINK BLITZ' : 'TARGETED PRACTICE',
-                'title'           => 'Drill: ' . $this->truncateText((string) $weakestLink['title'], 50),
+                'title'           => 'Drill: ' . $this->truncateText($cleanWlTitle, 50),
                 'reason'          => (string) $weakestLink['reason'],
                 'est_minutes'     => 20,
                 'roi_marks_label' => 'Pace Calibration',
@@ -2038,15 +2101,52 @@ class StudentPulseService {
         return substr($clean, 0, 80);
     }
 
+    protected function sanitizeStudentFacingLabel(string $raw, string $fallback = ''): string {
+        $clean = trim(sanitize_text_field($raw));
+        // Strip parenthetical/bracketed QA markers: e.g. [Founder Demo], (Founder Demo), (QA), etc.
+        $clean = (string) preg_replace('/\s*\[[^\]]*(?:Founder|Demo|QA|Test)[^\]]*\]\s*/i', ' ', $clean);
+        $clean = (string) preg_replace('/\s*\([^)]*(?:Founder|Demo|QA|Test)[^)]*\)\s*/i', ' ', $clean);
+        // Strip internal code prefixes like RF4B, RF4B-1, QA1, TEST-2, etc.
+        $clean = (string) preg_replace('/^(?:RF\d+[A-Z]?|QA\d*|TEST[-_\s]*\d*)[\s:._-]+/i', '', trim($clean));
+        $clean = trim($clean);
+
+        // Treat short internal codes matching /^(?:[A-Z]{1,3}\d{1,3}|P\d+|C\d+|B\d+|M\d+)$/i or labels shorter than 4 characters when fallback exists
+        if (preg_match('/^(?:[A-Z]{1,3}\d{1,3}|P\d+|C\d+|B\d+|M\d+)$/i', $clean) || (strlen($clean) < 4 && $fallback !== '')) {
+            return $fallback;
+        }
+
+        if ($clean === '' || preg_match('/^(?:drill\s+lesson|test\s+lesson|sample\s+lesson|debug\s+course|test\s+course|sample\s+course|lesson\s*\d*)$/i', $clean) || preg_match('/\b(?:debug|fixture|dummy)\b/i', $clean)) {
+            return $fallback;
+        }
+
+        return $clean;
+    }
+
     protected function truncateText(string $text, int $max): string {
         $clean = trim($text);
-        if (function_exists('mb_strlen') && mb_strlen($clean, 'UTF-8') > $max) {
-            return mb_substr($clean, 0, $max - 1, 'UTF-8') . '…';
+        $len = function_exists('mb_strlen') ? mb_strlen($clean, 'UTF-8') : strlen($clean);
+        if ($len <= $max) {
+            return $clean;
         }
-        if (strlen($clean) > $max) {
-            return substr($clean, 0, $max - 1) . '…';
+
+        $targetLen = $max - 1;
+        $minCutoff = (int) floor($max * 0.55);
+
+        if (function_exists('mb_substr')) {
+            $slice = mb_substr($clean, 0, $targetLen, 'UTF-8');
+            $lastSpace = mb_strrpos($slice, ' ', 0, 'UTF-8');
+            if ($lastSpace !== false && $lastSpace >= $minCutoff) {
+                return rtrim(mb_substr($slice, 0, $lastSpace, 'UTF-8')) . '…';
+            }
+            return rtrim($slice) . '…';
         }
-        return $clean;
+
+        $slice = substr($clean, 0, $targetLen);
+        $lastSpace = strrpos($slice, ' ');
+        if ($lastSpace !== false && $lastSpace >= $minCutoff) {
+            return rtrim(substr($slice, 0, $lastSpace)) . '…';
+        }
+        return rtrim($slice) . '…';
     }
 
     protected function nowIst(): DateTimeImmutable {
@@ -2131,6 +2231,9 @@ class StudentPulseService {
                 'reassessment_marks'    => 0,
                 'pending_reassessments' => 0,
             ],
+            'recoverable_autopsy_marks'           => 0,
+            'recoverable_pending_reassessments'   => 0,
+            'recoverable_source_label'            => '',
             'error_dna' => [
                 'concept_gap'    => 0,
                 'formula_slip'   => 0,

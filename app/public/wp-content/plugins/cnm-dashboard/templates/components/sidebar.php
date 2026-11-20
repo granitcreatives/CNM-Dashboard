@@ -511,10 +511,16 @@ $sbProgramAccent = match ($sbProgramKey) {
             </div>
         <?php endif; ?>
 
+        <?php
+        $sidebarDisplayName = trim((string) preg_replace('/\s*\((?:All\s+\d+\s+Programs|Demo|QA|Test)[^)]*\)\s*/i', ' ', $studentName));
+        if ($sidebarDisplayName === '') {
+            $sidebarDisplayName = $studentName;
+        }
+        ?>
         <div class="profile" title="<?php echo esc_attr($studentName); ?>">
             <span class="avatar"><?php echo esc_html($initials); ?></span>
             <div class="profile-details">
-                <span class="profile-name"><?php echo esc_html($studentName); ?></span>
+                <span class="profile-name"><?php echo esc_html($sidebarDisplayName); ?></span>
                 <?php if (!empty($targetExam) || !empty($academicClass)): ?>
                     <small class="profile-meta" id="cnmSidebarProfileMeta" data-academic-class="<?php echo esc_attr($academicClass); ?>"><?php echo esc_html(implode(' · ', array_filter([$targetExam, $academicClass]))); ?></small>
                 <?php endif; ?>
