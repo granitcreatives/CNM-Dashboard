@@ -370,7 +370,86 @@ class CourseAdminController {
         $publishedLessons = $this->courseRepo->getAllPublishedLessonsForSelect();
 
         // Get list of students for progress inspector
-        $students = get_users(['role' => 'student', 'number' => 50, 'orderby' => 'display_name']);
+        $students = get_users([
+            'role'    => 'student',
+            'number'  => 250,
+            'orderby' => 'display_name',
+            'fields'  => ['ID', 'display_name', 'user_email'],
+        ]);
+
+        $curriculumStats = [
+            'real_courses_count'       => 0,
+            'fixture_courses_count'    => 0,
+            'real_published_courses'   => 0,
+            'real_draft_courses'       => 0,
+            'real_chapters_count'      => 0,
+            'real_lessons_total'       => 0,
+            'real_lessons_published'   => 0,
+            'real_video_pending'       => 0,
+            'real_mapping_pending'     => 0,
+            'real_unsectioned_lessons' => 0,
+            'subject_counts'           => [
+                'Physics'     => 0,
+                'Chemistry'   => 0,
+                'Mathematics' => 0,
+                'Biology'     => 0,
+                'Unmapped'    => 0,
+            ],
+            'program_real_counts'      => [],
+            'program_all_counts'       => [],
+        ];
+
+        foreach ($allCourses as $c) {
+            $isFixture = !empty($c['is_fixture_like']);
+            $product = strtolower(trim((string) ($c['product_code'] ?? 'reconnect')));
+
+            if (!isset($curriculumStats['program_all_counts'][$product])) {
+                $curriculumStats['program_all_counts'][$product] = 0;
+            }
+            $curriculumStats['program_all_counts'][$product]++;
+
+            if ($isFixture) {
+                $curriculumStats['fixture_courses_count']++;
+                continue;
+            }
+
+            // Real course
+            $curriculumStats['real_courses_count']++;
+            if (!isset($curriculumStats['program_real_counts'][$product])) {
+                $curriculumStats['program_real_counts'][$product] = 0;
+            }
+            $curriculumStats['program_real_counts'][$product]++;
+
+            $isPublished = (strtolower(trim((string) ($c['status'] ?? 'draft'))) === 'published');
+            if ($isPublished) {
+                $curriculumStats['real_published_courses']++;
+            } else {
+                $curriculumStats['real_draft_courses']++;
+            }
+
+            $curriculumStats['real_chapters_count'] += count($c['sections'] ?? []);
+            $curriculumStats['real_unsectioned_lessons'] += count($c['unsectioned_lessons'] ?? []);
+            $curriculumStats['real_video_pending'] += (int) ($c['video_pending_count'] ?? 0);
+            $curriculumStats['real_mapping_pending'] += (int) ($c['mapping_pending_lessons_count'] ?? 0);
+
+            $cLessons = (int) ($c['total_lessons'] ?? 0);
+            $cPubLessons = (int) ($c['published_lessons'] ?? 0);
+            $curriculumStats['real_lessons_total'] += $cLessons;
+            $curriculumStats['real_lessons_published'] += $cPubLessons;
+
+            $rawSubj = trim((string) ($c['subject_name'] ?? ''));
+            $normSubj = 'Unmapped';
+            if (strcasecmp($rawSubj, 'Physics') === 0) {
+                $normSubj = 'Physics';
+            } elseif (strcasecmp($rawSubj, 'Chemistry') === 0) {
+                $normSubj = 'Chemistry';
+            } elseif (strcasecmp($rawSubj, 'Mathematics') === 0 || strcasecmp($rawSubj, 'Math') === 0 || strcasecmp($rawSubj, 'Maths') === 0) {
+                $normSubj = 'Mathematics';
+            } elseif (strcasecmp($rawSubj, 'Biology') === 0) {
+                $normSubj = 'Biology';
+            }
+            $curriculumStats['subject_counts'][$normSubj]++;
+        }
 
         echo $this->view->render('admin/curriculum-manager', [
             'title'            => 'Curriculum & Course Management - CNM Admin',
@@ -378,6 +457,7 @@ class CourseAdminController {
             'students'         => $students,
             'taxonomy'         => $taxonomy,
             'publishedLessons' => $publishedLessons,
+            'curriculumStats'  => $curriculumStats,
             'uploadLimits'     => $this->buildUploadLimitsMetadata(),
             'app_css_url'      => $this->assets ? $this->assets->getStyleUrl('css/app.css') : '',
             'app_js_url'       => $this->assets ? $this->assets->getScriptUrl('js/app.js') : '',

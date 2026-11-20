@@ -1,0 +1,581 @@
+/* CNM Admin Curriculum & Course Management — 9.9/10 Executive Studio Styles */
+
+.cnm-curriculum-admin-container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 24px 20px 64px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #F4F7FC;
+    box-sizing: border-box;
+}
+
+.cnm-adm-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+/* 1. Executive 4-Card Curriculum Health Strip */
+.cnm-adm-health-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.cnm-adm-health-card {
+    background: linear-gradient(145deg, #111A2B 0%, #0B1322 100%);
+    border: 1px solid #23354E;
+    border-radius: 12px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    box-sizing: border-box;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+}
+
+.cnm-adm-health-eyebrow {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9FB0C7;
+}
+
+.cnm-adm-health-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: #F4F7FC;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.cnm-adm-health-val.is-gold {
+    color: #F2B84B;
+}
+
+.cnm-adm-health-val.is-emerald {
+    color: #34D399;
+}
+
+.cnm-adm-health-sub {
+    font-size: 12px;
+    color: #94A3B8;
+    line-height: 1.35;
+}
+
+.cnm-adm-subject-pills-mini {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.cnm-adm-subj-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #CBD5E1;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.cnm-adm-attn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.cnm-adm-attn-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    color: #FBBF24;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-variant-numeric: tabular-nums;
+}
+
+.cnm-adm-attn-chip:hover,
+.cnm-adm-attn-chip:focus-visible,
+.cnm-adm-attn-chip.is-active {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: #F2B84B;
+    color: #FEF3C7;
+}
+
+.cnm-adm-attn-chip.is-danger {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.34);
+    color: #FCA5A5;
+}
+
+.cnm-adm-attn-chip.is-danger:hover,
+.cnm-adm-attn-chip.is-danger.is-active {
+    background: rgba(239, 68, 68, 0.24);
+    border-color: #F87171;
+    color: #FEE2E2;
+}
+
+/* 2. Collapsible Server Limits <details> */
+.cnm-adm-limits-details {
+    background: #111A2B;
+    border: 1px solid #23354E;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    font-size: 12.5px;
+    color: #BBC7D8;
+    overflow: hidden;
+}
+
+.cnm-adm-limits-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.cnm-adm-limits-summary::-webkit-details-marker {
+    display: none;
+}
+
+.cnm-adm-limits-body {
+    padding: 10px 16px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: rgba(7, 14, 27, 0.45);
+}
+
+/* 3. Sticky Command Toolbar & Fixture Switch */
+.cnm-adm-toolbar {
+    position: sticky;
+    top: 8px;
+    z-index: 40;
+    background: rgba(11, 19, 34, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid #2B3B52;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+}
+
+.cnm-adm-toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cnm-adm-search-wrap {
+    position: relative;
+    flex: 1 1 240px;
+    min-width: 200px;
+}
+
+.cnm-adm-search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8A99AD;
+    pointer-events: none;
+    display: inline-flex;
+}
+
+.cnm-adm-search-input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    background: #070E1B;
+    color: #F4F7FC;
+    border: 1px solid #2B3B52;
+    border-radius: 8px;
+    padding: 8px 12px 8px 36px !important;
+    font-size: 13px;
+    min-height: 38px;
+}
+
+.cnm-adm-search-input:focus {
+    outline: none;
+    border-color: #F2B84B;
+}
+
+.cnm-adm-select {
+    width: auto !important;
+    flex: 0 0 auto;
+    background: #070E1B;
+    color: #F4F7FC;
+    border: 1px solid #2B3B52;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    min-height: 38px;
+    cursor: pointer;
+}
+
+.cnm-adm-fixture-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid #2B3B52;
+    color: #CBD5E1;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    min-height: 38px;
+    box-sizing: border-box;
+}
+
+.cnm-adm-fixture-toggle input {
+    accent-color: #F2B84B;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+
+.cnm-adm-toolbar-btn {
+    background: rgba(255, 255, 255, 0.05);
+    color: #CBD5E1;
+    border: 1px solid #2B3B52;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 38px;
+    white-space: nowrap;
+}
+
+.cnm-adm-toolbar-btn:hover {
+    border-color: #F2B84B;
+    color: #F4F7FC;
+}
+
+.cnm-adm-results-meta {
+    font-size: 12px;
+    color: #9FB0C7;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 4. Course Accordions & Readiness Badges */
+.cnm-course-admin-row {
+    background: #111A2B;
+    border: 1px solid #23354E;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+    transition: border-color 0.16s ease;
+}
+
+.cnm-course-admin-row[data-is-fixture="1"] {
+    border-style: dashed;
+    border-color: rgba(148, 163, 184, 0.35);
+}
+
+.cnm-course-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.025);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.cnm-course-accordion-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #CBD5E1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.cnm-course-accordion-btn:hover {
+    border-color: #F2B84B;
+    color: #F2B84B;
+}
+
+.cnm-course-chevron {
+    transition: transform 0.18s ease;
+}
+
+.cnm-course-accordion-btn[aria-expanded="true"] .cnm-course-chevron {
+    transform: rotate(90deg);
+}
+
+.cnm-course-body {
+    padding: 16px 18px;
+}
+
+.cnm-course-body.is-collapsed {
+    display: none;
+}
+
+.cnm-readiness-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(52, 211, 153, 0.12);
+    color: #34D399;
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    font-variant-numeric: tabular-nums;
+}
+
+.cnm-readiness-pill.is-partial {
+    background: rgba(242, 184, 75, 0.14);
+    color: #F2B84B;
+    border-color: rgba(242, 184, 75, 0.34);
+}
+
+.cnm-readiness-pill.is-empty {
+    background: rgba(148, 163, 184, 0.12);
+    color: #94A3B8;
+    border-color: rgba(148, 163, 184, 0.24);
+}
+
+.cnm-badge-mapped {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+.cnm-badge-pending {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(245, 158, 11, 0.15);
+    color: #FBBF24;
+    border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+.cnm-badge-fixture {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.18);
+    color: #CBD5E1;
+    border: 1px solid rgba(148, 163, 184, 0.36);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+/* 5. Unassigned Lessons Recovery Bucket */
+.cnm-unsectioned-card {
+    background: rgba(245, 158, 11, 0.05);
+    border: 1px dashed rgba(245, 158, 11, 0.45);
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+
+.cnm-studio-bridge-link {
+    background: rgba(242, 184, 75, 0.12);
+    color: #F2B84B;
+    border: 1px solid rgba(242, 184, 75, 0.34);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.cnm-studio-bridge-link:hover {
+    background: rgba(242, 184, 75, 0.22);
+}
+
+/* 6. Visual Row Builders (Formula Chart & Handbook) */
+.cnm-vbuilder-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.cnm-vbuilder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.cnm-vbuilder-row {
+    background: #0B1220;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    gap: 6px 8px;
+    align-items: start;
+}
+
+.cnm-vbuilder-row input,
+.cnm-vbuilder-row textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: #070E1B;
+    color: #F4F7FC;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-family: inherit;
+}
+
+.cnm-vbuilder-add-btn {
+    background: rgba(242, 184, 75, 0.14);
+    color: #F2B84B;
+    border: 1px solid rgba(242, 184, 75, 0.35);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cnm-vbuilder-toggle-btn {
+    background: rgba(255, 255, 255, 0.05);
+    color: #9FB0C7;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cnm-vbuilder-del-btn {
+    background: rgba(239, 68, 68, 0.14);
+    color: #FCA5A5;
+    border: 1px solid rgba(239, 68, 68, 0.32);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    grid-row: span 2;
+    align-self: center;
+}
+
+/* 7. Accessible Confirmation Modal & Non-Blocking Toast */
+.cnm-confirm-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 9, 18, 0.8);
+    backdrop-filter: blur(4px);
+    z-index: 11000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.cnm-confirm-modal-card {
+    background: #111A2B;
+    border: 1px solid rgba(239, 68, 68, 0.42);
+    border-radius: 12px;
+    max-width: 440px;
+    width: 100%;
+    padding: 22px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+.cnm-adm-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    max-width: min(400px, calc(100vw - 24px));
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #111A2B;
+    border: 1px solid #34D399;
+    color: #ECFDF5;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    z-index: 12000;
+    display: none;
+}
+
+.cnm-adm-toast.is-error {
+    border-color: #F87171;
+    color: #FEE2E2;
+}
+
+/* 8. Responsive Breakpoints */
+@media (max-width: 1024px) {
+    .cnm-adm-health-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .cnm-curriculum-admin-container {
+        padding: 16px 12px 48px;
+    }
+    .cnm-adm-health-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .cnm-adm-toolbar {
+        position: static;
+    }
+    .cnm-vbuilder-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .cnm-vbuilder-del-btn {
+        grid-row: auto;
+        justify-self: end;
+    }
+}

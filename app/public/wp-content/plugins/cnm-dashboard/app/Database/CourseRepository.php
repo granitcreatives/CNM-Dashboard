@@ -928,16 +928,78 @@ class CourseRepository {
             ARRAY_A
         ) ?: [];
 
+        $chkTable = $this->wpdb->prefix . 'cnm_checkpoints';
+        $hasChkTable = $this->tableExists($chkTable);
+
         foreach ($courses as &$course) {
             $courseId = (int) $course['id'];
             $tree = $this->getCourseTreeForAdmin($courseId);
             $course['meta'] = $tree ? ($tree['meta'] ?? []) : [];
+            $course['course_meta'] = $course['meta'];
             $course['exam_stream'] = $tree['exam_stream'] ?? null;
             $course['class_level'] = $tree['class_level'] ?? null;
             $course['subject_id'] = $tree['subject_id'] ?? null;
             $course['subject_name'] = $tree['subject_name'] ?? null;
+            $course['taxonomy_status'] = $tree['taxonomy_status'] ?? (!empty($course['subject_name']) ? 'mapped' : 'mapping_pending');
             $course['sections'] = $tree ? $tree['sections'] : [];
             $course['unsectioned_lessons'] = $tree ? $tree['unsectioned_lessons'] : [];
+
+            // Compute boolean $course['is_fixture_like']
+            $course['is_fixture_like'] = !empty($course['is_test_fixture']) || (bool) preg_match(
+                '/^(?:rf\d+[a-z]?|qa\d*|test[-_\s]*\d*|phase\s+[a-z])\b|\b(?:debug\s+course|vertical\s+slice|test\s+fixture|isolated\s+course|adv-thermo-\d+|real\s+gas\s+foundations\s+[0-9a-f]{6,})\b/i',
+                trim((string)($course['title'] ?? '')) . ' ' . trim((string)($course['slug'] ?? ''))
+            );
+
+            // Per-course readiness counts
+            $readyLessonsCount = 0;
+            $videoPendingCount = 0;
+            $mappingPendingLessonsCount = 0;
+            $unsectionedCount = count($course['unsectioned_lessons']);
+
+            $allCourseLessons = [];
+            foreach ($course['sections'] as $sec) {
+                if (!empty($sec['lessons'])) {
+                    foreach ($sec['lessons'] as $les) {
+                        $allCourseLessons[] = $les;
+                    }
+                }
+            }
+            foreach ($course['unsectioned_lessons'] as $uLes) {
+                $allCourseLessons[] = $uLes;
+            }
+
+            $lessonIds = [];
+            foreach ($allCourseLessons as $les) {
+                $lId = (int) ($les['id'] ?? 0);
+                if ($lId > 0) {
+                    $lessonIds[] = $lId;
+                }
+                $hasMedia = !empty($les['media_exists']) || (!empty($les['media_reference']) && $this->checkMediaFileExists((string) $les['media_reference']));
+                $isTaxMapped = ($les['taxonomy_status'] ?? '') === 'mapped';
+                $pubValid = !empty($les['publication_check']['valid']);
+
+                if (!$hasMedia) {
+                    $videoPendingCount++;
+                }
+                if (!$isTaxMapped) {
+                    $mappingPendingLessonsCount++;
+                }
+                if ($pubValid || ($hasMedia && $isTaxMapped && (int)($les['duration_seconds'] ?? 0) > 0)) {
+                    $readyLessonsCount++;
+                }
+            }
+
+            $checkpointsCount = 0;
+            if ($hasChkTable && !empty($lessonIds)) {
+                $idList = implode(',', $lessonIds);
+                $checkpointsCount = (int) $this->wpdb->get_var("SELECT COUNT(*) FROM {$chkTable} WHERE lesson_id IN ({$idList})");
+            }
+
+            $course['ready_lessons_count'] = $readyLessonsCount;
+            $course['video_pending_count'] = $videoPendingCount;
+            $course['mapping_pending_lessons_count'] = $mappingPendingLessonsCount;
+            $course['checkpoints_count'] = $checkpointsCount;
+            $course['unsectioned_count'] = $unsectionedCount;
         }
         unset($course);
 
@@ -970,6 +1032,7 @@ class CourseRepository {
                 !empty($sMeta['subject_id']) ? (int) $sMeta['subject_id'] : (!empty($courseMeta['subject_id']) ? (int) $courseMeta['subject_id'] : null)
             );
             $sArr['meta'] = $sMeta;
+            $sArr['section_meta'] = $sMeta;
             $sArr['exam_stream'] = $sMeta['exam_stream'] ?? ($courseMeta['exam_stream'] ?? ($sTax['exam_scope'] ?? null));
             $sArr['class_level'] = $sMeta['class_level'] ?? ($courseMeta['class_level'] ?? ($sTax['class_level'] ?? null));
             $sArr['subject_id'] = $sTax['subject_id'] ?? ($sMeta['subject_id'] ?? ($courseMeta['subject_id'] ?? null));
@@ -1036,12 +1099,33 @@ class CourseRepository {
             }
         }
 
+        $courseTaxStatus = !empty($courseTax['subject_name']) ? 'mapped' : 'mapping_pending';
+        $effectiveSubjectName = $courseTax['subject_name'] ?? null;
+
+        if ($courseTaxStatus === 'mapping_pending' && !empty($sectionsMap)) {
+            $mappedSectionSubjects = [];
+            $allSectionsMapped = true;
+            foreach ($sectionsMap as $sec) {
+                if (($sec['taxonomy_status'] ?? '') !== 'mapped' || empty($sec['subject_name'])) {
+                    $allSectionsMapped = false;
+                    break;
+                }
+                $mappedSectionSubjects[$sec['subject_name']] = true;
+            }
+            if ($allSectionsMapped && count($mappedSectionSubjects) === 1) {
+                $effectiveSubjectName = array_key_first($mappedSectionSubjects);
+                $courseTaxStatus = 'mapped';
+            }
+        }
+
         $res = (array) $course;
         $res['meta'] = $courseMeta;
+        $res['course_meta'] = $courseMeta;
         $res['exam_stream'] = $courseMeta['exam_stream'] ?? null;
         $res['class_level'] = $courseMeta['class_level'] ?? null;
         $res['subject_id'] = $courseTax['subject_id'] ?? ($courseMeta['subject_id'] ?? null);
-        $res['subject_name'] = $courseTax['subject_name'] ?? null;
+        $res['subject_name'] = $effectiveSubjectName;
+        $res['taxonomy_status'] = $courseTaxStatus;
         $res['sections'] = array_values($sectionsMap);
         $res['unsectioned_lessons'] = $unsectionedLessons;
 

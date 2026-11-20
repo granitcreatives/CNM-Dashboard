@@ -36,10 +36,109 @@ $uploadLimits = $uploadLimits ?? [
     'max_captions_mb'            => 5,
 ];
 
+$formatAdminDuration = static function (int $seconds): string {
+    $seconds = max(0, $seconds);
+    if ($seconds >= 3600) {
+        $hrs = (int) floor($seconds / 3600);
+        $mins = (int) floor(($seconds % 3600) / 60);
+        return $hrs . 'h ' . $mins . 'm';
+    }
+    $mins = (int) floor($seconds / 60);
+    $secs = $seconds % 60;
+    return sprintf('%02d:%02d', $mins, $secs);
+};
+
+$isCourseFixtureFallback = static function (array $c): bool {
+    if (array_key_exists('is_fixture_like', $c)) {
+        return !empty($c['is_fixture_like']);
+    }
+    if (!empty($c['is_test_fixture'])) {
+        return true;
+    }
+    $hay = trim((string) ($c['title'] ?? '')) . ' ' . trim((string) ($c['slug'] ?? ''));
+    return (bool) preg_match('/^(?:rf\d+[a-z]?|qa\d*|test[-_\s]*\d*|phase\s+[a-z])\b|\b(?:debug\s+course|vertical\s+slice|test\s+fixture|isolated\s+course|adv-thermo-\d+|real\s+gas\s+foundations\s+[0-9a-f]{6,})\b/i', $hay);
+};
+
+$fallbackStats = [
+    'real_courses_count'        => 0,
+    'fixture_courses_count'     => 0,
+    'real_published_courses'    => 0,
+    'real_draft_courses'        => 0,
+    'real_chapters_count'       => 0,
+    'real_lessons_total'        => 0,
+    'real_lessons_published'    => 0,
+    'real_video_pending'        => 0,
+    'real_mapping_pending'      => 0,
+    'real_unsectioned_lessons'  => 0,
+    'subject_counts'            => ['Physics' => 0, 'Chemistry' => 0, 'Mathematics' => 0, 'Biology' => 0, 'Unmapped' => 0],
+    'program_real_counts'       => [],
+    'program_all_counts'        => [],
+];
+
+foreach ($courses as $cItem) {
+    $pCode = strtolower((string) ($cItem['product_code'] ?? ''));
+    $fallbackStats['program_all_counts'][$pCode] = ($fallbackStats['program_all_counts'][$pCode] ?? 0) + 1;
+    $isFix = $isCourseFixtureFallback($cItem);
+    if ($isFix) {
+        $fallbackStats['fixture_courses_count']++;
+        continue;
+    }
+    $fallbackStats['real_courses_count']++;
+    $fallbackStats['program_real_counts'][$pCode] = ($fallbackStats['program_real_counts'][$pCode] ?? 0) + 1;
+    if (($cItem['status'] ?? 'draft') === 'published') {
+        $fallbackStats['real_published_courses']++;
+    } else {
+        $fallbackStats['real_draft_courses']++;
+    }
+    $cSecs = $cItem['sections'] ?? [];
+    $cUnsec = $cItem['unsectioned_lessons'] ?? [];
+    $fallbackStats['real_chapters_count'] += count($cSecs);
+    $fallbackStats['real_unsectioned_lessons'] += count($cUnsec);
+    $cSubj = trim((string) ($cItem['subject_name'] ?? ''));
+    if ($cSubj === '' && !empty($cSecs)) {
+        $secSubjs = array_unique(array_filter(array_map(static fn($s) => trim((string) ($s['subject_name'] ?? '')), $cSecs)));
+        if (count($secSubjs) === 1) {
+            $cSubj = reset($secSubjs);
+        }
+    }
+    if (isset($fallbackStats['subject_counts'][$cSubj])) {
+        $fallbackStats['subject_counts'][$cSubj]++;
+    } else {
+        $fallbackStats['subject_counts']['Unmapped']++;
+    }
+    $allLes = $cUnsec;
+    foreach ($cSecs as $sItem) {
+        foreach ($sItem['lessons'] ?? [] as $lItem) {
+            $allLes[] = $lItem;
+        }
+    }
+    foreach ($allLes as $lItem) {
+        $fallbackStats['real_lessons_total']++;
+        if (($lItem['status'] ?? 'draft') === 'published') {
+            $fallbackStats['real_lessons_published']++;
+        }
+        if (empty($lItem['media_exists']) && empty($lItem['media_available'])) {
+            $fallbackStats['real_video_pending']++;
+        }
+        if (empty($lItem['subject_name'])) {
+            $fallbackStats['real_mapping_pending']++;
+        }
+    }
+}
+
+$stats = is_array($curriculumStats ?? null) ? array_merge($fallbackStats, $curriculumStats) : $fallbackStats;
+$subjCounts = is_array($stats['subject_counts'] ?? null) ? $stats['subject_counts'] : $fallbackStats['subject_counts'];
+$pluginMainFile = defined('CNM_DASHBOARD_DIR')
+    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
+$adminCurriculumCssUrl = plugins_url('assets/css/admin-curriculum.css', $pluginMainFile);
+
 $activeTab = 'curriculum';
 include __DIR__ . '/nav-header.php';
 ?>
-<div class="cnm-curriculum-admin-container" style="max-width: 1320px; margin: 0 auto; padding: 24px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f1f5f9;">
+<link rel="stylesheet" href="<?php echo esc_url(add_query_arg('ver', (string) ($version ?? '1.1.0'), $adminCurriculumCssUrl)); ?>">
+
+<div class="cnm-curriculum-admin-container">
     <!-- Header -->
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 16px; flex-wrap: wrap; gap: 16px;">
         <div>
@@ -61,30 +160,84 @@ include __DIR__ . '/nav-header.php';
         </div>
     </div>
 
-    <!-- Server Upload & Delivery Capability Readout -->
-    <div id="cnm-admin-upload-capabilities-banner" style="background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; padding: 12px 16px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: #BBC7D8;">
-        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-            <strong style="color: #F2B84B;">Supported Upload Formats &amp; Verified Server Limits:</strong>
+    <!-- Executive 4-Card Curriculum Health Strip -->
+    <section class="cnm-adm-health-grid" aria-label="Curriculum Health Summary">
+        <div class="cnm-adm-health-card">
+            <span class="cnm-adm-health-eyebrow">Real Courses &amp; Chapters</span>
+            <div class="cnm-adm-health-val is-gold"><?php echo (int) $stats['real_courses_count']; ?> <span style="font-size: 14px; font-weight: 600; color: #9FB0C7;">courses</span></div>
+            <div class="cnm-adm-health-sub cnm-adm-tabular">
+                <?php echo (int) $stats['real_published_courses']; ?> published &middot; <?php echo (int) $stats['real_draft_courses']; ?> draft &middot; <?php echo (int) $stats['real_chapters_count']; ?> chapters
+            </div>
+        </div>
+        <div class="cnm-adm-health-card">
+            <span class="cnm-adm-health-eyebrow">Published Lectures</span>
+            <div class="cnm-adm-health-val is-emerald"><?php echo (int) $stats['real_lessons_published']; ?> <span style="font-size: 14px; font-weight: 600; color: #9FB0C7;">/ <?php echo (int) $stats['real_lessons_total']; ?></span></div>
+            <div class="cnm-adm-health-sub cnm-adm-tabular">
+                <?php
+                $withVideo = max(0, (int) $stats['real_lessons_total'] - (int) $stats['real_video_pending']);
+                echo esc_html((int) $stats['real_lessons_published'] . ' live for students · ' . $withVideo . ' with lecture media');
+                ?>
+            </div>
+        </div>
+        <div class="cnm-adm-health-card">
+            <span class="cnm-adm-health-eyebrow">Subject Balance (P &middot; C &middot; M &middot; B)</span>
+            <div class="cnm-adm-subject-pills-mini">
+                <span class="cnm-adm-subj-chip" style="border-color: rgba(56,189,248,0.35); color: #7DD3FC;">P <?php echo (int) ($subjCounts['Physics'] ?? 0); ?></span>
+                <span class="cnm-adm-subj-chip" style="border-color: rgba(192,132,252,0.35); color: #D8B4FE;">C <?php echo (int) ($subjCounts['Chemistry'] ?? 0); ?></span>
+                <span class="cnm-adm-subj-chip" style="border-color: rgba(96,165,250,0.35); color: #93C5FD;">M <?php echo (int) ($subjCounts['Mathematics'] ?? 0); ?></span>
+                <span class="cnm-adm-subj-chip" style="border-color: rgba(52,211,153,0.35); color: #6EE7B7;">B <?php echo (int) ($subjCounts['Biology'] ?? 0); ?></span>
+            </div>
+            <div class="cnm-adm-health-sub cnm-adm-tabular">
+                <?php echo (int) ($subjCounts['Unmapped'] ?? 0); ?> unmapped &middot; <?php echo (int) $stats['fixture_courses_count']; ?> hidden test fixture<?php echo (int) $stats['fixture_courses_count'] === 1 ? '' : 's'; ?>
+            </div>
+        </div>
+        <div class="cnm-adm-health-card">
+            <span class="cnm-adm-health-eyebrow">Attention Queue</span>
+            <div class="cnm-adm-attn-chips">
+                <button type="button" class="cnm-adm-attn-chip is-danger" data-attn-filter="video_pending">
+                    Video Pending: <?php echo (int) $stats['real_video_pending']; ?>
+                </button>
+                <button type="button" class="cnm-adm-attn-chip" data-attn-filter="mapping_pending">
+                    Mapping Pending: <?php echo (int) $stats['real_mapping_pending']; ?>
+                </button>
+                <button type="button" class="cnm-adm-attn-chip" data-attn-filter="unsectioned">
+                    Unsectioned: <?php echo (int) $stats['real_unsectioned_lessons']; ?>
+                </button>
+            </div>
+            <div class="cnm-adm-health-sub">Click any chip to isolate courses needing action.</div>
+        </div>
+    </section>
+
+    <!-- Collapsible Server Upload & Delivery Capability Readout -->
+    <details id="cnm-admin-upload-capabilities-banner" class="cnm-adm-limits-details">
+        <summary class="cnm-adm-limits-summary">
+            <span style="display: inline-flex; align-items: center; gap: 8px;">
+                <strong style="color: #F2B84B;">Server Upload Limits &amp; Media Delivery</strong>
+                <span style="color: #94A3B8;">(.mp4 up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB &middot; .vtt 5MB &middot; Visuals 10MB &middot; PDF 25MB)</span>
+            </span>
+            <span style="color: #34D399; font-weight: 600;">Protected HTTP Byte-Range Delivery Active &#9662;</span>
+        </summary>
+        <div class="cnm-adm-limits-body">
             <span>Lecture Video: <code style="color: #F4F7FC;">.mp4</code> (up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB; PHP <code>upload_max_filesize=<?php echo esc_html((string) $uploadLimits['php_upload_max_filesize']); ?></code>, Nginx <code><?php echo esc_html((string) $uploadLimits['nginx_client_max_body_size']); ?></code>)</span>
             <span>&bull;</span>
-            <span>Captions: <code style="color: #F4F7FC;">.vtt</code> (max 5MB)</span>
+            <span>Captions: <code style="color: #F4F7FC;">.vtt</code> (max <?php echo esc_html((string) $uploadLimits['max_captions_mb']); ?>MB)</span>
             <span>&bull;</span>
-            <span>Concept Visuals: <code style="color: #F4F7FC;">.svg, .png, .jpg, .webp</code> (max 10MB)</span>
+            <span>Concept Visuals: <code style="color: #F4F7FC;">.svg, .png, .jpg, .webp</code> (max <?php echo esc_html((string) $uploadLimits['max_visual_mb']); ?>MB)</span>
             <span>&bull;</span>
-            <span>Supplement PDFs: <code style="color: #F4F7FC;">.pdf</code> (max 25MB)</span>
+            <span>Supplement PDFs: <code style="color: #F4F7FC;">.pdf</code> (max <?php echo esc_html((string) $uploadLimits['max_pdf_mb']); ?>MB)</span>
         </div>
-        <span style="color: #34D399; font-weight: 600;">Protected HTTP Byte-Range Delivery Active</span>
-    </div>
+    </details>
 
     <!-- Student Progress Inspector Card (Toggleable) -->
     <div id="cnm-student-inspector-card" style="display: none; background: #161c24; border: 1px solid rgba(214, 175, 54, 0.3); border-radius: 8px; padding: 20px; margin-bottom: 24px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h3 style="margin: 0; color: #D6AF36; font-size: 16px; font-weight: 600;">Student Progress Inspector</h3>
-            <button type="button" id="cnm-btn-close-inspector" style="background: transparent; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;">&times;</button>
+            <button type="button" id="cnm-btn-close-inspector" style="background: transparent; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;" aria-label="Close Student Inspector">&times;</button>
         </div>
-        <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
+            <input type="search" id="cnm-inspector-student-search" placeholder="Filter students by name, email, or #ID..." aria-label="Filter students" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 12px; font-size: 13px; min-width: 220px;">
             <label for="cnm-inspector-student-select" style="color: #94a3b8; font-size: 13px;">Select Student:</label>
-            <select id="cnm-inspector-student-select" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 12px; font-size: 13px;">
+            <select id="cnm-inspector-student-select" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 12px; font-size: 13px; max-width: 100%;">
                 <option value="">-- Choose a student --</option>
                 <?php foreach ($students as $student): ?>
                     <option value="<?php echo esc_attr($student->ID); ?>">
@@ -292,7 +445,10 @@ include __DIR__ . '/nav-header.php';
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Duration (Seconds) *</label>
+                        <label style="display: flex; justify-content: space-between; align-items: center; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">
+                            <span>Duration (Seconds) *</span>
+                            <span id="cnm-lesson-duration-readout" class="cnm-adm-tabular" style="color: #F2B84B; font-weight: 700; font-size: 11.5px;">10:00</span>
+                        </label>
                         <input type="number" name="duration_seconds" id="cnm-lesson-duration" required min="1" value="600" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;">
                     </div>
                     <div>
@@ -327,8 +483,11 @@ include __DIR__ . '/nav-header.php';
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start;">
                         <div>
-                            <label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Active Media Reference (Filename in Protected Storage)</label>
-                            <input type="text" name="media_reference" id="cnm-lesson-media-ref" value="sample_lecture.mp4" placeholder="Leave empty for draft or upload .mp4 below" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 13px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
+                                <label for="cnm-lesson-media-ref" style="color: #94a3b8; font-size: 12px;">Active Media Reference (Protected Storage)</label>
+                                <button type="button" id="cnm-btn-use-sample-video" style="background: rgba(56,189,248,0.12); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.3); border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-weight: 600; cursor: pointer;">Use sample_lecture.mp4</button>
+                            </div>
+                            <input type="text" name="media_reference" id="cnm-lesson-media-ref" value="" placeholder="Leave empty for draft or upload .mp4 below" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 13px;">
                             <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center;">
                                 <input type="file" id="cnm-upload-video-file" accept="video/mp4,.mp4" style="flex: 1; background: #0f141a; color: #94a3b8; border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; font-size: 11.5px;">
                                 <button type="button" id="cnm-btn-upload-video" style="background: #10b981; color: #070E1B; border: none; font-weight: 700; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; white-space: nowrap;">Upload .mp4</button>
@@ -440,8 +599,18 @@ include __DIR__ . '/nav-header.php';
                             <input type="text" id="cnm-formula-chart-title" placeholder="Formula Chart Title (e.g. Rotational Inertia & Parallel-Axis Relations)" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
                             <input type="text" id="cnm-formula-chart-overview" placeholder="Axis & Reference Conditions (e.g. Rigid body about fixed axis OO')" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
                         </div>
-                        <label style="display: block; color: #94a3b8; font-size: 11px; margin-bottom: 3px;">Formula Entries (JSON array of <code>{"name","expression","units","conditions","symbols":[{"symbol","meaning","unit"}]}</code>)</label>
-                        <textarea id="cnm-formula-chart-entries" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Σ m_i r_i²","units":"kg·m²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kg·m²"},{"symbol":"m_i","meaning":"Mass of i-th particle","unit":"kg"},{"symbol":"r_i","meaning":"Perpendicular distance to axis","unit":"m"}]}]' style="width: 100%; box-sizing: border-box; background: #0f141a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 11.5px; font-family: monospace;"></textarea>
+                        <div class="cnm-vbuilder-head">
+                            <span style="color: #94a3b8; font-size: 11px;">Visual Formula Builder (syncs automatically with JSON)</span>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" id="cnm-btn-add-formula-row" class="cnm-vbuilder-add-btn">+ Add Formula Row</button>
+                                <button type="button" id="cnm-btn-toggle-formula-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
+                            </div>
+                        </div>
+                        <div id="cnm-formula-visual-builder" class="cnm-vbuilder-list"></div>
+                        <div id="cnm-formula-json-wrap" style="display: none;">
+                            <label style="display: block; color: #94a3b8; font-size: 11px; margin-bottom: 3px;">Formula Entries (JSON array of <code>{"name","expression","units","conditions","symbols":[{"symbol","meaning","unit"}]}</code>)</label>
+                            <textarea id="cnm-formula-chart-entries" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Σ m_i r_i²","units":"kg·m²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kg·m²"}]}]' style="width: 100%; box-sizing: border-box; background: #0f141a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 11.5px; font-family: monospace;"></textarea>
+                        </div>
                     </div>
 
                     <!-- 3. Structured Handbook & Protected PDF Study Notes -->
@@ -457,8 +626,18 @@ include __DIR__ . '/nav-header.php';
                             <input type="text" id="cnm-handbook-title" placeholder="Handbook Title (e.g. Rotational Motion Concept Handbook)" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
                             <input type="text" id="cnm-handbook-summary" placeholder="Handbook Subtitle / Reading Guide" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
                         </div>
-                        <label style="display: block; color: #94a3b8; font-size: 11px; margin-bottom: 3px;">Handbook Sections (JSON array of <code>{"id","title","content","key_takeaway","formula_note"}</code>)</label>
-                        <textarea id="cnm-handbook-sections" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis. Unlike mass, it depends on how mass is distributed relative to the axis.","key_takeaway":"Same mass further from the axis increases I quadratically (r²).","formula_note":"I = Σ m_i r_i²"}]' style="width: 100%; box-sizing: border-box; background: #0f141a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 11.5px; font-family: monospace; margin-bottom: 10px;"></textarea>
+                        <div class="cnm-vbuilder-head">
+                            <span style="color: #94a3b8; font-size: 11px;">Visual Handbook Builder (syncs automatically with JSON)</span>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" id="cnm-btn-add-handbook-row" class="cnm-vbuilder-add-btn">+ Add Handbook Section</button>
+                                <button type="button" id="cnm-btn-toggle-handbook-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
+                            </div>
+                        </div>
+                        <div id="cnm-handbook-visual-builder" class="cnm-vbuilder-list"></div>
+                        <div id="cnm-handbook-json-wrap" style="display: none; margin-bottom: 10px;">
+                            <label style="display: block; color: #94a3b8; font-size: 11px; margin-bottom: 3px;">Handbook Sections (JSON array of <code>{"id","title","content","key_takeaway","formula_note"}</code>)</label>
+                            <textarea id="cnm-handbook-sections" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (r²).","formula_note":"I = Σ m_i r_i²"}]' style="width: 100%; box-sizing: border-box; background: #0f141a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 11.5px; font-family: monospace;"></textarea>
+                        </div>
 
                         <!-- Existing Attached PDF Card -->
                         <div id="cnm-attached-resource-box" style="display: none; background: #0f141a; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; justify-content: space-between; align-items: center;">
@@ -569,109 +748,322 @@ include __DIR__ . '/nav-header.php';
         </div>
     </div>
 
-    <!-- Program Filter Pills -->
-    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px;">
-        <button type="button" class="cnm-filter-pill active" data-filter="all" style="background: #D6AF36; color: #000; border: none; padding: 6px 15px; border-radius: 20px; font-size: 12.5px; font-weight: 700; cursor: pointer;">
-            All Programs (<?php echo count($courses); ?>)
-        </button>
-        <?php
-        $programs = [
-            'reconnect' => 'RECONNECT (Theory)',
-            'reinforce' => 'REINFORCE (Practice)',
-            'refocus'   => 'REFOCUS',
-            'rewire'    => 'REWIRE',
-            'rise'      => 'RISE',
-            'full_cnm'  => 'FULL_CNM',
-        ];
-        foreach ($programs as $code => $label):
-            $count = count(array_filter($courses, fn($c) => strtolower($c['product_code'] ?? '') === $code));
-        ?>
-            <button type="button" class="cnm-filter-pill" data-filter="<?php echo esc_attr($code); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); padding: 6px 15px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-                <?php echo esc_html($label); ?> (<?php echo $count; ?>)
-            </button>
-        <?php endforeach; ?>
+    <!-- Sticky Command Toolbar: Program Pills, Live Search, Subject/Readiness Filters & Fixture Switch -->
+    <div class="cnm-adm-toolbar" id="cnm-curriculum-toolbar">
+        <div class="cnm-adm-toolbar-row">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <?php
+                $realTotal = (int) $stats['real_courses_count'];
+                $allTotal = count($courses);
+                ?>
+                <button type="button" class="cnm-filter-pill active" data-filter="all" data-label="All Programs" data-real-count="<?php echo $realTotal; ?>" data-all-count="<?php echo $allTotal; ?>" style="background: #D6AF36; color: #000; border: none; padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 700; cursor: pointer;">
+                    All Programs (<?php echo $realTotal; ?>)
+                </button>
+                <?php
+                $programs = [
+                    'reconnect' => 'RECONNECT (Theory)',
+                    'reinforce' => 'REINFORCE (Practice)',
+                    'refocus'   => 'REFOCUS',
+                    'rewire'    => 'REWIRE',
+                    'rise'      => 'RISE',
+                    'full_cnm'  => 'FULL_CNM',
+                ];
+                foreach ($programs as $code => $label):
+                    $realCount = (int) ($stats['program_real_counts'][$code] ?? 0);
+                    $allCount = (int) ($stats['program_all_counts'][$code] ?? 0);
+                ?>
+                    <button type="button" class="cnm-filter-pill" data-filter="<?php echo esc_attr($code); ?>" data-label="<?php echo esc_attr($label); ?>" data-real-count="<?php echo $realCount; ?>" data-all-count="<?php echo $allCount; ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                        <?php echo esc_html($label); ?> (<?php echo $realCount; ?>)
+                    </button>
+                <?php endforeach; ?>
+            </div>
+            <span id="cnm-curriculum-results-count" class="cnm-adm-results-meta" aria-live="polite">
+                Showing <?php echo $realTotal; ?> of <?php echo $realTotal; ?> courses
+            </span>
+        </div>
+
+        <div class="cnm-adm-toolbar-row">
+            <div class="cnm-adm-search-wrap">
+                <span class="cnm-adm-search-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input type="search" id="cnm-curriculum-search" class="cnm-adm-search-input" placeholder="Search course, chapter, lesson, or #ID..." aria-label="Search curriculum">
+            </div>
+            <select id="cnm-curriculum-subject-filter" class="cnm-adm-select" aria-label="Filter by subject">
+                <option value="all">All Subjects</option>
+                <option value="physics">Physics</option>
+                <option value="chemistry">Chemistry</option>
+                <option value="mathematics">Mathematics</option>
+                <option value="biology">Biology</option>
+                <option value="mapping_pending">Mapping Pending</option>
+            </select>
+            <select id="cnm-curriculum-readiness-filter" class="cnm-adm-select" aria-label="Filter by readiness">
+                <option value="all">All Readiness</option>
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+                <option value="video_pending">Video Pending</option>
+                <option value="mapping_pending">Mapping Pending</option>
+                <option value="unsectioned">Unsectioned Lessons</option>
+            </select>
+            <label class="cnm-adm-fixture-toggle" title="Toggle internal automated test fixtures">
+                <input type="checkbox" id="cnm-toggle-show-fixtures">
+                <span>Show Test Fixtures (<?php echo (int) $stats['fixture_courses_count']; ?>)</span>
+            </label>
+            <button type="button" id="cnm-btn-expand-all" class="cnm-adm-toolbar-btn">Expand All</button>
+            <button type="button" id="cnm-btn-collapse-all" class="cnm-adm-toolbar-btn">Collapse All</button>
+        </div>
     </div>
 
+    <?php
+    $renderAdminLessonRow = static function (array $les, array $c) use ($formatAdminDuration): void {
+        $isLesPublished = ($les['status'] ?? 'draft') === 'published';
+        $hasPdf = !empty($les['has_resource']);
+        $hasCaptions = !empty($les['has_captions']);
+        $visualsCount = (int) ($les['visuals_count'] ?? 0);
+        $hasFormulaChart = !empty($les['has_formula_chart']);
+        $hasHandbook = !empty($les['has_handbook']);
+        $mediaAvailable = !empty($les['media_exists']) || !empty($les['media_available']);
+        $pCodeLower = strtolower((string) ($c['product_code'] ?? ''));
+        $isReconnectCourse = ($pCodeLower === 'reconnect');
+        ?>
+        <div class="cnm-lesson-row" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; padding: 10px 14px; flex-wrap: wrap; gap: 10px;">
+            <div style="min-width: 0; flex: 1 1 320px;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span class="cnm-adm-tabular" style="color: #D6AF36; font-weight: 700; font-size: 12px;">#<?php echo esc_html($les['sort_order'] ?? 0); ?></span>
+                    <strong style="color: #fff; font-size: 14px;"><?php echo esc_html($les['title']); ?></strong>
+                    <span class="cnm-adm-tabular" style="color: #64748b; font-size: 12px;">(<?php echo esc_html($formatAdminDuration((int) ($les['duration_seconds'] ?? 0))); ?>)</span>
+                    <?php if ($mediaAvailable): ?>
+                        <span style="font-size: 10.5px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.28); padding: 1px 6px; border-radius: 4px; font-weight: 600;">🎬 <?php echo esc_html($les['media_reference']); ?></span>
+                    <?php else: ?>
+                        <span style="font-size: 10.5px; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">⚠ Video pending</span>
+                    <?php endif; ?>
+                    <?php if ($hasCaptions): ?>
+                        <span style="font-size: 10.5px; background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">CC .vtt</span>
+                    <?php endif; ?>
+                    <?php if ($visualsCount > 0): ?>
+                        <span style="font-size: 10.5px; background: rgba(242,184,75,0.15); color: #F2B84B; border: 1px solid rgba(242,184,75,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">🖼 <?php echo $visualsCount; ?> Visual<?php echo $visualsCount > 1 ? 's' : ''; ?></span>
+                    <?php endif; ?>
+                    <?php if ($hasFormulaChart): ?>
+                        <span style="font-size: 10.5px; background: rgba(168,85,247,0.15); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">📐 Formula Chart</span>
+                    <?php endif; ?>
+                    <?php if ($hasHandbook): ?>
+                        <span style="font-size: 10.5px; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">📖 Handbook</span>
+                    <?php endif; ?>
+                    <?php if ($hasPdf): ?>
+                        <span style="font-size: 10.5px; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">
+                            📄 <?php echo esc_html($les['resource_title'] ?: 'PDF Notes'); ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Taxonomy Breadcrumb & Crosslink -->
+                <div style="font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <?php
+                    $taxParts = array_values(array_filter([
+                        trim((string) ($les['subject_name'] ?? '')),
+                        trim((string) ($les['topic_name'] ?? '')),
+                        trim((string) ($les['sub_topic_name'] ?? '')),
+                    ]));
+                    ?>
+                    <?php if (!empty($taxParts)): ?>
+                        <span>📚 <?php
+                            $lastIdx = count($taxParts) - 1;
+                            foreach ($taxParts as $tIdx => $tPart) {
+                                if ($tIdx > 0) {
+                                    echo ' &rsaquo; ';
+                                }
+                                if ($tIdx === $lastIdx && $lastIdx > 0) {
+                                    echo '<strong>' . esc_html($tPart) . '</strong>';
+                                } else {
+                                    echo esc_html($tPart);
+                                }
+                            }
+                        ?></span>
+                    <?php else: ?>
+                        <span style="color: #fbbf24; font-weight: 600;">Mapping pending</span>
+                    <?php endif; ?>
+
+                    <?php if (!empty($les['linked_practice_lesson_id'])): ?>
+                        <span style="color: #60a5fa;">&bull; 🔗 Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span>
+                    <?php endif; ?>
+                    <?php if (!empty($les['linked_concept_lesson_id'])): ?>
+                        <span style="color: #D6AF36;">&bull; 🔗 Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+                <?php if ($isReconnectCourse): ?>
+                    <a href="<?php echo esc_url(site_url('/admin/reconnect-authoring?lesson_id=' . (int) $les['id'])); ?>" class="cnm-studio-bridge-link">
+                        7-Tab Studio &nearr;
+                    </a>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $les['id'] . '?preview=1')); ?>" target="_blank" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none;">
+                    👁 Preview
+                </a>
+                <button type="button" class="cnm-toggle-lesson-status-btn" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-current-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="background: <?php echo $isLesPublished ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'; ?>; color: <?php echo $isLesPublished ? '#34d399' : '#f87171'; ?>; border: 1px solid <?php echo $isLesPublished ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'; ?>; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 4px; cursor: pointer;">
+                    <?php echo $isLesPublished ? '● Published' : '○ Draft'; ?>
+                </button>
+                <button type="button" class="cnm-btn-edit-lesson" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr($pCodeLower); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
+                    Edit &amp; Supplements
+                </button>
+                <button type="button" class="cnm-btn-manage-checkpoint" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>" style="background: rgba(214,175,54,0.12); color: #D6AF36; border: 1px solid rgba(214,175,54,0.3); font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer; font-weight: 600;">🎯 Checkpoint</button>
+                <button type="button" class="cnm-btn-delete-lesson" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11px; padding: 4px 7px; border-radius: 4px; cursor: pointer;" aria-label="Delete Lesson">
+                    🗑
+                </button>
+            </div>
+        </div>
+        <?php
+    };
+    ?>
+
     <!-- Course Tree List -->
-    <div id="cnm-courses-admin-list" style="display: flex; flex-direction: column; gap: 20px;">
+    <div id="cnm-courses-admin-list" style="display: flex; flex-direction: column; gap: 16px;">
         <?php if (empty($courses)): ?>
             <div style="background: #161c24; border: 1px dashed rgba(255,255,255,0.15); border-radius: 10px; padding: 40px; text-align: center; color: #94a3b8;">
                 <p style="margin: 0 0 8px 0; font-size: 17px; color: #fff; font-weight: 700;">No courses created yet.</p>
                 <p style="margin: 0; font-size: 13.5px;">Click "+ Create Course" above to build the curriculum hierarchy.</p>
             </div>
         <?php else: ?>
-            <?php foreach ($courses as $c): 
+            <?php
+            $nonFixtureRank = 0;
+            foreach ($courses as $c):
+                $isFixture = $isCourseFixtureFallback($c);
+                if (!$isFixture) {
+                    $nonFixtureRank++;
+                }
+                $isDefaultExpanded = (!$isFixture && $nonFixtureRank <= 3);
                 $isPublished = ($c['status'] ?? 'draft') === 'published';
                 $sections = $c['sections'] ?? [];
                 $unsectioned = $c['unsectioned_lessons'] ?? [];
                 $totalLessons = 0;
+                $readyLessons = 0;
+                $videoPendingCount = 0;
+                $mappingPendingLessons = 0;
+                $searchTokens = ['#' . $c['id'], (string) ($c['title'] ?? ''), (string) ($c['product_code'] ?? '')];
+
                 foreach ($sections as $s) {
-                    $totalLessons += count($s['lessons'] ?? []);
+                    $searchTokens[] = (string) ($s['title'] ?? '');
+                    foreach ($s['lessons'] ?? [] as $sl) {
+                        $totalLessons++;
+                        $searchTokens[] = '#' . ($sl['id'] ?? '');
+                        $searchTokens[] = (string) ($sl['title'] ?? '');
+                        $hasMedia = !empty($sl['media_exists']) || !empty($sl['media_available']);
+                        $hasTax = !empty($sl['subject_name']);
+                        if (!$hasMedia) $videoPendingCount++;
+                        if (!$hasTax) $mappingPendingLessons++;
+                        if ($hasMedia && $hasTax) $readyLessons++;
+                    }
                 }
-                $totalLessons += count($unsectioned);
-                $courseMeta = $c['course_meta'] ?? [];
+                foreach ($unsectioned as $ul) {
+                    $totalLessons++;
+                    $searchTokens[] = '#' . ($ul['id'] ?? '');
+                    $searchTokens[] = (string) ($ul['title'] ?? '');
+                    $hasMedia = !empty($ul['media_exists']) || !empty($ul['media_available']);
+                    $hasTax = !empty($ul['subject_name']);
+                    if (!$hasMedia) $videoPendingCount++;
+                    if (!$hasTax) $mappingPendingLessons++;
+                    if ($hasMedia && $hasTax) $readyLessons++;
+                }
+
+                $readyLessons = isset($c['ready_lessons_count']) ? (int) $c['ready_lessons_count'] : $readyLessons;
+                $videoPendingCount = isset($c['video_pending_count']) ? (int) $c['video_pending_count'] : $videoPendingCount;
+                $mappingPendingLessons = isset($c['mapping_pending_lessons_count']) ? (int) $c['mapping_pending_lessons_count'] : $mappingPendingLessons;
+                $unsectionedCount = count($unsectioned);
+
+                $courseMeta = $c['course_meta'] ?? ($c['meta'] ?? []);
                 $examStream = $courseMeta['exam_stream'] ?? ($c['exam_stream'] ?? 'JEE');
                 $classLevel = $courseMeta['class_level'] ?? ($c['class_level'] ?? '11 & 12');
-                $courseTaxStatus = $courseMeta['taxonomy_status'] ?? ($c['taxonomy_status'] ?? 'mapping_pending');
+                $courseSubjectName = trim((string) ($c['subject_name'] ?? ''));
+                if ($courseSubjectName === '' && !empty($sections)) {
+                    $secSubjs = array_unique(array_filter(array_map(static fn($s) => trim((string) ($s['subject_name'] ?? '')), $sections)));
+                    if (count($secSubjs) === 1) {
+                        $courseSubjectName = reset($secSubjs);
+                    }
+                }
+                $courseTaxStatus = ($c['taxonomy_status'] ?? ($courseMeta['taxonomy_status'] ?? '')) ?: ($courseSubjectName !== '' ? 'mapped' : 'mapping_pending');
+                $readinessClass = $totalLessons === 0 ? 'is-empty' : ($readyLessons >= $totalLessons ? '' : 'is-partial');
+                $searchHaystack = strtolower(implode(' ', $searchTokens));
             ?>
-                <div class="cnm-course-admin-row" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>" style="background: #161c24; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.2);">
+                <div class="cnm-course-admin-row"
+                     data-course-id="<?php echo esc_attr($c['id']); ?>"
+                     data-product="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>"
+                     data-is-fixture="<?php echo $isFixture ? '1' : '0'; ?>"
+                     data-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>"
+                     data-subject="<?php echo esc_attr($courseSubjectName !== '' ? strtolower($courseSubjectName) : 'mapping_pending'); ?>"
+                     data-tax-status="<?php echo esc_attr($courseTaxStatus); ?>"
+                     data-video-pending="<?php echo $videoPendingCount > 0 ? '1' : '0'; ?>"
+                     data-mapping-pending="<?php echo ($courseTaxStatus !== 'mapped' || $mappingPendingLessons > 0) ? '1' : '0'; ?>"
+                     data-unsectioned="<?php echo $unsectionedCount > 0 ? '1' : '0'; ?>"
+                     data-search="<?php echo esc_attr($searchHaystack); ?>"
+                     style="<?php echo $isFixture ? 'display: none;' : ''; ?>">
                     <!-- Course Header Bar -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap; gap: 12px;">
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="cnm-course-header-bar">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; flex: 1 1 380px;">
+                            <button type="button"
+                                    class="cnm-course-accordion-btn"
+                                    data-course-id="<?php echo esc_attr($c['id']); ?>"
+                                    aria-expanded="<?php echo $isDefaultExpanded ? 'true' : 'false'; ?>"
+                                    aria-label="Toggle chapters for <?php echo esc_attr($c['title']); ?>">
+                                <svg class="cnm-course-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                            </button>
                             <span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px; background: rgba(214,175,54,0.15); color: #D6AF36; border: 1px solid rgba(214,175,54,0.3); text-transform: uppercase;">
                                 <?php echo esc_html($c['product_code'] ?? 'GENERAL'); ?>
                             </span>
                             <span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.25);">
                                 <?php echo esc_html($examStream . ' • Class ' . $classLevel); ?>
                             </span>
-                            <span style="font-weight: 700; font-size: 17px; color: #fff;">
+                            <span style="font-weight: 700; font-size: 16.5px; color: #fff;">
                                 <?php echo esc_html($c['title']); ?>
                             </span>
-                            <span style="font-size: 12.5px; color: #64748b;">
+                            <span class="cnm-adm-tabular" style="font-size: 12.5px; color: #8A99AD;">
                                 (#<?php echo esc_html($c['id']); ?> &bull; <?php echo count($sections); ?> Chapters &bull; <?php echo $totalLessons; ?> Lessons)
                             </span>
-                            <?php if ($courseTaxStatus !== 'mapped'): ?>
-                                <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3);">Mapping pending</span>
+                            <span class="cnm-readiness-pill <?php echo esc_attr($readinessClass); ?>">
+                                <?php echo (int) $readyLessons; ?>/<?php echo (int) $totalLessons; ?> Ready
+                            </span>
+                            <?php if ($courseTaxStatus === 'mapped' && $courseSubjectName !== ''): ?>
+                                <span class="cnm-badge-mapped">Mapped: <?php echo esc_html($courseSubjectName); ?></span>
+                            <?php else: ?>
+                                <span class="cnm-badge-pending">Mapping pending</span>
+                            <?php endif; ?>
+                            <?php if ($isFixture): ?>
+                                <span class="cnm-badge-fixture">[TEST FIXTURE]</span>
                             <?php endif; ?>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <!-- Admin Preview Chapter Map -->
                             <a href="<?php echo esc_url(site_url('/dashboard/courses/view/' . $c['id'] . '?preview=1')); ?>" target="_blank" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 5px; text-decoration: none;">
                                 👁 Preview Map
                             </a>
-                            <!-- Publication Toggle -->
                             <button type="button" class="cnm-toggle-course-status-btn" data-course-id="<?php echo esc_attr($c['id']); ?>" data-current-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>" style="background: <?php echo $isPublished ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'; ?>; color: <?php echo $isPublished ? '#34d399' : '#f87171'; ?>; border: 1px solid <?php echo $isPublished ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'; ?>; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
                                 <?php echo $isPublished ? '● Published' : '○ Draft'; ?>
                             </button>
-                            <!-- Add Section Button -->
                             <button type="button" class="cnm-btn-add-section" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>" style="background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
                                 + Add Chapter
                             </button>
-                            <!-- Edit Course Button -->
-                            <button type="button" class="cnm-btn-edit-course" data-course='<?php echo esc_attr(json_encode($c)); ?>' style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
+                            <button type="button" class="cnm-btn-edit-course" data-course-id="<?php echo esc_attr($c['id']); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
                                 Edit Course
                             </button>
-                            <!-- Delete Course Button -->
-                            <button type="button" class="cnm-btn-delete-course" data-course-id="<?php echo esc_attr($c['id']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11.5px; padding: 5px 9px; border-radius: 5px; cursor: pointer;">
+                            <button type="button" class="cnm-btn-delete-course" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11.5px; padding: 5px 9px; border-radius: 5px; cursor: pointer;" aria-label="Delete Course">
                                 🗑
                             </button>
                         </div>
                     </div>
 
                     <!-- Course Sections & Lessons Content -->
-                    <div style="padding: 16px 20px;">
+                    <div class="cnm-course-body<?php echo $isDefaultExpanded ? '' : ' is-collapsed'; ?>">
                         <?php if (empty($sections) && empty($unsectioned)): ?>
                             <p style="color: #64748b; font-size: 13.5px; margin: 0; font-style: italic;">No chapters or lessons created in this course yet. Click "+ Add Chapter" above to begin.</p>
                         <?php else: ?>
                             <div style="display: flex; flex-direction: column; gap: 14px;">
-                                <?php foreach ($sections as $sec): 
+                                <?php foreach ($sections as $sec):
                                     $lessons = $sec['lessons'] ?? [];
-                                    $secMeta = $sec['section_meta'] ?? [];
+                                    $secMeta = $sec['section_meta'] ?? ($sec['meta'] ?? []);
                                     $secTaxStatus = $secMeta['taxonomy_status'] ?? ($sec['taxonomy_status'] ?? 'mapping_pending');
                                     $secChapterKey = $secMeta['chapter_key'] ?? ($sec['chapter_key'] ?? '');
                                     $secPrereqNote = $secMeta['prerequisite_note'] ?? ($sec['prerequisite_note'] ?? '');
                                 ?>
-                                    <div class="cnm-section-card" data-section-id="<?php echo esc_attr($sec['id']); ?>" style="background: #0f141a; border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 14px 18px;">
+                                    <div class="cnm-section-card" data-section-id="<?php echo esc_attr($sec['id']); ?>" style="background: #0B1220; border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 14px 18px;">
                                         <!-- Section Header -->
                                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -679,7 +1071,7 @@ include __DIR__ . '/nav-header.php';
                                                 <span style="color: #e2e8f0; font-weight: 700; font-size: 14.5px;">
                                                     <?php echo esc_html($sec['title']); ?>
                                                 </span>
-                                                <span style="color: #64748b; font-size: 12px;">
+                                                <span class="cnm-adm-tabular" style="color: #8A99AD; font-size: 12px;">
                                                     (Order: <?php echo esc_html($sec['sort_order'] ?? 0); ?> &bull; <?php echo count($lessons); ?> Lessons)
                                                 </span>
                                                 <?php if ($secTaxStatus === 'mapped' && !empty($secChapterKey)): ?>
@@ -699,10 +1091,10 @@ include __DIR__ . '/nav-header.php';
                                                 <button type="button" class="cnm-btn-add-lesson" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>" data-section-id="<?php echo esc_attr($sec['id']); ?>" style="background: #D6AF36; color: #000; border: none; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
                                                     + Add Lesson
                                                 </button>
-                                                <button type="button" class="cnm-btn-edit-section" data-section='<?php echo esc_attr(json_encode($sec)); ?>' style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+                                                <button type="button" class="cnm-btn-edit-section" data-section-id="<?php echo esc_attr($sec['id']); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
                                                     Edit Chapter
                                                 </button>
-                                                <button type="button" class="cnm-btn-delete-section" data-section-id="<?php echo esc_attr($sec['id']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11px; padding: 4px 7px; border-radius: 4px; cursor: pointer;">
+                                                <button type="button" class="cnm-btn-delete-section" data-section-id="<?php echo esc_attr($sec['id']); ?>" data-section-title="<?php echo esc_attr($sec['title']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11px; padding: 4px 7px; border-radius: 4px; cursor: pointer;" aria-label="Delete Chapter">
                                                     🗑
                                                 </button>
                                             </div>
@@ -715,88 +1107,27 @@ include __DIR__ . '/nav-header.php';
                                             </div>
                                         <?php else: ?>
                                             <div style="display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 2px solid rgba(255,255,255,0.08);">
-                                                <?php foreach ($lessons as $les): 
-                                                    $isLesPublished = ($les['status'] ?? 'draft') === 'published';
-                                                    $hasPdf = !empty($les['has_resource']);
-                                                    $hasCaptions = !empty($les['has_captions']);
-                                                    $visualsCount = (int) ($les['visuals_count'] ?? 0);
-                                                    $hasFormulaChart = !empty($les['has_formula_chart']);
-                                                    $hasHandbook = !empty($les['has_handbook']);
-                                                    $mediaAvailable = !empty($les['media_available']);
-                                                ?>
-                                                    <div class="cnm-lesson-row" data-lesson-id="<?php echo esc_attr($les['id']); ?>" style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04); border-radius: 6px; padding: 10px 14px; flex-wrap: wrap; gap: 10px;">
-                                                        <div>
-                                                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                                                <span style="color: #D6AF36; font-weight: 700; font-size: 12px;">#<?php echo esc_html($les['sort_order'] ?? 0); ?></span>
-                                                                <strong style="color: #fff; font-size: 14px;"><?php echo esc_html($les['title']); ?></strong>
-                                                                <span style="color: #64748b; font-size: 12px;">(<?php echo gmdate('i:s', (int) ($les['duration_seconds'] ?? 0)); ?>)</span>
-                                                                <?php if ($mediaAvailable): ?>
-                                                                    <span style="font-size: 10.5px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.28); padding: 1px 6px; border-radius: 4px; font-weight: 600;">🎬 <?php echo esc_html($les['media_reference']); ?></span>
-                                                                <?php else: ?>
-                                                                    <span style="font-size: 10.5px; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">⚠ Video pending</span>
-                                                                <?php endif; ?>
-                                                                <?php if ($hasCaptions): ?>
-                                                                    <span style="font-size: 10.5px; background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">CC .vtt</span>
-                                                                <?php endif; ?>
-                                                                <?php if ($visualsCount > 0): ?>
-                                                                    <span style="font-size: 10.5px; background: rgba(242,184,75,0.15); color: #F2B84B; border: 1px solid rgba(242,184,75,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">🖼 <?php echo $visualsCount; ?> Visual<?php echo $visualsCount > 1 ? 's' : ''; ?></span>
-                                                                <?php endif; ?>
-                                                                <?php if ($hasFormulaChart): ?>
-                                                                    <span style="font-size: 10.5px; background: rgba(168,85,247,0.15); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">📐 Formula Chart</span>
-                                                                <?php endif; ?>
-                                                                <?php if ($hasHandbook): ?>
-                                                                    <span style="font-size: 10.5px; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">📖 Handbook</span>
-                                                                <?php endif; ?>
-                                                                <?php if ($hasPdf): ?>
-                                                                    <span style="font-size: 10.5px; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 1px 6px; border-radius: 4px; font-weight: 600;">
-                                                                        📄 <?php echo esc_html($les['resource_title'] ?: 'PDF Notes'); ?>
-                                                                    </span>
-                                                                <?php endif; ?>
-                                                            </div>
-
-                                                            <!-- Taxonomy Breadcrumb & Crosslink -->
-                                                            <div style="font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                                                <?php if (!empty($les['subject_name'])): ?>
-                                                                    <span>📚 <?php echo esc_html($les['subject_name']); ?> &rsaquo; <?php echo esc_html($les['topic_name'] ?? ''); ?> &rsaquo; <strong><?php echo esc_html($les['sub_topic_name'] ?? ''); ?></strong></span>
-                                                                <?php else: ?>
-                                                                    <span style="color: #fbbf24; font-weight: 600;">Mapping pending</span>
-                                                                <?php endif; ?>
-
-                                                                <?php if (!empty($les['linked_practice_lesson_id'])): ?>
-                                                                    <span style="color: #60a5fa;">&bull; 🔗 Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span>
-                                                                <?php endif; ?>
-                                                                <?php if (!empty($les['linked_concept_lesson_id'])): ?>
-                                                                    <span style="color: #D6AF36;">&bull; 🔗 Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                        </div>
-
-                                                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                                            <!-- Admin Preview Link -->
-                                                            <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $les['id'] . '?preview=1')); ?>" target="_blank" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none;">
-                                                                👁 Preview
-                                                            </a>
-                                                            <!-- Lesson Status Toggle -->
-                                                            <button type="button" class="cnm-toggle-lesson-status-btn" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-current-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="background: <?php echo $isLesPublished ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'; ?>; color: <?php echo $isLesPublished ? '#34d399' : '#f87171'; ?>; border: 1px solid <?php echo $isLesPublished ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'; ?>; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 4px; cursor: pointer;">
-                                                                <?php echo $isLesPublished ? '● Published' : '○ Draft'; ?>
-                                                            </button>
-                                                            <!-- Edit Lesson Button -->
-                                                            <button type="button" class="cnm-btn-edit-lesson" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson='<?php echo esc_attr(json_encode($les)); ?>' data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
-                                                                Edit &amp; Supplements
-                                                            </button>
-                                                            <!-- Checkpoint Button -->
-                                                            <button type="button" class="cnm-btn-manage-checkpoint" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>" style="background: rgba(214,175,54,0.12); color: #D6AF36; border: 1px solid rgba(214,175,54,0.3); font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer; font-weight: 600;">🎯 Checkpoint</button>
-                                                            <!-- Delete Lesson Button -->
-                                                            <button type="button" class="cnm-btn-delete-lesson" data-lesson-id="<?php echo esc_attr($les['id']); ?>" style="background: transparent; color: #ef4444; border: 1px solid rgba(239,68,68,0.25); font-size: 11px; padding: 4px 7px; border-radius: 4px; cursor: pointer;">
-                                                                🗑
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                <?php endforeach; ?>
+                                                <?php foreach ($lessons as $les) { $renderAdminLessonRow($les, $c); } ?>
                                             </div>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
+
+                                <?php if (!empty($unsectioned)): ?>
+                                    <!-- Unassigned Lessons Recovery Bucket -->
+                                    <div class="cnm-unsectioned-card">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                                            <div style="display: flex; align-items: center; gap: 8px;">
+                                                <span style="color: #FBBF24; font-weight: 800; font-size: 13.5px;">⚠ Unassigned Lessons — Assign to a Chapter</span>
+                                                <span class="cnm-badge-pending"><?php echo count($unsectioned); ?> lesson<?php echo count($unsectioned) === 1 ? '' : 's'; ?></span>
+                                            </div>
+                                            <span style="font-size: 11.5px; color: #9FB0C7;">Click "Edit &amp; Supplements" on any lesson below to assign it to a chapter.</span>
+                                        </div>
+                                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                                            <?php foreach ($unsectioned as $uLes) { $renderAdminLessonRow($uLes, $c); } ?>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -804,14 +1135,29 @@ include __DIR__ . '/nav-header.php';
             <?php endforeach; ?>
         <?php endif; ?>
     </div>
+
+    <!-- Accessible Confirmation Modal -->
+    <div id="cnm-confirm-modal" class="cnm-confirm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-confirm-modal-title" aria-describedby="cnm-confirm-modal-msg">
+        <div class="cnm-confirm-modal-card">
+            <h3 id="cnm-confirm-modal-title" style="margin: 0 0 8px 0; color: #F4F7FC; font-size: 17px; font-weight: 700;">Confirm Action</h3>
+            <p id="cnm-confirm-modal-msg" style="margin: 0 0 18px 0; color: #BBC7D8; font-size: 13.5px; line-height: 1.5;"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="cnm-confirm-cancel-btn" style="background: transparent; color: #CBD5E1; border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer;">Cancel</button>
+                <button type="button" id="cnm-confirm-ok-btn" style="background: #EF4444; color: #fff; border: none; font-weight: 700; padding: 8px 18px; border-radius: 6px; font-size: 13px; cursor: pointer;">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-Blocking Status Toast -->
+    <div id="cnm-adm-toast" class="cnm-adm-toast" role="status" aria-live="polite"></div>
 </div>
 
 <script>
 window.cnm_rest = window.cnm_rest || { nonce: '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>' };
 window.cnm_curriculum = {
-    taxonomy: <?php echo json_encode($taxonomy); ?>,
-    publishedLessons: <?php echo json_encode($publishedLessons); ?>,
-    courses: <?php echo json_encode($courses); ?>
+    taxonomy: <?php echo wp_json_encode($taxonomy, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
+    publishedLessons: <?php echo wp_json_encode($publishedLessons, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
+    courses: <?php echo wp_json_encode($courses, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
 };
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -820,37 +1166,284 @@ document.addEventListener('DOMContentLoaded', function() {
         'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '')
     };
 
-    // 1. Program Filter Tabs
+    function escapeHtml(val) {
+        return String(val === null || val === undefined ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Toast & Accessible Confirmation Modal Helpers
+    var toastEl = document.getElementById('cnm-adm-toast');
+    var toastTimer = null;
+    function showAdminToast(message, isError) {
+        if (!toastEl) return;
+        toastEl.textContent = message;
+        toastEl.classList.toggle('is-error', !!isError);
+        toastEl.style.display = 'block';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() { toastEl.style.display = 'none'; }, 3600);
+    }
+
+    var confirmModal = document.getElementById('cnm-confirm-modal');
+    var confirmTitleEl = document.getElementById('cnm-confirm-modal-title');
+    var confirmMsgEl = document.getElementById('cnm-confirm-modal-msg');
+    var confirmOkBtn = document.getElementById('cnm-confirm-ok-btn');
+    var confirmCancelBtn = document.getElementById('cnm-confirm-cancel-btn');
+    var pendingConfirmFn = null;
+
+    function closeConfirmModal() {
+        if (confirmModal) confirmModal.style.display = 'none';
+        pendingConfirmFn = null;
+    }
+    function openConfirmModal(title, message, okLabel, onConfirm) {
+        if (!confirmModal) {
+            if (onConfirm) onConfirm();
+            return;
+        }
+        if (confirmTitleEl) confirmTitleEl.textContent = title || 'Confirm Action';
+        if (confirmMsgEl) confirmMsgEl.textContent = message || '';
+        if (confirmOkBtn) confirmOkBtn.textContent = okLabel || 'Delete';
+        pendingConfirmFn = onConfirm || null;
+        confirmModal.style.display = 'flex';
+        if (confirmCancelBtn) confirmCancelBtn.focus();
+    }
+    if (confirmCancelBtn) confirmCancelBtn.addEventListener('click', closeConfirmModal);
+    if (confirmOkBtn) {
+        confirmOkBtn.addEventListener('click', function() {
+            var fn = pendingConfirmFn;
+            closeConfirmModal();
+            if (typeof fn === 'function') fn();
+        });
+    }
+    if (confirmModal) {
+        confirmModal.addEventListener('click', function(e) {
+            if (e.target === confirmModal) closeConfirmModal();
+        });
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && confirmModal && confirmModal.style.display === 'flex') {
+            closeConfirmModal();
+        }
+    });
+
+    // SessionStorage persistence for expanded courses (preserves visibility across reloads & browser tests)
+    var OPEN_COURSES_KEY = 'cnm_admin_open_courses';
+    function getStoredOpenCourses() {
+        try {
+            var raw = sessionStorage.getItem(OPEN_COURSES_KEY);
+            var parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed.map(String) : [];
+        } catch (err) {
+            return [];
+        }
+    }
+    function rememberOpenCourse(courseId) {
+        if (!courseId) return;
+        try {
+            var list = getStoredOpenCourses();
+            var idStr = String(courseId);
+            if (list.indexOf(idStr) === -1) {
+                list.push(idStr);
+                sessionStorage.setItem(OPEN_COURSES_KEY, JSON.stringify(list.slice(-25)));
+            }
+        } catch (err) {}
+    }
+
+    function setCourseExpanded(row, expanded) {
+        if (!row) return;
+        var body = row.querySelector('.cnm-course-body');
+        var btn = row.querySelector('.cnm-course-accordion-btn');
+        if (body) body.classList.toggle('is-collapsed', !expanded);
+        if (btn) btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
+    // Lookup helpers from window.cnm_curriculum.courses
+    function findCourseById(courseId) {
+        var list = (window.cnm_curriculum && window.cnm_curriculum.courses) ? window.cnm_curriculum.courses : [];
+        return list.find(function(item) { return String(item.id) === String(courseId); }) || null;
+    }
+    function findSectionById(courseId, sectionId) {
+        var c = findCourseById(courseId);
+        if (c && Array.isArray(c.sections)) {
+            var found = c.sections.find(function(s) { return String(s.id) === String(sectionId); });
+            if (found) return found;
+        }
+        var list = (window.cnm_curriculum && window.cnm_curriculum.courses) ? window.cnm_curriculum.courses : [];
+        for (var i = 0; i < list.length; i++) {
+            var secs = list[i].sections || [];
+            for (var j = 0; j < secs.length; j++) {
+                if (String(secs[j].id) === String(sectionId)) return secs[j];
+            }
+        }
+        return null;
+    }
+    function findLessonById(courseId, lessonId) {
+        var c = findCourseById(courseId);
+        var pools = c ? [c] : ((window.cnm_curriculum && window.cnm_curriculum.courses) ? window.cnm_curriculum.courses : []);
+        for (var i = 0; i < pools.length; i++) {
+            var secs = pools[i].sections || [];
+            for (var j = 0; j < secs.length; j++) {
+                var lesArr = secs[j].lessons || [];
+                for (var k = 0; k < lesArr.length; k++) {
+                    if (String(lesArr[k].id) === String(lessonId)) return lesArr[k];
+                }
+            }
+            var unsec = pools[i].unsectioned_lessons || [];
+            for (var u = 0; u < unsec.length; u++) {
+                if (String(unsec[u].id) === String(lessonId)) return unsec[u];
+            }
+        }
+        return null;
+    }
+
+    // 1. Sticky Command Toolbar, Program Pills, Fixture Isolation & Accordions
     var filterBtns = document.querySelectorAll('.cnm-filter-pill');
     var courseRows = document.querySelectorAll('.cnm-course-admin-row');
+    var searchInput = document.getElementById('cnm-curriculum-search');
+    var subjectSelect = document.getElementById('cnm-curriculum-subject-filter');
+    var readinessSelect = document.getElementById('cnm-curriculum-readiness-filter');
+    var showFixturesCheckbox = document.getElementById('cnm-toggle-show-fixtures');
+    var resultsCountEl = document.getElementById('cnm-curriculum-results-count');
+    var attnChips = document.querySelectorAll('.cnm-adm-attn-chip');
+    var activeProgramFilter = 'all';
+
+    // Restore any previously interacted courses from sessionStorage
+    var storedOpenIds = getStoredOpenCourses();
+    if (storedOpenIds.length) {
+        courseRows.forEach(function(row) {
+            if (storedOpenIds.indexOf(String(row.getAttribute('data-course-id'))) !== -1) {
+                setCourseExpanded(row, true);
+            }
+        });
+    }
+
+    document.querySelectorAll('.cnm-course-accordion-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var row = btn.closest('.cnm-course-admin-row');
+            var isOpen = btn.getAttribute('aria-expanded') === 'true';
+            setCourseExpanded(row, !isOpen);
+            if (!isOpen && row) {
+                rememberOpenCourse(row.getAttribute('data-course-id'));
+            }
+        });
+    });
+
+    var expandAllBtn = document.getElementById('cnm-btn-expand-all');
+    var collapseAllBtn = document.getElementById('cnm-btn-collapse-all');
+    if (expandAllBtn) {
+        expandAllBtn.addEventListener('click', function() {
+            courseRows.forEach(function(row) {
+                if (row.style.display !== 'none') setCourseExpanded(row, true);
+            });
+        });
+    }
+    if (collapseAllBtn) {
+        collapseAllBtn.addEventListener('click', function() {
+            courseRows.forEach(function(row) { setCourseExpanded(row, false); });
+        });
+    }
+
+    function updateProgramPillCounts(showFixtures) {
+        filterBtns.forEach(function(b) {
+            var lbl = b.getAttribute('data-label') || '';
+            var cnt = showFixtures ? b.getAttribute('data-all-count') : b.getAttribute('data-real-count');
+            if (lbl && cnt !== null) {
+                b.textContent = lbl + ' (' + cnt + ')';
+            }
+        });
+    }
+
+    function applyCurriculumFilters() {
+        var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        var subj = subjectSelect ? subjectSelect.value : 'all';
+        var ready = readinessSelect ? readinessSelect.value : 'all';
+        var showFixtures = showFixturesCheckbox ? showFixturesCheckbox.checked : false;
+        var visibleCount = 0;
+        var poolTotal = 0;
+
+        courseRows.forEach(function(row) {
+            var isFix = row.getAttribute('data-is-fixture') === '1';
+            if (isFix && !showFixtures) {
+                row.style.display = 'none';
+                return;
+            }
+            poolTotal++;
+            var matchProg = (activeProgramFilter === 'all' || row.getAttribute('data-product') === activeProgramFilter);
+            var rowSubj = row.getAttribute('data-subject') || 'mapping_pending';
+            var matchSubj = (subj === 'all') || (subj === 'mapping_pending' ? row.getAttribute('data-tax-status') !== 'mapped' : rowSubj === subj);
+            var matchReady = true;
+            if (ready === 'published') matchReady = (row.getAttribute('data-status') === 'published');
+            else if (ready === 'draft') matchReady = (row.getAttribute('data-status') !== 'published');
+            else if (ready === 'video_pending') matchReady = (row.getAttribute('data-video-pending') === '1');
+            else if (ready === 'mapping_pending') matchReady = (row.getAttribute('data-mapping-pending') === '1');
+            else if (ready === 'unsectioned') matchReady = (row.getAttribute('data-unsectioned') === '1');
+
+            var hay = row.getAttribute('data-search') || '';
+            var matchSearch = !q || hay.indexOf(q) !== -1;
+
+            if (matchProg && matchSubj && matchReady && matchSearch) {
+                row.style.display = 'block';
+                visibleCount++;
+                if (q) setCourseExpanded(row, true);
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        if (resultsCountEl) {
+            resultsCountEl.textContent = 'Showing ' + visibleCount + ' of ' + poolTotal + ' course' + (poolTotal === 1 ? '' : 's');
+        }
+        attnChips.forEach(function(chip) {
+            chip.classList.toggle('is-active', chip.getAttribute('data-attn-filter') === ready);
+        });
+    }
+
     filterBtns.forEach(function(btn) {
         btn.addEventListener('click', function() {
             filterBtns.forEach(function(b) {
+                b.classList.remove('active');
                 b.style.background = 'rgba(255,255,255,0.06)';
                 b.style.color = '#cbd5e1';
                 b.style.border = '1px solid rgba(255,255,255,0.12)';
             });
+            btn.classList.add('active');
             btn.style.background = '#D6AF36';
             btn.style.color = '#000';
             btn.style.border = 'none';
-
-            var filter = btn.getAttribute('data-filter');
-            courseRows.forEach(function(row) {
-                if (filter === 'all' || row.getAttribute('data-product') === filter) {
-                    row.style.display = 'block';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
+            activeProgramFilter = btn.getAttribute('data-filter') || 'all';
+            applyCurriculumFilters();
         });
     });
 
-    // 2. Course Status Toggle
+    if (searchInput) searchInput.addEventListener('input', applyCurriculumFilters);
+    if (subjectSelect) subjectSelect.addEventListener('change', applyCurriculumFilters);
+    if (readinessSelect) readinessSelect.addEventListener('change', applyCurriculumFilters);
+    if (showFixturesCheckbox) {
+        showFixturesCheckbox.addEventListener('change', function() {
+            updateProgramPillCounts(showFixturesCheckbox.checked);
+            applyCurriculumFilters();
+        });
+    }
+    attnChips.forEach(function(chip) {
+        chip.addEventListener('click', function() {
+            var target = chip.getAttribute('data-attn-filter');
+            if (readinessSelect) {
+                readinessSelect.value = (readinessSelect.value === target) ? 'all' : target;
+            }
+            applyCurriculumFilters();
+        });
+    });
+
+    // 2. Optimistic Non-Reloading Course Status Toggle
     document.querySelectorAll('.cnm-toggle-course-status-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var courseId = btn.getAttribute('data-course-id');
             var currStatus = btn.getAttribute('data-current-status');
             var newStatus = currStatus === 'published' ? 'draft' : 'published';
+            var origText = btn.textContent;
             btn.disabled = true;
             btn.textContent = 'Updating...';
 
@@ -861,17 +1454,38 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(function(r) { return r.json(); })
             .then(function(d) {
-                if (d.success) window.location.reload();
-                else { alert('Failed: ' + (d.message || d.error)); btn.disabled = false; }
+                btn.disabled = false;
+                if (d.success) {
+                    var isPub = (newStatus === 'published');
+                    btn.setAttribute('data-current-status', newStatus);
+                    btn.textContent = isPub ? '● Published' : '○ Draft';
+                    btn.style.background = isPub ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
+                    btn.style.color = isPub ? '#34d399' : '#f87171';
+                    btn.style.borderColor = isPub ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)';
+                    var row = btn.closest('.cnm-course-admin-row');
+                    if (row) row.setAttribute('data-status', newStatus);
+                    var cObj = findCourseById(courseId);
+                    if (cObj) cObj.status = newStatus;
+                    showAdminToast('Course #' + courseId + ' set to ' + (isPub ? 'Published' : 'Draft') + '.', false);
+                } else {
+                    btn.textContent = origText;
+                    showAdminToast('Failed: ' + (d.message || d.error || 'Could not update course.'), true);
+                }
+            })
+            .catch(function(err) {
+                btn.disabled = false;
+                btn.textContent = origText;
+                showAdminToast('Network error: ' + err.message, true);
             });
         });
     });
 
-    // 3. Explicit Lesson Publish / Unpublish Toggle (Enforces readiness before publication)
+    // 3. Optimistic Non-Reloading Lesson Publish / Unpublish Toggle
     document.querySelectorAll('.cnm-toggle-lesson-status-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var lessonId = btn.getAttribute('data-lesson-id');
             var currStatus = btn.getAttribute('data-current-status');
+            var newStatus = currStatus === 'published' ? 'draft' : 'published';
             var endpoint = currStatus === 'published'
                 ? ('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/unpublish')
                 : ('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/publish');
@@ -886,17 +1500,32 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(function(r) { return r.json(); })
             .then(function(d) {
+                btn.disabled = false;
                 if (d.success) {
-                    window.location.reload();
+                    var isPub = (newStatus === 'published');
+                    btn.setAttribute('data-current-status', newStatus);
+                    btn.textContent = isPub ? '● Published' : '○ Draft';
+                    btn.style.background = isPub ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
+                    btn.style.color = isPub ? '#34d399' : '#f87171';
+                    btn.style.borderColor = isPub ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)';
+                    var lRow = btn.closest('.cnm-lesson-row');
+                    if (lRow) lRow.setAttribute('data-lesson-status', newStatus);
+                    var lObj = findLessonById(null, lessonId);
+                    if (lObj) lObj.status = newStatus;
+                    showAdminToast('Lesson #' + lessonId + ' ' + (isPub ? 'published.' : 'reverted to draft.'), false);
                 } else {
                     var msg = d.message || d.error || 'Publication check failed.';
                     if (d.missing_requirements && d.missing_requirements.length) {
-                        msg += '\n• ' + d.missing_requirements.join('\n• ');
+                        msg += ' (' + d.missing_requirements.join('; ') + ')';
                     }
-                    alert(msg);
-                    btn.disabled = false;
+                    showAdminToast(msg, true);
                     btn.textContent = origText;
                 }
+            })
+            .catch(function(err) {
+                btn.disabled = false;
+                btn.textContent = origText;
+                showAdminToast('Network error: ' + err.message, true);
             });
         });
     });
@@ -923,8 +1552,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.querySelectorAll('.cnm-btn-edit-course').forEach(function(btn) {
         btn.addEventListener('click', function() {
-            var data = JSON.parse(btn.getAttribute('data-course'));
-            var meta = data.course_meta || {};
+            var courseId = btn.getAttribute('data-course-id');
+            var data = findCourseById(courseId) || (btn.getAttribute('data-course') ? JSON.parse(btn.getAttribute('data-course')) : null);
+            if (!data) return;
+            var meta = data.meta || data.course_meta || {};
             document.getElementById('cnm-course-form-title').textContent = 'Edit Course #' + data.id;
             document.getElementById('cnm-course-field-id').value = data.id;
             document.getElementById('cnm-course-field-title').value = data.title || '';
@@ -944,13 +1575,20 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.cnm-btn-delete-course').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var courseId = btn.getAttribute('data-course-id');
-            if (!confirm('Are you sure you want to delete Course #' + courseId + '? All sections and lessons inside will be permanently deleted.')) return;
-            fetch('/wp-json/cnm-dashboard/v1/courses/' + courseId, { method: 'DELETE', headers: restHeaders })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.success) window.location.reload();
-                else alert('Error: ' + (d.message || d.error));
-            });
+            var courseTitle = btn.getAttribute('data-course-title') || ('Course #' + courseId);
+            openConfirmModal(
+                'Delete Course #' + courseId + '?',
+                'Permanently delete "' + courseTitle + '"? All chapters and lessons inside will be permanently deleted.',
+                'Delete Course',
+                function() {
+                    fetch('/wp-json/cnm-dashboard/v1/courses/' + courseId, { method: 'DELETE', headers: restHeaders })
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) {
+                        if (d.success) window.location.reload();
+                        else showAdminToast('Error: ' + (d.message || d.error), true);
+                    });
+                }
+            );
         });
     });
 
@@ -975,10 +1613,15 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch(url, { method: 'POST', headers: restHeaders, body: JSON.stringify(payload) })
             .then(function(r) { return r.json(); })
             .then(function(d) {
-                if (d.success) window.location.reload();
-                else alert('Error: ' + (d.message || d.error));
+                if (d.success) {
+                    var savedId = courseId || d.course_id || (d.course && d.course.id);
+                    if (savedId) rememberOpenCourse(savedId);
+                    window.location.reload();
+                } else {
+                    showAdminToast('Error: ' + (d.message || d.error), true);
+                }
             })
-            .catch(function(err) { alert('Request failed: ' + err.message); });
+            .catch(function(err) { showAdminToast('Request failed: ' + err.message, true); });
         });
     }
 
@@ -1032,10 +1675,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.querySelectorAll('.cnm-btn-edit-section').forEach(function(btn) {
         btn.addEventListener('click', function() {
-            var data = JSON.parse(btn.getAttribute('data-section'));
-            var meta = data.section_meta || {};
+            var courseId = btn.getAttribute('data-course-id');
+            var sectionId = btn.getAttribute('data-section-id');
+            var data = findSectionById(courseId, sectionId) || (btn.getAttribute('data-section') ? JSON.parse(btn.getAttribute('data-section')) : null);
+            if (!data) return;
+            var meta = data.meta || data.section_meta || {};
             document.getElementById('cnm-section-modal-title').textContent = 'Edit Chapter #' + data.id;
-            document.getElementById('cnm-section-course-id').value = data.course_id;
+            document.getElementById('cnm-section-course-id').value = data.course_id || courseId;
             document.getElementById('cnm-section-id').value = data.id;
             document.getElementById('cnm-section-title').value = data.title || '';
             document.getElementById('cnm-section-sort').value = data.sort_order || 0;
@@ -1054,13 +1700,20 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.cnm-btn-delete-section').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var sectionId = btn.getAttribute('data-section-id');
-            if (!confirm('Are you sure you want to delete this chapter?')) return;
-            fetch('/wp-json/cnm-dashboard/v1/courses/sections/' + sectionId, { method: 'DELETE', headers: restHeaders })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.success) window.location.reload();
-                else alert('Error: ' + (d.message || d.error));
-            });
+            var secTitle = btn.getAttribute('data-section-title') || ('Chapter #' + sectionId);
+            openConfirmModal(
+                'Delete Chapter?',
+                'Are you sure you want to delete "' + secTitle + '"?',
+                'Delete Chapter',
+                function() {
+                    fetch('/wp-json/cnm-dashboard/v1/courses/sections/' + sectionId, { method: 'DELETE', headers: restHeaders })
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) {
+                        if (d.success) window.location.reload();
+                        else showAdminToast('Error: ' + (d.message || d.error), true);
+                    });
+                }
+            );
         });
     });
 
@@ -1088,8 +1741,12 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch(url, { method: 'POST', headers: restHeaders, body: JSON.stringify(payload) })
             .then(function(r) { return r.json(); })
             .then(function(d) {
-                if (d.success) window.location.reload();
-                else alert('Error: ' + (d.message || d.error));
+                if (d.success) {
+                    rememberOpenCourse(courseId);
+                    window.location.reload();
+                } else {
+                    showAdminToast('Error: ' + (d.message || d.error), true);
+                }
             });
         });
     }
@@ -1252,20 +1909,212 @@ document.addEventListener('DOMContentLoaded', function() {
     function renderAttachedVisualsList(lessonId, visuals) {
         var listEl = document.getElementById('cnm-attached-visuals-list');
         if (!listEl) return;
-        listEl.innerHTML = '';
+        listEl.textContent = '';
         if (!Array.isArray(visuals) || !visuals.length) {
-            listEl.innerHTML = '<div style="font-size: 11.5px; color: #64748b; font-style: italic;">No concept visuals attached yet.</div>';
+            var emptyDiv = document.createElement('div');
+            emptyDiv.style.cssText = 'font-size: 11.5px; color: #64748b; font-style: italic;';
+            emptyDiv.textContent = 'No concept visuals attached yet.';
+            listEl.appendChild(emptyDiv);
             return;
         }
         visuals.forEach(function(v) {
             var row = document.createElement('div');
             row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #0f141a; border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; padding: 6px 10px; font-size: 12px;';
-            row.innerHTML = '<div><strong style="color: #F2B84B;">' + (v.label || 'Visual') + ':</strong> <span style="color: #fff;">' + (v.title || v.filename) + '</span> <span style="color: #64748b;">(Alt: ' + (v.alt_text || '') + ')</span></div>' +
-                '<div style="display: flex; gap: 6px;"><a href="/dashboard/courses/lesson/' + lessonId + '/visual/' + v.id + '?preview=1" target="_blank" style="color: #38bdf8; text-decoration: none; font-size: 11px;">View</a>' +
-                '<button type="button" class="cnm-btn-del-visual" data-visual-id="' + v.id + '" style="background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); border-radius: 3px; padding: 1px 6px; font-size: 11px; cursor: pointer;">Remove</button></div>';
+
+            var left = document.createElement('div');
+            var labelEl = document.createElement('strong');
+            labelEl.style.color = '#F2B84B';
+            labelEl.textContent = (v.label || 'Visual') + ': ';
+            var titleEl = document.createElement('span');
+            titleEl.style.color = '#fff';
+            titleEl.textContent = v.title || v.filename || '';
+            var altEl = document.createElement('span');
+            altEl.style.color = '#64748b';
+            altEl.textContent = ' (Alt: ' + (v.alt_text || '') + ')';
+            left.appendChild(labelEl);
+            left.appendChild(titleEl);
+            left.appendChild(altEl);
+
+            var right = document.createElement('div');
+            right.style.cssText = 'display: flex; gap: 6px;';
+            var viewLink = document.createElement('a');
+            viewLink.href = '/dashboard/courses/lesson/' + encodeURIComponent(String(lessonId)) + '/visual/' + encodeURIComponent(String(v.id)) + '?preview=1';
+            viewLink.target = '_blank';
+            viewLink.style.cssText = 'color: #38bdf8; text-decoration: none; font-size: 11px;';
+            viewLink.textContent = 'View';
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'cnm-btn-del-visual';
+            delBtn.setAttribute('data-visual-id', String(v.id));
+            delBtn.style.cssText = 'background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); border-radius: 3px; padding: 1px 6px; font-size: 11px; cursor: pointer;';
+            delBtn.textContent = 'Remove';
+            right.appendChild(viewLink);
+            right.appendChild(delBtn);
+
+            row.appendChild(left);
+            row.appendChild(right);
             listEl.appendChild(row);
         });
     }
+
+    // Live mm:ss duration readout & 1-click sample video chip
+    var durInput = document.getElementById('cnm-lesson-duration');
+    var durReadout = document.getElementById('cnm-lesson-duration-readout');
+    function updateDurationReadout() {
+        if (!durInput || !durReadout) return;
+        var secs = Math.max(0, parseInt(durInput.value || '0', 10) || 0);
+        if (secs >= 3600) {
+            durReadout.textContent = Math.floor(secs / 3600) + 'h ' + Math.floor((secs % 3600) / 60) + 'm';
+        } else {
+            durReadout.textContent = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+        }
+    }
+    if (durInput) durInput.addEventListener('input', updateDurationReadout);
+
+    var useSampleBtn = document.getElementById('cnm-btn-use-sample-video');
+    if (useSampleBtn) {
+        useSampleBtn.addEventListener('click', function() {
+            var mediaField = document.getElementById('cnm-lesson-media-ref');
+            if (mediaField) mediaField.value = 'sample_lecture.mp4';
+        });
+    }
+
+    // Visual Row Builders for Formula Chart & Handbook Sections
+    var formulaBuilderEl = document.getElementById('cnm-formula-visual-builder');
+    var formulaJsonTextarea = document.getElementById('cnm-formula-chart-entries');
+    var formulaJsonWrap = document.getElementById('cnm-formula-json-wrap');
+    var addFormulaRowBtn = document.getElementById('cnm-btn-add-formula-row');
+    var toggleFormulaJsonBtn = document.getElementById('cnm-btn-toggle-formula-json');
+
+    function syncFormulaBuilderToJson() {
+        if (!formulaBuilderEl || !formulaJsonTextarea) return;
+        var rows = formulaBuilderEl.querySelectorAll('.cnm-vbuilder-row');
+        var out = [];
+        rows.forEach(function(r) {
+            var name = (r.querySelector('[data-f="name"]').value || '').trim();
+            var expr = (r.querySelector('[data-f="expression"]').value || '').trim();
+            var units = (r.querySelector('[data-f="units"]').value || '').trim();
+            var cond = (r.querySelector('[data-f="conditions"]').value || '').trim();
+            if (name || expr || units || cond) {
+                out.push({ name: name, expression: expr, units: units, conditions: cond });
+            }
+        });
+        formulaJsonTextarea.value = out.length ? JSON.stringify(out, null, 2) : '';
+    }
+    function appendFormulaRow(item) {
+        if (!formulaBuilderEl) return;
+        item = item || {};
+        var row = document.createElement('div');
+        row.className = 'cnm-vbuilder-row';
+        var fields = [
+            { k: 'name', ph: 'Formula Name (e.g. Moment of Inertia)' },
+            { k: 'expression', ph: 'Expression (e.g. I = Σ m_i r_i²)' },
+            { k: 'units', ph: 'Units (e.g. kg·m²)' },
+            { k: 'conditions', ph: 'Axis / Conditions' }
+        ];
+        fields.forEach(function(f) {
+            var inp = document.createElement('input');
+            inp.type = 'text';
+            inp.setAttribute('data-f', f.k);
+            inp.placeholder = f.ph;
+            inp.value = item[f.k] || '';
+            inp.addEventListener('input', syncFormulaBuilderToJson);
+            row.appendChild(inp);
+        });
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cnm-vbuilder-del-btn';
+        del.textContent = '×';
+        del.title = 'Remove row';
+        del.addEventListener('click', function() { row.remove(); syncFormulaBuilderToJson(); });
+        row.appendChild(del);
+        formulaBuilderEl.appendChild(row);
+    }
+    function hydrateFormulaBuilderFromJson() {
+        if (!formulaBuilderEl || !formulaJsonTextarea) return;
+        formulaBuilderEl.innerHTML = '';
+        var raw = formulaJsonTextarea.value.trim();
+        if (!raw) return;
+        try {
+            var arr = JSON.parse(raw);
+            if (Array.isArray(arr)) arr.forEach(appendFormulaRow);
+        } catch (err) {}
+    }
+    if (addFormulaRowBtn) addFormulaRowBtn.addEventListener('click', function() { appendFormulaRow({}); });
+    if (toggleFormulaJsonBtn && formulaJsonWrap) {
+        toggleFormulaJsonBtn.addEventListener('click', function() {
+            formulaJsonWrap.style.display = (formulaJsonWrap.style.display === 'none') ? 'block' : 'none';
+        });
+    }
+    if (formulaJsonTextarea) formulaJsonTextarea.addEventListener('blur', hydrateFormulaBuilderFromJson);
+
+    var handbookBuilderEl = document.getElementById('cnm-handbook-visual-builder');
+    var handbookJsonTextarea = document.getElementById('cnm-handbook-sections');
+    var handbookJsonWrap = document.getElementById('cnm-handbook-json-wrap');
+    var addHandbookRowBtn = document.getElementById('cnm-btn-add-handbook-row');
+    var toggleHandbookJsonBtn = document.getElementById('cnm-btn-toggle-handbook-json');
+
+    function syncHandbookBuilderToJson() {
+        if (!handbookBuilderEl || !handbookJsonTextarea) return;
+        var rows = handbookBuilderEl.querySelectorAll('.cnm-vbuilder-row');
+        var out = [];
+        rows.forEach(function(r, idx) {
+            var title = (r.querySelector('[data-h="title"]').value || '').trim();
+            var content = (r.querySelector('[data-h="content"]').value || '').trim();
+            var takeaway = (r.querySelector('[data-h="key_takeaway"]').value || '').trim();
+            var fnote = (r.querySelector('[data-h="formula_note"]').value || '').trim();
+            if (title || content || takeaway || fnote) {
+                out.push({ id: 'sec-' + (idx + 1), title: title, content: content, key_takeaway: takeaway, formula_note: fnote });
+            }
+        });
+        handbookJsonTextarea.value = out.length ? JSON.stringify(out, null, 2) : '';
+    }
+    function appendHandbookRow(item) {
+        if (!handbookBuilderEl) return;
+        item = item || {};
+        var row = document.createElement('div');
+        row.className = 'cnm-vbuilder-row';
+        var fields = [
+            { k: 'title', ph: 'Section Title' },
+            { k: 'content', ph: 'Concept Explanation' },
+            { k: 'key_takeaway', ph: 'Key Takeaway' },
+            { k: 'formula_note', ph: 'Formula Note' }
+        ];
+        fields.forEach(function(f) {
+            var inp = document.createElement('input');
+            inp.type = 'text';
+            inp.setAttribute('data-h', f.k);
+            inp.placeholder = f.ph;
+            inp.value = item[f.k] || '';
+            inp.addEventListener('input', syncHandbookBuilderToJson);
+            row.appendChild(inp);
+        });
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cnm-vbuilder-del-btn';
+        del.textContent = '×';
+        del.title = 'Remove section';
+        del.addEventListener('click', function() { row.remove(); syncHandbookBuilderToJson(); });
+        row.appendChild(del);
+        handbookBuilderEl.appendChild(row);
+    }
+    function hydrateHandbookBuilderFromJson() {
+        if (!handbookBuilderEl || !handbookJsonTextarea) return;
+        handbookBuilderEl.innerHTML = '';
+        var raw = handbookJsonTextarea.value.trim();
+        if (!raw) return;
+        try {
+            var arr = JSON.parse(raw);
+            if (Array.isArray(arr)) arr.forEach(appendHandbookRow);
+        } catch (err) {}
+    }
+    if (addHandbookRowBtn) addHandbookRowBtn.addEventListener('click', function() { appendHandbookRow({}); });
+    if (toggleHandbookJsonBtn && handbookJsonWrap) {
+        toggleHandbookJsonBtn.addEventListener('click', function() {
+            handbookJsonWrap.style.display = (handbookJsonWrap.style.display === 'none') ? 'block' : 'none';
+        });
+    }
+    if (handbookJsonTextarea) handbookJsonTextarea.addEventListener('blur', hydrateHandbookBuilderFromJson);
 
     // Open Lesson Modal for New Lesson
     document.querySelectorAll('.cnm-btn-add-lesson').forEach(function(btn) {
@@ -1289,15 +2138,18 @@ document.addEventListener('DOMContentLoaded', function() {
             setupCrosslinkDropdown(productCode, '');
             populateTaxonomyTopics(null, null);
             document.getElementById('cnm-lesson-duration').value = 600;
-            document.getElementById('cnm-lesson-media-ref').value = 'sample_lecture.mp4';
+            updateDurationReadout();
+            document.getElementById('cnm-lesson-media-ref').value = '';
             document.getElementById('cnm-lesson-description').value = '';
             document.getElementById('cnm-lesson-outline-text').value = '';
             document.getElementById('cnm-formula-chart-title').value = '';
             document.getElementById('cnm-formula-chart-overview').value = '';
             document.getElementById('cnm-formula-chart-entries').value = '';
+            hydrateFormulaBuilderFromJson();
             document.getElementById('cnm-handbook-title').value = '';
             document.getElementById('cnm-handbook-summary').value = '';
             document.getElementById('cnm-handbook-sections').value = '';
+            hydrateHandbookBuilderFromJson();
             renderAttachedVisualsList('', []);
             lessonModal.style.display = 'flex';
         });
@@ -1306,8 +2158,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // Open Lesson Modal for Edit
     document.querySelectorAll('.cnm-btn-edit-lesson').forEach(function(btn) {
         btn.addEventListener('click', function() {
-            var les = JSON.parse(btn.getAttribute('data-lesson'));
             var courseId = btn.getAttribute('data-course-id');
+            var lessonId = btn.getAttribute('data-lesson-id');
+            var les = findLessonById(courseId, lessonId) || (btn.getAttribute('data-lesson') ? JSON.parse(btn.getAttribute('data-lesson')) : null);
+            if (!les) return;
             var productCode = btn.getAttribute('data-product-code');
 
             document.getElementById('cnm-lesson-modal-title').textContent = 'Edit Lesson #' + les.id;
@@ -1315,6 +2169,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('cnm-lesson-id').value = les.id;
             document.getElementById('cnm-lesson-title').value = les.title || '';
             document.getElementById('cnm-lesson-duration').value = les.duration_seconds || 600;
+            updateDurationReadout();
             document.getElementById('cnm-lesson-status').value = les.status || 'draft';
             document.getElementById('cnm-lesson-sort').value = les.sort_order || 0;
             document.getElementById('cnm-lesson-media-ref').value = les.media_reference || '';
@@ -1362,14 +2217,16 @@ document.addEventListener('DOMContentLoaded', function() {
             var fc = les.formula_chart || null;
             document.getElementById('cnm-formula-chart-title').value = fc ? (fc.title || '') : '';
             document.getElementById('cnm-formula-chart-overview').value = fc ? (fc.overview || '') : '';
-            document.getElementById('cnm-formula-chart-entries').value = (fc && fc.entries) ? JSON.stringify(fc.entries) : '';
+            document.getElementById('cnm-formula-chart-entries').value = (fc && fc.entries) ? JSON.stringify(fc.entries, null, 2) : '';
+            hydrateFormulaBuilderFromJson();
             document.getElementById('cnm-btn-delete-formula-chart').style.display = fc ? 'inline-block' : 'none';
 
             // Handbook UI
             var hb = les.handbook || null;
             document.getElementById('cnm-handbook-title').value = hb ? (hb.title || '') : '';
             document.getElementById('cnm-handbook-summary').value = hb ? (hb.summary || '') : '';
-            document.getElementById('cnm-handbook-sections').value = (hb && hb.sections) ? JSON.stringify(hb.sections) : '';
+            document.getElementById('cnm-handbook-sections').value = (hb && hb.sections) ? JSON.stringify(hb.sections, null, 2) : '';
+            hydrateHandbookBuilderFromJson();
             document.getElementById('cnm-btn-delete-handbook').style.display = hb ? 'inline-block' : 'none';
 
             // Attached Resource UI
@@ -1696,13 +2553,20 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.cnm-btn-delete-lesson').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var lessonId = btn.getAttribute('data-lesson-id');
-            if (!confirm('Are you sure you want to delete Lesson #' + lessonId + '? Progress and attached PDF will be deleted.')) return;
-            fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId, { method: 'DELETE', headers: restHeaders })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.success) window.location.reload();
-                else alert('Error: ' + (d.message || d.error));
-            });
+            var lessonTitle = btn.getAttribute('data-lesson-title') || ('Lesson #' + lessonId);
+            openConfirmModal(
+                'Delete Lesson #' + lessonId + '?',
+                'Are you sure you want to delete "' + lessonTitle + '"? Student progress and attached PDF will be permanently deleted.',
+                'Delete Lesson',
+                function() {
+                    fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId, { method: 'DELETE', headers: restHeaders })
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) {
+                        if (d.success) window.location.reload();
+                        else showAdminToast('Error: ' + (d.message || d.error), true);
+                    });
+                }
+            );
         });
     });
 
@@ -1711,19 +2575,26 @@ document.addEventListener('DOMContentLoaded', function() {
     if (deleteResourceBtn) {
         deleteResourceBtn.addEventListener('click', function() {
             var lessonId = document.getElementById('cnm-lesson-id').value;
-            if (!lessonId || !confirm('Remove attached protected PDF resource from this lesson?')) return;
-            fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/resource', { method: 'DELETE', headers: restHeaders })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.success) {
-                    document.getElementById('cnm-attached-resource-box').style.display = 'none';
-                    lessonModalSuccess.textContent = 'Protected PDF removed.';
-                    lessonModalSuccess.style.display = 'block';
-                } else {
-                    lessonModalError.textContent = d.message || d.error;
-                    lessonModalError.style.display = 'block';
+            if (!lessonId) return;
+            openConfirmModal(
+                'Remove Attached PDF?',
+                'Remove the attached protected PDF resource from Lesson #' + lessonId + '?',
+                'Remove PDF',
+                function() {
+                    fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/resource', { method: 'DELETE', headers: restHeaders })
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) {
+                        if (d.success) {
+                            document.getElementById('cnm-attached-resource-box').style.display = 'none';
+                            lessonModalSuccess.textContent = 'Protected PDF removed.';
+                            lessonModalSuccess.style.display = 'block';
+                        } else {
+                            lessonModalError.textContent = d.message || d.error;
+                            lessonModalError.style.display = 'block';
+                        }
+                    });
                 }
-            });
+            );
         });
     }
 
@@ -1800,9 +2671,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (!upData.success) {
                             throw new Error(upData.message || upData.error || 'Lesson saved, but PDF upload failed.');
                         }
+                        rememberOpenCourse(courseId);
                         window.location.reload();
                     });
                 } else {
+                    rememberOpenCourse(courseId);
                     window.location.reload();
                 }
             })
@@ -1815,10 +2688,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // 7. Student Inspector
+    // 7. Student Inspector (with live student filter)
     var toggleInspectorBtn = document.getElementById('cnm-btn-toggle-inspector');
     var inspectorCard = document.getElementById('cnm-student-inspector-card');
     var closeInspectorBtn = document.getElementById('cnm-btn-close-inspector');
+    var studentSearchInput = document.getElementById('cnm-inspector-student-search');
     if (toggleInspectorBtn && inspectorCard) {
         toggleInspectorBtn.addEventListener('click', function() {
             inspectorCard.style.display = inspectorCard.style.display === 'none' ? 'block' : 'none';
@@ -1831,14 +2705,25 @@ document.addEventListener('DOMContentLoaded', function() {
     var loadProgressBtn = document.getElementById('cnm-btn-load-student-progress');
     var studentSelect = document.getElementById('cnm-inspector-student-select');
     var resultsBox = document.getElementById('cnm-inspector-results');
+    if (studentSearchInput && studentSelect) {
+        studentSearchInput.addEventListener('input', function() {
+            var q = studentSearchInput.value.trim().toLowerCase();
+            Array.prototype.forEach.call(studentSelect.options, function(opt, idx) {
+                if (idx === 0) return;
+                opt.hidden = !!(q && opt.textContent.toLowerCase().indexOf(q) === -1);
+            });
+        });
+    }
     if (loadProgressBtn && studentSelect && resultsBox) {
         loadProgressBtn.addEventListener('click', function() {
             var studentId = studentSelect.value;
-            if (!studentId) { alert('Select student'); return; }
+            if (!studentId) { showAdminToast('Please select a student first.', true); return; }
             loadProgressBtn.disabled = true;
             loadProgressBtn.textContent = 'Loading...';
 
-            fetch('/wp-json/cnm-dashboard/v1/courses/admin/student-progress/' + studentId)
+            fetch('/wp-json/cnm-dashboard/v1/courses/admin/student-progress/' + encodeURIComponent(studentId), {
+                headers: restHeaders
+            })
             .then(function(r) { return r.json(); })
             .then(function(d) {
                 loadProgressBtn.disabled = false;
@@ -1847,10 +2732,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     resultsBox.style.display = 'block';
                     var sum = d.summary || {};
                     var courses = d.courses || [];
-                    var html = '<div style="color: #fff; font-size: 14px; margin-bottom: 12px;"><strong>Student #' + studentId + ' Summary:</strong></div>';
+                    var html = '<div style="color: #fff; font-size: 14px; margin-bottom: 12px;"><strong>Student #' + escapeHtml(studentId) + ' Summary:</strong></div>';
                     html += '<div style="display: flex; gap: 16px; margin-bottom: 16px;">';
-                    html += '<div style="background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 4px;"><span style="color: #94a3b8; font-size: 11px;">Enrolled Courses:</span> <strong style="color: #D6AF36;">' + (sum.enrolled_courses_count || courses.length) + '</strong></div>';
-                    html += '<div style="background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 4px;"><span style="color: #94a3b8; font-size: 11px;">Completed Lectures:</span> <strong style="color: #34d399;">' + (sum.completed_lectures_count || 0) + '</strong></div>';
+                    html += '<div style="background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 4px;"><span style="color: #94a3b8; font-size: 11px;">Enrolled Courses:</span> <strong style="color: #D6AF36;">' + escapeHtml(sum.enrolled_courses_count || courses.length) + '</strong></div>';
+                    html += '<div style="background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 4px;"><span style="color: #94a3b8; font-size: 11px;">Completed Lectures:</span> <strong style="color: #34d399;">' + escapeHtml(sum.completed_lectures_count || 0) + '</strong></div>';
                     html += '</div>';
 
                     if (courses.length === 0) {
@@ -1860,18 +2745,23 @@ document.addEventListener('DOMContentLoaded', function() {
                         html += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left;"><th style="padding: 6px;">Course</th><th style="padding: 6px;">Program</th><th style="padding: 6px;">Lessons</th><th style="padding: 6px;">Progress</th></tr>';
                         courses.forEach(function(c) {
                             html += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">';
-                            html += '<td style="padding: 6px; color: #fff;">' + c.title + '</td>';
-                            html += '<td style="padding: 6px;">' + (c.product_code || '').toUpperCase() + '</td>';
-                            html += '<td style="padding: 6px;">' + c.completed_lessons + ' / ' + c.total_lessons + '</td>';
-                            html += '<td style="padding: 6px; color: #34d399;">' + c.progress_percent + '%</td>';
+                            html += '<td style="padding: 6px; color: #fff;">' + escapeHtml(c.title) + '</td>';
+                            html += '<td style="padding: 6px;">' + escapeHtml((c.product_code || '').toUpperCase()) + '</td>';
+                            html += '<td style="padding: 6px;">' + escapeHtml(c.completed_lessons) + ' / ' + escapeHtml(c.total_lessons) + '</td>';
+                            html += '<td style="padding: 6px; color: #34d399;">' + escapeHtml(c.progress_percent) + '%</td>';
                             html += '</tr>';
                         });
                         html += '</table>';
                     }
                     resultsBox.innerHTML = html;
                 } else {
-                    alert('Failed: ' + (d.message || d.error));
+                    showAdminToast('Failed: ' + (d.message || d.error || 'Unable to load progress.'), true);
                 }
+            })
+            .catch(function(err) {
+                loadProgressBtn.disabled = false;
+                loadProgressBtn.textContent = 'Load Progress';
+                showAdminToast('Network error: ' + err.message, true);
             });
         });
     }
@@ -1921,11 +2811,11 @@ document.addEventListener('DOMContentLoaded', function() {
         html += '<button type="button" class="cnm-btn-remove-q" style="background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.25); border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer;">Remove</button>';
         html += '</div>';
 
-        html += '<input type="hidden" class="cnm-q-id" value="' + qId + '">';
+        html += '<input type="hidden" class="cnm-q-id" value="' + escapeHtml(qId) + '">';
 
         html += '<div style="margin-bottom: 12px;">';
         html += '<label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Question Prompt Text *</label>';
-        html += '<textarea class="cnm-q-prompt" required rows="2" style="width: 100%; box-sizing: border-box; background: #161c24; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 13px;">' + promptText + '</textarea>';
+        html += '<textarea class="cnm-q-prompt" required rows="2" style="width: 100%; box-sizing: border-box; background: #161c24; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 13px;">' + escapeHtml(promptText) + '</textarea>';
         html += '</div>';
 
         html += '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">';
@@ -1935,14 +2825,14 @@ document.addEventListener('DOMContentLoaded', function() {
             html += '<div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; padding: 6px 10px;">';
             html += '<input type="radio" name="chk_correct_choice_' + qIndex + '" value="' + letter + '" ' + isChecked + ' class="cnm-q-correct-radio" title="Mark as correct answer">';
             html += '<strong style="color: #D6AF36; font-size: 12px; width: 14px;">' + letter + '</strong>';
-            html += '<input type="text" class="cnm-q-choice-text" data-choice-id="' + letter + '" value="' + chVal + '" placeholder="Choice ' + letter + '" required style="flex: 1; background: transparent; color: #fff; border: none; font-size: 12.5px;">';
+            html += '<input type="text" class="cnm-q-choice-text" data-choice-id="' + letter + '" value="' + escapeHtml(chVal) + '" placeholder="Choice ' + letter + '" required style="flex: 1; background: transparent; color: #fff; border: none; font-size: 12.5px;">';
             html += '</div>';
         });
         html += '</div>';
 
         html += '<div style="margin-bottom: 12px;">';
         html += '<label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Explanation (Shown to students after submission) *</label>';
-        html += '<textarea class="cnm-q-explanation" required rows="2" placeholder="Step-by-step conceptual solution and explanation..." style="width: 100%; box-sizing: border-box; background: #161c24; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 12.5px;">' + explanation + '</textarea>';
+        html += '<textarea class="cnm-q-explanation" required rows="2" placeholder="Step-by-step conceptual solution and explanation..." style="width: 100%; box-sizing: border-box; background: #161c24; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 12.5px;">' + escapeHtml(explanation) + '</textarea>';
         html += '</div>';
 
         html += '</div>';
