@@ -29,25 +29,42 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
      data-student-id="<?php echo esc_attr((string) $studentId); ?>"
      data-session-id="<?php echo esc_attr((string) ($active['session_id'] ?? '')); ?>">
 
-    <!-- Mental Armor Studio navigation (Workspace / Logs / Contracts / Bio-Reset) -->
+    <!-- Mental Armor Studio navigation (6-item direct tool bar) -->
     <nav class="cnm-rw-studio-nav" aria-label="REWIRE Mental Armor Studio">
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-studio-link"><span aria-hidden="true">🧭</span><span>Workspace</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>" class="cnm-rw-studio-link"><span aria-hidden="true">📓</span><span>Logs</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-studio-link"><span aria-hidden="true">🎯</span><span>Contracts</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rw-studio-link is-active" aria-current="page"><span aria-hidden="true">🌬️</span><span>Bio-Reset</span></a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-studio-link">
+            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Workspace</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-rw-studio-link">
+            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Learning Ledger</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=wins')); ?>" class="cnm-rw-studio-link">
+            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span>Daily Win Log</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=critic')); ?>" class="cnm-rw-studio-link">
+            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Inner Critic</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-studio-link">
+            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span>Contracts</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rw-studio-link is-active" aria-current="page">
+            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+            <span>Bio-Reset</span>
+        </a>
     </nav>
 
     <div class="cnm-rewire-hero">
-        <div class="cnm-rewire-hero-badge">REWIRE · Reset</div>
-        <h1><?php echo esc_html($protocol['title'] ?? 'Reset Routine'); ?></h1>
+        <div class="cnm-rewire-hero-badge">REWIRE &middot; Bio-Reset &amp; Grounding</div>
+        <h1><?php echo esc_html($protocol['title'] ?? 'Reset & Refocus Routine'); ?></h1>
         <p class="cnm-rewire-hero-lead"><?php echo esc_html($protocol['lead'] ?? ''); ?></p>
         <div class="cnm-rewire-privacy-pill" role="status">
-            <span>[Private to student] Your reset sessions are visible only to you.</span>
+            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span><span class="cnm-rw-privacy-tag">[Private to student]</span> Your reset sessions are visible only to you.</span>
         </div>
-    </div>
-
-    <div class="cnm-rewire-nav-strip">
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rewire-tab-btn">&larr; Circle of Control &amp; Patterns</a>
     </div>
 
     <div id="cnm-rewire-toast" class="cnm-rewire-toast" role="alert" aria-live="polite">
@@ -63,25 +80,29 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
     <section class="cnm-rewire-card cnm-rw-bio" id="cnmRwBioResetEngine" aria-labelledby="cnmRwBioTitle">
         <div class="cnm-rw-bio-head">
             <div>
-                <span class="cnm-rw-eyebrow">BIO-RESET ENGINE · OPTIONAL · STOP ANY TIME</span>
+                <span class="cnm-rw-eyebrow">BIO-RESET ENGINE &middot; OPTIONAL &middot; STOP ANY TIME</span>
                 <h2 class="cnm-rewire-card-title" id="cnmRwBioTitle">Pick a 1-minute reset</h2>
                 <p class="cnm-rewire-card-sub">Simple breathing and attention exercises many students use before a study block or a mock. If anything feels uncomfortable, stop and breathe normally.</p>
             </div>
-            <button type="button" class="cnm-rw-chip" id="cnmRwBioSoundToggle" aria-pressed="false">🔕 Chime: Off</button>
+            <button type="button" class="cnm-rw-chip" id="cnmRwBioSoundToggle" aria-pressed="false">
+                <svg id="cnmRwBioSoundIconOff" class="cnm-rw-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                <svg id="cnmRwBioSoundIconOn" class="cnm-rw-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display: none;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span id="cnmRwBioSoundLabel">Chime: Off</span>
+            </button>
         </div>
 
         <div class="cnm-rw-bio-protocols" role="radiogroup" aria-label="Choose a reset protocol">
-            <button type="button" class="cnm-rw-bio-proto is-active" role="radio" aria-checked="true" data-protocol="box">
+            <button type="button" class="cnm-rw-bio-proto is-active" role="radio" aria-checked="true" tabindex="0" data-protocol="box">
                 <strong>1. Box Breathing 4-4-4-4</strong>
-                <span>Inhale 4 · Hold 4 · Exhale 4 · Hold 4</span>
+                <span>Inhale 4 &middot; Hold 4 &middot; Exhale 4 &middot; Hold 4</span>
             </button>
-            <button type="button" class="cnm-rw-bio-proto" role="radio" aria-checked="false" data-protocol="sigh">
+            <button type="button" class="cnm-rw-bio-proto" role="radio" aria-checked="false" tabindex="-1" data-protocol="sigh">
                 <strong>2. Double-Inhale Sigh</strong>
-                <span>Inhale 2s + top-up 1s · Long exhale 6s</span>
+                <span>Inhale 2s + top-up 1s &middot; Long exhale 6s</span>
             </button>
-            <button type="button" class="cnm-rw-bio-proto" role="radio" aria-checked="false" data-protocol="ground">
+            <button type="button" class="cnm-rw-bio-proto" role="radio" aria-checked="false" tabindex="-1" data-protocol="ground">
                 <strong>3. 5-4-3-2-1 Exam-Nerves Grounding</strong>
-                <span>See 5 · Feel 4 · Hear 3 · Smell 2 · Notice 1</span>
+                <span>See 5 &middot; Feel 4 &middot; Hear 3 &middot; Smell 2 &middot; Notice 1</span>
             </button>
         </div>
 
@@ -100,13 +121,18 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                 <div class="cnm-rw-bio-orb" id="cnmRwBioOrb" aria-hidden="true"></div>
                 <div class="cnm-rw-bio-center">
                     <span class="cnm-rw-bio-phase" id="cnmRwBioPhase" aria-live="polite">Ready</span>
-                    <span class="cnm-rw-bio-count" id="cnmRwBioCount">--</span>
+                    <span class="cnm-rw-bio-count" id="cnmRwBioCount">64s</span>
                 </div>
             </div>
             <div class="cnm-rw-bio-side">
-                <p class="cnm-rw-bio-instruction" id="cnmRwBioInstruction">Choose a protocol, then press Start. About one minute.</p>
+                <p class="cnm-rw-bio-instruction" id="cnmRwBioInstruction">Press Start 1-Min Pacer here (or Begin below) whenever you are ready. Pause or stop at any point.</p>
                 <p class="cnm-rw-bio-meta" id="cnmRwBioMeta">Round 0 of 4</p>
                 <div class="cnm-rw-bio-actions">
+                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmRwBioStartPause" style="min-height: 44px;">
+                        <svg id="cnmRwBioStartIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        <svg id="cnmRwBioPauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" style="display: none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                        <span id="cnmRwBioStartLabel">Start 1-Min Pacer</span>
+                    </button>
                     <button type="button" class="cnm-rewire-btn cnm-rewire-btn-ghost" id="cnmRwBioStop" style="min-height: 44px;" disabled>Reset Pacer</button>
                 </div>
             </div>
@@ -114,8 +140,21 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
     </section>
 
     <div class="cnm-rewire-card">
-        <p class="cnm-rw7-wrap" id="rw7-reset-note"><?php echo esc_html($protocol['note'] ?? ''); ?></p>
-        <p id="rw7-reset-status" class="cnm-rw7-status" role="status" aria-live="polite">
+        <div class="cnm-rw7-checklist-head">
+            <div>
+                <h2 class="cnm-rewire-card-title">5-Step Study-Break Checklist</h2>
+                <p class="cnm-rw7-wrap cnm-rw7-checklist-note" id="rw7-reset-note"><?php echo esc_html($protocol['note'] ?? ''); ?></p>
+            </div>
+            <span id="rw7-steps-progress-pill" class="cnm-rw7-progress-pill" aria-live="polite">
+                <?php echo esc_html(count($completedIds) . ' of ' . count($steps) . ' steps checked'); ?>
+            </span>
+        </div>
+        <?php
+        $statusClass = 'is-idle';
+        if ($status === 'paused') { $statusClass = 'is-paused'; }
+        elseif ($status === 'in_progress') { $statusClass = 'is-running'; }
+        ?>
+        <p id="rw7-reset-status" class="cnm-rw7-status <?php echo esc_attr($statusClass); ?>" role="status" aria-live="polite">
             <?php
             if ($status === 'paused') { echo 'Paused. Resume whenever you are ready.'; }
             elseif ($status === 'in_progress') { echo 'In progress. Pause or stop any time.'; }
@@ -124,13 +163,14 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         </p>
 
         <ol id="rw7-reset-steps" class="cnm-rw7-steps">
-            <?php foreach ($steps as $step):
+            <?php foreach ($steps as $stepIndex => $step):
                 $sid  = (string) $step['id'];
                 $done = in_array($sid, $completedIds, true);
                 ?>
                 <li class="cnm-rw7-step<?php echo $done ? ' is-done' : ''; ?><?php echo ($sid === $currentStep) ? ' is-current' : ''; ?>"
                     data-step-id="<?php echo esc_attr($sid); ?>"
                     <?php echo ($sid === $currentStep) ? 'aria-current="step"' : ''; ?>>
+                    <span class="cnm-rw7-step-num" aria-hidden="true"><?php echo esc_html(sprintf('%02d', ((int) $stepIndex) + 1)); ?></span>
                     <div class="cnm-rw7-step-body">
                         <strong class="cnm-rw7-wrap"><?php echo esc_html($step['title']); ?></strong>
                         <span class="cnm-rw7-wrap"><?php echo esc_html($step['body']); ?></span>
@@ -146,27 +186,42 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         <div class="cnm-rw7-actions" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
             <button type="button" id="btn-reset-start" class="cnm-rewire-btn cnm-rewire-btn-primary" style="min-height: 44px;"><?php echo ($status === 'paused') ? 'Resume' : (($status === 'in_progress') ? 'Continue' : 'Begin'); ?></button>
             <button type="button" id="btn-reset-pause" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px;">Pause</button>
-            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px; min-width: 180px;">✓ Finish &amp; Log Reset</button>
+            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px; min-width: 180px;">&#10003; Finish &amp; Log Reset</button>
         </div>
 
         <div class="cnm-rewire-form-group" style="margin-top: 16px;">
-            <label for="reset-note" class="cnm-rewire-label">One thing I control right now (optional)</label>
-            <textarea id="reset-note" class="cnm-rewire-textarea" maxlength="500"><?php echo esc_textarea((string) ($active['note'] ?? '')); ?></textarea>
+            <div class="cnm-rw7-note-meta">
+                <label for="reset-note" class="cnm-rewire-label" style="margin-bottom: 0;">One thing I control right now (optional)</label>
+                <span id="reset-note-counter" class="cnm-rw7-char-counter" aria-live="polite"><?php echo esc_html(strlen((string) ($active['note'] ?? '')) . ' / 500'); ?></span>
+            </div>
+            <textarea id="reset-note" class="cnm-rewire-textarea" maxlength="500" placeholder="e.g. Solve the next 5 questions calmly without checking the clock..."><?php echo esc_textarea((string) ($active['note'] ?? '')); ?></textarea>
             <span class="cnm-draft-indicator" id="draft-ind-reset-note" style="display: none;">Draft recovered</span>
+        </div>
+
+        <div class="cnm-rw-card-footer-actions">
+            <button type="button" id="btn-promote-to-circle" class="cnm-rw-link-btn">Send this controllable step to Circle of Control &rarr;</button>
+            <div class="cnm-rw-bridge-links">
+                <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-bridge-link">Open Study Contracts &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-bridge-link">Back to Mindset Workspace &rarr;</a>
+            </div>
         </div>
     </div>
 
-    <?php if (!empty($recent)): ?>
-        <div class="cnm-rewire-card">
-            <h2 class="cnm-rewire-card-title">Recent resets</h2>
-            <?php foreach ($recent as $r): ?>
-                <div class="cnm-rewire-entry-card">
-                    <span class="cnm-rewire-entry-date"><?php echo esc_html((string) ($r['updated_at'] ?? '')); ?></span>
-                    <div class="cnm-rw7-wrap"><?php echo esc_html(count((array) ($r['completed_steps'] ?? [])) . ' of ' . count($steps) . ' steps completed'); ?></div>
-                </div>
-            <?php endforeach; ?>
+    <div class="cnm-rewire-card" id="rw7-recent-resets-card">
+        <h2 class="cnm-rewire-card-title">Recent resets</h2>
+        <div id="rw7-recent-resets-list" class="cnm-rewire-entry-list">
+            <?php if (empty($recent)): ?>
+                <p class="cnm-rw7-empty" id="rw7-empty-resets">No completed resets logged yet &mdash; take a short pause whenever you want one.</p>
+            <?php else: ?>
+                <?php foreach ($recent as $r): ?>
+                    <div class="cnm-rewire-entry-card rw7-recent-reset-item">
+                        <span class="cnm-rewire-entry-date"><?php echo esc_html((string) ($r['updated_at'] ?? '')); ?></span>
+                        <div class="cnm-rw7-wrap"><?php echo esc_html(count((array) ($r['completed_steps'] ?? [])) . ' of ' . count($steps) . ' steps completed'); ?></div>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
-    <?php endif; ?>
+    </div>
 </div>
 
 <?php include __DIR__ . '/_slice7-js.php'; ?>
@@ -179,9 +234,22 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
     const stepEls = Array.prototype.slice.call(document.querySelectorAll('#rw7-reset-steps .cnm-rw7-step'));
     const statusEl = document.getElementById('rw7-reset-status');
     const startBtn = document.getElementById('btn-reset-start');
+    const progressPill = document.getElementById('rw7-steps-progress-pill');
+    const noteEl = document.getElementById('reset-note');
+    const noteCounter = document.getElementById('reset-note-counter');
+    const recentList = document.getElementById('rw7-recent-resets-list');
     let state = <?php echo wp_json_encode($status ?: 'idle', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
     C.bindDraft('reset-note', 'reset');
+
+    function paintNoteCounter() {
+        if (!noteEl || !noteCounter) { return; }
+        noteCounter.textContent = String((noteEl.value || '').length) + ' / 500';
+    }
+    if (noteEl) {
+        noteEl.addEventListener('input', paintNoteCounter);
+        paintNoteCounter();
+    }
 
     function completedIds() {
         return stepEls.filter(function(li) { return li.querySelector('.rw7-step-done').checked; })
@@ -196,6 +264,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
 
     function paint() {
         const cur = currentStepId();
+        const doneCount = completedIds().length;
         stepEls.forEach(function(li) {
             const done = li.querySelector('.rw7-step-done').checked;
             li.classList.toggle('is-done', done);
@@ -203,6 +272,10 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             if (li.getAttribute('data-step-id') === cur && state !== 'completed') { li.setAttribute('aria-current', 'step'); }
             else { li.removeAttribute('aria-current'); }
         });
+        if (progressPill) {
+            progressPill.textContent = String(doneCount) + ' of ' + String(stepEls.length) + ' steps checked';
+            progressPill.classList.toggle('is-all-done', stepEls.length > 0 && doneCount === stepEls.length);
+        }
         const labels = {
             idle: 'Not started. Begin when you want a short reset.',
             in_progress: 'In progress. Pause or stop any time.',
@@ -210,16 +283,23 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             completed: 'Finished. Well done for taking a pause.'
         };
         statusEl.textContent = labels[state] || labels.idle;
+        statusEl.classList.remove('is-idle', 'is-running', 'is-paused', 'is-completed');
+        statusEl.classList.add(
+            state === 'in_progress' ? 'is-running' :
+            (state === 'paused' ? 'is-paused' :
+            (state === 'completed' ? 'is-completed' : 'is-idle'))
+        );
         startBtn.textContent = state === 'paused' ? 'Resume' : (state === 'in_progress' ? 'Continue' : 'Begin');
     }
 
     async function save(nextState, btn) {
         // Every action changes the payload, so each save uses a fresh action_id.
         btn.disabled = true;
+        const doneArr = completedIds();
         const payload = {
             status: nextState,
             current_step: currentStepId(),
-            completed_steps: completedIds(),
+            completed_steps: doneArr,
             note: document.getElementById('reset-note').value
         };
         if (sessionId) { payload.session_id = sessionId; }
@@ -229,6 +309,21 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             state = nextState;
             C.clearDraft('reset-note');
             paint();
+            if (nextState === 'completed' && recentList) {
+                const emptyRes = document.getElementById('rw7-empty-resets');
+                if (emptyRes) { emptyRes.remove(); }
+                const item = document.createElement('div');
+                item.className = 'cnm-rewire-entry-card rw7-recent-reset-item';
+                const dt = document.createElement('span');
+                dt.className = 'cnm-rewire-entry-date';
+                dt.textContent = r.data.session.updated_at || 'Just now';
+                const body = document.createElement('div');
+                body.className = 'cnm-rw7-wrap';
+                body.textContent = doneArr.length + ' of ' + stepEls.length + ' steps completed';
+                item.appendChild(dt);
+                item.appendChild(body);
+                recentList.insertBefore(item, recentList.firstChild);
+            }
             C.toast(nextState === 'paused' ? 'Paused. Your place is saved.' : (nextState === 'completed' ? 'Reset finished.' : 'Saved.'));
         } else if (r.status !== 409) {
             C.toast('Could not save: ' + r.error);
@@ -242,7 +337,6 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
 
     startBtn.addEventListener('click', function() {
         if (state === 'completed') {
-            // Start a fresh session instead of reopening a finished one.
             sessionId = '';
             stepEls.forEach(function(li) { li.querySelector('.rw7-step-done').checked = false; });
         }
@@ -264,6 +358,20 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         }
         save('completed', this);
     });
+
+    const promoteBtn = document.getElementById('btn-promote-to-circle');
+    if (promoteBtn) {
+        promoteBtn.addEventListener('click', function() {
+            const noteVal = (document.getElementById('reset-note').value || '').trim();
+            if (noteVal === '') {
+                C.toast('Write one thing you control in the box above first.');
+                document.getElementById('reset-note').focus();
+                return;
+            }
+            try { sessionStorage.setItem('cnm_rw7_promoted_control_note', noteVal); } catch (e) {}
+            window.location.href = <?php echo wp_json_encode(site_url('/dashboard/rewire/contracts'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        });
+    }
 
     paint();
 })();
@@ -315,8 +423,15 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
     var countEl = document.getElementById('cnmRwBioCount');
     var instrEl = document.getElementById('cnmRwBioInstruction');
     var metaEl = document.getElementById('cnmRwBioMeta');
+    var pacerStartBtn = document.getElementById('cnmRwBioStartPause');
+    var startIcon = document.getElementById('cnmRwBioStartIcon');
+    var pauseIcon = document.getElementById('cnmRwBioPauseIcon');
+    var startLabel = document.getElementById('cnmRwBioStartLabel');
     var stopBtn = document.getElementById('cnmRwBioStop');
     var soundBtn = document.getElementById('cnmRwBioSoundToggle');
+    var soundIconOff = document.getElementById('cnmRwBioSoundIconOff');
+    var soundIconOn = document.getElementById('cnmRwBioSoundIconOn');
+    var soundLabel = document.getElementById('cnmRwBioSoundLabel');
 
     var SOUND_KEY = 'cnm_rw_bio_chime';
     var soundOn = false;
@@ -339,7 +454,27 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         if (!soundBtn) { return; }
         soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
         soundBtn.classList.toggle('is-active', soundOn);
-        soundBtn.textContent = soundOn ? '🔔 Chime: On' : '🔕 Chime: Off';
+        if (soundIconOff) { soundIconOff.style.display = soundOn ? 'none' : ''; }
+        if (soundIconOn) { soundIconOn.style.display = soundOn ? '' : 'none'; }
+        if (soundLabel) {
+            soundLabel.textContent = soundOn ? 'Chime: On' : 'Chime: Off';
+        }
+    }
+    function paintPacerBtn() {
+        if (!pacerStartBtn) { return; }
+        if (running) {
+            if (startIcon) { startIcon.style.display = 'none'; }
+            if (pauseIcon) { pauseIcon.style.display = ''; }
+            if (startLabel) { startLabel.textContent = 'Pause Pacer'; }
+        } else if (engine.classList.contains('is-paused')) {
+            if (startIcon) { startIcon.style.display = ''; }
+            if (pauseIcon) { pauseIcon.style.display = 'none'; }
+            if (startLabel) { startLabel.textContent = 'Resume Pacer'; }
+        } else {
+            if (startIcon) { startIcon.style.display = ''; }
+            if (pauseIcon) { pauseIcon.style.display = 'none'; }
+            if (startLabel) { startLabel.textContent = 'Start 1-Min Pacer'; }
+        }
     }
     function setOrb(state, secs) {
         if (!orb) { return; }
@@ -371,8 +506,9 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         instrEl.textContent = 'Nice. Take that steadier feeling into your next small step.';
         setOrb('rest', 1);
         if (stopBtn) { stopBtn.disabled = true; }
-        engine.classList.remove('is-running');
+        engine.classList.remove('is-running', 'is-paused');
         engine.classList.add('is-complete');
+        paintPacerBtn();
         chime('done');
     }
     function tick() {
@@ -406,11 +542,12 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         var p = PROTOCOLS[current];
         phaseEl.textContent = 'Ready';
         countEl.textContent = String(Math.round(totalSecs(p))) + 's';
-        instrEl.textContent = 'Press Begin below when you are ready. You can pause or stop at any point.';
+        instrEl.textContent = 'Press Start Pacer right here (or Begin below) when you are ready. You can pause or stop at any point.';
         metaEl.textContent = p.rounds > 1 ? ('Round 0 of ' + p.rounds) : ('Step 0 of ' + p.phases.length);
         setOrb('rest', 0.6);
         if (stopBtn) { stopBtn.disabled = true; }
         engine.classList.remove('is-running', 'is-complete', 'is-paused');
+        paintPacerBtn();
     }
     function start() {
         if (running) { return; }
@@ -421,6 +558,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         if (stopBtn) { stopBtn.disabled = false; }
         if (orb) { orb.style.transform = ''; }
         enterPhase();
+        paintPacerBtn();
         timer = setInterval(tick, 1000);
     }
     function pause() {
@@ -433,21 +571,47 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                 orb.style.transitionDuration = '0s';
                 orb.style.transform = window.getComputedStyle(orb).transform;
             }
+            paintPacerBtn();
         }
     }
 
-    protoBtns.forEach(function (btn) {
+    function selectProtocol(btn, focusBtn) {
+        if (!btn) return;
+        current = btn.getAttribute('data-protocol') || 'box';
+        protoBtns.forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.setAttribute('tabindex', on ? '0' : '-1');
+        });
+        engine.setAttribute('data-protocol', current);
+        resetState();
+        if (focusBtn) { btn.focus(); }
+    }
+
+    protoBtns.forEach(function (btn, idx) {
         btn.addEventListener('click', function () {
-            current = btn.getAttribute('data-protocol') || 'box';
-            protoBtns.forEach(function (b) {
-                var on = b === btn;
-                b.classList.toggle('is-active', on);
-                b.setAttribute('aria-checked', on ? 'true' : 'false');
-            });
-            engine.setAttribute('data-protocol', current);
-            resetState();
+            selectProtocol(btn, false);
+        });
+        btn.addEventListener('keydown', function (e) {
+            var nextIdx = -1;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { nextIdx = (idx + 1) % protoBtns.length; }
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { nextIdx = (idx - 1 + protoBtns.length) % protoBtns.length; }
+            else if (e.key === 'Home') { nextIdx = 0; }
+            else if (e.key === 'End') { nextIdx = protoBtns.length - 1; }
+            if (nextIdx !== -1) {
+                e.preventDefault();
+                selectProtocol(protoBtns[nextIdx], true);
+            }
         });
     });
+
+    if (pacerStartBtn) {
+        pacerStartBtn.addEventListener('click', function () {
+            if (running) { pause(); }
+            else { start(); }
+        });
+    }
     if (stopBtn) { stopBtn.addEventListener('click', resetState); }
     window.CNMRewireBioPacer = { start: start, pause: pause, stop: resetState };
     if (soundBtn) {

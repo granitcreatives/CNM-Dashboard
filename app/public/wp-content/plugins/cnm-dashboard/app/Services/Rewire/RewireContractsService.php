@@ -41,7 +41,7 @@ class RewireContractsService extends RewireWorkspaceService
     {
         return [
             'title'   => 'Reset & Refocus Routine',
-            'lead'    => 'A short study-break routine you can pause, skip or stop whenever you like. There is no timer and no score.',
+            'lead'    => 'A short study-break routine you can pause, skip, or stop whenever you like — optional 1-minute breathing pacer, no grades, no score, and no pressure.',
             'steps'   => [
                 ['id' => 'r1', 'title' => 'Put the pen down', 'body' => 'Look away from the page. Let your shoulders drop.'],
                 ['id' => 'r2', 'title' => 'Slow breaths', 'body' => 'Breathe in gently, then out a little slower. Do as many rounds as feels comfortable.'],

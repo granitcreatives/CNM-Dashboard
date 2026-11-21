@@ -36,12 +36,32 @@ if ($rwNewIdentity === '') {
 $rwMvdIsActive     = !empty($mvd['is_active_today']);
 ?>
 <div class="cnm-rewire-container" id="cnm-rewire-workspace-root" data-revision="<?php echo esc_attr((string)$revision); ?>" data-student-id="<?php echo esc_attr((string)$studentId); ?>">
-    <!-- Mental Armor Studio navigation (Workspace / Logs / Contracts / Bio-Reset) -->
+    <!-- Mental Armor Studio navigation (6-item direct tool bar) -->
     <nav class="cnm-rw-studio-nav" aria-label="REWIRE Mental Armor Studio">
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-studio-link is-active" aria-current="page"><span aria-hidden="true">🧭</span><span>Workspace</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>" class="cnm-rw-studio-link"><span aria-hidden="true">📓</span><span>Logs</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-studio-link"><span aria-hidden="true">🎯</span><span>Contracts</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rw-studio-link"><span aria-hidden="true">🌬️</span><span>Bio-Reset</span></a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-studio-link is-active" aria-current="page">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Workspace</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-rw-studio-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Learning Ledger</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=wins')); ?>" class="cnm-rw-studio-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span>Daily Win Log</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=critic')); ?>" class="cnm-rw-studio-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Inner Critic</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-studio-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span>Contracts</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rw-studio-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+            <span>Bio-Reset</span>
+        </a>
     </nav>
     <!-- Top Hero / Gentle Orientation -->
     <div class="cnm-rewire-hero">
@@ -52,35 +72,28 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             Build a sustainable identity, deconstruct limiting beliefs, and cultivate steady consistency without burnout.
         </p>
         <div class="cnm-rewire-privacy-pill" role="status">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
-            <span>[Private to student] Your personal reflections and journal entries are strictly private.</span>
+            <span><span class="cnm-rw-privacy-tag">[Private to student]</span> Your personal reflections and journal entries are strictly private.</span>
         </div>
     </div>
 
     <!-- Navigation Strip -->
     <div class="cnm-rewire-nav-strip" role="tablist" aria-label="Rewire sections">
         <button type="button" class="cnm-rewire-tab-btn active" role="tab" aria-selected="true" aria-controls="section-mvd" id="tab-mvd">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             Minimum Viable Day (MVD)
         </button>
         <button type="button" class="cnm-rewire-tab-btn" role="tab" aria-selected="false" aria-controls="section-script" id="tab-script">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             Inner Study Script
         </button>
         <button type="button" class="cnm-rewire-tab-btn" role="tab" aria-selected="false" aria-controls="section-identity" id="tab-identity">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             Self-Definition Statement
         </button>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rewire-tab-btn">
-            Circle of Control &amp; Patterns &rarr;
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>" class="cnm-rewire-tab-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            Mindset Logs &rarr;
-        </a>
     </div>
 
     <!-- Wave 2: Mental Battery & Friction Check (self-reported, device-only, never sent to server) -->
@@ -125,9 +138,9 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                     </svg>
                 </div>
                 <div class="cnm-rw-friction-chips" role="radiogroup" aria-labelledby="cnmRwFrictionLabel">
-                    <button type="button" class="cnm-rw-chip" role="radio" aria-checked="false" data-friction="smooth" <?php disabled($rwReadOnly); ?>>🟢 Smooth</button>
-                    <button type="button" class="cnm-rw-chip" role="radio" aria-checked="false" data-friction="sticky" <?php disabled($rwReadOnly); ?>>🟡 Sticky</button>
-                    <button type="button" class="cnm-rw-chip" role="radio" aria-checked="false" data-friction="heavy" <?php disabled($rwReadOnly); ?>>🔴 Heavy</button>
+                    <button type="button" class="cnm-rw-chip" role="radio" aria-checked="false" data-friction="smooth" <?php disabled($rwReadOnly); ?>><span class="cnm-rw-dot cnm-rw-dot--smooth" aria-hidden="true"></span><span>Smooth</span></button>
+                    <button type="button" class="cnm-rw-chip" role="radio" aria-checked="false" data-friction="sticky" <?php disabled($rwReadOnly); ?>><span class="cnm-rw-dot cnm-rw-dot--sticky" aria-hidden="true"></span><span>Sticky</span></button>
+                    <button type="button" class="cnm-rw-chip" role="radio" aria-checked="false" data-friction="heavy" <?php disabled($rwReadOnly); ?>><span class="cnm-rw-dot cnm-rw-dot--heavy" aria-hidden="true"></span><span>Heavy</span></button>
                 </div>
                 <p class="cnm-rw-cog-readout" id="cnmRwFrictionReadout" aria-live="polite">Pick one. There is no wrong answer.</p>
                 <button type="button" class="cnm-rw-link-btn" id="cnmRwFrictionMvdBtn" hidden>Open my Minimum Viable Day &rarr;</button>
