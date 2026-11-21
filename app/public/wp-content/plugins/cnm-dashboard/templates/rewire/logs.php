@@ -50,33 +50,12 @@ foreach ($criticLogs as $cItem) {
 $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs[0]['critic_name'] : 'None yet';
 ?>
 <div class="cnm-rewire-container" id="cnm-rewire-logs-root" data-revision="<?php echo esc_attr((string) $revision); ?>" data-student-id="<?php echo esc_attr((string) $studentId); ?>" data-initial-tab="<?php echo esc_attr($initialTab); ?>" data-today-ymd="<?php echo esc_attr($todayYmd); ?>">
-    <!-- Mental Armor Studio navigation (Mindset Home / Reflective Logs / Study Contracts / Reset Tool) -->
-    <nav class="cnm-rw-studio-nav" aria-label="REWIRE Mental Armor Studio">
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-studio-link">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-            <span>Mindset Home</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>" class="cnm-rw-studio-link is-active" aria-current="page">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span>Reflective Logs</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-studio-link">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-            <span>Study Contracts</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rw-studio-link">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
-            <span>Reset Tool</span>
-        </a>
-    </nav>
-
     <!-- Header -->
     <div class="cnm-rewire-hero">
         <div class="cnm-rewire-hero-badge">REWIRE &middot; High-Frequency Evidence &amp; Mistake Logs</div>
         <h1>Mindset &amp; Pattern Logs</h1>
         <p class="cnm-rewire-hero-lead">
-            Fast hourly and daily journals that turn errors into closed gaps and effort into permanent proof.
-            Switch tools in one tap below or launch directly from the sidebar anytime.
+            Fast, private evidence journals that turn unhelpful self-talk into objective reframes, errors into closed conceptual gaps, and daily effort into proof of persistence.
         </p>
         <div class="cnm-rewire-privacy-pill" role="status">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
@@ -796,19 +775,6 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
             targetSection.style.display = 'block';
         }
 
-        // Sync top studio nav links
-        document.querySelectorAll('.cnm-rw-studio-link[data-studio-tab]').forEach(link => {
-            const match = link.getAttribute('data-studio-tab') === tabKey;
-            link.classList.toggle('is-active', match);
-            if (match) link.setAttribute('aria-current', 'page');
-            else link.removeAttribute('aria-current');
-        });
-
-        // Sync left sidebar subnav links
-        document.querySelectorAll('.cnm-nav-subitem[data-rw-subtab]').forEach(sub => {
-            sub.classList.toggle('is-sub-active', sub.getAttribute('data-rw-subtab') === tabKey);
-        });
-
         if (pushHistory && window.history && window.history.replaceState) {
             try {
                 const u = new URL(window.location.href);
@@ -822,17 +788,6 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         btn.addEventListener('click', () => {
             const k = btn.getAttribute('data-tab-key') || 'critic';
             activateLogTab(k, true);
-        });
-    });
-
-    // Intercept top studio links & sidebar subnav clicks for instant zero-reload switching when already on /dashboard/rewire/logs
-    document.querySelectorAll('.cnm-rw-studio-link[data-studio-tab], .cnm-nav-subitem[data-rw-subtab]').forEach(link => {
-        link.addEventListener('click', (e) => {
-            const k = link.getAttribute('data-studio-tab') || link.getAttribute('data-rw-subtab');
-            if (k) {
-                e.preventDefault();
-                activateLogTab(k, true);
-            }
         });
     });
 

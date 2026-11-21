@@ -29,34 +29,6 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
      data-student-id="<?php echo esc_attr((string) $studentId); ?>"
      data-session-id="<?php echo esc_attr((string) ($active['session_id'] ?? '')); ?>">
 
-    <!-- Mental Armor Studio navigation (6-item direct tool bar) -->
-    <nav class="cnm-rw-studio-nav" aria-label="REWIRE Mental Armor Studio">
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-studio-link">
-            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-            <span>Workspace</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-rw-studio-link">
-            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span>Learning Ledger</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=wins')); ?>" class="cnm-rw-studio-link">
-            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-            <span>Daily Win Log</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=critic')); ?>" class="cnm-rw-studio-link">
-            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span>Inner Critic</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-studio-link">
-            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-            <span>Contracts</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rw-studio-link is-active" aria-current="page">
-            <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
-            <span>Bio-Reset</span>
-        </a>
-    </nav>
-
     <div class="cnm-rewire-hero">
         <div class="cnm-rewire-hero-badge">REWIRE &middot; Bio-Reset &amp; Grounding</div>
         <h1><?php echo esc_html($protocol['title'] ?? 'Reset & Refocus Routine'); ?></h1>
@@ -197,14 +169,6 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             <textarea id="reset-note" class="cnm-rewire-textarea" maxlength="500" placeholder="e.g. Solve the next 5 questions calmly without checking the clock..."><?php echo esc_textarea((string) ($active['note'] ?? '')); ?></textarea>
             <span class="cnm-draft-indicator" id="draft-ind-reset-note" style="display: none;">Draft recovered</span>
         </div>
-
-        <div class="cnm-rw-card-footer-actions">
-            <button type="button" id="btn-promote-to-circle" class="cnm-rw-link-btn">Send this controllable step to Circle of Control &rarr;</button>
-            <div class="cnm-rw-bridge-links">
-                <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>" class="cnm-rw-bridge-link">Open Study Contracts &rarr;</a>
-                <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-rw-bridge-link">Back to Mindset Workspace &rarr;</a>
-            </div>
-        </div>
     </div>
 
     <div class="cnm-rewire-card" id="rw7-recent-resets-card">
@@ -217,6 +181,9 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                     <div class="cnm-rewire-entry-card rw7-recent-reset-item">
                         <span class="cnm-rewire-entry-date"><?php echo esc_html((string) ($r['updated_at'] ?? '')); ?></span>
                         <div class="cnm-rw7-wrap"><?php echo esc_html(count((array) ($r['completed_steps'] ?? [])) . ' of ' . count($steps) . ' steps completed'); ?></div>
+                        <?php if (!empty($r['note'])): ?>
+                            <div class="cnm-rw7-recent-note" style="margin-top: 6px; font-size: 13px; color: var(--cnm-rw-text-sub, #94A3B8); font-style: italic;">&ldquo;<?php echo esc_html((string) $r['note']); ?>&rdquo;</div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>
@@ -322,6 +289,17 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                 body.textContent = doneArr.length + ' of ' + stepEls.length + ' steps completed';
                 item.appendChild(dt);
                 item.appendChild(body);
+                const savedNote = (r.data.session.note || document.getElementById('reset-note').value || '').trim();
+                if (savedNote) {
+                    const noteDiv = document.createElement('div');
+                    noteDiv.className = 'cnm-rw7-recent-note';
+                    noteDiv.style.marginTop = '6px';
+                    noteDiv.style.fontSize = '13px';
+                    noteDiv.style.color = 'var(--cnm-rw-text-sub, #94A3B8)';
+                    noteDiv.style.fontStyle = 'italic';
+                    noteDiv.textContent = '\u201c' + savedNote + '\u201d';
+                    item.appendChild(noteDiv);
+                }
                 recentList.insertBefore(item, recentList.firstChild);
             }
             C.toast(nextState === 'paused' ? 'Paused. Your place is saved.' : (nextState === 'completed' ? 'Reset finished.' : 'Saved.'));
@@ -358,20 +336,6 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         }
         save('completed', this);
     });
-
-    const promoteBtn = document.getElementById('btn-promote-to-circle');
-    if (promoteBtn) {
-        promoteBtn.addEventListener('click', function() {
-            const noteVal = (document.getElementById('reset-note').value || '').trim();
-            if (noteVal === '') {
-                C.toast('Write one thing you control in the box above first.');
-                document.getElementById('reset-note').focus();
-                return;
-            }
-            try { sessionStorage.setItem('cnm_rw7_promoted_control_note', noteVal); } catch (e) {}
-            window.location.href = <?php echo wp_json_encode(site_url('/dashboard/rewire/contracts'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-        });
-    }
 
     paint();
 })();

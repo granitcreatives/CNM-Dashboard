@@ -35,6 +35,7 @@
     border: 1px solid #23354E !important;
     border-radius: 14px !important;
     padding: 28px 24px !important;
+    margin-top: 0 !important;
     margin-bottom: 24px !important;
     position: relative !important;
     overflow: hidden !important;
@@ -862,63 +863,6 @@
     overflow-wrap: anywhere;
 }
 
-/* ---- Studio navigation ---- */
-.cnm-rw-studio-nav {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px;
-    padding: 6px;
-    margin-bottom: 18px;
-    background: radial-gradient(ellipse at 50% 0%, rgba(242, 184, 75, 0.12) 0%, transparent 70%), #0B1424;
-    border: 1px solid #23354E;
-    border-radius: 14px;
-    box-sizing: border-box;
-    width: 100%;
-}
-.cnm-rw-studio-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 44px;
-    min-width: 0;
-    padding: 8px 8px;
-    border-radius: 10px;
-    color: #A0B0C4;
-    font-size: 12.5px;
-    font-weight: 700;
-    text-decoration: none;
-    border: 1px solid transparent;
-    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    box-sizing: border-box;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.cnm-rw-studio-link svg {
-    flex-shrink: 0;
-}
-.cnm-rw-studio-link:hover,
-.cnm-rw-studio-link:focus-visible {
-    color: #F4F7FC;
-    background: #152238;
-    border-color: #2B3F5C;
-    outline: none;
-}
-.cnm-rw-studio-link.is-active {
-    color: #0A111E;
-    background: radial-gradient(circle at 50% 30%, #FFD27A 0%, #F2B84B 65%);
-    border-color: #F2B84B;
-    box-shadow: 0 0 22px rgba(242, 184, 75, 0.35);
-}
-@media (max-width: 1080px) {
-    .cnm-rw-studio-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-    .cnm-rw-studio-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .cnm-rw-studio-link { font-size: 12px; padding: 8px 6px; }
-}
-
 /* ---- Shared chip + link button ---- */
 .cnm-rw-chip {
     display: inline-flex;
@@ -1467,32 +1411,6 @@
     margin-top: 14px;
     padding-top: 14px;
     border-top: 1px solid rgba(35, 53, 78, 0.65);
-}
-
-.cnm-rw-bridge-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    align-items: center;
-}
-
-.cnm-rw-bridge-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 4px 2px;
-    color: #A0B0C4;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: color 0.15s ease;
-}
-
-.cnm-rw-bridge-link:hover,
-.cnm-rw-bridge-link:focus-visible {
-    color: #F2B84B;
-    text-decoration: underline;
-    outline: none;
 }
 
 /* Study Bug Quick-Fill Presets, 2-Col Form & Status Filters */

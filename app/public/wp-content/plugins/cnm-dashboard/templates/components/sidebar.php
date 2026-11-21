@@ -355,29 +355,29 @@ $sbProgramAccent = match ($sbProgramKey) {
                 <span class="cnm-nav-label">Exam Cockpit</span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>"
-               class="cnm-nav-item <?php echo $curNav === 'analytics' ? 'active' : ''; ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['analytics', 'rise_analytics'], true) ? 'active' : ''; ?>"
                data-nav="analytics"
                title="Performance Debrief &amp; Analytics"
                data-tooltip="Performance Debrief &amp; Analytics"
-               <?php echo $curNav === 'analytics' ? 'aria-current="page"' : ''; ?>>
+               <?php echo in_array($curNav, ['analytics', 'rise_analytics'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('progress'); ?></span>
                 <span class="cnm-nav-label">Debrief &amp; Analytics</span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>"
-               class="cnm-nav-item <?php echo $curNav === 'autopsy' ? 'active' : ''; ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['autopsy', 'rise_autopsy'], true) ? 'active' : ''; ?>"
                data-nav="autopsy"
                title="Autopsy &amp; Synthesis"
                data-tooltip="Autopsy &amp; Synthesis"
-               <?php echo $curNav === 'autopsy' ? 'aria-current="page"' : ''; ?>>
+               <?php echo in_array($curNav, ['autopsy', 'rise_autopsy'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('exam'); ?></span>
                 <span class="cnm-nav-label">Autopsy &amp; Synthesis</span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>"
-               class="cnm-nav-item <?php echo $curNav === 'exam_plan' ? 'active' : ''; ?>"
+               class="cnm-nav-item <?php echo in_array($curNav, ['exam_plan', 'rise_plan', 'rise_exam_plan'], true) ? 'active' : ''; ?>"
                data-nav="exam_plan"
                title="Exam-Day Plan &amp; Calm Protocol"
                data-tooltip="Exam-Day Plan &amp; Calm Protocol"
-               <?php echo $curNav === 'exam_plan' ? 'aria-current="page"' : ''; ?>>
+               <?php echo in_array($curNav, ['exam_plan', 'rise_plan', 'rise_exam_plan'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
                 <span class="cnm-nav-label">Exam-Day Plan</span>
             </a>
