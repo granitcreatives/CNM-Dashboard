@@ -310,4 +310,118 @@ class CommerceOrderRepository {
         $rows = $wpdb->get_results($wpdb->prepare($sql, ...$params), ARRAY_A);
         return $rows ?: [];
     }
+
+    /**
+     * Get true database-aggregate summary statistics across all orders.
+     * Never constrained by LIMIT.
+     *
+     * @return array{
+     *   total_orders: int,
+     *   admitted_count: int,
+     *   pending_count: int,
+     *   failed_count: int,
+     *   captured_count: int,
+     *   captured_revenue_paise: int
+     * }
+     */
+    public function getAdminOrderSummaryStats(): array {
+        global $wpdb;
+        $sql = "SELECT 
+            COUNT(*) AS total_orders,
+            COUNT(CASE WHEN admission_status = 'admitted' THEN 1 END) AS admitted_count,
+            COUNT(CASE WHEN admission_status = 'pending' THEN 1 END) AS pending_count,
+            COUNT(CASE WHEN admission_status = 'failed' THEN 1 END) AS failed_count,
+            COUNT(CASE WHEN payment_status = 'captured' THEN 1 END) AS captured_count,
+            COALESCE(SUM(CASE WHEN payment_status = 'captured' THEN amount ELSE 0 END), 0) AS captured_revenue_paise
+        FROM `{$this->table}`";
+
+        $row = $wpdb->get_row($sql, ARRAY_A);
+
+        return [
+            'total_orders'           => (int)($row['total_orders'] ?? 0),
+            'admitted_count'         => (int)($row['admitted_count'] ?? 0),
+            'pending_count'          => (int)($row['pending_count'] ?? 0),
+            'failed_count'           => (int)($row['failed_count'] ?? 0),
+            'captured_count'         => (int)($row['captured_count'] ?? 0),
+            'captured_revenue_paise' => (int)($row['captured_revenue_paise'] ?? 0),
+        ];
+    }
+
+    /**
+     * List orders enriched with student identity details and test-order flags.
+     * Guarantees zero N+1 database queries via single batch lookups.
+     *
+     * @param array $criteria
+     * @param int $limit
+     * @param int $offset
+     * @return array<int, array>
+     */
+    public function listOrdersEnriched(array $criteria = [], int $limit = 500, int $offset = 0): array {
+        $orders = $this->listOrders($criteria, $limit, $offset);
+        if (empty($orders)) {
+            return [];
+        }
+
+        global $wpdb;
+        $studentIds = array_values(array_filter(array_unique(array_map('intval', array_column($orders, 'student_id')))));
+
+        $users = [];
+        if (!empty($studentIds)) {
+            $inClause = implode(',', array_map('intval', $studentIds));
+            $uRows = $wpdb->get_results(
+                "SELECT ID, display_name, user_email FROM {$wpdb->users} WHERE ID IN ({$inClause})",
+                ARRAY_A
+            );
+            foreach ($uRows ?: [] as $u) {
+                $users[(int)$u['ID']] = [
+                    'display_name' => (string)($u['display_name'] ?? ''),
+                    'user_email'   => (string)($u['user_email'] ?? ''),
+                ];
+            }
+
+            // Also check identities table for unified IDs or extra name info
+            $identTable = $wpdb->prefix . 'cnm_identities';
+            $identRows = $wpdb->get_results(
+                "SELECT wp_user_id, display_name, email FROM `{$identTable}` WHERE wp_user_id IN ({$inClause})",
+                ARRAY_A
+            );
+            foreach ($identRows ?: [] as $i) {
+                $uid = (int)$i['wp_user_id'];
+                if (empty($users[$uid]['display_name']) && !empty($i['display_name'])) {
+                    $users[$uid]['display_name'] = (string)$i['display_name'];
+                }
+                if (empty($users[$uid]['user_email']) && !empty($i['email'])) {
+                    $users[$uid]['user_email'] = (string)$i['email'];
+                }
+            }
+        }
+
+        foreach ($orders as &$order) {
+            $sId = (int)($order['student_id'] ?? 0);
+            $u = $users[$sId] ?? null;
+            $studentName = !empty($u['display_name']) ? $u['display_name'] : "Student #{$sId}";
+            $studentEmail = !empty($u['user_email']) ? $u['user_email'] : '';
+
+            $orderNum = (string)($order['order_number'] ?? '');
+            $offer = (string)($order['offer_code'] ?? '');
+            $prod = (string)($order['product_code'] ?? '');
+
+            $isTest = false;
+            if (
+                preg_match('/(test|smoke|qa|rf4b)/i', $orderNum) ||
+                preg_match('/(test|smoke|qa|rf4b)/i', $offer) ||
+                preg_match('/(test|smoke)/i', $prod) ||
+                preg_match('/(@test\b|@example\.|test\.local|test\.internal|\.test$|disposable|smoke|qa_|exploit)/i', $studentEmail)
+            ) {
+                $isTest = true;
+            }
+
+            $order['student_name'] = $studentName;
+            $order['student_email'] = $studentEmail;
+            $order['is_test_order'] = $isTest;
+        }
+        unset($order);
+
+        return $orders;
+    }
 }

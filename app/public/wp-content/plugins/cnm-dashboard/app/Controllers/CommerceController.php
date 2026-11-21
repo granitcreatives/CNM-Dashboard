@@ -581,9 +581,12 @@ class CommerceController {
             wp_die('Unauthorized: Administrator access required.', 'Forbidden', ['response' => 403]);
         }
 
-        $orders = $this->orderRepo->listOrders([], 100);
+        $orders = $this->orderRepo->listOrdersEnriched([], 500);
+        $orderStats = $this->orderRepo->getAdminOrderSummaryStats();
         echo cnm_view('admin/orders-manager', [
             'orders'        => $orders,
+            'orderStats'    => $orderStats,
+            'order_stats'   => $orderStats,
             'restNonce'     => wp_create_nonce('wp_rest'),
             'adminOrderUrl' => rest_url('cnm-dashboard/v1/commerce/admin/orders'),
         ]);
