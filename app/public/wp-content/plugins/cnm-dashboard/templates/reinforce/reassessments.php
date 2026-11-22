@@ -111,7 +111,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                 <div class="cnm-arena-filter-row" id="cnmReassessFilters" role="group" aria-label="Priority filters">
                     <button type="button" class="cnm-arena-filter-pill is-active" data-filter="all" aria-pressed="true">All (<?php echo count($items); ?>)</button>
                     <button type="button" class="cnm-arena-filter-pill" data-filter="due" aria-pressed="false">🔥 Due Now (<?php echo $dueCount; ?>)</button>
-                    <button type="button" class="cnm-arena-filter-pill" data-filter="failed" aria-pressed="false">⚠️ Needs Revision (<?php echo $failedCount; ?>)</button>
+                    <button type="button" class="cnm-arena-filter-pill" data-filter="failed" aria-pressed="false">⚠️ Ready to Retry (<?php echo $failedCount; ?>)</button>
                     <button type="button" class="cnm-arena-filter-pill" data-filter="upcoming" aria-pressed="false">⏳ Upcoming (<?php echo $upcomingCount; ?>)</button>
                     <button type="button" class="cnm-arena-filter-pill" data-filter="passed" aria-pressed="false">✅ Redeemed (<?php echo $passedCount; ?>)</button>
                 </div>
@@ -150,6 +150,63 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                     <p class="cnm-no-match-desc">Incorrect answers from drills and practice sets will be queued here for reassessment.</p>
                 </div>
             <?php else: ?>
+                <?php
+                $firstWarmupItem = null;
+                foreach ($items as $itemCandidate) {
+                    if (!empty($itemCandidate['is_due']) && $itemCandidate['status'] !== 'passed') {
+                        $firstWarmupItem = $itemCandidate;
+                        break;
+                    }
+                }
+                if (!$firstWarmupItem) {
+                    foreach ($items as $itemCandidate) {
+                        if ($itemCandidate['status'] !== 'passed') {
+                            $firstWarmupItem = $itemCandidate;
+                            break;
+                        }
+                    }
+                }
+                if (!$firstWarmupItem && !empty($items[0])) {
+                    $firstWarmupItem = $items[0];
+                }
+                ?>
+                <div class="cnm-reassess-warmup-card" id="cnmReassessWarmupCard">
+                    <div class="cnm-warmup-header">
+                        <span class="cnm-warmup-badge">⚡ 1-QUESTION WARM-UP REDEMPTION</span>
+                        <span class="cnm-warmup-marks">+4 Recoverable Marks</span>
+                    </div>
+                    <h3 class="cnm-warmup-title">Redeem Your First Concept in 2 Minutes</h3>
+                    <p class="cnm-warmup-context">Target: <strong><?php echo esc_html($firstWarmupItem['lesson_title'] ?? 'Queued Mistake'); ?></strong> &middot; <?php echo esc_html($firstWarmupItem['source'] ?? 'Drill'); ?></p>
+                    
+                    <div class="cnm-next-step-why-grid" style="margin: 12px 0 16px;">
+                        <div class="cnm-why-card cnm-why-logical">
+                            <span class="cnm-why-label">🧠 Logical Why</span>
+                            <p class="cnm-why-text">Solving 1 past mistake independently locks in +4 marks you already earned the concept for.</p>
+                        </div>
+                        <div class="cnm-why-card cnm-why-emotional">
+                            <span class="cnm-why-label">❤️ Emotional Why</span>
+                            <p class="cnm-why-text">Just 1 question (~2 minutes) — redeem it and build instant confidence.</p>
+                        </div>
+                    </div>
+
+                    <div class="cnm-warmup-actions">
+                        <button type="button" class="cnm-btn cnm-btn-primary" id="cnmBtnReassessWarmup" data-target-id="<?php echo (int) ($firstWarmupItem['id'] ?? 0); ?>" style="min-height: 44px; font-weight: 700;">
+                            Start 1-Question Warm-Up (+4 Marks) →
+                        </button>
+                    </div>
+                </div>
+
+                <?php if (count($items) > 5): ?>
+                    <div class="cnm-batch-cap-container" style="margin: 14px 0 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                        <div class="cnm-batch-cap-info">
+                            <span style="font-size: 13px; color: var(--text-muted, #94A3B8);">Backlog Shield Active: You have <?php echo count($items); ?> queued items. Avoid overwhelm with Top-5 focus.</span>
+                        </div>
+                        <button type="button" class="cnm-btn cnm-btn-outline" id="cnmReassessBatchCapToggle" data-capped="1" style="min-height: 44px; font-size: 13px; padding: 0 16px;">
+                            Focus on Top 5 Today (Calm Mode)
+                        </button>
+                    </div>
+                <?php endif; ?>
+
                 <section class="cnm-drill-section" id="cnm-queue-list">
                     <?php foreach ($items as $it): ?>
                         <article class="cnm-drill-card cnm-queue-item"
@@ -160,7 +217,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                             <div class="cnm-drill-card-main">
                                 <span class="cnm-meta-text"><?php echo esc_html($it['lesson_title']); ?> · from <?php echo esc_html($it['source']); ?> · due <?php echo esc_html($it['due_date']); ?></span>
                                 <strong class="cnm-queue-q"><?php echo esc_html($it['question_text']); ?></strong>
-                                <span class="cnm-drill-badge cnm-queue-status-<?php echo esc_attr($it['status']); ?>"><?php echo esc_html(strtoupper($it['status'] === 'failed' ? 'needs revision' : $it['status'])); ?></span>
+                                <span class="cnm-drill-badge cnm-queue-status-<?php echo esc_attr($it['status']); ?>"><?php echo esc_html(strtoupper($it['status'] === 'failed' ? 'ready to retry' : $it['status'])); ?></span>
                             </div>
                             <?php if ($it['status'] === 'passed'): ?>
                                 <span class="cnm-status-text cnm-status-completed">✓ Passed independently</span>
@@ -223,16 +280,21 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
         msg.classList.remove('cnm-drill-hidden');
     }
 
-    // Priority Filters
+    // Priority Filters & Batch Capping
     var filterPills = root.querySelectorAll('#cnmReassessFilters .cnm-arena-filter-pill');
     var queueItems = Array.prototype.slice.call(root.querySelectorAll('.cnm-queue-item'));
     var filterEmpty = document.getElementById('cnm-queue-filter-empty');
     var filterReset = document.getElementById('cnm-queue-filter-reset');
+    var batchCapBtn = document.getElementById('cnmReassessBatchCapToggle');
+    var isBatchCapped = (batchCapBtn && queueItems.length > 5);
+    var activeFilterKey = 'all';
 
     function applyQueueFilter(filterKey) {
+        activeFilterKey = filterKey || 'all';
         var visible = 0;
+        var matchCount = 0;
         Array.prototype.forEach.call(filterPills, function (p) {
-            var active = (p.getAttribute('data-filter') === filterKey);
+            var active = (p.getAttribute('data-filter') === activeFilterKey);
             p.classList.toggle('is-active', active);
             p.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
@@ -240,16 +302,50 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
             var st = card.getAttribute('data-status') || '';
             var isDue = card.getAttribute('data-due') === '1';
             var match = true;
-            if (filterKey === 'due') match = (st !== 'passed' && isDue);
-            else if (filterKey === 'failed') match = (st === 'failed');
-            else if (filterKey === 'upcoming') match = (st !== 'passed' && !isDue);
-            else if (filterKey === 'passed') match = (st === 'passed');
-            card.style.display = match ? '' : 'none';
-            if (match) visible++;
+            if (activeFilterKey === 'due') match = (st !== 'passed' && isDue);
+            else if (activeFilterKey === 'failed') match = (st === 'failed');
+            else if (activeFilterKey === 'upcoming') match = (st !== 'passed' && !isDue);
+            else if (activeFilterKey === 'passed') match = (st === 'passed');
+
+            if (match) {
+                matchCount++;
+                if (isBatchCapped && matchCount > 5) {
+                    card.style.display = 'none';
+                } else {
+                    card.style.display = '';
+                    visible++;
+                }
+            } else {
+                card.style.display = 'none';
+            }
         });
         if (filterEmpty) {
             filterEmpty.classList.toggle('cnm-drill-hidden', visible > 0 || queueItems.length === 0);
         }
+    }
+
+    if (batchCapBtn) {
+        batchCapBtn.addEventListener('click', function () {
+            isBatchCapped = !isBatchCapped;
+            batchCapBtn.setAttribute('data-capped', isBatchCapped ? '1' : '0');
+            batchCapBtn.textContent = isBatchCapped ? 'Focus on Top 5 Today (Calm Mode)' : 'Show All Due Mistakes';
+            applyQueueFilter(activeFilterKey);
+        });
+    }
+
+    var warmupBtn = document.getElementById('cnmBtnReassessWarmup');
+    if (warmupBtn) {
+        warmupBtn.addEventListener('click', function () {
+            var targetId = warmupBtn.getAttribute('data-target-id');
+            var targetEl = root.querySelector('.cnm-queue-item[data-reassessment-id="' + targetId + '"]');
+            if (targetEl) {
+                targetEl.style.display = '';
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                targetEl.classList.add('cnm-card-pulse');
+                var firstChoice = targetEl.querySelector('.cnm-queue-choice:not(:disabled)');
+                if (firstChoice) firstChoice.focus();
+            }
+        });
     }
 
     Array.prototype.forEach.call(filterPills, function (pill) {
@@ -470,6 +566,15 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                           streakEl.textContent = '🔥 ' + basePassed + ' Redeemed · ' + sessionStreak + 'x Session Streak';
                       }
                       say('🏆 Mistake Redeemed! ' + verdict.label + ' — Passed independently; no mission was auto-completed.', true);
+
+                      if (typeof window.cnmCelebrateWin === 'function') {
+                          window.cnmCelebrateWin({
+                              title: '+4 Marks Redeemed ✓',
+                              subtext: 'Past mistake solved independently — loop closed!',
+                              badge: 'REINFORCE',
+                              tone: 'emerald'
+                          });
+                      }
 
                       feedbackWrap.innerHTML = '<div style="margin-top: 12px; padding: 12px; border-radius: 8px; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3); color: #34D399;">' +
                           '<strong>✓ Passed Independently!</strong>' +

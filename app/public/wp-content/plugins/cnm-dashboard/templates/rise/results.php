@@ -122,6 +122,22 @@ $debriefCardPayload = [
         </div>
     </div>
 
+    <?php if (!$isParent): ?>
+        <!-- RISE → 2-Min Autopsy Momentum Relay -->
+        <div class="cnm-relay-card cnm-rise-relay-banner" id="cnmRiseAutopsyRelay" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(17, 26, 43, 0.95) 100%); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 24px;" aria-hidden="true">🔁</span>
+                <div>
+                    <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #10B981; display: block;">CLOSED-LOOP MOMENTUM RELAY</span>
+                    <strong style="font-size: 15px; color: #F4F7FC;">Turn 1 Avoidable Slip Into +4 Marks with a 2-Minute Autopsy</strong>
+                </div>
+            </div>
+            <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary" id="cnmBtnRiseAutopsyRelay" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; text-decoration: none; padding: 0 20px;">
+                Momentum Relay: Turn 1 Avoidable Slip Into +4 Marks (2-Min Autopsy) &rarr;
+            </a>
+        </div>
+    <?php endif; ?>
+
     <!-- ===================================================================== -->
     <!-- SECTION 1: OBJECTIVE SCORED OUTCOMES (Server Graded)                  -->
     <!-- ===================================================================== -->
@@ -170,6 +186,29 @@ $debriefCardPayload = [
                 </div>
             </div>
         </div>
+
+        <?php if (!$isParent && $attemptedCount > 0 && $accuracyPct < 50.0): ?>
+            <div class="cnm-decompression-card cnm-rise-decompression-card" id="cnmRiseDecompressionCard">
+                <div class="cnm-decompression-head">
+                    <span class="cnm-decompression-icon" aria-hidden="true">🛡️</span>
+                    <span class="cnm-decompression-eyebrow">EFFORT-FIRST DIAGNOSTIC COMPASS</span>
+                </div>
+                <h3 class="cnm-decompression-title">
+                    You finished the timed exam rehearsal — and mapped +<?php echo (int) ($incorrectCount * 4); ?> Recoverable Marks.
+                </h3>
+                <p class="cnm-decompression-desc">
+                    Low rehearsal scores are high-value diagnostic maps, never final verdicts. Pick one calm next step:
+                </p>
+                <div class="cnm-decompression-actions">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary" id="cnmBtnRiseAutopsyStep" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">
+                        Fix Just 1 Slip in Autopsy (2 min) →
+                    </a>
+                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary" id="cnmBtnRiseResetStep" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">
+                        Take a 60-Second Bio-Reset First →
+                    </a>
+                </div>
+            </div>
+        <?php endif; ?>
 
         <!-- Pacing & Time Allocation Bar -->
         <div class="cnm-rise-time-bar-box">
@@ -771,6 +810,15 @@ $debriefCardPayload = [
                     debriefStatusEl.textContent = 'Clipboard permission blocked.';
                 }
             }
+        });
+    }
+
+    // Trigger celebration toast on finished rehearsal
+    if (typeof window.cnmCelebrateWin === 'function') {
+        window.cnmCelebrateWin({
+            title: 'Timed Rehearsal Completed ✓',
+            subtext: 'Objective exam telemetry recorded honestly.',
+            tone: 'emerald'
         });
     }
 })();

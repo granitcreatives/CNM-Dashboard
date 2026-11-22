@@ -101,6 +101,7 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
             <div class="cnm-palette-breathe-actions">
                 <button type="button" class="cnm-palette-breathe-btn" id="cnmPaletteBreatheBack">&larr; Back to Search</button>
                 <button type="button" class="cnm-palette-breathe-btn is-primary" id="cnmPaletteBreatheRestart">&#8635; Restart</button>
+                <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-palette-breathe-btn" id="cnmPaletteBreatheToToday" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px;">Return to #1 Step &rarr;</a>
             </div>
         </div>
 

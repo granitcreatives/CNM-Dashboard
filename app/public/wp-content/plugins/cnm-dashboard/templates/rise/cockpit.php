@@ -63,12 +63,14 @@ $totalQ      = count($questions);
 
             <!-- Collapsible CBT Keyboard Shortcuts Pill -->
             <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm" id="cnmToggleCbtKeysBtn" aria-expanded="false" aria-controls="cnmCbtKeysLegend">
-                &#9000;&#65039; CBT Keys
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+                <span>CBT Keys</span>
             </button>
 
             <!-- Fullscreen Exam Lock Toggle -->
             <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm" id="cnmFullscreenExamBtn" aria-pressed="false">
-                &#9974; Fullscreen Hall Mode
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                <span>Fullscreen Hall Mode</span>
             </button>
 
             <!-- Finish / Submit CTA Button -->
@@ -114,11 +116,33 @@ $totalQ      = count($questions);
             <!-- Subtle Per-Question Time-Sink Tactical Nudge (>180s) -->
             <div id="cnmTimeSinkAlert" class="cnm-rise-timesink-banner" style="display: none;" role="status" aria-live="polite">
                 <div class="cnm-rise-timesink-msg">
-                    &#9201; 3m+ on this Q &mdash; Mark for Review &amp; Keep Moving?
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align: -2px; margin-right: 4px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>3m+ on this Q &mdash; Mark for Review &amp; Keep Moving?</span>
                 </div>
                 <div class="cnm-rise-timesink-actions">
                     <button type="button" class="cnm-rise-btn cnm-rise-btn-sm" id="cnmTimeSinkMarkNextBtn">Mark &amp; Next (M)</button>
                     <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm" id="cnmTimeSinkDismissBtn" aria-label="Dismiss time nudge">Dismiss</button>
+                </div>
+            </div>
+
+            <!-- 90-Second / 48-Second Skip-Rule Visual Cue -->
+            <?php
+            $isNeetExam = (strtoupper($examType) === 'NEET');
+            $skipRuleSeconds = $isNeetExam ? 48 : 90;
+            $skipRuleLabel = "⏱ " . $skipRuleSeconds . "s Skip Rule · Mark for Round 2 & lock easy marks first";
+            ?>
+            <div id="cnmRiseSkipRuleCue" class="cnm-rise-skip-rule-cue" style="display: none;" role="status" aria-live="polite" data-threshold="<?php echo (int)$skipRuleSeconds; ?>" data-exam-type="<?php echo esc_attr($examType); ?>">
+                <div class="cnm-skip-rule-text">
+                    <span class="cnm-skip-rule-clock" aria-hidden="true">⏱</span>
+                    <span id="cnmSkipRuleMsg"><?php echo esc_html($skipRuleLabel); ?></span>
+                </div>
+                <div class="cnm-skip-rule-actions">
+                    <button type="button" class="cnm-rise-btn cnm-rise-btn-sm cnm-skip-rule-btn" id="cnmSkipRuleMarkNextBtn" style="min-height: 44px; padding: 6px 14px; font-weight: 700;">
+                        Mark &amp; Next (M)
+                    </button>
+                    <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm" id="cnmSkipRuleDismissBtn" style="min-height: 44px; padding: 6px 12px;" aria-label="Dismiss skip rule">
+                        Dismiss
+                    </button>
                 </div>
             </div>
 
@@ -379,6 +403,25 @@ $totalQ      = count($questions);
     const dismissedTimeSink = {};
     const timeSinkAlert = document.getElementById('cnmTimeSinkAlert');
 
+    let activeQElapsedSeconds = 0;
+    const dismissedSkipCue = {};
+    const skipRuleCue = document.getElementById('cnmRiseSkipRuleCue');
+    const skipRuleThreshold = skipRuleCue ? parseInt(skipRuleCue.getAttribute('data-threshold') || '90', 10) : 90;
+
+    function refreshSkipRuleCue() {
+        if (!skipRuleCue) return;
+        const curQ = questions[currentIndex];
+        if (!curQ) {
+            skipRuleCue.style.display = 'none';
+            return;
+        }
+        if (activeQElapsedSeconds >= skipRuleThreshold && !dismissedSkipCue[curQ.id]) {
+            skipRuleCue.style.display = 'flex';
+        } else {
+            skipRuleCue.style.display = 'none';
+        }
+    }
+
     function refreshTimeSinkBanner() {
         if (!timeSinkAlert) return;
         const curQ = questions[currentIndex];
@@ -433,6 +476,8 @@ $totalQ      = count($questions);
         // Nav buttons
         if (prevBtn) prevBtn.disabled = (currentIndex === 0);
         if (nextBtn) nextBtn.disabled = (currentIndex === totalCount - 1);
+        activeQElapsedSeconds = 0;
+        refreshSkipRuleCue();
         refreshTimeSinkBanner();
     }
 
@@ -673,6 +718,11 @@ $totalQ      = count($questions);
                 if (questionTimeMap[curQ.id] === 181) {
                     refreshTimeSinkBanner();
                 }
+
+                activeQElapsedSeconds++;
+                if (activeQElapsedSeconds === skipRuleThreshold) {
+                    refreshSkipRuleCue();
+                }
             }
         } else {
             clearInterval(timerInterval);
@@ -755,6 +805,23 @@ $totalQ      = count($questions);
             const curQ = questions[currentIndex];
             if (curQ) dismissedTimeSink[curQ.id] = true;
             refreshTimeSinkBanner();
+        });
+    }
+
+    // 90s / 48s Skip-Rule Visual Cue Actions
+    const skipRuleMarkNextBtn = document.getElementById('cnmSkipRuleMarkNextBtn');
+    const skipRuleDismissBtn = document.getElementById('cnmSkipRuleDismissBtn');
+    if (skipRuleMarkNextBtn) {
+        skipRuleMarkNextBtn.addEventListener('click', function() {
+            if (skipRuleCue) skipRuleCue.style.display = 'none';
+            markForReviewAndNext();
+        });
+    }
+    if (skipRuleDismissBtn) {
+        skipRuleDismissBtn.addEventListener('click', function() {
+            const curQ = questions[currentIndex];
+            if (curQ) dismissedSkipCue[curQ.id] = true;
+            if (skipRuleCue) skipRuleCue.style.display = 'none';
         });
     }
 

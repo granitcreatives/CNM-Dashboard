@@ -194,6 +194,66 @@ $bootPayload = [
                     </div>
                 </section>
             <?php else: ?>
+                <?php
+                $wrEvidence = is_array($workspace['evidence_summary'] ?? null) ? $workspace['evidence_summary'] : (is_array($workspace['summary'] ?? null) ? $workspace['summary'] : []);
+                $wrFocusMins = (int) ($wrEvidence['focus_minutes'] ?? $wrEvidence['logged_focus_minutes'] ?? 0);
+                $wrMissionsDone = (int) ($wrEvidence['missions_completed'] ?? $wrEvidence['completed_missions'] ?? 0);
+                $wrWinsCount = (int) ($wrEvidence['wins_count'] ?? $wrEvidence['win_vault_entries'] ?? 0);
+                ?>
+                <!-- Your Week's 3 Proofs of Effort -->
+                <section class="cnm-proofs-effort-strip" id="cnmReviewProofsStrip" aria-label="Your week's 3 proofs of effort">
+                    <div class="cnm-proof-effort-tile">
+                        <span class="cnm-proof-effort-kicker">PROOF 1 &middot; DEEP FOCUS</span>
+                        <strong class="cnm-proof-effort-val"><?php echo $wrFocusMins; ?> min logged</strong>
+                    </div>
+                    <div class="cnm-proof-effort-tile">
+                        <span class="cnm-proof-effort-kicker">PROOF 2 &middot; MISSIONS DONE</span>
+                        <strong class="cnm-proof-effort-val"><?php echo $wrMissionsDone; ?> completed</strong>
+                    </div>
+                    <div class="cnm-proof-effort-tile">
+                        <span class="cnm-proof-effort-kicker">PROOF 3 &middot; WIN VAULT</span>
+                        <strong class="cnm-proof-effort-val"><?php echo $wrWinsCount; ?> recorded</strong>
+                    </div>
+                </section>
+
+                <?php if (!$isParentView): ?>
+                    <!-- 1-Tap Reflection Starter Chips & Step ETA Pills -->
+                    <section class="cnm-micro-entry-card" id="cnmWeeklyReviewMicroBar" aria-label="Weekly review pacing and reflection starters" style="margin-bottom: 16px;">
+                        <div class="cnm-step-eta-row" style="margin-top: 0;">
+                            <span class="cnm-step-eta-pill">Step 1 &middot; ~60s</span>
+                            <span class="cnm-step-eta-pill">Step 2 &middot; ~90s</span>
+                            <span class="cnm-step-eta-pill">Step 3 &middot; ~60s</span>
+                        </div>
+                        <div class="cnm-starter-chips-row" id="cnmWeeklyReviewStarterChips" role="group" aria-label="1-tap reflection starter prompts" style="margin-bottom: 0;">
+                            <button type="button" class="cnm-starter-chip" data-wr-starter="What worked best this week was...">What worked best this week was...</button>
+                            <button type="button" class="cnm-starter-chip" data-wr-starter="My main friction point was...">My main friction point was...</button>
+                            <button type="button" class="cnm-starter-chip" data-wr-starter="One realistic adjustment for next week is...">One realistic adjustment for next week is...</button>
+                        </div>
+                    </section>
+                    <script>
+                    (function() {
+                        'use strict';
+                        var wrap = document.getElementById('cnmWeeklyReviewStarterChips');
+                        if (!wrap) return;
+                        wrap.addEventListener('click', function(e) {
+                            var chip = e.target && e.target.closest ? e.target.closest('.cnm-starter-chip') : null;
+                            if (!chip) return;
+                            var starter = chip.getAttribute('data-wr-starter') || '';
+                            if (!starter) return;
+                            var root = document.getElementById('cnmWrAppRoot');
+                            if (!root) return;
+                            var textareas = Array.prototype.slice.call(root.querySelectorAll('textarea:not([disabled])'));
+                            var target = textareas.find(function(ta) { return ta.offsetParent !== null; }) || textareas[0];
+                            if (!target) return;
+                            var cur = target.value.trim();
+                            target.value = cur ? (cur + '\n' + starter + ' ') : (starter + ' ');
+                            target.focus();
+                            target.dispatchEvent(new Event('input', { bubbles: true }));
+                        });
+                    })();
+                    </script>
+                <?php endif; ?>
+
                 <!-- Dynamic Weekly Review Workspace Root (hydrated immediately from $bootPayload) -->
                 <div id="cnmWrAppRoot" class="cnm-wr-app-root"></div>
             <?php endif; ?>

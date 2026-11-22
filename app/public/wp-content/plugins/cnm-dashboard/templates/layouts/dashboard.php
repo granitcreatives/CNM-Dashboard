@@ -48,6 +48,7 @@ $themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
     <div id="cnm-dashboard-root">
         <?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </div>
+    <script src="<?php echo esc_url(str_replace('app.js', 'cnm-micro-rewards.js', $app_js_url)); ?>?ver=<?php echo esc_attr($version); ?>" defer></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'universal-tool-framework.js', $app_js_url)); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'cnm-datetime-field.js', $app_js_url)); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'study-planner.js', $app_js_url)); ?>?ver=<?php echo esc_attr($version); ?>"></script>

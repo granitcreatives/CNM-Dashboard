@@ -238,6 +238,16 @@ $bootPayload = [
                             <?php endif; ?>
                         </span>
                     </div>
+                    <?php if (!$isParentView): ?>
+                        <div style="margin-top: 12px;">
+                            <a href="<?php echo esc_url($dailyMissionsUrl); ?>"
+                               id="cnmStrategyTryTodayLink"
+                               class="cnm-ss-btn cnm-ss-btn-primary"
+                               style="min-height: 44px; display: inline-flex; align-items: center;">
+                                Try This Method on Today's #1 Mission &rarr;
+                            </a>
+                        </div>
+                    <?php endif; ?>
                     <div class="cnm-ss-hud-stats">
                         <div class="cnm-ss-cov-wrap">
                             <div class="cnm-ss-cov-head">

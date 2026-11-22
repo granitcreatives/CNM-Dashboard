@@ -2162,6 +2162,84 @@ $renderNavIcon = static function (string $key): string {
                 </section>
 
             <?php else: ?>
+                <?php if (!$isParentView): ?>
+                    <!-- Rate Just 3 Chapters Now (90 Seconds) Guided Sprint Bar -->
+                    <div class="cnm-sprint3-bar" id="cnmRankSnapshotSprintBar" role="region" aria-label="90-Second Chapter Rating Sprint">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <button type="button"
+                                    class="cnm-rs-btn cnm-rs-btn--gold"
+                                    id="cnmRankSnapshotSprint3Btn"
+                                    aria-pressed="false"
+                                    style="min-height: 44px; white-space: nowrap;">
+                                &#9889; 90-Second Sprint: Focus Next 3 Unrated Chapters
+                            </button>
+                            <span class="cnm-sprint3-reassurance">Every tap auto-saves &mdash; stop safely anytime</span>
+                        </div>
+                        <span class="cnm-impact-counter-pill" id="cnmRankImpactCounter" aria-live="polite">High-Yield Priorities Mapped: 0 chapters</span>
+                    </div>
+                    <script>
+                    (function() {
+                        'use strict';
+                        var impactEl = document.getElementById('cnmRankImpactCounter');
+                        function refreshImpactCounter() {
+                            if (!impactEl) return;
+                            var list = document.getElementById('cnmRsChapterList');
+                            var rated = list ? list.querySelectorAll('.cnm-rs-chapter-item.is-complete, .cnm-rs-chapter-item.is-rated, .cnm-rs-chapter-item[data-status="complete"], .cnm-rs-chapter-item[data-status="partial"]').length : 0;
+                            impactEl.textContent = 'High-Yield Priorities Mapped: ' + String(rated) + ' ' + (rated === 1 ? 'chapter' : 'chapters');
+                        }
+                        var mainEl = document.getElementById('cnmRsMainContent');
+                        if (mainEl) {
+                            mainEl.addEventListener('click', function() { setTimeout(refreshImpactCounter, 120); });
+                        }
+                        var chList = document.getElementById('cnmRsChapterList');
+                        if (chList && typeof MutationObserver === 'function') {
+                            new MutationObserver(refreshImpactCounter).observe(chList, { childList: true, subtree: true, attributes: true });
+                        }
+                        setTimeout(refreshImpactCounter, 250);
+                    })();
+                    </script>
+                    <script>
+                    (function() {
+                        'use strict';
+                        var sprintBtn = document.getElementById('cnmRankSnapshotSprint3Btn');
+                        if (!sprintBtn) return;
+                        var active = false;
+                        function applySprint3Filter() {
+                            var list = document.getElementById('cnmRsChapterList');
+                            if (!list) return;
+                            var items = Array.prototype.slice.call(list.querySelectorAll('.cnm-rs-chapter-item'));
+                            if (!active) {
+                                items.forEach(function(it) { it.style.display = ''; });
+                                return;
+                            }
+                            var shown = 0;
+                            var firstUnrated = null;
+                            items.forEach(function(it) {
+                                var isRated = it.classList.contains('is-complete') || it.classList.contains('is-rated') || it.getAttribute('data-status') === 'complete';
+                                if (!isRated && shown < 3) {
+                                    it.style.display = '';
+                                    if (!firstUnrated) { firstUnrated = it; }
+                                    shown++;
+                                } else {
+                                    it.style.display = 'none';
+                                }
+                            });
+                            if (shown === 0) {
+                                items.slice(0, 3).forEach(function(it) { it.style.display = ''; });
+                            } else if (firstUnrated && typeof firstUnrated.click === 'function') {
+                                firstUnrated.click();
+                            }
+                        }
+                        sprintBtn.addEventListener('click', function() {
+                            active = !active;
+                            sprintBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                            sprintBtn.textContent = active ? 'Show All Chapters' : '\u26A1 90-Second Sprint: Focus Next 3 Unrated Chapters';
+                            applySprint3Filter();
+                        });
+                    })();
+                    </script>
+                <?php endif; ?>
+
                 <!-- Desktop Subject Tabs -->
                 <div class="cnm-rs-subject-tabs" id="cnmRsSubjectTabs" role="tablist" aria-label="Syllabus subjects"></div>
 

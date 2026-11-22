@@ -232,6 +232,12 @@ $renderNavIcon = static function (string $key): string {
                     </div>
                 </section>
 
+                <!-- Deep Focus Lock-In Banner (Visible while a focus session is running) -->
+                <div class="cnm-focus-lockin-banner" id="cnmFocusLockInBanner" role="status" aria-live="polite" hidden>
+                    <span>Deep Focus Active &middot; Stay in the Arena</span>
+                    <span style="font-size: 12.5px; color: #CBD5E1; font-weight: 600;">One uninterrupted block protects your clarity.</span>
+                </div>
+
                 <!-- Distinct Recovery, Two-Tab, Uncertain-Interval & Conflict Banners -->
                 <div id="focusActiveRecoveryBanner" class="cnm-fb-banner cnm-fb-banner-recovery" hidden role="status" aria-live="polite">
                     <div class="cnm-fb-banner-head">
@@ -1193,8 +1199,49 @@ $renderNavIcon = static function (string $key): string {
                 }
             });
         }
+        // Phase B: Deep Focus Lock-In Banner & Earned Micro-Celebration on confirmed save
+        var lockInBanner = document.getElementById('cnmFocusLockInBanner');
+        var fbMain = document.getElementById('cnmFbMainContent');
+        var lastConnState = '';
+        function syncFocusLockInState() {
+            if (!fbMain) return;
+            var activeEl = fbMain.querySelector('[data-session-state="running"], [data-state="running"], .is-running');
+            var shouldHide = !activeEl;
+            if (lockInBanner && lockInBanner.hidden !== shouldHide) {
+                lockInBanner.hidden = shouldHide;
+            }
+            var connBadge = document.getElementById('cnmFbConnStatusBadge');
+            var connText = document.getElementById('cnmFbConnStatusText');
+            var curText = connText ? (connText.textContent || '').trim() : '';
+            if (connBadge && curText && curText !== lastConnState) {
+                if (/logged|completed|saved to win vault/i.test(curText) && lastConnState !== '' && typeof window.cnmCelebrateWin === 'function') {
+                    window.cnmCelebrateWin({
+                        title: 'Focus Block Logged \u2713',
+                        subtext: 'Confirmed deep-work time added to Win Vault.',
+                        tone: 'emerald'
+                    });
+                }
+                lastConnState = curText;
+            }
+        }
+        if (fbMain && typeof MutationObserver === 'function') {
+            new MutationObserver(syncFocusLockInState).observe(fbMain, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['data-session-state', 'data-state', 'class']
+            });
+        }
+        syncFocusLockInState();
     })();
     </script>
 <?php endif; ?>
+<?php
+$fbMicroRewardsDisk = dirname(__DIR__, 3) . '/assets/js/cnm-micro-rewards.js';
+$fbMicroRewardsVer  = is_file($fbMicroRewardsDisk) ? (string) filemtime($fbMicroRewardsDisk) : '1.0.0';
+$fbPluginMainFile   = dirname(__DIR__, 3) . '/cnm-dashboard.php';
+$fbMicroRewardsUrl  = add_query_arg('ver', $fbMicroRewardsVer, plugins_url('assets/js/cnm-micro-rewards.js', $fbPluginMainFile));
+?>
+<script src="<?php echo esc_url($fbMicroRewardsUrl); ?>" defer></script>
 </body>
 </html>

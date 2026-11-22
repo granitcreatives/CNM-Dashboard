@@ -421,6 +421,7 @@ $renderNavIcon = static function (string $key): string {
                             </summary>
                             <div class="cnm-dm-overdue-body">
                                 <p class="cnm-dm-section-sub">Kept on their original scheduled dates—never moved into today automatically. Choose what fits today, pick another day, or leave unscheduled.</p>
+                                <p class="cnm-calm-backlog-note" id="cnmMissionsCalmBacklogNote">Earlier unfinished tasks stay here calmly &mdash; move just 1 into today or leave the rest for later.</p>
                                 <div class="cnm-dm-card-stack" id="cnmDmOverdueList"></div>
                             </div>
                         </details>

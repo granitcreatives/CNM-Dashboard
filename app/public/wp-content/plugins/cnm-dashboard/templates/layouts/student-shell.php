@@ -337,7 +337,12 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
         ?>
     </div>
 
-    <!-- Scripts (KaTeX offline math typesetting + App bundle) -->
+    <!-- Scripts (KaTeX offline math typesetting + App bundle + Earned Micro-Celebrations) -->
+    <?php
+    $microRewardsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-micro-rewards.js';
+    $microRewardsVer  = is_file($microRewardsDisk) ? (string) filemtime($microRewardsDisk) : (string) $version;
+    ?>
+    <script src="<?php echo esc_url(str_replace('app.js', 'cnm-micro-rewards.js', $app_js_url)); ?>?ver=<?php echo esc_attr($microRewardsVer); ?>" defer></script>
     <script src="<?php echo esc_url($katexJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($katexAutoRenderJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($katexHelperJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>

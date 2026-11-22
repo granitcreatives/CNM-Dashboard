@@ -3364,3 +3364,99 @@
     border-width: 0 !important;
 }
 
+/* Wave 2: Effort-First Low-Score Decompression Card */
+.cnm-rise-decompression-card {
+    background: #111A2B !important;
+    background-image: linear-gradient(135deg, rgba(242, 184, 75, 0.08) 0%, rgba(17, 26, 43, 0.95) 100%) !important;
+    border: 1px solid rgba(242, 184, 75, 0.35) !important;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.cnm-decompression-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.cnm-decompression-icon {
+    font-size: 20px;
+}
+
+.cnm-decompression-eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #F2B84B;
+}
+
+.cnm-decompression-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #F4F7FC;
+    margin: 0 0 8px;
+    line-height: 1.4;
+}
+
+.cnm-decompression-desc {
+    font-size: 14px;
+    color: #BBC7D8;
+    margin: 0 0 16px;
+    line-height: 1.5;
+}
+
+.cnm-decompression-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* Wave 3/4: 90s / 48s Skip Rule Cue */
+.cnm-rise-skip-rule-cue {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 8px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    color: #FBBF24;
+    font-size: 13px;
+    font-weight: 600;
+    flex-wrap: wrap;
+    animation: cnmFadeIn 0.2s ease-out;
+}
+
+.cnm-skip-rule-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cnm-skip-rule-clock {
+    font-size: 16px;
+}
+
+.cnm-skip-rule-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cnm-skip-rule-btn {
+    background: #F59E0B !important;
+    color: #0A0F1D !important;
+    border: none !important;
+}
+
+.cnm-skip-rule-btn:hover {
+    background: #D97706 !important;
+}
+

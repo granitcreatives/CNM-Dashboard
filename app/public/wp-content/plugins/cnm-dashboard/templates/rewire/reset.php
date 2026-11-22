@@ -159,6 +159,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             <button type="button" id="btn-reset-start" class="cnm-rewire-btn cnm-rewire-btn-primary" style="min-height: 44px;"><?php echo ($status === 'paused') ? 'Resume' : (($status === 'in_progress') ? 'Continue' : 'Begin'); ?></button>
             <button type="button" id="btn-reset-pause" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px;">Pause</button>
             <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px; min-width: 180px;">&#10003; Finish &amp; Log Reset</button>
+            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmResetReturnTodayBtn" style="display: <?php echo ($status === 'completed') ? 'inline-flex' : 'none'; ?>; min-height: 44px; text-decoration: none; align-items: center; justify-content: center;">Calm &amp; Ready &mdash; Return to Today&#39;s #1 Study Step &rarr;</a>
         </div>
 
         <div class="cnm-rewire-form-group" style="margin-top: 16px;">
@@ -276,7 +277,19 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             state = nextState;
             C.clearDraft('reset-note');
             paint();
-            if (nextState === 'completed' && recentList) {
+            if (nextState === 'completed') {
+                const returnTodayBtn = document.getElementById('cnmResetReturnTodayBtn');
+                if (returnTodayBtn) {
+                    returnTodayBtn.style.display = 'inline-flex';
+                }
+                if (typeof window.cnmCelebrateWin === 'function') {
+                    window.cnmCelebrateWin({
+                        title: 'Reset Logged ✓',
+                        subtext: 'Nervous system grounded — zero guilt.',
+                        tone: 'emerald'
+                    });
+                }
+                if (recentList) {
                 const emptyRes = document.getElementById('rw7-empty-resets');
                 if (emptyRes) { emptyRes.remove(); }
                 const item = document.createElement('div');
@@ -301,6 +314,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                     item.appendChild(noteDiv);
                 }
                 recentList.insertBefore(item, recentList.firstChild);
+                }
             }
             C.toast(nextState === 'paused' ? 'Paused. Your place is saved.' : (nextState === 'completed' ? 'Reset finished.' : 'Saved.'));
         } else if (r.status !== 409) {
@@ -314,6 +328,10 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
     });
 
     startBtn.addEventListener('click', function() {
+        const returnTodayBtn = document.getElementById('cnmResetReturnTodayBtn');
+        if (returnTodayBtn) {
+            returnTodayBtn.style.display = 'none';
+        }
         if (state === 'completed') {
             sessionId = '';
             stepEls.forEach(function(li) { li.querySelector('.rw7-step-done').checked = false; });

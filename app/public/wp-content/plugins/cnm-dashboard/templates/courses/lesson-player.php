@@ -397,6 +397,26 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                 </div>
             <?php endif; ?>
 
+            <?php
+            $lpCoreDone = !empty($progress["completed"]) || ((int) ($progress["watch_percentage"] ?? 0) >= 80) || ((int) ($progress["progress_percent"] ?? 0) >= 80);
+            $lpSupplementsDone = in_array((string) ($_GET["tab"] ?? ""), ["visuals", "formula-chart"], true);
+            $lpCheckDone = !empty($checkpoint["active_attempt"]["status"]) && $checkpoint["active_attempt"]["status"] === "completed";
+            ?>
+            <div class="cnm-lesson-finish-bar" id="cnmLessonFinishBar" aria-label="Lesson completion progress">
+                <div class="cnm-lesson-finish-step<?php echo $lpCoreDone ? " is-done" : ""; ?>" id="cnmFinishStepCore">
+                    <span class="cnm-finish-dot" aria-hidden="true"><?php echo $lpCoreDone ? "&#10003;" : "1"; ?></span>
+                    <span>1. Core Explanation</span>
+                </div>
+                <div class="cnm-lesson-finish-step<?php echo $lpSupplementsDone ? " is-done" : ""; ?>" id="cnmFinishStepVisuals">
+                    <span class="cnm-finish-dot" aria-hidden="true"><?php echo $lpSupplementsDone ? "&#10003;" : "2"; ?></span>
+                    <span>2. Visuals / Formulas</span>
+                </div>
+                <div class="cnm-lesson-finish-step<?php echo $lpCheckDone ? " is-done" : ""; ?>" id="cnmFinishStepCheck">
+                    <span class="cnm-finish-dot" aria-hidden="true"><?php echo $lpCheckDone ? "&#10003;" : "3"; ?></span>
+                    <span>3. First-Attempt Check</span>
+                </div>
+            </div>
+
             <!-- Video Player Card -->
             <div class="card" id="cnm-rcx-video-player-card" style="padding: 0; overflow: hidden; background: #000; border: 1px solid var(--line);">
                 <!-- Dominant 16:9 Viewport -->
@@ -1368,6 +1388,13 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                 <label for="cnm-student-explain-text" style="display: block; font-weight: 600; color: #F4F7FC; font-size: 13.5px; margin-bottom: 6px;">
                                     Explain in your own words why doubling the distance changed the moment of inertia this way:
                                 </label>
+                                <?php if (!$isParentReadOnly): ?>
+                                <div class="cnm-starter-chips-row" id="cnmPeeStarterChips" role="group" aria-label="Explanation starter prompts">
+                                    <button type="button" class="cnm-starter-chip" data-pee-starter="If the key variable increases, the outcome will...">If the key variable increases, the outcome will...</button>
+                                    <button type="button" class="cnm-starter-chip" data-pee-starter="This quantity stays conserved because...">This quantity stays conserved because...</button>
+                                    <button type="button" class="cnm-starter-chip" data-pee-starter="At the limit, the behavior reverses because...">At the limit, the behavior reverses because...</button>
+                                </div>
+                                <?php endif; ?>
                                 <textarea id="cnm-student-explain-text" rows="4" <?php echo $isExplainUnlocked ? '' : 'disabled'; ?> style="width: 100%; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; padding: 10px 12px; color: #F4F7FC; font-size: 13.5px; line-height: 1.5; resize: vertical;" placeholder="When distance doubled, each mass contributed..."><?php echo esc_textarea($expState['student_explanation'] ?? ''); ?></textarea>
                                 <div id="cnm-explain-unsaved-draft-indicator" role="status" aria-live="polite" style="display: none; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(242,184,75,0.12); border: 1px solid rgba(242,184,75,0.38); color: #F2B84B; font-size: 12px; font-weight: 600; line-height: 1.4;">
                                     Unsaved newer draft shown in editor (saved explanation on server is preserved separately until you update).
@@ -1460,6 +1487,18 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                 </span>
                             </div>
                         </div>
+                        <?php if ($isReinforce && !$isParentReadOnly):
+                            $paceTargetSec = (strtoupper((string) ($dto->targetExam ?? "JEE")) === "NEET") ? 48 : 90;
+                            $paceExamTag   = ($paceTargetSec === 48) ? "NEET" : "JEE";
+                        ?>
+                            <div class="cnm-pace-pacer-bar" id="cnmPracticePacePacer" data-target-sec="<?php echo (int) $paceTargetSec; ?>" role="region" aria-label="Optional exam-pace pacer">
+                                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                    <span id="cnmPracticePaceReadout">Pace: <strong id="cnmPracticeElapsedSec">0s</strong> &middot; Target &le; <?php echo (int) $paceTargetSec; ?>s/Q (<?php echo esc_html($paceExamTag); ?>)</span>
+                                    <span class="tag gold" id="cnmPracticeComboBadge">🔥 Independent Combo: <span id="cnmPracticeComboCount">0</span></span>
+                                </div>
+                                <button type="button" class="btn" id="cnmToggleCalmPaceBtn" aria-pressed="false" style="min-height: 44px; white-space: nowrap;">Calm Untimed Mode</button>
+                            </div>
+                        <?php endif; ?>
 
                         <div id="cnm-checkpoint-error-box" role="alert" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #f87171; border-radius: 6px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px;"></div>
                         <div id="cnm-checkpoint-success-box" role="status" aria-live="polite" style="display: none; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #34d399; border-radius: 6px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px;"></div>
@@ -1500,6 +1539,10 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                 </div>
                             </div>
 
+                            <?php if (!$isParentReadOnly): ?>
+                                <div id="cnmConceptCheckDecompressionHost" data-reset-url="<?php echo esc_url(site_url("/dashboard/rewire/reset")); ?>"></div>
+                            <?php endif; ?>
+
                             <?php if (!$isReinforce): ?>
                                 <!-- Independent Checkpoint Mastery Micro-Celebration -->
                                 <div id="cnm-checkpoint-mastery-celebration"
@@ -1517,6 +1560,16 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                         </span>
                                     </div>
                                 </div>
+
+                                <?php if ($hasLinkedPractice && !$isParentReadOnly): ?>
+                                    <section class="cnm-relay-card" id="cnmReconnectMomentumRelay" aria-label="RECONNECT to REINFORCE Momentum Relay">
+                                        <div class="cnm-relay-card__copy">
+                                            <span class="cnm-relay-card__eyebrow">CLOSED-LOOP MOMENTUM RELAY</span>
+                                            <h3 class="cnm-relay-card__title">Momentum Relay: Lock In With Guided Practice &rarr;</h3>
+                                        </div>
+                                        <a href="<?php echo esc_url($attemptHandoffHref); ?>" class="btn primary" style="min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap;">Start Guided Practice &rarr;</a>
+                                    </section>
+                                <?php endif; ?>
 
                                 <!-- Closed-Loop "⚡ Lock It In: Drill in REINFORCE" Handoff Card -->
                                 <div id="cnm-checkpoint-lock-it-in-card" class="cnm-rcx-lock-in-card">
@@ -10288,6 +10341,155 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
         });
+    })();
+
+    // Phase A Wave 1 & 2: 3-Dot Lesson Finish Bar, PEE Starter Chips & Low-Score Decompression Card
+    (function() {
+        function markStepDone(stepId) {
+            var el = document.getElementById(stepId);
+            if (!el || el.classList.contains("is-done")) return;
+            el.classList.add("is-done");
+            var dot = el.querySelector(".cnm-finish-dot");
+            if (dot) { dot.textContent = "\u2713"; }
+        }
+
+        ["tab-visuals", "tab-formula-chart"].forEach(function(tid) {
+            var tBtn = document.getElementById(tid);
+            if (tBtn) {
+                tBtn.addEventListener("click", function() { markStepDone("cnmFinishStepVisuals"); });
+            }
+        });
+
+        var peeChipsWrap = document.getElementById("cnmPeeStarterChips");
+        var explainTextarea = document.getElementById("cnm-student-explain-text");
+        if (peeChipsWrap && explainTextarea) {
+            peeChipsWrap.addEventListener("click", function(e) {
+                var chip = e.target && e.target.closest ? e.target.closest(".cnm-starter-chip") : null;
+                if (!chip || explainTextarea.disabled) return;
+                var starter = chip.getAttribute("data-pee-starter") || "";
+                if (!starter) return;
+                var cur = explainTextarea.value.trim();
+                explainTextarea.value = cur ? (cur + " " + starter) : (starter + " ");
+                explainTextarea.focus();
+                explainTextarea.dispatchEvent(new Event("input", { bubbles: true }));
+            });
+        }
+
+        var resultsPanel = document.getElementById("cnm-checkpoint-results-panel");
+        var scoreSpan = document.getElementById("cnm-result-score-percent");
+        var decompHost = document.getElementById("cnmConceptCheckDecompressionHost");
+
+        function syncCheckpointDecompression() {
+            if (!resultsPanel) return;
+            var isVisible = resultsPanel.style.display !== "none";
+            if (isVisible) { markStepDone("cnmFinishStepCheck"); }
+            if (!decompHost || !scoreSpan) return;
+            while (decompHost.firstChild) { decompHost.removeChild(decompHost.firstChild); }
+            if (!isVisible) return;
+            var scoreVal = parseFloat(scoreSpan.textContent || "0");
+            if (isNaN(scoreVal) || scoreVal >= 50) return;
+
+            var card = document.createElement("section");
+            card.id = "cnmConceptCheckDecompressionCard";
+            card.className = "cnm-low-score-decompression";
+            card.setAttribute("role", "status");
+
+            var h3 = document.createElement("h3");
+            h3.className = "cnm-low-score-decompression__title";
+            h3.textContent = "You finished the concept check \u2014 and uncovered fixable gaps worth locking in.";
+            card.appendChild(h3);
+
+            var p = document.createElement("p");
+            p.className = "cnm-low-score-decompression__copy";
+            p.textContent = "A tough first attempt is simply clear diagnostic feedback. Pick one calm next step below:";
+            card.appendChild(p);
+
+            var actions = document.createElement("div");
+            actions.className = "cnm-low-score-decompression__actions";
+
+            var reviewBtn = document.createElement("button");
+            reviewBtn.type = "button";
+            reviewBtn.className = "btn primary";
+            reviewBtn.style.minHeight = "44px";
+            reviewBtn.textContent = "Review 1 Missed Question";
+            reviewBtn.addEventListener("click", function() {
+                var listEl = document.getElementById("cnm-checkpoint-results-list");
+                if (listEl && typeof listEl.scrollIntoView === "function") {
+                    listEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            });
+            actions.appendChild(reviewBtn);
+
+            var resetLink = document.createElement("a");
+            resetLink.className = "btn";
+            resetLink.style.minHeight = "44px";
+            resetLink.style.display = "inline-flex";
+            resetLink.style.alignItems = "center";
+            resetLink.href = decompHost.getAttribute("data-reset-url") || "/dashboard/rewire/reset";
+            resetLink.textContent = "Take a 60-Second Reset First";
+            actions.appendChild(resetLink);
+
+            card.appendChild(actions);
+            decompHost.appendChild(card);
+        }
+
+        if (resultsPanel && typeof MutationObserver === "function") {
+            var chkObs = new MutationObserver(syncCheckpointDecompression);
+            chkObs.observe(resultsPanel, { attributes: true, attributeFilter: ["style"] });
+            if (scoreSpan) { chkObs.observe(scoreSpan, { childList: true, characterData: true, subtree: true }); }
+        }
+        var celebratedSubmit = (resultsPanel && resultsPanel.style.display !== "none");
+        function maybeCelebrateCheckpointSubmit() {
+            if (!resultsPanel) return;
+            var vis = resultsPanel.style.display !== "none";
+            if (vis && !celebratedSubmit) {
+                celebratedSubmit = true;
+                if (typeof window.cnmCelebrateWin === "function") {
+                    window.cnmCelebrateWin({ title: "Concept Check Submitted \u2713", subtext: "First-attempt understanding recorded honestly.", tone: "emerald" });
+                }
+            }
+        }
+        if (resultsPanel && typeof MutationObserver === "function") {
+            new MutationObserver(maybeCelebrateCheckpointSubmit).observe(resultsPanel, { attributes: true, attributeFilter: ["style"] });
+        }
+
+        // Optional Practice Pace Pacer & Calm Untimed Mode toggle
+        var pacerEl = document.getElementById("cnmPracticePacePacer");
+        var elapsedEl = document.getElementById("cnmPracticeElapsedSec");
+        var paceReadout = document.getElementById("cnmPracticePaceReadout");
+        var calmBtn = document.getElementById("cnmToggleCalmPaceBtn");
+        var comboCountEl = document.getElementById("cnmPracticeComboCount");
+        if (pacerEl && elapsedEl && calmBtn) {
+            var calmMode = false;
+            var qSecs = 0;
+            var combo = 0;
+            var pacerTimer = setInterval(function() {
+                var pane = document.getElementById("pane-checkpoint");
+                if (calmMode || !pane || pane.style.display === "none") return;
+                qSecs++;
+                elapsedEl.textContent = String(qSecs) + "s";
+            }, 1000);
+            window.addEventListener("pagehide", function() { clearInterval(pacerTimer); });
+            calmBtn.addEventListener("click", function() {
+                calmMode = !calmMode;
+                calmBtn.setAttribute("aria-pressed", calmMode ? "true" : "false");
+                calmBtn.textContent = calmMode ? "Show Pace Pacer" : "Calm Untimed Mode";
+                if (paceReadout) { paceReadout.style.visibility = calmMode ? "hidden" : "visible"; }
+            });
+            var chkPane = document.getElementById("pane-checkpoint");
+            if (chkPane) {
+                chkPane.addEventListener("change", function(e) {
+                    if (e.target && e.target.type === "radio") {
+                        qSecs = 0;
+                        elapsedEl.textContent = "0s";
+                        combo++;
+                        if (comboCountEl) { comboCountEl.textContent = String(combo); }
+                    }
+                });
+            }
+        }
+
+        syncCheckpointDecompression();
     })();
 });
 </script>

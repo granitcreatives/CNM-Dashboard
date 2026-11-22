@@ -135,6 +135,25 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                     <div class="cnm-drill-timer" id="cnm-drill-timer" role="timer" aria-live="off" data-low="0">--:--</div>
                 </div>
 
+                <?php if (!$isParentView): ?>
+                    <!-- Opt-In Drill Pace Pacer & Calm Mode Bar -->
+                    <?php
+                    $isNeetExam = (isset($targetExam) && stripos($targetExam, 'NEET') !== false);
+                    $drillTargetPace = $isNeetExam ? '48s/Q' : '90s/Q';
+                    ?>
+                    <div class="cnm-drill-pace-bar" id="cnmDrillPaceBar" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; padding: 12px 16px; background: rgba(22, 34, 56, 0.6); border: 1px solid rgba(78, 205, 196, 0.25); border-radius: 8px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 16px;" aria-hidden="true">⏱️</span>
+                            <span style="font-size: 13px; font-weight: 600; color: #BBC7D8;">
+                                Target Pace: <strong style="color: #4ECDC4;">&le; <?php echo esc_html($drillTargetPace); ?></strong>
+                            </span>
+                        </div>
+                        <button type="button" class="cnm-btn cnm-btn-outline" id="cnmDrillCalmToggle" data-calm="0" style="min-height: 44px; padding: 0 16px; font-size: 13px; font-weight: 600;">
+                            Calm Mode (Hide Pace)
+                        </button>
+                    </div>
+                <?php endif; ?>
+
                 <div class="cnm-speed-hud cnm-drill-speed-hud" id="cnmDrillSpeedLabHud" aria-label="Live Drill Pace and Combo Telemetry">
                     <div class="cnm-pace-gauge" id="cnmDrillPaceGauge" data-aura="emerald">
                         <div class="cnm-pace-gauge-head">
@@ -195,6 +214,35 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                 <p class="cnm-drill-lock-note" id="cnm-drill-lock-note">Original attempt locked. Reviewing feedback never changes this score.</p>
 
                 <?php if (!$isParentView): ?>
+                    <?php
+                    $drillCorrectCount   = (int) ($drill['correct_count'] ?? 0);
+                    $drillIncorrectCount = (int) ($drill['incorrect_count'] ?? 0);
+                    $drillTotalAnswered  = $drillCorrectCount + $drillIncorrectCount + (int) ($drill['unanswered_count'] ?? 0);
+                    $drillAccuracyPct    = $drillTotalAnswered > 0 ? ($drillCorrectCount / $drillTotalAnswered) * 100 : 0.0;
+                    $drillRecoverableMarks = $drillIncorrectCount * 4;
+                    ?>
+                    <?php if ($drillAccuracyPct < 50.0): ?>
+                        <div class="cnm-decompression-card" id="cnmDrillDecompressionCard" style="background: #111A2B; border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 12px; padding: 20px 24px; margin: 18px 0; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                <span style="font-size: 20px;" aria-hidden="true">🛡️</span>
+                                <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #F2B84B;">EFFORT-FIRST DIAGNOSTIC COMPASS</span>
+                            </div>
+                            <h3 style="font-size: 18px; font-weight: 700; color: #F4F7FC; margin: 0 0 8px;">
+                                You completed the timed drill — and uncovered +<?php echo (int) $drillRecoverableMarks; ?> Recoverable Marks
+                            </h3>
+                            <p style="font-size: 14px; color: #BBC7D8; margin: 0 0 16px; line-height: 1.5;">
+                                Low drill scores highlight where exam traps live before test day. Pick one calm next step:
+                            </p>
+                            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                                <button type="button" class="cnm-btn cnm-btn-primary" id="cnmBtnDrillReviewOne" onclick="var firstItem = document.querySelector('.cnm-drill-result-item'); if (firstItem) firstItem.scrollIntoView({behavior: 'smooth', block: 'center'});" style="min-height: 44px; font-weight: 600;">
+                                    Review Just 1 Slip Below
+                                </button>
+                                <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-btn cnm-btn-outline" id="cnmBtnDrillReset" style="min-height: 44px; display: inline-flex; align-items: center; text-decoration: none;">
+                                    Take a 60-Second Reset First →
+                                </a>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                     <?php
                     $drillResultQuestions = $drill['original_results']['questions'] ?? [];
                     $drillQCount = max(1, count($drillResultQuestions));
@@ -580,6 +628,18 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
             if (dClockEl) dClockEl.textContent = sec + 's';
             if (dChipEl) dChipEl.textContent = aura === 'crimson' ? 'Time Trap Risk' : (aura === 'amber' ? 'Pace Warning' : 'On Target');
             if (dFillEl) dFillEl.style.width = Math.min(100, Math.max(4, Math.round((sec / (drillBenchSec * 1.5)) * 100))) + '%';
+        }
+
+        var calmToggle = document.getElementById('cnmDrillCalmToggle');
+        var speedHud = document.getElementById('cnmDrillSpeedLabHud');
+        if (calmToggle && speedHud) {
+            calmToggle.addEventListener('click', function () {
+                var isCalm = calmToggle.getAttribute('data-calm') === '1';
+                isCalm = !isCalm;
+                calmToggle.setAttribute('data-calm', isCalm ? '1' : '0');
+                calmToggle.textContent = isCalm ? 'Show Live Pace' : 'Calm Mode (Hide Pace)';
+                speedHud.style.display = isCalm ? 'none' : 'flex';
+            });
         }
         if (drillActiveQ && dGauge) {
             renderDrillPace();

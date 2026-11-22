@@ -285,6 +285,40 @@ $renderNavIcon = static function (string $key): string {
                     </div>
                 </header>
 
+                <!-- Subject Balance Strip (Physics / Chemistry / Biology or Mathematics) -->
+                <?php
+                $wpThirdSubj = (strtoupper((string) ($student['target_exam'] ?? 'JEE')) === 'NEET') ? 'Biology' : 'Mathematics';
+                ?>
+                <div class="cnm-subject-balance-strip" id="cnmPlannerBalanceStrip" role="region" aria-label="Weekly subject balance">
+                    <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #9FB0C7;">Subject Balance:</span>
+                    <span class="cnm-subject-balance-pill" data-balance-subject="physics" id="cnmWpBalPhysics">Physics</span>
+                    <span class="cnm-subject-balance-pill" data-balance-subject="chemistry" id="cnmWpBalChemistry">Chemistry</span>
+                    <span class="cnm-subject-balance-pill" data-balance-subject="<?php echo esc_attr(strtolower($wpThirdSubj)); ?>" id="cnmWpBalThird"><?php echo esc_html($wpThirdSubj); ?></span>
+                </div>
+                <script>
+                (function() {
+                    'use strict';
+                    var strip = document.getElementById('cnmPlannerBalanceStrip');
+                    var mainEl = document.getElementById('cnmWpMainContent');
+                    if (!strip || !mainEl) return;
+                    function syncBalancePills() {
+                        var text = (mainEl.textContent || '').toLowerCase();
+                        var cards = Array.prototype.slice.call(mainEl.querySelectorAll('.cnm-wp-task, .cnm-wp-card, [data-task-id]'));
+                        var cardText = cards.map(function(c) { return (c.textContent || '').toLowerCase(); }).join(' ');
+                        var source = cards.length > 0 ? cardText : text;
+                        strip.querySelectorAll('.cnm-subject-balance-pill').forEach(function(pill) {
+                            var key = (pill.getAttribute('data-balance-subject') || '').toLowerCase();
+                            var matched = key && (source.indexOf(key) !== -1 || (key === 'mathematics' && source.indexOf('math') !== -1) || (key === 'biology' && source.indexOf('bio') !== -1));
+                            pill.classList.toggle('is-scheduled', !!matched);
+                        });
+                    }
+                    if (typeof MutationObserver === 'function') {
+                        new MutationObserver(syncBalancePills).observe(mainEl, { childList: true, subtree: true });
+                    }
+                    setTimeout(syncBalancePills, 300);
+                })();
+                </script>
+
                 <!-- 2. Alerts: Failed-Save Recovery, Failed-Drag Move Recovery, Concurrent 409 Conflict & Undo Toast -->
                 <div class="cnm-wp-banner cnm-wp-banner--error" id="cnmWpRecoveryBanner" role="alert" hidden>
                     <div>

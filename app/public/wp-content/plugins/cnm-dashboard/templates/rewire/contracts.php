@@ -87,7 +87,7 @@ foreach ($shares as $shItem) {
 
     <!-- ============================ CIRCLE OF CONTROL ============================ -->
     <div id="section-circle" class="cnm-rewire-section" role="tabpanel" aria-labelledby="tab-circle">
-        <div class="cnm-rewire-card">
+        <div class="cnm-rewire-card" id="tab-panel-circle">
             <div class="cnm-rw-card-head-flex">
                 <div>
                     <h2 class="cnm-rewire-card-title">Circle of Control worksheet</h2>
@@ -96,6 +96,37 @@ foreach ($shares as $shItem) {
                 <span id="cnmRwCircleDirtyBadge" class="cnm-rw-dirty-pill" style="display: none;" role="status" aria-live="polite">
                     Unsaved changes &mdash; press Save worksheet
                 </span>
+            </div>
+
+            <!-- Wave 2: 1-Tap Study Contract Starter Chips -->
+            <div class="cnm-rw-starter-chips cnm-contract-starter-chips" id="cnmContractStarterChips" aria-label="1-Tap Study Contract Starter Chips" style="margin: 14px 0 16px; background: rgba(22, 34, 56, 0.45); border: 1px dashed rgba(242, 184, 75, 0.3); border-radius: 10px; padding: 14px 16px;">
+                <span class="cnm-rw-preset-label" style="font-size: 12px; font-weight: 700; color: #F2B84B; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px;">💡 1-Tap Starter Chips (Circle of Control):</span>
+                <div class="cnm-rw-preset-chips" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip"
+                            data-target-tab="circle"
+                            data-worry="Phone notifications breaking my Physics focus"
+                            data-bucket="control"
+                            data-step="Keep phone in another room during 25m focus sprint."
+                            style="min-height: 44px; padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer;">
+                        + Phone notifications breaking my Physics focus
+                    </button>
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip"
+                            data-target-tab="circle"
+                            data-worry="Comparing my mock score with classmates"
+                            data-bucket="outside"
+                            data-step="Focus strictly on my 1-slip autopsy and next 5 DPP marks."
+                            style="min-height: 44px; padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer;">
+                        + Comparing my mock score with classmates
+                    </button>
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip"
+                            data-target-tab="circle"
+                            data-worry="Postponing tough numericals until night"
+                            data-bucket="control"
+                            data-step="Solve 3 tough numericals as my primary move at 10 AM."
+                            style="min-height: 44px; padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer;">
+                        + Postponing tough numericals until night
+                    </button>
+                </div>
             </div>
 
             <!-- Wave 2: live Circle-of-Control split (reads the rows below; updates as you edit) -->
@@ -164,9 +195,40 @@ foreach ($shares as $shItem) {
 
     <!-- ============================ STUDY PATTERN BUGS ============================ -->
     <div id="section-bugs" class="cnm-rewire-section" style="display: none;" role="tabpanel" aria-labelledby="tab-bugs">
-        <div class="cnm-rewire-card">
+        <div class="cnm-rewire-card" id="tab-panel-bugs">
             <h2 class="cnm-rewire-card-title">Study pattern bug tracker</h2>
             <p class="cnm-rewire-card-sub">A bug is a repeatable pattern, not a flaw in you. Name it, note what sets it off, and try a workaround.</p>
+
+            <!-- Wave 2: 1-Tap Study Bug Starter Chips -->
+            <div class="cnm-rw-starter-chips cnm-contract-starter-chips" id="cnmContractStarterChipsBugs" aria-label="1-Tap Study Bug Starter Chips" style="margin: 14px 0 16px; background: rgba(22, 34, 56, 0.45); border: 1px dashed rgba(242, 184, 75, 0.3); border-radius: 10px; padding: 14px 16px;">
+                <span class="cnm-rw-preset-label" style="font-size: 12px; font-weight: 700; color: #F2B84B; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px;">💡 1-Tap Starter Chips (Study Pattern Bugs):</span>
+                <div class="cnm-rw-preset-chips" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip"
+                            data-target-tab="bugs"
+                            data-pattern="Phone notifications breaking my Physics focus"
+                            data-trigger="Mid-problem resistance or notification vibration"
+                            data-workaround="Leave phone outside study area during focus block."
+                            style="min-height: 44px; padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer;">
+                        + Phone notifications breaking my Physics focus
+                    </button>
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip"
+                            data-target-tab="bugs"
+                            data-pattern="Comparing my mock score with classmates"
+                            data-trigger="Chat group score discussions after test"
+                            data-workaround="Mute group until evening; run personal autopsy first."
+                            style="min-height: 44px; padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer;">
+                        + Comparing my mock score with classmates
+                    </button>
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip"
+                            data-target-tab="bugs"
+                            data-pattern="Postponing tough numericals until night"
+                            data-trigger="Cognitive fatigue in the evening making numericals feel impossible"
+                            data-workaround="Do numericals in first 45 minutes of morning study."
+                            style="min-height: 44px; padding: 8px 14px; font-size: 13px; text-align: left; cursor: pointer;">
+                        + Postponing tough numericals until night
+                    </button>
+                </div>
+            </div>
 
             <!-- Wave 2: Study-bug squash rate meter (computed from your tracked bugs) -->
             <div class="cnm-rw-squash" id="cnmRwSquashMeter" aria-live="polite">
@@ -596,6 +658,35 @@ foreach ($shares as $shItem) {
             if (tEl) { tEl.value = chip.getAttribute('data-trigger') || ''; tEl.dispatchEvent(new Event('input', { bubbles: true })); }
             if (wEl) { wEl.value = chip.getAttribute('data-workaround') || ''; wEl.dispatchEvent(new Event('input', { bubbles: true })); }
             if (pEl) { pEl.focus(); }
+        });
+    });
+
+    // Wave 2: 1-Tap Study Contract Starter Chips (Circle of Control & Study Bugs)
+    document.querySelectorAll('.cnm-contract-chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+            var tab = chip.getAttribute('data-target-tab');
+            if (tab === 'circle') {
+                var worry = chip.getAttribute('data-worry') || '';
+                var bucket = chip.getAttribute('data-bucket') || 'control';
+                var step = chip.getAttribute('data-step') || '';
+                var row = buildRow(worry, bucket, step);
+                list.appendChild(row);
+                syncWorryListChrome();
+                setCircleDirty(true);
+                var stepInput = row.querySelector('.rw7-w-step');
+                if (stepInput) { stepInput.focus(); }
+            } else if (tab === 'bugs') {
+                var pattern = chip.getAttribute('data-pattern') || '';
+                var trigger = chip.getAttribute('data-trigger') || '';
+                var workaround = chip.getAttribute('data-workaround') || '';
+                var pEl = document.getElementById('bug-pattern');
+                var tEl = document.getElementById('bug-trigger');
+                var wEl = document.getElementById('bug-workaround');
+                if (pEl) { pEl.value = pattern; pEl.dispatchEvent(new Event('input', { bubbles: true })); }
+                if (tEl) { tEl.value = trigger; tEl.dispatchEvent(new Event('input', { bubbles: true })); }
+                if (wEl) { wEl.value = workaround; wEl.dispatchEvent(new Event('input', { bubbles: true })); }
+                if (wEl) { wEl.focus(); }
+            }
         });
     });
 

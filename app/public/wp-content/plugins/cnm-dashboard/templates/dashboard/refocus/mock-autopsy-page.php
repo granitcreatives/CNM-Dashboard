@@ -278,6 +278,40 @@ $bootPayload = [
                     $maTagged = (int) ($autWs['reviewed_questions_count'] ?? 0);
                 }
                 ?>
+
+                <?php if (!$isParentView): ?>
+                    <!-- 2-Minute Quick Triage Micro-Entry Card -->
+                    <section class="cnm-micro-entry-card" id="cnmAutopsyQuickTriageCard" aria-labelledby="cnmAutopsyQuickTriageTitle">
+                        <div class="cnm-micro-entry-head">
+                            <div>
+                                <span class="cnm-ma-kicker">2-MINUTE MICRO-ENTRY &middot; START WITH JUST 1 SLIP</span>
+                                <h2 class="cnm-micro-entry-title" id="cnmAutopsyQuickTriageTitle">2-Minute Quick Triage &middot; Start With Just 1 Mistake</h2>
+                            </div>
+                            <button type="button"
+                                    class="cnm-ma-btn cnm-ma-btn-gold"
+                                    id="cnmAutopsyStartQuickTriageBtn"
+                                    style="min-height: 44px; white-space: nowrap;"
+                                    onclick="(function(){ var t = document.querySelector('#cnmMaMainContent .cnm-ma-test-card button, #cnmMaMainContent .cnm-ma-question-card, #cnmMaWorkspaceRoot, #cnmMaHomeView'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (typeof t.focus === 'function') { t.focus(); } } })();">
+                                Start 2-Min Triage &rarr;
+                            </button>
+                        </div>
+                        <div class="cnm-step-eta-row" aria-label="Estimated time per step">
+                            <span class="cnm-step-eta-pill">Step 1 &middot; ~60s</span>
+                            <span class="cnm-step-eta-pill">Step 2 &middot; ~90s</span>
+                            <span class="cnm-step-eta-pill">Step 3 &middot; ~30s</span>
+                        </div>
+                        <div class="cnm-next-step-why-grid" style="margin-bottom: 0;">
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                <span class="cnm-next-step-why-kicker">Logical Why</span>
+                                <p class="cnm-next-step-why-text">Fixing 1 recurring error pattern recovers +4 to +8 marks on your next mock.</p>
+                            </div>
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                                <p class="cnm-next-step-why-text">You don't need to analyze the whole paper at once &mdash; tag just 1 slip and save safely.</p>
+                            </div>
+                        </div>
+                    </section>
+                <?php endif; ?>
                 <!-- Wave 2: Marks-Recovery Conversion Funnel Strip -->
                 <section class="cnm-w2-hud-card" id="cnmMaRecoveryFunnel" aria-label="Marks-recovery conversion funnel">
                     <div class="cnm-w2-hud-head">
@@ -537,5 +571,12 @@ $bootPayload = [
     setTimeout(syncMaFunnel, 120);
 })();
 </script>
+<?php
+$maMicroRewardsDisk = dirname(__DIR__, 3) . '/assets/js/cnm-micro-rewards.js';
+$maMicroRewardsVer  = is_file($maMicroRewardsDisk) ? (string) filemtime($maMicroRewardsDisk) : '1.0.0';
+$maPluginMainFile   = dirname(__DIR__, 3) . '/cnm-dashboard.php';
+$maMicroRewardsUrl  = add_query_arg('ver', $maMicroRewardsVer, plugins_url('assets/js/cnm-micro-rewards.js', $maPluginMainFile));
+?>
+<script src="<?php echo esc_url($maMicroRewardsUrl); ?>" defer></script>
 </body>
 </html>

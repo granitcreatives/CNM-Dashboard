@@ -95,7 +95,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <div class="header-right cnm-header-right" style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
                 <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" aria-label="Open Command Palette (Ctrl+K)" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <span>Search or jump to...</span>
+                    <span>Search or ⌘K &middot; /breathe, /sprint</span>
                     <kbd class="cnm-kbd" style="display: inline-flex; align-items: center; padding: 1px 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; font-family: monospace; font-size: 10.5px; color: #BBC7D8;">⌘K</kbd>
                 </button>
                 <?php if (!empty($switchedStudentId)): ?>
@@ -440,6 +440,9 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
                     <div class="cnm-today-header-controls">
                         <button type="button" id="cnmFocusViewToggle" class="cnm-focus-mode-toggle" aria-pressed="true">🎯 Focus View: ON (1 Next Step)</button>
+                        <?php if (!$isParentObserver): ?>
+                            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-review')); ?>" id="cnmWeeklyReviewNudgePill" class="cnm-weekly-nudge-pill">Weekly Reset &middot; 3-Min Review &rarr;</a>
+                        <?php endif; ?>
                         <div class="date" style="text-align: right;">
                             <?php echo esc_html($dto->configuredDateFormatted); ?><br>
                             <span class="tag"><?php echo $isCalibrating ? 'Baseline Phase' : 'Active Prep'; ?> &middot; Your pace</span>
@@ -466,6 +469,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                     </div>
                 </div>
+
+                <?php if (!$isParentObserver && (int) ($streakDays ?? 0) === 0 && (int) ($activeDays28d ?? 0) > 0): ?>
+                <section class="cnm-fresh-slate-banner" id="cnmFreshSlateBanner" aria-label="Fresh-slate restart">
+                    <div class="cnm-fresh-slate-copy">
+                        <span class="cnm-fresh-slate-eyebrow">FRESH-SLATE RESTART</span>
+                        <p class="cnm-fresh-slate-text">Welcome back &mdash; missed days never erase what you already learned. Lock one 15-minute restart win today.</p>
+                    </div>
+                    <button type="button" class="btn primary" id="cnmFreshSlateMvdBtn" style="min-height: 44px; white-space: nowrap;">Activate 15-Min MVD Restart &rarr;</button>
+                </section>
+                <?php endif; ?>
 
                 <!-- Asymmetric 55% / 45% Hero Card: Your #1 Move Right Now -->
                 <section class="cnm-tactical-briefing" id="cnmTacticalBriefingCard" aria-labelledby="cnmTbHeadline">
@@ -1198,7 +1211,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         </div>
                         <div id="remainingQueueItemsList">
                             <?php if (!empty($remainingItems)): ?>
-                                <div style="display: flex; flex-direction: column; gap: 10px;" id="remainingQueueItemsInnerWrap">
+                                <?php if (!$isParentObserver): ?>
+                                <div class="cnm-batch-cap-bar" id="cnmRevBatchCapBar">
+                                    <span>Calm revision pace: take 1 concept at a time — untouched items wait safely.</span>
+                                    <button type="button" class="btn" id="cnmRevBatchCapToggle" aria-expanded="false" style="min-height: 44px; white-space: nowrap;">Focus on Top 5 Today (Calm Mode)</button>
+                                </div>
+                                <?php endif; ?>
+                                <div class="cnm-due-queue-list is-batch-capped" style="display: flex; flex-direction: column; gap: 10px;" id="remainingQueueItemsInnerWrap">
                                     <?php foreach ($remainingItems as $rem): ?>
                                         <div class="task cnm-due-queue-item" data-item-uid="<?php echo esc_attr($rem['item_uid']); ?>" data-due-date="<?php echo esc_attr($rem['next_review_date']); ?>" style="padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
                                             <div style="display: flex; gap: 10px; align-items: center; min-width: 0;">
@@ -1206,7 +1225,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                                 <div class="detail" style="min-width: 0;">
                                                     <strong><?php echo esc_html($rem['concept_title']); ?></strong>
                                                     <small style="display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px;">
-                                                        Due: <?php echo esc_html($rem['next_review_date']); ?> · <?php echo esc_html($rem['recall_prompt'] ?? 'Concept review'); ?>
+                                                        Ready to refresh (<?php echo esc_html($rem['next_review_date']); ?>) · <?php echo esc_html($rem['recall_prompt'] ?? 'Concept review'); ?>
                                                     </small>
                                                 </div>
                                             </div>
@@ -5016,6 +5035,27 @@ window.cnmCoursesWithLessons = <?php echo json_encode($coursesWithLessonsData); 
                 });
             }
 
+            var freshSlateBtn = document.getElementById('cnmFreshSlateMvdBtn');
+            if (freshSlateBtn) {
+                freshSlateBtn.addEventListener('click', function() {
+                    var mvdPill = document.getElementById('cnmVibeMvd');
+                    if (mvdPill && !mvdPill.disabled) { mvdPill.click(); }
+                    var tb = document.getElementById('cnmTacticalBriefingCard');
+                    if (tb && typeof tb.scrollIntoView === 'function') { tb.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+                });
+            }
+
+            var revCapBtn = document.getElementById('cnmRevBatchCapToggle');
+            var revWrap = document.getElementById('remainingQueueItemsInnerWrap');
+            if (revCapBtn && revWrap) {
+                revCapBtn.addEventListener('click', function() {
+                    var isCapped = revWrap.classList.toggle('is-batch-capped');
+                    revCapBtn.setAttribute('aria-expanded', isCapped ? 'false' : 'true');
+                    revCapBtn.textContent = isCapped ? 'Show All Due Items' : 'Focus on Top 5 Today (Calm Mode)';
+                });
+                revCapBtn.textContent = revWrap.classList.contains('is-batch-capped') ? 'Show All Due Items' : 'Focus on Top 5 Today (Calm Mode)';
+            }
+
             var focusBtn = document.getElementById('cnmFocusViewToggle');
             if (focusBtn) {
                 focusBtn.addEventListener('click', function() {
@@ -5095,6 +5135,50 @@ window.cnmCoursesWithLessons = <?php echo json_encode($coursesWithLessonsData); 
                 } finally {
                     tbObserverActive = false;
                 }
+            }
+
+            // Phase B: Earned Micro-Celebration Hooks (Today anchor completion & Revision recall confirmation)
+            document.addEventListener('click', function(e) {
+                var chk = e.target && e.target.closest ? e.target.closest('button.check[data-task-id]') : null;
+                if (chk && !chk.classList.contains('done') && typeof window.cnmCelebrateWin === 'function') {
+                    setTimeout(function() {
+                        if (chk.classList.contains('done')) {
+                            window.cnmCelebrateWin({ title: 'Anchor Win Locked \u2713', subtext: 'Completed task recorded in your canonical study plan.', tone: 'emerald' });
+                        }
+                    }, 450);
+                }
+                var revBtn = e.target && e.target.closest ? e.target.closest('[data-action="rate-review"], .cnm-rev-rate-btn') : null;
+                if (revBtn && typeof window.cnmCelebrateWin === 'function') {
+                    window.cnmCelebrateWin({ title: 'Memory Locked \u2713', subtext: 'Spaced recall interval updated cleanly.', tone: 'gold' });
+                }
+            });
+
+            // Phase B: Resolved Doubt -> Concept Check Relay inside #doubtsListContainer
+            var doubtsContainer = document.getElementById('doubtsListContainer');
+            function injectResolvedDoubtRelays() {
+                if (!doubtsContainer) return;
+                doubtsContainer.querySelectorAll('a[href*="/dashboard/courses/lesson/"]').forEach(function(link) {
+                    var card = link.closest('.task, .card, .cnm-doubt-item, li, div');
+                    if (!card || card.querySelector('.cnm-doubt-verify-relay')) return;
+                    var txt = (card.textContent || '').toLowerCase();
+                    if (txt.indexOf('resolved') === -1 && txt.indexOf('answered') === -1) return;
+                    var rawHref = link.getAttribute('href') || '';
+                    if (!rawHref) return;
+                    var verifyHref = rawHref.indexOf('?') === -1 ? (rawHref + '?tab=checkpoint') : (rawHref + '&tab=checkpoint');
+                    var relay = document.createElement('a');
+                    relay.className = 'btn cnm-doubt-verify-relay';
+                    relay.href = verifyHref;
+                    relay.style.minHeight = '44px';
+                    relay.style.marginTop = '8px';
+                    relay.style.display = 'inline-flex';
+                    relay.style.alignItems = 'center';
+                    relay.textContent = 'Verify You Mastered This Concept \u2192';
+                    card.appendChild(relay);
+                });
+            }
+            if (doubtsContainer && typeof MutationObserver === 'function') {
+                new MutationObserver(injectResolvedDoubtRelays).observe(doubtsContainer, { childList: true, subtree: true });
+                injectResolvedDoubtRelays();
             }
 
             if (tbMovesList && typeof MutationObserver === 'function') {
