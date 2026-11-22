@@ -129,6 +129,71 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
             </div>
         </div>
 
+        <?php
+        $effectiveSuggestedAction = $suggestedAction ?: [
+            'title' => 'Diagnostic Practice & Calibration',
+            'subject_name' => 'Curriculum Practice',
+            'chapter_name' => 'High-Yield Reassessment',
+            'reason_badge' => 'Recommended',
+            'reason' => 'Highest mark-recovery ROI based on your curriculum & reassessment queue.',
+            'total_questions' => 10,
+            'url' => site_url('/dashboard/reinforce/drills') . $buildScopeQuery(),
+            'cta_label' => 'Start Practice Set',
+        ];
+        ?>
+
+        <!-- 1. Suggested Next Action (#1 Next Step Hero Card with Dual Justification Strip) -->
+        <section class="cnm-reinforce-suggested-section" id="cnm-reinforce-suggested-action" aria-label="Suggested Next Practice" style="margin-bottom: 24px;">
+            <div class="cnm-suggested-card" id="cnmSuggestedActionCard">
+                <div class="cnm-suggested-header">
+                    <div class="cnm-suggested-badge">
+                        <span class="cnm-spark-icon" aria-hidden="true">⚡</span>
+                        <span>YOUR #1 PRACTICE STEP RIGHT NOW</span>
+                    </div>
+                    <span class="cnm-suggested-reason-pill">
+                        <?php echo esc_html($effectiveSuggestedAction['reason_badge'] ?? 'Recommended'); ?>
+                    </span>
+                </div>
+
+                <div class="cnm-suggested-body">
+                    <div class="cnm-suggested-info">
+                        <span class="cnm-suggested-sub"><?php echo esc_html($effectiveSuggestedAction['subject_name'] ?? ''); ?> · <?php echo esc_html($effectiveSuggestedAction['chapter_name'] ?? ''); ?></span>
+                        <h2 class="cnm-suggested-title"><?php echo esc_html($effectiveSuggestedAction['title'] ?? ''); ?></h2>
+                        <p class="cnm-suggested-rationale">
+                            <?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Recommended next practice set based on your curriculum pace.'); ?>
+                        </p>
+                        <div class="cnm-suggested-meta">
+                            <span class="cnm-meta-item">📝 <?php echo (int) ($effectiveSuggestedAction['total_questions'] ?? 0); ?> Questions</span>
+                            <span class="cnm-meta-item">⏱️ ~<?php echo max(10, (int) ($effectiveSuggestedAction['total_questions'] ?? 5) * 2); ?> mins</span>
+                        </div>
+                    </div>
+
+                    <!-- Dual Justification Strip -->
+                    <div class="cnm-next-step-why-grid">
+                        <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                            <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
+                            <span class="cnm-next-step-why-text"><?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Highest mark-recovery ROI based on your curriculum & reassessment queue.'); ?></span>
+                        </div>
+                        <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                            <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
+                            <span class="cnm-next-step-why-text">~<?php echo max(10, (int) ($effectiveSuggestedAction['total_questions'] ?? 5) * 2); ?> mins · Focused independent attempt — mistakes guide your next step without penalty.</span>
+                        </div>
+                    </div>
+
+                    <div class="cnm-suggested-cta">
+                        <?php if ($isParentView): ?>
+                            <span class="cnm-badge-observer" id="cnm-observer-suggested">Observer Mode (Read-Only)</span>
+                        <?php else: ?>
+                            <a href="<?php echo esc_url($effectiveSuggestedAction['url'] ?? '#'); ?>" class="cnm-btn cnm-btn-primary cnm-btn-lg" id="cnm-btn-start-suggested-action">
+                                <span><?php echo esc_html($effectiveSuggestedAction['cta_label'] ?? 'Start Practice Set'); ?></span>
+                                <span class="cnm-cta-arrow" aria-hidden="true">→</span>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Stats Overview Bar -->
         <section class="cnm-reinforce-stats-bar" aria-label="Practice Statistics">
             <div class="cnm-stat-card">
@@ -164,64 +229,6 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
         $resourcesUrl = site_url('/dashboard/reinforce/resources') . $buildScopeQuery();
         ?>
 
-        <!-- Quick Program Jump Navigation -->
-        <div class="cnm-reinforce-quick-nav" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                🗺️ Topic &amp; Practice Map
-            </a>
-            <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                ⚡ Timed Sectional Drills
-            </a>
-            <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                📖 Cheat-Sheet &amp; Formula Vault
-            </a>
-            <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                🎯 Mistake Redemption Arena
-            </a>
-        </div>
-
-        <!-- 1. Suggested Next Action (Authoritative Primary Action — rendered even if pulseSnapshot is unavailable) -->
-        <?php if ($suggestedAction): ?>
-            <section class="cnm-reinforce-suggested-section" aria-label="Suggested Next Practice" style="margin-bottom: 24px;">
-                <div class="cnm-suggested-card" id="cnm-reinforce-suggested-action">
-                    <div class="cnm-suggested-header">
-                        <div class="cnm-suggested-badge">
-                            <span class="cnm-spark-icon" aria-hidden="true">⚡</span>
-                            <span>SUGGESTED NEXT ACTION</span>
-                        </div>
-                        <span class="cnm-suggested-reason-pill">
-                            <?php echo esc_html($suggestedAction['reason_badge'] ?? 'Recommended'); ?>
-                        </span>
-                    </div>
-
-                    <div class="cnm-suggested-body">
-                        <div class="cnm-suggested-info">
-                            <span class="cnm-suggested-sub"><?php echo esc_html($suggestedAction['subject_name'] ?? ''); ?> · <?php echo esc_html($suggestedAction['chapter_name'] ?? ''); ?></span>
-                            <h2 class="cnm-suggested-title"><?php echo esc_html($suggestedAction['title'] ?? ''); ?></h2>
-                            <p class="cnm-suggested-rationale">
-                                <?php echo esc_html($suggestedAction['reason'] ?? 'Recommended next practice set based on your curriculum pace.'); ?>
-                            </p>
-                            <div class="cnm-suggested-meta">
-                                <span class="cnm-meta-item">📝 <?php echo (int) ($suggestedAction['total_questions'] ?? 0); ?> Questions</span>
-                                <span class="cnm-meta-item">⏱️ ~<?php echo max(10, (int) ($suggestedAction['total_questions'] ?? 5) * 2); ?> mins</span>
-                            </div>
-                        </div>
-
-                        <div class="cnm-suggested-cta">
-                            <?php if ($isParentView): ?>
-                                <span class="cnm-badge-observer" id="cnm-observer-suggested">Observer Mode (Read-Only)</span>
-                            <?php else: ?>
-                                <a href="<?php echo esc_url($suggestedAction['url'] ?? '#'); ?>" class="cnm-btn cnm-btn-primary cnm-btn-lg" id="cnm-btn-start-suggested-action">
-                                    <span><?php echo esc_html($suggestedAction['cta_label'] ?? 'Start Practice Set'); ?></span>
-                                    <span class="cnm-cta-arrow" aria-hidden="true">→</span>
-                                </a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        <?php endif; ?>
-
         <!-- 2. Continue In-Progress Practice (rendered even if pulseSnapshot is unavailable) -->
         <?php if (!empty($continueSets)): ?>
             <section class="cnm-reinforce-section" id="cnm-reinforce-continue-section" aria-label="Continue Practice" style="margin-bottom: 24px;">
@@ -256,6 +263,30 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                 </div>
             </section>
         <?php endif; ?>
+
+        <!-- Progressive Disclosure Drawer 1: Telemetry, Speed-Lab & Battle Matrix -->
+        <div class="cnm-progressive-drawer" id="cnmReinforceTelemetryDrawer" data-drawer-id="cnmReinforceTelemetryDrawer">
+            <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" data-drawer-target="cnmReinforceTelemetryDrawer">
+                <span class="cnm-progressive-drawer__toggle-label">⚡ Speed-Lab Telemetry, Error DNA &amp; 3-Subject Readiness Matrix</span>
+                <span class="cnm-progressive-drawer__toggle-icon" aria-hidden="true">▾</span>
+            </button>
+            <div class="cnm-progressive-drawer__body">
+
+                <!-- Quick Program Jump Navigation -->
+                <div class="cnm-reinforce-quick-nav" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                        🗺️ Topic &amp; Practice Map
+                    </a>
+                    <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                        ⚡ Timed Sectional Drills
+                    </a>
+                    <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                        📖 Cheat-Sheet &amp; Formula Vault
+                    </a>
+                    <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                        🎯 Mistake Redemption Arena
+                    </a>
+                </div>
 
         <?php if (is_array($pulseSnapshot)): ?>
             <?php
@@ -673,111 +704,120 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                 <?php endforeach; ?>
             </div>
         </section>
+        </div><!-- /.cnm-progressive-drawer__body -->
+    </div><!-- /#cnmReinforceTelemetryDrawer -->
 
-
-
-        <!-- Published Practice Sets by Subject -->
-        <section class="cnm-reinforce-section" id="cnm-reinforce-sets-section" aria-label="Published Practice Sets">
-            <div class="cnm-section-header">
-                <div>
-                    <h2 class="cnm-section-title">Published Practice Sets &amp; DPPs</h2>
-                    <p class="cnm-section-sub">Systematic problem sets with stepwise strategy, hints, and mistake tracking.</p>
+    <!-- Progressive Disclosure Drawer 2: All Published Sets & DPPs -->
+    <div class="cnm-progressive-drawer" id="cnmReinforceAllSetsDrawer" data-drawer-id="cnmReinforceAllSetsDrawer">
+        <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" data-drawer-target="cnmReinforceAllSetsDrawer">
+            <span class="cnm-progressive-drawer__toggle-label">📚 Browse All Published Practice Sets &amp; DPPs (<?php echo count($publishedSets); ?>)</span>
+            <span class="cnm-progressive-drawer__toggle-icon" aria-hidden="true">▾</span>
+        </button>
+        <div class="cnm-progressive-drawer__body">
+            <!-- Published Practice Sets by Subject -->
+            <section class="cnm-reinforce-section" id="cnm-reinforce-sets-section" aria-label="Published Practice Sets">
+                <div class="cnm-section-header">
+                    <div>
+                        <h2 class="cnm-section-title">Published Practice Sets &amp; DPPs</h2>
+                        <p class="cnm-section-sub">Systematic problem sets with stepwise strategy, hints, and mistake tracking.</p>
+                    </div>
+                    <div class="cnm-filter-tabs" role="tablist" aria-label="Subject Filter">
+                        <button type="button" class="cnm-tab-btn active" data-subject-filter="all" id="cnm-tab-all">All</button>
+                        <?php foreach ($setsBySubject as $sGroup): ?>
+                            <button type="button" class="cnm-tab-btn" data-subject-filter="<?php echo esc_attr($sGroup['subject_key']); ?>" id="cnm-tab-<?php echo esc_attr($sGroup['subject_key']); ?>">
+                                <?php echo esc_html($sGroup['subject_name']); ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
-                <div class="cnm-filter-tabs" role="tablist" aria-label="Subject Filter">
-                    <button type="button" class="cnm-tab-btn active" data-subject-filter="all" id="cnm-tab-all">All</button>
-                    <?php foreach ($setsBySubject as $sGroup): ?>
-                        <button type="button" class="cnm-tab-btn" data-subject-filter="<?php echo esc_attr($sGroup['subject_key']); ?>" id="cnm-tab-<?php echo esc_attr($sGroup['subject_key']); ?>">
-                            <?php echo esc_html($sGroup['subject_name']); ?>
-                        </button>
-                    <?php endforeach; ?>
-                </div>
-            </div>
 
-            <?php if (empty($publishedSets)): ?>
-                <div class="cnm-empty-state-card" id="cnm-reinforce-empty-state">
-                    <div class="cnm-empty-icon" aria-hidden="true">📚</div>
-                    <h3 class="cnm-empty-title">Curriculum Sets In Preparation</h3>
-                    <p class="cnm-empty-desc">Published practice sets will appear here once authoring and problem validations are completed.</p>
-                    <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-btn cnm-btn-secondary" id="cnm-btn-empty-return-reconnect">
-                        Study RECONNECT Concepts
-                    </a>
-                </div>
-            <?php else: ?>
-                <div class="cnm-practice-grid" id="cnm-published-sets-grid">
-                    <?php foreach ($publishedSets as $set): ?>
-                        <?php
-                        $attempt = $set['attempt'];
-                        $isCompleted = ($attempt['status'] === 'completed');
-                        $isInProgress = ($attempt['status'] === 'in_progress');
-                        $linkedConc = $set['linked_concept'];
-                        ?>
-                        <div class="cnm-practice-card" data-subject="<?php echo esc_attr($set['subject_key']); ?>" id="cnm-set-card-<?php echo (int) $set['id']; ?>">
-                            <div class="cnm-card-top">
-                                <span class="cnm-card-subject"><?php echo esc_html($set['subject_name']); ?></span>
-                                <span class="cnm-card-skill-pill cnm-skill-<?php echo esc_attr($set['skill_tag']); ?>">
-                                    <?php echo esc_html(strtoupper($set['skill_tag'])); ?>
-                                </span>
-                            </div>
+                <?php if (empty($publishedSets)): ?>
+                    <div class="cnm-empty-state-card" id="cnm-reinforce-empty-state">
+                        <div class="cnm-empty-icon" aria-hidden="true">📚</div>
+                        <h3 class="cnm-empty-title">Curriculum Sets In Preparation</h3>
+                        <p class="cnm-empty-desc">Published practice sets will appear here once authoring and problem validations are completed.</p>
+                        <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-btn cnm-btn-secondary" id="cnm-btn-empty-return-reconnect">
+                            Study RECONNECT Concepts
+                        </a>
+                    </div>
+                <?php else: ?>
+                    <div class="cnm-practice-grid" id="cnm-published-sets-grid">
+                        <?php foreach ($publishedSets as $set): ?>
+                            <?php
+                            $attempt = $set['attempt'];
+                            $isCompleted = ($attempt['status'] === 'completed');
+                            $isInProgress = ($attempt['status'] === 'in_progress');
+                            $linkedConc = $set['linked_concept'];
+                            ?>
+                            <div class="cnm-practice-card" data-subject="<?php echo esc_attr($set['subject_key']); ?>" id="cnm-set-card-<?php echo (int) $set['id']; ?>">
+                                <div class="cnm-card-top">
+                                    <span class="cnm-card-subject"><?php echo esc_html($set['subject_name']); ?></span>
+                                    <span class="cnm-card-skill-pill cnm-skill-<?php echo esc_attr($set['skill_tag']); ?>">
+                                        <?php echo esc_html(strtoupper($set['skill_tag'])); ?>
+                                    </span>
+                                </div>
 
-                            <h3 class="cnm-card-title"><?php echo esc_html($set['title']); ?></h3>
-                            <div class="cnm-card-sub"><?php echo esc_html($set['chapter_name']); ?></div>
+                                <h3 class="cnm-card-title"><?php echo esc_html($set['title']); ?></h3>
+                                <div class="cnm-card-sub"><?php echo esc_html($set['chapter_name']); ?></div>
 
-                            <!-- Concept Prerequisite Badge -->
-                            <div class="cnm-card-prereq">
-                                <?php if (!empty($linkedConc['has_concept'])): ?>
-                                    <?php if ($linkedConc['is_ready']): ?>
-                                        <span class="cnm-prereq-badge cnm-prereq-ready" title="Concept lecture completed">
-                                            ✓ Concept Ready
-                                        </span>
-                                    <?php else: ?>
-                                        <a href="<?php echo esc_url($linkedConc['url']); ?>" class="cnm-prereq-badge cnm-prereq-needed" title="Recommended: Watch concept first">
-                                            📖 Watch Concept First
-                                        </a>
+                                <!-- Concept Prerequisite Badge -->
+                                <div class="cnm-card-prereq">
+                                    <?php if (!empty($linkedConc['has_concept'])): ?>
+                                        <?php if ($linkedConc['is_ready']): ?>
+                                            <span class="cnm-prereq-badge cnm-prereq-ready" title="Concept lecture completed">
+                                                ✓ Concept Ready
+                                            </span>
+                                        <?php else: ?>
+                                            <a href="<?php echo esc_url($linkedConc['url']); ?>" class="cnm-prereq-badge cnm-prereq-needed" title="Recommended: Watch concept first">
+                                                📖 Watch Concept First
+                                            </a>
+                                        <?php endif; ?>
                                     <?php endif; ?>
-                                <?php endif; ?>
-                            </div>
+                                </div>
 
-                            <div class="cnm-card-meta">
-                                <span>📝 <?php echo (int) $set['question_count']; ?> Questions</span>
-                                <span>⏱️ ~<?php echo (int) $set['duration_minutes']; ?> mins</span>
-                            </div>
+                                <div class="cnm-card-meta">
+                                    <span>📝 <?php echo (int) $set['question_count']; ?> Questions</span>
+                                    <span>⏱️ ~<?php echo (int) $set['duration_minutes']; ?> mins</span>
+                                </div>
 
-                            <div class="cnm-card-action">
-                                <?php if ($isParentView): ?>
-                                    <?php if ($isCompleted): ?>
-                                        <span class="cnm-card-completed-indicator">
-                                            <span class="cnm-check-icon">✓</span> Solved (<?php echo (int) $attempt['score']; ?>/<?php echo (int) $attempt['total_questions']; ?>)
-                                        </span>
-                                        <span class="cnm-badge-observer">Solved (Observer)</span>
-                                    <?php elseif ($isInProgress): ?>
-                                        <span class="cnm-badge-observer">In Progress (Observer)</span>
+                                <div class="cnm-card-action">
+                                    <?php if ($isParentView): ?>
+                                        <?php if ($isCompleted): ?>
+                                            <span class="cnm-card-completed-indicator">
+                                                <span class="cnm-check-icon">✓</span> Solved (<?php echo (int) $attempt['score']; ?>/<?php echo (int) $attempt['total_questions']; ?>)
+                                            </span>
+                                            <span class="cnm-badge-observer">Solved (Observer)</span>
+                                        <?php elseif ($isInProgress): ?>
+                                            <span class="cnm-badge-observer">In Progress (Observer)</span>
+                                        <?php else: ?>
+                                            <span class="cnm-badge-observer">Unattempted (Observer)</span>
+                                        <?php endif; ?>
                                     <?php else: ?>
-                                        <span class="cnm-badge-observer">Unattempted (Observer)</span>
+                                        <?php if ($isCompleted): ?>
+                                            <span class="cnm-card-completed-indicator">
+                                                <span class="cnm-check-icon">✓</span> Solved (<?php echo (int) $attempt['score']; ?>/<?php echo (int) $attempt['total_questions']; ?>)
+                                            </span>
+                                            <a href="<?php echo esc_url($set['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-outline" id="cnm-btn-review-<?php echo (int) $set['id']; ?>">
+                                                Review Set
+                                            </a>
+                                        <?php elseif ($isInProgress): ?>
+                                            <a href="<?php echo esc_url($set['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-primary" id="cnm-btn-launch-<?php echo (int) $set['id']; ?>">
+                                                Resume (Attempt #<?php echo (int) $attempt['attempt_number']; ?>) →
+                                            </a>
+                                        <?php else: ?>
+                                            <a href="<?php echo esc_url($set['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-primary" id="cnm-btn-launch-<?php echo (int) $set['id']; ?>">
+                                                Start Practice →
+                                            </a>
+                                        <?php endif; ?>
                                     <?php endif; ?>
-                                <?php else: ?>
-                                    <?php if ($isCompleted): ?>
-                                        <span class="cnm-card-completed-indicator">
-                                            <span class="cnm-check-icon">✓</span> Solved (<?php echo (int) $attempt['score']; ?>/<?php echo (int) $attempt['total_questions']; ?>)
-                                        </span>
-                                        <a href="<?php echo esc_url($set['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-outline" id="cnm-btn-review-<?php echo (int) $set['id']; ?>">
-                                            Review Set
-                                        </a>
-                                    <?php elseif ($isInProgress): ?>
-                                        <a href="<?php echo esc_url($set['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-primary" id="cnm-btn-launch-<?php echo (int) $set['id']; ?>">
-                                            Resume (Attempt #<?php echo (int) $attempt['attempt_number']; ?>) →
-                                        </a>
-                                    <?php else: ?>
-                                        <a href="<?php echo esc_url($set['url']); ?>" class="cnm-btn cnm-btn-sm cnm-btn-primary" id="cnm-btn-launch-<?php echo (int) $set['id']; ?>">
-                                            Start Practice →
-                                        </a>
-                                    <?php endif; ?>
-                                <?php endif; ?>
+                                </div>
                             </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </section>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        </div><!-- /.cnm-progressive-drawer__body -->
+    </div><!-- /#cnmReinforceAllSetsDrawer -->
 
     <?php endif; ?>
 </div>
@@ -816,6 +856,43 @@ document.addEventListener('DOMContentLoaded', function() {
             tile.addEventListener('mouseenter', updateReadout);
             tile.addEventListener('focus', updateReadout);
             tile.addEventListener('click', updateReadout);
+        });
+    }
+
+    // Progressive Disclosure Drawers Toggle Handler
+    document.querySelectorAll('.cnm-progressive-drawer__toggle').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const drawer = this.closest('.cnm-progressive-drawer');
+            if (!drawer) return;
+            const isOpen = drawer.classList.toggle('is-open');
+            this.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            const icon = this.querySelector('.cnm-progressive-drawer__toggle-icon');
+            if (icon) {
+                icon.textContent = isOpen ? '▴' : '▾';
+            }
+        });
+    });
+
+    // Global Focus Mode Toggle Handler (if trigger button exists)
+    const focusToggle = document.getElementById('cnmFocusViewToggle');
+    if (focusToggle) {
+        focusToggle.addEventListener('click', function() {
+            const allDrawers = document.querySelectorAll('.cnm-progressive-drawer');
+            const anyOpen = Array.from(allDrawers).some(d => d.classList.contains('is-open'));
+            allDrawers.forEach(d => {
+                const toggleBtn = d.querySelector('.cnm-progressive-drawer__toggle');
+                const icon = d.querySelector('.cnm-progressive-drawer__toggle-icon');
+                if (anyOpen) {
+                    d.classList.remove('is-open');
+                    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+                    if (icon) icon.textContent = '▾';
+                } else {
+                    d.classList.add('is-open');
+                    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+                    if (icon) icon.textContent = '▴';
+                }
+            });
+            this.textContent = anyOpen ? '🎯 Focus View: ON (1 Next Step)' : '📂 All Tools Expanded';
         });
     }
 

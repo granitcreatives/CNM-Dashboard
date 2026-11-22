@@ -69,6 +69,44 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
         </button>
     </div>
 
+    <?php
+    $rwNextTitle = ($rwMvdIsActive || $rwMvdDone < $rwMvdTotal)
+        ? "Complete Your Next Minimum Viable Day (MVD) Block ({$rwMvdDone}/{$rwMvdTotal} done)"
+        : "Anchor 1 Proof in Your Self-Definition Statement";
+    $rwNextCtaText = ($rwMvdIsActive || $rwMvdDone < $rwMvdTotal)
+        ? "Go to Next MVD Block →"
+        : "Open Self-Definition Statement →";
+    ?>
+    <!-- 1 Next Step Hero Card with Dual Justification Strip -->
+    <div class="cnm-rewire-card cnm-rw-next-step-card" id="cnmRwNextStepCard">
+        <div class="cnm-rw-next-head">
+            <span class="cnm-rw-next-badge">🎯 YOUR #1 MINDSET STEP RIGHT NOW</span>
+            <span class="cnm-rw-privacy-tag" style="color: #6EE7B7; font-size: 11.5px; font-weight: 600;">[Private to student]</span>
+        </div>
+        <h2 class="cnm-rw-next-title" id="cnmRwNextStepTitle"><?php echo esc_html($rwNextTitle); ?></h2>
+        <p class="cnm-rw-next-sub" id="cnmRwNextStepSub">
+            One small, achievable action protects your learning rhythm and builds proof of identity with zero overwhelm.
+        </p>
+
+        <!-- Dual Justification Strip -->
+        <div class="cnm-next-step-why-grid">
+            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
+                <span class="cnm-next-step-why-text" id="cnmRwNextLogicalWhy">Keeping a daily 15–30 min subject touch prevents multi-day momentum decay.</span>
+            </div>
+            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
+                <span class="cnm-next-step-why-text" id="cnmRwNextEmotionalWhy">You don't need a perfect 10-hour day to move forward — hitting your student-chosen floor counts as a real win.</span>
+            </div>
+        </div>
+
+        <div style="margin-top: 16px;">
+            <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmRwNextStepCta" style="min-height: 44px; min-width: 44px;">
+                <span><?php echo esc_html($rwNextCtaText); ?></span>
+            </button>
+        </div>
+    </div>
+
     <!-- Wave 2: Mental Battery & Friction Check (self-reported, device-only, never sent to server) -->
     <section class="cnm-rw-cog-hud" id="cnmRwCognitiveHud" aria-labelledby="cnmRwCogHudTitle" data-student-id="<?php echo esc_attr((string) $studentId); ?>" data-read-only="<?php echo $rwReadOnly ? '1' : '0'; ?>">
         <div class="cnm-rw-cog-head">
@@ -143,20 +181,6 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
         </div>
     </section>
 
-    <!-- Wave 2: Identity Shift Banner (private to student) -->
-    <section class="cnm-rw-identity-banner" id="cnmRwIdentityShift" aria-label="Identity shift">
-        <div class="cnm-rw-identity-col cnm-rw-identity-col--old">
-            <span class="cnm-rw-identity-tag">Old default pattern</span>
-            <p class="cnm-rw-identity-text"><?php echo esc_html($rwOldPattern !== '' ? $rwOldPattern : 'Not written yet. Name the old story in your Self-Definition Statement.'); ?></p>
-        </div>
-        <div class="cnm-rw-identity-arrow" aria-hidden="true">&rarr;</div>
-        <div class="cnm-rw-identity-col cnm-rw-identity-col--new">
-            <span class="cnm-rw-identity-tag">High-agency exam identity</span>
-            <p class="cnm-rw-identity-text"><?php echo esc_html($rwNewIdentity !== '' ? $rwNewIdentity : 'Write the identity you are practising, one small proof at a time.'); ?></p>
-        </div>
-        <button type="button" class="cnm-rw-link-btn" id="cnmRwIdentityEditBtn">Edit in Self-Definition &rarr;</button>
-    </section>
-
     <!-- Toast Notification -->
     <div id="cnm-rewire-toast" class="cnm-rewire-toast" role="alert" aria-live="polite">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -194,24 +218,47 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px;">
-                <div style="background: #0D1624; border: 1px solid #203148; border-radius: 10px; padding: 16px;">
-                    <span style="color: #60A5FA; font-size: 12px; font-weight: 700; text-transform: uppercase;">The Full Day (Ideal)</span>
-                    <h3 style="color: #F4F7FC; margin: 6px 0 8px; font-size: 18px;">Full Capacity</h3>
-                    <p style="font-size: 12.5px; color: #8E9CAE; margin: 0 0 12px;">Planned effort across subjects, problem-solving, and concept review.</p>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="number" id="mvd-hero-hours" class="cnm-rewire-input" style="width: 100px; min-height: 44px;" min="4" max="16" step="0.5" value="<?php echo esc_attr((string)($mvd['hero_hours'] ?? 8.0)); ?>">
-                        <span style="font-size: 13px; color: #BBC7D8;">hours</span>
-                    </div>
-                </div>
+            <!-- Progressive Disclosure Drawer: Full vs Floor Hours & Identity Shift -->
+            <div class="cnm-progressive-drawer" id="cnmRwMvdConfigDrawer" data-drawer-id="cnmRwMvdConfigDrawer" style="margin-top: 16px; margin-bottom: 20px;">
+                <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" data-drawer-target="cnmRwMvdConfigDrawer">
+                    <span class="cnm-progressive-drawer__toggle-label">⚙️ Customize Full vs. Floor Hours &amp; Identity Shift Preview</span>
+                    <span class="cnm-progressive-drawer__toggle-icon" aria-hidden="true">▾</span>
+                </button>
+                <div class="cnm-progressive-drawer__body">
+                    <!-- Wave 2: Identity Shift Banner (private to student) -->
+                    <section class="cnm-rw-identity-banner" id="cnmRwIdentityShift" aria-label="Identity shift" style="margin-bottom: 20px;">
+                        <div class="cnm-rw-identity-col cnm-rw-identity-col--old">
+                            <span class="cnm-rw-identity-tag">Old default pattern</span>
+                            <p class="cnm-rw-identity-text"><?php echo esc_html($rwOldPattern !== '' ? $rwOldPattern : 'Not written yet. Name the old story in your Self-Definition Statement.'); ?></p>
+                        </div>
+                        <div class="cnm-rw-identity-arrow" aria-hidden="true">&rarr;</div>
+                        <div class="cnm-rw-identity-col cnm-rw-identity-col--new">
+                            <span class="cnm-rw-identity-tag">High-agency exam identity</span>
+                            <p class="cnm-rw-identity-text"><?php echo esc_html($rwNewIdentity !== '' ? $rwNewIdentity : 'Write the identity you are practising, one small proof at a time.'); ?></p>
+                        </div>
+                        <button type="button" class="cnm-rw-link-btn" id="cnmRwIdentityEditBtn">Edit in Self-Definition &rarr;</button>
+                    </section>
 
-                <div style="background: #0D1624; border: 1px solid #F2B84B; border-radius: 10px; padding: 16px;">
-                    <span style="color: #F2B84B; font-size: 12px; font-weight: 700; text-transform: uppercase;">The MVD (The Floor)</span>
-                    <h3 style="color: #F4F7FC; margin: 6px 0 8px; font-size: 18px;">Student-Chosen Floor</h3>
-                    <p style="font-size: 12.5px; color: #8E9CAE; margin: 0 0 12px;">Your student-chosen minimum to keep light touch with your subjects without guilt when tired or recovering.</p>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="number" id="mvd-floor-hours" class="cnm-rewire-input" style="width: 100px; min-height: 44px;" min="1" max="6" step="0.5" value="<?php echo esc_attr((string)($mvd['mvd_hours'] ?? 2.5)); ?>">
-                        <span style="font-size: 13px; color: #BBC7D8;">hours</span>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <div style="background: #0D1624; border: 1px solid #203148; border-radius: 10px; padding: 16px;">
+                            <span style="color: #60A5FA; font-size: 12px; font-weight: 700; text-transform: uppercase;">The Full Day (Ideal)</span>
+                            <h3 style="color: #F4F7FC; margin: 6px 0 8px; font-size: 18px;">Full Capacity</h3>
+                            <p style="font-size: 12.5px; color: #8E9CAE; margin: 0 0 12px;">Planned effort across subjects, problem-solving, and concept review.</p>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="number" id="mvd-hero-hours" class="cnm-rewire-input" style="width: 100px; min-height: 44px;" min="4" max="16" step="0.5" value="<?php echo esc_attr((string)($mvd['hero_hours'] ?? 8.0)); ?>">
+                                <span style="font-size: 13px; color: #BBC7D8;">hours</span>
+                            </div>
+                        </div>
+
+                        <div style="background: #0D1624; border: 1px solid #F2B84B; border-radius: 10px; padding: 16px;">
+                            <span style="color: #F2B84B; font-size: 12px; font-weight: 700; text-transform: uppercase;">The MVD (The Floor)</span>
+                            <h3 style="color: #F4F7FC; margin: 6px 0 8px; font-size: 18px;">Student-Chosen Floor</h3>
+                            <p style="font-size: 12.5px; color: #8E9CAE; margin: 0 0 12px;">Your student-chosen minimum to keep light touch with your subjects without guilt when tired or recovering.</p>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="number" id="mvd-floor-hours" class="cnm-rewire-input" style="width: 100px; min-height: 44px;" min="1" max="6" step="0.5" value="<?php echo esc_attr((string)($mvd['mvd_hours'] ?? 2.5)); ?>">
+                                <span style="font-size: 13px; color: #BBC7D8;">hours</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -939,6 +986,41 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     var needle = document.getElementById('cnmRwFrictionNeedle');
     var mvdBtn = document.getElementById('cnmRwFrictionMvdBtn');
 
+    var nextTitleEl  = document.getElementById('cnmRwNextStepTitle');
+    var nextLogWhyEl = document.getElementById('cnmRwNextLogicalWhy');
+    var nextEmoWhyEl = document.getElementById('cnmRwNextEmotionalWhy');
+    var nextCtaBtn   = document.getElementById('cnmRwNextStepCta');
+
+    function updateNextStepForBattery(level) {
+        if (!nextTitleEl || !nextLogWhyEl || !nextEmoWhyEl) return;
+        if (level === 1 || level === 2) {
+            nextTitleEl.textContent = 'Protect Your Energy Floor — Do 1 MVD Block Only';
+            nextLogWhyEl.textContent = 'On low-battery days, high cognitive loads trigger avoidance. Completing just one 15–30 min block prevents momentum drop without fatigue.';
+            nextEmoWhyEl.textContent = 'Permission to stop after your floor today. Showing up for 15 minutes is a genuine win.';
+        } else if (level >= 3) {
+            nextTitleEl.textContent = 'Complete Your Next Minimum Viable Day (MVD) Block (Floor Progress)';
+            nextLogWhyEl.textContent = 'Keeping a daily 15–30 min subject touch prevents multi-day momentum decay.';
+            nextEmoWhyEl.textContent = 'You don\'t need a perfect 10-hour day to move forward — hitting your student-chosen floor counts as a real win.';
+        }
+    }
+
+    function updateNextStepForFriction(fKey) {
+        if (!nextTitleEl || !nextLogWhyEl || !nextEmoWhyEl) return;
+        if (fKey === 'heavy') {
+            nextTitleEl.textContent = 'Lower the Friction: Start with 10 Minutes Only';
+            nextLogWhyEl.textContent = 'Starting resistance is highest before minute 3. Bounded short blocks break activation paralysis.';
+            nextEmoWhyEl.textContent = 'You don\'t have to finish the whole subject right now. Just open the set for 10 calm minutes.';
+        } else if (fKey === 'sticky') {
+            nextTitleEl.textContent = 'Paced Progression: Step into Your Next MVD Block';
+            nextLogWhyEl.textContent = 'Focused, single-task execution eliminates decision fatigue.';
+            nextEmoWhyEl.textContent = 'Take one clear step forward with zero rush and zero guilt.';
+        } else if (fKey === 'smooth') {
+            nextTitleEl.textContent = 'Channel Your Momentum: Complete Your Core MVD Goals';
+            nextLogWhyEl.textContent = 'Capitalize on high cognitive clarity for high-yield problem solving.';
+            nextEmoWhyEl.textContent = 'Ride the calm focus. Build solid proof for your identity.';
+        }
+    }
+
     function paintBattery(level) {
         segs.forEach(function (s) {
             var l = parseInt(s.getAttribute('data-battery-level'), 10);
@@ -947,6 +1029,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
         });
         hud.setAttribute('data-battery', String(level || 0));
         if (batteryOut) { batteryOut.textContent = level ? batteryCopy[level] : 'Tap a bar to check in. Any level is okay.'; }
+        if (level > 0) { updateNextStepForBattery(level); }
     }
     function paintFriction(key) {
         chips.forEach(function (c) {
@@ -958,6 +1041,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
         if (needle) { needle.style.transform = 'rotate(' + (f ? f.deg : -90) + 'deg)'; }
         if (frictionOut) { frictionOut.textContent = f ? f.text : 'Pick one. There is no wrong answer.'; }
         if (mvdBtn) { mvdBtn.hidden = key !== 'heavy'; }
+        if (key) { updateNextStepForFriction(key); }
     }
 
     segs.forEach(function (s) {
@@ -988,6 +1072,38 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     if (mvdBtn) { mvdBtn.addEventListener('click', function () { openTab('tab-mvd'); }); }
     var idBtn = document.getElementById('cnmRwIdentityEditBtn');
     if (idBtn) { idBtn.addEventListener('click', function () { openTab('tab-identity'); }); }
+
+    if (nextCtaBtn) {
+        nextCtaBtn.addEventListener('click', function() {
+            var mvdTab = document.getElementById('tab-mvd');
+            if (mvdTab) mvdTab.click();
+            var uncheckedComp = document.querySelector('.mvd-comp-checkbox:not(:checked)');
+            if (uncheckedComp) {
+                var compCard = uncheckedComp.closest('.cnm-mvd-item') || uncheckedComp;
+                if (compCard && compCard.scrollIntoView) {
+                    compCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                uncheckedComp.focus();
+            } else {
+                var idTab = document.getElementById('tab-identity');
+                if (idTab) idTab.click();
+            }
+        });
+    }
+
+    // Progressive Disclosure Drawers Toggle Handler
+    document.querySelectorAll('.cnm-progressive-drawer__toggle').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var drawer = this.closest('.cnm-progressive-drawer');
+            if (!drawer) return;
+            var isOpen = drawer.classList.toggle('is-open');
+            this.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            var icon = this.querySelector('.cnm-progressive-drawer__toggle-icon');
+            if (icon) {
+                icon.textContent = isOpen ? '▴' : '▾';
+            }
+        });
+    });
 
     paintBattery(parseInt(state.battery, 10) || 0);
     paintFriction(state.friction || '');

@@ -439,6 +439,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <p><?php echo $isFirstUse ? 'You don’t need a perfect plan to begin. Start with one foundational concept.' : 'A little revision, one new concept. That’s enough to move forward.'; ?></p>
                     </div>
                     <div class="cnm-today-header-controls">
+                        <button type="button" id="cnmFocusViewToggle" class="cnm-focus-mode-toggle" aria-pressed="true">🎯 Focus View: ON (1 Next Step)</button>
                         <div class="date" style="text-align: right;">
                             <?php echo esc_html($dto->configuredDateFormatted); ?><br>
                             <span class="tag"><?php echo $isCalibrating ? 'Baseline Phase' : 'Active Prep'; ?> &middot; Your pace</span>
@@ -500,6 +501,22 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <?php if ($tbMove['reason'] !== ''): ?>
                                         <p class="cnm-tb-move-reason"><?php echo esc_html($tbMove['reason']); ?></p>
                                     <?php endif; ?>
+                                    <?php if ($tbIdx === 0):
+                                        $tbPrimaryLogical = trim((string) ($tbMove['reason'] !== '' ? $tbMove['reason'] : 'Highest mark-recovery priority in your study plan today.') . (!empty($tbMove['roi_badge']) ? (' · ' . $tbMove['roi_badge']) : ''));
+                                        $tbPrimaryMins = max(10, (int) ($tbMove['est_minutes'] ?? 20));
+                                        $tbPrimaryEmotional = '~' . $tbPrimaryMins . ' min · Complete #1 first and today already counts as a win — zero guilt.';
+                                    ?>
+                                        <div class="cnm-next-step-why-grid" aria-label="Why this is your #1 move">
+                                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                                <span class="cnm-next-step-why-kicker">Logical Why</span>
+                                                <p class="cnm-next-step-why-text"><?php echo esc_html($tbPrimaryLogical); ?></p>
+                                            </div>
+                                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                                                <p class="cnm-next-step-why-text"><?php echo esc_html($tbPrimaryEmotional); ?></p>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                                 <a class="cnm-tb-launch" href="<?php echo esc_url($tbMove['url']); ?>" aria-label="<?php echo esc_attr('Start move ' . ($tbIdx + 1) . ': ' . $tbMove['title']); ?>">
                                     <?php echo $tbIdx === 0 ? 'Start #1 &rarr;' : 'Go &rarr;'; ?>
@@ -507,6 +524,18 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             </li>
                         <?php endforeach; ?>
                     </ol>
+                    <?php if (count($tbMoves) > 1):
+                        $bonusMovesCount = count($tbMoves) - 1;
+                    ?>
+                        <button type="button"
+                                class="cnm-tb-bonus-toggle"
+                                id="cnmTbBonusMovesToggle"
+                                aria-expanded="false"
+                                aria-controls="cnmTbMoves"
+                                data-bonus-count="<?php echo (int) $bonusMovesCount; ?>">
+                            After #1: Show <?php echo (int) $bonusMovesCount; ?> optional bonus move<?php echo $bonusMovesCount === 1 ? '' : 's'; ?> &#9662;
+                        </button>
+                    <?php endif; ?>
                 </section>
 
                 <!-- Balanced 60% / 40% Two-Column Body (Symmetrical 6-Card Architecture) -->
@@ -619,6 +648,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             </div>
                         </section>
 
+                        <!-- Left Column Progressive Drawer: Recoverable Marks Vault + Target Trajectory -->
+                        <div class="cnm-progressive-drawer" id="cnmTodayVaultTrajectoryDrawer" data-drawer-id="today-vault-trajectory">
+                            <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmTodayVaultTrajectoryDrawerBody">
+                                <span class="cnm-progressive-drawer__label">Recoverable Marks Vault &amp; Target Trajectory</span>
+                                <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                            </button>
+                            <div class="cnm-progressive-drawer__body" id="cnmTodayVaultTrajectoryDrawerBody">
                         <?php
                         $hasErrorDnaSignal = array_key_exists('has_error_dna', $pulseSnapshot)
                             ? (!empty($pulseSnapshot['has_error_dna']) && $dnaTotalCount > 0)
@@ -760,6 +796,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <div class="cnm-velocity-bar-fill<?php echo $isCalibrating ? ' is-calibrating' : ''; ?>" style="width: <?php echo esc_attr((string) $barWidthPct); ?>%;"></div>
                             </div>
                         </section>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Right Column (40%): Focus Sprint + Unified Consistency & Rhythm -->
@@ -845,6 +883,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             ? ((int) round($weeklyDeclaredHours * 60) . 'm/wk')
                             : (rtrim(rtrim(number_format((float) $weeklyDeclaredHours, 1), '0'), '.') . 'h/wk');
                         ?>
+                        <!-- Right Column Progressive Drawer: Consistency & Rhythm -->
+                        <div class="cnm-progressive-drawer" id="cnmTodayConsistencyDrawer" data-drawer-id="today-consistency">
+                            <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmTodayConsistencyDrawerBody">
+                                <span class="cnm-progressive-drawer__label">28-Day Consistency &amp; Rhythm Heatmap</span>
+                                <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                            </button>
+                            <div class="cnm-progressive-drawer__body" id="cnmTodayConsistencyDrawerBody">
                         <section class="cnm-rh-card">
                             <div class="cnm-rh-card-eyebrow">28-DAY MOMENTUM</div>
                             <h3 class="cnm-rh-card-title-sm">Consistency &amp; Rhythm</h3>
@@ -988,6 +1033,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 </div>
                             <?php endif; ?>
                         </section>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1266,6 +1313,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <h2><?php echo esc_html($slp['lesson_title'] ?? 'Resume Lesson'); ?></h2>
                         <p><?php echo esc_html($slp['course_title'] ?? 'Course'); ?> · Lesson <?php echo (int)($slp['lesson_index'] ?? 1); ?> of <?php echo (int)($slp['total_lessons'] ?? 1); ?> · <?php echo round($lPct); ?>% completed</p>
                         <div class="bar" style="max-width: 400px; margin: 12px 0;"><i style="width: <?php echo esc_attr($lPct); ?>%"></i></div>
+                        <div class="cnm-next-step-why-grid" aria-label="Why continue this lesson">
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                <span class="cnm-next-step-why-kicker">Logical Why</span>
+                                <p class="cnm-next-step-why-text">Already <?php echo (int) round($lPct); ?>% through this concept — finishing locks in understanding before practice.</p>
+                            </div>
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                                <p class="cnm-next-step-why-text">Pick up right where you paused — one calm visual explanation at your own pace.</p>
+                            </div>
+                        </div>
                         <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$slp['lesson_id']; ?>">Resume lesson →</a>
                     </section>
                 <?php elseif (!empty($dto->startingLesson)): 
@@ -1275,7 +1332,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div class="eyebrow">START LEARNING</div>
                         <h2><?php echo esc_html($stl['lesson_title'] ?? 'First Lesson'); ?></h2>
                         <p><?php echo esc_html($stl['course_title'] ?? 'Course'); ?> · Lesson <?php echo (int)($stl['lesson_index'] ?? 1); ?> of <?php echo (int)($stl['total_lessons'] ?? 1); ?></p>
-                        <p class="mini" style="margin: 8px 0 16px 0;">Begin your curriculum with your first entitled lesson.</p>
+                        <p class="mini" style="margin: 8px 0 12px 0;">Begin your curriculum with your first entitled lesson.</p>
+                        <div class="cnm-next-step-why-grid" aria-label="Why start this lesson">
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                <span class="cnm-next-step-why-kicker">Logical Why</span>
+                                <p class="cnm-next-step-why-text">Builds foundational conceptual clarity before moving into timed problem sets.</p>
+                            </div>
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                                <p class="cnm-next-step-why-text">One short introductory lesson — zero test pressure while you get into rhythm.</p>
+                            </div>
+                        </div>
                         <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$stl['lesson_id']; ?>">Start lesson →</a>
                     </section>
                 <?php endif; ?>
@@ -1361,6 +1428,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div class="eyebrow">REINFORCE · DELIBERATE PRACTICE</div>
                         <h2>Independent problem solving &amp; mastery.</h2>
                         <p><?php echo (int)$dto->testsCount; ?> tests recorded · Animated walkthroughs, graded practice sets, and mistake reassessments.</p>
+                        <div class="cnm-next-step-why-grid" aria-label="Why deliberate practice is next">
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                <span class="cnm-next-step-why-kicker">Logical Why</span>
+                                <p class="cnm-next-step-why-text">Active recall and independent problem solving convert passive notes into exam-day speed and accuracy.</p>
+                            </div>
+                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                                <p class="cnm-next-step-why-text">Short, low-pressure sets — every mistake simply reveals your next clear fix without penalty.</p>
+                            </div>
+                        </div>
                         <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
                             <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>">Open REINFORCE Practice →</a>
                             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>">Explore Topic Map ↗</a>
@@ -1485,7 +1562,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <!-- 5-DIMENSION STUDENT READINESS & GROWTH ENGINE                 -->
                 <!-- ============================================================= -->
                 <div class="cnm-readiness-radar-section" style="margin-top: 28px;">
-                    <div class="cnm-readiness-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+                    <div class="cnm-readiness-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
                         <div>
                             <span class="eyebrow" style="color: var(--primary-gold, #F2B84B); font-weight: 700;">HOLISTIC STUDENT READINESS RADAR</span>
                             <h2 style="font-size: 20px; font-weight: 800; color: #F4F7FC; margin: 4px 0 0 0;">Five Dimensions of Exam Mastery</h2>
@@ -1494,6 +1571,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div class="cnm-readiness-badge-pill" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; background: rgba(242, 184, 75, 0.1); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 20px;">
                             <span style="width: 8px; height: 8px; border-radius: 50%; background: #F2B84B; box-shadow: 0 0 8px #F2B84B;"></span>
                             <span style="font-size: 12px; font-weight: 700; color: #F2B84B; text-transform: uppercase; letter-spacing: 0.05em;">Telemetry Active</span>
+                        </div>
+                    </div>
+
+                    <div class="cnm-next-step-why-grid" aria-label="Why review your readiness dimensions" style="margin-bottom: 18px;">
+                        <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                            <span class="cnm-next-step-why-kicker">Logical Why</span>
+                            <p class="cnm-next-step-why-text">Pinpointing your lowest-scoring dimension directs your next 30 minutes to the highest mark-recovery leverage.</p>
+                        </div>
+                        <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                            <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                            <p class="cnm-next-step-why-text">Progress is measured honestly against your own baseline — steady weekly habits beat cramming every time.</p>
                         </div>
                     </div>
 
@@ -1653,7 +1741,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <!-- ============================================================= -->
                 <!-- 84-DAY NEON CONSISTENCY HEATMAP & ERROR DNA RADAR             -->
                 <!-- ============================================================= -->
-                <div class="cnm-heatmap-radar-grid" id="cnmProgressHeatmapSection" style="margin-top: 28px;">
+                <div class="cnm-progressive-drawer" id="cnmProgressHeatmapDrawer" data-drawer-id="progress-heatmap-radar" style="margin-top: 24px;">
+                    <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmProgressHeatmapDrawerBody">
+                        <span class="cnm-progressive-drawer__label">Explore 84-Day Consistency Heatmap &amp; Error DNA Radar</span>
+                        <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                    </button>
+                    <div class="cnm-progressive-drawer__body" id="cnmProgressHeatmapDrawerBody">
+                <div class="cnm-heatmap-radar-grid" id="cnmProgressHeatmapSection" style="margin-top: 8px;">
                     <!-- Left Panel: 84-Day Neon Consistency Heatmap -->
                     <section class="cnm-rh-card cnm-heatmap-card">
                         <div class="cnm-heatmap-card-head">
@@ -1767,6 +1861,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>" class="cnm-rh-btn cnm-rh-btn-primary" style="font-size: 12.5px; padding: 8px 14px;">Speed Drills &rarr;</a>
                         </div>
                     </section>
+                </div>
+                    </div>
                 </div>
             </div>
 
@@ -4961,6 +5057,144 @@ window.cnmCoursesWithLessons = <?php echo json_encode($coursesWithLessonsData); 
             window.addEventListener('hashchange', syncMobBottomNav);
             document.addEventListener('DOMContentLoaded', syncMobBottomNav);
             syncMobBottomNav();
+        })();
+        </script>
+
+        <script>
+        (function() {
+            'use strict';
+
+            function setDrawerOpen(drawer, open) {
+                if (!drawer) return;
+                drawer.classList.toggle('is-open', !!open);
+                var btn = drawer.querySelector('.cnm-progressive-drawer__toggle');
+                if (btn) {
+                    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    var caret = btn.querySelector('.cnm-progressive-drawer__caret');
+                    if (caret) {
+                        caret.textContent = open ? 'Collapse \u25B4' : 'Expand \u25BE';
+                    }
+                }
+            }
+
+            function setBonusMovesOpen(open) {
+                var list = document.getElementById('cnmTbMoves');
+                var btn = document.getElementById('cnmTbBonusMovesToggle');
+                if (!list || !btn) return;
+                list.classList.toggle('is-all-moves-open', !!open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                var count = parseInt(btn.getAttribute('data-bonus-count') || '2', 10);
+                var plural = count === 1 ? '' : 's';
+                btn.textContent = open
+                    ? ('Hide ' + count + ' optional bonus move' + plural + ' \u25B4')
+                    : ('After #1: Show ' + count + ' optional bonus move' + plural + ' \u25BE');
+            }
+
+            document.querySelectorAll('.cnm-progressive-drawer__toggle').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var drawer = btn.closest('.cnm-progressive-drawer');
+                    if (!drawer) return;
+                    setDrawerOpen(drawer, !drawer.classList.contains('is-open'));
+                });
+            });
+
+            var bonusBtn = document.getElementById('cnmTbBonusMovesToggle');
+            if (bonusBtn) {
+                bonusBtn.addEventListener('click', function() {
+                    var list = document.getElementById('cnmTbMoves');
+                    var isOpen = list ? list.classList.contains('is-all-moves-open') : false;
+                    setBonusMovesOpen(!isOpen);
+                });
+            }
+
+            var focusBtn = document.getElementById('cnmFocusViewToggle');
+            if (focusBtn) {
+                focusBtn.addEventListener('click', function() {
+                    var allDrawers = Array.prototype.slice.call(document.querySelectorAll('.cnm-progressive-drawer'));
+                    var list = document.getElementById('cnmTbMoves');
+                    var bonusClosed = list ? !list.classList.contains('is-all-moves-open') : false;
+                    var anyClosed = bonusClosed || allDrawers.some(function(d) { return !d.classList.contains('is-open'); });
+                    allDrawers.forEach(function(d) { setDrawerOpen(d, anyClosed); });
+                    setBonusMovesOpen(anyClosed);
+                    focusBtn.classList.toggle('is-expanded', anyClosed);
+                    focusBtn.setAttribute('aria-pressed', anyClosed ? 'false' : 'true');
+                    focusBtn.textContent = anyClosed ? '\uD83D\uDCC2 All Tools Expanded' : '\uD83C\uDFAF Focus View: ON (1 Next Step)';
+                });
+            }
+
+            // Preserve Move #1 .cnm-next-step-why-grid across async dopamine-hud.js re-hydrations of #cnmTbMoves
+            var tbMovesList = document.getElementById('cnmTbMoves');
+            var tbObserverActive = false;
+
+            function buildWhyItem(variant, kickerText, bodyText) {
+                var item = document.createElement('div');
+                item.className = 'cnm-next-step-why-item cnm-next-step-why-item--' + variant;
+                var kicker = document.createElement('span');
+                kicker.className = 'cnm-next-step-why-kicker';
+                kicker.textContent = kickerText;
+                var p = document.createElement('p');
+                p.className = 'cnm-next-step-why-text';
+                p.textContent = bodyText;
+                item.appendChild(kicker);
+                item.appendChild(p);
+                return item;
+            }
+
+            function ensurePrimaryMoveWhyGrid() {
+                if (!tbMovesList || tbObserverActive) return;
+                var primaryLi = tbMovesList.querySelector('li.cnm-tb-move.is-primary') || tbMovesList.querySelector('li.cnm-tb-move');
+                if (!primaryLi) return;
+                if (!primaryLi.classList.contains('is-primary')) {
+                    primaryLi.classList.add('is-primary');
+                }
+                var body = primaryLi.querySelector('.cnm-tb-move-body');
+                if (!body || body.querySelector('.cnm-next-step-why-grid')) return;
+
+                tbObserverActive = true;
+                try {
+                    var reasonEl = body.querySelector('.cnm-tb-move-reason');
+                    var roiEl = body.querySelector('.cnm-tb-roi');
+                    var minsEl = body.querySelector('.cnm-tb-mins');
+                    var reasonText = reasonEl ? reasonEl.textContent.trim() : '';
+                    var roiText = roiEl ? roiEl.textContent.trim() : '';
+                    var minsMatch = minsEl ? minsEl.textContent.match(/\d+/) : null;
+                    var minsNum = minsMatch ? Math.max(10, parseInt(minsMatch[0], 10)) : 20;
+
+                    var logicalText = (reasonText || 'Highest mark-recovery priority in your study plan today.') + (roiText ? (' \u00B7 ' + roiText) : '');
+                    var emotionalText = '~' + minsNum + ' min \u00B7 Complete #1 first and today already counts as a win \u2014 zero guilt.';
+
+                    var grid = document.createElement('div');
+                    grid.className = 'cnm-next-step-why-grid';
+                    grid.setAttribute('aria-label', 'Why this is your #1 move');
+                    grid.appendChild(buildWhyItem('logical', 'Logical Why', logicalText));
+                    grid.appendChild(buildWhyItem('emotional', 'Emotional Why', emotionalText));
+                    body.appendChild(grid);
+
+                    if (bonusBtn) {
+                        var totalMoves = tbMovesList.querySelectorAll('li.cnm-tb-move').length;
+                        var bonusCount = Math.max(0, totalMoves - 1);
+                        bonusBtn.setAttribute('data-bonus-count', String(bonusCount));
+                        bonusBtn.style.display = bonusCount > 0 ? '' : 'none';
+                        if (bonusCount > 0) {
+                            var isOpen = tbMovesList.classList.contains('is-all-moves-open');
+                            var plural = bonusCount === 1 ? '' : 's';
+                            bonusBtn.textContent = isOpen
+                                ? ('Hide ' + bonusCount + ' optional bonus move' + plural + ' \u25B4')
+                                : ('After #1: Show ' + bonusCount + ' optional bonus move' + plural + ' \u25BE');
+                        }
+                    }
+                } finally {
+                    tbObserverActive = false;
+                }
+            }
+
+            if (tbMovesList && typeof MutationObserver === 'function') {
+                var tbObserver = new MutationObserver(function() {
+                    ensurePrimaryMoveWhyGrid();
+                });
+                tbObserver.observe(tbMovesList, { childList: true, subtree: false });
+                ensurePrimaryMoveWhyGrid();
+            }
         })();
         </script>
 

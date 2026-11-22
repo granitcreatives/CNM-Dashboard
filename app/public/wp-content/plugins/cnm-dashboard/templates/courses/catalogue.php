@@ -524,12 +524,21 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;">Choose where to begin</h1>
                     <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Start with one subject and one concept. You can explore before rating your topics.</p>
                 </div>
+                <button type="button" id="cnmFocusViewToggle" class="cnm-focus-mode-toggle" aria-pressed="true">🎯 Focus View: ON (1 Next Step)</button>
             </div>
 
-            <?php $renderMomentumStrip(); ?>
-
             <div class="card" style="margin-bottom: 24px; padding: 24px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px;">
-                <h2 style="margin: 0 0 16px 0; font-size: 20px; font-weight: 700;">What would you like to understand?</h2>
+                <h2 style="margin: 0 0 12px 0; font-size: 20px; font-weight: 700;">What would you like to understand?</h2>
+                <div class="cnm-next-step-why-grid" aria-label="Why start with one subject">
+                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                        <span class="cnm-next-step-why-kicker">Logical Why</span>
+                        <p class="cnm-next-step-why-text">Starting from a single foundational chapter builds clean conceptual scaffolding before timed practice.</p>
+                    </div>
+                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                        <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                        <p class="cnm-next-step-why-text">Pick one subject and one short visual explanation — zero test pressure while you orient yourself.</p>
+                    </div>
+                </div>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
                     <?php if (empty($subjectMap)): ?>
                         <div style="padding: 18px; text-align: center; color: #BBC7D8;">
@@ -593,34 +602,44 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                 <?php endif; ?>
             </div>
 
-            <?php $renderConstellationSection('fv'); ?>
+            <div class="cnm-progressive-drawer" id="cnmRcxFvExploreDrawer" data-drawer-id="rcx-fv-explore">
+                <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmRcxFvExploreDrawerBody">
+                    <span class="cnm-progressive-drawer__label">Explore Chapter Mastery Constellation &amp; Syllabus Overview</span>
+                    <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                </button>
+                <div class="cnm-progressive-drawer__body" id="cnmRcxFvExploreDrawerBody">
+                    <?php $renderMomentumStrip(); ?>
 
-            <?php if (!empty($unmappedCourses)): ?>
-                <!-- Foundational Concept Modules -->
-                <div class="cnm-unmapped-courses-area" style="margin-bottom: 24px;">
-                    <h3 style="font-size: 15px; font-weight: 700; color: #BBC7D8; margin: 0 0 10px 0;">Foundational Concept Modules</h3>
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <?php foreach ($unmappedCourses as $uc):
-                            $ucCleanTitle = $cleanRcxLabel((string) ($uc['title'] ?? ''), 'Concept Module');
-                        ?>
-                            <div class="cnm-rcx-module-row" data-rcx-search="<?php echo esc_attr(strtolower($ucCleanTitle)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0B1220; border: 1px solid #2B3B52; border-radius: 10px; gap: 12px; flex-wrap: wrap;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(56,189,248,0.1); color: #38BDF8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                                        <?php echo $renderReconnectSvg('unmapped'); ?>
-                                    </span>
-                                    <div>
-                                        <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html($ucCleanTitle); ?></strong>
-                                        <div style="font-size: 11.5px; color: #9FB0C7; margin-top: 2px;">Concept module &middot; <?php echo (int) $uc['chapters_count']; ?> chapter<?php echo (int) $uc['chapters_count'] === 1 ? '' : 's'; ?></div>
+                    <?php $renderConstellationSection('fv'); ?>
+
+                    <?php if (!empty($unmappedCourses)): ?>
+                        <!-- Foundational Concept Modules -->
+                        <div class="cnm-unmapped-courses-area" style="margin-bottom: 24px;">
+                            <h3 style="font-size: 15px; font-weight: 700; color: #BBC7D8; margin: 0 0 10px 0;">Foundational Concept Modules</h3>
+                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                <?php foreach ($unmappedCourses as $uc):
+                                    $ucCleanTitle = $cleanRcxLabel((string) ($uc['title'] ?? ''), 'Concept Module');
+                                ?>
+                                    <div class="cnm-rcx-module-row" data-rcx-search="<?php echo esc_attr(strtolower($ucCleanTitle)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0B1220; border: 1px solid #2B3B52; border-radius: 10px; gap: 12px; flex-wrap: wrap;">
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(56,189,248,0.1); color: #38BDF8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                                <?php echo $renderReconnectSvg('unmapped'); ?>
+                                            </span>
+                                            <div>
+                                                <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html($ucCleanTitle); ?></strong>
+                                                <div style="font-size: 11.5px; color: #9FB0C7; margin-top: 2px;">Concept module &middot; <?php echo (int) $uc['chapters_count']; ?> chapter<?php echo (int) $uc['chapters_count'] === 1 ? '' : 's'; ?></div>
+                                            </div>
+                                        </div>
+                                        <a href="<?php echo esc_url($uc['course_url']); ?>" class="btn" style="min-height: 44px; padding: 8px 14px; font-size: 13px; color: #F4F7FC; border: 1px solid #2B3B52; text-decoration: none; border-radius: 8px; display: inline-flex; align-items: center;">
+                                            Explore module &rsaquo;
+                                        </a>
                                     </div>
-                                </div>
-                                <a href="<?php echo esc_url($uc['course_url']); ?>" class="btn" style="min-height: 44px; padding: 8px 14px; font-size: 13px; color: #F4F7FC; border: 1px solid #2B3B52; text-decoration: none; border-radius: 8px; display: inline-flex; align-items: center;">
-                                    Explore module &rsaquo;
-                                </a>
+                                <?php endforeach; ?>
                             </div>
-                        <?php endforeach; ?>
-                    </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
-            <?php endif; ?>
+            </div>
 
             <div class="card" style="margin-bottom: 24px; padding: 22px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
                 <div>
@@ -662,27 +681,12 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;">Build a clear understanding</h1>
                     <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Animated lessons, visual explanations and checks that help ideas make sense.</p>
                 </div>
-            </div>
-
-            <?php $renderMomentumStrip(); ?>
-
-            <!-- Quick Concept Search Bar -->
-            <div style="margin-bottom: 24px;">
-                <div style="position: relative; display: flex; align-items: center;">
-                    <span style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #8A99AD; pointer-events: none;">
-                        <?php echo $renderReconnectSvg('search'); ?>
-                    </span>
-                    <input type="search" id="cnm-home-concept-search" placeholder="Find a concept or chapter..." aria-label="Find a concept or chapter" style="width: 100%; box-sizing: border-box; background: #111A2B; color: #F4F7FC; border: 1px solid #2B3B52; border-radius: 10px; padding: 12px 18px 12px 44px; font-size: 14.5px; min-height: 48px;">
-                </div>
-                <div id="cnm-home-search-status" class="cnm-home-search-bar-status" aria-live="polite" style="display: none;">
-                    <span id="cnm-home-search-count"></span>
-                    <button type="button" id="cnm-home-search-open-lib" class="cnm-home-search-lib-btn">Search full Concept Library &rarr;</button>
-                </div>
+                <button type="button" id="cnmFocusViewToggle" class="cnm-focus-mode-toggle" aria-pressed="true">🎯 Focus View: ON (1 Next Step)</button>
             </div>
 
             <?php if (($resume_status ?? 'ok') === 'unavailable'): ?>
                 <!-- Resume Selection Unavailable Banner (Honest failure state) -->
-                <section class="card cnm-resume-unavailable-card" style="margin-bottom: 28px; padding: 20px; background: #111A2B; border: 1px solid rgba(239,68,68,0.3); border-radius: 14px;">
+                <section class="card cnm-resume-unavailable-card" style="margin-bottom: 24px; padding: 20px; background: #111A2B; border: 1px solid rgba(239,68,68,0.3); border-radius: 14px;">
                     <div style="display: flex; align-items: center; gap: 14px;">
                         <span style="color: #F87171; display: inline-flex; align-items: center; font-size: 20px;"><?php echo $renderReconnectSvg('info'); ?></span>
                         <div>
@@ -711,8 +715,8 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                 }
                 $focusBlockUrl = add_query_arg($focusBlockArgs, site_url('/dashboard/refocus/focus-blocks'));
             ?>
-                <!-- CONTINUE LEARNING Glassmorphic "Resume Exact Moment" Hero Banner (Approved Board 2 + 9.9 Upgrade) -->
-                <section class="card cnm-rcx-hero-glass" id="cnm-reconnect-continue-card" style="margin-bottom: 28px; padding: 24px;">
+                <!-- CONTINUE LEARNING Glassmorphic "Resume Exact Moment" Hero Banner (#1 Concept Step) -->
+                <section class="card cnm-rcx-hero-glass" id="cnm-reconnect-continue-card" style="margin-bottom: 24px; padding: 24px;">
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; align-items: center;">
                         <div class="cnm-concept-stage-visual cnm-rcx-stage-preview">
                             <?php if (!empty($continueLesson['thumbnail_url'])): ?>
@@ -750,17 +754,27 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                 </span>
                                 <span class="cnm-rcx-tabular" style="font-size: 12px; color: #9FB0C7; font-weight: 700;"><?php echo (int) $resumePct; ?>% through lecture</span>
                             </div>
-                            <div class="cnm-rcx-moment-track" role="progressbar" aria-valuenow="<?php echo (int) $resumePct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Lecture playback progress" style="margin-bottom: 14px;">
+                            <div class="cnm-rcx-moment-track" role="progressbar" aria-valuenow="<?php echo (int) $resumePct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Lecture playback progress" style="margin-bottom: 12px;">
                                 <div class="cnm-rcx-moment-fill" style="width: <?php echo (int) $resumePct; ?>%;"></div>
                             </div>
+                            <div class="cnm-next-step-why-grid" aria-label="Why continue this concept lesson">
+                                <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                    <span class="cnm-next-step-why-kicker">Logical Why</span>
+                                    <p class="cnm-next-step-why-text">Exact timestamp saved at <?php echo esc_html($formatMmSs($resumeSec)); ?> (<?php echo (int) $resumePct; ?>% covered) — finishing this visual explanation unlocks the concept check.</p>
+                                </div>
+                                <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                    <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                                    <p class="cnm-next-step-why-text">One focused concept at a time — watch the remaining explanation at your own pace with zero pressure.</p>
+                                </div>
+                            </div>
                             <?php if (!empty($linked_mission)): ?>
-                                <div style="font-size: 13.5px; color: #BBC7D8; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                                <div style="font-size: 13.5px; color: #BBC7D8; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
                                     <span style="color: #38BDF8; display: inline-flex; align-items: center;"><?php echo $renderReconnectSvg('calendar'); ?></span>
                                     <span>Linked to today's mission</span>
                                     <a href="<?php echo esc_url($linked_mission['view_url']); ?>" style="color: #38bdf8; text-decoration: underline; margin-left: 4px;">View mission</a>
                                 </div>
                             <?php else: ?>
-                                <div style="margin-bottom: 14px;"></div>
+                                <div style="margin-bottom: 12px;"></div>
                             <?php endif; ?>
                             <div class="cnm-rcx-hero-actions">
                                 <a href="<?php echo esc_url($exactMomentUrl); ?>" id="cnm-btn-resume-exact-moment" class="btn primary cnm-rcx-primary-cta" style="min-height: 44px; padding: 10px 20px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;">
@@ -778,9 +792,32 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                 </section>
             <?php endif; ?>
 
-            <?php $renderConstellationSection('returning'); ?>
+            <!-- Quick Concept Search Bar -->
+            <div style="margin-bottom: 20px;">
+                <div style="position: relative; display: flex; align-items: center;">
+                    <span style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #8A99AD; pointer-events: none;">
+                        <?php echo $renderReconnectSvg('search'); ?>
+                    </span>
+                    <input type="search" id="cnm-home-concept-search" placeholder="Find a concept or chapter..." aria-label="Find a concept or chapter" style="width: 100%; box-sizing: border-box; background: #111A2B; color: #F4F7FC; border: 1px solid #2B3B52; border-radius: 10px; padding: 12px 18px 12px 44px; font-size: 14.5px; min-height: 48px;">
+                </div>
+                <div id="cnm-home-search-status" class="cnm-home-search-bar-status" aria-live="polite" style="display: none;">
+                    <span id="cnm-home-search-count"></span>
+                    <button type="button" id="cnm-home-search-open-lib" class="cnm-home-search-lib-btn">Search full Concept Library &rarr;</button>
+                </div>
+            </div>
 
-            <!-- Your Subjects Section (Canonical Subjects) -->
+            <!-- Drawer 1: Momentum, Mastery Constellation, Your Subjects & Foundational Modules -->
+            <div class="cnm-progressive-drawer" id="cnmRcxExploreSubjectsDrawer" data-drawer-id="rcx-explore-subjects">
+                <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmRcxExploreSubjectsDrawerBody">
+                    <span class="cnm-progressive-drawer__label">Explore All Subjects, Chapter Mastery Constellation &amp; Momentum (<?php echo count($subjectMap); ?> subjects)</span>
+                    <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                </button>
+                <div class="cnm-progressive-drawer__body" id="cnmRcxExploreSubjectsDrawerBody">
+                    <?php $renderMomentumStrip(); ?>
+
+                    <?php $renderConstellationSection('returning'); ?>
+
+                    <!-- Your Subjects Section (Canonical Subjects) -->
             <?php
             $subjCount = count($subjectMap);
             $subjColsClass = $subjCount >= 3 ? 'is-3col' : ($subjCount === 2 ? 'is-2col' : 'is-1col');
@@ -868,11 +905,19 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     </div>
                 </div>
             <?php endif; ?>
-
-            <!-- Revisit with a Purpose Section -->
-            <div class="section-head" style="margin-bottom: 14px;">
-                <h2 style="font-size: 20px; font-weight: 700;">Revisit with a purpose</h2>
+                </div>
             </div>
+
+            <!-- Drawer 2: Revisit with a Purpose Section -->
+            <div class="cnm-progressive-drawer" id="cnmRcxRevisitDrawer" data-drawer-id="rcx-revisit">
+                <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmRcxRevisitDrawerBody">
+                    <span class="cnm-progressive-drawer__label">Revisit with a Purpose (Saved Moments &amp; Doubts)</span>
+                    <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                </button>
+                <div class="cnm-progressive-drawer__body" id="cnmRcxRevisitDrawerBody">
+                    <div class="section-head" style="margin-bottom: 14px;">
+                        <h2 style="font-size: 20px; font-weight: 700;">Revisit with a purpose</h2>
+                    </div>
             <div class="card" style="padding: 18px; margin-bottom: 28px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; display: flex; flex-direction: column; gap: 12px;">
                 <?php if ($bookmarksStatus === 'unavailable'): ?>
                     <div style="padding: 12px 14px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; color: #fbbf24; font-size: 13px;">
@@ -958,6 +1003,8 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>" id="cnm-home-view-revisit-list-link" style="min-height: 44px; min-width: 44px; padding: 6px 8px; margin-left: -8px; border-radius: 8px; color: #38bdf8; font-size: 13.5px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box;">
                         View My Revisit List &rsaquo;
                     </a>
+                </div>
+            </div>
                 </div>
             </div>
         <?php endif; ?>
@@ -1194,10 +1241,44 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function setDrawerState(drawer, open) {
+        if (!drawer) return;
+        drawer.classList.toggle('is-open', !!open);
+        var btn = drawer.querySelector('.cnm-progressive-drawer__toggle');
+        if (btn) {
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            var caret = btn.querySelector('.cnm-progressive-drawer__caret');
+            if (caret) { caret.textContent = open ? 'Collapse \u25B4' : 'Expand \u25BE'; }
+        }
+    }
+
+    document.querySelectorAll('.cnm-progressive-drawer__toggle').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var drawer = btn.closest('.cnm-progressive-drawer');
+            if (!drawer) return;
+            setDrawerState(drawer, !drawer.classList.contains('is-open'));
+        });
+    });
+
+    var focusViewBtn = document.getElementById('cnmFocusViewToggle');
+    if (focusViewBtn) {
+        focusViewBtn.addEventListener('click', function() {
+            var allDrawers = Array.prototype.slice.call(document.querySelectorAll('.cnm-progressive-drawer'));
+            var anyClosed = allDrawers.some(function(d) { return !d.classList.contains('is-open'); });
+            allDrawers.forEach(function(d) { setDrawerState(d, anyClosed); });
+            focusViewBtn.classList.toggle('is-expanded', anyClosed);
+            focusViewBtn.setAttribute('aria-pressed', anyClosed ? 'false' : 'true');
+            focusViewBtn.textContent = anyClosed ? '\uD83D\uDCC2 All Tools Expanded' : '\uD83C\uDFAF Focus View: ON (1 Next Step)';
+        });
+    }
+
     function filterHomeInline() {
         if (!homeSearch) return;
         var q = homeSearch.value.trim().toLowerCase();
         var homePanel = document.getElementById('cnm-reconnect-tab-home');
+        if (q) {
+            setDrawerState(document.getElementById('cnmRcxExploreSubjectsDrawer'), true);
+        }
         if (!homePanel) return;
 
         var totalMatches = 0;

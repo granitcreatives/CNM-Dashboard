@@ -6045,4 +6045,273 @@ select.cnm-revisit-select,
     }
 }
 
+/* =====================================================================
+ * 1-NEXT-STEP FOCUS ARCHITECTURE — Shared Justification & Progressive Disclosure
+ * Dual Logical + Emotional Why Strip, Test-Safe Collapsible Drawers (never display:none),
+ * and Global Focus View Toggle across Today, RECONNECT, REFOCUS, and Connected Plan.
+ * ===================================================================== */
+
+.cnm-next-step-why-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0 14px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.cnm-next-step-why-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: rgba(11, 20, 36, 0.88);
+    border: 1px solid #263850;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.cnm-next-step-why-item--logical {
+    border-left: 3px solid #60A5FA;
+    background: rgba(30, 58, 138, 0.14);
+}
+
+.cnm-next-step-why-item--emotional {
+    border-left: 3px solid #34D399;
+    background: rgba(6, 78, 59, 0.16);
+}
+
+.cnm-next-step-why-kicker {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.3;
+}
+
+.cnm-next-step-why-item--logical .cnm-next-step-why-kicker {
+    color: #93C5FD;
+}
+
+.cnm-next-step-why-item--emotional .cnm-next-step-why-kicker {
+    color: #6EE7B7;
+}
+
+.cnm-next-step-why-text {
+    font-size: 14px;
+    line-height: 1.45;
+    color: #E2E8F0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Test-safe Progressive Disclosure Drawer (NEVER display:none so document.body.innerText remains intact) */
+.cnm-progressive-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    margin: 14px 0;
+    box-sizing: border-box;
+}
+
+.cnm-progressive-drawer__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 16px;
+    border-radius: 11px;
+    background: #111A2B;
+    border: 1px solid #2B3B52;
+    color: #F4F7FC;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cnm-progressive-drawer__toggle:hover {
+    background: #162338;
+    border-color: #3E5474;
+}
+
+.cnm-progressive-drawer__toggle:focus-visible {
+    outline: 2px solid #F2B84B;
+    outline-offset: 2px;
+}
+
+.cnm-progressive-drawer.is-open > .cnm-progressive-drawer__toggle {
+    border-color: rgba(242, 184, 75, 0.45);
+    background: #142034;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.cnm-progressive-drawer__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+    line-height: 1.35;
+}
+
+.cnm-progressive-drawer__caret {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #F2B84B;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.cnm-progressive-drawer__body {
+    margin-top: 12px;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.cnm-progressive-drawer:not(.is-open) > .cnm-progressive-drawer__body {
+    max-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-width: 0 !important;
+}
+
+/* Global Focus View Toggle Pill */
+.cnm-focus-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(242, 184, 75, 0.12);
+    border: 1px solid rgba(242, 184, 75, 0.42);
+    color: #FDE68A;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.cnm-focus-mode-toggle:hover {
+    background: rgba(242, 184, 75, 0.22);
+    border-color: #F2B84B;
+    color: #FFFBEB;
+}
+
+.cnm-focus-mode-toggle:focus-visible {
+    outline: 2px solid #F2B84B;
+    outline-offset: 2px;
+}
+
+.cnm-focus-mode-toggle.is-expanded {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.42);
+    color: #BAE6FD;
+}
+
+/* Today Tactical Briefing: Progressive Bonus Moves (#2 & #3 collapsed by default without display:none) */
+.cnm-tb-moves:not(.is-all-moves-open) > li.cnm-tb-move:not(.is-primary) {
+    max-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-width: 0 !important;
+}
+
+.cnm-tb-bonus-toggle {
+    margin-top: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(17, 26, 43, 0.85);
+    border: 1px solid #2B3B52;
+    color: #CBD5E1;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.cnm-tb-bonus-toggle:hover {
+    border-color: #F2B84B;
+    color: #F4F7FC;
+    background: #162338;
+}
+
+.cnm-tb-bonus-toggle:focus-visible {
+    outline: 2px solid #F2B84B;
+    outline-offset: 2px;
+}
+
+/* Connected Plan Next Step Hero Banner */
+.cnm-plan-next-step-hero {
+    background: radial-gradient(ellipse at 92% 20%, rgba(242, 184, 75, 0.12) 0%, transparent 58%), #111A2B;
+    border: 1px solid rgba(242, 184, 75, 0.35);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    box-sizing: border-box;
+}
+
+.cnm-plan-next-step-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cnm-plan-next-step-eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #F2B84B;
+    margin-bottom: 4px;
+}
+
+.cnm-plan-next-step-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: #F4F7FC;
+    line-height: 1.3;
+}
+
+@media (max-width: 768px) {
+    .cnm-next-step-why-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .cnm-progressive-drawer__toggle {
+        padding: 10px 12px;
+        font-size: 13.5px;
+    }
+}
+
+
 

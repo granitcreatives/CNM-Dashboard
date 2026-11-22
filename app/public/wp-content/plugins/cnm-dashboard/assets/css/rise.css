@@ -3058,3 +3058,309 @@
         border-radius: 16px;
     }
 }
+
+/* ==========================================================================
+   RISE Exam Cockpit & Testing Lab 9.9/10 — Unified Error Matrix & Stream UX
+   ========================================================================== */
+
+.cnm-rise-template-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.cnm-rise-stream-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cnm-rise-synthesis-bar {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: rgba(242, 184, 75, 0.08);
+    border: 1px solid rgba(242, 184, 75, 0.28);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.cnm-rise-synthesis-copy {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.cnm-rise-synthesis-title {
+    color: #F2B84B;
+    font-size: 14.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.cnm-rise-synthesis-sub {
+    color: #BBC7D8;
+    font-size: 13px;
+    display: block;
+    line-height: 1.45;
+}
+
+.cnm-rise-synthesis-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.cnm-rise-synthesis-actions .cnm-rise-btn {
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+/* Unified 4-Archetype Error Attribution & Recovery Matrix */
+.cnm-rise-cause-chips-row.cnm-rise-archetype-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.cnm-rise-cause-chip.cnm-rise-archetype-card {
+    background: rgba(8, 15, 29, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+}
+
+.cnm-rise-archetype-heading {
+    font-size: 14px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.cnm-rise-archetype-desc {
+    margin: 8px 0;
+    line-height: 1.45;
+    font-size: 12.5px;
+}
+
+.cnm-rise-archetype-rx {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #E2E8F0;
+    padding: 8px 10px;
+    background: rgba(17, 26, 43, 0.75);
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.cnm-rise-archetype-cta {
+    width: 100%;
+    min-height: 44px;
+    justify-content: space-between;
+    white-space: nowrap;
+    box-sizing: border-box;
+    padding: 10px 14px;
+}
+
+.cnm-rise-empty-actions {
+    margin-top: 16px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.cnm-rise-btn,
+.cnm-rise-btn-sm,
+.cnm-rise-quad-pill-btn,
+.cnm-rise-nav-tab {
+    min-height: 44px;
+}
+
+@media (max-width: 1180px) {
+    .cnm-rise-cause-chips-row.cnm-rise-archetype-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .cnm-rise-cause-chips-row.cnm-rise-archetype-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .cnm-rise-synthesis-actions .cnm-rise-btn,
+    .cnm-rise-archetype-cta {
+        white-space: normal;
+    }
+}
+
+/* ==========================================================================
+   1 Next Step + Dual Justification Strip & Progressive Disclosure Drawers
+   ========================================================================== */
+.cnm-next-step-why-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 16px 0 20px 0;
+    width: 100%;
+}
+
+.cnm-next-step-why-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(17, 26, 43, 0.7);
+    border: 1px solid #2B3B52;
+}
+
+.cnm-next-step-why-item--logical {
+    border-left: 3px solid #4ECDC4;
+}
+
+.cnm-next-step-why-item--emotional {
+    border-left: 3px solid #F2B84B;
+}
+
+.cnm-next-step-why-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cnm-next-step-why-item--logical .cnm-next-step-why-kicker {
+    color: #4ECDC4;
+}
+
+.cnm-next-step-why-item--emotional .cnm-next-step-why-kicker {
+    color: #F2B84B;
+}
+
+.cnm-next-step-why-text {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #F4F7FC;
+}
+
+.cnm-rise-selected-blueprint-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #162238;
+    border: 1px solid #2B3B52;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.cnm-rise-selected-blueprint-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #F4F7FC;
+}
+
+.cnm-rise-selected-blueprint-meta {
+    font-size: 13px;
+    color: #F2B84B;
+    font-weight: 600;
+}
+
+/* Progressive Disclosure Drawer (Collapsible via CSS - NEVER display: none) */
+.cnm-progressive-drawer {
+    margin-bottom: 24px;
+    border: 1px solid #2B3B52;
+    border-radius: 12px;
+    background: #111A2B;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+}
+
+.cnm-progressive-drawer.is-open {
+    border-color: #3B82F6;
+}
+
+.cnm-progressive-drawer__toggle {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: #111A2B;
+    border: none;
+    border-bottom: 1px solid transparent;
+    color: #F4F7FC;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cnm-progressive-drawer__toggle:hover {
+    background: #162238;
+}
+
+.cnm-progressive-drawer__toggle:focus-visible {
+    outline: 2px solid #F2B84B;
+    outline-offset: -2px;
+}
+
+.cnm-progressive-drawer.is-open > .cnm-progressive-drawer__toggle {
+    border-bottom-color: #2B3B52;
+}
+
+.cnm-progressive-drawer__toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+}
+
+.cnm-progressive-drawer__toggle-icon {
+    font-size: 14px;
+    color: #8E9CAE;
+    transition: transform 0.2s ease;
+    user-select: none;
+}
+
+.cnm-progressive-drawer.is-open > .cnm-progressive-drawer__toggle .cnm-progressive-drawer__toggle-icon {
+    transform: rotate(180deg);
+}
+
+.cnm-progressive-drawer__body {
+    padding: 20px;
+    transition: opacity 0.2s ease;
+}
+
+.cnm-progressive-drawer:not(.is-open) > .cnm-progressive-drawer__body {
+    max-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-width: 0 !important;
+}
+

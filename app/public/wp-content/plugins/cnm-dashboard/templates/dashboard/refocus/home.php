@@ -1549,28 +1549,6 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                     ? (string) $momentum['streak_label']
                     : '';
                 ?>
-                <!-- Execution Velocity & Energy Alignment Strip -->
-                <section class="cnm-rh-velocity-strip" id="cnmRhVelocityStrip" aria-label="Execution velocity and quick launch">
-                    <div class="cnm-rh-vel-meta">
-                        <div class="cnm-rh-vel-eyebrow">Execution Velocity &amp; Energy Alignment</div>
-                        <div class="cnm-rh-vel-stats">
-                            <span class="cnm-rh-vel-headline" id="cnmRhVelocityHeadline"><?php echo esc_html($velHeadline); ?></span>
-                            <span class="cnm-rh-vel-pill"><?php echo esc_html($velTodayBadge); ?></span>
-                            <?php if ($velStreakBadge !== ''): ?>
-                                <span class="cnm-rh-vel-pill cnm-rh-vel-pill--gold"><?php echo esc_html($velStreakBadge); ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                    <div class="cnm-rh-vel-actions">
-                        <a class="cnm-rh-vel-btn cnm-rh-vel-btn--primary" id="cnmRhCmdFocusBtn" href="<?php echo esc_url($cmdFocusUrl); ?>">
-                            <?php echo $isParentView ? 'View Focus Blocks' : '&#9889; Launch 25m Sprint'; ?>
-                        </a>
-                        <a class="cnm-rh-vel-btn" id="cnmRhCmdMissionsBtn" href="<?php echo esc_url($cmdMissionsUrl); ?>">Daily Missions</a>
-                        <a class="cnm-rh-vel-btn" id="cnmRhCmdPlannerBtn" href="<?php echo esc_url($cmdPlannerUrl); ?>">Weekly Planner</a>
-                        <a class="cnm-rh-vel-btn" id="cnmRhCmdAutopsyBtn" href="<?php echo esc_url($cmdAutopsyUrl); ?>">Mock Autopsy</a>
-                    </div>
-                </section>
-
                 <!-- Main Two-Column Grid (Mobile stacks: mission/setup -> priority -> weekly summary -> guidance -> momentum) -->
                 <div class="cnm-rh-grid" id="cnmRhContentGrid">
 
@@ -1629,6 +1607,23 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                     </div>
                                 <?php endif; ?>
 
+                                <?php
+                                $rhLogicalWhy = is_array($priorityExp ?? null) && !empty($priorityExp['headline'])
+                                    ? (string) $priorityExp['headline']
+                                    : 'Highest-priority task in your canonical study plan today.';
+                                $rhEmotionalWhy = 'One bounded mission at a time — finish this single block and your plan moves forward.';
+                                ?>
+                                <div class="cnm-next-step-why-grid" aria-label="Why this mission is next">
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($rhLogicalWhy); ?></p>
+                                    </div>
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($rhEmotionalWhy); ?></p>
+                                    </div>
+                                </div>
+
                                 <?php if (!$isParentView): ?>
                                     <div class="cnm-rh-actions">
                                         <?php if (!empty($nextMission['primary_action'])): ?>
@@ -1681,6 +1676,17 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                         </li>
                                     <?php endforeach; ?>
                                 </ol>
+
+                                <div class="cnm-next-step-why-grid" aria-label="Why start your calibration">
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Rating your chapter confidence builds a personalized daily plan targeted at your highest-ROI weak topics.'); ?></p>
+                                    </div>
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Takes just a few calm minutes — honest self-rating replaces syllabus guesswork with one clear next step.'); ?></p>
+                                    </div>
+                                </div>
 
                                 <?php if (!$isParentView && !empty($stateCard['primary_action'])): ?>
                                     <div class="cnm-rh-actions">
@@ -1762,6 +1768,17 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                     <?php endforeach; ?>
                                 </ol>
 
+                                <div class="cnm-next-step-why-grid" aria-label="Why finish your calibration">
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Finishing ' . $setupSubjName . ' calibration unlocks your daily prioritized mission queue without missing weak chapters.'); ?></p>
+                                    </div>
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Your progress is already saved — pick up right where you paused and finish at your own calm pace.'); ?></p>
+                                    </div>
+                                </div>
+
                                 <?php if (!$isParentView): ?>
                                     <div class="cnm-rh-actions">
                                         <?php if (!empty($stateCard['primary_action'])): ?>
@@ -1827,6 +1844,25 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                         <?php echo esc_html((string) $stateCard['self_reported_note']); ?>
                                     </p>
                                 <?php endif; ?>
+
+                                <?php
+                                $dayStatusLogical = ($homeState === 'state_e_today_completed')
+                                    ? 'All scheduled blocks for today are logged — a brief review or tomorrow preview protects long-term retention.'
+                                    : 'Scheduling one focused block today keeps your weekly syllabus trajectory steady without cramming.';
+                                $dayStatusEmotional = ($homeState === 'state_e_today_completed')
+                                    ? 'Today is already a verified win — rest guilt-free or pick an optional light touch only if you feel energized.'
+                                    : 'You only need one small, clear mission to turn an open day into calm forward progress.';
+                                ?>
+                                <div class="cnm-next-step-why-grid" aria-label="Why this is your next step">
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($dayStatusLogical); ?></p>
+                                    </div>
+                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
+                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($dayStatusEmotional); ?></p>
+                                    </div>
+                                </div>
 
                                 <?php if (!$isParentView): ?>
                                     <div class="cnm-rh-actions">
@@ -2139,6 +2175,40 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                     </section>
                 <?php endif; ?>
 
+                <!-- Progressively Disclosed Execution Velocity & Quick Launch Tools -->
+                <div class="cnm-progressive-drawer" id="cnmRhQuickToolsDrawer" data-drawer-id="refocus-quick-tools">
+                    <button type="button"
+                            class="cnm-progressive-drawer__toggle"
+                            aria-expanded="false"
+                            aria-controls="cnmRhQuickToolsDrawerBody"
+                            style="min-height: 44px; font-size: 14px;">
+                        <span class="cnm-progressive-drawer__label">More REFOCUS Execution Tools (25m Sprint, Daily Missions, Weekly Planner, Mock Autopsy)</span>
+                        <span class="cnm-progressive-drawer__caret" style="font-size: 14px;" aria-hidden="true">Expand &#9662;</span>
+                    </button>
+                    <div class="cnm-progressive-drawer__body" id="cnmRhQuickToolsDrawerBody">
+                        <section class="cnm-rh-velocity-strip" id="cnmRhVelocityStrip" aria-label="Execution velocity and quick launch">
+                            <div class="cnm-rh-vel-meta">
+                                <div class="cnm-rh-vel-eyebrow">Execution Velocity &amp; Energy Alignment</div>
+                                <div class="cnm-rh-vel-stats">
+                                    <span class="cnm-rh-vel-headline" id="cnmRhVelocityHeadline"><?php echo esc_html($velHeadline); ?></span>
+                                    <span class="cnm-rh-vel-pill"><?php echo esc_html($velTodayBadge); ?></span>
+                                    <?php if ($velStreakBadge !== ''): ?>
+                                        <span class="cnm-rh-vel-pill cnm-rh-vel-pill--gold"><?php echo esc_html($velStreakBadge); ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <div class="cnm-rh-vel-actions">
+                                <a class="cnm-rh-vel-btn cnm-rh-vel-btn--primary" id="cnmRhCmdFocusBtn" href="<?php echo esc_url($cmdFocusUrl); ?>">
+                                    <?php echo $isParentView ? 'View Focus Blocks' : '&#9889; Launch 25m Sprint'; ?>
+                                </a>
+                                <a class="cnm-rh-vel-btn" id="cnmRhCmdMissionsBtn" href="<?php echo esc_url($cmdMissionsUrl); ?>">Daily Missions</a>
+                                <a class="cnm-rh-vel-btn" id="cnmRhCmdPlannerBtn" href="<?php echo esc_url($cmdPlannerUrl); ?>">Weekly Planner</a>
+                                <a class="cnm-rh-vel-btn" id="cnmRhCmdAutopsyBtn" href="<?php echo esc_url($cmdAutopsyUrl); ?>">Mock Autopsy</a>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
             <?php endif; ?>
 
         </main>
@@ -2153,6 +2223,18 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
     if (!shell) {
         return;
     }
+
+    // Progressive disclosure drawer toggles
+    shell.querySelectorAll('.cnm-progressive-drawer__toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var drawer = btn.closest('.cnm-progressive-drawer');
+            if (!drawer) { return; }
+            var open = drawer.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            var caret = btn.querySelector('.cnm-progressive-drawer__caret');
+            if (caret) { caret.textContent = open ? 'Collapse \u25B4' : 'Expand \u25BE'; }
+        });
+    });
 
     // 1. Bounded Retry & Non-Destructive Error Recovery
     var restUrl = shell.getAttribute('data-rest-url') || '';

@@ -1865,3 +1865,185 @@ body.sidebar-collapsed .cnm-rw-sidebar-subnav {
         width: 100%;
     }
 }
+
+/* ==========================================================================
+   1 Next Step + Dual Justification Strip & Progressive Disclosure Drawers
+   ========================================================================== */
+#cnmRwNextStepCard,
+.cnm-rw-next-step-card {
+    background-color: #111A2B !important;
+    background-image: linear-gradient(135deg, #121F35 0%, #0F1A2D 100%) !important;
+    border: 1.5px solid #F2B84B;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.cnm-rw-next-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.cnm-rw-next-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(242, 184, 75, 0.15);
+    border: 1px solid rgba(242, 184, 75, 0.4);
+    color: #F2B84B;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 4px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+}
+
+.cnm-rw-next-title {
+    color: #F4F7FC;
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+    line-height: 1.3;
+}
+
+.cnm-rw-next-sub {
+    color: #A0B0C4;
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin: 0 0 16px 0;
+}
+
+.cnm-next-step-why-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 16px 0 20px 0;
+    width: 100%;
+}
+
+.cnm-next-step-why-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(17, 26, 43, 0.7);
+    border: 1px solid #2B3B52;
+}
+
+.cnm-next-step-why-item--logical {
+    border-left: 3px solid #4ECDC4;
+}
+
+.cnm-next-step-why-item--emotional {
+    border-left: 3px solid #F2B84B;
+}
+
+.cnm-next-step-why-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cnm-next-step-why-item--logical .cnm-next-step-why-kicker {
+    color: #4ECDC4;
+}
+
+.cnm-next-step-why-item--emotional .cnm-next-step-why-kicker {
+    color: #F2B84B;
+}
+
+.cnm-next-step-why-text {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #F4F7FC;
+}
+
+/* Progressive Disclosure Drawer (Collapsible via CSS - NEVER display: none) */
+.cnm-progressive-drawer {
+    margin-bottom: 24px;
+    border: 1px solid #2B3B52;
+    border-radius: 12px;
+    background: #111A2B;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+}
+
+.cnm-progressive-drawer.is-open {
+    border-color: #3B82F6;
+}
+
+.cnm-progressive-drawer__toggle {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: #111A2B;
+    border: none;
+    border-bottom: 1px solid transparent;
+    color: #F4F7FC;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cnm-progressive-drawer__toggle:hover {
+    background: #162238;
+}
+
+.cnm-progressive-drawer__toggle:focus-visible {
+    outline: 2px solid #F2B84B;
+    outline-offset: -2px;
+}
+
+.cnm-progressive-drawer.is-open > .cnm-progressive-drawer__toggle {
+    border-bottom-color: #2B3B52;
+}
+
+.cnm-progressive-drawer__toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+}
+
+.cnm-progressive-drawer__toggle-icon {
+    font-size: 14px;
+    color: #8E9CAE;
+    transition: transform 0.2s ease;
+    user-select: none;
+}
+
+.cnm-progressive-drawer.is-open > .cnm-progressive-drawer__toggle .cnm-progressive-drawer__toggle-icon {
+    transform: rotate(180deg);
+}
+
+.cnm-progressive-drawer__body {
+    padding: 20px;
+    transition: opacity 0.2s ease;
+}
+
+.cnm-progressive-drawer:not(.is-open) > .cnm-progressive-drawer__body {
+    max-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-width: 0 !important;
+}
+

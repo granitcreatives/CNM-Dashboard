@@ -18,9 +18,18 @@ $summary    = $payload['evidence_summary'] ?? [];
 $isParent   = !empty($is_parent_view);
 
 // Hydrate Rank-Jump Simulator from completed RISE rehearsals, wp_cnm_test_scores, and autopsy error buckets
-$simExamType = strtoupper((string)(get_user_meta((int)$studentId, 'cnm_target_exam', true) ?: ($history[0]['exam_type'] ?? 'JEE')));
-if (!in_array($simExamType, ['JEE', 'NEET'], true)) {
-    $simExamType = 'JEE';
+$rawExamMeta = strtoupper((string)(get_user_meta((int)$studentId, 'cnm_target_exam', true) ?: ($history[0]['exam_type'] ?? 'JEE')));
+$simExamType = (strpos($rawExamMeta, 'NEET') !== false) ? 'NEET' : 'JEE';
+$defaultTemplateIdx = 0;
+foreach ($templates as $tIdx => $tItem) {
+    if (strtoupper((string)($tItem['exam_type'] ?? '')) === $simExamType) {
+        $defaultTemplateIdx = (int)$tIdx;
+        break;
+    }
+}
+$defaultDurationSec = (int)($templates[$defaultTemplateIdx]['duration_seconds'] ?? 1800);
+if (!in_array($defaultDurationSec, [900, 1200, 1800, 2700, 3600], true)) {
+    $defaultDurationSec = 1800;
 }
 $simDefaultMax = ($simExamType === 'NEET') ? 720.0 : 300.0;
 $simCompletedCount = (int)($summary['total_completed_rehearsals'] ?? 0);
@@ -116,14 +125,14 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
 
 <div class="cnm-rise-container" id="cnm-rise-home-root" data-student-id="<?php echo esc_attr((string)$studentId); ?>">
 
-    <!-- Programme Navigation Strip -->
+    <!-- Programme Navigation Strip (1:1 Order & Labels with Left Sidebar) -->
     <nav class="cnm-rise-nav-strip" aria-label="RISE Programme Navigation">
         <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-nav-tab active" aria-current="page">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
-            <span>Timed Rehearsals</span>
+            <span>Exam Cockpit</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -131,7 +140,14 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
-            <span>Performance Debrief</span>
+            <span>Debrief &amp; Analytics</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Autopsy &amp; Synthesis</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -141,14 +157,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
             </svg>
-            <span>Exam-Day Tactical Plan</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <span>Rehearsal Autopsy</span>
+            <span>Exam-Day Plan</span>
         </a>
     </nav>
 
@@ -211,6 +220,19 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                     </span>
                 </div>
             </div>
+
+            <!-- Dual Justification Strip -->
+            <div class="cnm-next-step-why-grid">
+                <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                    <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
+                    <span class="cnm-next-step-why-text">Server-timed +4/-1 simulation builds authentic exam pacing and exposes recoverable slip marks.</span>
+                </div>
+                <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                    <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
+                    <span class="cnm-next-step-why-text">One bounded <?php echo (int)($defaultDurationSec / 60); ?>-minute rehearsal — practice staying calm and skipping 90-second traps without pressure.</span>
+                </div>
+            </div>
+
             <?php if (!$isParent): ?>
                 <div class="cnm-rise-active-actions">
                     <a href="<?php echo esc_url(site_url('/dashboard/rise/rehearsal/' . urlencode($active['attempt_uid']))); ?>" class="cnm-rise-btn cnm-rise-btn-primary" id="cnmResumeRehearsalBtn">
@@ -225,89 +247,42 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
     <?php if (!$isParent): ?>
         <div class="cnm-rise-card cnm-rise-setup-card" id="cnmRehearsalSetupCard">
             <div class="cnm-rise-card-header">
-                <h2 class="cnm-rise-section-title">Configure New Timed Rehearsal</h2>
+                <div>
+                    <span class="cnm-rise-badge" style="margin-bottom: 6px;">🎯 YOUR #1 EXAM REHEARSAL STEP RIGHT NOW</span>
+                    <h2 class="cnm-rise-section-title">Configure New Timed Rehearsal</h2>
+                </div>
                 <span class="cnm-rise-subtle-hint">Choose a sectional syllabus or rapid sprint to begin</span>
             </div>
 
+            <!-- Dual Justification Strip -->
+            <div class="cnm-next-step-why-grid">
+                <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                    <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
+                    <span class="cnm-next-step-why-text">Server-timed +4/-1 simulation builds authentic exam pacing and exposes recoverable slip marks.</span>
+                </div>
+                <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                    <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
+                    <span class="cnm-next-step-why-text">One bounded <?php echo (int)($defaultDurationSec / 60); ?>-minute rehearsal — practice staying calm and skipping 90-second traps without pressure.</span>
+                </div>
+            </div>
+
             <form id="cnmRehearsalSetupForm" class="cnm-rise-setup-form" onsubmit="return false;">
-                <!-- Template Selection Grid -->
-                <div class="cnm-rise-form-group">
-                    <label class="cnm-rise-label">Select Rehearsal Blueprint</label>
-                    <div class="cnm-rise-template-grid" role="radiogroup" aria-label="Rehearsal blueprint templates">
-                        <?php foreach ($templates as $idx => $t): ?>
-                            <label class="cnm-rise-template-option <?php echo $idx === 0 ? 'selected' : ''; ?>" for="tmpl_<?php echo esc_attr($t['template_id']); ?>">
-                                <input type="radio" name="rehearsal_template" id="tmpl_<?php echo esc_attr($t['template_id']); ?>" value="<?php echo esc_attr($t['template_id']); ?>" <?php checked($idx, 0); ?> class="cnm-rise-template-radio">
-                                <div class="cnm-rise-template-body">
-                                    <div class="cnm-rise-template-top">
-                                        <span class="cnm-rise-exam-pill"><?php echo esc_html($t['exam_type']); ?></span>
-                                        <span class="cnm-rise-subject-pill"><?php echo esc_html($t['subject']); ?></span>
-                                        <span class="cnm-rise-duration-pill"><?php echo (int)($t['duration_seconds'] / 60); ?>m</span>
-                                    </div>
-                                    <h3 class="cnm-rise-template-heading"><?php echo esc_html($t['title']); ?></h3>
-                                    <div class="cnm-rise-template-syllabus">
-                                        <strong>Syllabus Coverage:</strong>
-                                        <ul class="cnm-rise-syllabus-list">
-                                            <?php foreach ($t['syllabus_topics'] as $topic): ?>
-                                                <li><?php echo esc_html($topic); ?></li>
-                                            <?php endforeach; ?>
-                                        </ul>
-                                    </div>
-                                    <div class="cnm-rise-template-marking">
-                                        Marking: <strong>+<?php echo (int)$t['marking_rules']['correct']; ?></strong> correct / <strong><?php echo (int)$t['marking_rules']['incorrect']; ?></strong> incorrect / <strong>0</strong> unattempted
-                                    </div>
-                                </div>
-                            </label>
-                        <?php endforeach; ?>
+                <!-- Selected Blueprint Summary Pill -->
+                <div class="cnm-rise-selected-blueprint-summary" id="cnmRiseSelectedBlueprintSummary">
+                    <div>
+                        <span style="font-size: 11.5px; font-weight: 700; color: #4ECDC4; text-transform: uppercase;">Active Rehearsal Target</span>
+                        <div class="cnm-rise-selected-blueprint-title" id="cnmSelectedBlueprintTitle"><?php echo esc_html($templates[$defaultTemplateIdx]['title'] ?? 'Sectional Rehearsal'); ?></div>
+                    </div>
+                    <div class="cnm-rise-selected-blueprint-meta" id="cnmSelectedBlueprintMeta">
+                        <span><?php echo esc_html($simExamType); ?></span> ·
+                        <span><?php echo (int)($defaultDurationSec / 60); ?> mins</span> ·
+                        <span>+4 / -1 Marking</span>
                     </div>
                 </div>
 
-                <!-- Duration Adjustment Option -->
-                <div class="cnm-rise-form-row">
-                    <div class="cnm-rise-form-group cnm-rise-col-half">
-                        <label for="cnmRehearsalDurationSelect" class="cnm-rise-label">Rehearsal Duration</label>
-                        <select id="cnmRehearsalDurationSelect" name="duration_seconds" class="cnm-rise-select">
-                            <option value="900">15 minutes (Rapid Drill)</option>
-                            <option value="1200">20 minutes (Speed Sprint)</option>
-                            <option value="1800" selected>30 minutes (Standard Sectional)</option>
-                            <option value="2700">45 minutes (In-Depth Sectional)</option>
-                            <option value="3600">60 minutes (Comprehensive Mock)</option>
-                        </select>
-                    </div>
-                    <div class="cnm-rise-form-group cnm-rise-col-half">
-                        <label for="cnmRehearsalExamTypeSelect" class="cnm-rise-label">Target Examination</label>
-                        <select id="cnmRehearsalExamTypeSelect" name="exam_type" class="cnm-rise-select">
-                            <option value="JEE" selected>JEE (Main &amp; Advanced)</option>
-                            <option value="NEET">NEET</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Pre-Exam Readiness Environment Checklist -->
-                <div class="cnm-rise-form-group">
-                    <label class="cnm-rise-label">Pre-Rehearsal Environment &amp; Focus Checklist</label>
-                    <div class="cnm-rise-checklist-group">
-                        <label class="cnm-rise-checkbox-label">
-                            <input type="checkbox" id="chk_desk" name="setup_checklist[]" value="desk_cleared" checked class="cnm-rise-checkbox">
-                            <span>Desk cleared of reference textbooks, notes, and secondary devices</span>
-                        </label>
-                        <label class="cnm-rise-checkbox-label">
-                            <input type="checkbox" id="chk_phone" name="setup_checklist[]" value="phone_silenced" checked class="cnm-rise-checkbox">
-                            <span>Phone silenced and browser notifications muted</span>
-                        </label>
-                        <label class="cnm-rise-checkbox-label">
-                            <input type="checkbox" id="chk_scratchpad" name="setup_checklist[]" value="scratchpad_ready" checked class="cnm-rise-checkbox">
-                            <span>Rough work scratchpad and working pen ready</span>
-                        </label>
-                        <label class="cnm-rise-checkbox-label">
-                            <input type="checkbox" id="chk_timer" name="setup_checklist[]" value="timer_acknowledged" checked class="cnm-rise-checkbox">
-                            <span>I acknowledge server-authoritative timer countdown cannot be paused</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Action Button -->
-                <div class="cnm-rise-form-actions">
-                    <button type="button" id="cnmStartRehearsalBtn" class="cnm-rise-btn cnm-rise-btn-primary" style="font-size: 15px; padding: 12px 28px;">
+                <!-- Action Button (Promoted for instant one-click launch) -->
+                <div class="cnm-rise-form-actions" style="margin-bottom: 20px;">
+                    <button type="button" id="cnmStartRehearsalBtn" class="cnm-rise-btn cnm-rise-btn-primary" style="font-size: 15px; padding: 12px 28px; min-height: 44px; min-width: 44px;">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <polygon points="5 3 19 12 5 21 5 3"></polygon>
                         </svg>
@@ -315,12 +290,125 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                     </button>
                     <span id="cnmStartFeedback" class="cnm-rise-status-feedback" role="status" aria-live="polite"></span>
                 </div>
+
+                <!-- Progressive Disclosure Drawer: Customize Blueprint, Duration & Checklist -->
+                <div class="cnm-progressive-drawer" id="cnmRiseCustomizeBlueprintDrawer" data-drawer-id="cnmRiseCustomizeBlueprintDrawer">
+                    <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" data-drawer-target="cnmRiseCustomizeBlueprintDrawer">
+                        <span class="cnm-progressive-drawer__toggle-label">⚙️ Customize Rehearsal Blueprint, Duration &amp; Environment Checklist</span>
+                        <span class="cnm-progressive-drawer__toggle-icon" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="cnm-progressive-drawer__body">
+                        <!-- Template Selection Grid -->
+                        <div class="cnm-rise-form-group">
+                            <div class="cnm-rise-template-filter-bar">
+                                <label class="cnm-rise-label" style="margin: 0;">Select Rehearsal Blueprint</label>
+                                <div class="cnm-rise-stream-pills" role="group" aria-label="Filter rehearsal blueprints by stream">
+                                    <button type="button" class="cnm-rise-quad-pill-btn is-selected" data-tmpl-filter="ALL">All Blueprints</button>
+                                    <button type="button" class="cnm-rise-quad-pill-btn" data-tmpl-filter="NEET">NEET UG</button>
+                                    <button type="button" class="cnm-rise-quad-pill-btn" data-tmpl-filter="JEE">JEE Main &amp; Adv</button>
+                                </div>
+                            </div>
+                            <div class="cnm-rise-template-grid" role="radiogroup" aria-label="Rehearsal blueprint templates">
+                                <?php foreach ($templates as $idx => $t):
+                                    $tExam = strtoupper((string)($t['exam_type'] ?? 'JEE'));
+                                    $tDur  = (int)($t['duration_seconds'] ?? 1800);
+                                    $isSel = ($idx === $defaultTemplateIdx);
+                                ?>
+                                    <label class="cnm-rise-template-option <?php echo $isSel ? 'selected' : ''; ?>"
+                                           for="tmpl_<?php echo esc_attr($t['template_id']); ?>"
+                                           data-template-exam="<?php echo esc_attr($tExam); ?>"
+                                           data-template-duration="<?php echo esc_attr((string)$tDur); ?>">
+                                        <input type="radio"
+                                               name="rehearsal_template"
+                                               id="tmpl_<?php echo esc_attr($t['template_id']); ?>"
+                                               value="<?php echo esc_attr($t['template_id']); ?>"
+                                               data-exam-type="<?php echo esc_attr($tExam); ?>"
+                                               data-duration-seconds="<?php echo esc_attr((string)$tDur); ?>"
+                                               <?php checked($isSel, true); ?>
+                                               class="cnm-rise-template-radio">
+                                        <div class="cnm-rise-template-body">
+                                            <div class="cnm-rise-template-top">
+                                                <span class="cnm-rise-exam-pill"><?php echo esc_html($t['exam_type']); ?></span>
+                                                <span class="cnm-rise-subject-pill"><?php echo esc_html($t['subject']); ?></span>
+                                                <span class="cnm-rise-duration-pill"><?php echo (int)($t['duration_seconds'] / 60); ?>m</span>
+                                            </div>
+                                            <h3 class="cnm-rise-template-heading"><?php echo esc_html($t['title']); ?></h3>
+                                            <div class="cnm-rise-template-syllabus">
+                                                <strong>Syllabus Coverage:</strong>
+                                                <ul class="cnm-rise-syllabus-list">
+                                                    <?php foreach ($t['syllabus_topics'] as $topic): ?>
+                                                        <li><?php echo esc_html($topic); ?></li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            </div>
+                                            <div class="cnm-rise-template-marking">
+                                                Marking: <strong>+<?php echo (int)$t['marking_rules']['correct']; ?></strong> correct / <strong><?php echo (int)$t['marking_rules']['incorrect']; ?></strong> incorrect / <strong>0</strong> unattempted
+                                            </div>
+                                        </div>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+
+                        <!-- Duration Adjustment Option -->
+                        <div class="cnm-rise-form-row">
+                            <div class="cnm-rise-form-group cnm-rise-col-half">
+                                <label for="cnmRehearsalDurationSelect" class="cnm-rise-label">Rehearsal Duration</label>
+                                <select id="cnmRehearsalDurationSelect" name="duration_seconds" class="cnm-rise-select">
+                                    <option value="900" <?php selected($defaultDurationSec, 900); ?>>15 minutes (Rapid Drill)</option>
+                                    <option value="1200" <?php selected($defaultDurationSec, 1200); ?>>20 minutes (Speed Sprint)</option>
+                                    <option value="1800" <?php selected($defaultDurationSec, 1800); ?>>30 minutes (Standard Sectional)</option>
+                                    <option value="2700" <?php selected($defaultDurationSec, 2700); ?>>45 minutes (In-Depth Sectional)</option>
+                                    <option value="3600" <?php selected($defaultDurationSec, 3600); ?>>60 minutes (Comprehensive Mock)</option>
+                                </select>
+                            </div>
+                            <div class="cnm-rise-form-group cnm-rise-col-half">
+                                <label for="cnmRehearsalExamTypeSelect" class="cnm-rise-label">Target Examination</label>
+                                <select id="cnmRehearsalExamTypeSelect" name="exam_type" class="cnm-rise-select">
+                                    <option value="JEE" <?php selected($simExamType, 'JEE'); ?>>JEE (Main &amp; Advanced)</option>
+                                    <option value="NEET" <?php selected($simExamType, 'NEET'); ?>>NEET (UG)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Pre-Exam Readiness Environment Checklist -->
+                        <div class="cnm-rise-form-group">
+                            <label class="cnm-rise-label">Pre-Rehearsal Environment &amp; Focus Checklist</label>
+                            <div class="cnm-rise-checklist-group">
+                                <label class="cnm-rise-checkbox-label">
+                                    <input type="checkbox" id="chk_desk" name="setup_checklist[]" value="desk_cleared" checked class="cnm-rise-checkbox">
+                                    <span>Desk cleared of reference textbooks, notes, and secondary devices</span>
+                                </label>
+                                <label class="cnm-rise-checkbox-label">
+                                    <input type="checkbox" id="chk_phone" name="setup_checklist[]" value="phone_silenced" checked class="cnm-rise-checkbox">
+                                    <span>Phone silenced and browser notifications muted</span>
+                                </label>
+                                <label class="cnm-rise-checkbox-label">
+                                    <input type="checkbox" id="chk_scratchpad" name="setup_checklist[]" value="scratchpad_ready" checked class="cnm-rise-checkbox">
+                                    <span>Rough work scratchpad and working pen ready</span>
+                                </label>
+                                <label class="cnm-rise-checkbox-label">
+                                    <input type="checkbox" id="chk_timer" name="setup_checklist[]" value="timer_acknowledged" checked class="cnm-rise-checkbox">
+                                    <span>I acknowledge server-authoritative timer countdown cannot be paused</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </form>
         </div>
     <?php endif; ?>
 
-    <!-- Section 2.5: Interactive "Marks Left on the Table" & What-If Rank-Jump Simulator -->
-    <div class="cnm-rise-card cnm-rise-sim-card" id="cnmRiseRankSimulator"
+    <!-- Progressive Disclosure Drawer: Telemetry, What-If Simulator & History -->
+    <div class="cnm-progressive-drawer" id="cnmRiseTelemetryHistoryDrawer" data-drawer-id="cnmRiseTelemetryHistoryDrawer" style="margin-top: 24px;">
+        <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" data-drawer-target="cnmRiseTelemetryHistoryDrawer">
+            <span class="cnm-progressive-drawer__toggle-label">📊 Explore What-If Rank Simulator, Score Trajectory &amp; Past Rehearsal History</span>
+            <span class="cnm-progressive-drawer__toggle-icon" aria-hidden="true">▾</span>
+        </button>
+        <div class="cnm-progressive-drawer__body">
+
+            <!-- Section 2.5: Interactive "Marks Left on the Table" & What-If Rank-Jump Simulator -->
+            <div class="cnm-rise-card cnm-rise-sim-card" id="cnmRiseRankSimulator"
          data-base-score="<?php echo esc_attr((string)$simBaseScore); ?>"
          data-max-score="<?php echo esc_attr((string)$simMaxScore); ?>"
          data-slip-pool="<?php echo esc_attr((string)$simSlipPoolMarks); ?>"
@@ -332,21 +420,21 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <span class="cnm-rise-subtle-hint">Model how cutting avoidable errors and converting skipped mediums shifts your simulated score band.</span>
             </div>
             <span class="cnm-rise-telemetry-pill <?php echo $simIsCalibration ? 'is-calibration' : ''; ?>">
-                <?php echo $simIsCalibration ? esc_html('Calibration Baseline · Complete 1 Rehearsal') : esc_html('Live Telemetry Hydrated · ' . $simExamType); ?>
+                <?php echo $simIsCalibration ? esc_html('Example Reference Model · 0 Rehearsals Yet (' . $simExamType . ')') : esc_html('Live Telemetry Hydrated · ' . $simExamType); ?>
             </span>
         </div>
 
         <div class="cnm-rise-sim-kpis">
             <div class="cnm-rise-sim-kpi">
-                <span class="cnm-rise-sim-kpi-label">Current Baseline</span>
+                <span class="cnm-rise-sim-kpi-label"><?php echo $simIsCalibration ? 'Example Reference Baseline' : 'Current Baseline'; ?></span>
                 <span class="cnm-rise-sim-kpi-val"><?php echo esc_html(sprintf('%.0f / %.0f', $simBaseScore, $simMaxScore)); ?> <small style="font-size:12px;color:#4ECDC4;">(<?php echo esc_html((string)$simBasePct); ?>%)</small></span>
             </div>
             <div class="cnm-rise-sim-kpi">
-                <span class="cnm-rise-sim-kpi-label">Avoidable Slip Pool</span>
+                <span class="cnm-rise-sim-kpi-label"><?php echo $simIsCalibration ? 'Modelled Slip Pool' : 'Avoidable Slip Pool'; ?></span>
                 <span class="cnm-rise-sim-kpi-val" style="color: #F43F5E;">-<?php echo (int)$simSlipPoolMarks; ?> Marks <small style="font-size:12px;color:#8E9CAE;">(<?php echo (int)$simIncorrectCount; ?> err)</small></span>
             </div>
             <div class="cnm-rise-sim-kpi">
-                <span class="cnm-rise-sim-kpi-label">Skipped Candidates</span>
+                <span class="cnm-rise-sim-kpi-label"><?php echo $simIsCalibration ? 'Modelled Skipped Qs' : 'Skipped Candidates'; ?></span>
                 <span class="cnm-rise-sim-kpi-val" style="color: #F2B84B;"><?php echo (int)$simUnattemptedCount; ?> Qs <small style="font-size:12px;color:#8E9CAE;">(+4/Q upside)</small></span>
             </div>
         </div>
@@ -611,12 +699,20 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
             </div>
         <?php else: ?>
             <div class="cnm-rise-empty-state">
-                <div class="cnm-rise-empty-icon" aria-hidden="true">⏱️</div>
+                <div class="cnm-rise-empty-icon" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
                 <h3>No Rehearsals Recorded Yet</h3>
                 <p>Complete your first timed rehearsal above to establish baseline exam performance metrics and pacing evidence.</p>
             </div>
         <?php endif; ?>
     </div>
+
+        </div><!-- /.cnm-progressive-drawer__body -->
+    </div><!-- /#cnmRiseTelemetryHistoryDrawer -->
 
 </div>
 
@@ -631,13 +727,73 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
     const startBtn = document.getElementById('cnmStartRehearsalBtn');
     const feedback = document.getElementById('cnmStartFeedback');
     const form = document.getElementById('cnmRehearsalSetupForm');
+    const durSelect = document.getElementById('cnmRehearsalDurationSelect');
+    const examSelect = document.getElementById('cnmRehearsalExamTypeSelect');
 
-    // Handle template card selection highlight
+    function updateSelectedSummary() {
+        const selCard = document.querySelector('.cnm-rise-template-option.selected');
+        const titleEl = document.getElementById('cnmSelectedBlueprintTitle');
+        const metaEl  = document.getElementById('cnmSelectedBlueprintMeta');
+        if (selCard && titleEl) {
+            const h = selCard.querySelector('.cnm-rise-template-heading');
+            if (h) titleEl.textContent = h.textContent.trim();
+        }
+        if (metaEl && examSelect && durSelect) {
+            const durMin = Math.round(parseInt(durSelect.value, 10) / 60);
+            metaEl.textContent = examSelect.value + ' · ' + durMin + ' mins · +4 / -1 Marking';
+        }
+    }
+
+    if (durSelect) durSelect.addEventListener('change', updateSelectedSummary);
+    if (examSelect) examSelect.addEventListener('change', updateSelectedSummary);
+
+    // Handle template card selection highlight + auto-sync duration & exam type
     const templateCards = document.querySelectorAll('.cnm-rise-template-option');
+    function syncFromCard(card) {
+        if (!card) return;
+        const tExam = card.getAttribute('data-template-exam');
+        const tDur  = card.getAttribute('data-template-duration');
+        if (examSelect && tExam && (tExam === 'JEE' || tExam === 'NEET')) {
+            examSelect.value = tExam;
+        }
+        if (durSelect && tDur) {
+            const matchingOpt = durSelect.querySelector('option[value="' + tDur + '"]');
+            if (matchingOpt) {
+                durSelect.value = tDur;
+            }
+        }
+        updateSelectedSummary();
+    }
+
     templateCards.forEach(card => {
         card.addEventListener('click', function() {
             templateCards.forEach(c => c.classList.remove('selected'));
             this.classList.add('selected');
+            syncFromCard(this);
+        });
+    });
+
+    // Blueprint stream filter pills (All / NEET UG / JEE Main & Adv)
+    const filterPills = document.querySelectorAll('[data-tmpl-filter]');
+    filterPills.forEach(pill => {
+        pill.addEventListener('click', function() {
+            const filter = (this.getAttribute('data-tmpl-filter') || 'ALL').toUpperCase();
+            filterPills.forEach(p => p.classList.toggle('is-selected', p === this));
+            let firstVisible = null;
+            templateCards.forEach(card => {
+                const cExam = (card.getAttribute('data-template-exam') || '').toUpperCase();
+                const show = (filter === 'ALL' || cExam === filter);
+                card.style.display = show ? '' : 'none';
+                if (show && !firstVisible) firstVisible = card;
+            });
+            const curSel = document.querySelector('.cnm-rise-template-option.selected');
+            if (firstVisible && (!curSel || curSel.style.display === 'none')) {
+                templateCards.forEach(c => c.classList.remove('selected'));
+                firstVisible.classList.add('selected');
+                const r = firstVisible.querySelector('input[type="radio"]');
+                if (r) r.checked = true;
+                syncFromCard(firstVisible);
+            }
         });
     });
 
@@ -792,5 +948,19 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
         skipSlider.addEventListener('input', recalcSim);
         recalcSim();
     }
+
+    // Progressive Disclosure Drawers Toggle Handler
+    document.querySelectorAll('.cnm-progressive-drawer__toggle').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const drawer = this.closest('.cnm-progressive-drawer');
+            if (!drawer) return;
+            const isOpen = drawer.classList.toggle('is-open');
+            this.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            const icon = this.querySelector('.cnm-progressive-drawer__toggle-icon');
+            if (icon) {
+                icon.textContent = isOpen ? '▴' : '▾';
+            }
+        });
+    });
 })();
 </script>

@@ -98,6 +98,45 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <!-- TAB 1: TODAY'S WORK                                                  -->
     <!-- ==================================================================== -->
     <div class="cnm-refocus-tab-pane" id="cnm-tab-pane-today" role="tabpanel" style="display: block;">
+        <?php
+        $planNextTask = null;
+        if (is_array($todayTasks)) {
+            foreach ($todayTasks as $ptItem) {
+                $ptStatus = strtolower((string) ($ptItem['status'] ?? 'pending'));
+                if ($ptStatus !== 'completed' && $ptStatus !== 'done' && $ptStatus !== 'cancelled') {
+                    $planNextTask = $ptItem;
+                    break;
+                }
+            }
+        }
+        ?>
+        <?php if ($planNextTask !== null): ?>
+            <section class="cnm-plan-next-step-hero" id="cnmPlanNextStepHero" aria-labelledby="cnmPlanNextStepTitle">
+                <div class="cnm-plan-next-step-head">
+                    <div>
+                        <span class="cnm-plan-next-step-eyebrow">Your #1 Study Plan Step Right Now</span>
+                        <h3 class="cnm-plan-next-step-title" id="cnmPlanNextStepTitle"><?php echo esc_html((string) ($planNextTask['title'] ?? 'Next planned block')); ?></h3>
+                    </div>
+                    <?php if (!empty($planNextTask['subject']) || !empty($planNextTask['duration_formatted'])): ?>
+                        <span class="tag gold"><?php echo esc_html(trim((string) ($planNextTask['subject'] ?? '') . (!empty($planNextTask['duration_formatted']) ? ' · ' . $planNextTask['duration_formatted'] : ''))); ?></span>
+                    <?php endif; ?>
+                </div>
+                <div class="cnm-next-step-why-grid">
+                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
+                        <span class="cnm-next-step-why-kicker">Logical Why</span>
+                        <p class="cnm-next-step-why-text">
+                            <?php echo esc_html(!empty($planNextTask['completion_criterion']) ? ('Completing this satisfies: ' . $planNextTask['completion_criterion']) : 'First incomplete priority in your canonical daily plan — locks in syllabus pacing.'); ?>
+                        </p>
+                    </div>
+                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
+                        <span class="cnm-next-step-why-kicker">Emotional Why</span>
+                        <p class="cnm-next-step-why-text">
+                            Focus on just this single block — once checked off, your momentum for today is already secured.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
         
         <!-- Overdue Tasks (Displayed Separately if present) -->
         <?php if (!empty($overdueTasks)): ?>
