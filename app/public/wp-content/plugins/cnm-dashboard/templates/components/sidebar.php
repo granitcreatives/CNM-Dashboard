@@ -452,26 +452,6 @@ $sbProgramAccent = match ($sbProgramKey) {
                 <span class="cnm-nav-label">Exam Testing (RISE)</span>
             </a>
 
-            <a href="/dashboard#progress"
-               class="cnm-nav-item <?php echo $curNav === 'progress' ? 'active' : ''; ?>"
-               data-nav="progress"
-               title="Progress"
-               data-tooltip="Progress"
-               <?php echo $curNav === 'progress' ? 'aria-current="page"' : ''; ?>>
-                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('progress'); ?></span>
-                <span class="cnm-nav-label">Progress</span>
-            </a>
-
-            <a href="/dashboard#support"
-               class="cnm-nav-item <?php echo $curNav === 'support' ? 'active' : ''; ?>"
-               data-nav="support"
-               title="Support"
-               data-tooltip="Support"
-               <?php echo $curNav === 'support' ? 'aria-current="page"' : ''; ?>>
-                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
-                <span class="cnm-nav-label">Support</span>
-            </a>
-            
             <div class="sep" role="separator"></div>
             
             <!-- Secondary Navigation -->
@@ -485,14 +465,14 @@ $sbProgramAccent = match ($sbProgramKey) {
                 <span class="cnm-nav-label">Live sessions</span>
             </a>
 
-            <a href="/dashboard#doubts"
-               class="cnm-nav-item <?php echo $curNav === 'doubts' ? 'active' : ''; ?>"
-               data-nav="doubts"
-               title="My doubts"
-               data-tooltip="My doubts"
-               <?php echo $curNav === 'doubts' ? 'aria-current="page"' : ''; ?>>
-                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
-                <span class="cnm-nav-label">My doubts</span>
+            <a href="/dashboard#support"
+               class="cnm-nav-item <?php echo in_array($curNav, ['support', 'doubts'], true) ? 'active' : ''; ?>"
+               data-nav="support"
+               title="Support &amp; Doubts"
+               data-tooltip="Support &amp; Doubts"
+               <?php echo in_array($curNav, ['support', 'doubts'], true) ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
+                <span class="cnm-nav-label">Support &amp; Doubts</span>
             </a>
         <?php endif; ?>
     </nav>

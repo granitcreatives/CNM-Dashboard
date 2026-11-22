@@ -272,6 +272,22 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--rewire">REWIRE</span>
                     </a>
+                    <a href="<?php echo esc_url(site_url('/dashboard#support')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/support" data-slash-aliases="/tutorial|/where" data-title="Support: Support, Doubts &amp; 5R Tutorial Hub" data-keywords="support help tutorial where do i go 5r guide faq assistance matrix">
+                        <span class="cnm-palette-item-emoji" aria-hidden="true">💡</span>
+                        <span class="cnm-palette-item-content">
+                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/support</code> Support, Doubts &amp; 5R Tutorial Hub</span>
+                            <span class="cnm-palette-item-sub">5R interactive tutorial, where-to-go matrix, and student assistance</span>
+                        </span>
+                        <span class="cnm-palette-badge cnm-palette-badge--gold">SUPPORT</span>
+                    </a>
+                    <a href="<?php echo esc_url(site_url('/dashboard#doubts')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/doubts" data-slash-aliases="/doubt|/ask" data-title="Doubts: Ask Faculty &amp; Solved Q&amp;A" data-keywords="doubts doubt ask faculty question academic help teacher clarification">
+                        <span class="cnm-palette-item-emoji" aria-hidden="true">🙋</span>
+                        <span class="cnm-palette-item-content">
+                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/doubts</code> Ask Faculty &amp; Solved Q&amp;A</span>
+                            <span class="cnm-palette-item-sub">Submit academic questions with lesson context or track open doubts</span>
+                        </span>
+                        <span class="cnm-palette-badge cnm-palette-badge--reconnect">DOUBTS</span>
+                    </a>
                     <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="keys" data-slash="/keys" data-slash-aliases="/shortcuts|/hotkeys|/help" data-title="Shortcuts: Master Keyboard Cheat-Sheet" data-keywords="keys shortcuts keyboard hotkeys cheat sheet help cbt player recall">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">⌨️</span>
                         <span class="cnm-palette-item-content">
@@ -406,6 +422,24 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                         <div class="cnm-palette-item-content">
                             <div class="cnm-palette-item-title">Open Rehearsal Autopsy</div>
                             <div class="cnm-palette-item-sub">Analyze test mistakes, classify error taxonomy, and build recovery plan</div>
+                        </div>
+                        <kbd class="cnm-palette-kbd">↵</kbd>
+                    </a>
+
+                    <a href="<?php echo esc_url(site_url('/dashboard#support')); ?>" class="cnm-palette-item" role="option" data-title="Support, Doubts & 5R Tutorial Hub" data-keywords="support doubts help faculty ask 5r tutorial guide matrix friction" data-category="action">
+                        <span class="cnm-palette-item-emoji" aria-hidden="true">💡</span>
+                        <div class="cnm-palette-item-content">
+                            <div class="cnm-palette-item-title">Support, Doubts &amp; 5R Tutorial Hub</div>
+                            <div class="cnm-palette-item-sub">Interactive 5R tutorial, doubt resolution desk, and study friction relief</div>
+                        </div>
+                        <kbd class="cnm-palette-kbd">↵</kbd>
+                    </a>
+
+                    <a href="<?php echo esc_url(site_url('/dashboard#doubts')); ?>" class="cnm-palette-item" role="option" data-title="Ask Faculty / My Doubts" data-keywords="doubts ask faculty question help lesson concept solved qa" data-category="action">
+                        <span class="cnm-palette-item-emoji" aria-hidden="true">🙋</span>
+                        <div class="cnm-palette-item-content">
+                            <div class="cnm-palette-item-title">Ask Faculty / My Doubts</div>
+                            <div class="cnm-palette-item-sub">Post academic questions and review faculty responses with lesson context</div>
                         </div>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>

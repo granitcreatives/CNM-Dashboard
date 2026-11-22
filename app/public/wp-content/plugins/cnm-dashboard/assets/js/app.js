@@ -21,6 +21,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'progress',
         'support',
         'doubts',
+        'my-doubts',
+        'tutorial',
         'programs',
         'revision',
         'exam',
@@ -128,9 +130,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId === 'learn') return 'learn';
         if (targetId === 'practice' || targetId === 'practice-tests') return 'practice';
         if (targetId === 'plan' || targetId === 'plan-revise') return 'plan';
-        if (targetId === 'progress') return 'progress';
-        if (targetId === 'support') return 'support';
-        if (targetId === 'doubts' || targetId === 'my-doubts') return 'doubts';
+        if (targetId === 'progress') return 'support';
+        if (targetId === 'support' || targetId === 'tutorial') {
+            window.__cnmRequestedSupportTab = window.__cnmRequestedSupportTab || 'tutorial';
+            return 'support';
+        }
+        if (targetId === 'doubts' || targetId === 'my-doubts') {
+            window.__cnmRequestedSupportTab = 'doubts';
+            return 'support';
+        }
         if (targetId === 'programs' || targetId === 'my-programs') return 'programs';
         if (targetId === 'revision' || targetId === 'review-queue') return 'revision';
 
@@ -172,8 +180,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return targetId;
     }
 
-    function navigateTo(targetId) {
-        targetId = normalizeTargetId(targetId);
+    function navigateTo(rawTargetId) {
+        const cleanRaw = typeof rawTargetId === 'string' ? rawTargetId.trim().toLowerCase().replace(/[\s_]+/g, '').replace(/^#/, '') : '';
+        const isDoubtRoute = (cleanRaw === 'doubts' || cleanRaw === 'mydoubts' || cleanRaw === 'my-doubts');
+        if (isDoubtRoute) {
+            window.__cnmRequestedSupportTab = 'doubts';
+        } else if (cleanRaw === 'support' || cleanRaw === 'tutorial') {
+            window.__cnmRequestedSupportTab = window.__cnmRequestedSupportTab || 'tutorial';
+        }
+        const desiredSupportTab = isDoubtRoute ? 'doubts' : (window.__cnmRequestedSupportTab || 'tutorial');
+
+        let targetId = normalizeTargetId(rawTargetId);
 
         // Standalone page routes: if targeted via hash, direct call, or back/forward, route cleanly
         if (targetId === 'courses') {
@@ -277,9 +294,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 'learn': 'Workspace / Learn',
                 'practice': 'Workspace / Practice & tests',
                 'plan': 'Workspace / Plan & revise',
-                'progress': 'Workspace / Progress',
-                'support': 'Workspace / Support',
-                'doubts': 'Workspace / My doubts',
+                'progress': 'Workspace / Support & Doubts',
+                'support': 'Workspace / Support & Doubts',
+                'doubts': 'Workspace / Support & Doubts / My Doubts',
                 'programs': 'Workspace / My programs',
                 'revision': 'Workspace / Plan & revise',
                 // REWIRE Tools
@@ -289,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 'rewire-power-zone': 'Workspace / Support / Power Zone',
                 'identity-audit': 'Workspace / Support / Identity Audit',
                 'rewire-operator': 'Workspace / Support / Operator Profile',
-                'rewire-radar': 'Workspace / Progress / Progress Radar',
+                'rewire-radar': 'Workspace / Support / Progress Radar',
                 'rewire': 'Workspace / Support / Mission Launch',
                 'win-vault': 'Workspace / Support / Win Vault',
                 // RISE Tools
@@ -297,11 +314,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 'rise-fear': 'Workspace / Support / Fear Deconstructor',
                 'rise-panic': 'Workspace / Support / Panic Detector',
                 'rise-card': 'Workspace / Practice / RISE Card',
-                'rise-score': 'Workspace / Progress / Exam Readiness',
-                'weakness-radar': 'Workspace / Progress / Weakness Radar',
+                'rise-score': 'Workspace / Support / Exam Readiness',
+                'weakness-radar': 'Workspace / Support / Weakness Radar',
                 'rise': 'Workspace / My programs / RISE'
             };
-            breadcrumb.textContent = breadcrumbLabels[targetId] || ('Workspace / ' + targetId.replace(/-/g, ' '));
+            if (targetId === 'support') {
+                breadcrumb.textContent = (desiredSupportTab === 'doubts')
+                    ? 'Workspace / Support & Doubts / My Doubts'
+                    : 'Workspace / Support & Doubts';
+            } else {
+                breadcrumb.textContent = breadcrumbLabels[targetId] || ('Workspace / ' + targetId.replace(/-/g, ' '));
+            }
         }
 
         // Parent mapping for sub-routes
@@ -310,6 +333,9 @@ document.addEventListener('DOMContentLoaded', () => {
             'lesson': 'learn',
             'result': 'practice',
             'exam': 'support',
+            'doubts': 'support',
+            'my-doubts': 'support',
+            'tutorial': 'support',
             // REWIRE child routes
             'rewire-bugs': 'support',
             'rewire-reset': 'support',
@@ -324,9 +350,9 @@ document.addEventListener('DOMContentLoaded', () => {
             'rise-fear': 'support',
             'rise-panic': 'support',
             'rise-card': 'practice',
-            'rise-score': 'progress',
-            'rewire-radar': 'progress',
-            'weakness-radar': 'progress',
+            'rise-score': 'support',
+            'rewire-radar': 'support',
+            'weakness-radar': 'support',
             'rise': 'programs'
         };
         const parentTarget = parentMap[targetId] || targetId;
@@ -349,7 +375,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        if (targetId === 'doubts') {
+        if (targetId === 'support') {
+            loadStudentDoubts();
+            if (typeof window.cnmSwitchSupportTab === 'function') {
+                window.cnmSwitchSupportTab(desiredSupportTab || 'tutorial');
+            }
+        } else if (targetId === 'doubts') {
             loadStudentDoubts();
         }
 
