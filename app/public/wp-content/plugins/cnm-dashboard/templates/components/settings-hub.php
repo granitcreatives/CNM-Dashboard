@@ -93,7 +93,10 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
             <h1 class="cnm-set-title">Settings &amp; Study Preferences</h1>
             <p class="cnm-set-subtitle">Customize your workspace appearance, daily study rhythm, 5R tool defaults, and privacy controls.</p>
         </div>
-        <div class="cnm-set-save-status" id="cnmSettingsSaveStatus" role="status" aria-live="polite" hidden>✓ Saved</div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="cnm-set-btn-secondary" style="text-decoration: none;">View Profile &amp; Account</a>
+            <div class="cnm-set-save-status" id="cnmSettingsSaveStatus" role="status" aria-live="polite" hidden>✓ Saved</div>
+        </div>
     </header>
 
     <?php if ($isReadOnly): ?>

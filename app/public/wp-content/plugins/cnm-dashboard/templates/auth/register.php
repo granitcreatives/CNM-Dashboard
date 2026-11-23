@@ -1,15 +1,24 @@
 <?php
 $cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
 $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
+$cnmAuthLang   = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang(0) : 'en';
+$cnmPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
+$cnmDictVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
+$cnmI18nVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', $cnmPluginFile) . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
 <div class="cnm-auth-stage">
+    <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
+        <div class="cnm-auth-lang-bar" style="position: fixed; top: 16px; right: 20px; z-index: 50;">
+            <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
+        </div>
+    <?php endif; ?>
     <div class="cnm-auth-shell">
-        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program System Architecture">
+        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program Study System">
             <div>
-                <span class="cnm-auth-eyebrow">CNM Operating System · 5-Program Architecture</span>
-                <h2 class="cnm-auth-arch-title">Build daily proof without burnout.</h2>
-                <p class="cnm-auth-arch-sub">Create your student command seat to unlock structured focus blocks, spaced concept drills, private mental resets, and server-timed mock rehearsals.</p>
+                <span class="cnm-auth-eyebrow">CNM Student Portal · 5-Program Study System</span>
+                <h2 class="cnm-auth-arch-title">Build daily study momentum without burnout.</h2>
+                <p class="cnm-auth-arch-sub">Create your student account to access focus blocks, concept drills, private study resets, and timed mock rehearsals.</p>
             </div>
 
             <div class="cnm-auth-programs">
@@ -23,22 +32,22 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">REFOCUS</span>
-                    <div class="cnm-auth-program-desc">Execute calm 25/50m sprints, daily missions, and Sunday weekly retrospectives.</div>
+                    <div class="cnm-auth-program-desc">Run calm 25/50m focus blocks, daily missions, and weekly study reviews.</div>
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">REWIRE</span>
-                    <div class="cnm-auth-program-desc">Private cognitive reset studio &amp; distraction contract tracker strictly for your eyes only.</div>
+                    <div class="cnm-auth-program-desc">Private mindset reset studio and study habit tracker strictly for your eyes only.</div>
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">RISE</span>
-                    <div class="cnm-auth-program-desc">Server-authoritative timed CBT rehearsals, score trajectories, and exam-day pacing blueprints.</div>
+                    <div class="cnm-auth-program-desc">Timed mock exam rehearsals, score trends, and exam-day pacing plans.</div>
                 </div>
             </div>
 
             <div class="cnm-auth-arch-foot">
                 <span>JEE &amp; NEET Ready</span>
                 <span>·</span>
-                <span>Honest Progress Telemetry</span>
+                <span>Recorded Study Progress</span>
                 <span>·</span>
                 <span>Private Reflections</span>
             </div>
@@ -46,8 +55,8 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
 
         <div class="cnm-card cnm-glass-card cnm-auth-card" style="width: 100%; max-width: 520px; padding: 40px; border-radius: 16px;">
         <div style="text-align: center; margin-bottom: 24px;">
-            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Create Account</h1>
-            <p class="cnm-text-body" style="color: var(--text-secondary);">Join CNM Student OS to track and accelerate prep</p>
+            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Create Student Account</h1>
+            <p class="cnm-text-body" style="color: var(--text-secondary);">Join CNM Student Portal to organize and track your prep</p>
         </div>
 
         <?php if (!empty($error)): ?>
@@ -274,3 +283,6 @@ function validateRegisterForm(form) {
     pwdInput.addEventListener('input', updateStrength);
 })();
 </script>
+
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $cnmPluginFile) . '?ver=' . rawurlencode($cnmDictVer)); ?>" defer></script>
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $cnmPluginFile) . '?ver=' . rawurlencode($cnmI18nVer)); ?>" defer></script>

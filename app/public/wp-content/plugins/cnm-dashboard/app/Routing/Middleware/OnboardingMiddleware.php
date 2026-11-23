@@ -39,9 +39,10 @@ class OnboardingMiddleware {
             wp_die('Access Denied. Onboarding is for Student roles only.', 'Forbidden', ['response' => 403]);
         }
 
-        // If student has already completed onboarding, redirect to dashboard
+        // If student has already completed onboarding, redirect to dashboard unless in review mode (?review=1)
         $completed = get_user_meta($userId, 'cnm_onboarding_completed', true);
-        if ($completed) {
+        $isReview = (isset($_GET['review']) && (string) $_GET['review'] === '1') || (isset($_POST['is_review_mode']) && (string) $_POST['is_review_mode'] === '1');
+        if ($completed && !$isReview) {
             wp_redirect(home_url('/dashboard'));
             exit;
         }

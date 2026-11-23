@@ -1,0 +1,332 @@
+/**
+ * CNM Student Dashboard — 4-Tab Student Profile & Account Hub Stylesheet
+ * Responsive: >= 44px touch targets, 0px horizontal overflow at 1440/390/320px,
+ * crisp Dark Navy & Daylight Light Mode contrast.
+ */
+.cnm-acc-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 4px 0 36px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.cnm-acc-top-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.cnm-acc-mode-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--cnm-refocus-card-bg, #111A2B);
+    border: 1px solid var(--cnm-refocus-border, #2B3B52);
+}
+
+.cnm-acc-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--cnm-refocus-text-secondary, #BBC7D8);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cnm-acc-mode-pill:hover {
+    color: var(--cnm-refocus-text-primary, #F4F7FC);
+    background: var(--cnm-refocus-surface-hover, #1B2A44);
+}
+
+.cnm-acc-mode-pill.is-active {
+    background: var(--cnm-refocus-gold, #F2B84B);
+    color: var(--cnm-refocus-gold-ink, #17120A);
+}
+
+.cnm-acc-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    background: var(--cnm-refocus-card-bg, #111A2B);
+    border: 1px solid var(--cnm-refocus-border, #2B3B52);
+}
+
+.cnm-acc-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--cnm-refocus-text-secondary, #BBC7D8);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    flex: 0 0 auto;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cnm-acc-tab:hover,
+.cnm-acc-tab:focus-visible {
+    background: var(--cnm-refocus-surface-hover, #1B2A44);
+    color: var(--cnm-refocus-text-primary, #F4F7FC);
+    outline: none;
+}
+
+.cnm-acc-tab.is-active {
+    background: var(--cnm-refocus-gold-soft, rgba(242, 184, 75, 0.14));
+    border-color: rgba(242, 184, 75, 0.38);
+    color: var(--cnm-refocus-gold, #F2B84B);
+    font-weight: 700;
+}
+
+.cnm-acc-pane[hidden] {
+    display: none !important;
+}
+
+/* Digital Student ID Card */
+.cnm-acc-id-hero {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 20px 22px;
+    border-radius: 14px;
+    background: var(--cnm-refocus-card-bg, #111A2B);
+    border: 1px solid var(--cnm-refocus-border, #2B3B52);
+    margin-bottom: 18px;
+}
+
+.cnm-acc-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 800;
+    flex-shrink: 0;
+    color: #0B1220;
+    background: #F2B84B;
+}
+
+.cnm-acc-avatar[data-accent="gold"]    { background: #F2B84B; color: #17120A; }
+.cnm-acc-avatar[data-accent="cyan"]    { background: #38BDF8; color: #082F49; }
+.cnm-acc-avatar[data-accent="emerald"] { background: #4ADE80; color: #052E16; }
+.cnm-acc-avatar[data-accent="violet"]  { background: #A78BFA; color: #1E1B4B; }
+.cnm-acc-avatar[data-accent="rose"]    { background: #FB7185; color: #4C0519; }
+
+.cnm-acc-swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cnm-acc-swatch {
+    width: 34px;
+    height: 34px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 7px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cnm-acc-swatch span {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    display: block;
+}
+
+.cnm-acc-swatch.is-active {
+    border-color: var(--cnm-refocus-gold, #F2B84B);
+}
+
+.cnm-acc-roll-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--cnm-refocus-border-strong, #3B4F6B);
+    background: var(--cnm-refocus-surface-raised, #162238);
+    color: var(--cnm-refocus-text-primary, #F4F7FC);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* 6-Milestone Onboarding Progress */
+.cnm-acc-milestone-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+    margin: 14px 0 18px;
+}
+
+.cnm-acc-milestone-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--cnm-refocus-surface-raised, #162238);
+    border: 1px solid var(--cnm-refocus-border, #2B3B52);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--cnm-refocus-text-primary, #F4F7FC);
+}
+
+.cnm-acc-milestone-item.is-done {
+    border-color: rgba(74, 222, 128, 0.4);
+}
+
+/* 5R Entitlement Grid */
+.cnm-acc-prog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.cnm-acc-prog-card {
+    padding: 18px;
+    border-radius: 12px;
+    background: var(--cnm-refocus-card-bg, #111A2B);
+    border: 1px solid var(--cnm-refocus-border, #2B3B52);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cnm-acc-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.cnm-acc-status-badge--active {
+    background: rgba(74, 222, 128, 0.14);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    color: #4ADE80;
+}
+
+.cnm-acc-status-badge--expired {
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #F87171;
+}
+
+.cnm-acc-status-badge--none {
+    background: rgba(148, 163, 184, 0.14);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #94A3B8;
+}
+
+/* Order Table */
+.cnm-acc-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.cnm-acc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.cnm-acc-table th,
+.cnm-acc-table td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--cnm-refocus-border, #2B3B52);
+}
+
+.cnm-acc-table th {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cnm-refocus-text-subtle, #9FB0C7);
+}
+
+.cnm-acc-share-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--cnm-refocus-surface-raised, #162238);
+    border: 1px solid var(--cnm-refocus-border, #2B3B52);
+    margin: 12px 0;
+}
+
+.cnm-acc-share-code {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--cnm-refocus-gold, #F2B84B);
+}
+
+/* Daylight Light Mode Contrast Overrides */
+html[data-cnm-theme="light"] .cnm-acc-mode-pills,
+html[data-cnm-theme="light"] .cnm-acc-tabs,
+html[data-cnm-theme="light"] .cnm-acc-id-hero,
+html[data-cnm-theme="light"] .cnm-acc-prog-card {
+    background: #FFFFFF !important;
+    border-color: #D8E1EE !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-milestone-item,
+html[data-cnm-theme="light"] .cnm-acc-share-box,
+html[data-cnm-theme="light"] .cnm-acc-roll-pill {
+    background: #F8FAFD !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-status-badge--active {
+    background: #DCFCE7 !important;
+    color: #166534 !important;
+    border-color: #86EFAC !important;
+}
+
+@media (max-width: 640px) {
+    .cnm-acc-id-hero {
+        padding: 16px 14px;
+    }
+}

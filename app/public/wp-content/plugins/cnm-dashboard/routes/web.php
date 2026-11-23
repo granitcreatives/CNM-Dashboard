@@ -16,7 +16,9 @@ use CNM\Dashboard\Routing\Middleware\MentorRoleMiddleware;
 // 1. Guest Auth Pages (Redirect to dashboard/parent if already logged in)
 $router->web('/login', 'CNM\\Dashboard\\App\\Controllers\\AuthController@login', [GuestMiddleware::class]);
 $router->web('/register', 'CNM\\Dashboard\\App\\Controllers\\AuthController@register', [GuestMiddleware::class]);
+$router->web('/signup', 'CNM\\Dashboard\\App\\Controllers\\AuthController@register', [GuestMiddleware::class]);
 $router->web('/forgot-password', 'CNM\\Dashboard\\App\\Controllers\\AuthController@forgotPassword', [GuestMiddleware::class]);
+$router->web('/reset-password', 'CNM\\Dashboard\\App\\Controllers\\AuthController@resetPassword', [GuestMiddleware::class]);
 $router->web('/logout', 'CNM\\Dashboard\\App\\Controllers\\AuthController@logout');
 
 // 2. Student Onboarding Check (Requires login, restricted to non-onboarded students)
@@ -494,6 +496,19 @@ $router->post('/student/settings/password', \CNM\Dashboard\App\Controllers\Stude
 $router->post('/student/settings/sessions/revoke-others', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@revokeOtherSessions');
 $router->post('/student/settings/mentor-share/revoke', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@revokeMentorShare');
 $router->post('/student/settings/reset', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@resetDefaults');
+
+// 27d. Student Profile & Account Hub
+$router->web('/dashboard/profile', 'CNM\\Dashboard\\App\\Controllers\\StudentAccountController@showProfileWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/dashboard/account', 'CNM\\Dashboard\\App\\Controllers\\StudentAccountController@showProfileWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->get('/student/account', \CNM\Dashboard\App\Controllers\StudentAccountController::class . '@getAccount');
+$router->post('/student/account/profile', \CNM\Dashboard\App\Controllers\StudentAccountController::class . '@updateProfile');
+$router->post('/student/account/share-code/regenerate', \CNM\Dashboard\App\Controllers\StudentAccountController::class . '@regenerateShareCode');
 
 // 28. Programme Modular Routes (Isolated per Builder Swarm Agent)
 $cnmRoutesDir = __DIR__;

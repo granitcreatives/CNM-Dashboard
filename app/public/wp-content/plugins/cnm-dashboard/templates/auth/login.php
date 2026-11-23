@@ -1,15 +1,24 @@
 <?php
 $cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
 $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
+$cnmAuthLang   = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang(0) : 'en';
+$cnmPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
+$cnmDictVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
+$cnmI18nVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', $cnmPluginFile) . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
 <div class="cnm-auth-stage">
+    <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
+        <div class="cnm-auth-lang-bar" style="position: fixed; top: 16px; right: 20px; z-index: 50;">
+            <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
+        </div>
+    <?php endif; ?>
     <div class="cnm-auth-shell">
-        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program System Architecture">
+        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program Study System">
             <div>
-                <span class="cnm-auth-eyebrow">CNM Operating System · 5-Program Architecture</span>
-                <h2 class="cnm-auth-arch-title">Precision prep without the burnout spiral.</h2>
-                <p class="cnm-auth-arch-sub">One unified command workspace built for focused execution, calm pattern awareness, and measured exam readiness.</p>
+                <span class="cnm-auth-eyebrow">CNM Student Portal · 5-Program Study System</span>
+                <h2 class="cnm-auth-arch-title">Focused JEE &amp; NEET prep without burnout.</h2>
+                <p class="cnm-auth-arch-sub">One calm study workspace built for clear concepts, steady daily practice, private reflections, and timed exam readiness.</p>
             </div>
 
             <div class="cnm-auth-programs">
@@ -23,22 +32,22 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">REFOCUS</span>
-                    <div class="cnm-auth-program-desc">Run distraction-free Pomodoro sprints, daily missions, and calm weekly blueprints.</div>
+                    <div class="cnm-auth-program-desc">Run distraction-free focus sprints, daily missions, and calm weekly plans.</div>
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">REWIRE</span>
-                    <div class="cnm-auth-program-desc">Private self-reflection loops to decode test anxiety, procrastination, and energy leaks.</div>
+                    <div class="cnm-auth-program-desc">Private self-reflection tools to manage exam stress, procrastination, and low-energy days.</div>
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">RISE</span>
-                    <div class="cnm-auth-program-desc">Track verified mock trajectories, error audits, and real exam execution under time pressure.</div>
+                    <div class="cnm-auth-program-desc">Practice timed mock tests, review mistakes, and build calm exam-day pacing.</div>
                 </div>
             </div>
 
             <div class="cnm-auth-arch-foot">
-                <span>Private Student Reflection</span>
+                <span>Private Student Reflections</span>
                 <span>·</span>
-                <span>Verified Exam Telemetry</span>
+                <span>Recorded Mock Progress</span>
                 <span>·</span>
                 <span>Zero Distraction Feed</span>
             </div>
@@ -46,9 +55,15 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
 
         <div class="cnm-card cnm-glass-card cnm-auth-card" style="padding: 40px; border-radius: 16px;">
         <div style="text-align: center; margin-bottom: 32px;">
-            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">CNM Student OS</h1>
-            <p class="cnm-text-body" style="color: var(--text-secondary);">Enter credentials to access your dashboard</p>
+            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">CNM Student Portal</h1>
+            <p class="cnm-text-body" style="color: var(--text-secondary);">Sign in to your study workspace</p>
         </div>
+
+        <?php if (!empty($resetSuccess)): ?>
+            <div id="cnmResetSuccessBanner" style="background: rgba(74, 222, 128, 0.14); border: 1px solid #4ADE80; color: #4ADE80; padding: 12px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-bottom: 20px;" role="status">
+                Password updated. Sign in with your new password.
+            </div>
+        <?php endif; ?>
 
         <?php if (!empty($error)): ?>
             <div style="background: rgba(220, 53, 69, 0.1); border: 1px solid var(--color-danger); color: var(--color-danger); padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;">
@@ -64,6 +79,9 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
 
         <form id="login-form" method="POST" action="<?php echo esc_url(home_url('/login')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateLoginForm(this);" novalidate>
             <?php wp_nonce_field('cnm_login_action', 'cnm_login_nonce'); ?>
+            <?php if (!empty($redirectTo)): ?>
+                <input type="hidden" name="redirect_to" value="<?php echo esc_attr((string) $redirectTo); ?>">
+            <?php endif; ?>
             <div>
                 <label class="cnm-label-small" style="display: block; margin-bottom: 8px;">Email Address</label>
                 <input type="email" name="log" class="cnm-input" placeholder="Enter Email Address" required style="width: 100%;">
@@ -149,3 +167,6 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
     </div>
     </div>
 </div>
+
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $cnmPluginFile) . '?ver=' . rawurlencode($cnmDictVer)); ?>" defer></script>
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $cnmPluginFile) . '?ver=' . rawurlencode($cnmI18nVer)); ?>" defer></script>

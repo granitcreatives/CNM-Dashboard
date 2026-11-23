@@ -211,7 +211,7 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
     <?php endif; ?>
 
     <div class="cnm-rh-rail-footer">
-        <a class="cnm-rh-workspace-footer-link" href="<?php echo esc_url((string) $footerWorkspace['url']); ?>">
+        <a class="cnm-rh-workspace-footer-link" href="<?php echo esc_url(site_url('/dashboard/profile')); ?>">
             <span class="cnm-rh-avatar" aria-hidden="true"><?php echo esc_html($initials); ?></span>
             <span><?php echo esc_html((string) $footerWorkspace['label']); ?> &rsaquo;</span>
         </a>

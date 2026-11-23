@@ -1,15 +1,24 @@
 <?php
 $cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
 $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
+$cnmAuthLang   = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang(0) : 'en';
+$cnmPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
+$cnmDictVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
+$cnmI18nVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', dirname(__DIR__, 2) . '/cnm-dashboard.php') . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', $cnmPluginFile) . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
 <div class="cnm-auth-stage">
+    <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
+        <div class="cnm-auth-lang-bar" style="position: fixed; top: 16px; right: 20px; z-index: 50;">
+            <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
+        </div>
+    <?php endif; ?>
     <div class="cnm-auth-shell">
-        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program System Architecture">
+        <section class="cnm-auth-arch-panel" id="cnmAuthArchitecturePanel" aria-label="CNM 5-Program Study System">
             <div>
-                <span class="cnm-auth-eyebrow">CNM Operating System · Secure Account Recovery</span>
-                <h2 class="cnm-auth-arch-title">Resume your workspace without losing momentum.</h2>
-                <p class="cnm-auth-arch-sub">Your rehearsal scores, daily mission records, spaced drill queue, and private REWIRE logs remain securely preserved while you reset access.</p>
+                <span class="cnm-auth-eyebrow">CNM Student Portal · Account Recovery</span>
+                <h2 class="cnm-auth-arch-title">Resume your study workspace without losing progress.</h2>
+                <p class="cnm-auth-arch-sub">Your mock test scores, daily mission records, revision queue, and private REWIRE notes stay safely preserved while you reset your password.</p>
             </div>
 
             <div class="cnm-auth-programs">
@@ -19,26 +28,26 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">REINFORCE</span>
-                    <div class="cnm-auth-program-desc">Spaced revision queues and mistake-redemption cards stay synced.</div>
+                    <div class="cnm-auth-program-desc">Spaced revision queues and mistake review cards stay synced.</div>
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">REFOCUS</span>
-                    <div class="cnm-auth-program-desc">Completed Pomodoro focus blocks and weekly blueprints remain logged.</div>
+                    <div class="cnm-auth-program-desc">Completed focus blocks and weekly study plans remain saved.</div>
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">REWIRE</span>
-                    <div class="cnm-auth-program-desc">Personal cognitive resets &amp; private win notes remain strictly encrypted to you.</div>
+                    <div class="cnm-auth-program-desc">Personal study resets and private reflections remain strictly private to you.</div>
                 </div>
                 <div class="cnm-auth-program-row">
                     <span class="cnm-auth-program-badge">RISE</span>
-                    <div class="cnm-auth-program-desc">Timed exam rehearsals and official mock trajectories stay ready to resume.</div>
+                    <div class="cnm-auth-program-desc">Timed mock rehearsals and score trends stay ready to resume.</div>
                 </div>
             </div>
 
             <div class="cnm-auth-arch-foot">
                 <span>Zero Data Loss</span>
                 <span>·</span>
-                <span>Nonce-Protected Reset</span>
+                <span>Secure Password Reset</span>
                 <span>·</span>
                 <span>Instant Re-Entry</span>
             </div>
@@ -46,7 +55,7 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
 
         <div class="cnm-card cnm-glass-card cnm-auth-card" style="width: 100%; max-width: 420px; padding: 40px; border-radius: 16px;">
         <div style="text-align: center; margin-bottom: 32px;">
-            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Recover Password</h1>
+            <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Reset Your Password</h1>
             <p class="cnm-text-body" style="color: var(--text-secondary);">Enter your email address to receive a password reset link</p>
         </div>
 
@@ -101,3 +110,6 @@ $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath
         </div>
     </div>
 </div>
+
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $cnmPluginFile) . '?ver=' . rawurlencode($cnmDictVer)); ?>" defer></script>
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $cnmPluginFile) . '?ver=' . rawurlencode($cnmI18nVer)); ?>" defer></script>

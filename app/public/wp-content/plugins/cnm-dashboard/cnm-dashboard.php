@@ -21,6 +21,7 @@ require_once plugin_dir_path( __FILE__ ) . 'app/Autoloader.php';
 require_once plugin_dir_path( __FILE__ ) . 'app/helpers.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/i18n-hinglish.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/student-settings-helper.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/student-account-helper.php';
 
 // 2. Initialize Autoloading
 \CNM\Dashboard\App\Autoloader::register();
@@ -202,16 +203,25 @@ add_action( 'phpmailer_init', function( $phpmailer ) {
     $cnm_last_smtp_port = $phpmailer->Port;
 });
 
-// Capture password reset link and log to error log in development mode only
+// Capture password reset link and replace with branded /reset-password URL
 add_filter( 'retrieve_password_message', function( $message, $key, $user_login, $user_data ) {
+    $branded_url = home_url( '/reset-password?key=' . rawurlencode( $key ) . '&login=' . rawurlencode( $user_login ) );
+
+    // Replace default wp-login.php password reset link with branded URL
+    $default_link = network_site_url( "wp-login.php?action=rp&key=$key&login=" . rawurlencode( $user_login ), 'login' );
+    if ( strpos( $message, $default_link ) !== false ) {
+        $message = str_replace( $default_link, $branded_url, $message );
+    } else {
+        $message = preg_replace( '#https?://[^\s]+/wp-login\.php\?action=rp[^\s]+#i', $branded_url, $message );
+    }
+
     $is_dev = ( defined( 'WP_DEBUG' ) && WP_DEBUG ) || 
               ( function_exists( 'wp_get_environment_type' ) && wp_get_environment_type() === 'development' ) || 
               ( strpos( home_url(), '.local' ) !== false ) || 
               ( strpos( home_url(), 'localhost' ) !== false );
 
     if ( $is_dev ) {
-        $reset_link = network_site_url( "wp-login.php?action=rp&key=$key&login=" . rawurlencode( $user_login ), 'login' );
-        error_log( "CNM DEVELOPMENT FALLBACK - PASS RESET LINK: " . $reset_link );
+        error_log( "CNM DEVELOPMENT FALLBACK - PASS RESET LINK: " . $branded_url );
     }
     return $message;
 }, 10, 4 );

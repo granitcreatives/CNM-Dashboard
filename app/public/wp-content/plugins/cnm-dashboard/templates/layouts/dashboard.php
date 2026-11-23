@@ -41,6 +41,9 @@ $cnmPrefsPayload = function_exists('cnm_get_student_prefs_client_payload')
 $cnmSettingsCssDisk = dirname(__DIR__, 2) . '/assets/css/student-settings.css';
 $cnmSettingsCssVer = is_file($cnmSettingsCssDisk) ? (string) filemtime($cnmSettingsCssDisk) : (string) $version;
 $cnmSettingsCssUrl = plugins_url('assets/css/student-settings.css', $pluginMainFile);
+$cnmAccountCssDisk = dirname(__DIR__, 2) . '/assets/css/student-account.css';
+$cnmAccountCssVer = is_file($cnmAccountCssDisk) ? (string) filemtime($cnmAccountCssDisk) : (string) $version;
+$cnmAccountCssUrl = plugins_url('assets/css/student-account.css', $pluginMainFile);
 $cnmPrefsJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-student-prefs.js';
 $cnmPrefsJsVer = is_file($cnmPrefsJsDisk) ? (string) filemtime($cnmPrefsJsDisk) : (string) $version;
 $cnmPrefsJsUrl = plugins_url('assets/js/cnm-student-prefs.js', $pluginMainFile);
@@ -57,6 +60,7 @@ $cnmPrefsJsUrl = plugins_url('assets/js/cnm-student-prefs.js', $pluginMainFile);
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($app_css_url); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($cnmSettingsCssUrl); ?>?ver=<?php echo esc_attr($cnmSettingsCssVer); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmAccountCssUrl); ?>?ver=<?php echo esc_attr($cnmAccountCssVer); ?>">
     <script>
         window.wpApiSettings = window.wpApiSettings || {};
         window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';

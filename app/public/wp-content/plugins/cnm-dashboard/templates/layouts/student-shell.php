@@ -61,7 +61,7 @@ $dto = (object) [
     'userName'         => $studentDisplayName,
     'mentorName'       => get_user_meta($targetStudentId, 'cnm_mentor_name', true) ?: null,
     'targetExam'       => $canonicalTargetExam,
-    'academicClass'    => get_user_meta($targetStudentId, 'cnm_academic_class', true) ?: null,
+    'academicClass'    => get_user_meta($targetStudentId, 'cnm_academic_class', true) ?: (get_user_meta($targetStudentId, 'cnm_class', true) ?: null),
     'entitledPrograms' => [
         'reconnect' => $authz ? $authz->hasStudentProductAccess($targetStudentId, 'reconnect') : true,
         'reinforce' => $authz ? $authz->hasStudentProductAccess($targetStudentId, 'reinforce') : true,
@@ -183,9 +183,15 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
 $cnmSettingsCssDisk       = dirname(__DIR__, 2) . '/assets/css/student-settings.css';
 $cnmSettingsCssVer        = is_file($cnmSettingsCssDisk) ? (string) filemtime($cnmSettingsCssDisk) : (string) $version;
 $cnmSettingsCssUrl        = plugins_url('assets/css/student-settings.css', $pluginMainFile);
+$cnmAccountCssDisk        = dirname(__DIR__, 2) . '/assets/css/student-account.css';
+$cnmAccountCssVer         = is_file($cnmAccountCssDisk) ? (string) filemtime($cnmAccountCssDisk) : (string) $version;
+$cnmAccountCssUrl         = plugins_url('assets/css/student-account.css', $pluginMainFile);
 $cnmPrefsJsDisk           = dirname(__DIR__, 2) . '/assets/js/cnm-student-prefs.js';
 $cnmPrefsJsVer            = is_file($cnmPrefsJsDisk) ? (string) filemtime($cnmPrefsJsDisk) : (string) $version;
 $cnmPrefsJsUrl            = plugins_url('assets/js/cnm-student-prefs.js', $pluginMainFile);
+$cnmAccountJsDisk         = dirname(__DIR__, 2) . '/assets/js/cnm-student-account.js';
+$cnmAccountJsVer          = is_file($cnmAccountJsDisk) ? (string) filemtime($cnmAccountJsDisk) : (string) $version;
+$cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $pluginMainFile);
 ?>
 <!DOCTYPE html>
 <html <?php echo $cnmHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -199,6 +205,7 @@ $cnmPrefsJsUrl            = plugins_url('assets/js/cnm-student-prefs.js', $plugi
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($app_css_url); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($cnmSettingsCssUrl); ?>?ver=<?php echo esc_attr($cnmSettingsCssVer); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmAccountCssUrl); ?>?ver=<?php echo esc_attr($cnmAccountCssVer); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($reconnectAuthoringCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($reinforceCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($rewireCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
@@ -314,10 +321,21 @@ $cnmPrefsJsUrl            = plugins_url('assets/js/cnm-student-prefs.js', $plugi
                             <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>"><span>All My Programs</span><span aria-hidden="true">&rarr;</span></a>
                         </div>
                     </div>
-                    <a href="<?php echo esc_url(site_url('/dashboard/settings')); ?>" class="cnm-header-account-btn" aria-label="Profile" title="Profile" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 13px; font-weight: 600; text-decoration: none; flex-shrink: 0; transition: all 0.15s ease;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        <span class="cnm-header-account-label">Profile</span>
-                    </a>
+                    <div class="cnm-header-dropdown" id="cnmHeaderAccountDropdown">
+                        <button type="button" class="cnm-header-account-btn" id="cnmHeaderAccountBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderAccountMenu" aria-label="Profile" title="Profile" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0; transition: all 0.15s ease;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span class="cnm-header-account-label">Profile</span>
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div class="cnm-header-dropdown-menu" id="cnmHeaderAccountMenu" role="menu" hidden>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile')); ?>"><span>My Profile &amp; Account</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>"><span>My 5R Programs &amp; Receipts</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=overview#cnmAccountOnboardingCard')); ?>"><span>6-Step Onboarding Progress</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/settings')); ?>"><span>Settings &amp; Preferences</span></a>
+                            <div class="cnm-header-dropdown-divider" role="separator"></div>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>"><span>Sign Out</span></a>
+                        </div>
+                    </div>
                     <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn cnm-header-signout-btn" aria-label="Sign Out" title="Sign Out" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                         <span>Sign Out</span>
@@ -326,29 +344,33 @@ $cnmPrefsJsUrl            = plugins_url('assets/js/cnm-student-prefs.js', $plugi
                 <script>
                 (function() {
                     'use strict';
-                    var wrap = document.getElementById('cnmHeaderProgramsDropdown');
-                    var btn = document.getElementById('cnmHeaderProgramsBtn');
-                    var menu = document.getElementById('cnmHeaderProgramsMenu');
-                    if (!wrap || !btn || !menu) return;
-                    function closeMenu() {
-                        menu.hidden = true;
-                        btn.setAttribute('aria-expanded', 'false');
+                    function bindDropdown(wrapId, btnId, menuId) {
+                        var wrap = document.getElementById(wrapId);
+                        var btn = document.getElementById(btnId);
+                        var menu = document.getElementById(menuId);
+                        if (!wrap || !btn || !menu) return;
+                        function closeMenu() {
+                            menu.hidden = true;
+                            btn.setAttribute('aria-expanded', 'false');
+                        }
+                        btn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            var willOpen = menu.hidden;
+                            menu.hidden = !willOpen;
+                            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                        });
+                        menu.addEventListener('click', function(e) {
+                            if (e.target && e.target.closest && e.target.closest('a')) { closeMenu(); }
+                        });
+                        document.addEventListener('click', function(e) {
+                            if (!wrap.contains(e.target)) { closeMenu(); }
+                        });
+                        document.addEventListener('keydown', function(e) {
+                            if (e.key === 'Escape' && !menu.hidden) { closeMenu(); btn.focus(); }
+                        });
                     }
-                    btn.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        var willOpen = menu.hidden;
-                        menu.hidden = !willOpen;
-                        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                    });
-                    menu.addEventListener('click', function(e) {
-                        if (e.target && e.target.closest && e.target.closest('a')) { closeMenu(); }
-                    });
-                    document.addEventListener('click', function(e) {
-                        if (!wrap.contains(e.target)) { closeMenu(); }
-                    });
-                    document.addEventListener('keydown', function(e) {
-                        if (e.key === 'Escape' && !menu.hidden) { closeMenu(); btn.focus(); }
-                    });
+                    bindDropdown('cnmHeaderProgramsDropdown', 'cnmHeaderProgramsBtn', 'cnmHeaderProgramsMenu');
+                    bindDropdown('cnmHeaderAccountDropdown', 'cnmHeaderAccountBtn', 'cnmHeaderAccountMenu');
                 })();
                 </script>
             </header>
@@ -412,6 +434,7 @@ $cnmPrefsJsUrl            = plugins_url('assets/js/cnm-student-prefs.js', $plugi
     <script src="<?php echo esc_url($cnmI18nDictUrl); ?>?ver=<?php echo esc_attr($cnmI18nDictVer); ?>" defer></script>
     <script src="<?php echo esc_url($cnmI18nUrl); ?>?ver=<?php echo esc_attr($cnmI18nVer); ?>" defer></script>
     <script src="<?php echo esc_url($cnmPrefsJsUrl); ?>?ver=<?php echo esc_attr($cnmPrefsJsVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmAccountJsUrl); ?>?ver=<?php echo esc_attr($cnmAccountJsVer); ?>" defer></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'cnm-micro-rewards.js', $app_js_url)); ?>?ver=<?php echo esc_attr($microRewardsVer); ?>" defer></script>
     <script src="<?php echo esc_url($katexJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($katexAutoRenderJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>

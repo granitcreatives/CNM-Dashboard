@@ -251,6 +251,10 @@ class OnboardingJourneyService {
             }
             if (!empty($class)) {
                 $this->checkedUpdateUserMeta($studentId, 'cnm_class', $class);
+                $this->checkedUpdateUserMeta($studentId, 'cnm_academic_class', $class);
+            }
+            if (!empty($data['target_year'])) {
+                $this->checkedUpdateUserMeta($studentId, 'cnm_target_year', sanitize_text_field((string) $data['target_year']));
             }
             if ($rank > 0) {
                 $this->checkedUpdateUserMeta($studentId, 'cnm_target_rank', $rank);

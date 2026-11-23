@@ -1981,3 +1981,48 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
         padding: 14px 14px;
     }
 }
+
+/* Daylight Light Mode Contrast Overrides for Auth & Onboarding Screens */
+html[data-cnm-theme="light"] .cnm-auth-stage {
+    background: #F3F6FB !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-arch-panel,
+html[data-cnm-theme="light"] .cnm-auth-card,
+html[data-cnm-theme="light"] .cnm-onboard-card {
+    background: #FFFFFF !important;
+    border-color: #D8E1EE !important;
+    color: #0F172A !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-arch-title,
+html[data-cnm-theme="light"] .cnm-title-page,
+html[data-cnm-theme="light"] .cnm-title-section,
+html[data-cnm-theme="light"] .cnm-ob-summary-val {
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-arch-sub,
+html[data-cnm-theme="light"] .cnm-auth-program-desc,
+html[data-cnm-theme="light"] .cnm-text-body,
+html[data-cnm-theme="light"] .cnm-label-small {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ob-choice-card,
+html[data-cnm-theme="light"] .cnm-ob-summary-box,
+html[data-cnm-theme="light"] .cnm-ob-chip {
+    background: #F8FAFD !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ob-choice-card.is-selected,
+html[data-cnm-theme="light"] .cnm-ob-chip.is-active {
+    background: #FFFBEB !important;
+    border-color: #C88409 !important;
+    color: #92400E !important;
+}

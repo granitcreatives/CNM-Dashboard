@@ -60,7 +60,7 @@ if (strpos($targetExam, 'NEET') !== false && strpos($targetExam, 'JEE') !== fals
 }
 if ($targetExam === 'NEET') { $targetExam = 'NEET UG'; }
 elseif ($targetExam === 'JEE') { $targetExam = 'JEE ADVANCED'; }
-$academicClass = (string) ($dto->academicClass ?? get_user_meta($targetStudentId, 'cnm_academic_class', true));
+$academicClass = (string) ($dto->academicClass ?: (get_user_meta($targetStudentId, 'cnm_academic_class', true) ?: get_user_meta($targetStudentId, 'cnm_class', true)));
 $mentorName = !empty($dto->mentorName) ? (string) $dto->mentorName : (get_user_meta($targetStudentId, 'cnm_mentor_name', true) ?: null);
 
 $curNav = !empty($active_target) ? $active_target : 'today';
@@ -523,7 +523,7 @@ $sbProgramAccent = match ($sbProgramKey) {
             $sidebarDisplayName = $studentName;
         }
         ?>
-        <div class="profile" title="<?php echo esc_attr($studentName); ?>">
+        <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="profile" title="<?php echo esc_attr($studentName); ?>" style="text-decoration: none; color: inherit;">
             <span class="avatar"><?php echo esc_html($initials); ?></span>
             <div class="profile-details">
                 <span class="profile-name"><?php echo esc_html($sidebarDisplayName); ?></span>
@@ -531,6 +531,6 @@ $sbProgramAccent = match ($sbProgramKey) {
                     <small class="profile-meta" id="cnmSidebarProfileMeta" data-academic-class="<?php echo esc_attr($academicClass); ?>"><?php echo esc_html(implode(' · ', array_filter([$targetExam, $academicClass]))); ?></small>
                 <?php endif; ?>
             </div>
-        </div>
+        </a>
     </div>
 </aside>

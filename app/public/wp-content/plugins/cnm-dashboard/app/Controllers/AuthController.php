@@ -31,6 +31,11 @@ class AuthController {
     public function login(): void {
         $error = '';
         $success = '';
+        $redirectTo = !empty($_REQUEST['redirect_to']) ? wp_validate_redirect($_REQUEST['redirect_to'], '') : '';
+        $resetSuccess = (isset($_GET['reset']) && $_GET['reset'] === 'success');
+        if ($resetSuccess && empty($success)) {
+            $success = 'Password updated successfully. Please sign in with your new password.';
+        }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!isset($_POST['cnm_login_nonce']) || !wp_verify_nonce($_POST['cnm_login_nonce'], 'cnm_login_action')) {
@@ -92,9 +97,13 @@ class AuthController {
                             // Check if student has finished onboarding
                             $completed = get_user_meta($user->ID, 'cnm_onboarding_completed', true);
                             if (!$completed) {
+                                if (!empty($redirectTo)) {
+                                    update_user_meta($user->ID, 'cnm_post_onboarding_redirect', $redirectTo);
+                                }
                                 wp_redirect(home_url('/onboarding'));
                             } else {
-                                wp_redirect(home_url('/dashboard'));
+                                $dest = !empty($redirectTo) ? $redirectTo : home_url('/dashboard');
+                                wp_redirect($dest);
                             }
                         }
                         exit;
@@ -105,12 +114,14 @@ class AuthController {
         }
 
         echo $this->view->render('auth/login', [
-            'title' => 'Student OS - Sign In',
-            'error' => $error,
-            'success' => $success,
-            'app_css_url' => $this->assets->getStyleUrl('css/app.css'),
-            'app_js_url' => $this->assets->getScriptUrl('js/app.js'),
-            'version' => cnm_config('app.version', '1.0.0'),
+            'title'        => 'Sign In — CNM Student Portal',
+            'error'        => $error,
+            'success'      => $success,
+            'resetSuccess' => $resetSuccess,
+            'redirectTo'   => $redirectTo,
+            'app_css_url'  => $this->assets->getStyleUrl('css/app.css'),
+            'app_js_url'   => $this->assets->getScriptUrl('js/app.js'),
+            'version'      => cnm_config('app.version', '1.0.0'),
         ], 'layouts/dashboard');
     }
 
@@ -141,7 +152,7 @@ class AuthController {
                 $error = 'Full Name, Email, Mobile Number and Password are required fields.';
             } elseif (strlen($name) < 2 || strlen($name) > 100) {
                 $error = 'Full Name must be between 2 and 100 characters.';
-            } elseif (!preg_match('/^[a-zA-Z\s\-\'\.]+$/', $name)) {
+            } elseif (!preg_match('/^[\p{L}\s\-\'\.]+$/u', $name)) {
                 $error = 'Full Name can only contain letters, spaces, hyphens, periods, and apostrophes.';
             } elseif (!is_email($email)) {
                 $error = 'Please enter a valid email address.';
@@ -185,12 +196,23 @@ class AuthController {
                         if ($role === 'student') {
                             $class = isset($_POST['class']) ? sanitize_text_field($_POST['class']) : '12';
                             $target_exam = isset($_POST['target_exam']) ? sanitize_text_field($_POST['target_exam']) : 'JEE';
-                            $target_year = isset($_POST['target_year']) ? sanitize_text_field($_POST['target_year']) : date('Y');
+                            $target_year = isset($_POST['target_year']) && !empty($_POST['target_year']) ? sanitize_text_field($_POST['target_year']) : (string) ((int) date('Y') + 1);
 
                             update_user_meta($userId, 'cnm_class', $class);
+                            update_user_meta($userId, 'cnm_academic_class', $class);
                             update_user_meta($userId, 'cnm_target_exam', $target_exam);
                             update_user_meta($userId, 'cnm_target_year', $target_year);
                             update_user_meta($userId, 'cnm_onboarding_completed', 0); // onboarding required
+
+                            // Safely link/create wp_cnm_identities
+                            if (class_exists('\\CNM\\Dashboard\\Database\\IdentityRepository')) {
+                                try {
+                                    $identRepo = new \CNM\Dashboard\Database\IdentityRepository();
+                                    $identRepo->ensureIdentityForWpUser($userId);
+                                } catch (\Throwable $e) {
+                                    error_log('CNM Auth - Failed to ensure identity on register: ' . $e->getMessage());
+                                }
+                            }
 
                             // Trigger Welcome Email
                             $subject = 'Welcome to CNM Student Dashboard';
@@ -293,6 +315,62 @@ class AuthController {
             'app_css_url' => $this->assets->getStyleUrl('css/app.css'),
             'app_js_url' => $this->assets->getScriptUrl('js/app.js'),
             'version' => cnm_config('app.version', '1.0.0'),
+        ], 'layouts/dashboard');
+    }
+
+    /**
+     * GET/POST /reset-password
+     */
+    public function resetPassword(): void {
+        $error = '';
+        $success = '';
+        $keyValid = false;
+
+        $key = sanitize_text_field((string) ($_REQUEST['key'] ?? ''));
+        $login = sanitize_text_field((string) ($_REQUEST['login'] ?? ''));
+
+        $user = null;
+        if (!empty($key) && !empty($login)) {
+            $checkUser = check_password_reset_key($key, $login);
+            if (!is_wp_error($checkUser) && $checkUser instanceof \WP_User) {
+                $user = $checkUser;
+                $keyValid = true;
+            } else {
+                $error = 'This password reset link is invalid or has expired. Please request a new link.';
+            }
+        } else {
+            $error = 'Missing reset credentials. Please request a new password reset link.';
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $keyValid && $user) {
+            if (!isset($_POST['cnm_reset_password_nonce']) || !wp_verify_nonce((string) $_POST['cnm_reset_password_nonce'], 'cnm_reset_password_action')) {
+                $error = 'Security check failed. Please refresh the page and try again.';
+            } else {
+                $password = (string) ($_POST['password'] ?? '');
+                $passwordConfirm = (string) ($_POST['password_confirm'] ?? ($_POST['password_confirmation'] ?? ''));
+
+                if (strlen($password) < 8) {
+                    $error = 'New password must be at least 8 characters long.';
+                } elseif ($password !== $passwordConfirm) {
+                    $error = 'Passwords do not match. Please re-enter.';
+                } else {
+                    reset_password($user, $password);
+                    wp_safe_redirect(home_url('/login?reset=success'));
+                    exit;
+                }
+            }
+        }
+
+        echo $this->view->render('auth/reset-password', [
+            'title'        => 'Reset Your Password — CNM',
+            'error'        => $error,
+            'success'      => $success,
+            'keyValid'     => $keyValid,
+            'key'          => $key,
+            'login'        => $login,
+            'app_css_url'  => $this->assets->getStyleUrl('css/app.css'),
+            'app_js_url'   => $this->assets->getScriptUrl('js/app.js'),
+            'version'      => cnm_config('app.version', '1.0.0'),
         ], 'layouts/dashboard');
     }
 
