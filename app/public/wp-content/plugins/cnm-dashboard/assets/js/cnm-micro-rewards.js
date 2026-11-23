@@ -37,6 +37,9 @@
 
     window.cnmCelebrateWin = function (opts) {
         if (!document.body) { return; }
+        if (document.documentElement && document.documentElement.getAttribute('data-cnm-motion') === 'reduced') {
+            return;
+        }
         var cfg = (opts && typeof opts === 'object') ? opts : {};
         var title = String(cfg.title || 'Win Logged \u2713');
         var subtext = String(cfg.subtext || 'Real progress recorded.');

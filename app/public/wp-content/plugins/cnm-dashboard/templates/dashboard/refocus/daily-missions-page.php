@@ -89,7 +89,7 @@ $renderNavIcon = static function (string $key): string {
 ?>
 <!DOCTYPE html>
 <?php $cnmRfPageLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang((int) ($student['id'] ?? $studentId ?? 0)) : 'en'; ?>
-<html lang="<?php echo esc_attr($cnmRfPageLang); ?>" data-cnm-lang="<?php echo esc_attr($cnmRfPageLang); ?>">
+<html <?php echo function_exists('cnm_get_student_html_attrs') ? cnm_get_student_html_attrs((int) ($student['id'] ?? $studentId ?? 0)) : ('lang="' . esc_attr($cnmRfPageLang) . '" data-cnm-lang="' . esc_attr($cnmRfPageLang) . '"'); ?>>
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -833,6 +833,14 @@ $renderNavIcon = static function (string $key): string {
                 ? '&#127919; One Task at a Time: ON (Exit)'
                 : '&#127919; One Task at a Time';
         });
+        var initMissionsView = window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.study_rhythm
+            ? window.CNM_STUDENT_PREFS.prefs.study_rhythm.missions_focus_view
+            : 'list';
+        if (initMissionsView === 'single' && !document.body.classList.contains('cnm-dm-domino-active')) {
+            document.body.classList.add('cnm-dm-domino-active');
+            dominoBtn.setAttribute('aria-pressed', 'true');
+            dominoBtn.textContent = '🎯 One Task at a Time: ON (Exit)';
+        }
     }
 
     function parseDurationFromPills(container) {

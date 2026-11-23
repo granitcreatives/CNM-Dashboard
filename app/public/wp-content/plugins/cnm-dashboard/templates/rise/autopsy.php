@@ -317,7 +317,7 @@ foreach ($causeRows as $cr) {
                         <?php foreach ($recentDebriefs as $deb): ?>
                             <tr>
                                 <td>
-                                    <div class="cnm-rise-row-title" data-no-i18n="1"><?php echo esc_html($deb['title']); ?></div>
+                                    <div class="cnm-rise-row-title"><?php echo esc_html($deb['title']); ?></div>
                                     <div class="cnm-rise-row-date"><?php echo esc_html($deb['submitted_at'] ?? '—'); ?></div>
                                 </td>
                                 <td>

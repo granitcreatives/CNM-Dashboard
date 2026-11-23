@@ -129,8 +129,8 @@ $nonce = wp_create_nonce('wp_rest');
             <article class="cnm-doubt-card" id="cnm-doubt-<?php echo $dId; ?>" data-doubt-id="<?php echo $dId; ?>" style="background: #111A2B; border: 1px solid <?php echo $isResolved ? '#1E3A2F' : '#223249'; ?>; border-radius: 14px; padding: 20px;">
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
                     <div>
-                        <span data-no-i18n="1" style="font-size: 12px; font-weight: 700; color: #94A3B8;"><?php echo esc_html($cleanCourseTitle); ?> &middot; <?php echo esc_html($cleanLessonTitle); ?></span>
-                        <h2 data-no-i18n="1" style="font-size: 17px; font-weight: 700; color: #F4F7FC; margin: 4px 0 0;"><?php echo esc_html((string) ($d['title'] ?? '')); ?></h2>
+                        <span style="font-size: 12px; font-weight: 700; color: #94A3B8;"><?php echo esc_html($cleanCourseTitle); ?> &middot; <?php echo esc_html($cleanLessonTitle); ?></span>
+                        <h2 style="font-size: 17px; font-weight: 700; color: #F4F7FC; margin: 4px 0 0;"><?php echo esc_html((string) ($d['title'] ?? '')); ?></h2>
                     </div>
                     <span class="cnm-status-pill" style="font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; <?php
                         if ($isResolved) {
@@ -145,7 +145,7 @@ $nonce = wp_create_nonce('wp_rest');
                     </span>
                 </div>
 
-                <div class="cnm-doubt-body" data-no-i18n="1" style="font-size: 14px; color: #CBD5E1; line-height: 1.6; margin-bottom: 16px; white-space: pre-wrap;"><?php echo esc_html((string) ($d['content'] ?? '')); ?></div>
+                <div class="cnm-doubt-body" style="font-size: 14px; color: #CBD5E1; line-height: 1.6; margin-bottom: 16px; white-space: pre-wrap;"><?php echo esc_html((string) ($d['content'] ?? '')); ?></div>
 
                 <!-- Academic Action Bridge -->
                 <div class="cnm-doubt-actions" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-top: 1px solid #1A2638; padding-top: 14px;">
@@ -190,7 +190,7 @@ $nonce = wp_create_nonce('wp_rest');
                                 <strong style="font-size: 12px; color: <?php echo $isInst ? '#F2B84B' : '#94A3B8'; ?>;"><?php echo $isInst ? 'Faculty Mentor' : 'You'; ?></strong>
                                 <span style="font-size: 11px; color: #64748B;"><?php echo esc_html((string) ($r['created_at'] ?? '')); ?></span>
                             </div>
-                            <div data-no-i18n="1" style="font-size: 13px; color: #CBD5E1; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html((string) ($r['content'] ?? '')); ?></div>
+                            <div style="font-size: 13px; color: #CBD5E1; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html((string) ($r['content'] ?? '')); ?></div>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>

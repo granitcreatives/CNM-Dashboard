@@ -7277,8 +7277,9 @@ select.cnm-revisit-select,
     }
     .cnm-header-bar .cnm-lang-toggle .cnm-lang-btn,
     .cnm-rh-topbar-actions .cnm-lang-toggle .cnm-lang-btn {
-        padding: 0 9px;
+        padding: 0 8px;
         min-width: 34px;
+        font-size: 12px;
     }
     .cnm-header-right {
         gap: 6px !important;
@@ -7306,4 +7307,252 @@ html[data-cnm-lang="hi"] .tag,
 html[data-cnm-lang="hi"] .cnm-fresh-slate-eyebrow {
     letter-spacing: 0.01em !important;
     text-transform: none;
+}
+
+/* ==========================================================================
+ * Student Appearance System: Daylight Light Mode, Font Scale, Density & Motion
+ * Default (dark) mode remains 100% unchanged (#070E1B / #111A2B).
+ * ========================================================================== */
+html[data-cnm-font-scale="lg"] {
+    font-size: 106%;
+}
+
+html[data-cnm-font-scale="xl"] {
+    font-size: 112%;
+}
+
+html[data-cnm-density="compact"] .card,
+html[data-cnm-density="compact"] .cnm-rh-card,
+html[data-cnm-density="compact"] .cnm-rewire-card,
+html[data-cnm-density="compact"] .cnm-set-card {
+    padding: 14px 16px !important;
+}
+
+html[data-cnm-density="compact"] .cnm-rh-grid,
+html[data-cnm-density="compact"] .grid {
+    gap: 12px !important;
+}
+
+html[data-cnm-motion="reduced"] *,
+html[data-cnm-motion="reduced"] *::before,
+html[data-cnm-motion="reduced"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* Daylight Light Mode — Scoped strictly under html[data-cnm-theme="light"] */
+html[data-cnm-theme="light"],
+html[data-cnm-theme="light"] .cnm-refocus-theme,
+html[data-cnm-theme="light"] .cnm-dashboard-theme {
+    --cnm-refocus-bg: #F3F6FB;
+    --cnm-refocus-sidebar-bg: #FFFFFF;
+    --cnm-refocus-card-bg: #FFFFFF;
+    --cnm-refocus-surface-raised: #F8FAFD;
+    --cnm-refocus-surface-hover: #EEF3FA;
+    --cnm-refocus-border: #D8E1EE;
+    --cnm-refocus-border-strong: #B8C7DC;
+
+    --rh-bg: #F3F6FB;
+    --rh-rail-bg: #FFFFFF;
+    --rh-card: #FFFFFF;
+    --rh-card-elev: #F8FAFD;
+    --rh-hover: #EEF3FA;
+    --rh-border: #D8E1EE;
+    --rh-border-strong: #B8C7DC;
+
+    --bg-color: #F3F6FB;
+    --sidebar-bg: #FFFFFF;
+    --card-bg: #FFFFFF;
+    --surface-raised: #F8FAFD;
+    --surface-hover: #EEF3FA;
+    --border-color: #D8E1EE;
+    --border-strong: #B8C7DC;
+    --border-button-secondary: #B8C7DC;
+    --hover-bg: #EEF3FA;
+
+    --bg: #F3F6FB;
+    --panel: #FFFFFF;
+    --line: #D8E1EE;
+
+    --cnm-refocus-text-primary: #0F172A;
+    --cnm-refocus-text-secondary: #334155;
+    --cnm-refocus-text-subtle: #475569;
+
+    --rh-text: #0F172A;
+    --rh-muted: #334155;
+    --rh-subtle: #475569;
+
+    --text-primary: #0F172A;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --text: #0F172A;
+    --muted: #334155;
+
+    --cnm-refocus-gold: #C88409;
+    --cnm-refocus-gold-hover: #A86D05;
+    --cnm-refocus-gold-ink: #FFFFFF;
+    --cnm-refocus-gold-soft: rgba(200, 132, 9, 0.12);
+    --gold: #C88409;
+    --cnm-refocus-shadow-card: 0 4px 16px rgba(15, 23, 42, 0.06);
+    --cnm-refocus-shadow-raised: 0 8px 24px rgba(15, 23, 42, 0.10);
+}
+
+html[data-cnm-theme="light"] body,
+html[data-cnm-theme="light"] body.cnm-dashboard-theme,
+html[data-cnm-theme="light"] body.cnm-refocus-theme {
+    background: #F3F6FB !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-header-bar {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border-bottom-color: #D8E1EE !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-header-bar #breadcrumb,
+html[data-cnm-theme="light"] .cnm-header-bar .hamburger {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-header-search-btn,
+html[data-cnm-theme="light"] .cnm-header-programs-btn,
+html[data-cnm-theme="light"] .cnm-header-account-btn,
+html[data-cnm-theme="light"] .cnm-header-signout-btn,
+html[data-cnm-theme="light"] .cnm-header-logout-btn {
+    background: #F8FAFD !important;
+    border-color: #CBD5E1 !important;
+    color: #1E293B !important;
+}
+
+html[data-cnm-theme="light"] .cnm-header-dropdown-menu {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14) !important;
+}
+
+html[data-cnm-theme="light"] .cnm-header-dropdown-item {
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-header-dropdown-item:hover {
+    background: #EEF3FA !important;
+    color: #A86D05 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-header-dropdown-item-sub {
+    color: #475569 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lang-toggle {
+    background: #EEF3FA !important;
+    border-color: #CBD5E1 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lang-btn {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lang-btn.is-active {
+    background: #C88409 !important;
+    color: #FFFFFF !important;
+}
+
+html[data-cnm-theme="light"] .cnm-sidebar,
+html[data-cnm-theme="light"] .cnm-rh-sidebar,
+html[data-cnm-theme="light"] .cnm-mobile-bottom-nav {
+    background: #FFFFFF !important;
+    border-color: #D8E1EE !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-nav-item,
+html[data-cnm-theme="light"] .cnm-rh-nav-link,
+html[data-cnm-theme="light"] .cnm-mob-nav-item {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-nav-item:hover,
+html[data-cnm-theme="light"] .cnm-rh-nav-link:hover {
+    background: #EEF3FA !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-nav-item.active,
+html[data-cnm-theme="light"] .cnm-rh-nav-link.is-active {
+    background: rgba(200, 132, 9, 0.12) !important;
+    color: #A86D05 !important;
+}
+
+html[data-cnm-theme="light"] .card,
+html[data-cnm-theme="light"] .cnm-card,
+html[data-cnm-theme="light"] .cnm-rh-card,
+html[data-cnm-theme="light"] .cnm-rewire-card,
+html[data-cnm-theme="light"] .cnm-tactical-briefing,
+html[data-cnm-theme="light"] .cnm-w2-hud-card,
+html[data-cnm-theme="light"] .cnm-palette-box,
+html[data-cnm-theme="light"] dialog {
+    background: #FFFFFF !important;
+    border-color: #D8E1EE !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] h1,
+html[data-cnm-theme="light"] h2,
+html[data-cnm-theme="light"] h3,
+html[data-cnm-theme="light"] h4,
+html[data-cnm-theme="light"] strong,
+html[data-cnm-theme="light"] .profile-name {
+    color: #0F172A;
+}
+
+html[data-cnm-theme="light"] p,
+html[data-cnm-theme="light"] .mini,
+html[data-cnm-theme="light"] small {
+    color: #334155;
+}
+
+html[data-cnm-theme="light"] input[type="text"],
+html[data-cnm-theme="light"] input[type="email"],
+html[data-cnm-theme="light"] input[type="number"],
+html[data-cnm-theme="light"] input[type="password"],
+html[data-cnm-theme="light"] select,
+html[data-cnm-theme="light"] textarea {
+    background: #F8FAFD !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+/* Daylight Light Mode Contrast Polish (Up Next, Streak Pill, Sidebar Brand, Lesson Player MCQ) */
+html[data-cnm-theme="light"] .cnm-tb-move {
+    background: #F8FAFC !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-tb-move.is-primary {
+    background: #FFFBEB !important;
+    border-color: #F59E0B !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-shell-streak-pill {
+    background: #FEF3C7 !important;
+    color: #92400E !important;
+    border-color: #FCD34D !important;
+}
+
+html[data-cnm-theme="light"] .cnm-sidebar .brand-name {
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] [id^="pane-checkpoint"] label,
+html[data-cnm-theme="light"] .cnm-practice-choice,
+html[data-cnm-theme="light"] .cnm-checkpoint-card,
+html[data-cnm-theme="light"] .card {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
 }

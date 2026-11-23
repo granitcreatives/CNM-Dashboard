@@ -890,9 +890,11 @@ $debriefCardPayload = [
         ctx.strokeStyle = 'rgba(242, 184, 75, 0.35)';
         ctx.stroke();
 
+        const _t = (str) => (window.CNM_I18N && window.CNM_I18N.t ? window.CNM_I18N.t(str) : str);
+
         ctx.fillStyle = '#F2B84B';
         ctx.font = '700 22px Inter, system-ui, sans-serif';
-        ctx.fillText('CNM OPERATING SYSTEM  ·  RISE PERFORMANCE LAB', 96, 126);
+        ctx.fillText(_t('CNM OPERATING SYSTEM  ·  RISE PERFORMANCE LAB'), 96, 126);
 
         drawRoundRect(ctx, 840, 92, 144, 48, 24);
         ctx.fillStyle = 'rgba(242, 184, 75, 0.16)';
@@ -902,16 +904,16 @@ $debriefCardPayload = [
         ctx.fillStyle = '#FCD34D';
         ctx.font = '800 22px Inter, system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(String(debriefData.exam_type || 'JEE'), 912, 124);
+        ctx.fillText(_t(String(debriefData.exam_type || 'JEE')), 912, 124);
         ctx.textAlign = 'left';
 
         ctx.fillStyle = '#F8FAFC';
         ctx.font = '800 46px Inter, system-ui, sans-serif';
-        ctx.fillText(String(debriefData.title || 'Rehearsal Debrief'), 96, 204);
+        ctx.fillText(_t(String(debriefData.title || 'Rehearsal Debrief')), 96, 204);
 
         ctx.fillStyle = '#94A3B8';
         ctx.font = '600 24px Inter, system-ui, sans-serif';
-        ctx.fillText(String(debriefData.attempts_label || 'Verified Results') + '  ·  ' + String(debriefData.pace_text || ''), 96, 248);
+        ctx.fillText(_t(String(debriefData.attempts_label || 'Verified Results')) + '  ·  ' + String(debriefData.pace_text || ''), 96, 248);
 
         // Two primary stat cards
         const cardY = 300, cardH = 220, cardW = 426;
@@ -923,13 +925,13 @@ $debriefCardPayload = [
 
         ctx.fillStyle = '#94A3B8';
         ctx.font = '700 22px Inter, system-ui, sans-serif';
-        ctx.fillText('SCORE RATE', 132, cardY + 58);
+        ctx.fillText(_t('SCORE RATE'), 132, cardY + 58);
         ctx.fillStyle = '#F2B84B';
         ctx.font = '800 48px Inter, system-ui, sans-serif';
         ctx.fillText(String(debriefData.score_text || '—'), 132, cardY + 134);
         ctx.fillStyle = '#CBD5E1';
         ctx.font = '600 22px Inter, system-ui, sans-serif';
-        ctx.fillText('Server-graded outcome', 132, cardY + 180);
+        ctx.fillText(_t('Server-graded outcome'), 132, cardY + 180);
 
         drawRoundRect(ctx, 558, cardY, cardW, cardH, 24);
         ctx.fillStyle = 'rgba(8, 15, 29, 0.88)';
@@ -939,13 +941,13 @@ $debriefCardPayload = [
 
         ctx.fillStyle = '#94A3B8';
         ctx.font = '700 22px Inter, system-ui, sans-serif';
-        ctx.fillText('ATTEMPT ACCURACY', 594, cardY + 58);
+        ctx.fillText(_t('ATTEMPT ACCURACY'), 594, cardY + 58);
         ctx.fillStyle = '#4ECDC4';
         ctx.font = '800 54px Inter, system-ui, sans-serif';
         ctx.fillText(String(debriefData.accuracy_text || '—'), 594, cardY + 136);
         ctx.fillStyle = '#CBD5E1';
         ctx.font = '600 22px Inter, system-ui, sans-serif';
-        ctx.fillText('Precision on attempted items', 594, cardY + 180);
+        ctx.fillText(_t('Precision on attempted items'), 594, cardY + 180);
 
         // Quadrant Zone Card
         drawRoundRect(ctx, 96, 560, 888, 164, 24);
@@ -955,10 +957,10 @@ $debriefCardPayload = [
         ctx.stroke();
         ctx.fillStyle = '#7DD3FC';
         ctx.font = '700 22px Inter, system-ui, sans-serif';
-        ctx.fillText('QUADRANT EXECUTION ZONE', 132, 616);
+        ctx.fillText(_t('QUADRANT EXECUTION ZONE'), 132, 616);
         ctx.fillStyle = '#F8FAFC';
         ctx.font = '800 44px Inter, system-ui, sans-serif';
-        ctx.fillText(zoneText, 132, 682);
+        ctx.fillText(_t(zoneText), 132, 682);
 
         // Recoverable Marks Potential Card
         drawRoundRect(ctx, 96, 756, 888, 164, 24);
@@ -968,14 +970,14 @@ $debriefCardPayload = [
         ctx.stroke();
         ctx.fillStyle = '#FCD34D';
         ctx.font = '700 22px Inter, system-ui, sans-serif';
-        ctx.fillText('RECOVERABLE MARKS POTENTIAL (SLIP + SKIP DISCIPLINE)', 132, 812);
+        ctx.fillText(_t('RECOVERABLE MARKS POTENTIAL (SLIP + SKIP DISCIPLINE)'), 132, 812);
         ctx.fillStyle = '#34D399';
         ctx.font = '800 50px Inter, system-ui, sans-serif';
         ctx.fillText(String(debriefData.recoverable_text || '+0 Marks'), 132, 878);
 
         ctx.fillStyle = '#64748B';
         ctx.font = '600 20px Inter, system-ui, sans-serif';
-        ctx.fillText('Verified Results Only · Private Student Reflections Omitted · CNM Student OS', 96, 984);
+        ctx.fillText(_t('Verified Results Only · Private Student Reflections Omitted · CNM Student OS'), 96, 984);
     }
 
     function openDebriefModal() {

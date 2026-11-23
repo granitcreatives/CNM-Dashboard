@@ -89,6 +89,9 @@
      * Synthesize a warm harmonic arpeggio chime using WebAudio API (zero external audio files).
      */
     function playHarmonicChime(kind) {
+        if (window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.tools && window.CNM_STUDENT_PREFS.prefs.tools.sound_chimes === false) {
+            return;
+        }
         if (!isSoundEnabled()) return;
         var AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
@@ -1150,14 +1153,17 @@
             ctx.stroke();
 
             // 2. Top Brand Header
+            var tr = function (str) {
+                return (window.CNM_I18N && typeof window.CNM_I18N.t === 'function') ? window.CNM_I18N.t(str) : str;
+            };
             ctx.fillStyle = '#F2B84B';
-            ctx.font = '800 22px Inter, system-ui, sans-serif';
-            ctx.fillText('⚡ CNM EXAM PREP · STUDY SUMMARY CARD', 96, 122);
+            ctx.font = '800 22px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr('⚡ CNM EXAM PREP · STUDY SUMMARY CARD'), 96, 122);
 
             ctx.fillStyle = '#93A3B8';
-            ctx.font = '600 20px Inter, system-ui, sans-serif';
+            ctx.font = '600 20px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
             var dateStr = new Date().toISOString().slice(0, 10);
-            ctx.fillText('STUDY SNAPSHOT · ' + dateStr, 96, 156);
+            ctx.fillText(tr('STUDY SNAPSHOT · ' + dateStr), 96, 156);
 
             // 3. Hero Identity Banner
             drawRoundedRect(ctx, 96, 195, W - 192, 275, 28);
@@ -1168,22 +1174,22 @@
             ctx.stroke();
 
             ctx.fillStyle = '#38BDF8';
-            ctx.font = '800 21px Inter, system-ui, sans-serif';
-            ctx.fillText('TARGET EXAM // ' + t.targetExam, 136, 252);
+            ctx.font = '800 21px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr('TARGET EXAM // ' + t.targetExam), 136, 252);
 
             ctx.fillStyle = '#F4F7FC';
-            ctx.font = '900 64px Inter, system-ui, sans-serif';
-            ctx.fillText(t.studentName.slice(0, 18), 136, 332);
+            ctx.font = '900 64px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr(t.studentName.slice(0, 18)), 136, 332);
 
             ctx.fillStyle = '#F2B84B';
-            ctx.font = '700 28px Inter, system-ui, sans-serif';
-            ctx.fillText('🎯 NORTH STAR: ' + t.dreamCollege.slice(0, 28) + ' (AIR ≤ ' + t.targetAir + ')', 136, 392);
+            ctx.font = '700 28px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr('🎯 TARGET: ' + t.dreamCollege.slice(0, 28) + ' (AIR ≤ ' + t.targetAir + ')'), 136, 392);
 
             ctx.fillStyle = '#BBC7D8';
-            ctx.font = '600 22px Inter, system-ui, sans-serif';
-            ctx.fillText('Level ' + t.level + '  ·  ' + t.xp + ' XP Earned  ·  ' + t.streak + '-Day Streak', 136, 436);
+            ctx.font = '600 22px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr('Level ' + t.level + '  ·  ' + t.xp + ' XP Earned  ·  ' + t.streak + '-Day Streak'), 136, 436);
 
-            // 4. 2x2 Telemetry Stat Cards
+            // 4. 2x2 Stat Cards
             var cards = [
                 { x: 96, y: 510, kicker: '🔥 STUDY STREAK', val: t.streak + ' DAYS', sub: t.activeDays + ' Active Study Days (84d)', accent: '#F2B84B' },
                 { x: 556, y: 510, kicker: '⏱ FOCUS TIME LOGGED', val: t.focusMins + ' MINS', sub: 'Recorded Focus Blocks', accent: '#38BDF8' },
@@ -1200,19 +1206,19 @@
                 ctx.stroke();
 
                 ctx.fillStyle = c.accent;
-                ctx.font = '800 20px Inter, system-ui, sans-serif';
-                ctx.fillText(c.kicker, c.x + 34, c.y + 54);
+                ctx.font = '800 20px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+                ctx.fillText(tr(c.kicker), c.x + 34, c.y + 54);
 
                 ctx.fillStyle = '#F4F7FC';
-                ctx.font = '900 58px Inter, system-ui, sans-serif';
-                ctx.fillText(c.val, c.x + 34, c.y + 142);
+                ctx.font = '900 58px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+                ctx.fillText(tr(c.val), c.x + 34, c.y + 142);
 
                 ctx.fillStyle = '#93A3B8';
-                ctx.font = '600 21px Inter, system-ui, sans-serif';
-                ctx.fillText(c.sub, c.x + 34, c.y + 198);
+                ctx.font = '600 21px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+                ctx.fillText(tr(c.sub), c.x + 34, c.y + 198);
             });
 
-            // 5. 5-OS Closed-Loop Footer Strip
+            // 5. 5-Program Footer Strip
             drawRoundedRect(ctx, 96, 1080, W - 192, 130, 22);
             ctx.fillStyle = 'rgba(242, 184, 75, 0.1)';
             ctx.fill();
@@ -1221,16 +1227,16 @@
             ctx.stroke();
 
             ctx.fillStyle = '#F2B84B';
-            ctx.font = '800 22px Inter, system-ui, sans-serif';
-            ctx.fillText('RECONNECT  →  REINFORCE  →  REFOCUS  →  REWIRE  →  RISE', 136, 1136);
+            ctx.font = '800 22px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr('RECONNECT  →  REINFORCE  →  REFOCUS  →  REWIRE  →  RISE'), 136, 1136);
 
             ctx.fillStyle = '#BBC7D8';
-            ctx.font = '600 19px Inter, system-ui, sans-serif';
-            ctx.fillText('Five Programs · One Study Workspace', 136, 1176);
+            ctx.font = '600 19px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr('Five Programs · One Study Workspace'), 136, 1176);
 
             ctx.fillStyle = '#64748B';
-            ctx.font = '600 18px Inter, system-ui, sans-serif';
-            ctx.fillText('CNM EXAM PREP · STUDY SUMMARY ONLY (ZERO PRIVATE REFLECTIONS)', 96, 1262);
+            ctx.font = '600 18px Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif';
+            ctx.fillText(tr('CNM EXAM PREP · STUDY SUMMARY ONLY (ZERO PRIVATE REFLECTIONS)'), 96, 1262);
         }
 
         function openFlexModal() {

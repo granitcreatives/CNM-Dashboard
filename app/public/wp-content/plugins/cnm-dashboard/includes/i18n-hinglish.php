@@ -148,7 +148,7 @@ if (!function_exists('cnm_render_lang_toggle_html')) {
         return sprintf(
             '<div class="cnm-lang-toggle cnm-lang-toggle--%s" id="%s" role="group" aria-label="Language" data-no-i18n="1">' .
             '<button type="button" class="cnm-lang-btn%s" data-cnm-lang-btn="en" aria-pressed="%s" style="min-height: 44px; min-width: 44px;">EN</button>' .
-            '<button type="button" class="cnm-lang-btn%s" data-cnm-lang-btn="hi" aria-pressed="%s" style="min-height: 44px; min-width: 44px;">हिं</button>' .
+            '<button type="button" class="cnm-lang-btn%s" data-cnm-lang-btn="hi" aria-pressed="%s" style="min-height: 44px; min-width: 44px;">हिंदी</button>' .
             '</div>',
             esc_attr($safeVariant),
             esc_attr($toggleId),

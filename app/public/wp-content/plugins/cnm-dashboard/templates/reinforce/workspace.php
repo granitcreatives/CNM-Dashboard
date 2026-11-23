@@ -465,6 +465,22 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
     var benchmarkSec = parseInt(container.getAttribute('data-benchmark-seconds') || '90', 10) || 90;
     var initialCombo = parseInt(container.getAttribute('data-initial-combo') || '0', 10) || 0;
 
+    function syncCalmTimers(isCalm) {
+        var hud = document.getElementById('cnmSpeedLabHud');
+        if (hud) hud.style.display = isCalm ? 'none' : '';
+        var timers = document.querySelectorAll('.cnm-q-live-timer');
+        timers.forEach(function(t) { t.style.display = isCalm ? 'none' : ''; });
+    }
+    if (window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.tools && window.CNM_STUDENT_PREFS.prefs.tools.calm_timers) {
+        syncCalmTimers(true);
+    }
+    window.addEventListener('cnm:prefs-changed', function(ev) {
+        var p = ev.detail && ev.detail.prefs ? ev.detail.prefs : null;
+        if (p && p.tools && typeof p.tools.calm_timers !== 'undefined') {
+            syncCalmTimers(!!p.tools.calm_timers);
+        }
+    });
+
     var restNonce = (window.wpApiSettings && window.wpApiSettings.nonce) ?
         window.wpApiSettings.nonce :
         '<?php echo wp_create_nonce("wp_rest"); ?>';

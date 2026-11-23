@@ -32,9 +32,21 @@ $cnmI18nDictVer = is_file($cnmI18nDictDisk) ? (string) filemtime($cnmI18nDictDis
 $cnmI18nVer = is_file($cnmI18nDisk) ? (string) filemtime($cnmI18nDisk) : (string) $version;
 $cnmI18nDictUrl = plugins_url('assets/js/cnm-i18n-dict.js', $pluginMainFile);
 $cnmI18nUrl = plugins_url('assets/js/cnm-i18n.js', $pluginMainFile);
+$cnmHtmlAttrs = function_exists('cnm_get_student_html_attrs')
+    ? cnm_get_student_html_attrs($cnmLangStudentId)
+    : ('lang="' . esc_attr($cnmUiLang) . '" data-cnm-lang="' . esc_attr($cnmUiLang) . '"');
+$cnmPrefsPayload = function_exists('cnm_get_student_prefs_client_payload')
+    ? cnm_get_student_prefs_client_payload($cnmLangStudentId)
+    : ['prefs' => [], 'restBase' => esc_url_raw(rest_url('cnm-dashboard/v1/student/settings')), 'nonce' => wp_create_nonce('wp_rest'), 'isReadOnly' => false, 'studentId' => $cnmLangStudentId];
+$cnmSettingsCssDisk = dirname(__DIR__, 2) . '/assets/css/student-settings.css';
+$cnmSettingsCssVer = is_file($cnmSettingsCssDisk) ? (string) filemtime($cnmSettingsCssDisk) : (string) $version;
+$cnmSettingsCssUrl = plugins_url('assets/css/student-settings.css', $pluginMainFile);
+$cnmPrefsJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-student-prefs.js';
+$cnmPrefsJsVer = is_file($cnmPrefsJsDisk) ? (string) filemtime($cnmPrefsJsDisk) : (string) $version;
+$cnmPrefsJsUrl = plugins_url('assets/js/cnm-student-prefs.js', $pluginMainFile);
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo esc_attr($cnmUiLang); ?>" data-cnm-lang="<?php echo esc_attr($cnmUiLang); ?>">
+<html <?php echo $cnmHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -44,6 +56,7 @@ $cnmI18nUrl = plugins_url('assets/js/cnm-i18n.js', $pluginMainFile);
     <!-- Standalone SaaS Asset Isolation -->
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($app_css_url); ?>?ver=<?php echo esc_attr($version); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmSettingsCssUrl); ?>?ver=<?php echo esc_attr($cnmSettingsCssVer); ?>">
     <script>
         window.wpApiSettings = window.wpApiSettings || {};
         window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
@@ -52,6 +65,7 @@ $cnmI18nUrl = plugins_url('assets/js/cnm-i18n.js', $pluginMainFile);
         window.wpApiSettings.student_id = <?php echo (int) $dto->studentId; ?>;
         <?php endif; ?>
         window.CNM_LANG_CONFIG = <?php echo wp_json_encode($cnmLangCfg); ?>;
+        window.CNM_STUDENT_PREFS = <?php echo wp_json_encode($cnmPrefsPayload); ?>;
     </script>
 </head>
 <body class="cnm-dashboard-theme cnm-refocus-theme">
@@ -60,6 +74,7 @@ $cnmI18nUrl = plugins_url('assets/js/cnm-i18n.js', $pluginMainFile);
     </div>
     <script src="<?php echo esc_url($cnmI18nDictUrl); ?>?ver=<?php echo esc_attr($cnmI18nDictVer); ?>" defer></script>
     <script src="<?php echo esc_url($cnmI18nUrl); ?>?ver=<?php echo esc_attr($cnmI18nVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmPrefsJsUrl); ?>?ver=<?php echo esc_attr($cnmPrefsJsVer); ?>" defer></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'cnm-micro-rewards.js', $app_js_url)); ?>?ver=<?php echo esc_attr($version); ?>" defer></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'universal-tool-framework.js', $app_js_url)); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'cnm-datetime-field.js', $app_js_url)); ?>?ver=<?php echo esc_attr($version); ?>"></script>

@@ -156,12 +156,12 @@ $totalQ      = count($questions);
                              style="<?php echo $qIdx === 0 ? '' : 'display: none;'; ?>"
                              aria-labelledby="cnmQTitle_<?php echo (int)$q['id']; ?>">
                         
-                        <div class="cnm-rise-q-text" id="cnmQTitle_<?php echo (int)$q['id']; ?>" data-no-i18n="1">
+                        <div class="cnm-rise-q-text" id="cnmQTitle_<?php echo (int)$q['id']; ?>">
                             <?php echo esc_html($q['question_text']); ?>
                         </div>
 
                         <!-- Choices List (No answer keys exposed!) -->
-                        <div class="cnm-rise-choices-list" role="radiogroup" aria-label="Multiple choice options" data-no-i18n="1">
+                        <div class="cnm-rise-choices-list" role="radiogroup" aria-label="Multiple choice options">
                             <?php foreach ($q['choices'] as $c): ?>
                                 <?php $isSelected = ($q['selected_choice_id'] === $c['id']); ?>
                                 <label class="cnm-rise-choice-option <?php echo $isSelected ? 'selected' : ''; ?>" for="choice_<?php echo (int)$q['id']; ?>_<?php echo esc_attr($c['id']); ?>">

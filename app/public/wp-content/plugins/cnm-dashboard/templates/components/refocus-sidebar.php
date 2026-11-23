@@ -504,10 +504,20 @@ if (!defined('CNM_I18N_ASSETS_RENDERED')) {
     $cnmRfI18nVer  = is_file($cnmRfI18nDisk) ? (string) filemtime($cnmRfI18nDisk) : '1.0.0';
     $cnmRfDictUrl  = plugins_url('assets/js/cnm-i18n-dict.js', $cnmRfPluginFile);
     $cnmRfI18nUrl  = plugins_url('assets/js/cnm-i18n.js', $cnmRfPluginFile);
+    $cnmRfPrefsPayload = function_exists('cnm_get_student_prefs_client_payload')
+        ? cnm_get_student_prefs_client_payload((int) ($targetStudentId ?? 0))
+        : ['prefs' => [], 'restBase' => esc_url_raw(rest_url('cnm-dashboard/v1/student/settings')), 'nonce' => wp_create_nonce('wp_rest'), 'isReadOnly' => false, 'studentId' => (int) ($targetStudentId ?? 0)];
+    $cnmRfPrefsJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-student-prefs.js';
+    $cnmRfPrefsJsVer  = is_file($cnmRfPrefsJsDisk) ? (string) filemtime($cnmRfPrefsJsDisk) : '1.0.0';
+    $cnmRfPrefsJsUrl  = plugins_url('assets/js/cnm-student-prefs.js', $cnmRfPluginFile);
     ?>
-    <script>window.CNM_LANG_CONFIG = window.CNM_LANG_CONFIG || <?php echo wp_json_encode($cnmRfLangCfg); ?>;</script>
+    <script>
+        window.CNM_LANG_CONFIG = window.CNM_LANG_CONFIG || <?php echo wp_json_encode($cnmRfLangCfg); ?>;
+        window.CNM_STUDENT_PREFS = window.CNM_STUDENT_PREFS || <?php echo wp_json_encode($cnmRfPrefsPayload); ?>;
+    </script>
     <script src="<?php echo esc_url($cnmRfDictUrl); ?>?ver=<?php echo esc_attr($cnmRfDictVer); ?>" defer></script>
     <script src="<?php echo esc_url($cnmRfI18nUrl); ?>?ver=<?php echo esc_attr($cnmRfI18nVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmRfPrefsJsUrl); ?>?ver=<?php echo esc_attr($cnmRfPrefsJsVer); ?>" defer></script>
     <?php
 }
 ?>

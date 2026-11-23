@@ -508,7 +508,7 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <div style="display: flex; flex-direction: column; gap: 10px;">
                         <?php foreach ($courses as $c): ?>
                             <a href="<?php echo esc_url(site_url('/dashboard/courses/' . (int)$c['id'])); ?>" class="btn" style="justify-content: space-between; min-height: 44px; text-decoration: none;">
-                                <span data-no-i18n="1"><?php echo esc_html($c['title']); ?></span>
+                                <span><?php echo esc_html($c['title']); ?></span>
                                 <span>&rsaquo;</span>
                             </a>
                         <?php endforeach; ?>
@@ -616,7 +616,7 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                                 <?php echo $renderReconnectSvg('unmapped'); ?>
                                             </span>
                                             <div>
-                                                <strong data-no-i18n="1" style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html($ucCleanTitle); ?></strong>
+                                                <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html($ucCleanTitle); ?></strong>
                                                 <div style="font-size: 11.5px; color: #9FB0C7; margin-top: 2px;">Concept module &middot; <?php echo (int) $uc['chapters_count']; ?> chapter<?php echo (int) $uc['chapters_count'] === 1 ? '' : 's'; ?></div>
                                             </div>
                                         </div>
@@ -732,8 +732,8 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                 <span class="tag gold" style="display: inline-block; font-size: 11px; padding: 3px 8px; font-weight: 700; letter-spacing: 0.06em;">CONTINUE LEARNING</span>
                                 <span class="cnm-rcx-roi-badge is-cyan">⚡ Resume Exact Moment · <?php echo esc_html($formatMmSs($resumeSec)); ?></span>
                             </div>
-                            <h2 id="cnm-reconnect-hero-title" data-no-i18n="1" style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #F4F7FC;"><?php echo esc_html($heroLessonTitle); ?></h2>
-                            <p class="mini" data-no-i18n="1" style="margin: 0 0 12px 0; color: #BBC7D8; font-size: 14px;">
+                            <h2 id="cnm-reconnect-hero-title" style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #F4F7FC;"><?php echo esc_html($heroLessonTitle); ?></h2>
+                            <p class="mini" style="margin: 0 0 12px 0; color: #BBC7D8; font-size: 14px;">
                                 <?php echo esc_html($heroSubjectName . ($heroSectionTitle !== '' ? (' · ' . $heroSectionTitle) : '')); ?>
                             </p>
                             <div style="font-size: 13.5px; color: #F4F7FC; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
@@ -829,7 +829,7 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                 <div style="min-width: 0;">
                                     <span style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                                         <span style="display: inline-flex; align-items: center; justify-content: center; color: #38bdf8;"><?php echo $renderReconnectSvg($iconKey); ?></span>
-                                        <strong data-no-i18n="1" style="font-size: 16px; color: #F4F7FC;"><?php echo esc_html($subjName); ?></strong>
+                                        <strong style="font-size: 16px; color: #F4F7FC;"><?php echo esc_html($subjName); ?></strong>
                                     </span>
                                     <span class="mini cnm-rcx-tabular" style="color: #BBC7D8; display: block;">
                                         <?php if ($isPublished): ?>

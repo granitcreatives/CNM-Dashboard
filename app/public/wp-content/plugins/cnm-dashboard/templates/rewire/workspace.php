@@ -221,12 +221,12 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                     <section class="cnm-rw-identity-banner" id="cnmRwIdentityShift" aria-label="Identity shift" style="margin-bottom: 20px;">
                         <div class="cnm-rw-identity-col cnm-rw-identity-col--old">
                             <span class="cnm-rw-identity-tag">Old default pattern</span>
-                            <p class="cnm-rw-identity-text" data-no-i18n="1"><?php echo esc_html($rwOldPattern !== '' ? $rwOldPattern : 'Not written yet. Name the old story in your Self-Definition Statement.'); ?></p>
+                            <p class="cnm-rw-identity-text"><?php echo esc_html($rwOldPattern !== '' ? $rwOldPattern : 'Not written yet. Name the old story in your Self-Definition Statement.'); ?></p>
                         </div>
                         <div class="cnm-rw-identity-arrow" aria-hidden="true">&rarr;</div>
                         <div class="cnm-rw-identity-col cnm-rw-identity-col--new">
                             <span class="cnm-rw-identity-tag">High-agency exam identity</span>
-                            <p class="cnm-rw-identity-text" data-no-i18n="1"><?php echo esc_html($rwNewIdentity !== '' ? $rwNewIdentity : 'Write the identity you are practising, one small proof at a time.'); ?></p>
+                            <p class="cnm-rw-identity-text"><?php echo esc_html($rwNewIdentity !== '' ? $rwNewIdentity : 'Write the identity you are practising, one small proof at a time.'); ?></p>
                         </div>
                         <button type="button" class="cnm-rw-link-btn" id="cnmRwIdentityEditBtn">Edit in Self-Definition &rarr;</button>
                     </section>

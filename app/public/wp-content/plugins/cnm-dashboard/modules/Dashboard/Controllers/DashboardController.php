@@ -1149,6 +1149,18 @@ class DashboardController {
         update_user_meta($studentId, 'cnm_settings_radar_alerts', $radarAlerts);
         update_user_meta($studentId, 'cnm_settings_mission_pings', $missionPings);
 
+        // Delegate to unified StudentSettingsService for end-to-end sync
+        if (class_exists('\\CNM\\Dashboard\\App\\Services\\StudentSettingsService')) {
+            $settingsService = new \CNM\Dashboard\App\Services\StudentSettingsService();
+            $settingsService->updatePreferences($studentId, [
+                'display_name'  => $displayName,
+                'notifications' => [
+                    'email_digests'  => !empty($emailDigests),
+                    'sponsor_alerts' => !empty($sponsorAlerts),
+                ],
+            ]);
+        }
+
         // 4. Invalidate transient cache
         $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
         $cache->delete("dashboard:{$studentId}");

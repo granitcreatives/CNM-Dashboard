@@ -636,12 +636,27 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
         var calmToggle = document.getElementById('cnmDrillCalmToggle');
         var speedHud = document.getElementById('cnmDrillSpeedLabHud');
         if (calmToggle && speedHud) {
+            if (window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.tools && window.CNM_STUDENT_PREFS.prefs.tools.calm_timers) {
+                calmToggle.setAttribute('data-calm', '1');
+                calmToggle.textContent = 'Show Live Pace';
+                speedHud.style.display = 'none';
+            }
             calmToggle.addEventListener('click', function () {
                 var isCalm = calmToggle.getAttribute('data-calm') === '1';
                 isCalm = !isCalm;
                 calmToggle.setAttribute('data-calm', isCalm ? '1' : '0');
                 calmToggle.textContent = isCalm ? 'Show Live Pace' : 'Calm Mode (Hide Pace)';
                 speedHud.style.display = isCalm ? 'none' : 'flex';
+            });
+            window.addEventListener('cnm:prefs-changed', function (ev) {
+                var p = ev.detail && ev.detail.prefs ? ev.detail.prefs : null;
+                if (!p || !p.tools) return;
+                if (typeof p.tools.calm_timers !== 'undefined') {
+                    var isCalm = !!p.tools.calm_timers;
+                    calmToggle.setAttribute('data-calm', isCalm ? '1' : '0');
+                    calmToggle.textContent = isCalm ? 'Show Live Pace' : 'Calm Mode (Hide Pace)';
+                    speedHud.style.display = isCalm ? 'none' : 'flex';
+                }
             });
         }
         if (drillActiveQ && dGauge) {

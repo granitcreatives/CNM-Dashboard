@@ -483,6 +483,18 @@ $router->post('/refocus/progress-wins/private-note', \CNM\Dashboard\App\Controll
 // 27b. Student Preferences (Bilingual UI Language Toggle)
 $router->post('/student/preferences/lang', \CNM\Dashboard\App\Controllers\StudentLanguageController::class . '@updateLanguage');
 
+// 27c. Student Settings Hub & End-to-End Preferences
+$router->web('/dashboard/settings', 'CNM\\Dashboard\\App\\Controllers\\StudentSettingsController@showSettingsWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->get('/student/settings', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@getSettings');
+$router->post('/student/settings', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@updateSettings');
+$router->post('/student/settings/password', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@updatePassword');
+$router->post('/student/settings/sessions/revoke-others', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@revokeOtherSessions');
+$router->post('/student/settings/mentor-share/revoke', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@revokeMentorShare');
+$router->post('/student/settings/reset', \CNM\Dashboard\App\Controllers\StudentSettingsController::class . '@resetDefaults');
+
 // 28. Programme Modular Routes (Isolated per Builder Swarm Agent)
 $cnmRoutesDir = __DIR__;
 if (file_exists($cnmRoutesDir . '/reconnect-authoring.php')) {

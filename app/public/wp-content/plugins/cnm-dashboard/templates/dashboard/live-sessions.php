@@ -18,12 +18,21 @@ $restNonce = wp_create_nonce('wp_rest');
             <p>Cohort masterclasses, doubt workshops, and mentor check-ins with external conferencing.</p>
         </div>
         <div class="date">
-            <span class="tag">🌍 Timezone: <strong id="studentLocalTz" data-no-i18n="1" style="color: var(--gold);">Detecting...</strong></span>
+            <span class="tag">🌍 Timezone: <strong id="studentLocalTz" style="color: var(--gold);">Detecting...</strong></span>
         </div>
     </div>
 
     <!-- Alert Box -->
     <div id="studentLiveAlert" class="feedback" style="display: none; margin-bottom: 20px;"></div>
+    <script>
+    (function() {
+        var n = window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.notifications;
+        if (n && n.inapp_live_banner === false) {
+            var al = document.getElementById('studentLiveAlert');
+            if (al) al.setAttribute('data-banner-muted', '1');
+        }
+    })();
+    </script>
 
     <!-- Tabs Navigation -->
     <div class="tabs" style="margin-bottom: 24px;">

@@ -509,7 +509,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                 <span class="avatar small"><?php echo esc_html(strtoupper(substr($mentorName, 0, 2))); ?></span>
                 <div class="mentor-details">
                     <span class="mentor-role">Your mentor</span>
-                    <small class="mentor-name" data-no-i18n="1"><?php echo esc_html($mentorName); ?></small>
+                    <small class="mentor-name"><?php echo esc_html($mentorName); ?></small>
                 </div>
                 <button type="button" data-action="mentor" aria-label="Contact mentor" class="mentor-btn">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
@@ -526,7 +526,7 @@ $sbProgramAccent = match ($sbProgramKey) {
         <div class="profile" title="<?php echo esc_attr($studentName); ?>">
             <span class="avatar"><?php echo esc_html($initials); ?></span>
             <div class="profile-details">
-                <span class="profile-name" data-no-i18n="1"><?php echo esc_html($sidebarDisplayName); ?></span>
+                <span class="profile-name"><?php echo esc_html($sidebarDisplayName); ?></span>
                 <?php if (!empty($targetExam) || !empty($academicClass)): ?>
                     <small class="profile-meta" id="cnmSidebarProfileMeta" data-academic-class="<?php echo esc_attr($academicClass); ?>"><?php echo esc_html(implode(' · ', array_filter([$targetExam, $academicClass]))); ?></small>
                 <?php endif; ?>

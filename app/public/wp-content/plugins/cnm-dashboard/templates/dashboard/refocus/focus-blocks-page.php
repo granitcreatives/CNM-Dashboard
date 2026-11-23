@@ -100,7 +100,7 @@ $renderNavIcon = static function (string $key): string {
 ?>
 <!DOCTYPE html>
 <?php $cnmRfPageLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang((int) ($student['id'] ?? $studentId ?? 0)) : 'en'; ?>
-<html lang="<?php echo esc_attr($cnmRfPageLang); ?>" data-cnm-lang="<?php echo esc_attr($cnmRfPageLang); ?>">
+<html <?php echo function_exists('cnm_get_student_html_attrs') ? cnm_get_student_html_attrs((int) ($student['id'] ?? $studentId ?? 0)) : ('lang="' . esc_attr($cnmRfPageLang) . '" data-cnm-lang="' . esc_attr($cnmRfPageLang) . '"'); ?>>
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1234,6 +1234,33 @@ $renderNavIcon = static function (string $key): string {
             });
         }
         syncFocusLockInState();
+        // Sync default focus duration, soundscape, and volume from CNM_STUDENT_PREFS
+        function applyFocusBlockPrefs(prefs) {
+            if (!prefs || typeof prefs !== 'object') return;
+            var r = prefs.study_rhythm || {};
+            var t = prefs.tools || {};
+            var mins = parseInt(r.default_focus_minutes, 10);
+            if ((mins === 25 || mins === 50 || mins === 90) && !window.location.search.includes('suggested_duration=')) {
+                var durBtn = document.querySelector('[data-duration="' + mins + '"], [data-fb-duration="' + mins + '"]');
+                if (durBtn && !durBtn.classList.contains('is-active')) { durBtn.click(); }
+            }
+            if (t.focus_soundscape) {
+                var sndBtn = document.querySelector('[data-soundscape="' + t.focus_soundscape + '"], [data-ambient="' + t.focus_soundscape + '"]');
+                if (sndBtn && !sndBtn.classList.contains('is-active')) { sndBtn.setAttribute('data-pref-default', '1'); }
+            }
+            if (typeof t.focus_volume === 'number') {
+                var volEl = document.querySelector('input[type="range"][id*="Volume"], input[type="range"][id*="volume"]');
+                if (volEl) { volEl.value = String(t.focus_volume); }
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs) {
+                applyFocusBlockPrefs(window.CNM_STUDENT_PREFS.prefs);
+            }
+        });
+        window.addEventListener('cnm:prefs-changed', function (e) {
+            if (e && e.detail) applyFocusBlockPrefs(e.detail);
+        });
     })();
     </script>
 <?php endif; ?>

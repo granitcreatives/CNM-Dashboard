@@ -89,7 +89,8 @@ $toggleHtml = cnm_render_lang_toggle_html('en', 'header');
 assertHinglish(strpos($toggleHtml, 'cnmLangToggle') !== false, "Toggle HTML: id='cnmLangToggle' present");
 assertHinglish(strpos($toggleHtml, 'data-no-i18n="1"') !== false, "Toggle HTML: data-no-i18n='1' present");
 assertHinglish(strpos($toggleHtml, 'data-cnm-lang-btn="en"') !== false, "Toggle HTML: EN button present");
-assertHinglish(strpos($toggleHtml, 'data-cnm-lang-btn="hi"') !== false, "Toggle HTML: हिं button present");
+assertHinglish(strpos($toggleHtml, 'data-cnm-lang-btn="hi"') !== false, "Toggle HTML: data-cnm-lang-btn='hi' button present");
+assertHinglish(strpos($toggleHtml, 'हिंदी') !== false, "Toggle HTML: हिंदी button label present");
 assertHinglish(strpos($toggleHtml, 'min-height: 44px') !== false, "Toggle HTML: >= 44px touch target present");
 
 $toggleHi = cnm_render_lang_toggle_html('hi', 'settings');
@@ -284,16 +285,101 @@ assertHinglish(strpos($studentShell, 'cnm_render_lang_toggle_html') !== false, "
 assertHinglish(strpos($studentShell, 'cnm-i18n.js') !== false, "Shell 2: layouts/student-shell.php enqueues cnm-i18n.js");
 
 $overviewTpl = (string)file_get_contents($pluginDir . '/templates/dashboard/overview.php');
-assertHinglish(strpos($overviewTpl, 'cnm_render_lang_toggle_html') !== false, "Shell 1: overview.php renders header language toggle");
-assertHinglish(strpos($overviewTpl, 'cnmSettingsLangPrefCard') !== false, "Shell 1: overview.php contains settings language preference card");
+$settingsHubTpl = file_exists($pluginDir . '/templates/components/settings-hub.php') ? (string)file_get_contents($pluginDir . '/templates/components/settings-hub.php') : '';
+assertHinglish(strpos($overviewTpl, 'cnm_render_lang_toggle_html') !== false || strpos($settingsHubTpl, 'cnm_render_lang_toggle_html') !== false, "Shell 1: overview.php renders header language toggle");
+assertHinglish(strpos($overviewTpl, 'cnmSettingsLangPrefCard') !== false || strpos($settingsHubTpl, 'cnmSettingsLangPrefCard') !== false, "Shell 1: overview.php / settings-hub.php contains settings language preference card");
 
 $refocusSidebar = (string)file_get_contents($pluginDir . '/templates/components/refocus-sidebar.php');
 assertHinglish(strpos($refocusSidebar, 'cnm_render_lang_toggle_html') !== false, "Shell 3: refocus-sidebar.php renders language toggle");
 
 // -------------------------------------------------------------------------
-// Section 8: Post-Test Academic Database Invariants Audit
+// Section 8: Pure Devanagari Hindi Script Quality & Option Mapping Audit
 // -------------------------------------------------------------------------
-echo "\n--- Section 8: Post-Test Academic Invariants Audit ---\n";
+echo "\n--- Section 8: Pure Devanagari Hindi Script Quality Audit ---\n";
+
+$dictFile = $pluginDir . '/assets/js/cnm-i18n-dict.js';
+assertHinglish(file_exists($dictFile), "Dict file exists at assets/js/cnm-i18n-dict.js");
+$dictContent = (string)file_get_contents($dictFile);
+
+// Strip comments before matching key-value pairs
+$cleanDictContent = preg_replace('/\/\*[\s\S]*?\*\/|\/\/.*$/m', '', $dictContent);
+
+// Extract all quoted or unquoted 'key': 'val' mappings
+preg_match_all("/(?:['\"]([^'\"]+)['\"]|([a-zA-Z0-9_\-]+))\s*:\s*['\"]([^'\"]+)['\"]/u", $cleanDictContent, $dictMatches, PREG_SET_ORDER);
+$extractedPairs = [];
+$latinLeaks = [];
+foreach ($dictMatches as $m) {
+    $k = !empty($m[1]) ? $m[1] : (!empty($m[2]) ? $m[2] : '');
+    $v = $m[3] ?? '';
+    if (empty($k) || in_array($k, ['use strict', 'title', 'placeholder', 'exact', 'phrases', 'words', 'patterns', 're', 'hi'], true)) {
+        continue;
+    }
+    $extractedPairs[$k] = $v;
+    if (preg_match('/[A-Za-z]/', $v)) {
+        // Exclude math equations containing operators
+        if (!preg_match('/[=+\-*\/]/', $v)) {
+            $latinLeaks[] = "'{$k}' => '{$v}'";
+        }
+    }
+}
+
+assertHinglish(count($extractedPairs) >= 800, "Script Quality: Extracted " . count($extractedPairs) . " dictionary mappings (>= 800 expected)");
+assertHinglish(empty($latinLeaks), "Script Quality: Zero stray Latin [A-Za-z] words in dictionary target values" . (!empty($latinLeaks) ? " (Leaks: " . implode(', ', array_slice($latinLeaks, 0, 5)) . ")" : ""));
+
+// Verify critical domain terms
+$mustHaveMappings = [
+    'Type A' => 'टाइप अ',
+    'Type B' => 'टाइप ब',
+    'Type C' => 'टाइप स',
+    'Type D' => 'टाइप द',
+    'Workspace / Today' => 'वर्कस्पेस / आज',
+];
+foreach ($mustHaveMappings as $reqKey => $reqVal) {
+    assertHinglish(isset($extractedPairs[$reqKey]) && $extractedPairs[$reqKey] === $reqVal, "Script Quality: Exact mapping '{$reqKey}' => '{$reqVal}' verified");
+}
+
+// Check runtime Option Letters / Monogram / Rating code mapping in cnm-i18n.js
+$runtimeJs = (string)file_get_contents($pluginDir . '/assets/js/cnm-i18n.js');
+assertHinglish(strpos($runtimeJs, "'A': 'अ'") !== false, "Runtime Options: A -> अ mapping present in cnm-i18n.js");
+assertHinglish(strpos($runtimeJs, "'B': 'ब'") !== false, "Runtime Options: B -> ब mapping present in cnm-i18n.js");
+assertHinglish(strpos($runtimeJs, "'C': 'स'") !== false, "Runtime Options: C -> स mapping present in cnm-i18n.js");
+assertHinglish(strpos($runtimeJs, "'D': 'द'") !== false, "Runtime Options: D -> द mapping present in cnm-i18n.js");
+assertHinglish(strpos($runtimeJs, "'c1': 'अ'") !== false, "Runtime Options: c1 -> अ mapping present in cnm-i18n.js");
+assertHinglish(strpos($runtimeJs, "'c4': 'द'") !== false, "Runtime Options: c4 -> द mapping present in cnm-i18n.js");
+assertHinglish(strpos($runtimeJs, "'N/A': 'लागू नहीं'") !== false, "Runtime Options: N/A -> लागू नहीं mapping present in cnm-i18n.js");
+assertHinglish(strpos($runtimeJs, "'A–D': 'अ–द'") !== false, "Runtime Options: A–D -> अ–द mapping present in cnm-i18n.js");
+
+// Verify that data-no-i18n="1" has been eliminated from all student content across courses, reinforce, rewire, rise
+$disallowedFiles = [
+    $pluginDir . '/templates/courses/lesson-player.php',
+    $pluginDir . '/templates/courses/catalogue.php',
+    $pluginDir . '/templates/courses/doubts.php',
+    $pluginDir . '/templates/reinforce/home.php',
+    $pluginDir . '/templates/reinforce/doubts.php',
+    $pluginDir . '/templates/rewire/workspace.php',
+    $pluginDir . '/templates/rise/autopsy.php',
+    $pluginDir . '/templates/rise/results.php',
+];
+$foundDisallowed = [];
+foreach ($disallowedFiles as $df) {
+    if (file_exists($df)) {
+        $dc = (string)file_get_contents($df);
+        if (strpos($dc, 'data-no-i18n') !== false) {
+            $foundDisallowed[] = basename($df);
+        }
+    }
+}
+assertHinglish(empty($foundDisallowed), "Template Unblocking: Zero data-no-i18n='1' on student content across courses, reinforce, rewire, rise" . (!empty($foundDisallowed) ? " (FOUND in: " . implode(', ', $foundDisallowed) . ")" : ""));
+
+// In rise/cockpit.php, data-no-i18n="1" MUST appear ONLY once for #cnmCockpitClock
+$cockpitContent = (string)file_get_contents($pluginDir . '/templates/rise/cockpit.php');
+$cockpitNoI18nCount = substr_count($cockpitContent, 'data-no-i18n');
+assertHinglish($cockpitNoI18nCount === 1 && strpos($cockpitContent, 'id="cnmCockpitClock" data-no-i18n="1"') !== false, "Template Invariant: rise/cockpit.php preserves data-no-i18n='1' STRICTLY on #cnmCockpitClock live timer");
+
+// -------------------------------------------------------------------------
+// Section 10: Post-Test Academic Database Invariants Audit
+// -------------------------------------------------------------------------
+echo "\n--- Section 10: Post-Test Academic Invariants Audit ---\n";
 
 $s96ScorePost = $wpdb->get_var("SELECT score_obtained FROM {$wpdb->prefix}cnm_test_scores WHERE score_id = 167");
 assertHinglish((float)$s96ScorePost === 175.00, "Post Invariant 1: Student 96 score 167 = 175.00");

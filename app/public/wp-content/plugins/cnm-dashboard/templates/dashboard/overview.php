@@ -98,7 +98,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <span>Search topics or tools...</span>
                 </button>
                 <?php if (!empty($switchedStudentId)): ?>
-                    <span class="sample" data-no-i18n="1" style="color: var(--gold);">ADMIN PREVIEW &middot; <?php echo esc_html($dto->userName); ?></span>
+                    <span class="sample" style="color: var(--gold);">ADMIN PREVIEW &middot; <?php echo esc_html($dto->userName); ?></span>
                 <?php else: ?>
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
                         <?php echo esc_html($targetExamLabel); ?>
@@ -120,7 +120,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>"><span>All My Programs</span><span aria-hidden="true">&rarr;</span></a>
                     </div>
                 </div>
-                <a href="#profile-settings" class="cnm-header-account-btn" aria-label="Profile" title="Profile" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 13px; font-weight: 600; text-decoration: none; flex-shrink: 0;">
+                <a href="<?php echo esc_url(site_url('/dashboard/settings')); ?>" class="cnm-header-account-btn" aria-label="Profile" title="Profile" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 13px; font-weight: 600; text-decoration: none; flex-shrink: 0;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     <span class="cnm-header-account-label">Profile</span>
                 </a>
@@ -1260,22 +1260,28 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             </div>
                             <button type="button" class="cnm-target-close-btn" id="cnmCloseDreamTargetModal" aria-label="Close Target Customizer">&times;</button>
                         </div>
+                        <?php $isNeetDream = stripos((string) $cleanExamType, 'NEET') !== false; ?>
                         <div class="cnm-target-presets-row" aria-label="Quick Dream Target Presets">
-                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT BOMBAY (CSE)" data-dream-air="60">IIT Bombay · CSE</button>
-                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT DELHI (MnC)" data-dream-air="300">IIT Delhi · MnC</button>
-                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE ADVANCED" data-dream-year="2027" data-dream-college="IIT MADRAS (AI & DS)" data-dream-air="450">IIT Madras · AI</button>
-                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="NEET UG" data-dream-year="2027" data-dream-college="AIIMS NEW DELHI (MBBS)" data-dream-air="50">AIIMS Delhi · MBBS</button>
-                            <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-exam="JEE MAIN" data-dream-year="2027" data-dream-college="NIT TRICHY (CSE)" data-dream-air="1200">NIT Trichy · CSE</button>
+                            <?php if ($isNeetDream): ?>
+                                <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-college="AIIMS NEW DELHI (MBBS)" data-dream-air="50">AIIMS Delhi · MBBS</button>
+                                <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-college="CMC VELLORE (MBBS)" data-dream-air="200">CMC Vellore · MBBS</button>
+                                <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-college="JIPMER PUDUCHERRY (MBBS)" data-dream-air="300">JIPMER · MBBS</button>
+                            <?php else: ?>
+                                <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-college="IIT BOMBAY (CSE)" data-dream-air="60">IIT Bombay · CSE</button>
+                                <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-college="IIT DELHI (MnC)" data-dream-air="300">IIT Delhi · MnC</button>
+                                <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-college="IIT MADRAS (AI & DS)" data-dream-air="450">IIT Madras · AI</button>
+                                <button type="button" class="cnm-target-preset-chip" data-dream-preset="1" data-dream-college="NIT TRICHY (CSE)" data-dream-air="1200">NIT Trichy · CSE</button>
+                            <?php endif; ?>
                         </div>
                         <form id="cnmDreamTargetForm" class="cnm-target-customizer-form">
                             <input type="hidden" id="cnmTargetYearInput" name="target_year" value="<?php echo (int) $targetExamYear; ?>">
+                            <input type="hidden" id="cnmTargetExamInput" name="exam_type" value="<?php echo esc_attr($cleanExamType); ?>">
                             <div class="cnm-target-field">
-                                <label for="cnmTargetExamInput">Target Exam Track</label>
-                                <select id="cnmTargetExamInput" name="exam_type">
-                                    <option value="JEE ADVANCED" <?php selected($cleanExamType, 'JEE ADVANCED'); ?>>JEE ADVANCED <?php echo (int) $targetExamYear; ?></option>
-                                    <option value="JEE MAIN" <?php selected($cleanExamType, 'JEE MAIN'); ?>>JEE MAIN <?php echo (int) $targetExamYear; ?></option>
-                                    <option value="NEET UG" <?php selected($cleanExamType, 'NEET UG'); ?>>NEET UG <?php echo (int) $targetExamYear; ?></option>
-                                </select>
+                                <label>Target Exam Track (Admission Verified)</label>
+                                <div class="cnm-set-admission-item" style="padding: 9px 12px; flex-direction: row; align-items: center; justify-content: space-between;">
+                                    <strong><?php echo esc_html($cleanExamType . ' ' . (int) $targetExamYear); ?></strong>
+                                    <span class="cnm-set-lock-badge">🔒 Locked</span>
+                                </div>
                             </div>
                             <div class="cnm-target-field">
                                 <label for="cnmDreamCollegeInput">Dream College &amp; Program</label>
@@ -1380,7 +1386,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <article class="card course">
                                 <div class="course-art"><?php echo esc_html($initials); ?></div>
                                 <small><?php echo esc_html($subText); ?></small>
-                                <h3 data-no-i18n="1"><?php echo esc_html($crsTitle); ?></h3>
+                                <h3><?php echo esc_html($crsTitle); ?></h3>
                                 <p class="mini"><?php echo $prog > 0 ? esc_html(round($prog) . '% completed') : 'Ready when you are'; ?></p>
                                 <div class="bar"><i style="width: <?php echo esc_attr($prog); ?>%"></i></div>
                                 <a class="btn <?php echo $prog > 0 ? 'primary' : ''; ?>" href="/dashboard/courses/<?php echo esc_attr($crsId); ?>">
@@ -3707,131 +3713,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
             <!-- Settings Page (Operator Hub & Preferences) -->
             <div class="cnm-content-page" id="page-settings" style="display:none;">
-                <?php
-                $meta_email_digests = get_user_meta($dto->studentId, 'cnm_settings_email_digests', true);
-                $meta_sponsor_alerts = get_user_meta($dto->studentId, 'cnm_settings_sponsor_alerts', true);
-                $meta_radar_alerts = get_user_meta($dto->studentId, 'cnm_settings_radar_alerts', true);
-                $meta_mission_pings = get_user_meta($dto->studentId, 'cnm_settings_mission_pings', true);
-
-                $checked_email_digests = ($meta_email_digests !== '') ? (int)$meta_email_digests : 1;
-                $checked_sponsor_alerts = ($meta_sponsor_alerts !== '') ? (int)$meta_sponsor_alerts : 1;
-                $checked_radar_alerts = ($meta_radar_alerts !== '') ? (int)$meta_radar_alerts : 1;
-                $checked_mission_pings = ($meta_mission_pings !== '') ? (int)$meta_mission_pings : 0;
-
-                $examTargetDateLabel = $isNeet ? 'NEET UG · May Target Window' : 'JEE Main / Adv · Jan–May Target Window';
-                ?>
-                <div class="cnm-operator-settings-hero">
-                    <div>
-                        <div class="eyebrow" style="color:#F2B84B; font-weight:800;">STUDY PROFILE &amp; PREFERENCES</div>
-                        <h1 style="margin:6px 0 6px; color:#F4F7FC;">Profile Settings Hub</h1>
-                        <p style="margin:0; color:#BBC7D8;">Configure your student identity, North-Star exam target, RECONNECT playback speed, Dopamine HUD audio feedback, and notification cadence.</p>
-                    </div>
-                    <div class="cnm-operator-countdown-badge" id="cnmSettingsExamCountdown">
-                        <span class="cnm-operator-countdown-kicker">TARGET EXAM WINDOW</span>
-                        <strong><?php echo esc_html($targetExamLabel); ?> · <?php echo esc_html($dreamCollege); ?></strong>
-                        <small><?php echo esc_html($examTargetDateLabel); ?> · Target AIR &le; <?php echo (int) $targetAirGoal; ?></small>
-                    </div>
-                </div>
-
-                <!-- Operator Experience Panel (Synced with Dopamine HUD & RECONNECT LocalStorage) -->
-                <div class="cnm-operator-prefs-panel" id="cnmOperatorPrefsPanel" role="region" aria-label="Workspace Preferences">
-                    <div class="cnm-operator-pref-card" id="cnmSettingsLangPrefCard">
-                        <div>
-                            <span class="cnm-operator-pref-kicker">🌐 DASHBOARD LANGUAGE</span>
-                            <strong>Dashboard Language</strong>
-                            <p>Switch between English and Conversational Hinglish (Devanagari).</p>
-                        </div>
-                        <div class="cnm-lang-toggle cnm-lang-toggle--settings" id="cnmLangToggle_settings" role="group" aria-label="Dashboard Language" data-no-i18n="1">
-                            <button type="button" class="cnm-lang-btn<?php echo (($cnmOverviewUiLang ?? 'en') !== 'hi') ? ' is-active' : ''; ?>" data-cnm-lang-btn="en" aria-pressed="<?php echo (($cnmOverviewUiLang ?? 'en') !== 'hi') ? 'true' : 'false'; ?>">English</button>
-                            <button type="button" class="cnm-lang-btn<?php echo (($cnmOverviewUiLang ?? 'en') === 'hi') ? ' is-active' : ''; ?>" data-cnm-lang-btn="hi" aria-pressed="<?php echo (($cnmOverviewUiLang ?? 'en') === 'hi') ? 'true' : 'false'; ?>">हिंदी · Hinglish</button>
-                        </div>
-                    </div>
-                    <div class="cnm-operator-pref-card">
-                        <div>
-                            <span class="cnm-operator-pref-kicker">🎯 TARGET EXAM &amp; GOAL</span>
-                            <strong><?php echo esc_html($dreamCollege); ?> · AIR &le; <?php echo (int) $targetAirGoal; ?></strong>
-                            <p>Customize your dream institute, target AIR threshold, or study vibe mode.</p>
-                        </div>
-                        <button type="button" class="cnm-rh-btn cnm-rh-btn-secondary" id="cnmSettingsOpenDreamTargetBtn">Customize Target &rarr;</button>
-                    </div>
-
-                    <div class="cnm-operator-pref-card">
-                        <div>
-                            <span class="cnm-operator-pref-kicker">🔊 STUDY SOUND EFFECTS</span>
-                            <strong>WebAudio Tactile Chimes</strong>
-                            <p>Play crisp synthesized chord chimes on mission completion, XP gain, and recall streaks.</p>
-                        </div>
-                        <button type="button" class="cnm-rh-btn cnm-rh-btn-secondary" id="cnmSettingsSoundFxToggle" aria-pressed="true">🔊 Sound FX: ON</button>
-                    </div>
-
-                    <div class="cnm-operator-pref-card">
-                        <div>
-                            <span class="cnm-operator-pref-kicker">⚡ DEFAULT LECTURE PLAYBACK SPEED</span>
-                            <strong>RECONNECT Video Player Speed</strong>
-                            <p>Automatically applied when opening syllabus lectures in RECONNECT.</p>
-                        </div>
-                        <div class="cnm-operator-speed-pills" id="cnmSettingsPlaybackSpeedBar" role="group" aria-label="Default Lecture Playback Speed">
-                            <button type="button" class="cnm-operator-speed-pill" data-playback-speed="1">1x</button>
-                            <button type="button" class="cnm-operator-speed-pill" data-playback-speed="1.25">1.25x</button>
-                            <button type="button" class="cnm-operator-speed-pill" data-playback-speed="1.5">1.5x</button>
-                            <button type="button" class="cnm-operator-speed-pill" data-playback-speed="1.75">1.75x</button>
-                            <button type="button" class="cnm-operator-speed-pill" data-playback-speed="2">2x</button>
-                        </div>
-                    </div>
-                </div>
-
-                <form id="cnm-settings-form" style="width: 100%;">
-                    <div class="cnm-cards-grid cnm-settings-cards-grid">
-                        
-                        <!-- Profile section -->
-                        <div class="cnm-card cnm-glass-card cnm-settings-span-2" style="width: 100%;">
-                            <div class="cnm-card-header">
-                                <h3 class="cnm-title-section cnm-text-gradient" style="margin-bottom: 0;">Student Profile Settings</h3>
-                            </div>
-                            <div class="cnm-settings-two-col" style="width: 100%;">
-                                <div>
-                                    <span class="cnm-label-small">Full Name</span>
-                                    <input id="settings_display_name" class="cnm-input" type="text" value="<?php echo esc_attr($dto->userName); ?>" style="margin-top: 6px;" required>
-                                </div>
-                                <div>
-                                    <span class="cnm-label-small">Target Exam Syllabus</span>
-                                    <input class="cnm-input" type="text" readonly value="<?php echo esc_attr(get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: $targetExamLabel); ?>" style="margin-top: 6px; background: rgba(0,0,0,0.1); cursor:not-allowed;">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Preferences Section -->
-                        <div class="cnm-card cnm-glass-card">
-                            <h4 class="cnm-title-section cnm-text-gradient">Daily digest updates</h4>
-                            <label class="cnm-settings-toggle-row" for="settings_email_digests">
-                                <span class="cnm-text-body" style="font-size: 14px;">Email progress digests</span>
-                                <input id="settings_email_digests" type="checkbox" <?php checked($checked_email_digests, 1); ?> style="accent-color: var(--primary-gold); width: 18px; height: 18px;">
-                            </label>
-                            <label class="cnm-settings-toggle-row cnm-settings-toggle-row--bordered" for="settings_sponsor_alerts">
-                                <span class="cnm-text-body" style="font-size: 14px;">Sponsor updates alerts</span>
-                                <input id="settings_sponsor_alerts" type="checkbox" <?php checked($checked_sponsor_alerts, 1); ?> style="accent-color: var(--primary-gold); width: 18px; height: 18px;">
-                            </label>
-                        </div>
-
-                        <!-- Notification settings -->
-                        <div class="cnm-card cnm-glass-card">
-                            <h4 class="cnm-title-section cnm-text-gradient">Notification Toggles</h4>
-                            <label class="cnm-settings-toggle-row" for="settings_radar_alerts">
-                                <span class="cnm-text-body" style="font-size: 14px;">Weakness radar sweeps alerts</span>
-                                <input id="settings_radar_alerts" type="checkbox" <?php checked($checked_radar_alerts, 1); ?> style="accent-color: var(--primary-gold); width: 18px; height: 18px;">
-                            </label>
-                            <label class="cnm-settings-toggle-row cnm-settings-toggle-row--bordered" for="settings_mission_pings">
-                                <span class="cnm-text-body" style="font-size: 14px;">Missions reminder pings</span>
-                                <input id="settings_mission_pings" type="checkbox" <?php checked($checked_mission_pings, 1); ?> style="accent-color: var(--primary-gold); width: 18px; height: 18px;">
-                            </label>
-                        </div>
-
-                        <!-- Save Action Button -->
-                        <div class="cnm-settings-span-2" style="display: flex; justify-content: flex-end; width: 100%; margin-top: 12px;">
-                            <button type="submit" class="cnm-btn cnm-btn-primary" style="padding: 10px 24px; font-size: 14px; font-weight: 600;">Save Changes</button>
-                        </div>
-                    </div>
-                </form>
+                <?php echo cnm_view('components/settings-hub', ['dto' => $dto, 'studentId' => (int) ($targetStudentId ?? 0)]); ?>
             </div>
             <script>
             /* Early capture-phase SPA sub-pane router (#profile-settings, #settings, #add-test, #test-history, #learn, #practice, #support, #doubts) */
@@ -4917,3 +4799,46 @@ window.CNM_PULSE_CONFIG = <?php echo wp_json_encode([
 ]); ?>;
 </script>
 <script src="<?php echo esc_url($dopamineHudJsUrl); ?>" defer></script>
+
+<script>
+(function() {
+    "use strict";
+    if (window.__cnmOverviewPrefsConsumerWired) return;
+    window.__cnmOverviewPrefsConsumerWired = true;
+    function applyOverviewPrefs(prefs) {
+        if (!prefs || typeof prefs !== "object") return;
+        var r = prefs.study_rhythm || {};
+        var n = prefs.notifications || {};
+        var mins = parseInt(r.default_focus_minutes, 10);
+        if (mins === 25 || mins === 50 || mins === 90) {
+            var focusLinks = document.querySelectorAll("a[href*=\"/dashboard/refocus/focus-blocks\"]");
+            for (var i = 0; i < focusLinks.length; i++) {
+                var href = focusLinks[i].getAttribute("href") || "";
+                if (href.indexOf("suggested_duration=") !== -1) {
+                    focusLinks[i].setAttribute("href", href.replace(/suggested_duration=\d+/, "suggested_duration=" + mins));
+                }
+            }
+        }
+        if (n.inapp_weekly_review === false) {
+            document.querySelectorAll("a[href*=\"/dashboard/refocus/weekly-review\"]").forEach(function(el) { el.style.display = "none"; });
+        }
+        if (n.inapp_due_recall === false) {
+            document.querySelectorAll(".cnm-due-recall-badge, #cnmDueRecallBadge").forEach(function(el) { el.style.display = "none"; });
+        }
+        var cap = typeof r.batch_cap === "number" ? r.batch_cap : null;
+        if (cap === 3 || cap === 5) {
+            var revItems = document.querySelectorAll("#page-revision .task, #page-revision .cnm-rh-task-item");
+            for (var j = 0; j < revItems.length; j++) {
+                revItems[j].style.display = j < cap ? "" : "none";
+            }
+        }
+    }
+    document.addEventListener("DOMContentLoaded", function() {
+        var payload = window.CNM_STUDENT_PREFS || {};
+        if (payload.prefs) applyOverviewPrefs(payload.prefs);
+    });
+    window.addEventListener("cnm:prefs-changed", function(e) {
+        if (e && e.detail) applyOverviewPrefs(e.detail);
+    });
+})();
+</script>

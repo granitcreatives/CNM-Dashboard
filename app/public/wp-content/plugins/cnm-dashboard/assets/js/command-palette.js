@@ -637,10 +637,14 @@
                         // Commands surface only when typing "/" or matching keywords.
                         matches = false;
                     } else {
-                        var title = (item.getAttribute('data-title') || '').toLowerCase();
+                        var rawTitle = item.getAttribute('data-title') || '';
+                        var title = rawTitle.toLowerCase();
+                        var hiTitle = (window.CNM_I18N && typeof window.CNM_I18N.t === 'function')
+                            ? String(window.CNM_I18N.t(rawTitle) || '').toLowerCase()
+                            : '';
                         var keywords = (item.getAttribute('data-keywords') || '').toLowerCase();
                         var text = (item.textContent || '').toLowerCase();
-                        var searchCorpus = title + ' ' + keywords + ' ' + text;
+                        var searchCorpus = title + ' ' + hiTitle + ' ' + keywords + ' ' + text;
                         matches = true;
                         for (var t = 0; t < terms.length; t++) {
                             if (searchCorpus.indexOf(terms[t]) === -1) {

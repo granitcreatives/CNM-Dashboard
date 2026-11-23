@@ -396,7 +396,8 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         }
     };
     var CIRC = 540.35;
-    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduceMotion = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+        !!(window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.appearance && window.CNM_STUDENT_PREFS.prefs.appearance.reduced_motion);
 
     var protoBtns = Array.prototype.slice.call(engine.querySelectorAll('[data-protocol]'));
     var ring = document.getElementById('cnmRwBioRingProgress');
@@ -418,6 +419,9 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
     var SOUND_KEY = 'cnm_rw_bio_chime';
     var soundOn = false;
     try { soundOn = localStorage.getItem(SOUND_KEY) === 'on'; } catch (e) {}
+    if (window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.tools && typeof window.CNM_STUDENT_PREFS.prefs.tools.sound_chimes !== 'undefined') {
+        soundOn = !!window.CNM_STUDENT_PREFS.prefs.tools.sound_chimes;
+    }
 
     var current = 'box';
     var timer = null;
@@ -608,6 +612,18 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         if (document.hidden && running) { pause(); }
     });
     window.addEventListener('pagehide', stopTimer);
+
+    window.addEventListener('cnm:prefs-changed', function (ev) {
+        var p = ev.detail && ev.detail.prefs ? ev.detail.prefs : null;
+        if (!p) return;
+        if (p.tools && typeof p.tools.sound_chimes !== 'undefined') {
+            soundOn = !!p.tools.sound_chimes;
+            paintSound();
+        }
+        if (p.appearance && typeof p.appearance.reduced_motion !== 'undefined') {
+            reduceMotion = !!p.appearance.reduced_motion;
+        }
+    });
 
     engine.setAttribute('data-protocol', current);
     paintSound();

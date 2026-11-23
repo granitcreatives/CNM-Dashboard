@@ -276,7 +276,15 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
     var filterEmpty = document.getElementById('cnm-queue-filter-empty');
     var filterReset = document.getElementById('cnm-queue-filter-reset');
     var batchCapBtn = document.getElementById('cnmReassessBatchCapToggle');
+    var capLimit = 5;
     var isBatchCapped = (batchCapBtn && queueItems.length > 5);
+    if (window.CNM_STUDENT_PREFS && window.CNM_STUDENT_PREFS.prefs && window.CNM_STUDENT_PREFS.prefs.study_rhythm) {
+        var prefCap = window.CNM_STUDENT_PREFS.prefs.study_rhythm.batch_cap;
+        if (typeof prefCap !== 'undefined') {
+            capLimit = parseInt(prefCap, 10);
+            isBatchCapped = (capLimit > 0 && queueItems.length > capLimit);
+        }
+    }
     var activeFilterKey = 'all';
 
     function applyQueueFilter(filterKey) {
@@ -299,7 +307,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
 
             if (match) {
                 matchCount++;
-                if (isBatchCapped && matchCount > 5) {
+                if (isBatchCapped && capLimit > 0 && matchCount > capLimit) {
                     card.style.display = 'none';
                 } else {
                     card.style.display = '';
@@ -318,8 +326,19 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
         batchCapBtn.addEventListener('click', function () {
             isBatchCapped = !isBatchCapped;
             batchCapBtn.setAttribute('data-capped', isBatchCapped ? '1' : '0');
-            batchCapBtn.textContent = isBatchCapped ? 'Focus on Top 5 Today (Calm Mode)' : 'Show All Due Mistakes';
+            batchCapBtn.textContent = isBatchCapped ? ('Focus on Top ' + capLimit + ' Today (Calm Mode)') : 'Show All Due Mistakes';
             applyQueueFilter(activeFilterKey);
+        });
+        window.addEventListener('cnm:prefs-changed', function(ev) {
+            var p = ev.detail && ev.detail.prefs ? ev.detail.prefs : null;
+            if (!p || !p.study_rhythm) return;
+            if (typeof p.study_rhythm.batch_cap !== 'undefined') {
+                capLimit = parseInt(p.study_rhythm.batch_cap, 10);
+                isBatchCapped = (capLimit > 0 && queueItems.length > capLimit);
+                batchCapBtn.setAttribute('data-capped', isBatchCapped ? '1' : '0');
+                batchCapBtn.textContent = isBatchCapped ? ('Focus on Top ' + capLimit + ' Today (Calm Mode)') : 'Show All Due Mistakes';
+                applyQueueFilter(activeFilterKey);
+            }
         });
     }
 

@@ -236,8 +236,8 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                                 <span class="cnm-card-subject"><?php echo esc_html($cs['subject_name']); ?></span>
                                 <span class="cnm-card-status-pill cnm-status-progress">Attempt #<?php echo (int) $cs['attempt_number']; ?></span>
                             </div>
-                            <h3 class="cnm-card-title" data-no-i18n="1"><?php echo esc_html($cs['title']); ?></h3>
-                            <div class="cnm-card-sub" data-no-i18n="1"><?php echo esc_html($cs['chapter_name']); ?></div>
+                            <h3 class="cnm-card-title"><?php echo esc_html($cs['title']); ?></h3>
+                            <div class="cnm-card-sub"><?php echo esc_html($cs['chapter_name']); ?></div>
                             <div class="cnm-card-meta">
                                 <span>📝 <?php echo (int) $cs['total_questions']; ?> Questions</span>
                                 <span>⭐ Current: <?php echo (int) $cs['score']; ?> correct</span>
@@ -432,8 +432,8 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                                                 data-ch-title="<?php echo esc_attr((string) ($chNode['title'] ?? '')); ?>"
                                                 data-ch-meta="<?php echo esc_attr($chAria); ?>"
                                                 aria-label="<?php echo esc_attr($chAria); ?>">
-                                            <span class="cnm-sl-ch-subj" data-no-i18n="1"><?php echo esc_html((string) ($chNode['subject_name'] ?? '')); ?></span>
-                                            <span class="cnm-sl-ch-name" data-no-i18n="1"><?php echo esc_html((string) ($chNode['chapter_name'] ?? $chNode['title'] ?? '')); ?></span>
+                                            <span class="cnm-sl-ch-subj"><?php echo esc_html((string) ($chNode['subject_name'] ?? '')); ?></span>
+                                            <span class="cnm-sl-ch-name"><?php echo esc_html((string) ($chNode['chapter_name'] ?? $chNode['title'] ?? '')); ?></span>
                                             <span class="cnm-sl-ch-score"><?php echo $chAcc !== null ? esc_html((string) $chAcc . '%') : esc_html(ucwords(str_replace('_', ' ', $chStatus))); ?></span>
                                         </button>
                                     <?php else: ?>
@@ -442,8 +442,8 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                                            data-ch-title="<?php echo esc_attr((string) ($chNode['title'] ?? '')); ?>"
                                            data-ch-meta="<?php echo esc_attr($chAria); ?>"
                                            aria-label="<?php echo esc_attr($chAria); ?>">
-                                            <span class="cnm-sl-ch-subj" data-no-i18n="1"><?php echo esc_html((string) ($chNode['subject_name'] ?? '')); ?></span>
-                                            <span class="cnm-sl-ch-name" data-no-i18n="1"><?php echo esc_html((string) ($chNode['chapter_name'] ?? $chNode['title'] ?? '')); ?></span>
+                                            <span class="cnm-sl-ch-subj"><?php echo esc_html((string) ($chNode['subject_name'] ?? '')); ?></span>
+                                            <span class="cnm-sl-ch-name"><?php echo esc_html((string) ($chNode['chapter_name'] ?? $chNode['title'] ?? '')); ?></span>
                                             <span class="cnm-sl-ch-score"><?php echo $chAcc !== null ? esc_html((string) $chAcc . '%') : esc_html(ucwords(str_replace('_', ' ', $chStatus))); ?></span>
                                         </a>
                                     <?php endif; ?>

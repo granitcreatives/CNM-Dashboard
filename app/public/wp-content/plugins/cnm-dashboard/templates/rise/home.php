@@ -377,6 +377,23 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                                 </label>
                             </div>
                         </div>
+
+                        <!-- Wave 3: Pre-Exam 60s Calm Breathing Prompt (Configurable via Student Settings) -->
+                        <div id="cnmRisePreExamBreathPrompt" style="display: none; background: rgba(78, 205, 196, 0.08); border: 1px solid rgba(78, 205, 196, 0.28); border-radius: 12px; padding: 16px; margin-top: 16px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                                <div>
+                                    <div style="font-weight: 700; color: #4ECDC4; font-size: 14px; margin-bottom: 4px;">🧘 Pre-Exam Reset: Calm 60s Breathing Cue</div>
+                                    <div style="font-size: 12px; color: #94A3B8;">Lower pre-mock cortisol before the timer begins. Deep belly breaths steady adrenaline.</div>
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <button type="button" class="btn sm" id="cnmBtnRiseStartBreath" style="background: rgba(78, 205, 196, 0.16); border: 1px solid #4ECDC4; color: #4ECDC4; min-height: 44px; padding: 0 14px; font-weight: 600;">60s Calm Breath</button>
+                                    <button type="button" class="btn sm" id="cnmBtnRiseSkipBreath" style="background: transparent; border: 1px solid #223249; color: #94A3B8; min-height: 44px; padding: 0 14px;">Start Rehearsal Now &rarr;</button>
+                                </div>
+                            </div>
+                            <div id="cnmRiseBreathCountdown" style="display: none; margin-top: 12px; text-align: center; font-size: 14px; color: #F8FAFC;">
+                                Breathe smoothly: Inhale (4s) &middot; Hold (4s) &middot; Exhale (4s) &middot; <strong id="cnmRiseBreathSecs" style="color: #4ECDC4;">60s</strong> remaining
+                            </div>
+                        </div>
                     </div>
                 </div>
             </form>
@@ -832,12 +849,49 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
 
                 const rehearsal = data.data && data.data.rehearsal ? data.data.rehearsal : data.data;
                 const uid = rehearsal.attempt_uid;
-                feedback.textContent = 'Rehearsal started! Navigating to examination cockpit...';
-                feedback.style.color = '#10B981';
+                const targetUrl = '/dashboard/rise/rehearsal/' + encodeURIComponent(uid);
 
-                setTimeout(() => {
-                    window.location.href = '/dashboard/rise/rehearsal/' + encodeURIComponent(uid);
-                }, 300);
+                const hasBreathing = !window.CNM_STUDENT_PREFS || !window.CNM_STUDENT_PREFS.prefs || !window.CNM_STUDENT_PREFS.prefs.tools || window.CNM_STUDENT_PREFS.prefs.tools.rise_pre_exam_breathing !== false;
+                const breathPrompt = document.getElementById('cnmRisePreExamBreathPrompt');
+
+                if (hasBreathing && breathPrompt) {
+                    feedback.textContent = 'Rehearsal generated! Take a calm 60s breath or proceed immediately.';
+                    feedback.style.color = '#4ECDC4';
+                    breathPrompt.style.display = 'block';
+                    breathPrompt.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                    const skipBtn = document.getElementById('cnmBtnRiseSkipBreath');
+                    const breathBtn = document.getElementById('cnmBtnRiseStartBreath');
+                    const countdownEl = document.getElementById('cnmRiseBreathCountdown');
+                    const secsEl = document.getElementById('cnmRiseBreathSecs');
+
+                    if (skipBtn) {
+                        skipBtn.onclick = function() {
+                            window.location.href = targetUrl;
+                        };
+                    }
+                    if (breathBtn) {
+                        breathBtn.onclick = function() {
+                            breathBtn.disabled = true;
+                            if (countdownEl) countdownEl.style.display = 'block';
+                            let bSec = 60;
+                            const bTimer = setInterval(() => {
+                                bSec--;
+                                if (secsEl) secsEl.textContent = bSec + 's';
+                                if (bSec <= 0) {
+                                    clearInterval(bTimer);
+                                    window.location.href = targetUrl;
+                                }
+                            }, 1000);
+                        };
+                    }
+                } else {
+                    feedback.textContent = 'Rehearsal started! Navigating to examination cockpit...';
+                    feedback.style.color = '#10B981';
+                    setTimeout(() => {
+                        window.location.href = targetUrl;
+                    }, 300);
+                }
             } catch (err) {
                 feedback.textContent = err.message || 'Error starting rehearsal.';
                 feedback.style.color = '#F43F5E';

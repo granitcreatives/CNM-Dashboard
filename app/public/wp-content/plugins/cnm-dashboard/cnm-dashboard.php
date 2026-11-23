@@ -20,6 +20,7 @@ if ( ! defined( 'CNM_DASHBOARD_DIR' ) ) {
 require_once plugin_dir_path( __FILE__ ) . 'app/Autoloader.php';
 require_once plugin_dir_path( __FILE__ ) . 'app/helpers.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/i18n-hinglish.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/student-settings-helper.php';
 
 // 2. Initialize Autoloading
 \CNM\Dashboard\App\Autoloader::register();

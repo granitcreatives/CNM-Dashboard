@@ -807,13 +807,22 @@ class StudentPulseService {
         $examType = $current['exam_type'];
         $parsedYearFromExam = null;
 
-        if (array_key_exists('exam_type', $input) && trim((string) $input['exam_type']) !== '') {
+        // Admission Lock: Check if caller is student and if admission record is locked
+        $isAdmin = (function_exists('cnm_is_admin_console_request') && cnm_is_admin_console_request())
+            || (function_exists('current_user_can') && current_user_can('manage_options'));
+        $existingAdmissionExam = (string) get_user_meta($studentId, 'cnm_target_exam', true);
+        $existingAdmissionYear = (string) get_user_meta($studentId, 'cnm_target_year', true);
+        $isAdmissionLocked = !$isAdmin && (!empty($existingAdmissionExam) || !empty($current['exam_type']));
+
+        if (!$isAdmissionLocked && array_key_exists('exam_type', $input) && trim((string) $input['exam_type']) !== '') {
             [$rawExam, $parsedYearFromExam] = $this->splitExamTypeAndYear((string) $input['exam_type']);
             $allowed = ['JEE', 'JEE MAIN', 'JEE ADVANCED', 'NEET', 'NEET UG'];
             if (!in_array($rawExam, $allowed, true)) {
                 throw new InvalidArgumentException('Exam type must be JEE or NEET.');
             }
             $examType = $rawExam;
+        } elseif ($isAdmissionLocked && !empty($existingAdmissionExam)) {
+            $examType = $existingAdmissionExam;
         }
 
         $isNeet = (stripos($examType, 'NEET') !== false);
@@ -836,14 +845,18 @@ class StudentPulseService {
         }
 
         $targetYear = (int) $current['target_year'];
-        $hasExplicitYear = array_key_exists('target_year', $input)
-            && $input['target_year'] !== ''
-            && $input['target_year'] !== null
-            && is_numeric($input['target_year']);
-        if ($hasExplicitYear) {
-            $targetYear = max(2025, min(2035, (int) $input['target_year']));
-        } elseif ($parsedYearFromExam !== null) {
-            $targetYear = $parsedYearFromExam;
+        if ($isAdmissionLocked && !empty($existingAdmissionYear) && is_numeric($existingAdmissionYear)) {
+            $targetYear = (int) $existingAdmissionYear;
+        } else {
+            $hasExplicitYear = array_key_exists('target_year', $input)
+                && $input['target_year'] !== ''
+                && $input['target_year'] !== null
+                && is_numeric($input['target_year']);
+            if ($hasExplicitYear) {
+                $targetYear = max(2025, min(2035, (int) $input['target_year']));
+            } elseif ($parsedYearFromExam !== null) {
+                $targetYear = $parsedYearFromExam;
+            }
         }
 
         $payload = [
@@ -856,7 +869,9 @@ class StudentPulseService {
 
         update_user_meta($studentId, self::META_DREAM_TARGET, $payload);
         $normalizedExam = $isNeet ? 'NEET' : 'JEE';
-        update_user_meta($studentId, 'cnm_target_exam', $normalizedExam);
+        if (!$isAdmissionLocked || empty($existingAdmissionExam)) {
+            update_user_meta($studentId, 'cnm_target_exam', $normalizedExam);
+        }
 
         return $this->getDreamTarget($studentId);
     }

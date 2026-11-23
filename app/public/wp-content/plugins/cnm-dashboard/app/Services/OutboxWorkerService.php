@@ -870,6 +870,11 @@ class OutboxWorkerService {
                         }
 
                         if ($eventType === 'live_session_reminder') {
+                            // Check student notification preference
+                            if (!$this->isStudentNotificationEnabled($studentId, 'email_live_reminders')) {
+                                return;
+                            }
+
                             // If session was cancelled, suppress reminder delivery
                             if (($session['status'] ?? '') === 'cancelled') {
                                 return;
@@ -1716,6 +1721,9 @@ class OutboxWorkerService {
      */
     protected function stageDoubtWhatsAppNotificationContract(int $studentId, array $payload, ?object $job = null): void {
         $eventType = (string) ($job->event_type ?? ($payload['event_type'] ?? 'doubt_submitted'));
+        if (($eventType === 'doubt_replied' || strpos($eventType, 'doubt_reply') !== false) && !$this->isStudentNotificationEnabled($studentId, 'email_doubt_replies')) {
+            return;
+        }
         $safeParams = [
             'subject_name'    => sanitize_text_field((string) ($payload['subject_name'] ?? 'Academic')),
             'topic_name'      => sanitize_text_field((string) ($payload['topic_name'] ?? 'Lesson')),
@@ -1819,5 +1827,27 @@ class OutboxWorkerService {
             : new \CNM\Dashboard\App\Database\IdentityRepository($this->wpdb);
 
         return $identityRepo->syncIdentityOnAdmission($studentId, $payload);
+    }
+
+    /**
+     * Check if a specific notification category is enabled in student settings.
+     * Defaults to true if preference is unspecified.
+     *
+     * @param int $studentId
+     * @param string $type
+     * @return bool
+     */
+    protected function isStudentNotificationEnabled(int $studentId, string $type): bool {
+        if ($studentId <= 0) {
+            return true;
+        }
+        if (function_exists('cnm_get_student_preferences')) {
+            $prefs = cnm_get_student_preferences($studentId);
+            $notifs = $prefs['notifications'] ?? [];
+            if (array_key_exists($type, $notifs)) {
+                return (bool) $notifs[$type];
+            }
+        }
+        return true;
     }
 }
