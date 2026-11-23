@@ -151,7 +151,7 @@
     --rh-radius-card: var(--cnm-refocus-radius-card);
 
     /* Typography Stack */
-    --cnm-refocus-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --cnm-refocus-font-sans: 'Inter', 'Noto Sans Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', 'Mangal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     --font-sans: var(--cnm-refocus-font-sans);
 
     /* Base Layout */
@@ -7202,3 +7202,108 @@ select.cnm-revisit-select,
 
 
 
+
+/* ==========================================================================
+ * Bilingual Toggle (EN | हिं) & Devanagari Typography Rules
+ * ========================================================================== */
+.cnm-lang-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 999px;
+    background: rgba(17, 26, 43, 0.92);
+    border: 1px solid #2B3B52;
+    gap: 2px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.cnm-lang-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 38px;
+    padding: 0 11px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #BBC7D8;
+    font-family: 'Inter', 'Noto Sans Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', 'Mangal', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cnm-lang-btn:hover,
+.cnm-lang-btn:focus-visible {
+    color: #F4F7FC;
+    background: rgba(255, 255, 255, 0.06);
+    outline: none;
+}
+
+.cnm-lang-btn.is-active {
+    background: #F2B84B;
+    color: #17120A;
+}
+
+.cnm-lang-toggle--sidebar {
+    width: 100%;
+    justify-content: center;
+}
+
+.cnm-lang-toggle--sidebar .cnm-lang-btn {
+    flex: 1 1 0;
+}
+
+.cnm-lang-toggle--settings {
+    display: inline-flex;
+}
+
+.cnm-lang-toggle--settings .cnm-lang-btn {
+    padding: 0 16px;
+    font-size: 13px;
+}
+
+/* 320px Mobile Header Safety: show only the 1-tap alternate language pill inside top header bars */
+@media (max-width: 640px) {
+    .cnm-header-bar .cnm-lang-toggle .cnm-lang-btn.is-active,
+    .cnm-rh-topbar-actions .cnm-lang-toggle .cnm-lang-btn.is-active {
+        display: none;
+    }
+    .cnm-header-bar .cnm-lang-toggle .cnm-lang-btn,
+    .cnm-rh-topbar-actions .cnm-lang-toggle .cnm-lang-btn {
+        padding: 0 9px;
+        min-width: 34px;
+    }
+    .cnm-header-right {
+        gap: 6px !important;
+    }
+}
+
+/* Devanagari Line-Height & Shirorekha Integrity when Hinglish is active */
+html[data-cnm-lang="hi"] body,
+html[data-cnm-lang="hi"] .cnm-refocus-theme,
+html[data-cnm-lang="hi"] .cnm-dashboard-theme {
+    font-family: 'Inter', 'Noto Sans Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', 'Mangal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html[data-cnm-lang="hi"] h1,
+html[data-cnm-lang="hi"] h2,
+html[data-cnm-lang="hi"] h3 {
+    line-height: 1.34;
+}
+
+html[data-cnm-lang="hi"] .eyebrow,
+html[data-cnm-lang="hi"] .workspace-label,
+html[data-cnm-lang="hi"] .cnm-tb-eyebrow,
+html[data-cnm-lang="hi"] .cnm-rh-eyebrow,
+html[data-cnm-lang="hi"] .tag,
+html[data-cnm-lang="hi"] .cnm-fresh-slate-eyebrow {
+    letter-spacing: 0.01em !important;
+    text-transform: none;
+}

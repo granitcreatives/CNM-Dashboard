@@ -18,7 +18,7 @@ $restNonce = wp_create_nonce('wp_rest');
             <p>Cohort masterclasses, doubt workshops, and mentor check-ins with external conferencing.</p>
         </div>
         <div class="date">
-            <span class="tag">🌍 Timezone: <strong id="studentLocalTz" style="color: var(--gold);">Detecting...</strong></span>
+            <span class="tag">🌍 Timezone: <strong id="studentLocalTz" data-no-i18n="1" style="color: var(--gold);">Detecting...</strong></span>
         </div>
     </div>
 

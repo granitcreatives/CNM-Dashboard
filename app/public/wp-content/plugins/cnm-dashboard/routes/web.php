@@ -480,6 +480,9 @@ $router->post('/refocus/progress-wins/personal-win/delete', \CNM\Dashboard\App\C
 $router->post('/refocus/progress-wins/favourite', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@setFavourite');
 $router->post('/refocus/progress-wins/private-note', \CNM\Dashboard\App\Controllers\RefocusProgressWinsController::class . '@savePrivateNote');
 
+// 27b. Student Preferences (Bilingual UI Language Toggle)
+$router->post('/student/preferences/lang', \CNM\Dashboard\App\Controllers\StudentLanguageController::class . '@updateLanguage');
+
 // 28. Programme Modular Routes (Isolated per Builder Swarm Agent)
 $cnmRoutesDir = __DIR__;
 if (file_exists($cnmRoutesDir . '/reconnect-authoring.php')) {

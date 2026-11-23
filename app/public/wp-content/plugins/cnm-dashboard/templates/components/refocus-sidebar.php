@@ -147,6 +147,12 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
                 Programs
             </a>
         </div>
+        <?php
+        $refocusUiLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang((int) ($targetStudentId ?? 0)) : 'en';
+        if (function_exists('cnm_render_lang_toggle_html')) {
+            echo cnm_render_lang_toggle_html($refocusUiLang, 'sidebar');
+        }
+        ?>
     </div>
 
     <div class="cnm-rh-overview-wrap">
@@ -483,5 +489,25 @@ if (!defined('CNM_COMMAND_PALETTE_RENDERED')) {
         require_once dirname(__DIR__, 2) . '/helpers.php';
     }
     echo cnm_view('components/command-palette', ['dto' => $dto ?? null]);
+}
+if (!defined('CNM_I18N_ASSETS_RENDERED')) {
+    define('CNM_I18N_ASSETS_RENDERED', true);
+    $cnmRfPluginFile = defined('CNM_DASHBOARD_DIR')
+        ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+        : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
+    $cnmRfLangCfg = function_exists('cnm_get_lang_client_config')
+        ? cnm_get_lang_client_config((int) ($targetStudentId ?? 0))
+        : ['lang' => 'en', 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
+    $cnmRfDictDisk = dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js';
+    $cnmRfI18nDisk = dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js';
+    $cnmRfDictVer  = is_file($cnmRfDictDisk) ? (string) filemtime($cnmRfDictDisk) : '1.0.0';
+    $cnmRfI18nVer  = is_file($cnmRfI18nDisk) ? (string) filemtime($cnmRfI18nDisk) : '1.0.0';
+    $cnmRfDictUrl  = plugins_url('assets/js/cnm-i18n-dict.js', $cnmRfPluginFile);
+    $cnmRfI18nUrl  = plugins_url('assets/js/cnm-i18n.js', $cnmRfPluginFile);
+    ?>
+    <script>window.CNM_LANG_CONFIG = window.CNM_LANG_CONFIG || <?php echo wp_json_encode($cnmRfLangCfg); ?>;</script>
+    <script src="<?php echo esc_url($cnmRfDictUrl); ?>?ver=<?php echo esc_attr($cnmRfDictVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmRfI18nUrl); ?>?ver=<?php echo esc_attr($cnmRfI18nVer); ?>" defer></script>
+    <?php
 }
 ?>

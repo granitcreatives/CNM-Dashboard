@@ -98,7 +98,8 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
 };
 ?>
 <!DOCTYPE html>
-<html <?php language_attributes(); ?>>
+<?php $cnmRfPageLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang((int) ($student['id'] ?? $studentId ?? 0)) : 'en'; ?>
+<html lang="<?php echo esc_attr($cnmRfPageLang); ?>" data-cnm-lang="<?php echo esc_attr($cnmRfPageLang); ?>">
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1430,6 +1431,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
             </nav>
 
             <div class="cnm-rh-topbar-actions">
+                    <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmRfPageLang ?? 'en', 'header'); } ?>
                 <?php if ($status === 'ok' || $status === 'unavailable'): ?>
                     <button type="button" class="cnm-rh-refresh-btn" id="cnmRhRefreshBtn" aria-label="Refresh REFOCUS Overview">
                         <span>&#8635;</span>

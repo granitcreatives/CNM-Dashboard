@@ -315,12 +315,12 @@ $debriefCardPayload = [
                             </div>
                         </div>
 
-                        <div class="cnm-rise-review-q-text">
+                        <div class="cnm-rise-review-q-text" data-no-i18n="1">
                             <?php echo esc_html($q['question_text']); ?>
                         </div>
 
                         <!-- Choices comparison -->
-                        <div class="cnm-rise-review-choices">
+                        <div class="cnm-rise-review-choices" data-no-i18n="1">
                             <?php foreach ($q['choices'] as $c): ?>
                                 <?php
                                 $isChosen = ($q['selected_choice_id'] === $c['id']);
@@ -345,7 +345,7 @@ $debriefCardPayload = [
 
                         <!-- Authoritative Solution Explanation -->
                         <?php if (!empty($q['explanation'])): ?>
-                            <div class="cnm-rise-explanation-box">
+                            <div class="cnm-rise-explanation-box" data-no-i18n="1">
                                 <strong>Solution &amp; Rationale:</strong>
                                 <p><?php echo esc_html($q['explanation']); ?></p>
                             </div>

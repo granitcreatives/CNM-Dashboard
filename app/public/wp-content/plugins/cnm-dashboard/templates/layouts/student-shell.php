@@ -166,9 +166,17 @@ $katexCssUrl              = plugins_url('assets/vendor/katex/katex.min.css', $pl
 $katexJsUrl               = plugins_url('assets/vendor/katex/katex.min.js', $pluginMainFile);
 $katexAutoRenderJsUrl     = plugins_url('assets/vendor/katex/auto-render.min.js', $pluginMainFile);
 $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginMainFile);
+$cnmUiLang                = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($targetStudentId) : 'en';
+$cnmLangCfg               = function_exists('cnm_get_lang_client_config') ? cnm_get_lang_client_config($targetStudentId) : ['lang' => $cnmUiLang, 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
+$cnmI18nDictDisk          = dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js';
+$cnmI18nDisk              = dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js';
+$cnmI18nDictVer           = is_file($cnmI18nDictDisk) ? (string) filemtime($cnmI18nDictDisk) : (string) $version;
+$cnmI18nVer               = is_file($cnmI18nDisk) ? (string) filemtime($cnmI18nDisk) : (string) $version;
+$cnmI18nDictUrl           = plugins_url('assets/js/cnm-i18n-dict.js', $pluginMainFile);
+$cnmI18nUrl               = plugins_url('assets/js/cnm-i18n.js', $pluginMainFile);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?php echo esc_attr($cnmUiLang); ?>" data-cnm-lang="<?php echo esc_attr($cnmUiLang); ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -189,6 +197,7 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
         window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
         window.wpApiSettings.nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
         window.wpApiSettings.student_id = <?php echo (int) $targetStudentId; ?>;
+        window.CNM_LANG_CONFIG = <?php echo wp_json_encode($cnmLangCfg); ?>;
         window.CNM_SHELL_PULSE = <?php echo wp_json_encode([
             'available'       => (bool) $shellPulse['available'],
             'studentId'       => (int) $targetStudentId,
@@ -275,6 +284,7 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
                         <?php echo esc_html($dto->targetExam ?: 'JEE'); ?>
                     </span>
+                    <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmUiLang, 'header'); } ?>
                     <div class="cnm-header-dropdown" id="cnmHeaderProgramsDropdown">
                         <button type="button" class="cnm-header-programs-btn" id="cnmHeaderProgramsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderProgramsMenu" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">
                             <span>Programs</span>
@@ -385,6 +395,8 @@ $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginM
     $microRewardsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-micro-rewards.js';
     $microRewardsVer  = is_file($microRewardsDisk) ? (string) filemtime($microRewardsDisk) : (string) $version;
     ?>
+    <script src="<?php echo esc_url($cnmI18nDictUrl); ?>?ver=<?php echo esc_attr($cnmI18nDictVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmI18nUrl); ?>?ver=<?php echo esc_attr($cnmI18nVer); ?>" defer></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'cnm-micro-rewards.js', $app_js_url)); ?>?ver=<?php echo esc_attr($microRewardsVer); ?>" defer></script>
     <script src="<?php echo esc_url($katexJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($katexAutoRenderJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>

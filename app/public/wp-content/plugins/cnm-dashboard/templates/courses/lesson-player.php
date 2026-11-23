@@ -280,7 +280,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                     : site_url('/dashboard/courses/lesson/' . $cId);
             ?>
                 <a href="<?php echo esc_url($cLessonHref); ?>" class="cnm-mobile-outline-link <?php echo $isSelected ? 'selected' : ''; ?>" data-lesson-id="<?php echo esc_attr($cId); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); color: <?php echo $isSelected ? 'var(--gold)' : 'var(--text)'; ?>; background: <?php echo $isSelected ? 'rgba(242, 184, 75, 0.12)' : 'transparent'; ?>; text-decoration: none;">
-                    <span>
+                    <span data-no-i18n="1">
                         <?php if ($isLessonDone): ?><span style="color: var(--green);">✓</span> <?php else: ?><?php echo esc_html($idx + 1); ?>. <?php endif; ?>
                         <?php echo esc_html($cLesson['title']); ?>
                     </span>
@@ -691,9 +691,9 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                             data-timestamp="<?php echo esc_attr($oSec); ?>">
                                         <span class="tag gold cnm-outline-time-badge" style="font-family: monospace; flex-shrink: 0;"><?php echo esc_html(gmdate('i:s', $oSec)); ?></span>
                                         <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-                                            <strong style="color: #F4F7FC; font-weight: 600;"><?php echo esc_html($oItem['title'] ?? ''); ?></strong>
+                                            <strong data-no-i18n="1" style="color: #F4F7FC; font-weight: 600;"><?php echo esc_html($oItem['title'] ?? ''); ?></strong>
                                             <?php if (!empty($oItem['summary'])): ?>
-                                                <span class="mini" style="color: #BBC7D8;"><?php echo esc_html($oItem['summary']); ?></span>
+                                                <span class="mini" data-no-i18n="1" style="color: #BBC7D8;"><?php echo esc_html($oItem['summary']); ?></span>
                                             <?php endif; ?>
                                         </span>
                                     </button>
@@ -712,7 +712,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                 <small style="letter-spacing: 0.5px; text-transform: uppercase;"><?php echo $isReinforce ? 'Supplementary material (PDF)' : 'Protected Study Material (PDF)'; ?></small>
                                 <div style="font-weight: 600; color: var(--text); margin-top: 2px; display: flex; align-items: center; gap: 6px;">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                                    <span><?php echo esc_html($lesson['resource_title'] ?: ($lesson['title'] . ' Notes')); ?></span>
+                                    <span data-no-i18n="1"><?php echo esc_html($lesson['resource_title'] ?: ($lesson['title'] . ' Notes')); ?></span>
                                 </div>
                             </div>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -1633,13 +1633,13 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                                 <strong>Question #<?php echo esc_html($qResult['order_index'] ?? $qId); ?></strong>
                                                 <span class="tag <?php echo $isQCorrect ? '' : 'gold'; ?>"><?php echo $isQCorrect ? 'Correct' : 'Incorrect'; ?></span>
                                             </div>
-                                            <div style="font-size: 13px; margin-bottom: 8px;"><?php echo esc_html($qResult['question_text'] ?? $qResult['prompt'] ?? ''); ?></div>
+                                            <div data-no-i18n="1" style="font-size: 13px; margin-bottom: 8px;"><?php echo esc_html($qResult['question_text'] ?? $qResult['prompt'] ?? ''); ?></div>
                                             <div class="mini">
                                                 Your answer: <strong style="color: var(--text);"><?php echo esc_html($userAns); ?></strong> · 
                                                 Correct: <strong style="color: var(--gold);"><?php echo esc_html($correctAns); ?></strong>
                                             </div>
                                             <?php if (!empty($qResult['explanation'])): ?>
-                                                <div class="feedback" style="margin-top: 10px; font-size: 12px;">
+                                                <div class="feedback" data-no-i18n="1" style="margin-top: 10px; font-size: 12px;">
                                                     <?php echo esc_html($qResult['explanation']); ?>
                                                 </div>
                                             <?php endif; ?>
@@ -1687,17 +1687,17 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                         $selectedChoice = $savedAnswers[$qId] ?? null;
                                     ?>
                                         <div class="cnm-quiz-question-box" id="checkpoint-active-q-<?php echo esc_attr($qId); ?>" data-question-id="<?php echo esc_attr($qId); ?>">
-                                            <div style="font-weight: 600; margin-bottom: 10px; color: var(--text);">
+                                            <div data-no-i18n="1" style="font-weight: 600; margin-bottom: 10px; color: var(--text);">
                                                 <?php echo esc_html($qIdx + 1); ?>. <?php echo esc_html($q['question_text'] ?? $q['prompt'] ?? ''); ?>
                                             </div>
-                                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                            <div data-no-i18n="1" style="display: flex; flex-direction: column; gap: 8px;">
                                                 <?php foreach ($q['choices'] as $ch): 
                                                     $isSel = ($selectedChoice === $ch['id']);
                                                 ?>
                                                     <label class="answer <?php echo $isSel ? 'selected' : ''; ?>" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 14px; cursor: pointer;">
                                                         <input type="radio" name="checkpoint_q_<?php echo esc_attr($qId); ?>" value="<?php echo esc_attr($ch['id']); ?>" <?php echo $isSel ? 'checked' : ''; ?> class="cnm-quiz-choice-input" style="accent-color: var(--gold); cursor: pointer;">
                                                         <strong style="color: var(--gold);"><?php echo esc_html($ch['id']); ?>.</strong>
-                                                        <span><?php echo esc_html($ch['text']); ?></span>
+                                                        <span data-no-i18n="1"><?php echo esc_html($ch['text']); ?></span>
                                                     </label>
                                                 <?php endforeach; ?>
                                             </div>

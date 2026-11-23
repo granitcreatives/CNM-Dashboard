@@ -98,12 +98,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <span>Search topics or tools...</span>
                 </button>
                 <?php if (!empty($switchedStudentId)): ?>
-                    <span class="sample" style="color: var(--gold);">ADMIN PREVIEW &middot; <?php echo esc_html($dto->userName); ?></span>
+                    <span class="sample" data-no-i18n="1" style="color: var(--gold);">ADMIN PREVIEW &middot; <?php echo esc_html($dto->userName); ?></span>
                 <?php else: ?>
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
                         <?php echo esc_html($targetExamLabel); ?>
                     </span>
                 <?php endif; ?>
+                <?php $cnmOverviewUiLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang((int) ($targetStudentId ?? 0)) : 'en'; if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmOverviewUiLang, 'header'); } ?>
                 <div class="cnm-header-dropdown" id="cnmHeaderProgramsDropdown">
                     <button type="button" class="cnm-header-programs-btn" id="cnmHeaderProgramsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderProgramsMenu" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; cursor: pointer;">
                         <span>Programs</span>
@@ -1379,7 +1380,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <article class="card course">
                                 <div class="course-art"><?php echo esc_html($initials); ?></div>
                                 <small><?php echo esc_html($subText); ?></small>
-                                <h3><?php echo esc_html($crsTitle); ?></h3>
+                                <h3 data-no-i18n="1"><?php echo esc_html($crsTitle); ?></h3>
                                 <p class="mini"><?php echo $prog > 0 ? esc_html(round($prog) . '% completed') : 'Ready when you are'; ?></p>
                                 <div class="bar"><i style="width: <?php echo esc_attr($prog); ?>%"></i></div>
                                 <a class="btn <?php echo $prog > 0 ? 'primary' : ''; ?>" href="/dashboard/courses/<?php echo esc_attr($crsId); ?>">
@@ -3734,6 +3735,17 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                 <!-- Operator Experience Panel (Synced with Dopamine HUD & RECONNECT LocalStorage) -->
                 <div class="cnm-operator-prefs-panel" id="cnmOperatorPrefsPanel" role="region" aria-label="Workspace Preferences">
+                    <div class="cnm-operator-pref-card" id="cnmSettingsLangPrefCard">
+                        <div>
+                            <span class="cnm-operator-pref-kicker">🌐 DASHBOARD LANGUAGE</span>
+                            <strong>Dashboard Language</strong>
+                            <p>Switch between English and Conversational Hinglish (Devanagari).</p>
+                        </div>
+                        <div class="cnm-lang-toggle cnm-lang-toggle--settings" id="cnmLangToggle_settings" role="group" aria-label="Dashboard Language" data-no-i18n="1">
+                            <button type="button" class="cnm-lang-btn<?php echo (($cnmOverviewUiLang ?? 'en') !== 'hi') ? ' is-active' : ''; ?>" data-cnm-lang-btn="en" aria-pressed="<?php echo (($cnmOverviewUiLang ?? 'en') !== 'hi') ? 'true' : 'false'; ?>">English</button>
+                            <button type="button" class="cnm-lang-btn<?php echo (($cnmOverviewUiLang ?? 'en') === 'hi') ? ' is-active' : ''; ?>" data-cnm-lang-btn="hi" aria-pressed="<?php echo (($cnmOverviewUiLang ?? 'en') === 'hi') ? 'true' : 'false'; ?>">हिंदी · Hinglish</button>
+                        </div>
+                    </div>
                     <div class="cnm-operator-pref-card">
                         <div>
                             <span class="cnm-operator-pref-kicker">🎯 TARGET EXAM &amp; GOAL</span>
