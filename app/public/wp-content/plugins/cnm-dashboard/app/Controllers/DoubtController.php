@@ -152,6 +152,10 @@ class DoubtController {
         }
 
         $params = $this->extractParams($request);
+        $doubtType = !empty($params['doubt_type']) ? sanitize_text_field((string) $params['doubt_type']) : null;
+        if (!isset($params['video_timestamp_seconds']) && isset($params['timestamp_seconds'])) {
+            $params['video_timestamp_seconds'] = $params['timestamp_seconds'];
+        }
         $courseId = (int) ($params['course_id'] ?? 0);
         $lessonId = (int) ($params['lesson_id'] ?? 0);
         $title = trim(sanitize_text_field((string) ($params['title'] ?? '')));
@@ -296,6 +300,7 @@ class DoubtController {
                 'source_context'          => $sourceContext,
                 'context_note'            => $contextNote,
                 'draft_uid'               => $draftUid,
+                'doubt_type'              => $doubtType,
             ]);
 
             $doubt['lesson_title'] = $lesson['title'] ?? '';
@@ -741,6 +746,9 @@ class DoubtController {
         }
         if ($request->get_param('lesson_id')) {
             $filters['lesson_id'] = (int) $request->get_param('lesson_id');
+        }
+        if ($request->get_param('doubt_type')) {
+            $filters['doubt_type'] = sanitize_text_field((string) $request->get_param('doubt_type'));
         }
 
         try {

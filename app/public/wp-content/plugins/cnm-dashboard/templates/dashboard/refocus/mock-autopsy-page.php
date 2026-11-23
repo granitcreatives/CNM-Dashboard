@@ -300,16 +300,6 @@ $bootPayload = [
                             <span class="cnm-step-eta-pill">Step 2 &middot; ~90s</span>
                             <span class="cnm-step-eta-pill">Step 3 &middot; ~30s</span>
                         </div>
-                        <div class="cnm-next-step-why-grid" style="margin-bottom: 0;">
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                <span class="cnm-next-step-why-kicker">Logical Why</span>
-                                <p class="cnm-next-step-why-text">Fixing 1 recurring error pattern recovers +4 to +8 marks on your next mock.</p>
-                            </div>
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                                <p class="cnm-next-step-why-text">You don't need to analyze the whole paper at once &mdash; tag just 1 slip and save safely.</p>
-                            </div>
-                        </div>
                     </section>
                 <?php endif; ?>
                 <!-- Wave 2: Marks-Recovery Conversion Funnel Strip -->
@@ -320,7 +310,7 @@ $bootPayload = [
                             <h2 class="cnm-w2-title">Turn test slips into scheduled practice &amp; verified reassessment</h2>
                         </div>
                         <span class="cnm-w2-pill cnm-w2-pill--gold" id="cnmMaFunnelBadge">
-                            <?php echo esc_html(count($eligibleTests) > 0 ? (count($eligibleTests) . ' eligible tests tracked') : 'Authoritative test log'); ?>
+                            <?php echo esc_html(count($eligibleTests) > 0 ? (count($eligibleTests) . ' eligible tests tracked') : 'Recorded Tests'); ?>
                         </span>
                     </div>
                     <div class="cnm-ma-funnel-grid">
@@ -388,7 +378,7 @@ $bootPayload = [
 
                         <div class="cnm-ma-mobile-step-meta" id="cnmMaMobileStepMeta"></div>
 
-                        <div class="cnm-ma-stats-strip" id="cnmMaStatsStrip" aria-label="Authoritative test statistics"></div>
+                        <div class="cnm-ma-stats-strip" id="cnmMaStatsStrip" aria-label="Test statistics"></div>
                     </div>
 
                     <!-- 3-Step Flow Stepper -->

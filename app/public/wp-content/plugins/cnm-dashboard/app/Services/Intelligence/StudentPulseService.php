@@ -216,7 +216,7 @@ class StudentPulseService {
             return [
                 'headline'                            => 'Calibrate Your Daily 3-Move Plan',
                 'subheadline'                         => 'Sign in as a student to compute live retention alerts and solving speed.',
-                'readiness_trend_label'               => 'Calibrating Baseline',
+                'readiness_trend_label'               => 'Getting Started',
                 'readiness_tone'                      => 'neutral',
                 'forgetting_curve_due'                => 0,
                 'overdue_review_label'                => 'Queue clear',
@@ -227,7 +227,7 @@ class StudentPulseService {
                 'tests_completed'                     => 0,
                 'active_days'                         => 0,
                 'active_days_28d'                     => 0,
-                'calibration_message'          => 'Calibrating — complete 1 mock or 3 study days to unlock trajectory',
+                'calibration_message'          => 'Complete 1 mock or 3 study days to see rank projection',
                 'has_error_dna'                => false,
                 'weekly_subject_mix'           => [
                     ['subject' => 'Physics', 'minutes' => 0, 'sessions' => 0, 'pct' => 0],
@@ -349,11 +349,11 @@ class StudentPulseService {
         }
         $activeDays = (int) ($hb['summary']['active_days_84d'] ?? 0);
         $isCalibrating = ($testsCompleted === 0 && $activeDays < 3);
-        $calibrationMessage = 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
+        $calibrationMessage = 'Complete 1 mock or 3 study days to see rank projection';
         $hasErrorDna = ((int) ($dnaAndMarks['error_dna']['total'] ?? 0)) > 0;
 
         if ($readinessScore === null || $readinessScore <= 0 || $isCalibrating) {
-            $readinessTrendLabel = 'Calibrating Baseline';
+            $readinessTrendLabel = 'Getting Started';
             $readinessTone = 'neutral';
         } elseif ($scoreDeltaLabel !== '') {
             $readinessTrendLabel = "Readiness {$readinessScore}% · {$scoreDeltaLabel}";
@@ -2197,7 +2197,7 @@ class StudentPulseService {
             'is_calibrating'      => true,
             'tests_completed'     => 0,
             'active_days'         => 0,
-            'calibration_message' => 'Calibrating — complete 1 mock or 3 study days to unlock trajectory',
+            'calibration_message' => 'Complete 1 mock or 3 study days to see rank projection',
             'has_error_dna'       => false,
             'overdue_review_label'=> 'Queue clear',
             'generated_at'        => $nowIst->format('Y-m-d H:i:s'),
@@ -2222,7 +2222,7 @@ class StudentPulseService {
                 'independent_solved'  => 0,
                 'pace_delta_seconds'  => null,
                 'pace_status'         => 'calibrating',
-                'pace_label'          => 'Calibrating Pace',
+                'pace_label'          => 'Building Pace',
                 'active_combo_streak' => 0,
             ],
             'unlockable_marks' => 0,

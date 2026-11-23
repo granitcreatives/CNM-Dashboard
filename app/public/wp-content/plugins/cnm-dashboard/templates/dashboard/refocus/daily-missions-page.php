@@ -318,7 +318,7 @@ $renderNavIcon = static function (string $key): string {
                 <?php
                 $hudOffset = round(138.23 * (1.0 - ($completionPct / 100.0)), 2);
                 ?>
-                <!-- Daily Execution HUD & Single-Domino Focus Mode -->
+                <!-- Daily Execution HUD & Focus Mode -->
                 <section class="cnm-dm-execution-hud" id="cnmDmExecutionHud" aria-label="Daily execution HUD and domino focus mode">
                     <div class="cnm-dm-hud-left">
                         <div class="cnm-dm-hud-ring-wrap" aria-hidden="true">
@@ -337,7 +337,7 @@ $renderNavIcon = static function (string $key): string {
                     </div>
                     <div class="cnm-dm-hud-actions">
                         <button type="button" class="cnm-dm-domino-btn" id="cnmDmDominoToggle" aria-pressed="false">
-                            &#127919; Single-Domino Focus Mode
+                            &#127919; One Task at a Time
                         </button>
                     </div>
                 </section>
@@ -829,8 +829,8 @@ $renderNavIcon = static function (string $key): string {
             var active = document.body.classList.toggle('cnm-dm-domino-active');
             dominoBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
             dominoBtn.innerHTML = active
-                ? '&#127919; Domino Mode: ON (Exit)'
-                : '&#127919; Single-Domino Focus Mode';
+                ? '&#127919; One Task at a Time: ON (Exit)'
+                : '&#127919; One Task at a Time';
         });
     }
 

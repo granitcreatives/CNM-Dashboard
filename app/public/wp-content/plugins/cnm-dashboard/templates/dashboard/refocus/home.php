@@ -1613,17 +1613,6 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                     : 'Highest-priority task in your canonical study plan today.';
                                 $rhEmotionalWhy = 'One bounded mission at a time — finish this single block and your plan moves forward.';
                                 ?>
-                                <div class="cnm-next-step-why-grid" aria-label="Why this mission is next">
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($rhLogicalWhy); ?></p>
-                                    </div>
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($rhEmotionalWhy); ?></p>
-                                    </div>
-                                </div>
-
                                 <?php if (!$isParentView): ?>
                                     <div class="cnm-rh-actions">
                                         <?php if (!empty($nextMission['primary_action'])): ?>
@@ -1676,17 +1665,6 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                         </li>
                                     <?php endforeach; ?>
                                 </ol>
-
-                                <div class="cnm-next-step-why-grid" aria-label="Why start your calibration">
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Rating your chapter confidence builds a personalized daily plan targeted at your highest-ROI weak topics.'); ?></p>
-                                    </div>
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Takes just a few calm minutes — honest self-rating replaces syllabus guesswork with one clear next step.'); ?></p>
-                                    </div>
-                                </div>
 
                                 <?php if (!$isParentView && !empty($stateCard['primary_action'])): ?>
                                     <div class="cnm-rh-actions">
@@ -1768,17 +1746,6 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                     <?php endforeach; ?>
                                 </ol>
 
-                                <div class="cnm-next-step-why-grid" aria-label="Why finish your calibration">
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Finishing ' . $setupSubjName . ' calibration unlocks your daily prioritized mission queue without missing weak chapters.'); ?></p>
-                                    </div>
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html('Your progress is already saved — pick up right where you paused and finish at your own calm pace.'); ?></p>
-                                    </div>
-                                </div>
-
                                 <?php if (!$isParentView): ?>
                                     <div class="cnm-rh-actions">
                                         <?php if (!empty($stateCard['primary_action'])): ?>
@@ -1844,25 +1811,6 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                         <?php echo esc_html((string) $stateCard['self_reported_note']); ?>
                                     </p>
                                 <?php endif; ?>
-
-                                <?php
-                                $dayStatusLogical = ($homeState === 'state_e_today_completed')
-                                    ? 'All scheduled blocks for today are logged — a brief review or tomorrow preview protects long-term retention.'
-                                    : 'Scheduling one focused block today keeps your weekly syllabus trajectory steady without cramming.';
-                                $dayStatusEmotional = ($homeState === 'state_e_today_completed')
-                                    ? 'Today is already a verified win — rest guilt-free or pick an optional light touch only if you feel energized.'
-                                    : 'You only need one small, clear mission to turn an open day into calm forward progress.';
-                                ?>
-                                <div class="cnm-next-step-why-grid" aria-label="Why this is your next step">
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Logical Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($dayStatusLogical); ?></p>
-                                    </div>
-                                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                        <span class="cnm-next-step-why-kicker" style="font-size: 14px;">Emotional Why</span>
-                                        <p class="cnm-next-step-why-text" style="font-size: 14px;"><?php echo esc_html($dayStatusEmotional); ?></p>
-                                    </div>
-                                </div>
 
                                 <?php if (!$isParentView): ?>
                                     <div class="cnm-rh-actions">

@@ -191,7 +191,7 @@ $debriefCardPayload = [
             <div class="cnm-decompression-card cnm-rise-decompression-card" id="cnmRiseDecompressionCard">
                 <div class="cnm-decompression-head">
                     <span class="cnm-decompression-icon" aria-hidden="true">🛡️</span>
-                    <span class="cnm-decompression-eyebrow">EFFORT-FIRST DIAGNOSTIC COMPASS</span>
+                    <span class="cnm-decompression-eyebrow">NEXT PRACTICE STEP</span>
                 </div>
                 <h3 class="cnm-decompression-title">
                     You finished the timed exam rehearsal — and mapped +<?php echo (int) ($incorrectCount * 4); ?> Recoverable Marks.
@@ -665,7 +665,7 @@ $debriefCardPayload = [
 
         ctx.fillStyle = '#94A3B8';
         ctx.font = '600 24px Inter, system-ui, sans-serif';
-        ctx.fillText(String(debriefData.attempts_label || 'Verified Telemetry') + '  ·  ' + String(debriefData.pace_text || ''), 96, 248);
+        ctx.fillText(String(debriefData.attempts_label || 'Verified Results') + '  ·  ' + String(debriefData.pace_text || ''), 96, 248);
 
         const cardY = 300, cardH = 220, cardW = 426;
         drawRoundRect(ctx, 96, cardY, cardW, cardH, 24);
@@ -817,7 +817,7 @@ $debriefCardPayload = [
     if (typeof window.cnmCelebrateWin === 'function') {
         window.cnmCelebrateWin({
             title: 'Timed Rehearsal Completed ✓',
-            subtext: 'Objective exam telemetry recorded honestly.',
+            subtext: 'Mock attempt saved.',
             tone: 'emerald'
         });
     }

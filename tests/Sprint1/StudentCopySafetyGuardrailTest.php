@@ -80,6 +80,8 @@ $templates = [
     'rise/results.php'                => ['rise/results.php'],
     'rise/cockpit.php'                => ['rise/cockpit.php'],
     'rise/autopsy.php'                => ['rise/autopsy.php'],
+    'courses/doubts.php'              => ['courses/doubts.php'],
+    'reinforce/doubts.php'            => ['reinforce/doubts.php'],
     'components/command-palette.php'  => ['components/command-palette.php'],
 ];
 
@@ -108,6 +110,10 @@ $bannedStrings = [
     'Poor performance',
     'Disappointing score',
     'Behind schedule',
+    'Logical Why',
+    'Emotional Why',
+    'A clear next step',
+    'Support & Doubts',
 ];
 
 foreach ($bannedStrings as $banned) {
@@ -157,10 +163,24 @@ echo "\n--- Section 3: Subsystem-Specific Micro-Entry & Recovery Checks ---\n";
 if (isset($loadedTemplates['reinforce/reassessments.php'])) {
     $reassess = $loadedTemplates['reinforce/reassessments.php'];
     assertGuardrail(strpos($reassess, 'cnmBtnReassessWarmup') !== false, "Reassessments: #cnmBtnReassessWarmup 1-click CTA present");
-    assertGuardrail(strpos($reassess, 'Logical Why') !== false, "Reassessments: Logical Why micro-explanation present");
-    assertGuardrail(strpos($reassess, 'Emotional Why') !== false, "Reassessments: Emotional Why micro-explanation present");
     assertGuardrail(strpos($reassess, 'cnmReassessBatchCapToggle') !== false, "Reassessments: #cnmReassessBatchCapToggle present");
     assertGuardrail(strpos($reassess, 'ready to retry') !== false, "Reassessments: Calm 'ready to retry' status copy present");
+}
+
+// RECONNECT Doubts: Conceptual Doubt Modal & Creation CTA
+if (isset($loadedTemplates['courses/doubts.php'])) {
+    $courseDoubts = $loadedTemplates['courses/doubts.php'];
+    assertGuardrail(strpos($courseDoubts, 'cnmBtnOpenConceptDoubt') !== false, "RECONNECT Doubts: #cnmBtnOpenConceptDoubt present");
+    assertGuardrail(strpos($courseDoubts, 'cnmConceptDoubtModal') !== false, "RECONNECT Doubts: #cnmConceptDoubtModal present");
+    assertGuardrail(strpos($courseDoubts, 'Concept Doubts') !== false || strpos($courseDoubts, 'Conceptual Doubts') !== false, "RECONNECT Doubts: Concept doubts title copy present");
+}
+
+// REINFORCE Doubts: Execution Doubt Modal & Creation CTA
+if (isset($loadedTemplates['reinforce/doubts.php'])) {
+    $rfDoubts = $loadedTemplates['reinforce/doubts.php'];
+    assertGuardrail(strpos($rfDoubts, 'cnmBtnOpenExecutionDoubt') !== false, "REINFORCE Doubts: #cnmBtnOpenExecutionDoubt present");
+    assertGuardrail(strpos($rfDoubts, 'cnmExecutionDoubtModal') !== false, "REINFORCE Doubts: #cnmExecutionDoubtModal present");
+    assertGuardrail(strpos($rfDoubts, 'Execution Doubts') !== false, "REINFORCE Doubts: Execution title copy present");
 }
 
 // REINFORCE Drills: Low-Score Decompression

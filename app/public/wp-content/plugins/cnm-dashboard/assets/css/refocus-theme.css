@@ -7122,6 +7122,81 @@ select.cnm-revisit-select,
     }
 }
 
+/* =====================================================================
+ * HEADER PROGRAMS DROPDOWN & CLEAN PROFILE BUTTON
+ * ===================================================================== */
+
+.cnm-header-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.cnm-header-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 240px;
+    padding: 6px;
+    border-radius: 12px;
+    background: #111A2B;
+    border: 1px solid #2B3B52;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52);
+    z-index: 400;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-sizing: border-box;
+}
+
+.cnm-header-dropdown-menu[hidden] {
+    display: none !important;
+}
+
+.cnm-header-dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: #E2E8F0;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cnm-header-dropdown-item:hover,
+.cnm-header-dropdown-item:focus-visible {
+    background: #18263D;
+    color: #FDE68A;
+    outline: none;
+}
+
+.cnm-header-dropdown-item-sub {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #9FB0C7;
+}
+
+.cnm-header-dropdown-divider {
+    height: 1px;
+    margin: 4px 6px;
+    background: #23354E;
+}
+
+@media (max-width: 480px) {
+    .cnm-header-account-label {
+        display: none !important;
+    }
+}
+
+
 
 
 

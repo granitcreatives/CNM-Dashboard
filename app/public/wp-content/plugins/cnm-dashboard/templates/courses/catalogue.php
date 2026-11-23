@@ -524,21 +524,11 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;">Choose where to begin</h1>
                     <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Start with one subject and one concept. You can explore before rating your topics.</p>
                 </div>
-                <button type="button" id="cnmFocusViewToggle" class="cnm-focus-mode-toggle" aria-pressed="true">🎯 Focus View: ON (1 Next Step)</button>
             </div>
 
             <div class="card" style="margin-bottom: 24px; padding: 24px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px;">
                 <h2 style="margin: 0 0 12px 0; font-size: 20px; font-weight: 700;">What would you like to understand?</h2>
-                <div class="cnm-next-step-why-grid" aria-label="Why start with one subject">
-                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                        <span class="cnm-next-step-why-kicker">Logical Why</span>
-                        <p class="cnm-next-step-why-text">Starting from a single foundational chapter builds clean conceptual scaffolding before timed practice.</p>
-                    </div>
-                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                        <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                        <p class="cnm-next-step-why-text">Pick one subject and one short visual explanation — zero test pressure while you orient yourself.</p>
-                    </div>
-                </div>
+                <p style="font-size: 14px; color: #94A3B8; margin: 0 0 16px;">Starting from a foundational chapter builds clean conceptual understanding before timed practice.</p>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
                     <?php if (empty($subjectMap)): ?>
                         <div style="padding: 18px; text-align: center; color: #BBC7D8;">
@@ -681,7 +671,6 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;">Build a clear understanding</h1>
                     <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Animated lessons, visual explanations and checks that help ideas make sense.</p>
                 </div>
-                <button type="button" id="cnmFocusViewToggle" class="cnm-focus-mode-toggle" aria-pressed="true">🎯 Focus View: ON (1 Next Step)</button>
             </div>
 
             <?php if (($resume_status ?? 'ok') === 'unavailable'): ?>
@@ -757,16 +746,7 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                             <div class="cnm-rcx-moment-track" role="progressbar" aria-valuenow="<?php echo (int) $resumePct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Lecture playback progress" style="margin-bottom: 12px;">
                                 <div class="cnm-rcx-moment-fill" style="width: <?php echo (int) $resumePct; ?>%;"></div>
                             </div>
-                            <div class="cnm-next-step-why-grid" aria-label="Why continue this concept lesson">
-                                <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                    <span class="cnm-next-step-why-kicker">Logical Why</span>
-                                    <p class="cnm-next-step-why-text">Exact timestamp saved at <?php echo esc_html($formatMmSs($resumeSec)); ?> (<?php echo (int) $resumePct; ?>% covered) — finishing this visual explanation unlocks the concept check.</p>
-                                </div>
-                                <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                    <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                                    <p class="cnm-next-step-why-text">One focused concept at a time — watch the remaining explanation at your own pace with zero pressure.</p>
-                                </div>
-                            </div>
+                            <p style="font-size: 13px; color: #94A3B8; margin: 0 0 12px;">Saved at <?php echo esc_html($formatMmSs($resumeSec)); ?> (<?php echo (int) $resumePct; ?>% covered) &middot; complete this lesson to unlock the concept check.</p>
                             <?php if (!empty($linked_mission)): ?>
                                 <div style="font-size: 13.5px; color: #BBC7D8; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
                                     <span style="color: #38BDF8; display: inline-flex; align-items: center;"><?php echo $renderReconnectSvg('calendar'); ?></span>
@@ -1259,18 +1239,6 @@ document.addEventListener('DOMContentLoaded', function() {
             setDrawerState(drawer, !drawer.classList.contains('is-open'));
         });
     });
-
-    var focusViewBtn = document.getElementById('cnmFocusViewToggle');
-    if (focusViewBtn) {
-        focusViewBtn.addEventListener('click', function() {
-            var allDrawers = Array.prototype.slice.call(document.querySelectorAll('.cnm-progressive-drawer'));
-            var anyClosed = allDrawers.some(function(d) { return !d.classList.contains('is-open'); });
-            allDrawers.forEach(function(d) { setDrawerState(d, anyClosed); });
-            focusViewBtn.classList.toggle('is-expanded', anyClosed);
-            focusViewBtn.setAttribute('aria-pressed', anyClosed ? 'false' : 'true');
-            focusViewBtn.textContent = anyClosed ? '\uD83D\uDCC2 All Tools Expanded' : '\uD83C\uDFAF Focus View: ON (1 Next Step)';
-        });
-    }
 
     function filterHomeInline() {
         if (!homeSearch) return;

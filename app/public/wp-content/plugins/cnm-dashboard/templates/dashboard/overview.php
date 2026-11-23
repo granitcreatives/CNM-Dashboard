@@ -1,6 +1,6 @@
 <?php
 /**
- * CNM Student OS - Student Dashboard Overview View Layout
+ * CNM CNM Exam Prep - Student Dashboard Overview View Layout
  * Mapped to DashboardDTO View Model.
  */
 ?>
@@ -93,24 +93,35 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 <span id="breadcrumb" style="font-size: 13.5px; font-weight: 600; color: #BBC7D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Workspace / Today</span>
             </div>
             <div class="header-right cnm-header-right" style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
-                <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" aria-label="Open Command Palette (Ctrl+K)" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
+                <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search" aria-label="Search" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <span>Search or ⌘K &middot; /breathe, /sprint</span>
-                    <kbd class="cnm-kbd" style="display: inline-flex; align-items: center; padding: 1px 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; font-family: monospace; font-size: 10.5px; color: #BBC7D8;">⌘K</kbd>
+                    <span>Search topics or tools...</span>
                 </button>
                 <?php if (!empty($switchedStudentId)): ?>
-                    <span class="sample" style="color: var(--gold);">ADMIN PREVIEW · <?php echo esc_html($dto->userName); ?></span>
+                    <span class="sample" style="color: var(--gold);">ADMIN PREVIEW &middot; <?php echo esc_html($dto->userName); ?></span>
                 <?php else: ?>
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
                         <?php echo esc_html($targetExamLabel); ?>
                     </span>
                 <?php endif; ?>
-                <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; text-decoration: none;">
-                    Programs <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px;">⌵</span>
-                </a>
-                <a href="#profile-settings" class="cnm-header-account-btn" aria-label="Account Settings" title="<?php echo esc_attr($dto->userName); ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 12.5px; font-weight: 700; text-decoration: none; flex-shrink: 0;">
-                    <span class="cnm-header-avatar" style="width: 24px; height: 24px; border-radius: 50%; background: rgba(242, 184, 75, 0.2); color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;"><?php echo esc_html(strtoupper(substr(trim($dto->userName ?? 'Student'), 0, 2)) ?: 'ST'); ?></span>
-                    <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 11px; color: #BBC7D8;">⌵</span>
+                <div class="cnm-header-dropdown" id="cnmHeaderProgramsDropdown">
+                    <button type="button" class="cnm-header-programs-btn" id="cnmHeaderProgramsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderProgramsMenu" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; cursor: pointer;">
+                        <span>Programs</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="cnm-header-dropdown-menu" id="cnmHeaderProgramsMenu" role="menu" hidden>
+                        <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>"><span>Learn</span><span class="cnm-header-dropdown-item-sub">RECONNECT</span></a>
+                        <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>"><span>Practice</span><span class="cnm-header-dropdown-item-sub">REINFORCE</span></a>
+                        <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>"><span>Strategy</span><span class="cnm-header-dropdown-item-sub">REFOCUS</span></a>
+                        <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>"><span>Mindset</span><span class="cnm-header-dropdown-item-sub">REWIRE</span></a>
+                        <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/rise')); ?>"><span>Exam Testing</span><span class="cnm-header-dropdown-item-sub">RISE</span></a>
+                        <div class="cnm-header-dropdown-divider" role="separator"></div>
+                        <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>"><span>All My Programs</span><span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+                <a href="#profile-settings" class="cnm-header-account-btn" aria-label="Profile" title="Profile" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 13px; font-weight: 600; text-decoration: none; flex-shrink: 0;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span class="cnm-header-account-label">Profile</span>
                 </a>
                 <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-signout-btn" aria-label="Sign Out" title="Sign Out" style="display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; min-height: 44px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12px; font-weight: 600; text-decoration: none; flex-shrink: 0;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -298,7 +309,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             usort($tbMoves, static fn($a, $b) => $a['rank'] <=> $b['rank']);
             $tbHeadline = trim((string) ($tacticalBriefing['headline'] ?? '')) !== ''
                 ? (string) $tacticalBriefing['headline']
-                : '3 Moves to Win Today';
+                : 'Priority Tasks';
             $tbSubheadline = trim((string) ($tacticalBriefing['subheadline'] ?? '')) !== ''
                 ? (string) $tacticalBriefing['subheadline']
                 : 'Your highest-impact moves, ranked. Finish #1 first; everything after is a bonus.';
@@ -376,7 +387,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         : ($readinessPct >= 60 ? 'positive' : 'amber');
                 }
                 if ($tbReadinessTone === 'neutral') {
-                    $tbTrendLabel = 'Calibrating Baseline';
+                    $tbTrendLabel = 'Getting Started';
                 }
                 $tbTrendClass = $tbReadinessTone === 'neutral'
                     ? 'cnm-tb-pill--neutral'
@@ -432,38 +443,43 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 }
                 $tbSubheadline = str_replace('<=', '≤', $tbSubheadline);
                 ?>
+                <?php
+                $cleanGreetingName = trim((string) ($greetingName ?? ''));
+                $isGenericGreeting = ($cleanGreetingName === '' || stripos($cleanGreetingName, 'Demo') === 0 || strcasecmp($cleanGreetingName, 'Student') === 0);
+                $todayHeadingText  = $isGenericGreeting ? "Today's Study Plan" : ('Hello, ' . $cleanGreetingName . '.');
+                $todayPlannedCount = count((array) ($dto->todayPlannedTasks ?? []));
+                $todayDueRevCount  = count((array) ($dto->dueReviewItems ?? []));
+                $todaySubText      = ($todayPlannedCount > 0 || $todayDueRevCount > 0)
+                    ? ($todayPlannedCount . ' planned ' . ($todayPlannedCount === 1 ? 'task' : 'tasks') . ' · ' . $todayDueRevCount . ' due for revision')
+                    : 'Pick a topic or schedule a study block below.';
+                ?>
                 <div class="title-row cnm-today-title-row">
                     <div>
-                        <div class="eyebrow"><?php echo $isFirstUse ? 'YOUR FIRST STEP' : 'MAKE ROOM FOR WHAT MATTERS'; ?></div>
-                        <h1><?php echo $isFirstUse ? ('Welcome to CNM, ' . esc_html($greetingName) . '.') : ('A clear next step, ' . esc_html($greetingName) . '.'); ?></h1>
-                        <p><?php echo $isFirstUse ? 'You don’t need a perfect plan to begin. Start with one foundational concept.' : 'A little revision, one new concept. That’s enough to move forward.'; ?></p>
+                        <div class="eyebrow"><?php echo $isFirstUse ? 'GETTING STARTED' : "TODAY'S PLAN"; ?></div>
+                        <h1><?php echo esc_html($todayHeadingText); ?></h1>
+                        <p><?php echo esc_html($todaySubText); ?></p>
                     </div>
                     <div class="cnm-today-header-controls">
-                        <button type="button" id="cnmFocusViewToggle" class="cnm-focus-mode-toggle" aria-pressed="true">🎯 Focus View: ON (1 Next Step)</button>
                         <?php if (!$isParentObserver): ?>
-                            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-review')); ?>" id="cnmWeeklyReviewNudgePill" class="cnm-weekly-nudge-pill">Weekly Reset &middot; 3-Min Review &rarr;</a>
+                            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-review')); ?>" id="cnmWeeklyReviewNudgePill" class="cnm-weekly-nudge-pill">Weekly Review &rarr;</a>
                         <?php endif; ?>
                         <div class="date" style="text-align: right;">
-                            <?php echo esc_html($dto->configuredDateFormatted); ?><br>
-                            <span class="tag"><?php echo $isCalibrating ? 'Baseline Phase' : 'Active Prep'; ?> &middot; Your pace</span>
+                            <?php echo esc_html($dto->configuredDateFormatted); ?>
                         </div>
-                        <!-- Compact Inline Daily Energy Mode Segmented Pill -->
-                        <div class="cnm-vibe-inline-bar" id="cnmVibeModeBar" role="region" aria-label="Daily Energy Mode">
+                        <!-- Compact Inline Daily Study Pace Segmented Pill -->
+                        <div class="cnm-vibe-inline-bar" id="cnmVibeModeBar" role="region" aria-label="Daily Study Pace">
                             <span class="sr" id="cnmActiveVibeBadge">
-                                <?php echo $activeVibeMode === 'beast' ? '⚡ Beast Mode · High-Focus Sprint' : ($activeVibeMode === 'mvd' ? '🛡️ Zero-Guilt MVD · 1 Anchor Move' : '🌊 Flow State · Balanced Pace'); ?>
+                                <?php echo $activeVibeMode === 'beast' ? 'High Focus' : ($activeVibeMode === 'mvd' ? 'Light Day' : 'Balanced'); ?>
                             </span>
-                            <div class="cnm-vibe-pills-group" role="radiogroup" aria-label="Select Today's Study Energy">
+                            <div class="cnm-vibe-pills-group" role="radiogroup" aria-label="Select Today's Study Pace">
                                 <button type="button" class="cnm-vibe-pill <?php echo $activeVibeMode === 'beast' ? 'is-active' : ''; ?>" id="cnmVibeBeast" data-vibe-mode="beast" role="radio" aria-checked="<?php echo $activeVibeMode === 'beast' ? 'true' : 'false'; ?>" <?php echo $isParentObserver ? 'disabled aria-disabled="true"' : ''; ?>>
-                                    <span aria-hidden="true">⚡</span>
-                                    <span>Beast</span>
+                                    <span>High Focus</span>
                                 </button>
                                 <button type="button" class="cnm-vibe-pill <?php echo $activeVibeMode === 'flow' ? 'is-active' : ''; ?>" id="cnmVibeFlow" data-vibe-mode="flow" role="radio" aria-checked="<?php echo $activeVibeMode === 'flow' ? 'true' : 'false'; ?>" <?php echo $isParentObserver ? 'disabled aria-disabled="true"' : ''; ?>>
-                                    <span aria-hidden="true">🌊</span>
-                                    <span>Flow</span>
+                                    <span>Balanced</span>
                                 </button>
                                 <button type="button" class="cnm-vibe-pill <?php echo $activeVibeMode === 'mvd' ? 'is-active' : ''; ?>" id="cnmVibeMvd" data-vibe-mode="mvd" role="radio" aria-checked="<?php echo $activeVibeMode === 'mvd' ? 'true' : 'false'; ?>" <?php echo $isParentObserver ? 'disabled aria-disabled="true"' : ''; ?>>
-                                    <span aria-hidden="true">🛡️</span>
-                                    <span>MVD</span>
+                                    <span>Light Day</span>
                                 </button>
                             </div>
                         </div>
@@ -471,20 +487,20 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </div>
 
                 <?php if (!$isParentObserver && (int) ($streakDays ?? 0) === 0 && (int) ($activeDays28d ?? 0) > 0): ?>
-                <section class="cnm-fresh-slate-banner" id="cnmFreshSlateBanner" aria-label="Fresh-slate restart">
+                <section class="cnm-fresh-slate-banner" id="cnmFreshSlateBanner" aria-label="Welcome back">
                     <div class="cnm-fresh-slate-copy">
-                        <span class="cnm-fresh-slate-eyebrow">FRESH-SLATE RESTART</span>
-                        <p class="cnm-fresh-slate-text">Welcome back &mdash; missed days never erase what you already learned. Lock one 15-minute restart win today.</p>
+                        <span class="cnm-fresh-slate-eyebrow">WELCOME BACK</span>
+                        <p class="cnm-fresh-slate-text">Start today with a short 15-minute light study block.</p>
                     </div>
-                    <button type="button" class="btn primary" id="cnmFreshSlateMvdBtn" style="min-height: 44px; white-space: nowrap;">Activate 15-Min MVD Restart &rarr;</button>
+                    <button type="button" class="btn primary" id="cnmFreshSlateMvdBtn" style="min-height: 44px; white-space: nowrap;">Start 15-Min Light Plan &rarr;</button>
                 </section>
                 <?php endif; ?>
 
-                <!-- Asymmetric 55% / 45% Hero Card: Your #1 Move Right Now -->
+                <!-- Priority Tasks Hero Card -->
                 <section class="cnm-tactical-briefing" id="cnmTacticalBriefingCard" aria-labelledby="cnmTbHeadline">
                     <div class="cnm-tb-head">
                         <div class="cnm-tb-head-copy">
-                            <span class="cnm-tb-eyebrow">YOUR #1 MOVE RIGHT NOW</span>
+                            <span class="cnm-tb-eyebrow">UP NEXT</span>
                             <h2 class="cnm-tb-headline" id="cnmTbHeadline"><?php echo esc_html($tbHeadline); ?></h2>
                             <p class="cnm-tb-subheadline" id="cnmTbSubheadline"><?php echo esc_html($tbSubheadline); ?></p>
                         </div>
@@ -499,7 +515,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <span class="cnm-tb-rank" aria-hidden="true"><?php echo (int) ($tbIdx + 1); ?></span>
                                 <div class="cnm-tb-move-body">
                                     <?php if ($tbIdx === 1): ?>
-                                        <div class="cnm-tb-mvd-optional-hint">Optional if energy returns</div>
+                                        <div class="cnm-tb-mvd-optional-hint">Optional</div>
                                     <?php endif; ?>
                                     <div class="cnm-tb-move-tags">
                                         <span class="cnm-tb-program"><?php echo esc_html($tbMove['program']); ?></span>
@@ -513,22 +529,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                     <h3 class="cnm-tb-move-title"><?php echo esc_html($tbMove['title']); ?></h3>
                                     <?php if ($tbMove['reason'] !== ''): ?>
                                         <p class="cnm-tb-move-reason"><?php echo esc_html($tbMove['reason']); ?></p>
-                                    <?php endif; ?>
-                                    <?php if ($tbIdx === 0):
-                                        $tbPrimaryLogical = trim((string) ($tbMove['reason'] !== '' ? $tbMove['reason'] : 'Highest mark-recovery priority in your study plan today.') . (!empty($tbMove['roi_badge']) ? (' · ' . $tbMove['roi_badge']) : ''));
-                                        $tbPrimaryMins = max(10, (int) ($tbMove['est_minutes'] ?? 20));
-                                        $tbPrimaryEmotional = '~' . $tbPrimaryMins . ' min · Complete #1 first and today already counts as a win — zero guilt.';
-                                    ?>
-                                        <div class="cnm-next-step-why-grid" aria-label="Why this is your #1 move">
-                                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                                <span class="cnm-next-step-why-kicker">Logical Why</span>
-                                                <p class="cnm-next-step-why-text"><?php echo esc_html($tbPrimaryLogical); ?></p>
-                                            </div>
-                                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                                                <p class="cnm-next-step-why-text"><?php echo esc_html($tbPrimaryEmotional); ?></p>
-                                            </div>
-                                        </div>
                                     <?php endif; ?>
                                 </div>
                                 <a class="cnm-tb-launch" href="<?php echo esc_url($tbMove['url']); ?>" aria-label="<?php echo esc_attr('Start move ' . ($tbIdx + 1) . ': ' . $tbMove['title']); ?>">
@@ -657,7 +657,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                             <div class="section-note" id="todayTaskSummary" aria-live="polite" style="margin-top: 12px; font-size: 12px; color: var(--cnm-refocus-text-secondary, #BBC7D8); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                 <span><?php echo (int)$completedTasks; ?> of <?php echo (int)$totalTasks; ?> tasks completed</span>
-                                <span>Plans can change. Your progress stays.</span>
+                                <span></span>
                             </div>
                         </section>
 
@@ -1019,8 +1019,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                 <?php endif; ?>
                             </div>
                             <?php if (($overviewDoubtSummary['total_submitted_count'] ?? 0) > 0): ?>
-                                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cnm-refocus-border, #2B3B52); display: flex; justify-content: space-between; align-items: center;">
-                                    <span style="font-size: 13px; color: var(--cnm-refocus-text-secondary, #BBC7D8);">Academic Doubts</span>
+                                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cnm-refocus-border, #2B3B52); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                    <span style="font-size: 13px; color: var(--cnm-refocus-text-secondary, #BBC7D8);">Doubts: <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>" style="color: #93C5FD; text-decoration: underline;">Concept Doubts</a> &middot; <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>" style="color: #6EE7B7; text-decoration: underline;">Execution Doubts</a></span>
                                     <span class="tag gold" style="font-size: 11px; padding: 2px 8px;"><?php echo (int)($overviewDoubtSummary['resolved_count'] ?? 0); ?> of <?php echo (int)($overviewDoubtSummary['total_submitted_count'] ?? 0); ?> Resolved</span>
                                 </div>
                             <?php endif; ?>
@@ -1332,16 +1332,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <h2><?php echo esc_html($slp['lesson_title'] ?? 'Resume Lesson'); ?></h2>
                         <p><?php echo esc_html($slp['course_title'] ?? 'Course'); ?> · Lesson <?php echo (int)($slp['lesson_index'] ?? 1); ?> of <?php echo (int)($slp['total_lessons'] ?? 1); ?> · <?php echo round($lPct); ?>% completed</p>
                         <div class="bar" style="max-width: 400px; margin: 12px 0;"><i style="width: <?php echo esc_attr($lPct); ?>%"></i></div>
-                        <div class="cnm-next-step-why-grid" aria-label="Why continue this lesson">
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                <span class="cnm-next-step-why-kicker">Logical Why</span>
-                                <p class="cnm-next-step-why-text">Already <?php echo (int) round($lPct); ?>% through this concept — finishing locks in understanding before practice.</p>
-                            </div>
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                                <p class="cnm-next-step-why-text">Pick up right where you paused — one calm visual explanation at your own pace.</p>
-                            </div>
-                        </div>
                         <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$slp['lesson_id']; ?>">Resume lesson →</a>
                     </section>
                 <?php elseif (!empty($dto->startingLesson)): 
@@ -1352,16 +1342,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <h2><?php echo esc_html($stl['lesson_title'] ?? 'First Lesson'); ?></h2>
                         <p><?php echo esc_html($stl['course_title'] ?? 'Course'); ?> · Lesson <?php echo (int)($stl['lesson_index'] ?? 1); ?> of <?php echo (int)($stl['total_lessons'] ?? 1); ?></p>
                         <p class="mini" style="margin: 8px 0 12px 0;">Begin your curriculum with your first entitled lesson.</p>
-                        <div class="cnm-next-step-why-grid" aria-label="Why start this lesson">
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                <span class="cnm-next-step-why-kicker">Logical Why</span>
-                                <p class="cnm-next-step-why-text">Builds foundational conceptual clarity before moving into timed problem sets.</p>
-                            </div>
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                                <p class="cnm-next-step-why-text">One short introductory lesson — zero test pressure while you get into rhythm.</p>
-                            </div>
-                        </div>
                         <a class="btn primary" href="/dashboard/courses/lesson/<?php echo (int)$stl['lesson_id']; ?>">Start lesson →</a>
                     </section>
                 <?php endif; ?>
@@ -1379,7 +1359,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         $titleCounts = array_count_values(array_map(fn($c) => trim(is_array($c) ? ($c['title'] ?? '') : ($c->title ?? '')), $dto->accessibleCourses));
                         foreach (array_slice($dto->accessibleCourses, 0, 6) as $crs): 
                             $crsId = is_array($crs) ? (int)($crs['id'] ?? 0) : (int)($crs->id ?? 0);
-                            $rawTitle = trim(is_array($crs) ? ($crs['title'] ?? 'Course') : ($crs->title ?? 'Course'));
+                            $rawTitle = trim((string) preg_replace('/\s*\[Founder Demo\]/i', '', (string) (is_array($crs) ? ($crs['title'] ?? 'Course') : ($crs->title ?? 'Course'))));
                             $hasCollision = ($titleCounts[$rawTitle] ?? 0) > 1;
                             $crsTitle = $hasCollision ? "{$rawTitle} (#{$crsId})" : $rawTitle;
                             $prodCode = is_array($crs) ? ($crs['product_code'] ?? 'RECONNECT') : ($crs->product_code ?? 'RECONNECT');
@@ -1447,16 +1427,6 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div class="eyebrow">REINFORCE · DELIBERATE PRACTICE</div>
                         <h2>Independent problem solving &amp; mastery.</h2>
                         <p><?php echo (int)$dto->testsCount; ?> tests recorded · Animated walkthroughs, graded practice sets, and mistake reassessments.</p>
-                        <div class="cnm-next-step-why-grid" aria-label="Why deliberate practice is next">
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                                <span class="cnm-next-step-why-kicker">Logical Why</span>
-                                <p class="cnm-next-step-why-text">Active recall and independent problem solving convert passive notes into exam-day speed and accuracy.</p>
-                            </div>
-                            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                                <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                                <p class="cnm-next-step-why-text">Short, low-pressure sets — every mistake simply reveals your next clear fix without penalty.</p>
-                            </div>
-                        </div>
                         <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
                             <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>">Open REINFORCE Practice →</a>
                             <a class="btn" href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>">Explore Topic Map ↗</a>
@@ -1513,40 +1483,18 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 </div>
             </div>
 
-            <!-- 7. UNIFIED SUPPORT, ACADEMIC DOUBTS & 5R OPERATING GUIDE HUB -->
-            <div class="cnm-content-page" id="page-support" data-alias-page="doubts">
-                <?php
-                $doubtSubmittedCount = (int) ($overviewDoubtSummary['total_submitted_count'] ?? 0);
-                $doubtResolvedCount  = (int) ($overviewDoubtSummary['resolved_count'] ?? 0);
-                $doubtPendingCount   = max(0, $doubtSubmittedCount - $doubtResolvedCount);
-                ?>
+            <!-- 7. SUPPORT & STUDY GUIDE HUB -->
+            <div class="cnm-content-page" id="page-support">
                 <div class="title-row">
                     <div>
-                        <div class="eyebrow">SUPPORT, ACADEMIC DOUBTS &amp; 5R OPERATING GUIDE</div>
-                        <h1>Get unstuck and move forward.</h1>
-                        <p>Ask faculty a contextual question, follow the 5R tool sequence step-by-step, or use a quick friction reset.</p>
-                    </div>
-                    <div class="cnm-title-action">
-                        <button type="button" class="btn primary" id="btnOpenAskDoubt" data-action="ask" style="min-height:44px;">+ Ask a question</button>
+                        <div class="eyebrow">SUPPORT &amp; STUDY GUIDE</div>
+                        <h1>How to Use Your 5R Study Tools</h1>
+                        <p>Which program to use at each stage of study, plus quick tools when you hit a block.</p>
                     </div>
                 </div>
 
-                <!-- 1-Next-Step Decision Hero -->
-                <section class="cnm-plan-next-step-hero" id="cnmSupportNextStepHero" aria-label="Support and 5R guidance overview">
-                    <div class="cnm-next-step-why-grid" style="margin: 0;">
-                        <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                            <span class="cnm-next-step-why-kicker">Logical Why</span>
-                            <p class="cnm-next-step-why-text">Asking a question at the exact concept or problem where you paused — or following the 5R sequence below — stops small gaps from compounding into lost mock marks.</p>
-                        </div>
-                        <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                            <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                            <p class="cnm-next-step-why-text">You never have to figure everything out alone — faculty answers your academic doubts, and the 5R guide shows your exact next tool.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 3 In-Page Studio Tabs -->
-                <div class="cnm-support-hub-tabs" id="cnmSupportHubTabs" role="tablist" aria-label="Support and Doubts sections">
+                <!-- 2 In-Page Studio Tabs -->
+                <div class="cnm-support-hub-tabs" id="cnmSupportHubTabs" role="tablist" aria-label="Support sections">
                     <button type="button"
                             id="supportTabBtnTutorial"
                             class="cnm-support-tab-btn is-active"
@@ -1555,18 +1503,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             aria-selected="true"
                             aria-controls="supportPaneTutorial"
                             style="min-height: 44px;">
-                        <span>🧭 5R Tool Sequence Tutorial</span>
-                    </button>
-                    <button type="button"
-                            id="supportTabBtnDoubts"
-                            class="cnm-support-tab-btn"
-                            data-support-tab="doubts"
-                            role="tab"
-                            aria-selected="false"
-                            aria-controls="supportPaneDoubts"
-                            style="min-height: 44px;">
-                        <span>💬 My Doubts &amp; Faculty Q&amp;A</span>
-                        <span class="cnm-support-tab-badge" id="cnmSupportDoubtsTabBadge"><?php echo (int) $doubtSubmittedCount; ?></span>
+                        <span>5R Study Sequence</span>
                     </button>
                     <button type="button"
                             id="supportTabBtnRelief"
@@ -1576,269 +1513,130 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             aria-selected="false"
                             aria-controls="supportPaneRelief"
                             style="min-height: 44px;">
-                        <span>🛡️ Study Friction &amp; Stress Relief</span>
+                        <span>Study Reset Tools</span>
                     </button>
                 </div>
 
-                <!-- PANE 1: INTERACTIVE 5R TOOL SEQUENCE TUTORIAL -->
+                <!-- PANE 1: 5R STUDY SEQUENCE -->
                 <div id="supportPaneTutorial" role="tabpanel" aria-labelledby="supportTabBtnTutorial">
                     <section id="cnm5rSequenceTutorial" aria-labelledby="cnm5rSequenceHeading" style="margin-bottom: 28px;">
                         <div class="section-head" style="margin-bottom: 14px;">
                             <div>
-                                <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">5R CLOSED-LOOP OPERATING SYSTEM</div>
-                                <h2 id="cnm5rSequenceHeading" style="margin: 4px 0 0; font-size: 20px; font-weight: 800; color: #F4F7FC;">The 5R Closed-Loop Sequence: Which Tool to Use &amp; In What Order</h2>
+                                <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">5R STUDY SEQUENCE</div>
+                                <h2 id="cnm5rSequenceHeading" style="margin: 4px 0 0; font-size: 20px; font-weight: 800; color: #F4F7FC;">Which Program to Use &amp; In What Order</h2>
                             </div>
                         </div>
 
                         <div class="cnm-5r-tutorial-grid">
-                            <!-- STEP 01 -->
                             <article class="cnm-5r-step-card">
-                                <div class="cnm-5r-step-head">
-                                    <div>
-                                        <span class="cnm-5r-step-badge">STEP 01 &middot; PLAN (REFOCUS)</span>
-                                        <h3 class="cnm-5r-step-title">Set Your Starting Point &amp; Realistic Schedule</h3>
-                                    </div>
-                                </div>
-                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> Start of your week, first visit, or when unsure what to study next.</p>
-                                <div class="cnm-5r-tool-chain" aria-label="Step 1 tool sequence">
-                                    <span class="cnm-5r-tool-pill">1. Rank Snapshot (Rate topics C &rarr; B &rarr; A)</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">2. 90-Day Blueprint</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">3. Weekly Planner</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">4. Daily Missions (Pick today's #1 move)</span>
-                                </div>
-                                <div class="cnm-5r-step-foot">
-                                    <p class="cnm-5r-step-why"><strong>Why first:</strong> Studying without a capacity-bounded priority plan wastes hours on low-yield topics.</p>
-                                    <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 1: Open REFOCUS Strategy &rarr;</a>
-                                </div>
+                                <div class="cnm-5r-step-head"><div><span class="cnm-5r-step-badge">STEP 01 &middot; PLAN (REFOCUS)</span><h3 class="cnm-5r-step-title">Set Your Starting Point &amp; Weekly Schedule</h3></div></div>
+                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> Start of your week, first visit, or when planning what to study next.</p>
+                                <div class="cnm-5r-tool-chain" aria-label="Step 1 tool sequence"><span class="cnm-5r-tool-pill">1. Rank Snapshot</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">2. 90-Day Blueprint</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">3. Weekly Planner</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">4. Daily Missions</span></div>
+                                <div class="cnm-5r-step-foot"><p class="cnm-5r-step-why">Sets priorities by chapter strength and available hours.</p><a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 1: Open REFOCUS Strategy &rarr;</a></div>
                             </article>
-
-                            <!-- STEP 02 -->
                             <article class="cnm-5r-step-card">
-                                <div class="cnm-5r-step-head">
-                                    <div>
-                                        <span class="cnm-5r-step-badge">STEP 02 &middot; UNDERSTAND (RECONNECT)</span>
-                                        <h3 class="cnm-5r-step-title">Master the Visual Concept Before Solving</h3>
-                                    </div>
-                                </div>
-                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> Before attempting problems on a new chapter or any topic rated C / Still unclear.</p>
-                                <div class="cnm-5r-tool-chain" aria-label="Step 2 tool sequence">
-                                    <span class="cnm-5r-tool-pill">1. Animated Concept Lecture</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">2. Visuals, Formula Library &amp; Handbook</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">3. Predict &rarr; Explore &rarr; Explain</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">4. First-Attempt Concept Check</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">5. My Revisit List</span>
-                                </div>
-                                <div class="cnm-5r-step-foot">
-                                    <p class="cnm-5r-step-why"><strong>Why second:</strong> Jumping into problem sets with a shaky concept leads to guessing instead of understanding.</p>
-                                    <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 2: Open RECONNECT Concepts &rarr;</a>
-                                </div>
+                                <div class="cnm-5r-step-head"><div><span class="cnm-5r-step-badge">STEP 02 &middot; UNDERSTAND (RECONNECT)</span><h3 class="cnm-5r-step-title">Study the Concept Before Solving</h3></div></div>
+                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> Before attempting problems on a new chapter or any unclear topic.</p>
+                                <div class="cnm-5r-tool-chain" aria-label="Step 2 tool sequence"><span class="cnm-5r-tool-pill">1. Concept Lecture</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">2. Visuals &amp; Formula Library</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">3. Concept Check</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">4. Concept Doubts</span></div>
+                                <div class="cnm-5r-step-foot"><p class="cnm-5r-step-why">Builds conceptual clarity before timed practice.</p><a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 2: Open RECONNECT Concepts &rarr;</a></div>
                             </article>
-
-                            <!-- STEP 03 -->
                             <article class="cnm-5r-step-card">
-                                <div class="cnm-5r-step-head">
-                                    <div>
-                                        <span class="cnm-5r-step-badge">STEP 03 &middot; APPLY (REINFORCE)</span>
-                                        <h3 class="cnm-5r-step-title">Build Independent Solving Speed &amp; Redeem Mistakes</h3>
-                                    </div>
-                                </div>
-                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> Right after passing a RECONNECT concept check, or for daily deliberate practice.</p>
-                                <div class="cnm-5r-tool-chain" aria-label="Step 3 tool sequence">
-                                    <span class="cnm-5r-tool-pill">1. Guided Practice Set (Independent Attempt #1 before hints/solutions)</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">2. Timed Sectional Drills (Speed-Lab)</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">3. Tag Error DNA</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">4. Spaced Reassessments Queue</span>
-                                </div>
-                                <div class="cnm-5r-step-foot">
-                                    <p class="cnm-5r-step-why"><strong>Why third:</strong> Independent problem application converts passive concept familiarity into exam marks.</p>
-                                    <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 3: Open REINFORCE Practice &rarr;</a>
-                                </div>
+                                <div class="cnm-5r-step-head"><div><span class="cnm-5r-step-badge">STEP 03 &middot; APPLY (REINFORCE)</span><h3 class="cnm-5r-step-title">Practice Problems &amp; Review Mistakes</h3></div></div>
+                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> After completing a RECONNECT concept check, or for daily problem practice.</p>
+                                <div class="cnm-5r-tool-chain" aria-label="Step 3 tool sequence"><span class="cnm-5r-tool-pill">1. Practice Sets</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">2. Timed Drills</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">3. Execution Doubts</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">4. Reassessments</span></div>
+                                <div class="cnm-5r-step-foot"><p class="cnm-5r-step-why">Builds independent solving accuracy and speed.</p><a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 3: Open REINFORCE Practice &rarr;</a></div>
                             </article>
-
-                            <!-- STEP 04 -->
                             <article class="cnm-5r-step-card">
-                                <div class="cnm-5r-step-head">
-                                    <div>
-                                        <span class="cnm-5r-step-badge">STEP 04 &middot; STABILIZE (Focus Blocks + REWIRE)</span>
-                                        <h3 class="cnm-5r-step-title">Protect Deep Work &amp; Low-Energy Days</h3>
-                                    </div>
-                                </div>
-                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> During every daily study block, or whenever starting feels heavy, sticky, or overwhelming.</p>
-                                <div class="cnm-5r-tool-chain" aria-label="Step 4 tool sequence">
-                                    <span class="cnm-5r-tool-pill">1. REFOCUS Focus Block Timer (25m / 50m / 90m)</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">2. REWIRE 10s Mental Battery Check</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">3. Activate 2.5h Minimum Viable Day (MVD) Floor on tough days</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">4. 60s Bio-Reset Pacer</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">5. Reflective Logs &amp; Study Contracts</span>
-                                </div>
-                                <div class="cnm-5r-step-foot">
-                                    <p class="cnm-5r-step-why"><strong>Why fourth:</strong> Consistency on low-energy days protects your learning rhythm without burnout.</p>
-                                    <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 4: Open REWIRE Mindset &rarr;</a>
-                                </div>
+                                <div class="cnm-5r-step-head"><div><span class="cnm-5r-step-badge">STEP 04 &middot; STABILIZE (Focus Blocks + REWIRE)</span><h3 class="cnm-5r-step-title">Stay Consistent on Tough Days</h3></div></div>
+                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> During daily focus blocks, or when energy is low.</p>
+                                <div class="cnm-5r-tool-chain" aria-label="Step 4 tool sequence"><span class="cnm-5r-tool-pill">1. Focus Block Timer</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">2. Light-Day Plan</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">3. 1-Min Reset Tool</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">4. Study Logs</span></div>
+                                <div class="cnm-5r-step-foot"><p class="cnm-5r-step-why">Keeps daily study habits sustainable.</p><a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 4: Open REWIRE Mindset &rarr;</a></div>
                             </article>
-
-                            <!-- STEP 05 -->
                             <article class="cnm-5r-step-card">
-                                <div class="cnm-5r-step-head">
-                                    <div>
-                                        <span class="cnm-5r-step-badge">STEP 05 &middot; REHEARSE &amp; CONVERT (RISE + Mock Autopsy)</span>
-                                        <h3 class="cnm-5r-step-title">Simulate Exam Pressure &amp; Recover Lost Marks</h3>
-                                    </div>
-                                </div>
-                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> Weekly sectional rehearsal or mock exam day.</p>
-                                <div class="cnm-5r-tool-chain" aria-label="Step 5 tool sequence">
-                                    <span class="cnm-5r-tool-pill">1. Exam-Day 3-Round Plan</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">2. Server-Timed CBT Rehearsal (apply 90s skip rule)</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">3. 4-Quadrant Pace vs. Accuracy Analytics</span>
-                                    <span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span>
-                                    <span class="cnm-5r-tool-pill">4. Autopsy &amp; Synthesis (Tag 4 error archetypes &amp; send to Learning Ledger / Revision Queue)</span>
-                                </div>
-                                <div class="cnm-5r-step-foot">
-                                    <p class="cnm-5r-step-why"><strong>Why fifth:</strong> Every rehearsal error feeds next week's REFOCUS plan and REINFORCE reassessment queue, closing the 5R loop.</p>
-                                    <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 5: Open RISE Exam Cockpit &rarr;</a>
-                                </div>
+                                <div class="cnm-5r-step-head"><div><span class="cnm-5r-step-badge">STEP 05 &middot; REHEARSE (RISE)</span><h3 class="cnm-5r-step-title">Take Timed Rehearsals &amp; Review Errors</h3></div></div>
+                                <p class="cnm-5r-step-meta"><strong>When to use:</strong> Weekly sectional rehearsal or full mock test day.</p>
+                                <div class="cnm-5r-tool-chain" aria-label="Step 5 tool sequence"><span class="cnm-5r-tool-pill">1. Exam-Day Plan</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">2. Timed Rehearsal</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">3. Analytics</span><span class="cnm-5r-tool-arrow" aria-hidden="true">&rarr;</span><span class="cnm-5r-tool-pill">4. Mock Autopsy</span></div>
+                                <div class="cnm-5r-step-foot"><p class="cnm-5r-step-why">Feeds mock errors directly into next week's plan and revision queue.</p><a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Step 5: Open RISE Exam Cockpit &rarr;</a></div>
                             </article>
                         </div>
                     </section>
 
-                    <!-- Section 2: Quick Decision Matrix -->
                     <section id="cnmSupportToolDecisionMatrix" aria-labelledby="cnmDecisionMatrixHeading">
                         <div class="section-head" style="margin-bottom: 14px;">
                             <div>
-                                <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">QUICK DECISION MATRIX</div>
-                                <h2 id="cnmDecisionMatrixHeading" style="margin: 4px 0 0; font-size: 19px; font-weight: 800; color: #F4F7FC;">&ldquo;When You Feel Stuck, Open This Exact Tool&rdquo;</h2>
+                                <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">QUICK FINDER</div>
+                                <h2 id="cnmDecisionMatrixHeading" style="margin: 4px 0 0; font-size: 19px; font-weight: 800; color: #F4F7FC;">Where to Go for Common Situations</h2>
                             </div>
                         </div>
-
                         <div class="cnm-decision-matrix-grid">
                             <div class="cnm-decision-row">
-                                <div class="cnm-decision-situation">&ldquo;I don't know what to study today&rdquo;</div>
-                                <div class="cnm-decision-tool">Today (#1 Move) or REFOCUS Daily Missions</div>
+                                <div class="cnm-decision-situation">&ldquo;I need to decide what to study today&rdquo;</div>
+                                <div class="cnm-decision-tool">REFOCUS Daily Missions</div>
                                 <a class="btn" href="<?php echo esc_url(site_url('/dashboard/refocus/daily-missions')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open Daily Missions &rarr;</a>
                             </div>
                             <div class="cnm-decision-row">
-                                <div class="cnm-decision-situation">&ldquo;I watched a lecture, but a specific step or formula didn't make sense&rdquo;</div>
-                                <div class="cnm-decision-tool">Ask Faculty a Doubt or RECONNECT My Revisit List</div>
-                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open Revisit List &rarr;</a>
+                                <div class="cnm-decision-situation">&ldquo;A concept, derivation, or lecture step is unclear&rdquo;</div>
+                                <div class="cnm-decision-tool">RECONNECT Concept Doubts</div>
+                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open Concept Doubts &rarr;</a>
                             </div>
                             <div class="cnm-decision-row">
-                                <div class="cnm-decision-situation">&ldquo;I understand the theory, but I get stuck or run out of time on questions&rdquo;</div>
-                                <div class="cnm-decision-tool">REINFORCE Guided Practice &amp; Timed Speed Drills</div>
-                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open Speed Drills &rarr;</a>
+                                <div class="cnm-decision-situation">&ldquo;I am stuck on a practice problem or calculation step&rdquo;</div>
+                                <div class="cnm-decision-tool">REINFORCE Execution Doubts</div>
+                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open Execution Doubts &rarr;</a>
                             </div>
                             <div class="cnm-decision-row">
-                                <div class="cnm-decision-situation">&ldquo;I feel exhausted, overwhelmed, or keep procrastinating&rdquo;</div>
-                                <div class="cnm-decision-tool">REWIRE Minimum Viable Day (MVD) Floor &amp; 60s Bio-Reset</div>
-                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open REWIRE MVD &rarr;</a>
+                                <div class="cnm-decision-situation">&ldquo;I feel exhausted or stuck getting started&rdquo;</div>
+                                <div class="cnm-decision-tool">REWIRE Light-Day Plan &amp; Reset Tool</div>
+                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open REWIRE &rarr;</a>
                             </div>
                             <div class="cnm-decision-row">
-                                <div class="cnm-decision-situation">&ldquo;I keep losing marks to silly slips or panic in mock tests&rdquo;</div>
-                                <div class="cnm-decision-tool">RISE Autopsy &amp; Synthesis + Exam-Day 3-Round Plan</div>
+                                <div class="cnm-decision-situation">&ldquo;I lost marks to avoidable slips in a mock test&rdquo;</div>
+                                <div class="cnm-decision-tool">RISE Mock Autopsy &amp; Exam Plan</div>
                                 <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" style="min-height: 44px; display: inline-flex; align-items: center;">Open RISE Autopsy &rarr;</a>
                             </div>
                         </div>
                     </section>
                 </div>
 
-                <!-- PANE 2: MY DOUBTS & FACULTY Q&A -->
-                <div id="supportPaneDoubts" role="tabpanel" aria-labelledby="supportTabBtnDoubts" style="display:none;">
-                    <!-- Live Doubts Telemetry & Contextual Question Bridge -->
-                    <div class="cnm-doubts-telemetry-strip" id="cnmDoubtsTelemetryStrip" role="region" aria-label="Academic Doubt Resolution Telemetry">
-                        <div class="cnm-doubt-stat-card">
-                            <span class="cnm-doubt-stat-kicker">SUBMITTED DOUBTS</span>
-                            <strong class="cnm-doubt-stat-val" id="cnmDoubtsSubmittedCount"><?php echo $doubtSubmittedCount; ?></strong>
-                            <small>Total contextual questions logged</small>
-                        </div>
-                        <div class="cnm-doubt-stat-card cnm-doubt-stat-card--resolved">
-                            <span class="cnm-doubt-stat-kicker">RESOLVED BY FACULTY</span>
-                            <strong class="cnm-doubt-stat-val" id="cnmDoubtsResolvedCount"><?php echo $doubtResolvedCount; ?></strong>
-                            <small>Verified concept explanations</small>
-                        </div>
-                        <div class="cnm-doubt-stat-card cnm-doubt-stat-card--pending">
-                            <span class="cnm-doubt-stat-kicker">AWAITING RESPONSE</span>
-                            <strong class="cnm-doubt-stat-val" id="cnmDoubtsPendingCount"><?php echo $doubtPendingCount; ?></strong>
-                            <small>In faculty resolution queue</small>
-                        </div>
-                        <div class="cnm-doubt-context-actions">
-                            <span class="cnm-doubt-stat-kicker">ASK WITH FULL CONTEXT</span>
-                            <div class="cnm-doubt-context-btns">
-                                <a class="cnm-rh-btn cnm-rh-btn-secondary" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>">📚 Ask in Lesson &rarr;</a>
-                                <a class="cnm-rh-btn cnm-rh-btn-secondary" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>">⚡ Ask in Problem &rarr;</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card" id="myDoubtsCard">
-                        <div class="section-head">
-                            <h2>Your doubts</h2>
-                            <span class="tag gold" id="doubtsHeaderBadge">Academic Support</span>
-                        </div>
-                        <div id="doubtsListContainer">
-                            <div class="empty" style="padding: 40px 20px; text-align: center;">
-                                <div class="eyebrow">A CLEAR START</div>
-                                <h2>No open questions.</h2>
-                                <p>When something is unclear, ask from the lesson or question you’re working on so faculty has full context.</p>
-                                <button type="button" class="btn primary" data-action="ask" style="margin-top: 10px; min-height: 44px;">+ Ask a question now</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PANE 3: STUDY FRICTION & STRESS RELIEF -->
+                <!-- PANE 2: STUDY RESET TOOLS -->
                 <div id="supportPaneRelief" role="tabpanel" aria-labelledby="supportTabBtnRelief" style="display:none;">
                     <div class="support-grid">
                         <div class="card support-card">
                             <div class="support-number">01 &middot; REWIRE</div>
                             <h2>Getting started feels difficult</h2>
-                            <p>When starting feels heavy or energy is low, activate your flexible floor hours without guilt.</p>
+                            <p>When energy is low, switch to a lighter minimum daily plan.</p>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
-                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>">Minimum Viable Day (MVD) &rarr;</a>
-                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>">Emergency Reset &nearr;</a>
+                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>">Light-Day Plan &rarr;</a>
+                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>">Reset Tool &nearr;</a>
                                 <button type="button" class="btn text" data-action="adjust">Make today lighter</button>
                             </div>
                         </div>
                         <div class="card support-card">
                             <div class="support-number">02 &middot; REWIRE</div>
                             <h2>Something keeps getting in the way</h2>
-                            <p>Identify recurring study friction, limiting beliefs, or contract barriers.</p>
+                            <p>Log recurring study friction or set a practical study contract.</p>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
-                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>">Bug Tracker &amp; Contracts &rarr;</a>
-                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>">Mindset Logs &nearr;</a>
-                                <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>">Inner Study Script &nearr;</a>
+                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>">Study Contracts &rarr;</a>
+                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>">Reflective Logs &nearr;</a>
+                                <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>">Mindset Home &nearr;</a>
                             </div>
                         </div>
                         <div class="card support-card">
                             <div class="support-number">03 &middot; REFOCUS &amp; REWIRE</div>
-                            <h2>I need a moment to reset &amp; refocus</h2>
-                            <p>Take a 3-minute somatic reset, log a breakthrough win, or enter deep work.</p>
+                            <h2>Need a short reset before studying</h2>
+                            <p>Run a 1-minute breathing reset or launch a focused study timer.</p>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
-                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>">Somatic Reset Engine &rarr;</a>
-                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>">Deep Work Focus Blocks &nearr;</a>
-                                <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>">Victory Vault &nearr;</a>
+                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>">Reset Tool &rarr;</a>
+                                <a class="btn" href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>">Focus Blocks &nearr;</a>
+                                <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>">Progress &amp; Wins &nearr;</a>
                             </div>
                         </div>
                         <div class="card support-card">
                             <div class="support-number">04 &middot; RISE</div>
-                            <h2>Managing exam pressure &amp; strategy</h2>
-                            <p>Execute timed rehearsals, manage test anxiety, and review performance debriefs.</p>
+                            <h2>Exam pacing &amp; mock review</h2>
+                            <p>Practice timed rehearsals, review score analytics, and classify mistakes.</p>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
-                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>">Tactical Exam Protocol &rarr;</a>
+                                <a class="btn primary" href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>">Exam Plan &rarr;</a>
                                 <a class="btn" href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>">Rehearsal Autopsy &nearr;</a>
                                 <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>">Exam Analytics &nearr;</a>
                             </div>
@@ -1846,7 +1644,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     </div>
 
                     <div class="notice" style="margin-top: 24px;">
-                        Your personal reflections aren’t included in the parent academic view. You decide whether to share a specific concern with your mentor.
+                        Personal reflections are private to the student and are not shown in parent views.
                     </div>
                 </div>
             </div>
@@ -1857,43 +1655,26 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 var tabBtns = Array.prototype.slice.call(document.querySelectorAll('#cnmSupportHubTabs .cnm-support-tab-btn'));
                 var panes = {
                     tutorial: document.getElementById('supportPaneTutorial'),
-                    doubts: document.getElementById('supportPaneDoubts'),
                     relief: document.getElementById('supportPaneRelief')
                 };
-
                 window.cnmSwitchSupportTab = function(tabKey) {
-                    var key = (tabKey === 'doubts' || tabKey === 'relief') ? tabKey : 'tutorial';
-                    window.__cnmRequestedSupportTab = key;
+                    var key = (tabKey === 'relief') ? 'relief' : 'tutorial';
                     tabBtns.forEach(function(btn) {
                         var isMatch = btn.getAttribute('data-support-tab') === key;
                         btn.classList.toggle('is-active', isMatch);
                         btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
                     });
                     Object.keys(panes).forEach(function(k) {
-                        if (panes[k]) {
-                            panes[k].style.display = (k === key) ? 'block' : 'none';
-                        }
+                        if (panes[k]) { panes[k].style.display = (k === key) ? 'block' : 'none'; }
                     });
                     var bc = document.getElementById('breadcrumb');
-                    if (bc) {
-                        bc.textContent = (key === 'doubts')
-                            ? 'Workspace / Support & Doubts / My Doubts'
-                            : 'Workspace / Support & Doubts';
-                    }
+                    if (bc) { bc.textContent = 'Workspace / Support'; }
                 };
-
                 tabBtns.forEach(function(btn) {
                     btn.addEventListener('click', function() {
-                        var key = btn.getAttribute('data-support-tab') || 'tutorial';
-                        window.cnmSwitchSupportTab(key);
+                        window.cnmSwitchSupportTab(btn.getAttribute('data-support-tab') || 'tutorial');
                     });
                 });
-
-                if (window.__cnmRequestedSupportTab) {
-                    window.cnmSwitchSupportTab(window.__cnmRequestedSupportTab);
-                } else if (window.location.hash === '#doubts' || window.location.hash === '#my-doubts') {
-                    window.cnmSwitchSupportTab('doubts');
-                }
             })();
             </script>
 
@@ -1901,7 +1682,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
             <div class="cnm-content-page" id="page-programs">
                 <div class="cnm-programs-os-hero">
                     <div>
-                        <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">FIVE INTERLOCKING PROGRAMS · ONE CLOSED-LOOP STUDENT OS</div>
+                        <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">YOUR 5 STUDY PROGRAMS</div>
                         <h1 style="margin: 6px 0 8px; color: #F4F7FC;">Your CNM 5-Program Operating System</h1>
                         <p style="margin: 0; color: #BBC7D8; max-width: 720px;">Every concept learned, problem solved, focus block executed, mindset pattern rewired, and mock rehearsed feeds a single connected intelligence spine.</p>
                     </div>
@@ -1934,7 +1715,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-pipeline-node cnm-pipeline-node--rewire">
                         <span class="cnm-pipeline-step">04 · REWIRE</span>
                         <strong>Mental Armor</strong>
-                        <small>MVD Floor &amp; Bio-Reset</small>
+                        <small>Focus &amp; Mindset</small>
                     </a>
                     <span class="cnm-pipeline-arrow" aria-hidden="true">&rarr;</span>
                     <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-pipeline-node cnm-pipeline-node--rise">
@@ -2103,7 +1884,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         <a class="btn text" href="#daily-missions">Open &nearr;</a>
                                     <?php else: ?><span class="mini">Locked</span><?php endif; ?>
                                 </div>
-                                <span class="mini">Single-Domino focus mode and WebAudio ambient deep-work sprints (<a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" style="color:#F2B84B;">Focus Timer &rarr;</a>).</span>
+                                <span class="mini">Timed focus sessions and distraction-free study blocks (<a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" style="color:#F2B84B;">Focus Timer &rarr;</a>).</span>
                             </div>
                             <div class="cnm-os-module-tile">
                                 <div class="cnm-os-module-top">
@@ -2123,10 +1904,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div>
                                 <div class="cnm-os-program-badges">
                                     <span class="cnm-os-code-pill cnm-os-code-pill--rewire">04 · REWIRE</span>
-                                    <span class="cnm-os-telemetry-pill">🛡️ Private to Student · MVD Floor &amp; Bio-Reset Studio</span>
+                                    <span class="cnm-os-telemetry-pill">🛡️ Private to Student · Focus &amp; Mindset</span>
                                 </div>
-                                <strong class="cnm-os-program-title">REWIRE — Mental Armor Studio, MVD Floor &amp; Bio-Reset Engine</strong>
-                                <p class="cnm-os-program-desc">Deconstruct study friction, reframe inner-critic traps, protect low-energy days with a student-chosen Minimum Viable Day (MVD), and run 60-second bio-resets.</p>
+                                <strong class="cnm-os-program-title">REWIRE — Mindset &amp; Study Consistency</strong>
+                                <p class="cnm-os-program-desc">Deconstruct study friction, reframe inner-critic traps, keep momentum on low-energy days with a Light Day plan, and run 60-second bio-resets.</p>
                             </div>
                             <div class="cnm-os-program-cta-wrap">
                                 <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
@@ -2140,7 +1921,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         <div class="cnm-os-module-grid">
                             <div class="cnm-os-module-tile">
                                 <div class="cnm-os-module-top">
-                                    <strong>MVD &amp; Inner Study Script</strong>
+                                    <strong>Light Day Plan &amp; Study Script</strong>
                                     <?php if (!empty($dto->entitledPrograms['rewire'])): ?>
                                         <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>">Open &nearr;</a>
                                     <?php else: ?><span class="mini">Locked</span><?php endif; ?>
@@ -2730,7 +2511,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <!-- Welcome Box for REWIRE/REFOCUS only students -->
                     <div class="cnm-card cnm-glass-card" style="grid-column: span 2; padding: 40px 28px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 250px;">
                         <span style="font-size: 48px;">🚀</span>
-                        <h3 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 0;">Welcome to CNM Student OS</h3>
+                        <h3 class="cnm-title-page cnm-text-gradient" style="margin-bottom: 0;">Welcome to CNM CNM Exam Prep</h3>
                         <p class="cnm-text-body" style="color: var(--text-secondary); max-width: 500px; line-height: 1.6; margin: 0; font-size: 14px;">
                             Your learning profile is initialized. Use the sidebar to access your provisioned modules:
                             <?php 
@@ -3283,7 +3064,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     <div class="cnm-card cnm-glass-card" style="padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 640px; margin: 40px auto; border: 1px dashed var(--line, rgba(255,255,255,0.15)); border-radius: 16px;">
                         <span style="font-size: 36px; margin-bottom: 12px; display: block;">🔒</span>
                         <div class="eyebrow" style="color: var(--primary-gold, #d4af37); font-weight: 700; letter-spacing: 1px;">PROGRAM ACCESS REQUIRED</div>
-                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Operator Profile requires active REWIRE enrollment</h3>
+                        <h3 style="margin: 12px 0 8px; font-size: 20px; font-weight: 700;">Personal Study Profile requires active REWIRE enrollment</h3>
                         <p class="mini" style="color: var(--muted, rgba(255,255,255,0.6)); max-width: 440px; line-height: 1.5; margin: 0 0 20px;">This self-regulation profile and readiness telemetry dashboard is part of the REWIRE cognitive conditioning curriculum. Your student account does not currently have this program assigned.</p>
                         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                             <a class="btn primary" href="#programs" onclick="if(window.cnmNavigateTo){window.cnmNavigateTo('programs');return false;}">View My Programs →</a>
@@ -3940,22 +3721,22 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 ?>
                 <div class="cnm-operator-settings-hero">
                     <div>
-                        <div class="eyebrow" style="color:#F2B84B; font-weight:800;">OPERATOR PROFILE &amp; WORKSPACE PREFERENCES</div>
-                        <h1 style="margin:6px 0 6px; color:#F4F7FC;">Operator Settings Hub</h1>
+                        <div class="eyebrow" style="color:#F2B84B; font-weight:800;">STUDY PROFILE &amp; PREFERENCES</div>
+                        <h1 style="margin:6px 0 6px; color:#F4F7FC;">Profile Settings Hub</h1>
                         <p style="margin:0; color:#BBC7D8;">Configure your student identity, North-Star exam target, RECONNECT playback speed, Dopamine HUD audio feedback, and notification cadence.</p>
                     </div>
                     <div class="cnm-operator-countdown-badge" id="cnmSettingsExamCountdown">
-                        <span class="cnm-operator-countdown-kicker">NORTH-STAR EXAM WINDOW</span>
+                        <span class="cnm-operator-countdown-kicker">TARGET EXAM WINDOW</span>
                         <strong><?php echo esc_html($targetExamLabel); ?> · <?php echo esc_html($dreamCollege); ?></strong>
                         <small><?php echo esc_html($examTargetDateLabel); ?> · Target AIR &le; <?php echo (int) $targetAirGoal; ?></small>
                     </div>
                 </div>
 
                 <!-- Operator Experience Panel (Synced with Dopamine HUD & RECONNECT LocalStorage) -->
-                <div class="cnm-operator-prefs-panel" id="cnmOperatorPrefsPanel" role="region" aria-label="Operator Workspace Experience Preferences">
+                <div class="cnm-operator-prefs-panel" id="cnmOperatorPrefsPanel" role="region" aria-label="Workspace Preferences">
                     <div class="cnm-operator-pref-card">
                         <div>
-                            <span class="cnm-operator-pref-kicker">🎯 DREAM TARGET &amp; NORTH STAR</span>
+                            <span class="cnm-operator-pref-kicker">🎯 TARGET EXAM &amp; GOAL</span>
                             <strong><?php echo esc_html($dreamCollege); ?> · AIR &le; <?php echo (int) $targetAirGoal; ?></strong>
                             <p>Customize your dream institute, target AIR threshold, or study vibe mode.</p>
                         </div>
@@ -3964,7 +3745,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                     <div class="cnm-operator-pref-card">
                         <div>
-                            <span class="cnm-operator-pref-kicker">🔊 DOPAMINE SOUND FX</span>
+                            <span class="cnm-operator-pref-kicker">🔊 STUDY SOUND EFFECTS</span>
                             <strong>WebAudio Tactile Chimes</strong>
                             <p>Play crisp synthesized chord chimes on mission completion, XP gain, and recall streaks.</p>
                         </div>
@@ -4051,19 +3832,19 @@ if (current_user_can('manage_options') && $switchedStudentId):
                     'learn': { pageId: 'page-learn', hash: '#learn', bc: 'Workspace / Learn' },
                     'practice': { pageId: 'page-practice', hash: '#practice', bc: 'Workspace / Practice & tests' },
                     'plan': { pageId: 'page-plan', hash: '#plan', bc: 'Workspace / Plan & revise' },
-                    'progress': { pageId: 'page-support', hash: '#support', bc: 'Workspace / Support & Doubts', supportTab: 'tutorial' },
-                    'support': { pageId: 'page-support', hash: '#support', bc: 'Workspace / Support & Doubts', supportTab: 'tutorial' },
-                    'tutorial': { pageId: 'page-support', hash: '#support', bc: 'Workspace / Support & Doubts', supportTab: 'tutorial' },
-                    'doubts': { pageId: 'page-support', hash: '#doubts', bc: 'Workspace / Support & Doubts / My Doubts', supportTab: 'doubts' },
-                    'my-doubts': { pageId: 'page-support', hash: '#doubts', bc: 'Workspace / Support & Doubts / My Doubts', supportTab: 'doubts' },
+                    'progress': { pageId: 'page-support', hash: '#support', bc: 'Workspace / Support', supportTab: 'tutorial' },
+                    'support': { pageId: 'page-support', hash: '#support', bc: 'Workspace / Support', supportTab: 'tutorial' },
+                    'tutorial': { pageId: 'page-support', hash: '#support', bc: 'Workspace / Support', supportTab: 'tutorial' },
+                    'doubts': { redirectUrl: '<?php echo esc_url(site_url("/dashboard/courses/doubts")); ?>' },
+                    'my-doubts': { redirectUrl: '<?php echo esc_url(site_url("/dashboard/courses/doubts")); ?>' },
                     'programs': { pageId: 'page-programs', hash: '#programs', bc: 'Workspace / My programs' },
                     'revision': { pageId: 'page-revision', hash: '#revision', bc: 'Workspace / Plan & revise' },
                     'add-test': { pageId: 'page-add-test', hash: '#add-test', bc: 'Workspace / Practice & tests / Log Test Result', interceptAppJs: true },
                     'test-history': { pageId: 'page-test-history', hash: '#test-history', bc: 'Workspace / Practice & tests / Test History', interceptAppJs: true },
                     'test-analysis': { pageId: 'page-test-history', hash: '#test-history', bc: 'Workspace / Practice & tests / Test History', interceptAppJs: true },
                     'study-planner': { pageId: 'page-study-planner', hash: '#study-planner', bc: 'Workspace / Plan & revise / Study Planner', interceptAppJs: true },
-                    'profile-settings': { pageId: 'page-settings', hash: '#profile-settings', bc: 'Workspace / Operator Settings', interceptAppJs: true },
-                    'settings': { pageId: 'page-settings', hash: '#settings', bc: 'Workspace / Operator Settings', interceptAppJs: true }
+                    'profile-settings': { pageId: 'page-settings', hash: '#profile-settings', bc: 'Workspace / Profile Settings', interceptAppJs: true },
+                    'settings': { pageId: 'page-settings', hash: '#settings', bc: 'Workspace / Profile Settings', interceptAppJs: true }
                 };
 
                 function normalizeKey(val) {
@@ -4079,6 +3860,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 function activateSpaPane(routeVal) {
                     var key = normalizeKey(routeVal);
                     var cfg = ROUTE_MAP[key];
+                    if (cfg && cfg.redirectUrl) { window.location.assign(cfg.redirectUrl); return true; }
                     var pageId = cfg ? cfg.pageId : ('page-' + key);
                     var targetPage = document.getElementById(pageId);
                     if (!targetPage) return false;
@@ -4107,8 +3889,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         }
                         if (bc) {
                             bc.textContent = (desiredTab === 'doubts')
-                                ? 'Workspace / Support & Doubts / My Doubts'
-                                : 'Workspace / Support & Doubts';
+                                ? 'Workspace / Support'
+                                : 'Workspace / Support';
                         }
                     } else if (bc) {
                         bc.textContent = cfg ? cfg.bc : ('Workspace / ' + key.replace(/-/g, ' '));
@@ -4917,9 +4699,8 @@ window.cnmCoursesWithLessons = <?php echo json_encode($coursesWithLessonsData); 
 
         <!-- Student Workspace Footer -->
         <footer class="cnm-student-footer">
-            <span>CNM SYSTEM LABS</span>
-            <span>A little clearer. A step forward.</span>
-            <span>Student OS · Connected Active Workspace</span>
+            <span>CNM EXAM PREP</span>
+            <span>JEE &amp; NEET Preparation</span>
         </footer>
 </div>
         </div>
@@ -5056,138 +4837,45 @@ window.cnmCoursesWithLessons = <?php echo json_encode($coursesWithLessonsData); 
                 revCapBtn.textContent = revWrap.classList.contains('is-batch-capped') ? 'Show All Due Items' : 'Focus on Top 5 Today (Calm Mode)';
             }
 
-            var focusBtn = document.getElementById('cnmFocusViewToggle');
-            if (focusBtn) {
-                focusBtn.addEventListener('click', function() {
-                    var allDrawers = Array.prototype.slice.call(document.querySelectorAll('.cnm-progressive-drawer'));
-                    var list = document.getElementById('cnmTbMoves');
-                    var bonusClosed = list ? !list.classList.contains('is-all-moves-open') : false;
-                    var anyClosed = bonusClosed || allDrawers.some(function(d) { return !d.classList.contains('is-open'); });
-                    allDrawers.forEach(function(d) { setDrawerOpen(d, anyClosed); });
-                    setBonusMovesOpen(anyClosed);
-                    focusBtn.classList.toggle('is-expanded', anyClosed);
-                    focusBtn.setAttribute('aria-pressed', anyClosed ? 'false' : 'true');
-                    focusBtn.textContent = anyClosed ? '\uD83D\uDCC2 All Tools Expanded' : '\uD83C\uDFAF Focus View: ON (1 Next Step)';
+            // Header Programs Dropdown (accessible toggle + outside click + Escape)
+            (function() {
+                var wrap = document.getElementById('cnmHeaderProgramsDropdown');
+                var btn = document.getElementById('cnmHeaderProgramsBtn');
+                var menu = document.getElementById('cnmHeaderProgramsMenu');
+                if (!wrap || !btn || !menu) return;
+                function closeMenu() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var willOpen = menu.hidden;
+                    menu.hidden = !willOpen;
+                    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
                 });
-            }
+                menu.addEventListener('click', function(e) {
+                    if (e.target && e.target.closest && e.target.closest('a')) { closeMenu(); }
+                });
+                document.addEventListener('click', function(e) {
+                    if (!wrap.contains(e.target)) { closeMenu(); }
+                });
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape' && !menu.hidden) { closeMenu(); btn.focus(); }
+                });
+            })();
 
-            // Preserve Move #1 .cnm-next-step-why-grid across async dopamine-hud.js re-hydrations of #cnmTbMoves
-            var tbMovesList = document.getElementById('cnmTbMoves');
-            var tbObserverActive = false;
-
-            function buildWhyItem(variant, kickerText, bodyText) {
-                var item = document.createElement('div');
-                item.className = 'cnm-next-step-why-item cnm-next-step-why-item--' + variant;
-                var kicker = document.createElement('span');
-                kicker.className = 'cnm-next-step-why-kicker';
-                kicker.textContent = kickerText;
-                var p = document.createElement('p');
-                p.className = 'cnm-next-step-why-text';
-                p.textContent = bodyText;
-                item.appendChild(kicker);
-                item.appendChild(p);
-                return item;
-            }
-
-            function ensurePrimaryMoveWhyGrid() {
-                if (!tbMovesList || tbObserverActive) return;
-                var primaryLi = tbMovesList.querySelector('li.cnm-tb-move.is-primary') || tbMovesList.querySelector('li.cnm-tb-move');
-                if (!primaryLi) return;
-                if (!primaryLi.classList.contains('is-primary')) {
-                    primaryLi.classList.add('is-primary');
-                }
-                var body = primaryLi.querySelector('.cnm-tb-move-body');
-                if (!body || body.querySelector('.cnm-next-step-why-grid')) return;
-
-                tbObserverActive = true;
-                try {
-                    var reasonEl = body.querySelector('.cnm-tb-move-reason');
-                    var roiEl = body.querySelector('.cnm-tb-roi');
-                    var minsEl = body.querySelector('.cnm-tb-mins');
-                    var reasonText = reasonEl ? reasonEl.textContent.trim() : '';
-                    var roiText = roiEl ? roiEl.textContent.trim() : '';
-                    var minsMatch = minsEl ? minsEl.textContent.match(/\d+/) : null;
-                    var minsNum = minsMatch ? Math.max(10, parseInt(minsMatch[0], 10)) : 20;
-
-                    var logicalText = (reasonText || 'Highest mark-recovery priority in your study plan today.') + (roiText ? (' \u00B7 ' + roiText) : '');
-                    var emotionalText = '~' + minsNum + ' min \u00B7 Complete #1 first and today already counts as a win \u2014 zero guilt.';
-
-                    var grid = document.createElement('div');
-                    grid.className = 'cnm-next-step-why-grid';
-                    grid.setAttribute('aria-label', 'Why this is your #1 move');
-                    grid.appendChild(buildWhyItem('logical', 'Logical Why', logicalText));
-                    grid.appendChild(buildWhyItem('emotional', 'Emotional Why', emotionalText));
-                    body.appendChild(grid);
-
-                    if (bonusBtn) {
-                        var totalMoves = tbMovesList.querySelectorAll('li.cnm-tb-move').length;
-                        var bonusCount = Math.max(0, totalMoves - 1);
-                        bonusBtn.setAttribute('data-bonus-count', String(bonusCount));
-                        bonusBtn.style.display = bonusCount > 0 ? '' : 'none';
-                        if (bonusCount > 0) {
-                            var isOpen = tbMovesList.classList.contains('is-all-moves-open');
-                            var plural = bonusCount === 1 ? '' : 's';
-                            bonusBtn.textContent = isOpen
-                                ? ('Hide ' + bonusCount + ' optional bonus move' + plural + ' \u25B4')
-                                : ('After #1: Show ' + bonusCount + ' optional bonus move' + plural + ' \u25BE');
-                        }
-                    }
-                } finally {
-                    tbObserverActive = false;
-                }
-            }
-
-            // Phase B: Earned Micro-Celebration Hooks (Today anchor completion & Revision recall confirmation)
+            // Earned Micro-Celebration Hooks (Today task check & Revision recall)
             document.addEventListener('click', function(e) {
                 var chk = e.target && e.target.closest ? e.target.closest('button.check[data-task-id]') : null;
                 if (chk && !chk.classList.contains('done') && typeof window.cnmCelebrateWin === 'function') {
                     setTimeout(function() {
                         if (chk.classList.contains('done')) {
-                            window.cnmCelebrateWin({ title: 'Anchor Win Locked \u2713', subtext: 'Completed task recorded in your canonical study plan.', tone: 'emerald' });
+                            window.cnmCelebrateWin({ title: 'Task Completed \u2713', subtext: 'Saved to your study plan.', tone: 'emerald' });
                         }
                     }, 450);
                 }
                 var revBtn = e.target && e.target.closest ? e.target.closest('[data-action="rate-review"], .cnm-rev-rate-btn') : null;
                 if (revBtn && typeof window.cnmCelebrateWin === 'function') {
-                    window.cnmCelebrateWin({ title: 'Memory Locked \u2713', subtext: 'Spaced recall interval updated cleanly.', tone: 'gold' });
+                    window.cnmCelebrateWin({ title: 'Review Saved \u2713', subtext: 'Next review date updated.', tone: 'gold' });
                 }
             });
-
-            // Phase B: Resolved Doubt -> Concept Check Relay inside #doubtsListContainer
-            var doubtsContainer = document.getElementById('doubtsListContainer');
-            function injectResolvedDoubtRelays() {
-                if (!doubtsContainer) return;
-                doubtsContainer.querySelectorAll('a[href*="/dashboard/courses/lesson/"]').forEach(function(link) {
-                    var card = link.closest('.task, .card, .cnm-doubt-item, li, div');
-                    if (!card || card.querySelector('.cnm-doubt-verify-relay')) return;
-                    var txt = (card.textContent || '').toLowerCase();
-                    if (txt.indexOf('resolved') === -1 && txt.indexOf('answered') === -1) return;
-                    var rawHref = link.getAttribute('href') || '';
-                    if (!rawHref) return;
-                    var verifyHref = rawHref.indexOf('?') === -1 ? (rawHref + '?tab=checkpoint') : (rawHref + '&tab=checkpoint');
-                    var relay = document.createElement('a');
-                    relay.className = 'btn cnm-doubt-verify-relay';
-                    relay.href = verifyHref;
-                    relay.style.minHeight = '44px';
-                    relay.style.marginTop = '8px';
-                    relay.style.display = 'inline-flex';
-                    relay.style.alignItems = 'center';
-                    relay.textContent = 'Verify You Mastered This Concept \u2192';
-                    card.appendChild(relay);
-                });
-            }
-            if (doubtsContainer && typeof MutationObserver === 'function') {
-                new MutationObserver(injectResolvedDoubtRelays).observe(doubtsContainer, { childList: true, subtree: true });
-                injectResolvedDoubtRelays();
-            }
-
-            if (tbMovesList && typeof MutationObserver === 'function') {
-                var tbObserver = new MutationObserver(function() {
-                    ensurePrimaryMoveWhyGrid();
-                });
-                tbObserver.observe(tbMovesList, { childList: true, subtree: false });
-                ensurePrimaryMoveWhyGrid();
-            }
         })();
         </script>
 

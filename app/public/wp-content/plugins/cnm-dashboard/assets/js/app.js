@@ -136,8 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return 'support';
         }
         if (targetId === 'doubts' || targetId === 'my-doubts') {
-            window.__cnmRequestedSupportTab = 'doubts';
-            return 'support';
+            return 'doubts';
         }
         if (targetId === 'programs' || targetId === 'my-programs') return 'programs';
         if (targetId === 'revision' || targetId === 'review-queue') return 'revision';
@@ -184,15 +183,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const cleanRaw = typeof rawTargetId === 'string' ? rawTargetId.trim().toLowerCase().replace(/[\s_]+/g, '').replace(/^#/, '') : '';
         const isDoubtRoute = (cleanRaw === 'doubts' || cleanRaw === 'mydoubts' || cleanRaw === 'my-doubts');
         if (isDoubtRoute) {
-            window.__cnmRequestedSupportTab = 'doubts';
-        } else if (cleanRaw === 'support' || cleanRaw === 'tutorial') {
+            window.location.href = '/dashboard/courses/doubts';
+            return;
+        }
+        if (cleanRaw === 'support' || cleanRaw === 'tutorial') {
             window.__cnmRequestedSupportTab = window.__cnmRequestedSupportTab || 'tutorial';
         }
-        const desiredSupportTab = isDoubtRoute ? 'doubts' : (window.__cnmRequestedSupportTab || 'tutorial');
+        const desiredSupportTab = window.__cnmRequestedSupportTab || 'tutorial';
 
         let targetId = normalizeTargetId(rawTargetId);
 
         // Standalone page routes: if targeted via hash, direct call, or back/forward, route cleanly
+        if (targetId === 'doubts') {
+            window.location.href = '/dashboard/courses/doubts';
+            return;
+        }
         if (targetId === 'courses') {
             window.location.href = '/dashboard/courses';
             return;
@@ -294,9 +299,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 'learn': 'Workspace / Learn',
                 'practice': 'Workspace / Practice & tests',
                 'plan': 'Workspace / Plan & revise',
-                'progress': 'Workspace / Support & Doubts',
-                'support': 'Workspace / Support & Doubts',
-                'doubts': 'Workspace / Support & Doubts / My Doubts',
+                'progress': 'Workspace / Support',
+                'support': 'Workspace / Support',
+                'doubts': 'Workspace / Concept Doubts',
                 'programs': 'Workspace / My programs',
                 'revision': 'Workspace / Plan & revise',
                 // REWIRE Tools
@@ -305,7 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 'rewire-emergency': 'Workspace / Support / Emergency Mode',
                 'rewire-power-zone': 'Workspace / Support / Power Zone',
                 'identity-audit': 'Workspace / Support / Identity Audit',
-                'rewire-operator': 'Workspace / Support / Operator Profile',
+                'rewire-operator': 'Workspace / Support / Study Profile',
                 'rewire-radar': 'Workspace / Support / Progress Radar',
                 'rewire': 'Workspace / Support / Mission Launch',
                 'win-vault': 'Workspace / Support / Win Vault',
@@ -319,9 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 'rise': 'Workspace / My programs / RISE'
             };
             if (targetId === 'support') {
-                breadcrumb.textContent = (desiredSupportTab === 'doubts')
-                    ? 'Workspace / Support & Doubts / My Doubts'
-                    : 'Workspace / Support & Doubts';
+                breadcrumb.textContent = 'Workspace / Support';
             } else {
                 breadcrumb.textContent = breadcrumbLabels[targetId] || ('Workspace / ' + targetId.replace(/-/g, ' '));
             }
@@ -784,7 +787,7 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                showToast(willBeDone ? 'Task completed · Plans can change. Your progress stays.' : 'Task reopened');
+                showToast(willBeDone ? 'Task marked complete' : 'Task reopened');
             } else {
                 // Revert optimistic change on failure
                 checkBtn.classList.toggle('done', !willBeDone);
@@ -1353,7 +1356,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (!optionsHtml) {
-            optionsHtml = `<option value="292:436">Physics Foundations: Mechanics [Founder Demo] — Newton's Laws & Free Body Diagrams</option>`;
+            optionsHtml = `<option value="292:436">Physics Foundations: Mechanics — Newton's Laws & Free Body Diagrams</option>`;
         }
 
         dialog.innerHTML = `

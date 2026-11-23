@@ -214,6 +214,13 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                     <h2 class="cnm-section-heading">Daily Practice Problem Set</h2>
                     <div class="cnm-practice-header-actions">
                         <?php if (!$isParentView): ?>
+                            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts?lesson_id=' . (int)($lessonId ?? 0) . '&topic=' . rawurlencode($taxonomy['topic_name'] ?? $taxonomy['subject_name'] ?? 'Practice'))); ?>"
+                               class="cnm-btn cnm-btn-outline"
+                               id="cnmBtnWorkspaceDoubt"
+                               style="min-height: 44px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
+                               title="Ask an Execution Doubt on this problem set">
+                                💬 Ask Execution Doubt &rarr;
+                            </a>
                             <button type="button"
                                     class="cnm-btn cnm-btn-outline cnm-rough-pad-toggle"
                                     id="cnmRoughPadToggleBtn"

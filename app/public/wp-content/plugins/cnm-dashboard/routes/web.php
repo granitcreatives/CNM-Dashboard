@@ -213,6 +213,10 @@ $router->web('/dashboard/courses/revisit', 'CNM\\Dashboard\\App\\Controllers\\Co
     LoginMiddleware::class,
     StudentRoleMiddleware::class
 ]);
+$router->web('/dashboard/courses/doubts', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@showDoubtsWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
 $router->web('/dashboard/courses/lesson/{id}/captions.vtt', 'CNM\\Dashboard\\App\\Controllers\\CourseStudentController@streamLessonCaptionsWeb', [
     LoginMiddleware::class
 ]);

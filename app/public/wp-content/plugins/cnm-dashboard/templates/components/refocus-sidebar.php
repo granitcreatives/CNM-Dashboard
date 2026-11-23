@@ -127,15 +127,14 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
         $sidebarStreakLabel = $sidebarStreakDays . 'd Streak';
     ?>
     <div class="cnm-rh-sidebar-hud" style="padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px;">
-        <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search, Quick Actions &amp; Shortcuts (Ctrl+K or /keys)" aria-label="Open Command Palette (Ctrl+K)" style="width: 100%; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
+        <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search" aria-label="Search" style="width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 8px 12px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
             <span style="display: inline-flex; align-items: center; gap: 6px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <span>Search / Jump</span>
+                <span>Search</span>
             </span>
-            <kbd class="cnm-kbd" style="display: inline-flex; align-items: center; padding: 1px 5px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; font-family: monospace; font-size: 10px; color: #BBC7D8;">⌘K</kbd>
         </button>
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <a href="<?php echo esc_url(site_url('/dashboard#progress')); ?>"
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>"
                id="cnmShellStreakPill"
                class="cnm-shell-streak-pill<?php echo $sidebarStreakDays >= 3 ? ' is-hot' : ''; ?>"
                aria-label="<?php echo esc_attr($sidebarStreakLabel . ' — view progress'); ?>"
@@ -145,7 +144,7 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
                 <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo esc_html($sidebarStreakLabel); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12px; font-weight: 600; text-decoration: none;">
-                Programs <span class="cnm-header-chevron" aria-hidden="true" style="font-size: 10px;">⌵</span>
+                Programs
             </a>
         </div>
     </div>

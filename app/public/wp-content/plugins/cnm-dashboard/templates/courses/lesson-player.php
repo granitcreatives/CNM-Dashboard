@@ -10445,7 +10445,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (vis && !celebratedSubmit) {
                 celebratedSubmit = true;
                 if (typeof window.cnmCelebrateWin === "function") {
-                    window.cnmCelebrateWin({ title: "Concept Check Submitted \u2713", subtext: "First-attempt understanding recorded honestly.", tone: "emerald" });
+                    window.cnmCelebrateWin({ title: "Checkpoint completed \u2713", subtext: "Checkpoint completed.", tone: "emerald" });
                 }
             }
         }

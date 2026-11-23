@@ -69,7 +69,7 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
             <input type="text"
                    class="cnm-palette-input"
                    id="cnmPaletteInput"
-                   placeholder="Search or type / for commands (/keys, /breathe, /vibe, /sprint)…"
+                   placeholder="Search chapters, practice sets, or study tools…"
                    autocomplete="off"
                    spellcheck="false"
                    aria-autocomplete="list"
@@ -80,10 +80,10 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
         <!-- Inline Command Confirmation Toast -->
         <div class="cnm-palette-toast" id="cnmPaletteToast" role="status" aria-live="polite"></div>
 
-        <!-- Embedded 60-Second 4-4-4-4 Tactical Calmness Pacer (/breathe) -->
+        <!-- Embedded 60-Second 4-4-4-4 Breathing Reset -->
         <div class="cnm-palette-breathe" id="cnmPaletteBreatheView" hidden aria-label="60-second box breathing pacer">
             <div class="cnm-palette-breathe-head">
-                <span class="cnm-palette-breathe-eyebrow">🫁 Tactical Calmness Pacer · 4-4-4-4</span>
+                <span class="cnm-palette-breathe-eyebrow">🫁 60-Second Breathing Reset · 4-4-4-4</span>
                 <span class="cnm-palette-breathe-remaining" id="cnmPaletteBreatheRemaining">60s left</span>
             </div>
             <div class="cnm-palette-breathe-stage">
@@ -101,24 +101,23 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
             <div class="cnm-palette-breathe-actions">
                 <button type="button" class="cnm-palette-breathe-btn" id="cnmPaletteBreatheBack">&larr; Back to Search</button>
                 <button type="button" class="cnm-palette-breathe-btn is-primary" id="cnmPaletteBreatheRestart">&#8635; Restart</button>
-                <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-palette-breathe-btn" id="cnmPaletteBreatheToToday" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px;">Return to #1 Step &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-palette-breathe-btn" id="cnmPaletteBreatheToToday" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px;">Back to Today's Plan &rarr;</a>
             </div>
         </div>
 
-        <!-- Embedded Master Keyboard Shortcut Cheat-Sheet (/keys) -->
-        <div class="cnm-palette-keys" id="cnmPaletteKeysView" hidden aria-label="Master Keyboard Shortcut Cheat-Sheet">
+        <!-- Embedded Keyboard Shortcut Reference -->
+        <div class="cnm-palette-keys" id="cnmPaletteKeysView" hidden aria-label="Keyboard Shortcuts">
             <div class="cnm-palette-keys-head">
                 <div style="min-width: 0;">
-                    <span class="cnm-palette-breathe-eyebrow">⌨️ Master Shortcut Cheat-Sheet</span>
-                    <p class="cnm-palette-keys-sub">Platform-wide speed hotkeys (auto-disabled while typing inside text inputs)</p>
+                    <span class="cnm-palette-breathe-eyebrow">⌨️ Keyboard Shortcuts</span>
+                    <p class="cnm-palette-keys-sub">Study shortcuts (auto-disabled while typing inside text inputs)</p>
                 </div>
                 <button type="button" class="cnm-palette-breathe-btn" id="cnmPaletteKeysBack">&larr; Back to Search</button>
             </div>
             <div class="cnm-palette-keys-grid">
                 <section class="cnm-palette-keys-card" aria-label="Global Shortcuts">
                     <h4 class="cnm-palette-keys-group-title">🌐 Global</h4>
-                    <div class="cnm-palette-key-row"><span>Omni-Command Palette</span><span><kbd class="cnm-palette-kbd">⌘K</kbd> / <kbd class="cnm-palette-kbd">Ctrl+K</kbd></span></div>
-                    <div class="cnm-palette-key-row"><span>Slash Command Filter</span><kbd class="cnm-palette-kbd">/</kbd></div>
+                    <div class="cnm-palette-key-row"><span>Quick Search</span><span><kbd class="cnm-palette-kbd">⌘K</kbd> / <kbd class="cnm-palette-kbd">Ctrl+K</kbd></span></div>
                     <div class="cnm-palette-key-row"><span>Close Modal / View</span><kbd class="cnm-palette-kbd">Esc</kbd></div>
                 </section>
                 <section class="cnm-palette-keys-card" aria-label="RECONNECT Player Shortcuts">
@@ -175,8 +174,8 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                         <button type="button" class="cnm-palette-quick-tile cnm-palette-quick-tile--purple" id="cnmPaletteQuickMvdBtn" data-quick-action="vibe-mvd" data-quick-tile="mvd">
                             <span class="cnm-palette-quick-emoji" aria-hidden="true">🛡️</span>
                             <span class="cnm-palette-quick-text">
-                                <span class="cnm-palette-quick-label">MVD Mode</span>
-                                <span class="cnm-palette-quick-sub">Zero-guilt floor</span>
+                                <span class="cnm-palette-quick-label">Light Day</span>
+                                <span class="cnm-palette-quick-sub">15-min focus plan</span>
                             </span>
                         </button>
                     <?php endif; ?>
@@ -185,115 +184,123 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
 
             <!-- 0. RECENT TRAIL (sessionStorage, last 4 visited CNM pages) -->
             <div class="cnm-palette-recent" id="cnmPaletteRecentTrail" style="display: none;">
-                <div class="cnm-palette-group-title">🕒 Recent Trail</div>
+                <div class="cnm-palette-group-title">🕒 Recent Pages</div>
                 <div class="cnm-palette-recent-list" id="cnmPaletteRecentList"></div>
             </div>
 
-            <!-- 0b. SLASH COMMANDS & INSTANT ACTIONS -->
+            <!-- 0b. INSTANT ACTIONS -->
             <div class="cnm-palette-group" data-group="commands" style="display: none;">
-                <div class="cnm-palette-group-title">⚡ Slash Commands &amp; Instant Actions</div>
+                <div class="cnm-palette-group-title">⚡ Instant Actions</div>
                 <div class="cnm-palette-list">
-                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="vibe" data-arg="beast" data-slash="/vibe beast" data-slash-aliases="/beast" data-title="Set Vibe: Beast Mode" data-keywords="vibe energy beast mode high energy push intensity">
+                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="vibe" data-arg="beast" data-slash="/vibe beast" data-slash-aliases="/beast" data-title="Set Study Pace: High Focus" data-keywords="vibe energy high focus push intensity">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">⚡</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/vibe beast</code> Beast Mode</span>
-                            <span class="cnm-palette-item-sub">High-energy day — stretch goals and bonus missions</span>
+                            <span class="cnm-palette-item-title">High Focus Pace</span>
+                            <span class="cnm-palette-item-sub">Full study schedule with optional extra practice</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--gold cnm-palette-vibe-state"><?php echo $cpIsReadOnly ? 'READ-ONLY' : 'SET'; ?></span>
                     </button>
-                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="vibe" data-arg="flow" data-slash="/vibe flow" data-slash-aliases="/flow" data-title="Set Vibe: Flow State" data-keywords="vibe energy flow state steady balanced normal">
+                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="vibe" data-arg="flow" data-slash="/vibe flow" data-slash-aliases="/flow" data-title="Set Study Pace: Balanced" data-keywords="vibe energy steady balanced normal">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🌊</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/vibe flow</code> Flow State</span>
-                            <span class="cnm-palette-item-sub">Steady sustainable rhythm — your planned queue as-is</span>
+                            <span class="cnm-palette-item-title">Balanced Pace</span>
+                            <span class="cnm-palette-item-sub">Your planned study queue as scheduled</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--reconnect cnm-palette-vibe-state"><?php echo $cpIsReadOnly ? 'READ-ONLY' : 'SET'; ?></span>
                     </button>
-                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="vibe" data-arg="mvd" data-slash="/vibe mvd" data-slash-aliases="/mvd" data-title="Set Vibe: Zero-Guilt MVD" data-keywords="vibe energy mvd minimum viable day low energy tired zero guilt">
+                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="vibe" data-arg="mvd" data-slash="/vibe mvd" data-slash-aliases="/mvd" data-title="Set Study Pace: Light Day" data-keywords="vibe energy light day low energy tired short plan">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🛡️</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/vibe mvd</code> Zero-Guilt MVD</span>
-                            <span class="cnm-palette-item-sub">Low-energy day — protect the streak with the minimum viable anchor</span>
+                            <span class="cnm-palette-item-title">Light Day Plan</span>
+                            <span class="cnm-palette-item-sub">Low-energy day — focus on your top 15–25 minute task</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--rewire cnm-palette-vibe-state"><?php echo $cpIsReadOnly ? 'READ-ONLY' : 'SET'; ?></span>
                     </button>
-                    <a href="<?php echo esc_url(add_query_arg('suggested_duration', 25, site_url('/dashboard/refocus/focus-blocks'))); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/sprint 25" data-slash-aliases="/25" data-title="Sprint 25 minutes" data-keywords="sprint 25 focus block pomodoro deep work timer">
+                    <a href="<?php echo esc_url(add_query_arg('suggested_duration', 25, site_url('/dashboard/refocus/focus-blocks'))); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/sprint 25" data-slash-aliases="/25" data-title="25-Minute Focus Block" data-keywords="sprint 25 focus block pomodoro deep work timer">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">⏱️</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/sprint 25</code> 25-Minute Focus Sprint</span>
-                            <span class="cnm-palette-item-sub">Opens the Focus Block Ready screen — the timer never auto-starts</span>
+                            <span class="cnm-palette-item-title">25-Minute Focus Block</span>
+                            <span class="cnm-palette-item-sub">Opens the Focus Block timer ready to start</span>
                         </span>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>
-                    <a href="<?php echo esc_url(add_query_arg('suggested_duration', 50, site_url('/dashboard/refocus/focus-blocks'))); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/sprint 50" data-slash-aliases="/50" data-title="Sprint 50 minutes" data-keywords="sprint 50 focus block deep work long session timer">
+                    <a href="<?php echo esc_url(add_query_arg('suggested_duration', 50, site_url('/dashboard/refocus/focus-blocks'))); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/sprint 50" data-slash-aliases="/50" data-title="50-Minute Focus Block" data-keywords="sprint 50 focus block deep work long session timer">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🔥</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/sprint 50</code> 50-Minute Deep Sprint</span>
-                            <span class="cnm-palette-item-sub">Opens the Focus Block Ready screen — the timer never auto-starts</span>
+                            <span class="cnm-palette-item-title">50-Minute Focus Block</span>
+                            <span class="cnm-palette-item-sub">Opens the Focus Block timer ready to start</span>
                         </span>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>
-                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="breathe" data-slash="/breathe" data-slash-aliases="/calm|/box" data-title="Breathe: 60s Box Breathing Pacer" data-keywords="breathe breathing calm anxiety panic box breathing 4-4-4-4 relax pacer">
+                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="breathe" data-slash="/breathe" data-slash-aliases="/calm|/box" data-title="60-Second Breathing Reset" data-keywords="breathe breathing calm anxiety box breathing 4-4-4-4 relax pacer">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🫁</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/breathe</code> 60s Tactical Calmness Pacer</span>
-                            <span class="cnm-palette-item-sub">Inhale 4s · Hold 4s · Exhale 4s · Hold 4s — right here, on any page</span>
+                            <span class="cnm-palette-item-title">60-Second Breathing Reset</span>
+                            <span class="cnm-palette-item-sub">Inhale 4s · Hold 4s · Exhale 4s · Hold 4s</span>
                         </span>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </button>
-                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/drill" data-slash-aliases="/drills" data-title="Drill: REINFORCE Drills" data-keywords="drill drills practice speed problems reinforce">
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/drill" data-slash-aliases="/drills" data-title="REINFORCE Practice Drills" data-keywords="drill drills practice speed problems reinforce">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🎯</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/drill</code> REINFORCE Drills</span>
+                            <span class="cnm-palette-item-title">REINFORCE Practice Drills</span>
                             <span class="cnm-palette-item-sub">Jump straight into timed practice drills</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--reinforce">REINFORCE</span>
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/autopsy" data-title="Autopsy: Mock Autopsy" data-keywords="autopsy mock test analysis mistakes marks recovery">
+                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/autopsy" data-title="Test Review (Mock Autopsy)" data-keywords="autopsy mock test analysis mistakes marks recovery">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🩺</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/autopsy</code> Mock Autopsy</span>
-                            <span class="cnm-palette-item-sub">Convert test mistakes into recoverable marks</span>
+                            <span class="cnm-palette-item-title">Mock Autopsy</span>
+                            <span class="cnm-palette-item-sub">Review test mistakes and recoverable marks</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--gold">REFOCUS</span>
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/revisit" data-title="Revisit: My Revisit List" data-keywords="revisit list saved moments unclear concepts checks formula recall">
+                    <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/revisit" data-title="My Revisit List" data-keywords="revisit list saved moments unclear concepts checks formula recall">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🔁</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/revisit</code> My Revisit List</span>
-                            <span class="cnm-palette-item-sub">Saved moments, Still-unclear concepts, and checks to revisit</span>
+                            <span class="cnm-palette-item-title">My Revisit List</span>
+                            <span class="cnm-palette-item-sub">Saved moments, unclear concepts, and checks to revisit</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--reconnect">RECONNECT</span>
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/reset" data-title="Reset: REWIRE Somatic Reset" data-keywords="reset somatic nervous system mindset rewire recovery">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/reset" data-title="REWIRE Study Reset" data-keywords="reset breathing focus mindset rewire recovery">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🧘</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/reset</code> REWIRE Somatic Reset</span>
-                            <span class="cnm-palette-item-sub">Full guided reset protocols in REWIRE</span>
+                            <span class="cnm-palette-item-title">REWIRE Study Reset</span>
+                            <span class="cnm-palette-item-sub">Short guided reset protocols in REWIRE</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--rewire">REWIRE</span>
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard#support')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/support" data-slash-aliases="/tutorial|/where" data-title="Support: Support, Doubts &amp; 5R Tutorial Hub" data-keywords="support help tutorial where do i go 5r guide faq assistance matrix">
+                    <a href="<?php echo esc_url(site_url('/dashboard#support')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/support" data-slash-aliases="/tutorial|/where" data-title="Support &amp; 5R Study Guide" data-keywords="support help tutorial where do i go 5r guide faq assistance matrix">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">💡</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/support</code> Support, Doubts &amp; 5R Tutorial Hub</span>
-                            <span class="cnm-palette-item-sub">5R interactive tutorial, where-to-go matrix, and student assistance</span>
+                            <span class="cnm-palette-item-title">Support &amp; 5R Study Guide</span>
+                            <span class="cnm-palette-item-sub">How to use the 5 programs and study reset tools</span>
                         </span>
                         <span class="cnm-palette-badge cnm-palette-badge--gold">SUPPORT</span>
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard#doubts')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/doubts" data-slash-aliases="/doubt|/ask" data-title="Doubts: Ask Faculty &amp; Solved Q&amp;A" data-keywords="doubts doubt ask faculty question academic help teacher clarification">
+                    <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/doubts" data-slash-aliases="/doubt|/ask|/concept-doubts" data-title="Concept Doubts (RECONNECT)" data-keywords="doubts doubt ask faculty question concept theory lecture reconnect">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🙋</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/doubts</code> Ask Faculty &amp; Solved Q&amp;A</span>
-                            <span class="cnm-palette-item-sub">Submit academic questions with lesson context or track open doubts</span>
+                            <span class="cnm-palette-item-title">Concept Doubts (RECONNECT)</span>
+                            <span class="cnm-palette-item-sub">Ask about lecture theory, formulas, and lesson concepts</span>
                         </span>
-                        <span class="cnm-palette-badge cnm-palette-badge--reconnect">DOUBTS</span>
+                        <span class="cnm-palette-badge cnm-palette-badge--reconnect">RECONNECT</span>
                     </a>
-                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="keys" data-slash="/keys" data-slash-aliases="/shortcuts|/hotkeys|/help" data-title="Shortcuts: Master Keyboard Cheat-Sheet" data-keywords="keys shortcuts keyboard hotkeys cheat sheet help cbt player recall">
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>" class="cnm-palette-item cnm-palette-cmd" role="option" data-slash="/reinforce-doubts" data-slash-aliases="/practice-doubts|/execution-doubts" data-title="Execution Doubts (REINFORCE)" data-keywords="doubts doubt practice dpp problem solving question execution reinforce">
+                        <span class="cnm-palette-item-emoji" aria-hidden="true">🧩</span>
+                        <span class="cnm-palette-item-content">
+                            <span class="cnm-palette-item-title">Execution Doubts (REINFORCE)</span>
+                            <span class="cnm-palette-item-sub">Ask about practice problems, solution steps, and DPPs</span>
+                        </span>
+                        <span class="cnm-palette-badge cnm-palette-badge--reinforce">REINFORCE</span>
+                    </a>
+                    <button type="button" class="cnm-palette-item cnm-palette-cmd" role="option" data-command="keys" data-slash="/keys" data-slash-aliases="/shortcuts|/hotkeys|/help" data-title="Keyboard Shortcuts" data-keywords="keys shortcuts keyboard hotkeys cheat sheet help cbt player recall">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">⌨️</span>
                         <span class="cnm-palette-item-content">
-                            <span class="cnm-palette-item-title"><code class="cnm-palette-slash">/keys</code> Master Shortcut Cheat-Sheet</span>
-                            <span class="cnm-palette-item-sub">Global, RECONNECT Player, RISE CBT, and Spaced Recall hotkeys</span>
+                            <span class="cnm-palette-item-title">Keyboard Shortcuts</span>
+                            <span class="cnm-palette-item-sub">Global, RECONNECT Player, RISE CBT, and Spaced Recall shortcuts</span>
                         </span>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </button>
@@ -336,13 +343,13 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                         <span class="cnm-palette-badge cnm-palette-badge--gold">REFOCUS</span>
                     </a>
 
-                    <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-palette-item" role="option" data-title="REWIRE: Mindset Workspace & Reflections" data-keywords="rewire mindset habits mvd minimum viable day reflection weekly contracts consistency operator profile" data-category="workspace">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-palette-item" role="option" data-title="REWIRE: Mindset Workspace & Reflections" data-keywords="rewire mindset habits light day reflection weekly contracts consistency" data-category="workspace">
                         <span class="cnm-palette-item-icon cnm-palette-item-icon--rewire" aria-hidden="true">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/><path d="M12 6v6l4 2"/></svg>
                         </span>
                         <div class="cnm-palette-item-content">
                             <div class="cnm-palette-item-title"><strong>REWIRE:</strong> Mindset Workspace &amp; Reflections</div>
-                            <div class="cnm-palette-item-sub">Execution habits, Minimum Viable Day floors, and operator clarity</div>
+                            <div class="cnm-palette-item-sub">Study habits, Light Day plans, and focus reflections</div>
                         </div>
                         <span class="cnm-palette-badge cnm-palette-badge--rewire">REWIRE</span>
                     </a>
@@ -373,11 +380,11 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>
 
-                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-palette-item" role="option" data-title="Launch 3-Minute Somatic Reset" data-keywords="somatic reset breathing calm anxiety nervous system relax box breathing 3-minute" data-category="action">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-palette-item" role="option" data-title="Launch 3-Minute Study Reset" data-keywords="reset breathing calm focus relax box breathing 3-minute" data-category="action">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🧘</span>
                         <div class="cnm-palette-item-content">
-                            <div class="cnm-palette-item-title">Launch 3-Minute Somatic Reset</div>
-                            <div class="cnm-palette-item-sub">Physiological down-regulation and focus re-centering</div>
+                            <div class="cnm-palette-item-title">Launch 3-Minute Study Reset</div>
+                            <div class="cnm-palette-item-sub">Short guided breathing and focus reset</div>
                         </div>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>
@@ -427,20 +434,29 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>
 
-                    <a href="<?php echo esc_url(site_url('/dashboard#support')); ?>" class="cnm-palette-item" role="option" data-title="Support, Doubts & 5R Tutorial Hub" data-keywords="support doubts help faculty ask 5r tutorial guide matrix friction" data-category="action">
+                    <a href="<?php echo esc_url(site_url('/dashboard#support')); ?>" class="cnm-palette-item" role="option" data-title="Support & 5R Study Guide" data-keywords="support help 5r guide study tools reset" data-category="action">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">💡</span>
                         <div class="cnm-palette-item-content">
-                            <div class="cnm-palette-item-title">Support, Doubts &amp; 5R Tutorial Hub</div>
-                            <div class="cnm-palette-item-sub">Interactive 5R tutorial, doubt resolution desk, and study friction relief</div>
+                            <div class="cnm-palette-item-title">Support &amp; 5R Study Guide</div>
+                            <div class="cnm-palette-item-sub">How to use the 5 programs and study reset tools</div>
                         </div>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>
 
-                    <a href="<?php echo esc_url(site_url('/dashboard#doubts')); ?>" class="cnm-palette-item" role="option" data-title="Ask Faculty / My Doubts" data-keywords="doubts ask faculty question help lesson concept solved qa" data-category="action">
+                    <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>" class="cnm-palette-item" role="option" data-title="Concept Doubts (RECONNECT)" data-keywords="doubts ask faculty question help lesson concept theory reconnect" data-category="action">
                         <span class="cnm-palette-item-emoji" aria-hidden="true">🙋</span>
                         <div class="cnm-palette-item-content">
-                            <div class="cnm-palette-item-title">Ask Faculty / My Doubts</div>
-                            <div class="cnm-palette-item-sub">Post academic questions and review faculty responses with lesson context</div>
+                            <div class="cnm-palette-item-title">Concept Doubts (RECONNECT)</div>
+                            <div class="cnm-palette-item-sub">Ask about lecture theory, formulas, and lesson concepts</div>
+                        </div>
+                        <kbd class="cnm-palette-kbd">↵</kbd>
+                    </a>
+
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>" class="cnm-palette-item" role="option" data-title="Execution Doubts (REINFORCE)" data-keywords="doubts ask faculty question practice dpp problem solving execution reinforce" data-category="action">
+                        <span class="cnm-palette-item-emoji" aria-hidden="true">🧩</span>
+                        <div class="cnm-palette-item-content">
+                            <div class="cnm-palette-item-title">Execution Doubts (REINFORCE)</div>
+                            <div class="cnm-palette-item-sub">Ask about practice problems, solution steps, and DPPs</div>
                         </div>
                         <kbd class="cnm-palette-kbd">↵</kbd>
                     </a>
@@ -495,14 +511,14 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
 
             <!-- Empty Search State -->
             <div class="cnm-palette-empty" id="cnmPaletteEmpty" style="display: none;">
-                <p style="margin: 0 0 6px; font-size: 15px; font-weight: 600; color: #F4F7FC;">No matching commands found for &ldquo;<span id="cnmPaletteEmptyQuery"></span>&rdquo;</p>
-                <small style="color: #BBC7D8; font-size: 13px;">Try program names (RECONNECT, REINFORCE, RISE), subjects (Physics, <?php echo $cpIsNeet ? 'Biology' : 'Math'; ?>), actions (Focus, Autopsy, Win), or type <code class="cnm-palette-slash">/</code> to list instant commands.</small>
+                <p style="margin: 0 0 6px; font-size: 15px; font-weight: 600; color: #F4F7FC;">No matching results found for &ldquo;<span id="cnmPaletteEmptyQuery"></span>&rdquo;</p>
+                <small style="color: #BBC7D8; font-size: 13px;">Try program names (RECONNECT, REINFORCE, RISE), subjects (Physics, <?php echo $cpIsNeet ? 'Biology' : 'Math'; ?>), or study tools (Focus, Doubts, Mock Review).</small>
             </div>
         </div>
 
-        <!-- Live Telemetry Status Footer -->
+        <!-- Study Summary Footer -->
         <div class="cnm-palette-telemetry" id="cnmPaletteTelemetry" data-state="idle" aria-live="polite">
-            <span class="cnm-palette-telemetry-muted">Live telemetry syncs when you open the palette</span>
+            <span class="cnm-palette-telemetry-muted">Today's study summary</span>
         </div>
 
         <!-- Palette Footer with Keyboard Hints -->
@@ -510,7 +526,6 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
             <div class="cnm-palette-shortcuts-hint">
                 <span><kbd class="cnm-palette-kbd">↑</kbd><kbd class="cnm-palette-kbd">↓</kbd> Navigate</span>
                 <span><kbd class="cnm-palette-kbd">↵</kbd> Select</span>
-                <span><kbd class="cnm-palette-kbd">/</kbd> Commands</span>
                 <span><kbd class="cnm-palette-kbd">ESC</kbd> Close</span>
             </div>
             <div class="cnm-palette-footer-actions">
@@ -518,7 +533,7 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                     <span aria-hidden="true">⌨️</span>
                     <span>Shortcuts</span>
                 </button>
-                <span class="cnm-palette-brand-tag">CNM System Labs &middot; Omni v2.5</span>
+                <span class="cnm-palette-brand-tag">CNM Exam Prep</span>
             </div>
         </div>
     </div>

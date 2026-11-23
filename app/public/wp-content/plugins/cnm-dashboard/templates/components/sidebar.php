@@ -29,7 +29,11 @@ $entitledPrograms = $dto->entitledPrograms ?? [
 ];
 $entitledCount = $dto->entitledCount ?? count(array_filter($entitledPrograms));
 $studentName = (string) ($dto->userName ?? 'Student');
-$initials = strtoupper(substr(trim($studentName), 0, 2)) ?: 'ST';
+$sbCleanName = trim((string) preg_replace('/\s*\([^)]*\)\s*/', ' ', $studentName));
+$sbNameParts = array_values(array_filter(preg_split('/\s+/', $sbCleanName) ?: []));
+$initials = count($sbNameParts) >= 2
+    ? strtoupper(substr($sbNameParts[0], 0, 1) . substr($sbNameParts[count($sbNameParts) - 1], 0, 1))
+    : (strtoupper(substr($sbCleanName, 0, 2)) ?: 'ST');
 $sbDreamMeta = function_exists('get_user_meta') ? get_user_meta($targetStudentId, 'cnm_dream_target', true) : [];
 if (is_string($sbDreamMeta) && $sbDreamMeta !== '') {
     $decodedSbDream = json_decode($sbDreamMeta, true);
@@ -142,11 +146,11 @@ $sbProgramAccent = match ($sbProgramKey) {
                 </span>
             </a>
         <?php else: ?>
-            <a class="brand" href="/dashboard#today" title="CNM System Labs">
+            <a class="brand" href="/dashboard#today" title="CNM Exam Prep">
                 <span class="monogram">C</span>
                 <span class="brand-text">
                     <span class="brand-name">CNM</span>
-                    <span class="brand-sub">SYSTEM LABS</span>
+                    <span class="brand-sub">EXAM PREP</span>
                 </span>
             </a>
         <?php endif; ?>
@@ -221,13 +225,14 @@ $sbProgramAccent = match ($sbProgramKey) {
                 <span class="cnm-nav-label">My Revisit List</span>
             </a>
 
-            <a href="<?php echo esc_url(site_url('/dashboard/courses?view=doubts')); ?>"
+            <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'doubts' ? 'active' : ''; ?>"
                data-nav="doubts"
-               title="Doubts"
-               data-tooltip="Doubts">
+               title="Concept Doubts"
+               data-tooltip="Concept Doubts"
+               <?php echo $curNav === 'doubts' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
-                <span class="cnm-nav-label">Doubts</span>
+                <span class="cnm-nav-label">Concept Doubts</span>
             </a>
 
             <div class="sep" role="separator"></div>
@@ -286,6 +291,15 @@ $sbProgramAccent = match ($sbProgramKey) {
                <?php echo $curNav === 'resources' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('library'); ?></span>
                 <span class="cnm-nav-label">Resources</span>
+            </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>"
+               class="cnm-nav-item <?php echo $curNav === 'reinforce_doubts' ? 'active' : ''; ?>"
+               data-nav="reinforce_doubts"
+               title="Execution Doubts"
+               data-tooltip="Execution Doubts"
+               <?php echo $curNav === 'reinforce_doubts' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
+                <span class="cnm-nav-label">Execution Doubts</span>
             </a>
             <div class="sep" role="separator"></div>
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
@@ -466,13 +480,13 @@ $sbProgramAccent = match ($sbProgramKey) {
             </a>
 
             <a href="/dashboard#support"
-               class="cnm-nav-item <?php echo in_array($curNav, ['support', 'doubts'], true) ? 'active' : ''; ?>"
+               class="cnm-nav-item <?php echo $curNav === 'support' ? 'active' : ''; ?>"
                data-nav="support"
-               title="Support &amp; Doubts"
-               data-tooltip="Support &amp; Doubts"
-               <?php echo in_array($curNav, ['support', 'doubts'], true) ? 'aria-current="page"' : ''; ?>>
+               title="Support"
+               data-tooltip="Support"
+               <?php echo $curNav === 'support' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
-                <span class="cnm-nav-label">Support &amp; Doubts</span>
+                <span class="cnm-nav-label">Support</span>
             </a>
         <?php endif; ?>
     </nav>

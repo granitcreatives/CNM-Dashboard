@@ -121,20 +121,6 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                         <span class="tag gold"><?php echo esc_html(trim((string) ($planNextTask['subject'] ?? '') . (!empty($planNextTask['duration_formatted']) ? ' · ' . $planNextTask['duration_formatted'] : ''))); ?></span>
                     <?php endif; ?>
                 </div>
-                <div class="cnm-next-step-why-grid">
-                    <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                        <span class="cnm-next-step-why-kicker">Logical Why</span>
-                        <p class="cnm-next-step-why-text">
-                            <?php echo esc_html(!empty($planNextTask['completion_criterion']) ? ('Completing this satisfies: ' . $planNextTask['completion_criterion']) : 'First incomplete priority in your canonical daily plan — locks in syllabus pacing.'); ?>
-                        </p>
-                    </div>
-                    <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                        <span class="cnm-next-step-why-kicker">Emotional Why</span>
-                        <p class="cnm-next-step-why-text">
-                            Focus on just this single block — once checked off, your momentum for today is already secured.
-                        </p>
-                    </div>
-                </div>
             </section>
         <?php endif; ?>
         
@@ -315,7 +301,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         <!-- Unified Canonical Weekly Planner Banner -->
         <div style="background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
             <div>
-                <div style="color: #F2B84B; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Authoritative Planning Engine</div>
+                <div style="color: #F2B84B; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Study Planner</div>
                 <h3 style="margin: 0 0 4px; font-size: 17px; font-weight: 700; color: #F4F7FC;">Intelligent Weekly Planner</h3>
                 <p style="margin: 0; font-size: 13px; color: #BBC7D8;">Plan study blocks with strict capacity control, subject distribution analysis, and zero-overload balance.</p>
             </div>

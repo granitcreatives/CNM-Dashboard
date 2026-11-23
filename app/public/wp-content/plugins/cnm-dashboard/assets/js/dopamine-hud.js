@@ -221,14 +221,14 @@
                 var mvdSpan = mvdBanner.querySelector('.cnm-vibe-mvd-copy span');
                 if (mvdStrong && mvdSpan) {
                     if (allTasks.length === 1 && doneTasks.length === 1) {
-                        mvdStrong.textContent = 'Anchor move complete — streak protected for today.';
-                        mvdSpan.textContent = 'Rest guilt-free or add a short bonus sprint if energy returns.';
+                        mvdStrong.textContent = 'Priority task complete for today.';
+                        mvdSpan.textContent = 'You can stop here or add another short block later.';
                     } else if (allTasks.length <= 1) {
-                        mvdStrong.textContent = 'Low energy day? Complete this 1 anchor move (15–25 min) — zero guilt.';
-                        mvdSpan.textContent = 'Finish this single priority move to protect today’s consistency.';
+                        mvdStrong.textContent = 'Light Day plan: complete this 1 priority task (15–25 min).';
+                        mvdSpan.textContent = 'Finish this single task to keep your daily study habit going.';
                     } else {
-                        mvdStrong.textContent = 'Low energy day? Protect the streak with this 1 move — zero guilt.';
-                        mvdSpan.textContent = 'Secondary tasks are safely dimmed below so you can focus 100% on your single anchor win (15–25 min).';
+                        mvdStrong.textContent = 'Light Day plan: focus on your top priority task (15–25 min).';
+                        mvdSpan.textContent = 'Other tasks are dimmed below so you can finish one task cleanly.';
                     }
                 }
             }
@@ -239,9 +239,9 @@
         }
         if (vibeStatusBadge) {
             var labels = {
-                beast: '⚡ Beast Mode · High-Focus Sprint',
-                flow: '🌊 Flow State · Balanced Pace',
-                mvd: '🛡️ Zero-Guilt MVD · 1 Anchor Move'
+                beast: 'High Focus',
+                flow: 'Balanced',
+                mvd: 'Light Day'
             };
             vibeStatusBadge.textContent = labels[cleanMode] || labels.flow;
         }
@@ -270,7 +270,7 @@
                         if (detail) {
                             var badge = document.createElement('span');
                             badge.className = 'cnm-mvd-anchor-pill';
-                            badge.textContent = '🛡️ #1 Anchor Move (15–25m) · Zero Guilt';
+                            badge.textContent = 'Priority Task (15–25m)';
                             detail.insertBefore(badge, detail.firstChild);
                         }
                     } else {
@@ -301,11 +301,11 @@
         playHarmonicChime('chime');
         if (triggerEl) {
             var xpLabels = {
-                beast: '⚡ Beast Mode Activated!',
-                flow: '🌊 Flow State Locked!',
-                mvd: '🛡️ Zero-Guilt MVD Active!'
+                beast: 'High Focus selected',
+                flow: 'Balanced pace selected',
+                mvd: 'Light Day selected'
             };
-            triggerDopamineBurst(triggerEl, xpLabels[mode] || '🌊 Mode Updated');
+            triggerDopamineBurst(triggerEl, xpLabels[mode] || 'Pace updated');
         }
 
         fetch(cfg.restBase.replace(/\/$/, '') + '/pulse/vibe-mode', {
@@ -865,15 +865,15 @@
             'plan': { pageId: 'page-plan', hash: '#plan', bc: 'Workspace / Plan & revise' },
             'progress': { pageId: 'page-progress', hash: '#progress', bc: 'Workspace / Progress' },
             'support': { pageId: 'page-support', hash: '#support', bc: 'Workspace / Support' },
-            'doubts': { pageId: 'page-doubts', hash: '#doubts', bc: 'Workspace / My doubts' },
+            'doubts': { redirectUrl: '/dashboard/courses/doubts' },
             'programs': { pageId: 'page-programs', hash: '#programs', bc: 'Workspace / My programs' },
             'revision': { pageId: 'page-revision', hash: '#revision', bc: 'Workspace / Plan & revise' },
             'add-test': { pageId: 'page-add-test', hash: '#add-test', bc: 'Workspace / Practice & tests / Log Test Result' },
             'test-history': { pageId: 'page-test-history', hash: '#test-history', bc: 'Workspace / Practice & tests / Test History' },
             'test-analysis': { pageId: 'page-test-history', hash: '#test-history', bc: 'Workspace / Practice & tests / Test History' },
             'study-planner': { pageId: 'page-study-planner', hash: '#study-planner', bc: 'Workspace / Plan & revise / Study Planner' },
-            'profile-settings': { pageId: 'page-settings', hash: '#profile-settings', bc: 'Workspace / Operator Settings' },
-            'settings': { pageId: 'page-settings', hash: '#settings', bc: 'Workspace / Operator Settings' }
+            'profile-settings': { pageId: 'page-settings', hash: '#profile-settings', bc: 'Workspace / Profile & Settings' },
+            'settings': { pageId: 'page-settings', hash: '#settings', bc: 'Workspace / Profile & Settings' }
         };
 
         function activateSubPane(routeVal) {
@@ -882,6 +882,10 @@
             }
             var key = String(routeVal || '').trim().replace(/^.*#/, '').toLowerCase();
             var cfg = SUBPANE_MAP[key];
+            if (cfg && cfg.redirectUrl) {
+                window.location.assign(cfg.redirectUrl);
+                return true;
+            }
             var pageId = cfg ? cfg.pageId : ('page-' + key);
             var targetEl = document.getElementById(pageId);
             if (!targetEl) return false;
@@ -1080,11 +1084,11 @@
 
         function getFlexTelemetry() {
             var nameInput = document.getElementById('settings_display_name');
-            var rawName = (nameInput && nameInput.value) ? nameInput.value.trim().split(/\s+/)[0] : (openBtn.getAttribute('data-student-name') || 'Operator');
+            var rawName = (nameInput && nameInput.value) ? nameInput.value.trim().split(/\s+/)[0] : (openBtn.getAttribute('data-student-name') || 'Student');
             var examEl = document.getElementById('cnmHudTargetExam');
             var collegeEl = document.getElementById('cnmHudDreamCollege');
             return {
-                studentName: String(rawName || 'Operator').toUpperCase(),
+                studentName: String(rawName || 'Student').toUpperCase(),
                 targetExam: String((examEl && examEl.textContent) || openBtn.getAttribute('data-target-exam') || 'JEE ADVANCED 2027').trim().toUpperCase(),
                 dreamCollege: String((collegeEl && collegeEl.textContent) || openBtn.getAttribute('data-dream-college') || 'IIT BOMBAY (CSE)').trim().toUpperCase(),
                 targetAir: parseInt(openBtn.getAttribute('data-target-air'), 10) || 500,
@@ -1148,12 +1152,12 @@
             // 2. Top Brand Header
             ctx.fillStyle = '#F2B84B';
             ctx.font = '800 22px Inter, system-ui, sans-serif';
-            ctx.fillText('⚡ CNM SYSTEM LABS · OPERATOR STUDY FLEX', 96, 122);
+            ctx.fillText('⚡ CNM EXAM PREP · STUDY SUMMARY CARD', 96, 122);
 
             ctx.fillStyle = '#93A3B8';
             ctx.font = '600 20px Inter, system-ui, sans-serif';
             var dateStr = new Date().toISOString().slice(0, 10);
-            ctx.fillText('TELEMETRY SNAPSHOT · ' + dateStr, 96, 156);
+            ctx.fillText('STUDY SNAPSHOT · ' + dateStr, 96, 156);
 
             // 3. Hero Identity Banner
             drawRoundedRect(ctx, 96, 195, W - 192, 275, 28);
@@ -1165,7 +1169,7 @@
 
             ctx.fillStyle = '#38BDF8';
             ctx.font = '800 21px Inter, system-ui, sans-serif';
-            ctx.fillText('OPERATOR CALLSIGN // ' + t.targetExam, 136, 252);
+            ctx.fillText('TARGET EXAM // ' + t.targetExam, 136, 252);
 
             ctx.fillStyle = '#F4F7FC';
             ctx.font = '900 64px Inter, system-ui, sans-serif';
@@ -1222,11 +1226,11 @@
 
             ctx.fillStyle = '#BBC7D8';
             ctx.font = '600 19px Inter, system-ui, sans-serif';
-            ctx.fillText('Five Interlocking Programs · One Closed-Loop Student Operating System', 136, 1176);
+            ctx.fillText('Five Programs · One Study Workspace', 136, 1176);
 
             ctx.fillStyle = '#64748B';
             ctx.font = '600 18px Inter, system-ui, sans-serif';
-            ctx.fillText('VERIFIED BY CNM STUDENT OS · PUBLIC TELEMETRY ONLY (ZERO PRIVATE REFLECTIONS)', 96, 1262);
+            ctx.fillText('CNM EXAM PREP · STUDY SUMMARY ONLY (ZERO PRIVATE REFLECTIONS)', 96, 1262);
         }
 
         function openFlexModal() {
@@ -1291,13 +1295,13 @@
             copyBtn.addEventListener('click', function (e) {
                 e.preventDefault();
                 var t = getFlexTelemetry();
-                var summary = '⚡ CNM Operator Study Flex — ' + t.studentName +
+                var summary = '⚡ CNM Study Summary — ' + t.studentName +
                     ' | 🎯 ' + t.targetExam + ' → ' + t.dreamCollege + ' (AIR ≤ ' + t.targetAir + ')' +
                     ' | 🔥 ' + t.streak + 'd Streak | ⏱ ' + t.focusMins + 'm Focus | 🏆 LVL ' + t.level + ' (' + t.xp + ' XP)';
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(summary).then(function () {
-                        if (statusEl) statusEl.textContent = '📋 Copied Operator Telemetry summary to clipboard!';
-                        showToast('Study Flex summary copied!');
+                        if (statusEl) statusEl.textContent = '📋 Copied study summary to clipboard!';
+                        showToast('Study summary copied!');
                     }).catch(function () {
                         if (statusEl) statusEl.textContent = summary;
                     });

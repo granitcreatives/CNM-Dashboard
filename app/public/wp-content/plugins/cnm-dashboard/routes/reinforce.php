@@ -85,6 +85,10 @@ $router->web('/dashboard/reinforce/resources', ReinforceResourceController::clas
     LoginMiddleware::class,
 ]);
 
+$router->web('/dashboard/reinforce/doubts', ReinforceResourceController::class . '@showDoubtsWeb', [
+    LoginMiddleware::class,
+]);
+
 // -----------------------------------------------------------------------------
 // Slice 5: REST Endpoints (/wp-json/cnm-dashboard/v1/reinforce/resources/* and /doubts/*)
 // -----------------------------------------------------------------------------

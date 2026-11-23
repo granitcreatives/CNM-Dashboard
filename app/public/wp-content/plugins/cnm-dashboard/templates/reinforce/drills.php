@@ -109,6 +109,9 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                 <a href="<?php echo esc_url($queueUrl); ?>" class="cnm-btn cnm-btn-outline" id="cnm-btn-open-queue">
                     <span>Mistake Queue (<?php echo (int) ($queueSummary['due_now'] ?? 0); ?> due)</span>
                 </a>
+                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>" class="cnm-btn cnm-btn-outline" id="cnm-btn-drills-doubts" style="min-height: 44px; display: inline-flex; align-items: center; gap: 6px;">
+                    <span>Ask Execution Doubt &rarr;</span>
+                </a>
             </div>
         </div>
 
@@ -225,7 +228,7 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                         <div class="cnm-decompression-card" id="cnmDrillDecompressionCard" style="background: #111A2B; border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 12px; padding: 20px 24px; margin: 18px 0; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);">
                             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                                 <span style="font-size: 20px;" aria-hidden="true">🛡️</span>
-                                <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #F2B84B;">EFFORT-FIRST DIAGNOSTIC COMPASS</span>
+                                <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #F2B84B;">NEXT PRACTICE STEP</span>
                             </div>
                             <h3 style="font-size: 18px; font-weight: 700; color: #F4F7FC; margin: 0 0 8px;">
                                 You completed the timed drill — and uncovered +<?php echo (int) $drillRecoverableMarks; ?> Recoverable Marks

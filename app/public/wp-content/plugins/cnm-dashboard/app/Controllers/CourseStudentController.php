@@ -974,6 +974,10 @@ class CourseStudentController {
                 $this->showRevisitListWeb($params);
                 return;
             }
+            if ($reqView === 'doubts' || $reqView === 'doubt') {
+                $this->showDoubtsWeb($params);
+                return;
+            }
         }
 
         $studentId = get_current_user_id();
@@ -5759,6 +5763,135 @@ class CourseStudentController {
             'studentId'                 => $studentId,
             'app_css_url'               => $assets ? $assets->getStyleUrl('css/app.css') : '',
             'app_js_url'                => $assets ? $assets->getScriptUrl('js/app.js') : '',
+        ], 'layouts/student-shell');
+    }
+
+    public function showDoubtsWeb(array $params = []): void {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            wp_die('Unauthorized: Login required.', 'Unauthorized', ['response' => 401]);
+        }
+
+        $studentId = $this->resolveWebTargetStudentId($currentUserId);
+        if (!$this->authorizeCaller($currentUserId, $studentId, 'read')) {
+            wp_die('Forbidden: Unauthorized student workspace access.', 'Access Denied', ['response' => 403]);
+        }
+
+        $isParent = $this->isParentCaller($currentUserId, $studentId);
+        $allowPreview = $this->isAdminPreviewRequested();
+        $hasReconnectEntitlement = $allowPreview
+            || $this->entitlementRepo->hasAccess($studentId, 'reconnect')
+            || $this->entitlementRepo->hasAccess($studentId, 'full_cnm');
+
+        if (!$hasReconnectEntitlement) {
+            wp_die('You do not have an active RECONNECT entitlement to access Concept Doubts.', 'Access Denied', ['response' => 403]);
+        }
+
+        $courses = [];
+        $selectableLessons = [];
+        try {
+            $allCourses = $this->courseRepo->getAccessibleCourses($studentId);
+            foreach ($allCourses as $c) {
+                if (($c['product_code'] ?? 'reconnect') === 'reconnect' && ($c['status'] ?? '') === 'published') {
+                    $courses[] = $c;
+                }
+            }
+            if (empty($courses) && !empty($allCourses)) {
+                $courses = $allCourses;
+            }
+            foreach ($courses as $c) {
+                $cid = (int) ($c['id'] ?? 0);
+                if ($cid > 0) {
+                    try {
+                        $tree = $this->courseRepo->getCourseForStudent($cid, $studentId);
+                        if (!empty($tree['sections'])) {
+                            foreach ($tree['sections'] as $sec) {
+                                if (!empty($sec['lessons'])) {
+                                    foreach ($sec['lessons'] as $les) {
+                                        if (($les['status'] ?? '') === 'published') {
+                                            $selectableLessons[] = [
+                                                'course_id'    => $cid,
+                                                'course_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) ($c['title'] ?? '')),
+                                                'lesson_id'    => (int) $les['id'],
+                                                'lesson_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) ($les['title'] ?? '')),
+                                            ];
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (\Throwable $e) {}
+                }
+            }
+        } catch (\Throwable $e) {
+            $courses = [];
+            $selectableLessons = [];
+        }
+
+        $doubtRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\DoubtRepository::class) : null;
+        $doubts = [];
+        $totalDoubtsCount = 0;
+        $openDoubtsCount = 0;
+        $answeredDoubtsCount = 0;
+        $resolvedDoubtsCount = 0;
+        $statusFilter = !empty($_GET['status']) ? sanitize_key($_GET['status']) : '';
+
+        if ($doubtRepo) {
+            try {
+                $allDoubts = $doubtRepo->getDoubtsForStudent($studentId, ['doubt_type' => 'conceptual'], 100);
+                $totalDoubtsCount = count($allDoubts);
+                foreach ($allDoubts as $d) {
+                    $st = strtolower((string) ($d['status'] ?? 'open'));
+                    if (in_array($st, ['resolved', 'closed'], true)) {
+                        $resolvedDoubtsCount++;
+                    } elseif ($st === 'answered') {
+                        $answeredDoubtsCount++;
+                    } else {
+                        $openDoubtsCount++;
+                    }
+                }
+                if ($statusFilter && in_array($statusFilter, ['open', 'answered', 'resolved', 'reopened'], true)) {
+                    $doubts = array_values(array_filter($allDoubts, function($d) use ($statusFilter) {
+                        return strtolower((string) ($d['status'] ?? '')) === $statusFilter;
+                    }));
+                } else {
+                    $doubts = $allDoubts;
+                }
+            } catch (\Throwable $e) {
+                $doubts = [];
+            }
+        }
+
+        $parentSummary = null;
+        if ($isParent && $doubtRepo && method_exists($doubtRepo, 'getParentSafeSummaryForStudent')) {
+            try {
+                $parentSummary = $doubtRepo->getParentSafeSummaryForStudent($studentId);
+            } catch (\Throwable $e) {
+                $parentSummary = null;
+            }
+        }
+
+        $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
+        echo $this->view->render('courses/doubts', [
+            'title'               => 'Concept Doubts — CNM RECONNECT',
+            'breadcrumb'          => 'Workspace / Learn / Concept Doubts',
+            'context'             => 'reconnect',
+            'active_target'       => 'doubts',
+            'studentId'           => $studentId,
+            'currentUserId'       => $currentUserId,
+            'isParentViewer'      => $isParent,
+            'isParentReadOnly'    => $isParent,
+            'courses'             => $courses,
+            'selectableLessons'   => $selectableLessons,
+            'doubts'              => $isParent ? [] : $doubts,
+            'totalDoubtsCount'    => $totalDoubtsCount,
+            'openDoubtsCount'     => $openDoubtsCount,
+            'answeredDoubtsCount' => $answeredDoubtsCount,
+            'resolvedDoubtsCount' => $resolvedDoubtsCount,
+            'activeStatusFilter'  => $statusFilter ?: 'all',
+            'parentSummary'       => $parentSummary,
+            'app_css_url'         => $assets ? $assets->getStyleUrl('css/app.css') : '',
+            'app_js_url'          => $assets ? $assets->getScriptUrl('js/app.js') : '',
         ], 'layouts/student-shell');
     }
 }

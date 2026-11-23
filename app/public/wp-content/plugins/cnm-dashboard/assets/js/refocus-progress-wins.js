@@ -1156,7 +1156,7 @@
             <section class="cnm-pw-card" id="cnmPwRewardsEarnedSection" aria-label="Rewards Earned Ledger">
                 <div class="cnm-pw-card-header">
                     <div>
-                        <div class="cnm-pw-card-kicker">AUTHORITATIVE XP LEDGER</div>
+                        <div class="cnm-pw-card-kicker">ACTIVITY LOG</div>
                         <h2 class="cnm-pw-card-title">Rewards Earned &amp; Reversals</h2>
                     </div>
                     ${renderBadge('XP Ledger', 'recorded_achievement')}

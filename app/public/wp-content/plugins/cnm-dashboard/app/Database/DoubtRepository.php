@@ -614,13 +614,20 @@ class DoubtRepository extends BaseRepository {
             $this->recordActionReceipt($actionId, $studentId, $id, 'create', $canonicalPayload);
 
             // Persist durable Slice 3 source context metadata & mark private draft submitted atomically
-            $this->saveDoubtSourceMeta($studentId, $id, [
+            $metaToSave = [
                 'source_id'      => $sourceId,
                 'source_title'   => $sourceTitle,
                 'source_context' => $sourceContext,
                 'context_note'   => $contextNote,
                 'draft_uid'      => $draftUid,
-            ]);
+            ];
+            if (!empty($data['doubt_type'])) {
+                $metaToSave['doubt_type'] = sanitize_text_field((string) $data['doubt_type']);
+            }
+            if (!empty($data['programme'])) {
+                $metaToSave['programme'] = sanitize_text_field((string) $data['programme']);
+            }
+            $this->saveDoubtSourceMeta($studentId, $id, $metaToSave);
             if ($draftUid !== null) {
                 $this->markDraftSubmitted($studentId, $lessonId, $draftUid, $id, $actionId, $canonicalPayload);
             }
@@ -684,12 +691,27 @@ class DoubtRepository extends BaseRepository {
         }
 
         $whereClause = implode(" AND ", $where);
+        $fetchLimit = !empty($filters['doubt_type']) ? max(200, $limit * 4) : $limit;
+        $fetchOffset = !empty($filters['doubt_type']) ? 0 : $offset;
+
         $sql = "SELECT * FROM {$table} WHERE {$whereClause} ORDER BY last_activity_at DESC, id DESC LIMIT %d OFFSET %d";
-        $params[] = $limit;
-        $params[] = $offset;
+        $params[] = $fetchLimit;
+        $params[] = $fetchOffset;
 
         $rows = $this->wpdb->get_results($this->wpdb->prepare($sql, $params), ARRAY_A);
-        return array_map([$this, 'formatDoubtRow'], $rows ?: []);
+        $formatted = array_map([$this, 'formatDoubtRow'], $rows ?: []);
+
+        if (!empty($filters['doubt_type'])) {
+            $targetType = strtolower((string) $filters['doubt_type']);
+            $formatted = array_values(array_filter($formatted, function($d) use ($targetType) {
+                return strtolower((string) ($d['doubt_type'] ?? 'conceptual')) === $targetType;
+            }));
+            if ($offset > 0 || count($formatted) > $limit) {
+                $formatted = array_slice($formatted, $offset, $limit);
+            }
+        }
+
+        return $formatted;
     }
 
     /**
@@ -742,12 +764,27 @@ class DoubtRepository extends BaseRepository {
         }
 
         $whereClause = implode(" AND ", $where);
+        $fetchLimit = !empty($filters['doubt_type']) ? max(200, $limit * 4) : $limit;
+        $fetchOffset = !empty($filters['doubt_type']) ? 0 : $offset;
+
         $sql = "SELECT * FROM {$table} WHERE {$whereClause} ORDER BY last_activity_at DESC, id DESC LIMIT %d OFFSET %d";
-        $params[] = $limit;
-        $params[] = $offset;
+        $params[] = $fetchLimit;
+        $params[] = $fetchOffset;
 
         $rows = $this->wpdb->get_results($this->wpdb->prepare($sql, $params), ARRAY_A);
-        return array_map([$this, 'formatDoubtRow'], $rows ?: []);
+        $formatted = array_map([$this, 'formatDoubtRow'], $rows ?: []);
+
+        if (!empty($filters['doubt_type'])) {
+            $targetType = strtolower((string) $filters['doubt_type']);
+            $formatted = array_values(array_filter($formatted, function($d) use ($targetType) {
+                return strtolower((string) ($d['doubt_type'] ?? 'conceptual')) === $targetType;
+            }));
+            if ($offset > 0 || count($formatted) > $limit) {
+                $formatted = array_slice($formatted, $offset, $limit);
+            }
+        }
+
+        return $formatted;
     }
 
     /**
@@ -996,8 +1033,13 @@ class DoubtRepository extends BaseRepository {
     protected function formatDoubtRow(array $row): array {
         $courseTitle = null;
         $lessonTitle = null;
+        $productCode = null;
         if (!empty($row['course_id'])) {
-            $courseTitle = $this->wpdb->get_var($this->wpdb->prepare("SELECT title FROM {$this->wpdb->prefix}cnm_courses WHERE id = %d", (int)$row['course_id']));
+            $courseRow = $this->wpdb->get_row($this->wpdb->prepare("SELECT title, product_code FROM {$this->wpdb->prefix}cnm_courses WHERE id = %d", (int)$row['course_id']), ARRAY_A);
+            if ($courseRow) {
+                $courseTitle = $courseRow['title'] ?? null;
+                $productCode = $courseRow['product_code'] ?? null;
+            }
         }
         if (!empty($row['lesson_id'])) {
             $lessonTitle = $this->wpdb->get_var($this->wpdb->prepare("SELECT title FROM {$this->wpdb->prefix}cnm_course_lessons WHERE id = %d", (int)$row['lesson_id']));
@@ -1006,6 +1048,19 @@ class DoubtRepository extends BaseRepository {
         $doubtId = (int) ($row['id'] ?? 0);
         $studentId = (int) ($row['student_id'] ?? 0);
         $sourceMeta = ($doubtId > 0 && $studentId > 0) ? $this->getDoubtSourceMeta($studentId, $doubtId) : [];
+
+        $metaDoubtType = (string) ($sourceMeta['doubt_type'] ?? '');
+        $metaProgramme = (string) ($sourceMeta['programme'] ?? '');
+        $ctxProgramme  = (string) ($sourceMeta['source_context']['programme'] ?? '');
+        $subjectName   = (string) ($row['subject_name'] ?? '');
+
+        if ($metaDoubtType === 'execution' || $metaProgramme === 'reinforce' || $ctxProgramme === 'reinforce' || $productCode === 'reinforce') {
+            $doubtType = 'execution';
+        } elseif ($productCode === 'refocus' || $subjectName === 'REFOCUS Strategy') {
+            $doubtType = 'strategy';
+        } else {
+            $doubtType = 'conceptual';
+        }
 
         $refType = (string) ($row['reference_type'] ?? 'general');
         $videoTs = isset($row['video_timestamp_seconds']) && $row['video_timestamp_seconds'] !== null
@@ -1071,6 +1126,8 @@ class DoubtRepository extends BaseRepository {
             'resolved_by'             => !empty($row['resolved_by']) ? (int) $row['resolved_by'] : null,
             'reopened_at'             => $row['reopened_at'] ?? null,
             'reopened_by'             => !empty($row['reopened_by']) ? (int) $row['reopened_by'] : null,
+            'product_code'            => $productCode,
+            'doubt_type'              => $doubtType,
             'last_activity_at'        => (string) $row['last_activity_at'],
             'created_at'              => (string) $row['created_at'],
             'updated_at'              => (string) $row['updated_at'],

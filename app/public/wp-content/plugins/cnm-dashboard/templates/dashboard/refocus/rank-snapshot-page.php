@@ -2173,7 +2173,7 @@ $renderNavIcon = static function (string $key): string {
                                     style="min-height: 44px; white-space: nowrap;">
                                 &#9889; 90-Second Sprint: Focus Next 3 Unrated Chapters
                             </button>
-                            <span class="cnm-sprint3-reassurance">Every tap auto-saves &mdash; stop safely anytime</span>
+                            <span class="cnm-sprint3-reassurance">Auto-saved</span>
                         </div>
                         <span class="cnm-impact-counter-pill" id="cnmRankImpactCounter" aria-live="polite">High-Yield Priorities Mapped: 0 chapters</span>
                     </div>
@@ -2429,7 +2429,7 @@ $renderNavIcon = static function (string $key): string {
                 <!-- Bottom Action Bar -->
                 <section class="cnm-rs-card cnm-rs-bottom-bar" aria-label="Assessment completion actions">
                     <div class="cnm-rs-bottom-bar__copy">
-                        <div class="cnm-rs-bottom-bar__title">Partial assessment is welcome.</div>
+                        <div class="cnm-rs-bottom-bar__title">Unrated chapters stay unrated until you rate them.</div>
                         <div class="cnm-rs-bottom-bar__sub">
                             Recommendations use assessed topics. Unrated topics remain unassessed.
                         </div>

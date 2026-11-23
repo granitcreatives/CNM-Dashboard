@@ -77,7 +77,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
         ? "Go to Next MVD Block →"
         : "Open Self-Definition Statement →";
     ?>
-    <!-- 1 Next Step Hero Card with Dual Justification Strip -->
+    <!-- 1 Next Step Hero Card with Single Guidance -->
     <div class="cnm-rewire-card cnm-rw-next-step-card" id="cnmRwNextStepCard">
         <div class="cnm-rw-next-head">
             <span class="cnm-rw-next-badge">🎯 YOUR #1 MINDSET STEP RIGHT NOW</span>
@@ -85,20 +85,12 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
         </div>
         <h2 class="cnm-rw-next-title" id="cnmRwNextStepTitle"><?php echo esc_html($rwNextTitle); ?></h2>
         <p class="cnm-rw-next-sub" id="cnmRwNextStepSub">
-            One small, achievable action protects your learning rhythm and builds proof of identity with zero overwhelm.
+            One small, achievable action protects your learning rhythm and builds steady momentum.
         </p>
 
-        <!-- Dual Justification Strip -->
-        <div class="cnm-next-step-why-grid">
-            <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
-                <span class="cnm-next-step-why-text" id="cnmRwNextLogicalWhy">Keeping a daily 15–30 min subject touch prevents multi-day momentum decay.</span>
-            </div>
-            <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
-                <span class="cnm-next-step-why-text" id="cnmRwNextEmotionalWhy">You don't need a perfect 10-hour day to move forward — hitting your student-chosen floor counts as a real win.</span>
-            </div>
-        </div>
+        <p class="cnm-next-step-guidance" id="cnmRwNextGuidance" style="font-size: 13.5px; color: #94A3B8; margin-top: 8px;">
+            Keeping a daily 15–30 min subject touch protects consistency. Hitting your chosen floor counts as real progress.
+        </p>
 
         <div style="margin-top: 16px;">
             <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmRwNextStepCta" style="min-height: 44px; min-width: 44px;">
@@ -986,38 +978,42 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     var needle = document.getElementById('cnmRwFrictionNeedle');
     var mvdBtn = document.getElementById('cnmRwFrictionMvdBtn');
 
-    var nextTitleEl  = document.getElementById('cnmRwNextStepTitle');
-    var nextLogWhyEl = document.getElementById('cnmRwNextLogicalWhy');
-    var nextEmoWhyEl = document.getElementById('cnmRwNextEmotionalWhy');
-    var nextCtaBtn   = document.getElementById('cnmRwNextStepCta');
+    var nextTitleEl    = document.getElementById('cnmRwNextStepTitle');
+    var nextGuidanceEl = document.getElementById('cnmRwNextGuidance');
+    var nextCtaBtn     = document.getElementById('cnmRwNextStepCta');
 
     function updateNextStepForBattery(level) {
-        if (!nextTitleEl || !nextLogWhyEl || !nextEmoWhyEl) return;
+        if (!nextTitleEl) return;
         if (level === 1 || level === 2) {
-            nextTitleEl.textContent = 'Protect Your Energy Floor — Do 1 MVD Block Only';
-            nextLogWhyEl.textContent = 'On low-battery days, high cognitive loads trigger avoidance. Completing just one 15–30 min block prevents momentum drop without fatigue.';
-            nextEmoWhyEl.textContent = 'Permission to stop after your floor today. Showing up for 15 minutes is a genuine win.';
+            nextTitleEl.textContent = 'Protect Your Energy Floor — Do 1 Light-Day Block Only';
+            if (nextGuidanceEl) {
+                nextGuidanceEl.textContent = 'On lower energy days, completing just one 15–30 min block prevents momentum drop without fatigue.';
+            }
         } else if (level >= 3) {
-            nextTitleEl.textContent = 'Complete Your Next Minimum Viable Day (MVD) Block (Floor Progress)';
-            nextLogWhyEl.textContent = 'Keeping a daily 15–30 min subject touch prevents multi-day momentum decay.';
-            nextEmoWhyEl.textContent = 'You don\'t need a perfect 10-hour day to move forward — hitting your student-chosen floor counts as a real win.';
+            nextTitleEl.textContent = 'Complete Your Next Daily Goal Block (Floor Progress)';
+            if (nextGuidanceEl) {
+                nextGuidanceEl.textContent = 'Keeping a daily 15–30 min subject touch prevents multi-day momentum decay.';
+            }
         }
     }
 
     function updateNextStepForFriction(fKey) {
-        if (!nextTitleEl || !nextLogWhyEl || !nextEmoWhyEl) return;
+        if (!nextTitleEl) return;
         if (fKey === 'heavy') {
             nextTitleEl.textContent = 'Lower the Friction: Start with 10 Minutes Only';
-            nextLogWhyEl.textContent = 'Starting resistance is highest before minute 3. Bounded short blocks break activation paralysis.';
-            nextEmoWhyEl.textContent = 'You don\'t have to finish the whole subject right now. Just open the set for 10 calm minutes.';
+            if (nextGuidanceEl) {
+                nextGuidanceEl.textContent = 'Starting resistance is highest before minute 3. Bounded short blocks break activation paralysis.';
+            }
         } else if (fKey === 'sticky') {
-            nextTitleEl.textContent = 'Paced Progression: Step into Your Next MVD Block';
-            nextLogWhyEl.textContent = 'Focused, single-task execution eliminates decision fatigue.';
-            nextEmoWhyEl.textContent = 'Take one clear step forward with zero rush and zero guilt.';
+            nextTitleEl.textContent = 'Paced Progression: Step into Your Next Focus Block';
+            if (nextGuidanceEl) {
+                nextGuidanceEl.textContent = 'Take one clear step forward with steady pacing.';
+            }
         } else if (fKey === 'smooth') {
-            nextTitleEl.textContent = 'Channel Your Momentum: Complete Your Core MVD Goals';
-            nextLogWhyEl.textContent = 'Capitalize on high cognitive clarity for high-yield problem solving.';
-            nextEmoWhyEl.textContent = 'Ride the calm focus. Build solid proof for your identity.';
+            nextTitleEl.textContent = 'Channel Your Momentum: Complete Your Core Goals';
+            if (nextGuidanceEl) {
+                nextGuidanceEl.textContent = 'Capitalize on calm focus for high-yield problem solving.';
+            }
         }
     }
 

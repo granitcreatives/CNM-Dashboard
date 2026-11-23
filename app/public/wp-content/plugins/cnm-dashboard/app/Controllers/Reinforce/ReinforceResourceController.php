@@ -100,6 +100,99 @@ class ReinforceResourceController extends ReinforceWorkspaceController {
     }
 
     /**
+     * Web page: /dashboard/reinforce/doubts
+     */
+    public function showDoubtsWeb(): void {
+        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess(null, false, true);
+        if ($err !== null) {
+            wp_die(esc_html((string) ($err->get_data()['message'] ?? 'Access denied.')), 'Unauthorized', ['response' => $err->get_status()]);
+            exit;
+        }
+
+        $statusFilter = !empty($_GET['status']) ? sanitize_key($_GET['status']) : '';
+
+        $rawDoubts = [];
+        $totalDoubtsCount = 0;
+        $resolvedDoubtsCount = 0;
+        $openDoubtsCount = 0;
+        $answeredDoubtsCount = 0;
+
+        if ($targetStudentId > 0) {
+            $doubtRepo = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\Database\DoubtRepository::class) : null;
+            if ($doubtRepo) {
+                try {
+                    $allDoubts = $doubtRepo->getDoubtsForStudent($targetStudentId, ['doubt_type' => 'execution'], 100);
+                    $totalDoubtsCount = count($allDoubts);
+                    foreach ($allDoubts as $d) {
+                        $st = strtolower((string) ($d['status'] ?? 'open'));
+                        if (in_array($st, ['resolved', 'closed'], true)) {
+                            $resolvedDoubtsCount++;
+                        } elseif ($st === 'answered') {
+                            $answeredDoubtsCount++;
+                        } else {
+                            $openDoubtsCount++;
+                        }
+                    }
+                    if ($statusFilter && in_array($statusFilter, ['open', 'answered', 'resolved', 'reopened'], true)) {
+                        $rawDoubts = array_values(array_filter($allDoubts, function($d) use ($statusFilter) {
+                            return strtolower((string) ($d['status'] ?? '')) === $statusFilter;
+                        }));
+                    } else {
+                        $rawDoubts = $allDoubts;
+                    }
+                } catch (\Throwable $e) {
+                    $rawDoubts = [];
+                }
+            }
+        }
+
+        $studentDoubts = $isParentViewer ? [] : $rawDoubts;
+
+        $selectableLessons = [];
+        if ($targetStudentId > 0) {
+            global $wpdb;
+            if (!empty($wpdb)) {
+                $reinforceLessons = $wpdb->get_results("SELECT l.id, l.title, l.course_id, c.title as course_title FROM {$wpdb->prefix}cnm_course_lessons l JOIN {$wpdb->prefix}cnm_courses c ON c.id = l.course_id WHERE c.product_code = 'reinforce' AND c.status = 'published' AND l.status = 'published' ORDER BY c.id ASC, l.sort_order ASC, l.id ASC", ARRAY_A);
+                if (!empty($reinforceLessons)) {
+                    foreach ($reinforceLessons as $rl) {
+                        $selectableLessons[] = [
+                            'course_id'    => (int) $rl['course_id'],
+                            'course_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) $rl['course_title']),
+                            'lesson_id'    => (int) $rl['id'],
+                            'lesson_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) $rl['title']),
+                        ];
+                    }
+                }
+            }
+        }
+
+        $viewData = [
+            'title'               => 'Execution Doubts — CNM REINFORCE',
+            'breadcrumb'          => 'Workspace / Practice / Execution Doubts',
+            'context'             => 'reinforce',
+            'active_target'       => 'reinforce_doubts',
+            'studentId'           => $targetStudentId,
+            'isParentViewer'      => $isParentViewer,
+            'isParentReadOnly'    => $isParentViewer,
+            'doubts'              => $studentDoubts,
+            'selectableLessons'   => $selectableLessons,
+            'totalDoubtsCount'    => $totalDoubtsCount,
+            'openDoubtsCount'     => $openDoubtsCount,
+            'answeredDoubtsCount' => $answeredDoubtsCount,
+            'resolvedDoubtsCount' => $resolvedDoubtsCount,
+            'activeStatusFilter'  => $statusFilter ?: 'all',
+            'prefillLessonId'     => !empty($_GET['lesson_id']) ? (int) $_GET['lesson_id'] : 0,
+            'prefillTopic'        => !empty($_GET['topic']) ? sanitize_text_field((string)$_GET['topic']) : '',
+        ];
+
+        if ($this->view !== null) {
+            echo $this->view->render('reinforce/doubts', $viewData, 'layouts/student-shell');
+        } else {
+            echo cnm_view('reinforce/doubts', $viewData);
+        }
+    }
+
+    /**
      * REST: GET /reinforce/resources
      */
     public function listResources(WP_REST_Request $request): WP_REST_Response {

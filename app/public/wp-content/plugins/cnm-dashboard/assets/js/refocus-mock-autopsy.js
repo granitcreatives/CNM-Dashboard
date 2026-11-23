@@ -548,7 +548,7 @@
             var empty = hv.empty_state || {};
             els.homeListWrap.innerHTML =
                 '<div class="cnm-ma-state-card" id="cnmMaEmptyHomeState">' +
-                    '<span class="cnm-ma-kicker">First-Time Setup · Authoritative Evidence Required</span>' +
+                    '<span class="cnm-ma-kicker">No Completed Tests Yet</span>' +
                     '<h2>' + escHtml(empty.heading || 'No completed tests ready for Mock Autopsy yet') + '</h2>' +
                     '<p>' + escHtml(empty.description || 'Complete an eligible REINFORCE practice assessment first.') + '</p>' +
                     '<div class="cnm-ma-state-actions">' +
@@ -1256,7 +1256,7 @@
                 '<div class="cnm-ma-denom-card">' +
                     '<h3>Review coverage</h3>' +
                     '<div class="cnm-ma-denom-big">' + escHtml(ins.reviewed_ratio_label || '0 questions reviewed') + '</div>' +
-                    '<p class="cnm-ma-denom-desc">Self-reported classifications reflect your review and do not alter authoritative test marking.</p>' +
+                    '<p class="cnm-ma-denom-desc">Self-reported classifications reflect your review and do not alter your recorded test score.</p>' +
                 '</div>' +
                 '<div class="cnm-ma-denom-card">' +
                     '<h3>Marks lost from actual marking scheme</h3>' +

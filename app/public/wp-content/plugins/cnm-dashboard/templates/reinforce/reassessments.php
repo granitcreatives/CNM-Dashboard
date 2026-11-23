@@ -177,17 +177,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                     </div>
                     <h3 class="cnm-warmup-title">Redeem Your First Concept in 2 Minutes</h3>
                     <p class="cnm-warmup-context">Target: <strong><?php echo esc_html($firstWarmupItem['lesson_title'] ?? 'Queued Mistake'); ?></strong> &middot; <?php echo esc_html($firstWarmupItem['source'] ?? 'Drill'); ?></p>
-                    
-                    <div class="cnm-next-step-why-grid" style="margin: 12px 0 16px;">
-                        <div class="cnm-why-card cnm-why-logical">
-                            <span class="cnm-why-label">🧠 Logical Why</span>
-                            <p class="cnm-why-text">Solving 1 past mistake independently locks in +4 marks you already earned the concept for.</p>
-                        </div>
-                        <div class="cnm-why-card cnm-why-emotional">
-                            <span class="cnm-why-label">❤️ Emotional Why</span>
-                            <p class="cnm-why-text">Just 1 question (~2 minutes) — redeem it and build instant confidence.</p>
-                        </div>
-                    </div>
+                    <p style="font-size: 13.5px; color: #94A3B8; margin: 8px 0 16px;">Solving 1 past mistake independently locks in +4 recoverable marks in ~2 minutes.</p>
 
                     <div class="cnm-warmup-actions">
                         <button type="button" class="cnm-btn cnm-btn-primary" id="cnmBtnReassessWarmup" data-target-id="<?php echo (int) ($firstWarmupItem['id'] ?? 0); ?>" style="min-height: 44px; font-weight: 700;">

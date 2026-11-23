@@ -285,7 +285,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                 if (typeof window.cnmCelebrateWin === 'function') {
                     window.cnmCelebrateWin({
                         title: 'Reset Logged ✓',
-                        subtext: 'Nervous system grounded — zero guilt.',
+                        subtext: 'Reset completed.',
                         tone: 'emerald'
                     });
                 }

@@ -27,9 +27,9 @@
     ];
     var PHASE_SECONDS = 4;
     var VIBE_LABELS = {
-        beast: '⚡ Beast Mode',
-        flow: '🌊 Flow State',
-        mvd: '🛡️ Zero-Guilt MVD'
+        beast: '⚡ High Focus',
+        flow: '🌊 Balanced',
+        mvd: '🛡️ Light Day'
     };
 
     function safeSessionGet(key) {
@@ -296,7 +296,7 @@
             if (!t) {
                 var muted = document.createElement('span');
                 muted.className = 'cnm-palette-telemetry-muted';
-                muted.textContent = state === 'loading' ? 'Syncing live telemetry…' : 'Live telemetry unavailable right now';
+                muted.textContent = state === 'loading' ? 'Loading study summary…' : 'Study summary unavailable right now';
                 telemetryEl.appendChild(muted);
                 return;
             }

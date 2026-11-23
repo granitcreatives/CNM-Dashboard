@@ -29,7 +29,7 @@ $themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo esc_html(isset($title) ? $title : 'CNM Student OS'); ?></title>
+    <title><?php echo esc_html(isset($title) ? $title : 'CNM Exam Prep'); ?></title>
     <!-- Preload Local Variable Font -->
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <!-- Standalone SaaS Asset Isolation -->

@@ -176,7 +176,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
             </svg>
-            <span><strong>Student Performance Lab:</strong> Rehearsals provide simulated exam practice with strict server-authoritative timings. All metrics reflect actual completed attempts with explicit denominators without unsupported diagnostic claims.</span>
+            <span><strong>Exam Practice:</strong> Rehearsals provide simulated exam practice with an exam-standard timer. All metrics reflect actual completed attempts with explicit denominators.</span>
         </div>
 
         <?php if ($isParent): ?>
@@ -221,17 +221,9 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 </div>
             </div>
 
-            <!-- Dual Justification Strip -->
-            <div class="cnm-next-step-why-grid">
-                <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                    <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
-                    <span class="cnm-next-step-why-text">Server-timed +4/-1 simulation builds authentic exam pacing and exposes recoverable slip marks.</span>
-                </div>
-                <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                    <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
-                    <span class="cnm-next-step-why-text">One bounded <?php echo (int)($defaultDurationSec / 60); ?>-minute rehearsal — practice staying calm and skipping 90-second traps without pressure.</span>
-                </div>
-            </div>
+            <p class="cnm-next-step-guidance" style="font-size: 13.5px; color: #94A3B8; margin-top: 8px;">
+                Timed practice builds authentic pacing and helps you practice skipping traps without pressure.
+            </p>
 
             <?php if (!$isParent): ?>
                 <div class="cnm-rise-active-actions">
@@ -254,17 +246,9 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <span class="cnm-rise-subtle-hint">Choose a sectional syllabus or rapid sprint to begin</span>
             </div>
 
-            <!-- Dual Justification Strip -->
-            <div class="cnm-next-step-why-grid">
-                <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                    <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
-                    <span class="cnm-next-step-why-text">Server-timed +4/-1 simulation builds authentic exam pacing and exposes recoverable slip marks.</span>
-                </div>
-                <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                    <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
-                    <span class="cnm-next-step-why-text">One bounded <?php echo (int)($defaultDurationSec / 60); ?>-minute rehearsal — practice staying calm and skipping 90-second traps without pressure.</span>
-                </div>
-            </div>
+            <p class="cnm-next-step-guidance" style="font-size: 13.5px; color: #94A3B8; margin-top: 8px;">
+                Timed practice builds authentic pacing and helps you practice skipping traps without pressure.
+            </p>
 
             <form id="cnmRehearsalSetupForm" class="cnm-rise-setup-form" onsubmit="return false;">
                 <!-- Selected Blueprint Summary Pill -->
@@ -389,7 +373,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                                 </label>
                                 <label class="cnm-rise-checkbox-label">
                                     <input type="checkbox" id="chk_timer" name="setup_checklist[]" value="timer_acknowledged" checked class="cnm-rise-checkbox">
-                                    <span>I acknowledge server-authoritative timer countdown cannot be paused</span>
+                                    <span>I acknowledge exam-standard timer countdown cannot be paused</span>
                                 </label>
                             </div>
                         </div>
@@ -420,7 +404,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <span class="cnm-rise-subtle-hint">Model how cutting avoidable errors and converting skipped mediums shifts your simulated score band.</span>
             </div>
             <span class="cnm-rise-telemetry-pill <?php echo $simIsCalibration ? 'is-calibration' : ''; ?>">
-                <?php echo $simIsCalibration ? esc_html('Example Reference Model · 0 Rehearsals Yet (' . $simExamType . ')') : esc_html('Live Telemetry Hydrated · ' . $simExamType); ?>
+                <?php echo $simIsCalibration ? esc_html('Example Reference Model · 0 Rehearsals Yet (' . $simExamType . ')') : esc_html('Recorded Results · ' . $simExamType); ?>
             </span>
         </div>
 
@@ -508,7 +492,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
     <div class="cnm-rise-card cnm-rise-traj-card" id="cnmRiseTrajectoryCard">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge" style="margin-bottom: 6px;">Score Progression Telemetry</div>
+                <div class="cnm-rise-badge" style="margin-bottom: 6px;">Score Trend</div>
                 <h2 class="cnm-rise-section-title">Rehearsal Score Trajectory &amp; Personal Best</h2>
                 <span class="cnm-rise-subtle-hint">Chronological score rate (%) across completed RISE rehearsals &amp; logged mock tests</span>
             </div>

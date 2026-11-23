@@ -188,22 +188,22 @@ $debriefCardPayload = [
         : ($simTestScoreCount > 0 ? sprintf('%.0f / %.0f (%.1f%%)', $simBaseScore, $simMaxScore, $simBasePct) : 'Calibration Mode'),
     'accuracy_text'    => $totalCompleted > 0 ? sprintf('%.1f%%', $accuracyPct) : ($simTestScoreCount > 0 ? sprintf('%.1f%%', $simBasePct) : 'Pending Attempt'),
     'pace_text'        => $avgSecPerQ > 0 ? ($avgSecPerQ . 's/Q avg') : 'Calibrating',
-    'quadrant_zone'    => (string)($debriefPrimaryNode['zone_label'] ?? '⚡ Mastery Baseline'),
+    'quadrant_zone'    => (string)($debriefPrimaryNode['zone_label'] ?? 'Mastery Baseline'),
     'recoverable_text' => '+' . max(0, (int)round($simSlipPoolMarks)) . ' Marks',
-    'attempts_label'   => $totalCompleted > 0 ? ($totalCompleted . ' Completed Rehearsal(s)') : 'Telemetry Baseline',
+    'attempts_label'   => $totalCompleted > 0 ? ($totalCompleted . ' Completed Rehearsal(s)') : 'Recorded Results Baseline',
 ];
 ?>
 
 <div class="cnm-rise-container" id="cnm-rise-analytics-root" data-student-id="<?php echo esc_attr((string)$studentId); ?>">
 
-    <!-- Programme Navigation Strip -->
+    <!-- Programme Navigation Strip (1:1 Order & Labels with Left Sidebar) -->
     <nav class="cnm-rise-nav-strip" aria-label="RISE Programme Navigation">
         <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
-            <span>Timed Rehearsals</span>
+            <span>Exam Cockpit</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>" class="cnm-rise-nav-tab active" aria-current="page">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -262,9 +262,14 @@ $debriefCardPayload = [
 
         <div class="cnm-rise-hero-actions">
             <button type="button" id="cnmExportRiseDebriefBtn" class="cnm-rise-btn cnm-rise-btn-primary cnm-rise-debrief-export-btn">
-                📸 Export Rehearsal Debrief Card
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span>Export Rehearsal Debrief Card</span>
             </button>
-            <span class="cnm-rise-subtle-hint">Shareable 1080&times;1080 scored telemetry card (private reflection notes omitted)</span>
+            <span class="cnm-rise-subtle-hint">Shareable 1080&times;1080 scored debrief card (private reflection notes omitted)</span>
         </div>
     </div>
 
@@ -309,7 +314,7 @@ $debriefCardPayload = [
                 <span class="cnm-rise-subtle-hint">X = Avg Seconds / Question &middot; Y = Accuracy % &middot; Tap any plotted node for a tactical prescription</span>
             </div>
             <span class="cnm-rise-telemetry-pill <?php echo $quadIsCalibration ? 'is-calibration' : ''; ?>">
-                <?php echo $quadIsCalibration ? esc_html('Calibration Baseline · Sample Plot') : esc_html('Hydrated from Student Telemetry'); ?>
+                <?php echo $quadIsCalibration ? esc_html('Example Reference Plot · 0 Rehearsals Yet') : esc_html('Recorded Student Results'); ?>
             </span>
         </div>
 
@@ -426,7 +431,7 @@ $debriefCardPayload = [
                 <span class="cnm-rise-subtle-hint">Simulate how recovering avoidable errors &amp; medium skips moves your score ceiling.</span>
             </div>
             <span class="cnm-rise-telemetry-pill <?php echo $simIsCalibration ? 'is-calibration' : ''; ?>">
-                <?php echo $simIsCalibration ? esc_html('Calibration Baseline · Sample Baseline') : esc_html('Live Telemetry Hydrated · ' . $simExamType); ?>
+                <?php echo $simIsCalibration ? esc_html('Example Reference Model · 0 Rehearsals Yet (' . $simExamType . ')') : esc_html('Recorded Results · ' . $simExamType); ?>
             </span>
         </div>
 
@@ -906,7 +911,7 @@ $debriefCardPayload = [
 
         ctx.fillStyle = '#94A3B8';
         ctx.font = '600 24px Inter, system-ui, sans-serif';
-        ctx.fillText(String(debriefData.attempts_label || 'Verified Telemetry') + '  ·  ' + String(debriefData.pace_text || ''), 96, 248);
+        ctx.fillText(String(debriefData.attempts_label || 'Verified Results') + '  ·  ' + String(debriefData.pace_text || ''), 96, 248);
 
         // Two primary stat cards
         const cardY = 300, cardH = 220, cardW = 426;
@@ -970,7 +975,7 @@ $debriefCardPayload = [
 
         ctx.fillStyle = '#64748B';
         ctx.font = '600 20px Inter, system-ui, sans-serif';
-        ctx.fillText('Verified Telemetry Only · Private Student Reflections Omitted · CNM Student OS', 96, 984);
+        ctx.fillText('Verified Results Only · Private Student Reflections Omitted · CNM Student OS', 96, 984);
     }
 
     function openDebriefModal() {

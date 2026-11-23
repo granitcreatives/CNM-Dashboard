@@ -138,7 +138,7 @@ class ReinforceResourceService {
 
         if ($studentId > 0) {
             // Retrieve doubts for this student
-            $rawDoubts = $this->doubtRepo->getDoubtsForStudent($studentId, [], 100);
+            $rawDoubts = $this->doubtRepo->getDoubtsForStudent($studentId, ['doubt_type' => 'execution'], 100);
             $totalDoubtsCount = count($rawDoubts);
             foreach ($rawDoubts as $d) {
                 if (in_array($d['status'] ?? '', ['resolved', 'closed'], true)) {
@@ -408,16 +408,27 @@ class ReinforceResourceService {
             throw new InvalidArgumentException('Action ID is required for idempotent submission.', 400);
         }
 
-        $lessonId = 1;
-        $courseId = 1;
+        global $wpdb;
+        $defaultCourseId = 1;
+        $defaultLessonId = 1;
+        if (!empty($wpdb)) {
+            $reinforceCourse = $wpdb->get_row("SELECT c.id as course_id, l.id as lesson_id FROM {$wpdb->prefix}cnm_courses c JOIN {$wpdb->prefix}cnm_course_lessons l ON l.course_id = c.id WHERE c.product_code = 'reinforce' AND c.status = 'published' AND l.status = 'published' ORDER BY c.id ASC, l.id ASC LIMIT 1", ARRAY_A);
+            if ($reinforceCourse) {
+                $defaultCourseId = (int) $reinforceCourse['course_id'];
+                $defaultLessonId = (int) $reinforceCourse['lesson_id'];
+            }
+        }
+
+        $lessonId = $defaultLessonId;
+        $courseId = $defaultCourseId;
         $sourceTitle = 'General REINFORCE';
         $refType = 'general';
 
         if ($resourceUid) {
             $res = $this->resourceRepo->getResourceByUid($resourceUid);
             if ($res) {
-                $lessonId = max(1, (int) ($res['lesson_id'] ?? 1));
-                $courseId = max(1, (int) ($res['course_id'] ?? 1));
+                $lessonId = max(1, (int) ($res['lesson_id'] ?? $defaultLessonId));
+                $courseId = max(1, (int) ($res['course_id'] ?? $defaultCourseId));
                 $sourceTitle = $res['title'];
                 $resType = $res['resource_type'] ?? 'cheat_sheet';
                 if ($resType === 'formula_sheet') {
@@ -430,7 +441,7 @@ class ReinforceResourceService {
             }
         } elseif (!empty($payload['lesson_id'])) {
             $lessonId = max(1, (int) $payload['lesson_id']);
-            $courseId = max(1, (int) ($payload['course_id'] ?? 1));
+            $courseId = max(1, (int) ($payload['course_id'] ?? $defaultCourseId));
         }
 
         $doubtData = [
@@ -445,6 +456,8 @@ class ReinforceResourceService {
             'source_title'   => $sourceTitle,
             'context_note'   => $contextNote,
             'draft_uid'      => $draftUid,
+            'doubt_type'     => 'execution',
+            'programme'      => 'reinforce',
             'source_context' => [
                 'resource_uid' => $resourceUid,
                 'programme'    => 'reinforce',
@@ -454,14 +467,6 @@ class ReinforceResourceService {
         $creationResult = $this->doubtRepo->createDoubt($doubtData);
         $doubt = $creationResult;
         $replayed = !empty($creationResult['is_replay']);
-
-        if (!empty($doubt['id']) && !$replayed) {
-            $this->doubtRepo->saveDoubtSourceMeta($studentId, (int) $doubt['id'], [
-                'resource_uid' => $resourceUid,
-                'programme'    => 'reinforce',
-                'context_note' => $contextNote,
-            ]);
-        }
 
         return [
             'status'   => 'ok',

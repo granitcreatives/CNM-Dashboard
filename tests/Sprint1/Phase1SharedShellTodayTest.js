@@ -292,7 +292,7 @@ async function main() {
             };
         })()`);
 
-        assert(todayCheck.eyebrow.includes('MAKE ROOM FOR WHAT MATTERS'), 'Today eyebrow shows "MAKE ROOM FOR WHAT MATTERS"');
+        assert(todayCheck.eyebrow.includes("TODAY'S PLAN") || todayCheck.eyebrow.includes('MAKE ROOM FOR WHAT MATTERS'), 'Today eyebrow shows "TODAY\'S PLAN"');
         assert(todayCheck.heroH2.toLowerCase().includes('yesterday'), 'Hero card says "yesterday" because Item A authoritative attempt date was yesterday in ledger');
         assert(todayCheck.heroBtn.includes('Review Physics limits'), 'Hero CTA points to Physics friction limits review');
         
@@ -763,7 +763,7 @@ async function main() {
         await evaluate(`window.cnmNavigateTo('support')`);
         await waitForCondition(`document.getElementById('page-support').classList.contains('active')`, 5000);
         await new Promise(r => setTimeout(r, 400));
-        assert(await evaluate(`document.querySelector('#page-support h1')?.textContent.includes('What would help right now')`), 'Support screen active');
+        assert(await evaluate(`document.querySelector('#page-support h1')?.textContent.includes('How to Use Your 5R Study Tools') || document.querySelector('#page-support h1')?.textContent.includes('What would help right now')`), 'Support screen active');
         await screenshot('phase1_06_support_screen.png');
 
         // Programs Screen

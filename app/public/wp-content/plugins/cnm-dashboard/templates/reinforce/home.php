@@ -126,6 +126,9 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                     <span class="cnm-btn-icon" aria-hidden="true">🗺️</span>
                     <span>Topic &amp; Practice Map</span>
                 </a>
+                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-outline" id="cnm-btn-view-execution-doubts" style="min-height: 44px; display: inline-flex; align-items: center; gap: 6px;">
+                    <span>Ask Execution Doubt &rarr;</span>
+                </a>
             </div>
         </div>
 
@@ -168,17 +171,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                         </div>
                     </div>
 
-                    <!-- Dual Justification Strip -->
-                    <div class="cnm-next-step-why-grid">
-                        <div class="cnm-next-step-why-item cnm-next-step-why-item--logical">
-                            <span class="cnm-next-step-why-kicker">LOGICAL WHY</span>
-                            <span class="cnm-next-step-why-text"><?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Highest mark-recovery ROI based on your curriculum & reassessment queue.'); ?></span>
-                        </div>
-                        <div class="cnm-next-step-why-item cnm-next-step-why-item--emotional">
-                            <span class="cnm-next-step-why-kicker">EMOTIONAL WHY</span>
-                            <span class="cnm-next-step-why-text">~<?php echo max(10, (int) ($effectiveSuggestedAction['total_questions'] ?? 5) * 2); ?> mins · Focused independent attempt — mistakes guide your next step without penalty.</span>
-                        </div>
-                    </div>
+                    <p style="font-size: 13.5px; color: #94A3B8; margin: 0 0 14px;"><?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Focused practice set based on your curriculum pace.'); ?></p>
 
                     <div class="cnm-suggested-cta">
                         <?php if ($isParentView): ?>
@@ -283,6 +276,9 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                     <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
                         📖 Cheat-Sheet &amp; Formula Vault
                     </a>
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                        💬 Execution Doubts
+                    </a>
                     <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
                         🎯 Mistake Redemption Arena
                     </a>
@@ -322,7 +318,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
             <section class="cnm-speed-lab-deck" id="cnmSpeedLabDeck" aria-label="REINFORCE Speed-Lab Telemetry">
                 <div class="cnm-speed-lab-top">
                     <div class="cnm-speed-lab-title-group">
-                        <span class="cnm-sl-badge">⚡ SPEED-LAB TELEMETRY</span>
+                        <span class="cnm-sl-badge">⚡ PRACTICE SPEED &amp; ACCURACY</span>
                         <h2 class="cnm-sl-heading">Velocity, Error DNA &amp; Weakest-Link Radar</h2>
                     </div>
                     <div class="cnm-sl-hud-pills">
@@ -872,29 +868,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
-
-    // Global Focus Mode Toggle Handler (if trigger button exists)
-    const focusToggle = document.getElementById('cnmFocusViewToggle');
-    if (focusToggle) {
-        focusToggle.addEventListener('click', function() {
-            const allDrawers = document.querySelectorAll('.cnm-progressive-drawer');
-            const anyOpen = Array.from(allDrawers).some(d => d.classList.contains('is-open'));
-            allDrawers.forEach(d => {
-                const toggleBtn = d.querySelector('.cnm-progressive-drawer__toggle');
-                const icon = d.querySelector('.cnm-progressive-drawer__toggle-icon');
-                if (anyOpen) {
-                    d.classList.remove('is-open');
-                    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
-                    if (icon) icon.textContent = '▾';
-                } else {
-                    d.classList.add('is-open');
-                    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
-                    if (icon) icon.textContent = '▴';
-                }
-            });
-            this.textContent = anyOpen ? '🎯 Focus View: ON (1 Next Step)' : '📂 All Tools Expanded';
-        });
-    }
 
     // Dismiss mobile drawer / menu on Escape
     document.addEventListener('keydown', function(e) {
