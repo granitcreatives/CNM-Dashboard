@@ -273,6 +273,7 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLegalDpdpAndGstInvoiceTablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCbtQuestionBankAndTestsMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddNotificationLogAndParentTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddEntityMetaTableMigration());
             return $migrator;
         });
 
@@ -317,10 +318,17 @@ class DatabaseServiceProvider extends ServiceProvider {
             return \CNM\Dashboard\Services\Media\MediaProviderFactory::create();
         });
 
+        // Entity Metadata Repository (normalized wp_cnm_entity_meta store)
+        $this->container->singleton(\CNM\Dashboard\Database\EntityMetaRepository::class, function() {
+            return new \CNM\Dashboard\Database\EntityMetaRepository();
+        });
+
         // Course Repository
         $this->container->singleton(\CNM\Dashboard\Database\CourseRepository::class, function($container) {
             return new \CNM\Dashboard\Database\CourseRepository(
-                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class)
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class),
+                null,
+                $container->make(\CNM\Dashboard\Database\EntityMetaRepository::class)
             );
         });
 

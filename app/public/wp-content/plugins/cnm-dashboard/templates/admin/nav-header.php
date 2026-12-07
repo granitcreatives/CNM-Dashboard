@@ -41,6 +41,8 @@ if (empty($activeTab)) {
         $activeTab = 'live-sessions';
     } elseif (strpos($currentUri, '/admin/beta') !== false) {
         $activeTab = 'beta';
+    } elseif (strpos($currentUri, '/admin/preflight') !== false) {
+        $activeTab = 'preflight';
     } else {
         $activeTab = 'overview';
     }
@@ -224,6 +226,15 @@ $allNavItems = [
         'warn'    => false,
         'icon'    => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>',
     ],
+    'preflight' => [
+        'label'   => 'Launch Preflight',
+        'group'   => 'RUNTIME & TELEMETRY',
+        'url'     => home_url('/admin/preflight'),
+        'visible' => $isAdmin,
+        'badge'   => null,
+        'warn'    => false,
+        'icon'    => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>',
+    ],
 ];
 
 $navGroups = [
@@ -281,25 +292,25 @@ $cnmConsolesJson = wp_json_encode(
     JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 ) ?: '[]';
 
-// Resolve Admin OS v2 CSS & JS URLs
+// Resolve Admin OS v2 CSS & JS URLs via AssetManifest (with automatic filemtime fallback)
 $cnmOsPluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
 $cnmOsBaseVer = !empty($version)
     ? (string) $version
     : (function_exists('cnm_config') ? (string) cnm_config('app.version', '2.0.0') : '2.0.0');
-$cnmOsCssDisk = dirname(__DIR__, 2) . '/assets/css/admin-os-shell.css';
-$cnmOsJsDisk  = dirname(__DIR__, 2) . '/assets/js/admin-os-shell.js';
-$cnmOsTokensDisk = dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css';
-$cnmOsUiPrimDisk = dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js';
-$cnmOsCssVer  = is_file($cnmOsCssDisk) ? ($cnmOsBaseVer . '.' . (string) filemtime($cnmOsCssDisk)) : $cnmOsBaseVer;
-$cnmOsJsVer   = is_file($cnmOsJsDisk) ? ($cnmOsBaseVer . '.' . (string) filemtime($cnmOsJsDisk)) : $cnmOsBaseVer;
-$cnmOsTokensVer = is_file($cnmOsTokensDisk) ? (string) filemtime($cnmOsTokensDisk) : $cnmOsBaseVer;
-$cnmOsUiPrimVer = is_file($cnmOsUiPrimDisk) ? (string) filemtime($cnmOsUiPrimDisk) : $cnmOsBaseVer;
-$cnmOsCssUrl  = plugins_url('assets/css/admin-os-shell.css', $cnmOsPluginMainFile);
-$cnmOsJsUrl   = plugins_url('assets/js/admin-os-shell.js', $cnmOsPluginMainFile);
-$cnmOsTokensUrl = plugins_url('assets/css/cnm-design-tokens.css', $cnmOsPluginMainFile);
-$cnmOsUiPrimUrl = plugins_url('assets/js/cnm-ui-primitives.js', $cnmOsPluginMainFile);
+$cnmOsAssetUrl = static function (string $relPath) use ($cnmOsPluginMainFile, $cnmOsBaseVer): string {
+    if (class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)) {
+        return \CNM\Dashboard\Services\Assets\AssetManifest::url($relPath, $cnmOsBaseVer);
+    }
+    $disk = dirname(__DIR__, 2) . '/assets/' . ltrim($relPath, '/');
+    $ver = is_file($disk) ? ($cnmOsBaseVer . '.' . (string) filemtime($disk)) : $cnmOsBaseVer;
+    return plugins_url('assets/' . ltrim($relPath, '/'), $cnmOsPluginMainFile) . '?ver=' . rawurlencode($ver);
+};
+$cnmOsCssHref    = $cnmOsAssetUrl('css/admin-os-shell.css');
+$cnmOsJsHref     = $cnmOsAssetUrl('js/admin-os-shell.js');
+$cnmOsTokensHref = $cnmOsAssetUrl('css/cnm-design-tokens.css');
+$cnmOsUiPrimHref = $cnmOsAssetUrl('js/cnm-ui-primitives.js');
 
 $cnmOsRestRoot    = rest_url();
 $cnmOsRestNonce   = wp_create_nonce('wp_rest');
@@ -322,10 +333,10 @@ $cnmOsSwitchNonce = $isAdmin ? wp_create_nonce('cnm_admin_switch_action') : '';
     }
 })();
 </script>
-<link rel="stylesheet" id="cnm-design-tokens-css" href="<?php echo esc_url($cnmOsTokensUrl); ?>?ver=<?php echo esc_attr($cnmOsTokensVer); ?>">
-<link rel="stylesheet" id="cnm-admin-os-shell-css" href="<?php echo esc_url($cnmOsCssUrl); ?>?ver=<?php echo esc_attr($cnmOsCssVer); ?>">
+<link rel="stylesheet" id="cnm-design-tokens-css" href="<?php echo esc_url($cnmOsTokensHref); ?>">
+<link rel="stylesheet" id="cnm-admin-os-shell-css" href="<?php echo esc_url($cnmOsCssHref); ?>">
 <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); ?>
-<script src="<?php echo esc_url($cnmOsUiPrimUrl); ?>?ver=<?php echo esc_attr($cnmOsUiPrimVer); ?>"></script>
+<script src="<?php echo esc_url($cnmOsUiPrimHref); ?>"></script>
 <?php } ?>
 
 <header class="cnm-admin-shell-header" role="banner">
@@ -517,4 +528,4 @@ $cnmOsSwitchNonce = $isAdmin ? wp_create_nonce('cnm_admin_switch_action') : '';
     </div>
 </div>
 
-<script src="<?php echo esc_url($cnmOsJsUrl); ?>?ver=<?php echo esc_attr($cnmOsJsVer); ?>"></script>
+<script src="<?php echo esc_url($cnmOsJsHref); ?>"></script>

@@ -82,7 +82,7 @@ class CheckpointRepository {
         if ($checkpointId <= 0) {
             return 'lesson';
         }
-        $meta = get_option("cnm_checkpoint_meta_{$checkpointId}", []);
+        $meta = EntityMetaRepository::get('checkpoint', $checkpointId, []);
         if (is_array($meta) && (($meta['scope'] ?? '') === 'chapter')) {
             return 'chapter';
         }
@@ -323,11 +323,11 @@ class CheckpointRepository {
         }
 
         $sectionId = isset($data['section_id']) ? (int) $data['section_id'] : (int) ($lesson['section_id'] ?? 0);
-        update_option("cnm_checkpoint_meta_{$checkpointId}", [
+        EntityMetaRepository::set('checkpoint', $checkpointId, [
             'scope'      => $effectiveScope,
             'lesson_id'  => $lessonId,
             'section_id' => $sectionId,
-        ], false);
+        ]);
 
         if ($effectiveScope === 'chapter' && $sectionId > 0 && $this->courseRepo) {
             $this->courseRepo->saveSectionChapterCheck($sectionId, $lessonId, $checkpointId);
@@ -1336,7 +1336,7 @@ class CheckpointRepository {
                 $lessonId
             ), ARRAY_A);
 
-            $lessonMeta = $this->courseRepo ? $this->courseRepo->getLessonMeta($lessonId) : get_option("cnm_lesson_meta_{$lessonId}", []);
+            $lessonMeta = $this->courseRepo ? $this->courseRepo->getLessonMeta($lessonId) : EntityMetaRepository::get('lesson', $lessonId, []);
             $linkedConceptId = !empty($lessonMeta['linked_concept_lesson_id'])
                 ? (int) $lessonMeta['linked_concept_lesson_id']
                 : (!empty($lesson['linked_concept_lesson_id']) ? (int) $lesson['linked_concept_lesson_id'] : null);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace CNM\Dashboard\App\Controllers;
 
 use CNM\Dashboard\Services\Curriculum\BulkCurriculumImporterService;
+use CNM\Dashboard\Services\Curriculum\PilotReadinessService;
+use CNM\Dashboard\Services\Curriculum\PilotStudyPackProvisioner;
 use CNM\Dashboard\Services\Curriculum\StarterPyqSeederService;
 use CNM\Dashboard\Services\Media\CloudHlsMediaProvider;
 use CNM\Dashboard\Services\Media\MediaProviderFactory;
@@ -12,7 +14,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * Bulk Curriculum Import & Direct Cloud Upload Admin REST Controller
+ * Bulk Curriculum Import, Pilot Content Readiness & Direct Cloud Upload Admin REST Controller
  *
  * Strictly restricted to administrators (`manage_options`).
  * Endpoints (wired in routes/media-parent-ops.php & routes/starter-pyq.php):
@@ -20,19 +22,27 @@ use WP_REST_Response;
  * - POST /courses/admin/bulk-import/commit
  * - GET  /courses/admin/bulk-import/template
  * - POST /courses/admin/bulk-import/seed-starter-pyq-pack
+ * - GET  /courses/admin/pilot-readiness
+ * - POST /courses/admin/provision-pilot-study-packs
  * - POST /courses/admin/media/presigned-upload
  */
 class BulkImportAdminController
 {
     protected BulkCurriculumImporterService $importer;
     protected StarterPyqSeederService $starterPyqSeeder;
+    protected PilotReadinessService $pilotReadiness;
+    protected PilotStudyPackProvisioner $pilotProvisioner;
 
     public function __construct(
         ?BulkCurriculumImporterService $importer = null,
-        ?StarterPyqSeederService $starterPyqSeeder = null
+        ?StarterPyqSeederService $starterPyqSeeder = null,
+        ?PilotReadinessService $pilotReadiness = null,
+        ?PilotStudyPackProvisioner $pilotProvisioner = null
     ) {
         $this->importer         = $importer ?? new BulkCurriculumImporterService();
         $this->starterPyqSeeder = $starterPyqSeeder ?? new StarterPyqSeederService();
+        $this->pilotReadiness   = $pilotReadiness ?? new PilotReadinessService();
+        $this->pilotProvisioner = $pilotProvisioner ?? new PilotStudyPackProvisioner();
     }
 
     /**
@@ -261,6 +271,82 @@ class BulkImportAdminController
                 'success' => false,
                 'error'   => 'starter_pyq_seed_failed',
                 'message' => 'Unable to seed the starter PYQ pack. Please check server logs.',
+            ], 500);
+        }
+    }
+
+    /**
+     * GET /courses/admin/pilot-readiness
+     *
+     * Returns strictly honest Pilot 35-Chapter Content Readiness metrics across canonical
+     * RECONNECT courses (#1907-#1910), live disk PDF verification, formula/handbook coverage,
+     * checkpoint/CBT counts, and Cloud HLS provider status (`manage_options` + CSRF guarded).
+     */
+    public function pilotReadiness(WP_REST_Request $request): WP_REST_Response
+    {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'forbidden',
+                'message' => 'Forbidden: Administrator privileges required.',
+            ], 403);
+        }
+        $csrfErr = $this->verifyRestCsrfIfPresent($request);
+        if ($csrfErr !== null) {
+            return $csrfErr;
+        }
+
+        try {
+            $report = $this->pilotReadiness->getReadinessReport();
+            return new WP_REST_Response($report, 200);
+        } catch (Throwable $e) {
+            error_log('CNM Pilot Readiness Error: ' . $e->getMessage());
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'pilot_readiness_failed',
+                'message' => 'Unable to compute pilot readiness metrics. Please check server logs.',
+            ], 500);
+        }
+    }
+
+    /**
+     * POST /courses/admin/provision-pilot-study-packs
+     *
+     * Idempotently generates real downloadable `%PDF-1.4` Theory & Formula Study Notes,
+     * structured `formula_cards` / `formula_chart`, and `handbook` / `handbook_sections`
+     * across the 35 High-Yield pilot chapters without touching video/media references
+     * (`manage_options` + CSRF guarded).
+     */
+    public function provisionPilotStudyPacks(WP_REST_Request $request): WP_REST_Response
+    {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'forbidden',
+                'message' => 'Forbidden: Administrator privileges required.',
+            ], 403);
+        }
+        $csrfErr = $this->verifyRestCsrfIfPresent($request);
+        if ($csrfErr !== null) {
+            return $csrfErr;
+        }
+
+        try {
+            $provisionResult = $this->pilotProvisioner->runProvisionAll((int) get_current_user_id());
+            $readinessReport = $this->pilotReadiness->getReadinessReport();
+
+            return new WP_REST_Response([
+                'success'      => true,
+                'provisioning' => $provisionResult,
+                'readiness'    => $readinessReport,
+                'message'      => $provisionResult['message'] ?? 'Pilot study packs provisioned.',
+            ], 200);
+        } catch (Throwable $e) {
+            error_log('CNM Pilot Study Pack Provisioner Error: ' . $e->getMessage());
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'pilot_provision_failed',
+                'message' => 'Unable to provision pilot study packs. Please check server logs.',
             ], 500);
         }
     }

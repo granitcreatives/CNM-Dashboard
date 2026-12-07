@@ -1020,10 +1020,14 @@ class ReconnectAuthoringService {
 
         $rows = $this->wpdb->get_results($sql, ARRAY_A) ?: [];
         $candidates = [];
+        $lessonMetaMap = \CNM\Dashboard\Database\EntityMetaRepository::getMany(
+            'lesson',
+            array_map(static fn(array $r): int => (int) ($r['id'] ?? 0), $rows)
+        );
 
         foreach ($rows as $r) {
             $lId = (int) $r['id'];
-            $meta = $this->courseRepo->getLessonMeta($lId);
+            $meta = $lessonMetaMap[$lId] ?? [];
             $lessonSubTopicId = !empty($meta['sub_topic_id']) ? (int) $meta['sub_topic_id'] : null;
 
             if ($subTopicId !== null && $subTopicId > 0 && $lessonSubTopicId !== null && $lessonSubTopicId !== $subTopicId) {

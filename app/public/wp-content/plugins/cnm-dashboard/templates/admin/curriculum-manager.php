@@ -432,9 +432,9 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
             <p class="cnm-cur-page-sub">Manage courses, chapters, lecture videos (.mp4 / Cloud HLS .m3u8), captions (.vtt), diagrams, formula charts, handbooks, and concept checks.</p>
             <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
                 <span id="cnm-media-provider-status-pill"
+                      class="cnm-media-status-pill <?php echo !empty($cnmMediaStatus['hls_enabled']) ? 'is-hls' : 'is-fallback'; ?>"
                       data-provider="<?php echo esc_attr($cnmMediaStatus['driver']); ?>"
-                      data-hls-enabled="<?php echo !empty($cnmMediaStatus['hls_enabled']) ? '1' : '0'; ?>"
-                      style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid <?php echo !empty($cnmMediaStatus['hls_enabled']) ? 'rgba(52, 211, 153, 0.45)' : 'rgba(242, 184, 75, 0.45)'; ?>; background: <?php echo !empty($cnmMediaStatus['hls_enabled']) ? 'rgba(52, 211, 153, 0.12)' : 'rgba(242, 184, 75, 0.12)'; ?>; color: <?php echo !empty($cnmMediaStatus['hls_enabled']) ? '#34D399' : '#F2B84B'; ?>;">
+                      data-hls-enabled="<?php echo !empty($cnmMediaStatus['hls_enabled']) ? '1' : '0'; ?>">
                     <span aria-hidden="true"><?php echo !empty($cnmMediaStatus['hls_enabled']) ? '&#9679;' : '&#9675;'; ?></span>
                     Media Delivery: <?php echo esc_html($cnmMediaStatus['label']); ?>
                     <?php if (!empty($cnmMediaStatus['fallback_active']) && $cnmMediaStatus['driver'] !== 'local_fixture'): ?>
@@ -515,6 +515,352 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
             </div>
             <div class="cnm-adm-health-sub">Click any chip to isolate courses needing action.</div>
         </div>
+    </section>
+
+    <?php
+    $pilotReadiness = null;
+    if (class_exists(\CNM\Dashboard\Services\Curriculum\PilotReadinessService::class)) {
+        try {
+            $pilotSvc = new \CNM\Dashboard\Services\Curriculum\PilotReadinessService();
+            $pilotReadiness = $pilotSvc->getReadinessReport();
+        } catch (\Throwable $e) {
+            $pilotReadiness = null;
+        }
+    }
+    $prPilotTotal   = (int) ($pilotReadiness['pilot_chapters'] ?? 35);
+    $prCanonTotal   = (int) ($pilotReadiness['total_canonical_chapters'] ?? 116);
+    $prVideos       = (int) ($pilotReadiness['real_hd_videos'] ?? 0);
+    $prPdfs         = (int) ($pilotReadiness['study_pdfs_on_disk'] ?? 0);
+    $prFormulas     = (int) ($pilotReadiness['formula_sheets_ready'] ?? 0);
+    $prHandbooks    = (int) ($pilotReadiness['handbook_notes_ready'] ?? 0);
+    $prFormHbReady  = min($prFormulas, $prHandbooks);
+    $prCheckpoints  = (int) ($pilotReadiness['checkpoint_mcqs_ready'] ?? 0);
+    $prMcqTotal     = (int) ($pilotReadiness['checkpoint_mcqs_total'] ?? 0);
+    $prCbtTotal     = (int) ($pilotReadiness['cbt_questions_ready'] ?? 0);
+    $prPdfKb        = (float) ($pilotReadiness['total_pdf_kb_on_disk'] ?? 0.0);
+    $prCloudStatus  = is_array($pilotReadiness['cloud_hls_provider_status'] ?? null) ? $pilotReadiness['cloud_hls_provider_status'] : [];
+    $prCloudLabel   = (string) ($prCloudStatus['label'] ?? 'Local Fixture Fallback');
+    $prCloudReady   = !empty($prCloudStatus['cloud_ready']);
+    $prBySubject    = is_array($pilotReadiness['by_subject'] ?? null) ? $pilotReadiness['by_subject'] : [];
+    $prLessons      = is_array($pilotReadiness['pilot_lessons'] ?? null) ? $pilotReadiness['pilot_lessons'] : [];
+    $prPct          = static function (int $n, int $d): int {
+        return $d > 0 ? (int) round(min(100, max(0, ($n / $d) * 100))) : 0;
+    };
+    $prPctVideos    = $prPct($prVideos, $prPilotTotal);
+    $prPctPdfs      = $prPct($prPdfs, $prPilotTotal);
+    $prPctFormHb    = $prPct($prFormHbReady, $prPilotTotal);
+    $prPctCheck     = $prPct($prCheckpoints, $prPilotTotal);
+    ?>
+    <style>
+        .cnm-media-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            border: 1px solid rgba(242, 184, 75, 0.45);
+            background: rgba(242, 184, 75, 0.12);
+            color: #F2B84B;
+        }
+        .cnm-media-status-pill.is-hls {
+            border-color: rgba(52, 211, 153, 0.45);
+            background: rgba(52, 211, 153, 0.12);
+            color: #34D399;
+        }
+        html[data-cnm-admin-theme="light"] .cnm-media-status-pill.is-fallback {
+            border-color: #D97706;
+            background: #FEF3C7;
+            color: #78350F;
+        }
+        html[data-cnm-admin-theme="light"] .cnm-media-status-pill.is-hls {
+            border-color: #059669;
+            background: #D1FAE5;
+            color: #065F46;
+        }
+        #cnmPilotReadinessCard {
+            margin: 16px 0 18px;
+            padding: 18px 20px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(11, 18, 34, 0.96));
+            color: #F1F5F9;
+            box-shadow: 0 10px 26px rgba(2, 6, 23, 0.28);
+        }
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard {
+            background: linear-gradient(135deg, #FFFFFF, #F8FAFC);
+            border-color: #CBD5E1;
+            color: #0F172A;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+        }
+        .cnm-pr-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .cnm-pr-eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #F2B84B;
+        }
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-eyebrow {
+            color: #92400E;
+        }
+        #cnmPilotReadinessCard h2.cnm-pr-title {
+            margin: 3px 0 2px;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.3;
+            color: #F8FAFC;
+        }
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard h2.cnm-pr-title {
+            color: #0F172A;
+        }
+        .cnm-pr-sub {
+            margin: 0;
+            font-size: 12.5px;
+            color: #94A3B8;
+        }
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-sub {
+            color: #334155;
+        }
+        .cnm-pr-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .cnm-pr-bars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .cnm-pr-metric {
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.56);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric {
+            background: #F1F5F9;
+            border-color: #CBD5E1;
+        }
+        .cnm-pr-metric-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .cnm-pr-metric-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #F1F5F9;
+        }
+        .cnm-pr-metric-val {
+            font-size: 13px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: #F8FAFC;
+        }
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-label,
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-val {
+            color: #0F172A;
+        }
+        .cnm-pr-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        html[data-cnm-admin-theme="light"] .cnm-pr-track {
+            background: #E2E8F0;
+        }
+        .cnm-pr-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+        .cnm-pr-fill.is-amber { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+        .cnm-pr-fill.is-emerald { background: linear-gradient(90deg, #10B981, #34D399); }
+        .cnm-pr-fill.is-sky { background: linear-gradient(90deg, #0EA5E9, #38BDF8); }
+        .cnm-pr-fill.is-violet { background: linear-gradient(90deg, #8B5CF6, #A78BFA); }
+        .cnm-pr-metric-note {
+            font-size: 11.5px;
+            color: #94A3B8;
+            line-height: 1.35;
+        }
+        html[data-cnm-admin-theme="light"] .cnm-pr-metric-note {
+            color: #475569;
+        }
+        .cnm-pr-footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        html[data-cnm-admin-theme="light"] .cnm-pr-footer {
+            border-top-color: #E2E8F0;
+        }
+        .cnm-pr-subj-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .cnm-pr-subj-pill {
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(51, 65, 85, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            font-variant-numeric: tabular-nums;
+        }
+        html[data-cnm-admin-theme="light"] .cnm-pr-subj-pill {
+            background: #FFFFFF;
+            border-color: #CBD5E1;
+            color: #1E293B;
+        }
+        .cnm-pr-hls-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        #cnm-pilot-hls-status-box {
+            display: none;
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #E2E8F0;
+            word-break: break-word;
+        }
+        html[data-cnm-admin-theme="light"] #cnm-pilot-hls-status-box {
+            background: #EFF6FF;
+            border-color: #93C5FD;
+            color: #1E3A8A;
+        }
+    </style>
+
+    <!-- Honest Pilot 35-Chapter Content Readiness Card (M13 / M20 / M30) -->
+    <section id="cnmPilotReadinessCard" aria-label="Pilot 35-Chapter Content Readiness Dashboard">
+        <div class="cnm-pr-header">
+            <div>
+                <div class="cnm-pr-eyebrow">Pilot Content Readiness &middot; Honest Production Audit (M13 / M20 / M30)</div>
+                <h2 class="cnm-pr-title">35 High-Yield Pilot Chapters Across Canonical RECONNECT (#1907&ndash;#1910)</h2>
+                <p class="cnm-pr-sub" id="cnm-pr-subtitle">
+                    <?php echo esc_html($prPilotTotal . ' High-Yield pilot chapters audited out of ' . $prCanonTotal . ' canonical chapters · Cloud HLS Driver: ' . $prCloudLabel . ($prCloudReady ? ' (Live)' : ' (Awaiting Cloud Keys)')); ?>
+                </p>
+            </div>
+            <div class="cnm-pr-actions">
+                <button type="button" id="cnm-btn-provision-pilot-packs" class="cnm-cur-btn-primary" style="min-height: 44px; font-size: 12.5px;">
+                    Provision 35 Pilot Study PDFs &amp; Formulas
+                </button>
+                <button type="button" id="cnm-btn-refresh-pilot-readiness" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px;">
+                    Refresh Audit
+                </button>
+            </div>
+        </div>
+
+        <div class="cnm-pr-bars-grid">
+            <div class="cnm-pr-metric">
+                <div class="cnm-pr-metric-top">
+                    <span class="cnm-pr-metric-label">HD Video Lectures (Cloud HLS)</span>
+                    <span class="cnm-pr-metric-val" id="cnm-pr-val-videos"><?php echo (int) $prVideos; ?> / <?php echo (int) $prPilotTotal; ?></span>
+                </div>
+                <div class="cnm-pr-track" role="progressbar" aria-label="HD Video Lectures readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo (int) $prPctVideos; ?>">
+                    <div class="cnm-pr-fill is-amber" id="cnm-pr-bar-videos" style="width: <?php echo (int) $prPctVideos; ?>%;"></div>
+                </div>
+                <div class="cnm-pr-metric-note" id="cnm-pr-note-videos">
+                    <?php echo $prVideos === 0 ? 'Honest status: 0 real HD videos uploaded yet (sample_lecture.mp4 fixture excluded).' : esc_html($prVideos . ' real non-fixture HD videos verified.'); ?>
+                </div>
+            </div>
+
+            <div class="cnm-pr-metric">
+                <div class="cnm-pr-metric-top">
+                    <span class="cnm-pr-metric-label">Theory &amp; Formula PDFs</span>
+                    <span class="cnm-pr-metric-val" id="cnm-pr-val-pdfs"><?php echo (int) $prPdfs; ?> / <?php echo (int) $prPilotTotal; ?></span>
+                </div>
+                <div class="cnm-pr-track" role="progressbar" aria-label="Theory and Formula PDFs readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo (int) $prPctPdfs; ?>">
+                    <div class="cnm-pr-fill is-emerald" id="cnm-pr-bar-pdfs" style="width: <?php echo (int) $prPctPdfs; ?>%;"></div>
+                </div>
+                <div class="cnm-pr-metric-note" id="cnm-pr-note-pdfs">
+                    <?php echo esc_html(sprintf('Verified %%PDF-1.4 on disk (>1 KB) · %.1f KB total across pilot chapters.', $prPdfKb)); ?>
+                </div>
+            </div>
+
+            <div class="cnm-pr-metric">
+                <div class="cnm-pr-metric-top">
+                    <span class="cnm-pr-metric-label">Formula &amp; Handbook Cards</span>
+                    <span class="cnm-pr-metric-val" id="cnm-pr-val-formulas"><?php echo (int) $prFormHbReady; ?> / <?php echo (int) $prPilotTotal; ?></span>
+                </div>
+                <div class="cnm-pr-track" role="progressbar" aria-label="Formula and Handbook Cards readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo (int) $prPctFormHb; ?>">
+                    <div class="cnm-pr-fill is-sky" id="cnm-pr-bar-formulas" style="width: <?php echo (int) $prPctFormHb; ?>%;"></div>
+                </div>
+                <div class="cnm-pr-metric-note" id="cnm-pr-note-formulas">
+                    <?php echo esc_html($prFormulas . ' formula sheets · ' . $prHandbooks . ' structured handbooks ready for students.'); ?>
+                </div>
+            </div>
+
+            <div class="cnm-pr-metric">
+                <div class="cnm-pr-metric-top">
+                    <span class="cnm-pr-metric-label">Vetted PYQ Checkpoints</span>
+                    <span class="cnm-pr-metric-val" id="cnm-pr-val-checkpoints"><?php echo (int) $prCheckpoints; ?> / <?php echo (int) $prPilotTotal; ?></span>
+                </div>
+                <div class="cnm-pr-track" role="progressbar" aria-label="Vetted PYQ Checkpoints readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo (int) $prPctCheck; ?>">
+                    <div class="cnm-pr-fill is-violet" id="cnm-pr-bar-checkpoints" style="width: <?php echo (int) $prPctCheck; ?>%;"></div>
+                </div>
+                <div class="cnm-pr-metric-note" id="cnm-pr-note-checkpoints">
+                    <?php echo esc_html($prMcqTotal . ' published chapter checkpoint MCQs · ' . $prCbtTotal . ' CBT bank questions live.'); ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="cnm-pr-footer">
+            <div class="cnm-pr-subj-strip" id="cnm-pr-subject-strip">
+                <?php foreach ($prBySubject as $subRow): ?>
+                    <span class="cnm-pr-subj-pill">
+                        <?php echo esc_html((string) ($subRow['subject'] ?? '') . ': PDF ' . (int) ($subRow['study_pdfs_on_disk'] ?? 0) . '/' . (int) ($subRow['pilot_chapters'] ?? 0) . ' · HD ' . (int) ($subRow['real_hd_videos'] ?? 0) . '/' . (int) ($subRow['pilot_chapters'] ?? 0)); ?>
+                    </span>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="cnm-pr-hls-row">
+                <label for="cnm-pilot-hls-lesson-select" class="screen-reader-text">Select Pilot Chapter for Direct Cloud HLS Upload</label>
+                <select id="cnm-pilot-hls-lesson-select" class="cnm-adm-select" style="min-height: 44px; max-width: 260px; font-size: 12px;">
+                    <?php if (!empty($prLessons)): ?>
+                        <?php foreach ($prLessons as $pl): ?>
+                            <option value="<?php echo (int) ($pl['lesson_id'] ?? 0); ?>">
+                                <?php echo esc_html((string) ($pl['subject'] ?? '') . ' — ' . (string) ($pl['chapter'] ?? '')); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <option value="0">No pilot lessons loaded</option>
+                    <?php endif; ?>
+                </select>
+                <button type="button" id="cnm-btn-pilot-cloud-hls-upload" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12.5px;">
+                    Direct Cloud HLS Upload
+                </button>
+            </div>
+        </div>
+
+        <div id="cnm-pilot-hls-status-box" role="status" aria-live="polite"></div>
     </section>
 
     <!-- Collapsible Server Upload & Delivery Capability Readout -->
@@ -5392,6 +5738,210 @@ document.addEventListener('DOMContentLoaded', function() {
                     bulkCommitBtn.textContent = 'Commit Validated Import';
                 }
                 notifyBulk('Commit error: ' + err.message, 'error');
+            });
+        });
+    }
+
+    // =========================================================================
+    // Honest Pilot 35-Chapter Readiness Card & Direct Cloud HLS Trigger
+    // =========================================================================
+    var prProvisionBtn = document.getElementById('cnm-btn-provision-pilot-packs');
+    var prRefreshBtn   = document.getElementById('cnm-btn-refresh-pilot-readiness');
+    var prHlsBtn       = document.getElementById('cnm-btn-pilot-cloud-hls-upload');
+    var prHlsSelect    = document.getElementById('cnm-pilot-hls-lesson-select');
+    var prHlsStatusBox = document.getElementById('cnm-pilot-hls-status-box');
+
+    function updatePilotReadinessUi(rep) {
+        if (!rep || !rep.success) return;
+        var total = rep.pilot_chapters || 35;
+        var pcts  = rep.percentages || {};
+
+        var setBar = function(valId, barId, noteId, num, pctVal, noteText) {
+            var vEl = document.getElementById(valId);
+            var bEl = document.getElementById(barId);
+            var nEl = document.getElementById(noteId);
+            if (vEl) vEl.textContent = num + ' / ' + total;
+            if (bEl) {
+                bEl.style.width = (pctVal || 0) + '%';
+                if (bEl.parentElement) bEl.parentElement.setAttribute('aria-valuenow', String(pctVal || 0));
+            }
+            if (nEl && noteText) nEl.textContent = noteText;
+        };
+
+        var videos = rep.real_hd_videos || 0;
+        var pdfs   = rep.study_pdfs_on_disk || 0;
+        var forms  = rep.formula_sheets_ready || 0;
+        var hbs    = rep.handbook_notes_ready || 0;
+        var fhb    = Math.min(forms, hbs);
+        var chks   = rep.checkpoint_mcqs_ready || 0;
+
+        setBar(
+            'cnm-pr-val-videos', 'cnm-pr-bar-videos', 'cnm-pr-note-videos',
+            videos, pcts.real_hd_videos || 0,
+            videos === 0
+                ? 'Honest status: 0 real HD videos uploaded yet (sample_lecture.mp4 fixture excluded).'
+                : videos + ' real non-fixture HD videos verified.'
+        );
+        setBar(
+            'cnm-pr-val-pdfs', 'cnm-pr-bar-pdfs', 'cnm-pr-note-pdfs',
+            pdfs, pcts.study_pdfs_on_disk || 0,
+            'Verified %PDF-1.4 on disk (>1 KB) · ' + Number(rep.total_pdf_kb_on_disk || 0).toFixed(1) + ' KB total across pilot chapters.'
+        );
+        setBar(
+            'cnm-pr-val-formulas', 'cnm-pr-bar-formulas', 'cnm-pr-note-formulas',
+            fhb, pcts.formula_and_handbook || 0,
+            forms + ' formula sheets · ' + hbs + ' structured handbooks ready for students.'
+        );
+        setBar(
+            'cnm-pr-val-checkpoints', 'cnm-pr-bar-checkpoints', 'cnm-pr-note-checkpoints',
+            chks, pcts.checkpoint_mcqs || 0,
+            (rep.checkpoint_mcqs_total || 0) + ' published chapter checkpoint MCQs · ' + (rep.cbt_questions_ready || 0) + ' CBT bank questions live.'
+        );
+
+        var subEl = document.getElementById('cnm-pr-subtitle');
+        if (subEl) {
+            var cs = rep.cloud_hls_provider_status || {};
+            subEl.textContent = total + ' High-Yield pilot chapters audited out of ' + (rep.total_canonical_chapters || 116)
+                + ' canonical chapters · Cloud HLS Driver: ' + (cs.label || 'Local Fixture Fallback')
+                + (cs.cloud_ready ? ' (Live)' : ' (Awaiting Cloud Keys)');
+        }
+
+        var stripEl = document.getElementById('cnm-pr-subject-strip');
+        if (stripEl && Array.isArray(rep.by_subject)) {
+            while (stripEl.firstChild) stripEl.removeChild(stripEl.firstChild);
+            rep.by_subject.forEach(function(row) {
+                var pill = document.createElement('span');
+                pill.className = 'cnm-pr-subj-pill';
+                pill.textContent = (row.subject || '') + ': PDF ' + (row.study_pdfs_on_disk || 0) + '/' + (row.pilot_chapters || 0)
+                    + ' · HD ' + (row.real_hd_videos || 0) + '/' + (row.pilot_chapters || 0);
+                stripEl.appendChild(pill);
+            });
+        }
+    }
+
+    function fetchPilotReadinessAudit(silent) {
+        if (prRefreshBtn) {
+            prRefreshBtn.disabled = true;
+            prRefreshBtn.textContent = 'Auditing...';
+        }
+        fetch('/wp-json/cnm-dashboard/v1/courses/admin/pilot-readiness', {
+            method: 'GET',
+            headers: restHeaders
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (prRefreshBtn) {
+                prRefreshBtn.disabled = false;
+                prRefreshBtn.textContent = 'Refresh Audit';
+            }
+            if (d && d.success) {
+                updatePilotReadinessUi(d);
+                if (!silent) notifyBulk('Pilot 35-chapter readiness audit refreshed.', 'success');
+            } else if (!silent) {
+                notifyBulk((d && d.message) || 'Failed to refresh pilot readiness.', 'error');
+            }
+        })
+        .catch(function(err) {
+            if (prRefreshBtn) {
+                prRefreshBtn.disabled = false;
+                prRefreshBtn.textContent = 'Refresh Audit';
+            }
+            if (!silent) notifyBulk('Readiness audit error: ' + err.message, 'error');
+        });
+    }
+
+    if (prRefreshBtn) {
+        prRefreshBtn.addEventListener('click', function() { fetchPilotReadinessAudit(false); });
+    }
+
+    if (prProvisionBtn) {
+        prProvisionBtn.addEventListener('click', function() {
+            var promptMsg = 'Generate and sync real downloadable Theory & Formula PDFs, structured Formula Cards, and Concept Handbook Sections across all 35 High-Yield pilot chapters? This is idempotent and will never overwrite or fabricate HD video lectures.';
+            var runProvision = function() {
+                prProvisionBtn.disabled = true;
+                prProvisionBtn.textContent = 'Provisioning 35 Study Packs...';
+                fetch('/wp-json/cnm-dashboard/v1/courses/admin/provision-pilot-study-packs', {
+                    method: 'POST',
+                    headers: restHeaders,
+                    body: JSON.stringify({})
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    prProvisionBtn.disabled = false;
+                    prProvisionBtn.textContent = 'Provision 35 Pilot Study PDFs & Formulas';
+                    if (d && d.success) {
+                        if (d.readiness) updatePilotReadinessUi(d.readiness);
+                        notifyBulk(d.message || 'Provisioned 35 Pilot Study PDFs & Formulas.', 'success');
+                    } else {
+                        notifyBulk((d && (d.message || d.error)) || 'Failed to provision pilot study packs.', 'error');
+                    }
+                })
+                .catch(function(err) {
+                    prProvisionBtn.disabled = false;
+                    prProvisionBtn.textContent = 'Provision 35 Pilot Study PDFs & Formulas';
+                    notifyBulk('Provisioning error: ' + err.message, 'error');
+                });
+            };
+
+            if (window.CNMUI && typeof window.CNMUI.confirm === 'function') {
+                window.CNMUI.confirm(promptMsg, {
+                    title: 'Provision 35 Pilot Study PDFs & Formulas',
+                    confirmText: 'Provision Study Packs',
+                    cancelText: 'Cancel'
+                }).then(function(ok) { if (ok) runProvision(); });
+            } else {
+                runProvision();
+            }
+        });
+    }
+
+    if (prHlsBtn) {
+        prHlsBtn.addEventListener('click', function() {
+            var lessonId = prHlsSelect ? parseInt(prHlsSelect.value, 10) : 0;
+            if (!lessonId || lessonId <= 0) {
+                notifyBulk('Please select a pilot chapter first.', 'error');
+                return;
+            }
+            prHlsBtn.disabled = true;
+            prHlsBtn.textContent = 'Requesting Upload URL...';
+            fetch('/wp-json/cnm-dashboard/v1/courses/admin/media/presigned-upload', {
+                method: 'POST',
+                headers: restHeaders,
+                body: JSON.stringify({
+                    lesson_id: lessonId,
+                    filename: 'pilot-lesson-' + lessonId + '.mp4',
+                    content_type: 'video/mp4'
+                })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                prHlsBtn.disabled = false;
+                prHlsBtn.textContent = 'Direct Cloud HLS Upload';
+                if (d && d.success && d.target) {
+                    var target = d.target;
+                    var driverLabel = (d.status && d.status.label) || target.provider || 'Cloud HLS';
+                    var summary = 'Lesson #' + lessonId + ' · Driver: ' + driverLabel
+                        + ' · Mode: ' + (target.mode || (target.direct_upload_url ? 'direct_upload' : 'fallback'))
+                        + (target.upload_url ? (' · Endpoint: ' + target.upload_url) : '')
+                        + (target.note ? (' — ' + target.note) : '');
+                    if (prHlsStatusBox) {
+                        prHlsStatusBox.textContent = summary;
+                        prHlsStatusBox.style.display = 'block';
+                    }
+                    notifyBulk('Cloud HLS upload target prepared for Lesson #' + lessonId + '.', 'success');
+                } else {
+                    var errText = (d && (d.message || d.error)) || 'Could not create Cloud HLS upload target.';
+                    if (prHlsStatusBox) {
+                        prHlsStatusBox.textContent = errText;
+                        prHlsStatusBox.style.display = 'block';
+                    }
+                    notifyBulk(errText, 'error');
+                }
+            })
+            .catch(function(err) {
+                prHlsBtn.disabled = false;
+                prHlsBtn.textContent = 'Direct Cloud HLS Upload';
+                notifyBulk('Cloud HLS request error: ' + err.message, 'error');
             });
         });
     }

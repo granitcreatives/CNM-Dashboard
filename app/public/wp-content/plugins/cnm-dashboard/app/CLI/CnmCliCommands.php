@@ -435,26 +435,69 @@ class CnmCliCommands
      * [--format=<table|json>]
      * : Output format. Default: table.
      *
-     * @param array<int, string>    $args
-     * @param array<string, mixed>  $assocArgs
+     * [--strict]
+     * : Fail with non-zero exit code (`strict_passed = false`, `exit_code = 1`) when any required production check fails.
+     *
+     * @param array<int|string, mixed> $args
+     * @param array<string, mixed>     $assocArgs
      * @return array<string, mixed>
      */
     public function preflight(array $args = [], array $assocArgs = []): array
     {
-        $format = strtolower(trim((string) ($assocArgs['format'] ?? 'table')));
+        // Support direct PHP callers passing associative options in `$args` (e.g. `preflight(['strict' => true])`)
+        // as well as standard WP-CLI `preflight($positionalArgs, $assocArgs)`.
+        $mergedAssoc = $assocArgs;
+        foreach ($args as $k => $v) {
+            if (is_string($k) && !array_key_exists($k, $mergedAssoc)) {
+                $mergedAssoc[$k] = $v;
+            } elseif ($v === '--strict') {
+                $mergedAssoc['strict'] = true;
+            }
+        }
+
+        $format = strtolower(trim((string) ($mergedAssoc['format'] ?? 'table')));
+        $strict = $this->parseBoolFlag($mergedAssoc, 'strict', false);
         $report = $this->preflightService->evaluatePreflight();
         $table = $this->formatPreflightTable($report);
 
+        $summary = is_array($report['summary'] ?? null) ? $report['summary'] : [];
+        $failedCritical = (int) ($summary['failed_critical'] ?? 0);
+        $failedWarning = (int) ($summary['failed_warning'] ?? 0);
+        $status = (string) ($report['status'] ?? '');
+        $strictPassed = ($status === ProductionPreflightService::STATUS_READY && $failedCritical === 0 && $failedWarning === 0);
+        $exitCode = ($strict && !$strictPassed) ? 1 : 0;
+
         if (defined('WP_CLI') && constant('WP_CLI') && class_exists('\WP_CLI')) {
             if ($format === 'json') {
-                $encoded = function_exists('wp_json_encode') ? wp_json_encode($report, JSON_PRETTY_PRINT) : json_encode($report, JSON_PRETTY_PRINT);
+                $payload = array_merge($report, [
+                    'strict'        => $strict,
+                    'strict_passed' => $strictPassed,
+                    'exit_code'     => $exitCode,
+                ]);
+                $encoded = function_exists('wp_json_encode') ? wp_json_encode($payload, JSON_PRETTY_PRINT) : json_encode($payload, JSON_PRETTY_PRINT);
                 \WP_CLI::line(is_string($encoded) ? $encoded : '{}');
             } else {
                 \WP_CLI::line($table);
             }
+
+            if ($strict && !$strictPassed) {
+                \WP_CLI::error(
+                    sprintf(
+                        'CNM Production Preflight (--strict) FAILED: status=%s, critical=%d, warning=%d.',
+                        strtoupper($status),
+                        $failedCritical,
+                        $failedWarning
+                    ),
+                    true
+                );
+            }
         }
 
         return array_merge($report, [
+            'success'         => !$strict || $strictPassed,
+            'strict'          => $strict,
+            'strict_passed'   => $strictPassed,
+            'exit_code'       => $exitCode,
             'format'          => $format,
             'formatted_table' => $table,
         ]);

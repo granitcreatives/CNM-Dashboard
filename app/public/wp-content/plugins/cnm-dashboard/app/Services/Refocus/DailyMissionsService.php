@@ -854,6 +854,10 @@ class DailyMissionsService
         ) ?: [];
 
         $entitledCache = [];
+        $lessonMetaMap = \CNM\Dashboard\Database\EntityMetaRepository::getMany(
+            'lesson',
+            array_map(static fn(array $r): int => (int) ($r['id'] ?? 0), $rows)
+        );
         foreach ($rows as $r) {
             $lid = (int) ($r['id'] ?? 0);
             if ($lid <= 0) {
@@ -897,13 +901,11 @@ class DailyMissionsService
                 if ($normLesson !== '' && !isset($index['entitled_by_chapter'][$normLesson])) {
                     $index['entitled_by_chapter'][$normLesson] = $entry;
                 }
-                if (function_exists('get_option')) {
-                    $lMeta = get_option("cnm_lesson_meta_{$lid}", []);
-                    if (is_array($lMeta) && !empty($lMeta['chapter'])) {
-                        $normMetaChap = ChapterPriorityEngine::normalizeChapterName((string) $lMeta['chapter']);
-                        if ($normMetaChap !== '' && !isset($index['entitled_by_chapter'][$normMetaChap])) {
-                            $index['entitled_by_chapter'][$normMetaChap] = $entry;
-                        }
+                $lMeta = $lessonMetaMap[$lid] ?? [];
+                if (is_array($lMeta) && !empty($lMeta['chapter'])) {
+                    $normMetaChap = ChapterPriorityEngine::normalizeChapterName((string) $lMeta['chapter']);
+                    if ($normMetaChap !== '' && !isset($index['entitled_by_chapter'][$normMetaChap])) {
+                        $index['entitled_by_chapter'][$normMetaChap] = $entry;
                     }
                 }
             }

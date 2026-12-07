@@ -90,6 +90,9 @@ app/sql/
 # 8. Build, Release, Scratch & Archive Artifacts
 # ------------------------------------------------------------------------------
 dist/
+# Keep plugin esbuild minified dist assets and manifest tracked for zero-step deploys
+!app/public/wp-content/plugins/cnm-dashboard/assets/dist/
+!app/public/wp-content/plugins/cnm-dashboard/assets/dist/**
 build/
 out/
 scratch/

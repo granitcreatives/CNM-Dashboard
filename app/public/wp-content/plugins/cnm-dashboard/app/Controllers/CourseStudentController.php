@@ -4727,11 +4727,18 @@ class CourseStudentController {
         int $lessonId,
         string $fallbackLessonTitle = '',
         int $sectionId = 0,
-        string $fallbackSectionTitle = ''
+        string $fallbackSectionTitle = '',
+        array $preloadedMeta = []
     ): array {
-        $courseMeta = $courseId > 0 ? $this->courseRepo->getCourseMeta($courseId) : [];
-        $lessonMeta = $lessonId > 0 ? $this->courseRepo->getLessonMeta($lessonId) : [];
-        $secMeta    = $sectionId > 0 ? $this->courseRepo->getSectionMeta($sectionId) : [];
+        $courseMeta = $courseId > 0
+            ? ($preloadedMeta['course'][$courseId] ?? $this->courseRepo->getCourseMeta($courseId))
+            : [];
+        $lessonMeta = $lessonId > 0
+            ? ($preloadedMeta['lesson'][$lessonId] ?? $this->courseRepo->getLessonMeta($lessonId))
+            : [];
+        $secMeta    = $sectionId > 0
+            ? ($preloadedMeta['section'][$sectionId] ?? $this->courseRepo->getSectionMeta($sectionId))
+            : [];
 
         $effSubTopicId = !empty($lessonMeta['sub_topic_id'])
             ? (int) $lessonMeta['sub_topic_id']
@@ -5020,6 +5027,11 @@ class CourseStudentController {
 
         $entitledCoursesById = [];
         $subjectsFacetMap = [];
+        $revisitCourseMetaMap = \CNM\Dashboard\Database\EntityMetaRepository::getMany(
+            'course',
+            array_map(static fn($cObj): int => (int) ($cObj->id ?? 0), $courseRows)
+        );
+        $revisitPreloadedMeta = ['course' => $revisitCourseMetaMap, 'section' => [], 'lesson' => []];
 
         foreach ($courseRows as $cObj) {
             $cid = (int) ($cObj->id ?? 0);
@@ -5037,7 +5049,7 @@ class CourseStudentController {
             $entitledCoursesById[$cid] = $cObj;
 
             if ((string) ($cObj->status ?? '') === 'published' || $allowPreview) {
-                $cTax = $this->resolveRevisitTaxonomyContext($cid, $cObj, 0);
+                $cTax = $this->resolveRevisitTaxonomyContext($cid, $cObj, 0, '', 0, '', $revisitPreloadedMeta);
                 $sKey = $cTax['subject_key'];
                 if (!isset($subjectsFacetMap[$sKey])) {
                     $subjectsFacetMap[$sKey] = [
@@ -5086,6 +5098,25 @@ class CourseStudentController {
             $bookmarksByLesson[$lid][] = $bm;
         }
 
+        $bmLessonIds = [];
+        $bmSectionIds = [];
+        foreach ($bookmarksByLesson as $bLid => $bList) {
+            if ($bLid > 0) {
+                $bmLessonIds[] = (int) $bLid;
+            }
+            foreach ($bList as $bRow) {
+                if (!empty($bRow['lesson_section_id'])) {
+                    $bmSectionIds[] = (int) $bRow['lesson_section_id'];
+                }
+            }
+        }
+        if (!empty($bmLessonIds)) {
+            $revisitPreloadedMeta['lesson'] += \CNM\Dashboard\Database\EntityMetaRepository::getMany('lesson', $bmLessonIds);
+        }
+        if (!empty($bmSectionIds)) {
+            $revisitPreloadedMeta['section'] += \CNM\Dashboard\Database\EntityMetaRepository::getMany('section', $bmSectionIds);
+        }
+
         foreach ($bookmarksByLesson as $lid => $lessonBookmarks) {
             $enrichedList = $lid > 0
                 ? $this->enrichBookmarksWithSourceStatus($lessonBookmarks, $lid, null, $allowPreview)
@@ -5105,7 +5136,7 @@ class CourseStudentController {
                     $lessonTitle = 'Lesson #' . $lid;
                 }
 
-                $taxCtx = $this->resolveRevisitTaxonomyContext($cid, $courseObj, $lid, $lessonTitle, $secId, $secTitle);
+                $taxCtx = $this->resolveRevisitTaxonomyContext($cid, $courseObj, $lid, $lessonTitle, $secId, $secTitle, $revisitPreloadedMeta);
                 $subjKey = $taxCtx['subject_key'];
                 $subjName = $taxCtx['subject_name'];
                 if (!isset($subjectsFacetMap[$subjKey])) {
@@ -5380,6 +5411,14 @@ class CourseStudentController {
         }
 
         $chkGroups = $this->getCheckpointRepo()->getCompletedReconnectCheckpointsForRevisit($studentId);
+        $chkLessonIds = array_filter(array_map(static fn(array $cg): int => (int) ($cg['lesson_id'] ?? 0), $chkGroups));
+        $chkSectionIds = array_filter(array_map(static fn(array $cg): int => (int) ($cg['section_id'] ?? 0), $chkGroups));
+        if (!empty($chkLessonIds)) {
+            $revisitPreloadedMeta['lesson'] += \CNM\Dashboard\Database\EntityMetaRepository::getMany('lesson', $chkLessonIds);
+        }
+        if (!empty($chkSectionIds)) {
+            $revisitPreloadedMeta['section'] += \CNM\Dashboard\Database\EntityMetaRepository::getMany('section', $chkSectionIds);
+        }
         foreach ($chkGroups as $cg) {
             $chkId = (int) ($cg['checkpoint_id'] ?? 0);
             $cid = (int) ($cg['course_id'] ?? 0);
@@ -5403,7 +5442,7 @@ class CourseStudentController {
             $secId = (int) ($cg['section_id'] ?? 0);
             $secTitle = (string) ($cg['section_title'] ?? '');
             $lessonTitle = trim((string) ($cg['lesson_title'] ?? ('Lesson #' . $lid)));
-            $taxCtx = $this->resolveRevisitTaxonomyContext($cid, $courseObj, $lid, $lessonTitle, $secId, $secTitle);
+            $taxCtx = $this->resolveRevisitTaxonomyContext($cid, $courseObj, $lid, $lessonTitle, $secId, $secTitle, $revisitPreloadedMeta);
             $subjKey = $taxCtx['subject_key'];
             $subjName = $taxCtx['subject_name'];
             if (!isset($subjectsFacetMap[$subjKey])) {

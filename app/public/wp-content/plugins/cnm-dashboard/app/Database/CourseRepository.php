@@ -16,14 +16,19 @@ use wpdb;
 class CourseRepository {
     protected wpdb $wpdb;
     protected EntitlementRepository $entitlementRepo;
+    protected EntityMetaRepository $entityMetaRepo;
 
     protected string $tableCourses;
     protected string $tableSections;
     protected string $tableLessons;
     protected string $tableProgress;
 
-    public function __construct(EntitlementRepository $entitlementRepo, ?wpdb $wpdb = null) {
-        $this->entitlementRepo = $entitlementRepo;
+    public function __construct(
+        ?EntitlementRepository $entitlementRepo = null,
+        ?wpdb $wpdb = null,
+        ?EntityMetaRepository $entityMetaRepo = null
+    ) {
+        $this->entitlementRepo = $entitlementRepo ?? new EntitlementRepository();
 
         if ($wpdb !== null) {
             $this->wpdb = $wpdb;
@@ -31,6 +36,8 @@ class CourseRepository {
             global $wpdb;
             $this->wpdb = $wpdb;
         }
+
+        $this->entityMetaRepo = $entityMetaRepo ?? new EntityMetaRepository($this->wpdb);
 
         $this->tableCourses  = $this->wpdb->prefix . 'cnm_courses';
         $this->tableSections = $this->wpdb->prefix . 'cnm_course_sections';
@@ -229,10 +236,10 @@ class CourseRepository {
         if ($id <= 0) {
             return false;
         }
-        delete_option("cnm_course_meta_{$id}");
+        $this->entityMetaRepo->delete('course', $id);
         $sections = $this->getSectionsForCourse($id);
         foreach ($sections as $s) {
-            delete_option("cnm_section_meta_{$s->id}");
+            $this->entityMetaRepo->delete('section', (int) $s->id);
         }
         $lessons = $this->getLessonsForCourse($id, false);
         foreach ($lessons as $l) {
@@ -418,7 +425,7 @@ class CourseRepository {
         if ($id <= 0) {
             return false;
         }
-        delete_option("cnm_section_meta_{$id}");
+        $this->entityMetaRepo->delete('section', $id);
         // Set section_id = 0 for attached lessons before deleting section
         $this->wpdb->update($this->tableLessons, ['section_id' => 0], ['section_id' => $id], ['%d'], ['%d']);
         $deleted = $this->wpdb->delete($this->tableSections, ['id' => $id], ['%d']);
@@ -874,7 +881,7 @@ class CourseRepository {
         if (!empty($existingMeta['sub_topic_id'])) {
             $this->removeLessonFromTaxonomyMap($id, (int) $existingMeta['sub_topic_id']);
         }
-        delete_option("cnm_lesson_meta_{$id}");
+        $this->entityMetaRepo->delete('lesson', $id);
         $this->wpdb->delete($this->tableProgress, ['lesson_id' => $id], ['%d']);
         $deleted = $this->wpdb->delete($this->tableLessons, ['id' => $id], ['%d']);
         return $deleted !== false;
@@ -1198,10 +1205,13 @@ class CourseRepository {
         $sections = $this->getSectionsForCourse($courseId);
         $lessons = $this->getLessonsForCourse($courseId, false);
 
+        $sectionMetaMap = $this->getSectionMetaMany(array_map(static fn($s) => (int) $s->id, $sections));
+        $lessonMetaMap  = $this->getLessonMetaMany(array_map(static fn($l) => (int) $l->id, $lessons));
+
         $sectionsMap = [];
         foreach ($sections as $s) {
             $sArr = (array) $s;
-            $sMeta = $this->getSectionMeta((int) $s->id);
+            $sMeta = $sectionMetaMap[(int) $s->id] ?? [];
             $sTax = $this->resolveAcademicTaxonomy(
                 !empty($sMeta['sub_topic_id']) ? (int) $sMeta['sub_topic_id'] : null,
                 !empty($sMeta['topic_id']) ? (int) $sMeta['topic_id'] : null,
@@ -1228,7 +1238,7 @@ class CourseRepository {
         $unsectionedLessons = [];
         foreach ($lessons as $l) {
             $lArr = (array) $l;
-            $meta = $this->getLessonMeta((int) $l->id);
+            $meta = $lessonMetaMap[(int) $l->id] ?? [];
             $secMeta = ($l->section_id > 0 && isset($sectionsMap[$l->section_id])) ? ($sectionsMap[$l->section_id]['meta'] ?? []) : [];
 
             $effSubTopicId = !empty($meta['sub_topic_id']) ? (int) $meta['sub_topic_id'] : (!empty($secMeta['sub_topic_id']) ? (int) $secMeta['sub_topic_id'] : null);
@@ -1337,6 +1347,8 @@ class CourseRepository {
             throw new \RuntimeException('Database error loading published courses: ' . $this->wpdb->last_error);
         }
 
+        $courseMetaMap = $this->getCourseMetaMany(array_map(static fn($c) => (int) $c->id, $publishedCourses));
+
         $accessible = [];
         foreach ($publishedCourses as $c) {
             // Strictly check active entitlement on product_code
@@ -1423,7 +1435,7 @@ class CourseRepository {
 
             $progressPct = ($totalPublished > 0) ? round(($completedCount / $totalPublished) * 100, 1) : 0.0;
 
-            $courseMeta = $this->getCourseMeta((int) $c->id);
+            $courseMeta = $courseMetaMap[(int) $c->id] ?? [];
             $courseTax = $this->resolveAcademicTaxonomy(
                 null,
                 null,
@@ -1499,9 +1511,12 @@ class CourseRepository {
         // Fetch student's self-ratings from rank_snapshot universal tool state if available
         $studentRatings = $this->getStudentRankSnapshotRatings($studentId);
 
+        $sectionMetaMap = $this->getSectionMetaMany(array_map(static fn($s) => (int) $s->id, $sections));
+        $lessonMetaMap  = $this->getLessonMetaMany(array_map(static fn($l) => (int) $l->id, $lessons));
+
         $sectionsMap = [];
         foreach ($sections as $s) {
-            $sMeta = $this->getSectionMeta((int) $s->id);
+            $sMeta = $sectionMetaMap[(int) $s->id] ?? [];
             $sTax = $this->resolveAcademicTaxonomy(
                 !empty($sMeta['sub_topic_id']) ? (int) $sMeta['sub_topic_id'] : null,
                 !empty($sMeta['topic_id']) ? (int) $sMeta['topic_id'] : null,
@@ -1552,7 +1567,7 @@ class CourseRepository {
             $lArr['resume_position_seconds'] = $lastPosSec;
             $lArr['progress_percent'] = $prog ? (float) $prog->progress_percent : 0.00;
 
-            $meta = $this->getLessonMeta((int) $l->id);
+            $meta = $lessonMetaMap[(int) $l->id] ?? [];
             $lArr['has_resource'] = !empty($meta['resource_filename']) && $this->checkProtectedResourceExists((string) $meta['resource_filename']);
             $lArr['resource_title'] = $meta['resource_title'] ?? null;
             $lArr['has_visuals'] = !empty($this->getValidatedLessonVisuals((int) $l->id, $meta));
@@ -1622,7 +1637,7 @@ class CourseRepository {
                 'correct'           => $secCheckCorrect,
                 'total_questions'   => $secCheckTotal,
             ];
-            $secMetaForCheck = $this->getSectionMeta((int) $secData['id']);
+            $secMetaForCheck = $sectionMetaMap[(int) $secData['id']] ?? $this->getSectionMeta((int) $secData['id']);
             $secData['chapter_check'] = $this->getSectionChapterCheckSummary(
                 (int) $secData['id'],
                 $secMetaForCheck,
@@ -2011,11 +2026,8 @@ class CourseRepository {
             $this->removeLessonFromTaxonomyMap($lessonId, $oldSubTopicId);
         }
 
-        update_option("cnm_lesson_meta_{$lessonId}", $meta, false);
-
-        // Verify metadata persistence
-        $persisted = get_option("cnm_lesson_meta_{$lessonId}");
-        if ($persisted !== $meta) {
+        $saved = $this->entityMetaRepo->set('lesson', $lessonId, $meta);
+        if (!$saved) {
             return false;
         }
 
@@ -2052,40 +2064,96 @@ class CourseRepository {
         if ($lessonId <= 0) {
             return [];
         }
-        $meta = get_option("cnm_lesson_meta_{$lessonId}", []);
-        return is_array($meta) ? $meta : [];
+        return $this->entityMetaRepo->get('lesson', $lessonId, []);
+    }
+
+    /**
+     * Batch-fetch lesson metadata for multiple lesson IDs in a single query.
+     *
+     * @param array<int|string> $lessonIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function getLessonMetaMany(array $lessonIds): array {
+        return $this->entityMetaRepo->getMany('lesson', $lessonIds);
     }
 
     public function getCourseMeta(int $courseId): array {
         if ($courseId <= 0) {
             return [];
         }
-        $meta = get_option("cnm_course_meta_{$courseId}", []);
-        return is_array($meta) ? $meta : [];
+        return $this->entityMetaRepo->get('course', $courseId, []);
+    }
+
+    /**
+     * Batch-fetch course metadata for multiple course IDs in a single query.
+     *
+     * @param array<int|string> $courseIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function getCourseMetaMany(array $courseIds): array {
+        return $this->entityMetaRepo->getMany('course', $courseIds);
     }
 
     public function saveCourseMeta(int $courseId, array $meta): bool {
         if ($courseId <= 0) {
             return false;
         }
-        update_option("cnm_course_meta_{$courseId}", $meta, false);
-        return get_option("cnm_course_meta_{$courseId}") === $meta;
+        return $this->entityMetaRepo->set('course', $courseId, $meta);
     }
 
     public function getSectionMeta(int $sectionId): array {
         if ($sectionId <= 0) {
             return [];
         }
-        $meta = get_option("cnm_section_meta_{$sectionId}", []);
-        return is_array($meta) ? $meta : [];
+        return $this->entityMetaRepo->get('section', $sectionId, []);
+    }
+
+    /**
+     * Batch-fetch section metadata for multiple section IDs in a single query.
+     *
+     * @param array<int|string> $sectionIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function getSectionMetaMany(array $sectionIds): array {
+        return $this->entityMetaRepo->getMany('section', $sectionIds);
     }
 
     public function saveSectionMeta(int $sectionId, array $meta): bool {
         if ($sectionId <= 0) {
             return false;
         }
-        update_option("cnm_section_meta_{$sectionId}", $meta, false);
-        return get_option("cnm_section_meta_{$sectionId}") === $meta;
+        return $this->entityMetaRepo->set('section', $sectionId, $meta);
+    }
+
+    public function getCheckpointMeta(int $checkpointId): array {
+        if ($checkpointId <= 0) {
+            return [];
+        }
+        return $this->entityMetaRepo->get('checkpoint', $checkpointId, []);
+    }
+
+    /**
+     * Batch-fetch checkpoint metadata for multiple checkpoint IDs in a single query.
+     *
+     * @param array<int|string> $checkpointIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function getCheckpointMetaMany(array $checkpointIds): array {
+        return $this->entityMetaRepo->getMany('checkpoint', $checkpointIds);
+    }
+
+    public function saveCheckpointMeta(int $checkpointId, array $meta): bool {
+        if ($checkpointId <= 0) {
+            return false;
+        }
+        return $this->entityMetaRepo->set('checkpoint', $checkpointId, $meta);
+    }
+
+    public function deleteCheckpointMeta(int $checkpointId): bool {
+        if ($checkpointId <= 0) {
+            return false;
+        }
+        return $this->entityMetaRepo->delete('checkpoint', $checkpointId);
     }
 
     public function resolveAcademicTaxonomy(?int $subTopicId = null, ?int $topicId = null, ?int $subjectId = null): array {
@@ -2202,19 +2270,33 @@ class CourseRepository {
             }
         }
 
+        $unmatchedLessonIds = [];
+        $unmatchedSectionIds = [];
+        foreach ($allPublished as $row) {
+            $lId = (int) $row['id'];
+            if (!isset($matchingIds[$lId])) {
+                $unmatchedLessonIds[] = $lId;
+                if (!empty($row['section_id'])) {
+                    $unmatchedSectionIds[] = (int) $row['section_id'];
+                }
+            }
+        }
+        $lessonMetaMap  = !empty($unmatchedLessonIds) ? $this->getLessonMetaMany($unmatchedLessonIds) : [];
+        $sectionMetaMap = !empty($unmatchedSectionIds) ? $this->getSectionMetaMany($unmatchedSectionIds) : [];
+
         foreach ($allPublished as $row) {
             $lId = (int) $row['id'];
             if (isset($matchingIds[$lId])) {
                 continue;
             }
-            $lMeta = $this->getLessonMeta($lId);
+            $lMeta = $lessonMetaMap[$lId] ?? [];
             $metaSub = !empty($lMeta['sub_topic_id']) ? (int) $lMeta['sub_topic_id'] : 0;
             if ($metaSub === $subTopicId) {
                 $matchingIds[$lId] = true;
                 continue;
             }
             if (!empty($row['section_id'])) {
-                $sMeta = $this->getSectionMeta((int) $row['section_id']);
+                $sMeta = $sectionMetaMap[(int) $row['section_id']] ?? [];
                 $secSub = !empty($sMeta['sub_topic_id']) ? (int) $sMeta['sub_topic_id'] : 0;
                 if ($secSub === $subTopicId) {
                     $matchingIds[$lId] = true;
@@ -4064,11 +4146,11 @@ class CourseRepository {
         $secMeta['chapter_check_lesson_id'] = $lessonId;
         if ($checkpointId !== null && $checkpointId > 0) {
             $secMeta['chapter_checkpoint_id'] = $checkpointId;
-            update_option("cnm_checkpoint_meta_{$checkpointId}", [
+            $this->saveCheckpointMeta($checkpointId, [
                 'scope'      => 'chapter',
                 'section_id' => $sectionId,
                 'lesson_id'  => $lessonId,
-            ], false);
+            ]);
         }
         return $this->saveSectionMeta($sectionId, $secMeta);
     }
@@ -4077,7 +4159,7 @@ class CourseRepository {
         if ($checkpointId <= 0) {
             return false;
         }
-        $chkMeta = get_option("cnm_checkpoint_meta_{$checkpointId}", []);
+        $chkMeta = $this->getCheckpointMeta($checkpointId);
         if (is_array($chkMeta) && (($chkMeta['scope'] ?? '') === 'chapter')) {
             return true;
         }
@@ -4323,8 +4405,9 @@ class CourseRepository {
             if (!empty($this->wpdb->last_error)) {
                 return array_merge($inPrep, ['status' => 'unavailable']);
             }
+            $candidateMetaMap = $this->getCheckpointMetaMany(array_map(static fn($c) => (int) $c['id'], $rows ?: []));
             foreach (($rows ?: []) as $candidate) {
-                $cMeta = get_option("cnm_checkpoint_meta_" . (int) $candidate['id'], []);
+                $cMeta = $candidateMetaMap[(int) $candidate['id']] ?? [];
                 if (is_array($cMeta) && (($cMeta['scope'] ?? '') === 'chapter')) {
                     $chk = $candidate;
                     break;
@@ -4677,6 +4760,8 @@ class CourseRepository {
         $subjectsFacetMap = [];
         $chaptersFacetMap = [];
 
+        $courseMetaMap = $this->getCourseMetaMany(array_map(static fn($c) => (int) $c->id, $courses));
+
         foreach ($courses as $course) {
             $productCode = strtolower(trim((string) ($course->product_code ?? 'reconnect')));
             // Concept Library belongs strictly to RECONNECT concept courses
@@ -4688,7 +4773,7 @@ class CourseRepository {
             }
 
             $courseId = (int) $course->id;
-            $courseMeta = $this->getCourseMeta($courseId);
+            $courseMeta = $courseMetaMap[$courseId] ?? [];
             $courseTax = $this->resolveAcademicTaxonomy(
                 null,
                 null,
@@ -4696,10 +4781,11 @@ class CourseRepository {
             );
 
             $sections = $this->getSectionsForCourse($courseId);
+            $sectionMetaMap = $this->getSectionMetaMany(array_map(static fn($sec) => (int) $sec->id, $sections));
             $sectionsById = [];
             foreach ($sections as $sec) {
                 $sId = (int) $sec->id;
-                $sMeta = $this->getSectionMeta($sId);
+                $sMeta = $sectionMetaMap[$sId] ?? [];
                 $sTax = $this->resolveAcademicTaxonomy(
                     !empty($sMeta['sub_topic_id']) ? (int) $sMeta['sub_topic_id'] : null,
                     !empty($sMeta['topic_id']) ? (int) $sMeta['topic_id'] : null,
@@ -4714,6 +4800,7 @@ class CourseRepository {
             }
 
             $lessons = $this->getLessonsForCourse($courseId, !$allowAdminPreview);
+            $lessonMetaMap = $this->getLessonMetaMany(array_map(static fn($lesson) => (int) $lesson->id, $lessons));
             foreach ($lessons as $lesson) {
                 if (!$allowAdminPreview && (string) ($lesson->status ?? '') !== 'published') {
                     continue;
@@ -4723,7 +4810,7 @@ class CourseRepository {
                 $secId = (int) ($lesson->section_id ?? 0);
                 $secInfo = ($secId > 0 && isset($sectionsById[$secId])) ? $sectionsById[$secId] : null;
 
-                $meta = $this->getLessonMeta($lessonId);
+                $meta = $lessonMetaMap[$lessonId] ?? [];
                 $effSubTopicId = !empty($meta['sub_topic_id']) ? (int) $meta['sub_topic_id'] : null;
                 $effTopicId    = !empty($meta['topic_id']) ? (int) $meta['topic_id'] : null;
                 $effSubjectId  = !empty($meta['subject_id']) ? (int) $meta['subject_id'] : (!empty($courseMeta['subject_id']) ? (int) $courseMeta['subject_id'] : null);

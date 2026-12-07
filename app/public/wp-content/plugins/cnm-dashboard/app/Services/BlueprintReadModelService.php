@@ -4189,10 +4189,15 @@ class BlueprintReadModelService {
                     ARRAY_A
                 ) ?: [];
 
+                $lessonMetaMap = \CNM\Dashboard\Database\EntityMetaRepository::getMany(
+                    'lesson',
+                    array_map(static fn(array $lr): int => (int) ($lr['id'] ?? 0), $lessonRows)
+                );
+
                 foreach ($lessonRows as $lr) {
                     $lid = (int) $lr['id'];
                     $prod = strtolower(trim((string) ($lr['product_code'] ?? '')));
-                    $meta = function_exists('get_option') ? get_option("cnm_lesson_meta_{$lid}", []) : [];
+                    $meta = $lessonMetaMap[$lid] ?? [];
                     if (!is_array($meta)) {
                         $meta = [];
                     }

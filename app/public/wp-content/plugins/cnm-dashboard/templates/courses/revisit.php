@@ -47,17 +47,22 @@ $isParentReadOnly = !empty($isParentViewer) || !empty($revPayload['is_parent_vie
 $isPreviewMode = !empty($isAdminPreview);
 $chapterMapHref = !empty($chapter_map_url) ? (string) $chapter_map_url : site_url('/dashboard/courses');
 
-// Read-only lookup of published lesson formula relations & key derivations for Active-Recall Quick-Flip Mode
+// Read-only batched lookup of published lesson formula relations & key derivations for Active-Recall Quick-Flip Mode
 $lessonRecallHints = [];
-$seenLessonIds = [];
+$lessonIdsForRecall = [];
 foreach (array_merge($allItems, $items) as $rItm) {
     $lid = (int) ($rItm['lesson_id'] ?? 0);
-    if ($lid <= 0 || isset($seenLessonIds[$lid])) {
-        continue;
+    if ($lid > 0) {
+        $lessonIdsForRecall[$lid] = $lid;
     }
-    $seenLessonIds[$lid] = true;
-    $rawMeta = function_exists('get_option') ? get_option('cnm_lesson_meta_' . $lid, []) : [];
-    if (!is_array($rawMeta)) {
+}
+$lessonMetaById = [];
+if (!empty($lessonIdsForRecall) && class_exists(\CNM\Dashboard\Database\EntityMetaRepository::class)) {
+    $lessonMetaById = \CNM\Dashboard\Database\EntityMetaRepository::getMany('lesson', array_values($lessonIdsForRecall));
+}
+foreach ($lessonIdsForRecall as $lid) {
+    $rawMeta = $lessonMetaById[$lid] ?? [];
+    if (!is_array($rawMeta) || empty($rawMeta)) {
         continue;
     }
     $hintsForLesson = [];

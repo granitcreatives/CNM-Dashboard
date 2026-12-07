@@ -338,8 +338,8 @@ class Router {
             return current_user_can('manage_options');
         }
 
-        // Course Admin Authoring Provisioning, Quick-Content, Bulk Importer & Media Presign Endpoints: Require manage_options
-        if (preg_match('#^/' . $ns . '/courses/admin/(?:provision-canonical-chapters|sections/\d+/quick-content|bulk-import/(?:preview|commit|template|seed-starter-pyq-pack)|media/presigned-upload)$#', $request->get_route())) {
+        // Course Admin Authoring Provisioning, Quick-Content, Bulk Importer, Pilot Readiness & Media Presign Endpoints: Require manage_options
+        if (preg_match('#^/' . $ns . '/courses/admin/(?:provision-canonical-chapters|sections/\d+/quick-content|bulk-import/(?:preview|commit|template|seed-starter-pyq-pack)|media/presigned-upload|pilot-readiness|provision-pilot-study-packs)$#', $request->get_route())) {
             return current_user_can('manage_options');
         }
 

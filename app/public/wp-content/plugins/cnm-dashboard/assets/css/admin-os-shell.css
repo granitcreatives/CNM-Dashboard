@@ -68,10 +68,10 @@ html[data-cnm-admin-theme="light"] {
     --cnm-os-specular: inset 0 1px 0 #FFFFFF;
     --cnm-os-text: #0B1220;
     --cnm-os-text-secondary: #334155;
-    --cnm-os-text-muted: #64748B;
-    --cnm-os-accent: #B45309;
+    --cnm-os-text-muted: #475569;
+    --cnm-os-accent: #92400E;
     --cnm-os-accent-soft: rgba(217, 119, 6, 0.10);
-    --cnm-os-accent-border: rgba(217, 119, 6, 0.32);
+    --cnm-os-accent-border: rgba(180, 83, 9, 0.36);
     --cnm-os-primary-bg: #0B1220;
     --cnm-os-primary-fg: #FFFFFF;
     --cnm-os-primary-btn-bg: #0B1220;
@@ -444,6 +444,12 @@ a.cnm-admin-nav-item.active {
     background: var(--cnm-os-accent-soft);
     color: var(--cnm-os-accent);
     border-color: var(--cnm-os-accent-border);
+}
+
+html[data-cnm-admin-theme="light"] .cnm-os-role-badge.is-admin {
+    background: #FEF3C7;
+    color: #78350F;
+    border-color: #D97706;
 }
 
 .cnm-os-rail-actions {
@@ -851,6 +857,10 @@ html[data-cnm-admin-theme="light"] .cnm-os-switched-pill {
     border-color: var(--cnm-os-border-strong);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     font-weight: 700;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-os-theme-btn {
+    color: #334155;
 }
 
 html[data-cnm-admin-theme="light"] .cnm-os-theme-btn.is-active,

@@ -277,9 +277,13 @@ class CanonicalCourseCurriculumProvisioner
 
             $secBySubTopicId = [];
             $secByNormTitle  = [];
+            $existingSecMetaMap = \CNM\Dashboard\Database\EntityMetaRepository::getMany(
+                'section',
+                array_map(static fn(array $es): int => (int) ($es['id'] ?? 0), $existingSecRows)
+            );
             foreach ($existingSecRows as $es) {
                 $esId = (int) $es['id'];
-                $esMeta = $courseRepo->getSectionMeta($esId);
+                $esMeta = $existingSecMetaMap[$esId] ?? [];
                 if (!empty($esMeta['sub_topic_id'])) {
                     $secBySubTopicId[(int) $esMeta['sub_topic_id']] = $es;
                 }
@@ -338,7 +342,7 @@ class CanonicalCourseCurriculumProvisioner
                     }
 
                     // Enrich section metadata idempotently (preserving any user overrides for allow_bookmarks/allow_doubts)
-                    $sMeta = $courseRepo->getSectionMeta($sectionId);
+                    $sMeta = $existingSecMetaMap[$sectionId] ?? $courseRepo->getSectionMeta($sectionId);
                     $sMeta['subject_id']      = $subjectId;
                     $sMeta['subject_name']    = $subjName;
                     if ($topicId > 0) {

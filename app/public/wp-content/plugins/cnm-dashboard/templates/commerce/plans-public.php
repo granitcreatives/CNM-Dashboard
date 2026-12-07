@@ -20,14 +20,22 @@ $cnmPubHtmlAttrs = function_exists('cnm_get_student_html_attrs') ? cnm_get_stude
 $cnmPubLangCfg   = function_exists('cnm_get_lang_client_config') ? cnm_get_lang_client_config($studentId) : ['lang' => $cnmPubLang, 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
 $cnmPubLangCfg['isLoggedIn'] = $isLoggedIn;
 $pluginMainFile  = dirname(__DIR__, 2) . '/cnm-dashboard.php';
+$cnmPubAssetUrl  = static function (string $relPath) use ($pluginMainFile): string {
+    if (class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)) {
+        return \CNM\Dashboard\Services\Assets\AssetManifest::url($relPath, '1.0.0');
+    }
+    $disk = dirname(__DIR__, 2) . '/assets/' . ltrim($relPath, '/');
+    $ver = is_file($disk) ? (string) filemtime($disk) : '1.0.0';
+    return plugins_url('assets/' . ltrim($relPath, '/'), $pluginMainFile) . '?ver=' . rawurlencode($ver);
+};
 $interFontUrl    = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
-$tokensCssVer    = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') : '1.0.0';
-$uiPrimJsVer     = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') : '1.0.0';
-$themeCssVer     = is_file(dirname(__DIR__, 2) . '/assets/css/refocus-theme.css') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/css/refocus-theme.css') : '1.0.0';
-$upgCssVer       = is_file(dirname(__DIR__, 2) . '/assets/css/student-upgrade.css') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/css/student-upgrade.css') : '1.0.0';
-$dictJsVer       = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
-$i18nJsVer       = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
-$trialJsVer      = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-student-trial.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-student-trial.js') : '1.0.0';
+$tokensCssHref   = $cnmPubAssetUrl('css/cnm-design-tokens.css');
+$themeCssHref    = $cnmPubAssetUrl('css/refocus-theme.css');
+$upgCssHref      = $cnmPubAssetUrl('css/student-upgrade.css');
+$uiPrimJsHref    = $cnmPubAssetUrl('js/cnm-ui-primitives.js');
+$dictJsHref      = $cnmPubAssetUrl('js/cnm-i18n-dict.js');
+$i18nJsHref      = $cnmPubAssetUrl('js/cnm-i18n.js');
+$trialJsHref     = $cnmPubAssetUrl('js/cnm-student-trial.js');
 
 $bottlenecks  = isset($bottlenecks) && is_array($bottlenecks) ? $bottlenecks : StudentUpgradePersuasionService::getBottleneckMatcherDefinitions($examCode);
 $timelineFaqs = isset($timelineFaqs) && is_array($timelineFaqs) ? $timelineFaqs : StudentUpgradePersuasionService::getTrialTimelineAndFaqs($examCode);
@@ -83,14 +91,14 @@ $programCards = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CNM 5R Study System — 7-Day Free Trial &amp; Pro Plans</title>
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $pluginMainFile) . '?ver=' . rawurlencode($tokensCssVer)); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-theme.css', $pluginMainFile) . '?ver=' . rawurlencode($themeCssVer)); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/student-upgrade.css', $pluginMainFile) . '?ver=' . rawurlencode($upgCssVer)); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($tokensCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($themeCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($upgCssHref); ?>">
     <script>
         window.CNM_LANG_CONFIG = <?php echo wp_json_encode($cnmPubLangCfg); ?>;
         window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
     </script>
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-ui-primitives.js', $pluginMainFile) . '?ver=' . rawurlencode($uiPrimJsVer)); ?>"></script>
+    <script src="<?php echo esc_url($uiPrimJsHref); ?>"></script>
     <style>
         .cnm-skip-link {
             position: absolute;
@@ -575,8 +583,8 @@ $programCards = [
         </div>
     </footer>
 
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $pluginMainFile) . '?ver=' . rawurlencode($dictJsVer)); ?>" defer></script>
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $pluginMainFile) . '?ver=' . rawurlencode($i18nJsVer)); ?>" defer></script>
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-student-trial.js', $pluginMainFile) . '?ver=' . rawurlencode($trialJsVer)); ?>" defer></script>
+    <script src="<?php echo esc_url($dictJsHref); ?>" defer></script>
+    <script src="<?php echo esc_url($i18nJsHref); ?>" defer></script>
+    <script src="<?php echo esc_url($trialJsHref); ?>" defer></script>
 </body>
 </html>

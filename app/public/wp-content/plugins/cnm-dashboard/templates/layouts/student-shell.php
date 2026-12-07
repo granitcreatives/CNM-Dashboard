@@ -156,57 +156,46 @@ $shellPillLabel = $shellIsDay1Streak
 $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
-$cnmTokensCssDisk = dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css';
-$cnmTokensCssVer = is_file($cnmTokensCssDisk) ? (string) filemtime($cnmTokensCssDisk) : (string) $version;
-$cnmTokensCssUrl = plugins_url('assets/css/cnm-design-tokens.css', $pluginMainFile);
-$cnmUiPrimJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js';
-$cnmUiPrimJsVer = is_file($cnmUiPrimJsDisk) ? (string) filemtime($cnmUiPrimJsDisk) : (string) $version;
-$cnmUiPrimJsUrl = plugins_url('assets/js/cnm-ui-primitives.js', $pluginMainFile);
-$themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
-$reinforceCssUrl          = plugins_url('assets/css/reinforce.css', $pluginMainFile);
-$rewireCssUrl             = plugins_url('assets/css/rewire.css', $pluginMainFile);
-$riseCssUrl               = plugins_url('assets/css/rise.css', $pluginMainFile);
+$cnmAssetUrl = static function (string $relPath, string $fallbackVer) use ($pluginMainFile): string {
+    if (class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)) {
+        return \CNM\Dashboard\Services\Assets\AssetManifest::url($relPath, $fallbackVer);
+    }
+    $disk = dirname(__DIR__, 2) . '/assets/' . ltrim($relPath, '/');
+    $ver = is_file($disk) ? (string) filemtime($disk) : $fallbackVer;
+    return plugins_url('assets/' . ltrim($relPath, '/'), $pluginMainFile) . '?ver=' . rawurlencode($ver);
+};
+$interFontUrl             = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
+$cnmTokensCssHref         = $cnmAssetUrl('css/cnm-design-tokens.css', (string) $version);
+$cnmUiPrimJsHref          = $cnmAssetUrl('js/cnm-ui-primitives.js', (string) $version);
+$themeCssHref             = $cnmAssetUrl('css/refocus-theme.css', (string) $version);
+$appCssHref               = $cnmAssetUrl('css/app.css', (string) $version);
+$appJsHref                = $cnmAssetUrl('js/app.js', (string) $version);
+$reinforceCssHref         = $cnmAssetUrl('css/reinforce.css', (string) $version);
+$rewireCssHref            = $cnmAssetUrl('css/rewire.css', (string) $version);
+$riseCssHref              = $cnmAssetUrl('css/rise.css', (string) $version);
 $katexCssUrl              = plugins_url('assets/vendor/katex/katex.min.css', $pluginMainFile);
 $katexJsUrl               = plugins_url('assets/vendor/katex/katex.min.js', $pluginMainFile);
 $katexAutoRenderJsUrl     = plugins_url('assets/vendor/katex/auto-render.min.js', $pluginMainFile);
-$katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginMainFile);
+$katexHelperJsHref        = $cnmAssetUrl('js/cnm-math-render.js', (string) $version);
 $cnmUiLang                = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($targetStudentId) : 'en';
 $cnmLangCfg               = function_exists('cnm_get_lang_client_config') ? cnm_get_lang_client_config($targetStudentId) : ['lang' => $cnmUiLang, 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
 $cnmLangCfg['isLoggedIn'] = function_exists('is_user_logged_in') ? is_user_logged_in() : false;
-$cnmI18nDictDisk          = dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js';
-$cnmI18nDisk              = dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js';
-$cnmI18nDictVer           = is_file($cnmI18nDictDisk) ? (string) filemtime($cnmI18nDictDisk) : (string) $version;
-$cnmI18nVer               = is_file($cnmI18nDisk) ? (string) filemtime($cnmI18nDisk) : (string) $version;
-$cnmI18nDictUrl           = plugins_url('assets/js/cnm-i18n-dict.js', $pluginMainFile);
-$cnmI18nUrl               = plugins_url('assets/js/cnm-i18n.js', $pluginMainFile);
+$cnmI18nDictHref          = $cnmAssetUrl('js/cnm-i18n-dict.js', (string) $version);
+$cnmI18nHref              = $cnmAssetUrl('js/cnm-i18n.js', (string) $version);
 $cnmHtmlAttrs             = function_exists('cnm_get_student_html_attrs')
     ? cnm_get_student_html_attrs($targetStudentId)
     : ('lang="' . esc_attr($cnmUiLang) . '" data-cnm-lang="' . esc_attr($cnmUiLang) . '"');
 $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payload')
     ? cnm_get_student_prefs_client_payload($targetStudentId)
     : ['prefs' => [], 'restBase' => esc_url_raw(rest_url('cnm-dashboard/v1/student/settings')), 'nonce' => wp_create_nonce('wp_rest'), 'isReadOnly' => false, 'studentId' => $targetStudentId];
-$cnmSettingsCssDisk       = dirname(__DIR__, 2) . '/assets/css/student-settings.css';
-$cnmSettingsCssVer        = is_file($cnmSettingsCssDisk) ? (string) filemtime($cnmSettingsCssDisk) : (string) $version;
-$cnmSettingsCssUrl        = plugins_url('assets/css/student-settings.css', $pluginMainFile);
-$cnmAccountCssDisk        = dirname(__DIR__, 2) . '/assets/css/student-account.css';
-$cnmAccountCssVer         = is_file($cnmAccountCssDisk) ? (string) filemtime($cnmAccountCssDisk) : (string) $version;
-$cnmAccountCssUrl         = plugins_url('assets/css/student-account.css', $pluginMainFile);
-$cnmUpgradeCssDisk        = dirname(__DIR__, 2) . '/assets/css/student-upgrade.css';
-$cnmUpgradeCssVer         = is_file($cnmUpgradeCssDisk) ? (string) filemtime($cnmUpgradeCssDisk) : (string) $version;
-$cnmUpgradeCssUrl         = plugins_url('assets/css/student-upgrade.css', $pluginMainFile);
-$cnmPrefsJsDisk           = dirname(__DIR__, 2) . '/assets/js/cnm-student-prefs.js';
-$cnmPrefsJsVer            = is_file($cnmPrefsJsDisk) ? (string) filemtime($cnmPrefsJsDisk) : (string) $version;
-$cnmPrefsJsUrl            = plugins_url('assets/js/cnm-student-prefs.js', $pluginMainFile);
-$cnmAccountJsDisk         = dirname(__DIR__, 2) . '/assets/js/cnm-student-account.js';
-$cnmAccountJsVer          = is_file($cnmAccountJsDisk) ? (string) filemtime($cnmAccountJsDisk) : (string) $version;
-$cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $pluginMainFile);
-$cnmTrialJsDisk           = dirname(__DIR__, 2) . '/assets/js/cnm-student-trial.js';
-$cnmTrialJsVer            = is_file($cnmTrialJsDisk) ? (string) filemtime($cnmTrialJsDisk) : (string) $version;
-$cnmTrialJsUrl            = plugins_url('assets/js/cnm-student-trial.js', $pluginMainFile);
-$cnmOfflinePwaJsDisk      = dirname(__DIR__, 2) . '/assets/js/cnm-offline-pwa.js';
-$cnmOfflinePwaJsVer       = is_file($cnmOfflinePwaJsDisk) ? (string) filemtime($cnmOfflinePwaJsDisk) : (string) $version;
-$cnmOfflinePwaJsUrl       = plugins_url('assets/js/cnm-offline-pwa.js', $pluginMainFile);
+$cnmSettingsCssHref       = $cnmAssetUrl('css/student-settings.css', (string) $version);
+$cnmAccountCssHref        = $cnmAssetUrl('css/student-account.css', (string) $version);
+$cnmUpgradeCssHref        = $cnmAssetUrl('css/student-upgrade.css', (string) $version);
+$cnmPrefsJsHref           = $cnmAssetUrl('js/cnm-student-prefs.js', (string) $version);
+$cnmAccountJsHref         = $cnmAssetUrl('js/cnm-student-account.js', (string) $version);
+$cnmTrialJsHref           = $cnmAssetUrl('js/cnm-student-trial.js', (string) $version);
+$cnmMicroRewardsJsHref    = $cnmAssetUrl('js/cnm-micro-rewards.js', (string) $version);
+$cnmOfflinePwaJsHref      = $cnmAssetUrl('js/cnm-offline-pwa.js', (string) $version);
 ?>
 <!DOCTYPE html>
 <html <?php echo $cnmHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -219,16 +208,16 @@ $cnmOfflinePwaJsUrl       = plugins_url('assets/js/cnm-offline-pwa.js', $pluginM
     <!-- Preload Local Variable Font -->
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <!-- Standalone SaaS Asset Isolation -->
-    <link rel="stylesheet" href="<?php echo esc_url($cnmTokensCssUrl); ?>?ver=<?php echo esc_attr($cnmTokensCssVer); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($app_css_url); ?>?ver=<?php echo esc_attr($version); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($cnmSettingsCssUrl); ?>?ver=<?php echo esc_attr($cnmSettingsCssVer); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($cnmAccountCssUrl); ?>?ver=<?php echo esc_attr($cnmAccountCssVer); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($cnmUpgradeCssUrl); ?>?ver=<?php echo esc_attr($cnmUpgradeCssVer); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmTokensCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($themeCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($appCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmSettingsCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmAccountCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmUpgradeCssHref); ?>">
     <?php if (function_exists('cnm_render_dual_mode_head_assets')) { echo cnm_render_dual_mode_head_assets($targetStudentId, (string) $version); } ?>
-    <link rel="stylesheet" href="<?php echo esc_url($reinforceCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($rewireCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($riseCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($reinforceCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($rewireCssHref); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($riseCssHref); ?>">
     <!-- Self-Hosted Offline-Safe KaTeX Typesetting Engine -->
     <link rel="stylesheet" href="<?php echo esc_url($katexCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <script>
@@ -257,7 +246,7 @@ $cnmOfflinePwaJsUrl       = plugins_url('assets/js/cnm-offline-pwa.js', $pluginM
         ]); ?>;
     </script>
     <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); ?>
-    <script src="<?php echo esc_url($cnmUiPrimJsUrl); ?>?ver=<?php echo esc_attr($cnmUiPrimJsVer); ?>"></script>
+    <script src="<?php echo esc_url($cnmUiPrimJsHref); ?>"></script>
     <?php } ?>
 </head>
 <body class="cnm-dashboard-theme cnm-refocus-theme">
@@ -474,23 +463,19 @@ $cnmOfflinePwaJsUrl       = plugins_url('assets/js/cnm-offline-pwa.js', $pluginM
     </div>
 
     <!-- Scripts (KaTeX offline math typesetting + App bundle + Earned Micro-Celebrations) -->
-    <?php
-    $microRewardsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-micro-rewards.js';
-    $microRewardsVer  = is_file($microRewardsDisk) ? (string) filemtime($microRewardsDisk) : (string) $version;
-    ?>
-    <script src="<?php echo esc_url($cnmI18nDictUrl); ?>?ver=<?php echo esc_attr($cnmI18nDictVer); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmI18nUrl); ?>?ver=<?php echo esc_attr($cnmI18nVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmI18nDictHref); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmI18nHref); ?>" defer></script>
     <?php if (function_exists('cnm_render_dual_mode_footer_assets')) { echo cnm_render_dual_mode_footer_assets($targetStudentId, (string) $version); } ?>
-    <script src="<?php echo esc_url($cnmPrefsJsUrl); ?>?ver=<?php echo esc_attr($cnmPrefsJsVer); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmAccountJsUrl); ?>?ver=<?php echo esc_attr($cnmAccountJsVer); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmTrialJsUrl); ?>?ver=<?php echo esc_attr($cnmTrialJsVer); ?>" defer></script>
-    <script src="<?php echo esc_url(str_replace('app.js', 'cnm-micro-rewards.js', $app_js_url)); ?>?ver=<?php echo esc_attr($microRewardsVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmPrefsJsHref); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmAccountJsHref); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmTrialJsHref); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmMicroRewardsJsHref); ?>" defer></script>
     <script src="<?php echo esc_url($katexJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($katexAutoRenderJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
-    <script src="<?php echo esc_url($katexHelperJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
-    <script src="<?php echo esc_url($app_js_url); ?>?ver=<?php echo esc_attr($version); ?>"></script>
+    <script src="<?php echo esc_url($katexHelperJsHref); ?>"></script>
+    <script src="<?php echo esc_url($appJsHref); ?>"></script>
     <?php if (!defined('CNM_OFFLINE_PWA_RENDERED')) { define('CNM_OFFLINE_PWA_RENDERED', true); ?>
-    <script src="<?php echo esc_url($cnmOfflinePwaJsUrl); ?>?ver=<?php echo esc_attr($cnmOfflinePwaJsVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmOfflinePwaJsHref); ?>" defer></script>
     <?php } ?>
 </body>
 </html>
